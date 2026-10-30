@@ -1,7 +1,7 @@
-"""What a merge must acknowledge at a head (reviews.md R-3, Q-40): a competency question the
-change set adds or changes that checks nothing (`not_checked`) needs the acknowledgement,
-as checks that did not run do (D-2, 30 Oct); a question it leaves alone does not, or the
-library's questions asked on demand would stop every process change. Pure; fictional IDs."""
+"""What a merge must acknowledge at a head (reviews.md R-3, Q-40): a model question the change
+set adds or changes that checks nothing (`not_checked`) needs the acknowledgement, as checks
+that did not run do (D-2, 30 Oct); a question it leaves alone does not, and neither does a
+process question, which is asked on demand by design (PG-4). Pure; fictional IDs."""
 
 from __future__ import annotations
 
@@ -32,28 +32,34 @@ def _question(item: ItemId, status: CheckStatus) -> CheckResult:
     )
 
 
-def _run(*results: CheckResult) -> CheckRun:
+def _report(*results: CheckResult) -> CheckReport:
+    return CheckReport(
+        engine="", asserted_triple_count=0, inferred_triple_count=None, results=results
+    )
+
+
+def _run(*results: CheckResult, process: tuple[CheckResult, ...] = ()) -> CheckRun:
     return CheckRun(
         check_run_id=CheckRunId.generate(),
         change_set_id=ChangeSetId.generate(),
         version=CollectionVersionRef(collection_id=CollectionId.generate(), commit=HEAD),
         ran_at=datetime(2026, 10, 30, tzinfo=UTC),
-        report=CheckReport(
-            engine="", asserted_triple_count=0, inferred_triple_count=None, results=results
-        ),
+        report=_report(*results),
+        process_report=_report(*process),
     )
 
 
 def test_a_question_the_change_brings_that_checks_nothing_needs_the_acknowledgement() -> None:
-    added, asked_on_demand, checked = ItemId.generate(), ItemId.generate(), ItemId.generate()
+    added, untouched, checked, process = (ItemId.generate() for _ in range(4))
     run = _run(
         _question(added, CheckStatus.NOT_CHECKED),
-        _question(asked_on_demand, CheckStatus.NOT_CHECKED),
+        _question(untouched, CheckStatus.NOT_CHECKED),
         _question(checked, CheckStatus.PASSED),
+        process=(_question(process, CheckStatus.NOT_CHECKED),),
     )
     touched = [
-        ItemLocation(kind=ProjectItemKind.COMPETENCY_QUESTION, item_id=added),
-        ItemLocation(kind=ProjectItemKind.COMPETENCY_QUESTION, item_id=checked),
+        ItemLocation(kind=ProjectItemKind.COMPETENCY_QUESTION, item_id=item)
+        for item in (added, checked, process)
     ]
 
     findings = open_findings(run, None, touched=touched)

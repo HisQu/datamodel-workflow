@@ -48,9 +48,9 @@ def open_findings(
     touched: Collection[ItemLocation] = (),
 ) -> OpenFindings:
     """What needs an acknowledgement at a head (R-3, Q-40's least committal option): among
-    them the `not_checked` questions of `touched`, the items the change set changes. A
-    question it leaves alone counts once, when it was added: the library's questions asked
-    on demand would otherwise need an acknowledgement in every process change (D-2)."""
+    them the model's `not_checked` questions of `touched`, the items the change set changes
+    (D-2). A question it leaves alone counted once, when it was added; the process graph's
+    questions without an expected answer are asked on demand by design (PG-4)."""
     results = check_run.results if check_run is not None else ()
     changed_questions = {
         item.item_id for item in touched if item.kind is ProjectItemKind.COMPETENCY_QUESTION
@@ -58,7 +58,7 @@ def open_findings(
     return OpenFindings(
         unchecked_question_ids=tuple(
             r.check_id
-            for r in results
+            for r in (check_run.report.results if check_run is not None else ())
             if r.status is CheckStatus.NOT_CHECKED and check_key(r.check_id) in changed_questions
         ),
         check_run_missing=check_run is None,

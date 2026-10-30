@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding.failures import SeedingFailedError
@@ -144,27 +144,54 @@ class ItemChange(_Read):
     new: str | None
 
 
+class _CheckRunRead(_Read):
+    check_run_id: str
+
+
 class ChangeSetHead(_Read):
     change_set: ChangeSetSummary
     head: str
     items: list[ItemChange]
+    checks: _CheckRunRead | None = None
 
 
 class _OpenFindingsRead(_Read):
+    check_run_missing: bool = False
     failing_check_ids: list[str]
     not_runnable_check_ids: list[str]
+    conflict_check_missing: bool = False
     conflict_finding_count: int
+    open_candidate_count: int = 0
+    unchecked_question_ids: list[str] = Field(default_factory=list)
     needs_acknowledgement: bool
+
+    @property
+    def only_unchecked_questions(self) -> bool:
+        """Open only for questions that check nothing (reviews.md R-3, D-2): no failing,
+        missing or unrunnable check, no conflict and no possible duplicate."""
+        return bool(self.unchecked_question_ids) and not (
+            self.check_run_missing
+            or self.failing_check_ids
+            or self.not_runnable_check_ids
+            or self.conflict_check_missing
+            or self.conflict_finding_count
+            or self.open_candidate_count
+        )
 
 
 class _ReviewSummaryRead(_Read):
     caller_can_merge: bool
 
 
+class _ConflictCheckRead(_Read):
+    conflict_check_id: str
+
+
 class ReviewState(_Read):
     review: ChangeSetHead
     summary: _ReviewSummaryRead
     open_findings: _OpenFindingsRead
+    conflict_check: _ConflictCheckRead | None = None
 
 
 class _ItemVersionRead(_Read):

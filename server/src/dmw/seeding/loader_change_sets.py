@@ -10,6 +10,8 @@ from dmw.seeding.failures import SeedingFailedError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from pydantic import JsonValue
+
     from dmw.seeding.api_client import DmwApiClient
 
 LOADER_TITLE_PREFIX: Final = "Seed "
@@ -33,12 +35,28 @@ def pin_title(seed_name: str, libraries: Sequence[str], *, as_recorded: bool) ->
     return change_set_title(seed_name, pinned)
 
 
+UNCHECKED_QUESTIONS_NOTE: Final = (
+    "The seed holds these questions without an expected answer: they ask and check nothing "
+    "until one is written (reviews.md R-3)."
+)
+
+
 def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) -> str:
     """Merge the change set if its checks pass; a failing check is for a curator to look
-    at, so it stops seeding and the change set stays open."""
+    at, so it stops seeding and the change set stays open. Questions the seed holds without
+    an expected answer are acknowledged as the seed holds them, and nothing else is."""
     review = api.review(change_set_id)
     findings = review.open_findings
-    if findings.needs_acknowledgement:
+    acknowledgement: dict[str, JsonValue] | None = None
+    if findings.only_unchecked_questions:
+        acknowledgement = {
+            "check_run_id": review.review.checks.check_run_id if review.review.checks else None,
+            "conflict_check_id": (
+                review.conflict_check.conflict_check_id if review.conflict_check else None
+            ),
+            "note": UNCHECKED_QUESTIONS_NOTE,
+        }
+    elif findings.needs_acknowledgement:
         message = (
             f"The seed's change set {change_set_id} needs a curator's look before merging: "
             f"failing checks {findings.failing_check_ids or 'none'}, not runnable "
@@ -49,5 +67,5 @@ def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) 
     if not review.summary.caller_can_merge:
         message = f"You may not merge change set {change_set_id}: some items lack a curator."
         raise SeedingFailedError(message)
-    api.merge(change_set_id, review.review.head, reason)
+    api.merge(change_set_id, review.review.head, reason, acknowledgement=acknowledgement)
     return change_set_id

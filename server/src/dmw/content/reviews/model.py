@@ -74,8 +74,8 @@ class OpenFindings:
     open_candidate_count: int = 0
     """Open candidate proposals at or above the review threshold (curation-ui.md CU-6)."""
     unchecked_question_ids: tuple[str, ...] = ()
-    """Competency questions the change set adds or changes that are `not_checked`: they ask,
-    they check nothing (R-3, D-2)."""
+    """The model's competency questions the change set adds or changes that are
+    `not_checked`: they ask, they check nothing (R-3, D-2)."""
 
     @property
     def any(self) -> bool:
