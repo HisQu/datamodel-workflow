@@ -3,7 +3,8 @@ the exact version changed and the Workflow version that runs it, and module B ma
 ordinary edits of one change set: the changed copy under a new ID that records its source,
 a copy of each library Workflow on the way, a replacement of each of the project's own
 Workflows there, and the bindings' `workflows` moved to the new root. Everything else keeps
-its exact pins. Fictional content only."""
+its exact pins. The chain and the merge also run on a disposable MongoDB. Fictional content
+only."""
 
 from __future__ import annotations
 
@@ -172,6 +173,18 @@ def _by_kind(view: ChangeSetView, kind: ProjectItemKind) -> list[tuple[FileChang
 async def test_deriving_a_step_within_a_library_root_copies_each_library_workflow_on_the_way(
     content_module: ContentModule,
 ) -> None:
+    await _derives_the_chain(content_module)
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_the_chain_is_derived_on_mongodb(
+    mongo_content: ContentModule,
+) -> None:
+    await _derives_the_chain(mongo_content)
+
+
+async def _derives_the_chain(content_module: ContentModule) -> None:
     """Spec: ADR-0037 D2/D7, FR-WF-7, brief item 1: S → library W → library R becomes a new
     S2, W2 and R2 that each record their exact source, W2 pins S2 and R2 pins W2, the
     unchanged steps keep their exact pins, and the bindings run R2 where they ran R."""
@@ -433,6 +446,18 @@ async def test_a_derivation_larger_than_one_commit_may_be_is_refused_before_any_
 async def test_after_the_merge_the_project_runs_its_root_and_a_library_bump_keeps_it(
     content_module: ContentModule,
 ) -> None:
+    await _merged_derivation_survives_a_bump(content_module)
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_a_merged_derivation_survives_a_bump_on_mongodb(
+    mongo_content: ContentModule,
+) -> None:
+    await _merged_derivation_survives_a_bump(mongo_content)
+
+
+async def _merged_derivation_survives_a_bump(content_module: ContentModule) -> None:
     """Spec: ADR-0037 D2/D3, FR-WF-7: once merged, the project's listing runs R2 and no longer
     marks R, and R2 flattens to S2 with every other exact pin. A later library version that
     the project pins keeps R2, its pins and its ancestry as they are."""
