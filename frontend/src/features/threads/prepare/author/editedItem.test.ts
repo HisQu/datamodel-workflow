@@ -14,3 +14,11 @@ it("names nothing without an exact version or with a fragment that is no IRI", (
   expect(parseEditedItem("step-1")).toBeNull();
   expect(parseEditedItem("module-1@b#body/1")).toBeNull();
 });
+
+it("names an item changed as a Workflow version runs it, which a library item is derived within (ADR-0037 D7)", () => {
+  const edited = { kind: "item", reference: "step-1@a", within: "root-1@b" } as const;
+  expect(formatEditedItem(edited)).toBe("step-1@a within root-1@b");
+  expect(parseEditedItem("step-1@a within root-1@b")).toEqual(edited);
+  expect(parseEditedItem("step-1@a within root-1")).toBeNull();
+  expect(parseEditedItem("step-1@a within root-1@b within root-2@c")).toBeNull();
+});

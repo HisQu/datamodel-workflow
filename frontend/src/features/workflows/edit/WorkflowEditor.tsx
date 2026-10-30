@@ -15,7 +15,8 @@ import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import { ChangeSetStepContext, COMMIT_ONLY } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
-import { itemEditAt } from "../../processAuthoring/draft/itemEdits";
+import { DerivationRootContext, itemEditAt, useDerivationRoot } from "../../processAuthoring/draft/itemEdits";
+import { newItemId } from "../../../shared/references/itemIds";
 import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
@@ -160,7 +161,10 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
     });
   };
 
-  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference }, draft)]], [projectId, base, draft]);
+  // A Workflow this project doesn't hold is copied, within the Run's Workflow or else as the root itself.
+  const within = useDerivationRoot() ?? base.reference;
+  const [copyId] = useState(newItemId);
+  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation: { itemId: copyId, within } }, draft)]], [projectId, base, draft, copyId, within]);
 
   return (
     <div className="space-y-3">
@@ -239,9 +243,11 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
       </div>
       {drawer === null ? null : (
         <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
-          {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2). */}
+          {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2), and copies the Workflows on the way. */}
           <ChangeSetStepContext.Provider value={COMMIT_ONLY}>
-            <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} />
+            <DerivationRootContext.Provider value={null}>
+              <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} />
+            </DerivationRootContext.Provider>
           </ChangeSetStepContext.Provider>
         </ModalShell>
       )}

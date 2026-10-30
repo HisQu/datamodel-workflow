@@ -117,6 +117,7 @@
   "ask": {
     "aboutDraft": "Bitte schreib dieses Element ({{kind}}) für mich und schlage es in einem Änderungssatz vor. Mein bisheriger Entwurf („{{name}}“):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}: ",
+    "aboutItemWithin": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}, wie der Workflow @ {{within}} es ausführt: ",
     "button": "Agent fragen",
     "kinds": {
       "artifact": "Artefakt",

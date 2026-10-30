@@ -491,9 +491,10 @@ class ThreadStarts:
 
 
 def _item_of(value: str) -> ItemId | None:
-    """The item an edit names as `<item>@<version>`, a term's edit as
+    """The item an edit names as `<item>@<version>`, followed by ` within <Workflow>@<version>`
+    when it is changed as that Workflow version runs it (ADR-0037 D7), a term's edit as
     `<module>@<version>#<term IRI>`; `None` for any other value."""
     try:
-        return VersionRef.parse(value.split("#", 1)[0]).item_id
+        return VersionRef.parse(value.split("#", 1)[0].split(" within ", 1)[0]).item_id
     except DmwError:
         return None

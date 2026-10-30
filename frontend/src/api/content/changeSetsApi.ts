@@ -92,10 +92,10 @@ export function listChangeSets(
   });
 }
 
-/** The `VersionRef` an item has at one commit of the project content, or `null`. */
+/** The `VersionRef` an item has at one commit of the project content (`null`: the latest), or `null`. */
 export async function itemReferenceAt(
   projectId: string,
-  commit: string,
+  commit: string | null,
   itemId: string,
   signal?: AbortSignal,
 ): Promise<string | null> {

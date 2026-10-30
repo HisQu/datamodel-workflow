@@ -117,6 +117,7 @@
   "ask": {
     "aboutDraft": "Please write this {{kind}} for me and propose it in a change set. My draft so far (“{{name}}”):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "About the {{kind}} “{{name}}” @ {{reference}}: ",
+    "aboutItemWithin": "About the {{kind}} “{{name}}” @ {{reference}}, as the Workflow @ {{within}} runs it: ",
     "button": "Ask the agent",
     "kinds": {
       "artifact": "artifact",

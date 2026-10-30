@@ -8,6 +8,7 @@ import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import TermEditView from "../../../ontology/term/TermEditView";
 import ItemEditForm from "../../../processAuthoring/ItemEditForm";
 import { useAuthoringOptions } from "../../../processAuthoring/draft/authoringOptions";
+import { DerivationRootContext } from "../../../processAuthoring/draft/itemEdits";
 import { hasEditForm } from "../../../processAuthoring/itemEditForms";
 import { useUserPreferences } from "../../../profile/preferences/userPreferences";
 import WorkflowEditMode from "../../../workflows/edit/WorkflowEditMode";
@@ -30,7 +31,11 @@ interface EditedItemEditorProps {
  */
 export default function EditedItemEditor({ edited, projectId, contentCommit, carry = null }: EditedItemEditorProps) {
   if (edited.kind === "term") return <TermEditView projectId={projectId} commit={contentCommit} iri={edited.iri} />;
-  return <ItemEditorOf reference={edited.reference} projectId={projectId} carry={carry} />;
+  return (
+    <DerivationRootContext.Provider value={edited.within ?? null}>
+      <ItemEditorOf reference={edited.reference} projectId={projectId} carry={carry} />
+    </DerivationRootContext.Provider>
+  );
 }
 
 function ItemEditorOf({ reference, projectId, carry }: { reference: string; projectId: string; carry: string | null }) {
