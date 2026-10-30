@@ -41,6 +41,7 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   openProjectContent: vi.fn(),
 }));
 vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn().mockResolvedValue({ engine: "sqlite_fts5", features: [] }), searchCorpora: vi.fn() }));
+vi.mock("../../../../api/content/versionsApi", () => ({ getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadsApi", () => ({
   newClientKey: () => "fresh-key",
   listThreads: vi.fn().mockResolvedValue([]),
@@ -97,6 +98,8 @@ const settle = (milliseconds = 400) => new Promise((resolve) => { setTimeout(res
 
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // Spec: this preparation test uses fictional API answers only; it must never contact a server.
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unmocked preparation request")));
   vi.clearAllMocks();
   starred.clear();
   starred.add("guideline");
@@ -124,6 +127,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   container.remove();
+  expect(fetch).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
 });
 
@@ -170,10 +174,11 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
   });
   // F102: the shown corpora, as Documents searches them, not only the corpus worked in.
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "harbour", scope: { corpusIds: [], versions: [] } });
-  await act(async () => {
+  act(() => {
     [...container.querySelectorAll("li button")].find((row) => row.textContent.includes("Charter 7"))?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    await settle();
   });
+  // Commit the selected bindings (and start their pause) before advancing the wait.
+  await act(async () => { await settle(); });
   expect(container.textContent).not.toContain("threads.prepare.run.chooseEntry");
   expect(startButton().disabled).toBe(false);
   // TR-A2-07: the results close; the chosen entry keeps the passage it was found by.
@@ -238,7 +243,7 @@ it("asks for no documents where the Workflow reads none", async () => {
 it("groups the Workflows: favourites first, then the project's, the DMW basis, and the parts folded away (F97)", () => {
   const chooser = container.querySelector("fieldset");
   const headings = [...(chooser?.querySelectorAll("h4, summary") ?? [])].map((heading) => heading.textContent);
-  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.parts"]);
+  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.parts · Fictional expansion"]);
   const parts = chooser?.querySelector("details");
   expect(parts?.open).toBe(false);
   expect(parts?.textContent).toContain("Fictional expansion");

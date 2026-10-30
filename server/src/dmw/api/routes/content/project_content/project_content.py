@@ -34,7 +34,7 @@ from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.versioning import ChangeSetRecord
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import GitObjectId, VersionRef
 
 DEFAULT_PAGE_SIZE: Final = 50
 ITEM_FILE_MEDIA_TYPE: Final = "application/octet-stream"
@@ -79,13 +79,23 @@ async def open_project_content(project_id: str, caller: Caller) -> ProjectConten
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_model_versions(
-    project_id: str, caller: Caller, limit: PageSize = DEFAULT_PAGE_SIZE
+    project_id: str,
+    caller: Caller,
+    limit: PageSize = DEFAULT_PAGE_SIZE,
+    version: Annotated[
+        str | None, Query(description="One exact model commit, outside pagination.")
+    ] = None,
 ) -> list[CollectionVersionBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     record = await caller.content.project_content.find_project_content(project)
     if record is None:
         return []
+    if version is not None:
+        exact = await caller.content.collection_versions.resolve_version(
+            record.collection_id, GitObjectId.parse(version)
+        )
+        return [CollectionVersionBody.of(exact)]
     versions = await caller.content.collection_versions.list_versions(
         record.collection_id, limit=limit
     )

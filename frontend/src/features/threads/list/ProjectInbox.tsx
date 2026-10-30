@@ -1,5 +1,6 @@
 import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
+import { useProjects } from "../../../projects/projectContext";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import KnowledgeDataSection from "../../reviews/inbox/KnowledgeDataSection";
 import { InboxRows } from "../../reviews/inbox/InboxView";
@@ -16,6 +17,8 @@ import SidebarShelf from "./SidebarShelf";
  */
 export default function ProjectInbox({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
+  const projects = useProjects().projects;
+  const basisUpdateId = projects.status === "loaded" ? projects.value.find((project) => project.projectId === projectId)?.basis?.updateChangeSetId ?? null : null;
   const state = useReviewInbox(projectId);
   // Two Threads tabs side by side show two inboxes, so the heading's id is this one's own.
   const waitingHeadingId = useId();
@@ -31,7 +34,7 @@ export default function ProjectInbox({ projectId }: { projectId: string }) {
       {waitingCount(inbox) === 0 ? null : (
         <section aria-labelledby={waitingHeadingId}>
           <h3 id={waitingHeadingId}className="app-text-muted px-2 text-xs font-semibold">{t("reviews.collaboration.inbox.sections.waitingForMe.title")}</h3>
-          <InboxRows projectId={projectId} section="waitingForMe" entries={inbox.waitingForMe} />
+          <InboxRows projectId={projectId} section="waitingForMe" entries={inbox.waitingForMe} basisUpdateId={basisUpdateId} />
           <InboxRows projectId={projectId} section="sentBackToMe" entries={inbox.sentBackToMe} />
           <KnowledgeDataSection projectId={projectId} entries={inbox.knowledgeData.waitingForMe} />
         </section>

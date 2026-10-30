@@ -38,7 +38,8 @@ beforeEach(async () => {
 describe("a release report whose findings the engine capped", () => {
   it("says how many findings are shown, listed and found, and that members are named from the listed ones", () => {
     const text = rendered();
-    expect(text).toContain("5 shown · 100 listed · 400 in total");
+    // Spec: 29 Oct QP-4 presenter fix: identical messages are grouped; listed/total counts remain exact.
+    expect(text).toContain("1 shown · 100 listed · 400 in total");
     expect(text).toContain("members are named only from the listed ones");
     expect(text).not.toContain("This report keeps to its size limit");
   });

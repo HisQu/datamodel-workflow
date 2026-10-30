@@ -1,0 +1,51 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import type { PreparedWorkflow } from "../../../api/content/stepPlans";
+import type { ThreadBindings } from "../../../api/threads/liveMessages";
+import { prepareStart, readStepPlans } from "../../../api/threads/threadsApi";
+import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
+import { useDraftStepPlan } from "../page/currentStep/useDraftStepPlan";
+import { preparedWorkflow } from "../prepare/preparedFixtures";
+import { usePreparedStart } from "../prepare/run/usePreparedStart";
+
+vi.mock("../../../api/threads/threadsApi", () => ({ prepareStart: vi.fn(), readStepPlans: vi.fn() }));
+
+// Spec: ADR-0032 D7: both plans follow the current draft; a cancelled request can never replace it.
+it("keeps the latest start and step plans when an older transport answers despite cancellation", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.useFakeTimers();
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  let first: (value: PreparedWorkflow) => void = () => undefined;
+  let second: (value: PreparedWorkflow) => void = () => undefined;
+  const old = new Promise<PreparedWorkflow>((resolve) => { first = resolve; });
+  const latest = new Promise<PreparedWorkflow>((resolve) => { second = resolve; });
+  vi.mocked(prepareStart).mockImplementation(({ inputValues }) => inputValues["note"] === "a" ? old : latest);
+  vi.mocked(readStepPlans).mockImplementation((_thread, draft) =>
+    (draft?.values["note"] === "a" ? old : latest).then((plan) => plan.steps.map((step) => ({ ...step, runsWith: null }))));
+  const bindings: ThreadBindings = { content_version: "project@version", corpus_version: null, source_version: null, subject: null };
+  function Plans({ values }: { values: Readonly<Record<string, unknown>> }) {
+    const start = usePreparedStart({ projectId: "project", workflow: "wf@1", bindings, values });
+    const step = useDraftStepPlan("thread", "step", values, 1);
+    return createElement("output", null, JSON.stringify({ start: start.status === "loaded" ? start.value.ready : null, step: step?.ready ?? null }));
+  }
+  const render = async (note: string) => {
+    await act(async () => { root.render(createElement(Plans, { values: { note } })); await Promise.resolve(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS); });
+  };
+  try {
+    await render("a");
+    await render("b");
+    const ready = preparedWorkflow("step");
+    await act(async () => { second(ready); await Promise.resolve(); });
+    expect(host.textContent).toBe('{"start":true,"step":true}');
+    await act(async () => { first({ ...ready, ready: false, steps: ready.steps.map((step) => ({ ...step, ready: false })) }); await Promise.resolve(); });
+    expect(host.textContent).toBe('{"start":true,"step":true}');
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});

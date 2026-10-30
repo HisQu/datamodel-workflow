@@ -80,10 +80,10 @@ export type WorkArea = ApiSchema<"WorkArea">;
 export const WORK_AREAS = enumMembers<WorkArea>({ corpus: true, ontology: true, knowledge_data: true, memories: true, process: true });
 
 /** The project's model versions, newest first. */
-export function listContentVersions(projectId: string, signal?: AbortSignal): Promise<readonly ContentVersion[]> {
+export function listContentVersions(projectId: string, signal?: AbortSignal, commit?: string): Promise<readonly ContentVersion[]> {
   return requestJson({
     method: "GET",
-    path: `/projects/${encodeURIComponent(projectId)}/content/versions`,
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/versions`, { version: commit ?? null }),
     signal,
     decodeResponse: (body) => readArray(body, "model versions", (item) => readCollectionVersionSummary(item, "model version")),
   });

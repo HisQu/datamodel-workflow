@@ -344,7 +344,8 @@
     "expires": "Expires {{expires}}",
     "hostOffer": "{{from}} offers you the host role of “{{title}}”",
     "hostRequest": "{{from}} asks to take over “{{title}}”",
-    "title": "Offers for you"
+    "title": "Offers for you",
+    "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },
   "list": {
     "chooseProject": "Choose a project to see its Threads.",
@@ -541,7 +542,7 @@
       "free": "No Workflow",
       "freeHint": "A free conversation. You can still run steps later.",
       "freeTitle": "New Thread",
-      "input": "{{label}} ({{types}})",
+      "input": "{{label}}",
       "loadingVersions": "Loading content versions…",
       "loadingWorkflows": "Loading Workflows…",
       "missing": "Start needs {{items}}.",
@@ -555,7 +556,7 @@
       "noFittingWorkflows": "No Workflow of this content version takes these documents.",
       "noWorkflows": "This content version has no Workflows.",
       "openWorkflow": "Open",
-      "optionalInput": "{{label}} ({{types}}, optional)",
+      "optionalInput": "{{label}} (optional)",
       "preparing": "Checking what the Workflow’s steps need…",
       "quoted": "“{{input}}”",
       "start": "Start",

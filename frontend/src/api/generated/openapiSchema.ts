@@ -13942,6 +13942,11 @@ export interface components {
             /** @description What blocks a merge of the head; null when the reader asked without. */
             merge_blocks: components["schemas"]["MergeBlocksBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
+            /**
+             * Proposer Name
+             * @description The proposer's account display name, even outside project membership.
+             */
+            proposer_name?: string | null;
             review: components["schemas"]["ChangeSetViewBody"];
             review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
             summary: components["schemas"]["ReviewSummaryBody"];
@@ -32676,6 +32681,8 @@ export interface operations {
             query?: {
                 /** @description At most content.maximum_listed_items. */
                 limit?: number;
+                /** @description One exact model commit, outside pagination. */
+                version?: string | null;
             };
             header?: never;
             path: {

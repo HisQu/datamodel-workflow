@@ -64,7 +64,7 @@ afterEach(() => { act(() => { root.unmount(); }); container.remove(); });
 it("groups the sidebar's Workflows as every Workflow list, each with its star", async () => {
   await renderAt("/workflows");
   const headings = [...container.querySelectorAll("h4, summary")].map((heading) => heading.textContent);
-  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.basis", "workflows.list.groups.parts"]);
+  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.basis", "workflows.list.groups.parts · Fictional prepare"]);
   expect(container.querySelector("details")?.textContent).toContain("Fictional prepare");
   const stars = [...container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
   expect(stars.map((star) => star.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
@@ -72,7 +72,14 @@ it("groups the sidebar's Workflows as every Workflow list, each with its star", 
   expect(container.querySelector("a button")).toBeNull();
 });
 
-// Spec: Sol S1: the open Workflow is read from the address, so its row is marked and a folded group holding it opens.
+// Spec: RL-4: one folded part is discoverable by its name before searching or opening the group.
+it("names the only part in its collapsed group", async () => {
+  await renderAt("/workflows");
+  const parts = container.querySelector("details");
+  expect(parts?.open).toBe(false);
+  expect(parts?.querySelector("summary")?.textContent).toContain("Fictional prepare");
+});
+
 it("marks the open Workflow and opens the folded group that holds it", async () => {
   await renderAt("/workflows/prepare@1");
   expect(container.querySelector("details")?.open).toBe(true);

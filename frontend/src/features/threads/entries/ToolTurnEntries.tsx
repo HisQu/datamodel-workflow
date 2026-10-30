@@ -20,6 +20,10 @@ import Chip from "../../../ui/feedback/Chip";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
 import SourceView from "../../../ui/content/source/SourceView";
 import ReleaseMade from "../../knowledgeData/releases/ReleaseMade";
+import DocumentVersionName from "../../sources/document/DocumentVersionName";
+import { segmentDisplayName } from "../../sources/document/documentNames";
+import { termName, useProjectTermCards } from "../../ontology/terms/termNames";
+import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 
 /**
  * Entries of tool turns (processes.md P-1, P-6, P-7): the frozen run (tool, runtime,
@@ -147,7 +151,7 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
   return (
     <ol className="list-decimal space-y-1 pl-5 text-xs">
       {results.map((result) => {
-        const name = result.label ?? result.reference;
+        const name = result.label ?? (result.href === null ? <RankedTermName iri={result.reference} /> : result.reference);
         return (
           <li key={result.reference}>
             <Chip size="compact" className="mr-1 font-mono">{t("threads.toolTurn.score", { score: score.format(result.score) })}</Chip>
@@ -156,7 +160,6 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
             ) : (
               <Link to={result.href} className="app-link break-all underline">{name}</Link>
             )}
-            {result.label === null ? null : <span className="app-text-muted ml-1 break-all font-mono text-[10px]">{result.reference}</span>}
             {result.snippet === null ? null : <p className="app-text-muted whitespace-pre-wrap">{result.snippet}</p>}
           </li>
         );
@@ -164,6 +167,15 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
       {more === 0 ? null : <li className="app-text-muted list-none">{t("threads.toolTurn.more", { count: more })}</li>}
     </ol>
   );
+}
+
+/** Term names come from the model the Thread runs against; the output's JSON retains IRIs. */
+function RankedTermName({ iri }: { iri: string }) {
+  const { i18n } = useTranslation();
+  const { overview } = useThreadContext();
+  const commit = parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null;
+  const cards = useProjectTermCards(overview.projectId, commit);
+  return <>{termName(iri, cards, i18n.resolvedLanguage ?? "en")}</>;
 }
 
 /** One output of a tool run: its name and kind, a short view, and the value as JSON. */
@@ -204,7 +216,9 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
         <ul className="space-y-0.5 text-xs">
           {preview.units.map((unit) => (
             <li key={unit.reference}>
-              <span className="app-text-muted break-all font-mono text-[10px]">{unit.reference}</span> {unit.text}
+              <DocumentVersionName reference={unit.reference.split("#")[0] ?? ""} />
+              {unit.reference.includes("#") ? ` · ${segmentDisplayName(unit.reference.split("#")[1] ?? "")}` : null}
+              {" "}{unit.text}
             </li>
           ))}
           {preview.more === 0 ? null : <li className="app-text-muted">{t("threads.toolTurn.more", { count: preview.more })}</li>}

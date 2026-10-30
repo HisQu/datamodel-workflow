@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { readStepPlans, type ThreadStepPlan } from "../../../../api/threads/threadsApi";
-
-/** How long typing pauses before the step is planned again with the draft. */
-const SETTLE_MILLISECONDS = 300;
+import { loadAfterTypingPause } from "../../../../shared/loading/afterTypingPause";
 
 /**
  * The current step's plan with the values changed for its next run (ADR-0032 D7): module B
@@ -15,14 +13,10 @@ export function useDraftStepPlan(threadId: string, stepKey: string | null, value
   const [answer, setAnswer] = useState<{ readonly request: string; readonly plan: ThreadStepPlan | null } | null>(null);
   useEffect(() => {
     if (request === null || stepKey === null) return undefined;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      readStepPlans(threadId, { stepKey, values }, controller.signal).then(
-        (plans) => { setAnswer({ request, plan: plans.find((plan) => plan.stepKey === stepKey) ?? null }); },
-        () => undefined,
-      );
-    }, SETTLE_MILLISECONDS);
-    return () => { clearTimeout(timer); controller.abort(); };
+    return loadAfterTypingPause(
+      (signal) => readStepPlans(threadId, { stepKey, values }, signal),
+      (next) => { if (next.status === "loaded") setAnswer({ request, plan: next.value.find((plan) => plan.stepKey === stepKey) ?? null }); },
+    );
   }, [request, threadId, stepKey, values]);
   return request !== null && answer?.request === request ? answer.plan : null;
 }
