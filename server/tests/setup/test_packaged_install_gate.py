@@ -165,11 +165,15 @@ def test_linux_full_places_the_packaged_stage_on_a_privileged_docker_host(
         "linux-full", "a" * 40, tmp_path, ["--packaged-install", packaged], None, purpose="build"
     )
     assert spec["requires"]["has"] == (
-        ["docker", "docker-privileged"] if packaged == "run" else ["docker"]
+        ["docker", "docker-privileged", "chromium-deps"]
+        if packaged == "run"
+        else ["docker", "chromium-deps"]
     )
 
 
 # Spec: BV-4 runs packaged then visible-ids before static/database work; either failure stops it.
+# BV-7 step 3: a host without the pinned NRESE builds it beside the static checks, before the
+# databases.
 @pytest.mark.parametrize("failure", [None, "packaged", "visible"])
 def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
     tmp_path: Path,
@@ -181,7 +185,7 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
     arguments = (
         importlib.import_module("gate_runner.cli")
         .parser()
-        .parse_args(["--only-mongo", "--packaged-install", "run"])
+        .parse_args(["--packaged-install", "run"])
     )
     dispatched: list[str] = []
 
@@ -191,7 +195,13 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
             raise common.GateError(name)
         return contextlib.nullcontext()
 
+    def run(argv: list[str], *_args: object, **_keywords: object) -> str:
+        if local_run.NRESE_BUILD_RECIPE in argv:
+            dispatched.append("nrese")
+        return ""
+
     monkeypatch.setattr(local_run, "tool", lambda name: name)
+    monkeypatch.setattr(local_run, "nrese_built", lambda *_a: False)
     monkeypatch.setattr(local_run, "nrese_image_tag", lambda: "nrese")
     monkeypatch.setattr(local_run, "head", lambda **_kw: "head")
     monkeypatch.setattr(
@@ -199,7 +209,7 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
     )
     monkeypatch.setattr(local_run, "prepare_snapshot", lambda *_a: None)
     monkeypatch.setattr(local_run, "install_node_packages", lambda *_a: None)
-    monkeypatch.setattr(local_run, "run", lambda *_a, **_kw: "")
+    monkeypatch.setattr(local_run, "run", run)
     monkeypatch.setattr(local_run.packaged_install, "check", lambda *_a, **_kw: stage("packaged"))
     monkeypatch.setattr(local_run, "visible_ids", lambda *_a: stage("visible"))
     monkeypatch.setattr(local_run, "static_checks_beside", lambda *_a: stage("static"))
@@ -217,5 +227,5 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
         if failure == "packaged"
         else ["packaged", "visible"]
         if failure
-        else ["packaged", "visible", "static", "databases"]
+        else ["packaged", "visible", "static", "nrese", "databases"]
     )

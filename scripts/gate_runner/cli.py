@@ -81,7 +81,6 @@ def parser() -> argparse.ArgumentParser:
     )
     # Set by the fleet job a target builds, not by hand.
     parser.add_argument("--fleet-job", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--exchange-if-built", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--static-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--gta-from-fleet-input", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--packaged-install", choices=("run", "skip"), help=argparse.SUPPRESS)

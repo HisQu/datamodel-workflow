@@ -77,7 +77,7 @@ gate-runtime = [
   "scripts/static_passes.py", "scripts/tree_guard.py", "scripts/fleet", "scripts/code_map.toml",
   ".github", ".claude", "server/tests/conftest.py", "server/tests/support.py",
   "server/tests/mongo_databases.py", "frontend/vite.config.ts", "connector/vitest.config.ts",
-  "connector/packaging/unix/test-install-linux.sh",
+  "connector/packaging/unix/test-install-linux.sh", "connector/packaging/unix/Dockerfile",
 ]
 # Gate runtime where a changed line or its recipe names the gate, verify or the static checks.
 gate-recipes = ["justfile"]

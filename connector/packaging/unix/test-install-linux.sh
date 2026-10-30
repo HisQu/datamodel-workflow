@@ -53,7 +53,7 @@ cleanup() {
     printf 'METRIC packaged-install wall_seconds=%s exit_code=%s\n' "$((SECONDS-started))" "$code"
     docker rm -f "$run-build" "$run-client" "$run-web" "$run-server" "$run-mongo" >/dev/null 2>&1 || true
     docker network rm "$run" >/dev/null 2>&1 || true
-    docker image rm "$run-server" "$run-web" "$run-client" >/dev/null 2>&1 || true
+    docker image rm "$run-server" "$run-web" "$run-client" "$run-builder" >/dev/null 2>&1 || true
     rm -rf "$work"
 }
 trap cleanup EXIT
@@ -78,50 +78,49 @@ wait_for() {
     fail "$description within $seconds s"
 }
 
+# The committed tree as a tar, or the named paths of it. Git's archive gives canonical bytes on
+# Windows too (wheel hashes must not depend on core.autocrlf). The gate already runs a committed
+# snapshot.
+committed_tar() {
+    if [ ! -f "$repository/.gate-tracked-files" ]; then
+        (cd "$repository" && git archive HEAD "$@")
+    elif [ $# -gt 0 ]; then
+        tar -C "$repository" -cf - "$@"
+    else
+        tar -C "$repository" --null -T "$repository/.gate-tracked-files" -cf -
+    fi
+}
+# A stage of this folder's Dockerfile, from the committed files it copies: Docker's cache reuses
+# it until they change.
+build_stage() {
+    committed_tar connector/packaging/unix/Dockerfile versions.toml scripts/fleet/install-toolchain.sh |
+        docker build -q "${label[@]}" -f connector/packaging/unix/Dockerfile --target "$1" -t "$2" - >/dev/null
+}
+
 if [ -z "$release_folder" ]; then
     step "Build this checkout's Linux release in a disposable limited container"
     release_folder=$work/releases
     mkdir "$release_folder"
-    # Git's archive gives release builds canonical bytes on Windows too (wheel hashes
-    # must not depend on core.autocrlf). The gate already runs a committed snapshot.
-    release_source() {
-        if [ -f "$repository/.gate-tracked-files" ]; then
-            tar -C "$repository" --null -T "$repository/.gate-tracked-files" -cf -
-        else
-            (cd "$repository" && git archive HEAD)
-        fi
-    }
-    release_source | docker run -i --rm --log-driver local "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
-        -v "$(host_path "$release_folder"):/release" \
-        ubuntu:24.04 bash -ec '
-            mkdir /build
+    build_stage builder "$run-builder"
+    # The checkout goes in on stdin and the release comes out on stdout as a tar, which this
+    # script unpacks: the release belongs to whoever runs it, even when the build is killed (no
+    # mount a root container could leave root-owned files in). The build's own output goes to stderr.
+    committed_tar | docker run -i --rm --log-driver local "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
+        "$run-builder" bash -ec '
+            mkdir /build /release
             tar -C /build -xf -
-            apt-get update -qq
-            apt-get install -qq --yes --no-install-recommends curl ca-certificates xz-utils git
             cd /build
-            mkdir -p /root/fleet/cache
-            sh scripts/fleet/install-toolchain.sh install
             eval "$(sh scripts/fleet/install-toolchain.sh env)"
-            just connector-release-unsigned /release
-            printf "METRIC release-build peak_memory_bytes="
-            cat /sys/fs/cgroup/memory.peak
-        '
+            just connector-release-unsigned /release >&2
+            printf "METRIC release-build peak_memory_bytes=%s\n" "$(cat /sys/fs/cgroup/memory.peak)" >&2
+            tar -C /release -cf - .
+        ' | tar -C "$release_folder" -xf -
 fi
 
 step "Images from this checkout"
 docker build -q "${label[@]}" -t "$run-server" "$(host_path "$repository/server")" >/dev/null
 docker build -q "${label[@]}" -t "$run-web" "$(host_path "$repository/frontend")" >/dev/null
-cat >"$work/Dockerfile" <<'EOF'
-FROM ubuntu:24.04
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-       systemd systemd-sysv dbus dbus-user-session gnome-keyring libsecret-tools curl ca-certificates procps \
-    && rm -rf /var/lib/apt/lists/*
-RUN useradd --create-home --uid 1001 --shell /bin/bash ada
-STOPSIGNAL SIGRTMIN+3
-CMD ["/sbin/init"]
-EOF
-docker build -q "${label[@]}" -t "$run-client" "$(host_path "$work")" >/dev/null
+build_stage client "$run-client"
 mongo_image=$(sed -n '/^name = "mongo"$/,/^digest/{s/^digest = "\(.*\)"$/mongo@\1/p}' "$repository/versions.toml")
 
 step "A fictional DMW server offering the release"

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import contextlib
 import os
-import socket
 import subprocess
 import tempfile
 from functools import partial
@@ -20,6 +19,7 @@ from .common import (
     CHECK_RECIPE,
     EXCHANGE_TEST,
     LOCAL_FOLDER,
+    NRESE_BUILD_RECIPE,
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
@@ -109,17 +109,9 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         raise GateError("opt-in exclusions name missing test files: " + ", ".join(stale))
     if arguments.only_mongo:
         exclusions[EXCHANGE_TEST] = "--only-mongo leaves the exchange stack out"
-    elif not arguments.dry_run and not nrese_built(docker, nrese_image):
-        host = os.environ.get("FLEET_HOST") or socket.gethostname()
-        if not arguments.exchange_if_built:
-            message = (
-                f"the NRESE image {nrese_image} is not on {host}: "
-                "`just nrese-build` once, or --only-mongo."
-            )
-            raise GateError(message)
-        # NRESE is deferred: a host without its image runs the rest and names what it left out.
-        exclusions[EXCHANGE_TEST] = f"host constraint: no NRESE image {nrese_image} on {host}"
     with_exchange = EXCHANGE_TEST not in exclusions
+    # A host without the pinned NRESE builds it once; its image is that host's cache after.
+    build_nrese = with_exchange and not arguments.dry_run and not nrese_built(docker, nrese_image)
     # The run's own short temporary root. Under pytest's default root and a worker folder, a
     # test's repository ref passed MAX_PATH, which libgit2 cannot read on Windows.
     temporary = Path(tempfile.gettempdir()) / gate_run.run_id
@@ -156,6 +148,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         pytest,
         exclusions,
         with_exchange=with_exchange,
+        build_nrese=build_nrese,
     )
 
     def server_tests(checkout: Path, phases: PhaseLog) -> None:
@@ -170,6 +163,9 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
                 if arguments.tests
                 else static_checks_beside(checkout, phases)
             ):
+                if build_nrese:
+                    with phases.phase(NRESE_BUILD_RECIPE) as phase:
+                        run([tool("just"), NRESE_BUILD_RECIPE], checkout, phase=phase)
                 test_against_databases(
                     checkout,
                     pytest,
@@ -320,6 +316,7 @@ def plan(  # noqa: PLR0913
     exclusions: dict[str, str],
     *,
     with_exchange: bool,
+    build_nrese: bool = False,
 ) -> list[str]:
     """The steps after the snapshot."""
     steps = []
@@ -330,6 +327,11 @@ def plan(  # noqa: PLR0913
         )
         steps.append(
             f"just {CHECK_RECIPE}, beside the server tests, CHECK_WORKERS={WORKERS_BESIDE_TESTS}"
+        )
+    if build_nrese:
+        steps.append(
+            f"just {NRESE_BUILD_RECIPE}: this host has no {nrese_image}, so build it once from "
+            "the pinned OWL-RS commit, beside the static checks; later gates here reuse it"
         )
     stack = gate_run.search_stack
     steps.append(

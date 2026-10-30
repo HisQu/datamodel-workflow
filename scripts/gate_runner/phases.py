@@ -34,7 +34,7 @@ class Scope(StrEnum):
     """The server suite against the databases and the exchange stack, and every static check
     beside it."""
     WITHOUT_EXCHANGE = "without-exchange"
-    """As `full`, but without the exchange test (`--only-mongo`, or no NRESE image here)."""
+    """As `full`, but without the exchange test (`--only-mongo`)."""
     SELECTED_SERVER = "selected-server"
     """Only the named server test paths (`--tests`)."""
     STATIC_ONLY = "static-only"
