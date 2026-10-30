@@ -111,6 +111,8 @@ describe("authoring round trips", () => {
     await change("authoring.labelList.description", "For fictional letters.");
     const second = await savedEdit();
     expect(first).toMatchObject({ operation: "create", content: { kind: "label_list", name: "Fictional letter labels", description: "", labels: [] } });
+    // A create without an ID gets a new one from the server each time.
+    expect(first?.item_id).toBeTypeOf("string");
     expect(second).toEqual({ operation: "create", item_id: first?.item_id, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
   });
 

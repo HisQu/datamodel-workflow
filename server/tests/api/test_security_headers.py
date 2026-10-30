@@ -25,8 +25,11 @@ SERVER_POLICY: Final = {"default-src": "'none'", "frame-ancestors": "'none'", "b
 
 
 def _directives(policy: str) -> dict[str, str]:
-    parts = (part.strip().split(" ", 1) for part in policy.split(";") if part.strip())
-    return dict(parts)
+    parts = [part.strip().split(" ", 1) for part in policy.split(";") if part.strip()]
+    directives = dict(parts)
+    # CSP3, "parse a serialized CSP": a browser keeps a repeated directive's first value only.
+    assert len(directives) == len(parts), f"repeated directive in {policy!r}"
+    return directives
 
 
 def _with_documentation(settings: DmwSettings) -> DmwSettings:
