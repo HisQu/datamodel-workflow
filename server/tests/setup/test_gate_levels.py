@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import subprocess
 from pathlib import Path
@@ -187,6 +188,9 @@ def test_tray_changes_select_the_windows_gate(
         assert cli.forwarded(arguments)[-2:] == ["--check-tray", "run" if selected else "skip"]
         return 0
 
+    # Submitted from Windows; a Linux host refuses the stage (test_gate_merge_input.py).
+    windows = dataclasses.replace(cli.fleet.TARGETS["this-pc"], linux=False)
+    monkeypatch.setitem(cli.fleet.TARGETS, "this-pc", windows)
     monkeypatch.setattr(cli, "fleet_gate", job)
     assert cli.main(["--purpose", "build"]) == 0
 

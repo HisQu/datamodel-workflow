@@ -29,8 +29,8 @@ REFUSALS = {
 @pytest.mark.parametrize(
     ("argv", "tray", "linux_here", "refused"),
     [
-        (["--on", "linux-full", "--purpose", "merge", "--decides", "batch"], "run", False, True),
-        (["--on", "linux-full", "--purpose", "merge", "--decides", "batch"], "skip", False, False),
+        (["--on", "linux-full", "--purpose", "build"], "run", False, True),
+        (["--on", "linux-full", "--purpose", "build"], "skip", False, False),
         (["--on", "linux"], "run", False, False),
         (["--local"], "run", True, True),
         (["--local", "--static-only"], "run", True, False),
@@ -41,7 +41,6 @@ def test_a_linux_host_never_runs_the_tray_stage(
     monkeypatch: pytest.MonkeyPatch, argv: list[str], tray: str, *, linux_here: bool, refused: bool
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
-    monkeypatch.setattr(cli, "integration_behind", lambda _: None)
     here = dataclasses.replace(cli.fleet.TARGETS["this-pc"], linux=linux_here)
     monkeypatch.setitem(cli.fleet.TARGETS, "this-pc", here)
     arguments = cli.parser().parse_args([*argv, "--check-tray", tray])
@@ -75,6 +74,8 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     tip, refs = git(shared, "rev-parse", "HEAD").strip(), git(shared, "show-ref")
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
+    # No tray change: on a Linux host the tray refusal would come first (F2).
+    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: False)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: None if state.endswith("here") else "fleet")
     inputs: list[str] = []
 
@@ -131,6 +132,7 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
 
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
+    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: False)  # no tray change
     monkeypatch.setattr(cli, "refuse_unrunnable_options", preflight_then_fetch)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
     monkeypatch.setattr(fleet, "job", job)
