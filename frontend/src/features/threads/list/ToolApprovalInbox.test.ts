@@ -31,7 +31,7 @@ it.each([[true, false], [false, false], [false, true]])("keeps pending approvals
   const root = createRoot(host);
   const summary: ThreadSummary = {
     threadId: "thread", projectId: "project", title: "Fictional preparation", parent: null, state: "live", host: "person", lastEntryNumber: 4,
-    lastEntryAt: "2026-10-29T12:00:00Z", openTurn: { turnId: "turn", state: "running", awaitingApproval: parentWaits }, openHumanStepEntry: null,
+    lastEntryAt: "2026-10-29T12:00:00Z", openTurn: { turnId: "turn", state: "running", awaitingApproval: parentWaits, waitingForSlotSince: null }, openHumanStepEntry: null,
     lastTurnFailed: false, workflowStepFailed: false, canSettleOrSnooze: false, createdAt: "2026-10-29T12:00:00Z",
     latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
   };
