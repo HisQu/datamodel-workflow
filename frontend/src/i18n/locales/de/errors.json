@@ -319,11 +319,11 @@
       "title": "Werkzeug auf dem PC des Hosts freigeben"
     },
     "tool_environment_failed": {
-      "message": "Führen Sie den Schritt erneut aus; das erste Einrichten braucht eine Internetverbindung. Die eigene Meldung des Werkzeugs steht unter Details.",
+      "message": "Prüfen Sie die Internetverbindung dieses PCs und führen Sie den Schritt erneut aus.",
       "title": "Das Werkzeug ließ sich auf diesem PC nicht einrichten"
     },
     "tool_failed": {
-      "message": "Seine eigene Meldung steht unter Details. Führen Sie den Schritt erneut aus, sobald die Ursache behoben ist.",
+      "message": "Führen Sie den Schritt erneut aus, sobald die Ursache behoben ist.",
       "title": "Das Werkzeug hat mit einem Fehler aufgehört"
     },
     "tool_input_unavailable": {
@@ -347,7 +347,7 @@
       "title": "Das Ergebnis des Werkzeugs kam nicht bei DMW an"
     },
     "tool_runtime_unavailable": {
-      "message": "Aktualisieren Sie den DMW Connector auf diesem PC und führen Sie den Schritt erneut aus. Details nennen, was fehlt.",
+      "message": "Bitten Sie die Person, der dieser PC gehört, das fehlende Embedding-Modell zu installieren oder den DMW Connector zu aktualisieren. Führen Sie dann den Schritt erneut aus.",
       "title": "Dieser PC kann diese Art Werkzeug nicht ausführen"
     },
     "tool_timed_out": {

@@ -13,7 +13,10 @@ The Thread view opens in preparation:
 2. Check the inputs, such as the document or the label list.
 3. Press **Start**.
 
-Opening the view calls no LLM and creates nothing. Only **Start** does.
+**Start** creates the Thread. LLM calls can incur costs when an agent runs.
+
+The content version selects the Workflows, prompts and data model used by the Thread.
+The newest is selected by default.
 
 ## Put it live {#go-live}
 

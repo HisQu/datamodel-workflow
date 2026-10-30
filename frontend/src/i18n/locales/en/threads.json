@@ -167,7 +167,7 @@
         "title": "Offer a fork at #{{entry}}"
       },
       "hostRole": {
-        "description": "They accept with their own connector; the agent then runs on their PC. The Thread stays one Thread.",
+        "description": "If they accept, the agent runs on their PC with their account.",
         "title": "Pass the host role"
       }
     },
@@ -242,7 +242,7 @@
     "connectorsLink": "Your connectors",
     "facts": {
       "assert": "Assert {{capability}} for this project…",
-      "assertHint": "Nobody has said whether this LLM can do the following. The turns run anyway. If your team knows, assert it in a capability override; curators review it like any change.",
+      "assertHint": "Add your team’s assessment in a capability override for review.",
       "capability": "Capability",
       "conflict": "unknown: overrides disagree",
       "disagrees": "also {{value}} from",
@@ -291,7 +291,7 @@
       "step": "Step {{step}}",
       "uncertainTitle": "This LLM can run this Thread; DMW does not know everything it needs yet",
       "unknown": "{{capability}} unknown",
-      "unknownExplained": "Unknown means no agent, provider listing, probe or turn has said so yet. The turns run anyway, and DMW learns it from what the agent or provider reports in them. If your team knows it, assert it in a capability override."
+      "unknownExplained": "The turns can run with unknown capabilities. Add your team’s assessment in a capability override."
     },
     "loadingConnectors": "Loading your connectors…",
     "noAgents": "This connector reports no agents.",
@@ -479,12 +479,12 @@
     "author": {
       "about": "About the {{kind}}",
       "agent": "With the agent",
-      "agentHint": "A free Thread: the agent reads the item at this version and proposes a change set for review.",
+      "agentHint": "The agent proposes changes to this version for review.",
       "answerHint": "Fills the first answer this Workflow asks you for; you send it there.",
       "byHand": "By hand",
       "byHandHint": "Open the item's form here. Saving proposes a change set for review.",
       "byHandNote": "The form opens in this pane.",
-      "byHandThread": "Start opens a small Thread of \"{{workflow}}\": the item's form is its first step, then its review.",
+      "byHandThread": "Fill in the form, then submit it for review.",
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
@@ -517,7 +517,7 @@
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
     "memory": {
-      "how": "Start opens the memory's own small Thread, a run of \"{{workflow}}\": you give it a title there, and it is yours at once.",
+      "how": "Give the memory a title in the next step.",
       "noWorkflowBody": "It runs no \"Keep a memory\" Workflow. Pin the DMW library in the project's settings, which ships it.",
       "noWorkflowTitle": "This project can't keep memories yet",
       "threadTitle": "Keep a memory: {{title}}"
@@ -525,7 +525,7 @@
     "notYetBody": "This kind of work still starts from its own page. It moves into the Thread view soon.",
     "notYetTitle": "Not prepared here yet",
     "release": {
-      "intro": "Releasing runs as a Workflow in a Thread: you choose what to release, describe it and where it goes, review it, and DMW then checks and makes the release.",
+      "intro": "Choose the results, destination and licence, then review the release.",
       "noWorkflowBody": "None of this project's Workflows makes a release. Its library version may predate the release Workflow; a library update brings it.",
       "noWorkflowTitle": "No release Workflow",
       "notPermittedBody": "Only people whose role may make releases start one. A project administrator sets this in the project's settings.",
@@ -537,7 +537,7 @@
       "chooseEntry": "Choose the entry to work on.",
       "chosenMissingBody": "Choose a Workflow below, or another content version under Versions.",
       "chosenMissingTitle": "This content version lacks the chosen Workflow",
-      "contentVersionHint": "The version of the Workflows, prompts and data model the Thread runs on. The newest is the default.",
+      "contentVersionHint": "Uses the newest content version by default.",
       "corpus": "Corpus: {{corpus}} at its latest version.",
       "free": "No Workflow",
       "freeHint": "A free conversation. You can still run steps later.",
@@ -747,7 +747,7 @@
     "unknownVouch": "Who wrote and reviewed it is not known.",
     "useCommand": "Use a command instead",
     "version": "Tool {{tool}}, version {{version}}",
-    "waiting": "Waiting for approval on {{pc}}. The step runs by itself once it is approved; there is nothing to try again.",
+    "waiting": "Waiting for approval on {{pc}}. The step runs automatically after approval.",
     "wantsToRun": "{{tool}} wants to run on {{pc}}"
   },
   "toolCall": {

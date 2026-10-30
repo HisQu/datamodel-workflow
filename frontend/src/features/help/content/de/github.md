@@ -1,8 +1,6 @@
 # GitHub verbinden
 
-Eine Verbindung mit GitHub lässt DMW die privaten Repositorys lesen, die Sie auswählen, damit
-Sie sie in ein Projekt importieren können. Sie gehört nur Ihnen und ist keine Anmeldung bei
-DMW.
+Verbinden Sie GitHub, um die privaten Repositorys Ihrer Wahl zu importieren. Die Verbindung gehört Ihnen.
 
 ## Was die Verbindung ist {#what}
 

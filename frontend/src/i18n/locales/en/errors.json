@@ -319,11 +319,11 @@
       "title": "Approve this tool on the host's PC"
     },
     "tool_environment_failed": {
-      "message": "Run the step again; setting it up the first time needs an internet connection. The tool's own message is under Details.",
+      "message": "Check that PC’s internet connection, then run the step again.",
       "title": "The tool couldn't be set up on that PC"
     },
     "tool_failed": {
-      "message": "Its own message is under Details. Run the step again once the cause is fixed.",
+      "message": "Run the step again once the cause is fixed.",
       "title": "The tool stopped with an error"
     },
     "tool_input_unavailable": {
@@ -347,7 +347,7 @@
       "title": "The tool's result couldn't be sent to DMW"
     },
     "tool_runtime_unavailable": {
-      "message": "Update the DMW Connector on that PC, then run the step again. Details say what is missing.",
+      "message": "Ask the owner of that PC to install the missing embedding model or update the DMW Connector, then run the step again.",
       "title": "That PC can't run this kind of tool"
     },
     "tool_timed_out": {

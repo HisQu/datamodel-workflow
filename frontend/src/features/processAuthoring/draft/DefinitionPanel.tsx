@@ -30,12 +30,7 @@ export default function DefinitionPanel({ content, base, check }: DefinitionPane
   const text = useMemo(() => readableJsonText(content), [content]);
   const changes = useMemo(() => (base === null ? null : fieldDiff(base, content)), [base, content]);
   const title = <h3 className="app-title flex-1 text-sm font-semibold">{t("authoring.definition.title")}</h3>;
-  const file = (
-    <>
-      <p className="app-help-text text-xs">{t("authoring.definition.fileHint")}</p>
-      <SourceView label={t("authoring.definition.file")} language="json" value={text} />
-    </>
-  );
+  const file = <SourceView label={t("authoring.definition.file")} language="json" value={text} />;
   return (
     <aside className="space-y-3" aria-label={t("authoring.definition.label")}>
       <section className="app-card space-y-2 p-3">

@@ -37,7 +37,7 @@
       "title": "Title"
     },
     "metadata": "Metadata",
-    "noAccepted": "No accepted results yet. Accept results first.",
+    "noAccepted": "No accepted results yet.",
     "noVersions": "No version yet.",
     "oneRevision": "Selecting a revision replaces the selected revision of that lineage.",
     "problems": {
@@ -157,7 +157,6 @@
       "toResearchSpace": "Also published to ResearchSpace"
     },
     "toResearchSpace": "Publish to ResearchSpace",
-    "toResearchSpaceHint": "ResearchSpace then shows this release's data with its pages and search, in the project's own graphs and pages.",
     "versions": "Versions"
   },
   "releaseChecks": {

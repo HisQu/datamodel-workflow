@@ -25,9 +25,9 @@ export default function LandingPage() {
   }, [session.status, navigate]);
 
   const workflowSteps = [
-    { number: "1", titleKey: "landing.workflow.steps.0.title", descKey: "landing.workflow.steps.0.desc" },
-    { number: "2", titleKey: "landing.workflow.steps.1.title", descKey: "landing.workflow.steps.1.desc" },
-    { number: "3", titleKey: "landing.workflow.steps.2.title", descKey: "landing.workflow.steps.2.desc" },
+    { number: "1", titleKey: "landing.workflow.steps.0.title" },
+    { number: "2", titleKey: "landing.workflow.steps.1.title" },
+    { number: "3", titleKey: "landing.workflow.steps.2.title" },
   ];
 
   const features = [
@@ -47,7 +47,6 @@ export default function LandingPage() {
         <div className={`${PAGE_CONTAINER_CLASS} flex flex-wrap items-start justify-between gap-3 py-4`}>
           <div>
             <h1 className="app-title text-2xl font-bold">{t("landing.header.title")}</h1>
-            <p className="app-text-muted text-sm">{t("landing.header.subtitle")}</p>
           </div>
           <div className="flex items-center gap-2">
             <GuideLink asButton />
@@ -71,8 +70,6 @@ export default function LandingPage() {
             <h2 className="app-title mb-4 text-4xl font-bold leading-tight md:text-5xl">
               {t("landing.hero.title")}
             </h2>
-            <p className="app-text mb-3 text-lg leading-relaxed">{t("landing.hero.line1")}</p>
-            <p className="app-text-muted mb-7 text-base leading-relaxed">{t("landing.hero.line2")}</p>
             <div className="flex flex-wrap gap-3">
               <AppButton onClick={navigateToLogin} variant="primary">
                 {t("landing.hero.start")}
@@ -96,7 +93,6 @@ export default function LandingPage() {
                 <p className="app-title text-sm font-semibold">{t("landing.heroCard.modelTitle")}</p>
                 <p className="app-text-muted mt-1 text-xs">{t("landing.heroCard.modelDesc")}</p>
               </div>
-              <div className="app-help-text">{t("landing.header.subtitle")}</div>
             </div>
           </div>
         </div>
@@ -104,7 +100,6 @@ export default function LandingPage() {
 
       <section id="workflow" className="app-surface-muted app-divider-top py-14">
         <div className={PAGE_CONTAINER_CLASS}>
-          <h3 className="app-title mb-8 text-center text-3xl font-bold">{t("landing.workflow.title")}</h3>
           <div className="grid gap-5 md:grid-cols-3">
             {workflowSteps.map((step) => (
               <div key={step.number} className={CARD_SECTION_CLASS}>
@@ -112,7 +107,6 @@ export default function LandingPage() {
                   <Chip className="font-bold">{step.number}</Chip>
                   <h4 className="app-title text-base font-semibold">{t(step.titleKey)}</h4>
                 </div>
-                <p className="app-text-muted text-sm">{t(step.descKey)}</p>
               </div>
             ))}
           </div>
@@ -120,7 +114,6 @@ export default function LandingPage() {
       </section>
 
       <section className={`${PAGE_CONTAINER_CLASS} py-14`}>
-        <h3 className="app-title mb-8 text-center text-3xl font-bold">{t("landing.features.title")}</h3>
         <div className="grid gap-5 md:grid-cols-2">
           {features.map((feature) => (
             <div key={feature.titleKey} className={CARD_SECTION_CLASS}>
@@ -133,19 +126,12 @@ export default function LandingPage() {
 
       <section className={`${PAGE_CONTAINER_CLASS} pb-12`}>
         <div className="app-card p-7 text-center">
-          <h3 className="app-title mb-3 text-3xl font-bold">{t("landing.cta.title")}</h3>
-          <p className="app-text-muted mb-6 text-base">{t("landing.cta.desc")}</p>
           <AppButton onClick={navigateToLogin} variant="primary">
             {t("landing.cta.action")}
           </AppButton>
         </div>
       </section>
 
-      <footer className="app-surface-muted app-divider-top py-8">
-        <div className={`${PAGE_CONTAINER_CLASS} text-center text-sm`}>
-          <p>{t("landing.footer.project")}</p>
-        </div>
-      </footer>
     </div>
   );
 }

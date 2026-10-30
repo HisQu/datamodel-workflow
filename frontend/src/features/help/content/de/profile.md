@@ -1,10 +1,8 @@
 # Ihr Profil und Ihre Einstellungen
 
-Ihr Avatar rechts in der oberen Leiste öffnet das Kontomenü: wessen Konto es ist, dann Ihre
-eigenen Seiten, **Konto**, **Persönliche Einstellungen**, **Diesen PC verbinden** und **Meine
-Erinnerungen**, dann **Administration** für Administratorinnen und Administratoren, und
-**Abmelden**. Das Menü öffnet sich per Klick und schließt sich mit Escape oder einem Klick
-daneben. Es steht auch in der oberen Leiste der Hilfe.
+Öffnen Sie Ihr Avatarmenü oben rechts für **Konto**, **Persönliche Einstellungen**,
+**Diesen PC verbinden**, **Meine Erinnerungen** oder **Abmelden**. Administratorinnen und
+Administratoren sehen dort auch **Administration**.
 
 ## Ihr Konto {#account}
 
