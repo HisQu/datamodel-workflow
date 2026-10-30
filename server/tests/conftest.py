@@ -63,7 +63,8 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     if TEST_MONGO_URL is not None:
         return
     skip_without_mongo = pytest.mark.skip(
-        reason=f"{TEST_MONGO_URL_ENVIRONMENT_VARIABLE} is not set; this test needs a real MongoDB"
+        reason=f"{TEST_MONGO_URL_ENVIRONMENT_VARIABLE} is not set; this test needs the gate's "
+        "service stage (MongoDB or the Docker CLI)"
     )
     for item in items:
         if item.get_closest_marker(MONGO_INTEGRATION_MARKER) is not None:
