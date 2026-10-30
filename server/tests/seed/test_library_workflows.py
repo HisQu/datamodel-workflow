@@ -5,10 +5,10 @@ A change set a library Workflow's step proposes is checked, reviewed and merged 
 Workflow: `run_checks → review_change_set → merge_change_set` after the step that proposes
 it, so no proposing step comes after that tail. The review reads the change set from a step
 that proposed it, the step a send-back makes due again (`_producing_step` in
-`change_set_reviews.py`). Every Workflow has a main step; every step is placed in a library
-Workflow or retired (a talk is placed by a Thread, F105); no person step waits for a start,
-as a person's step costs nothing. Each rule's exceptions are listed with their reason; the
-lists only shrink.
+`change_set_reviews.py`). Every step is placed in a library Workflow or retired (a talk is
+placed by a Thread, F105); no person step waits for a start, as a person's step costs
+nothing. That every Workflow has a main step is process shape PS-15's, tested with it. Each
+rule's exceptions are listed with their reason; the lists only shrink.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.workflows import StepStart, StepUse, WorkflowContent, WorkflowRole
+from dmw.content.process.workflows import StepStart, StepUse, WorkflowContent
 from tests.seed.annual_reports_files import loaded_items
 
 if TYPE_CHECKING:
@@ -134,13 +134,8 @@ def test_every_proposed_change_set_is_checked_reviewed_and_merged_in_its_workflo
     assert unreviewable == [], "a review reads the change set of a step a send-back reaches"
 
 
-def test_every_workflow_has_a_main_step_and_no_person_step_waits_for_a_start() -> None:
+def test_no_person_step_waits_for_a_start() -> None:
     steps, workflows = _library()
-    without_main = [
-        workflow.name
-        for workflow in workflows
-        if all(use.role is not WorkflowRole.MAIN for use in workflow.steps)
-    ]
     waiting = [
         f"{workflow.name}: {use.key}"
         for workflow in workflows
@@ -148,7 +143,6 @@ def test_every_workflow_has_a_main_step_and_no_person_step_waits_for_a_start() -
         if isinstance(steps[item_id], HumanStepDefinition) and use.start is StepStart.ON_REQUEST
     ]
 
-    assert without_main == []
     assert waiting == []
 
 
