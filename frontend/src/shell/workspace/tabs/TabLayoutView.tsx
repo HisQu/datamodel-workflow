@@ -1,13 +1,19 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
-import { ChevronDoubleRightIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon, ChevronDoubleRightIcon, PlusIcon, DocumentIcon } from "@heroicons/react/24/outline";
 import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from "flexlayout-react";
 import "flexlayout-react/style/light.css";
-import { useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { RouteObject } from "react-router";
 import type { WorkspaceController } from "../workspaceController";
+import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
+import IconButton from "../../../ui/buttons/IconButton";
+import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
+import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
+import { APP_SECTIONS, sectionOfPath } from "../../appSections";
+import { pathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
-import { layoutString } from "./tabLabels";
+import { layoutString, PAGE_LABELS } from "./tabLabels";
 import TabHost from "./TabHost";
 
 const ICONS: IIcons = {
@@ -27,6 +33,8 @@ interface TabLayoutViewProps {
  */
 export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewProps) {
   const { t } = useTranslation();
+  const { recentlyClosed } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const tooltip = useAnchoredTooltip<string>();
   const factory = useCallback(
     (node: TabNode) => {
       const place = tabPlace(node);
@@ -58,14 +66,83 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
     [controller, t],
   );
   return (
+    <>
     <Layout
+      ref={(layout) => {
+        const root = layout?.getRootDiv();
+        if (root == null) return;
+        const focusTab = (event: FocusEvent) => {
+          if (!(event.target instanceof HTMLElement) || !event.target.matches('[role="tab"]')) return;
+          const focus = tooltip.focusProps(event.target.getAttribute("aria-label") ?? "");
+          event.target.setAttribute("data-tooltip-owner", focus["data-tooltip-owner"]);
+          focus.onFocus({ currentTarget: event.target });
+        };
+        const blurTab = tooltip.focusProps("").onBlur;
+        root.addEventListener("focusin", focusTab);
+        root.addEventListener("focusout", blurTab);
+        return () => {
+          root.removeEventListener("focusin", focusTab);
+          root.removeEventListener("focusout", blurTab);
+        };
+      }}
       model={controller.model}
       factory={factory}
       onAction={controller.intercept}
       onContextMenu={showTabMenu}
       i18nTranslator={translate}
       icons={ICONS}
+      onRenderTab={(node, values) => {
+        const path = pathnameOf(tabPlace(node)?.route ?? "");
+        const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
+          ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
+        const title = layoutString(node.getName(), t);
+        values.leading = <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />;
+        values.content = <span {...tooltip.hoverProps(title)}>{title}</span>;
+      }}
+      onRenderTabSet={(group, values) => {
+        const from = group.getSelectedNode();
+        if (!(from instanceof TabNode)) return;
+        values.stickyButtons.push(
+          <div key="new-tab" className="app-tab-chooser flex items-center">
+            <IconButton label={t("shell.tabs.newTab")} onClick={() => { controller.open(from.getId(), ROUTE_PATTERNS.newTab, "newTab"); }}>
+              <PlusIcon className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+            <IconButton label={t("shell.tabs.choose")} aria-haspopup="menu" onClick={(event) => {
+              const container = event.currentTarget.closest<HTMLElement>(".flexlayout__layout");
+              showPopupMenu({
+                anchor: event.currentTarget,
+                returnFocusTo: event.currentTarget,
+                ...(container === null ? {} : { container }),
+                title: t("shell.tabs.choose"),
+                onClose: () => undefined,
+                items: [
+                  { key: "thread", label: t("threads.prepare.run.newThread"), icon: <PlusIcon className="h-4 w-4" aria-hidden="true" />, onSelect: () => { controller.open(from.getId(), ROUTE_PATTERNS.threads, "newTab"); } },
+                  ...APP_SECTIONS.filter(({ id }) => id !== "threads").map(({ id, path, labelKey, icon: Icon }) => ({
+                    key: id, label: t(labelKey), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
+                    onSelect: () => { controller.open(from.getId(), path, "newTab"); },
+                  })),
+                  ...(recentlyClosed.length === 0 ? [] : [
+                    { key: "divider", type: "divider" as const },
+                    { key: "closed", label: t("shell.tabs.recentlyClosed"), disabled: true },
+                  ]),
+                  ...recentlyClosed.map((closed, index) => {
+                    const path = pathnameOf(closed.route);
+                    const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
+                      ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
+                    return {
+                      key: `closed-${index}`, label: layoutString(closed.name, t), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
+                      onSelect: () => { controller.reopenClosed(index, from.getId()); },
+                    };
+                  }),
+                ],
+              });
+            }}><ChevronDownIcon className="h-4 w-4" aria-hidden="true" /></IconButton>
+          </div>,
+        );
+      }}
       invalidateTabContentOnParentRender={false}
     />
+    {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{tooltip.shown.content}</AnchoredTooltip>}
+    </>
   );
 }

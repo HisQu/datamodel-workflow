@@ -8,6 +8,7 @@ Fictional data only."""
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock
@@ -19,8 +20,10 @@ from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import GitObjectId
+from dmw.threads import thread_facts
 from dmw.threads.domain.lifecycles import StepProgressState, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolRunOutcome, ToolTurnFinishedPayload
+from dmw.threads.live.messages import ThreadStateMessage
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.services.tool_turns.builtin_claims import ClaimLost
 from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
@@ -162,6 +165,52 @@ async def test_a_stalled_merge_is_taken_over_only_after_its_lease_runs_out(
     assert taken.state is TurnState.COMPLETED
     assert taken.lease_token is not None
     assert taken.lease_token > stalled.token
+
+
+class _Browser:
+    """A followed Thread's live states, as a browser receives them."""
+
+    def __init__(self) -> None:
+        self.states: list[ThreadStateMessage] = []
+
+    async def send(self, text: str) -> None:
+        message = json.loads(text)
+        if message["type"] == "thread_state":
+            self.states.append(ThreadStateMessage.model_validate(message))
+
+
+async def test_a_claim_and_a_cancel_reach_the_live_state_with_a_newer_revision(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: W-22 (Sol round 1, S2): a built-in turn's claim and a cancel move its record
+    with no entry; both are announced, so a browser following the Thread shows them, and
+    its live state is never older than an overview read after them."""
+    claims: list[BuiltinTurnClaim] = []
+
+    async def stall(runner: BuiltinToolRunner, claim: BuiltinTurnClaim) -> None:
+        del runner
+        claims.append(claim)
+
+    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    thread_id = loaded.thread.thread_id
+    browser = _Browser()
+    live = world.threads.live
+    await live.subscribe(live.open(browser, world.host), thread_id, loaded.path[-1].number)
+    with monkeypatch.context() as patch:
+        patch.setattr(BuiltinToolRunner, "_run", stall)
+        await _approve_and_ask_to_merge(world, loaded, request, change_set)
+    (claim,) = claims
+    claimed = _open_state(browser)
+    await world.threads.conversation.cancel_turn(thread_id, claim.turn.turn_id, world.host)
+    overview = thread_facts(await world.threads.reads.overview(thread_id))
+
+    assert (claimed, _open_state(browser)) == ("dispatched", "cancelling")
+    assert browser.states[-1].facts.projection.revision == overview.projection.revision
+
+
+def _open_state(browser: _Browser) -> str | None:
+    turn = browser.states[-1].facts.detail.open_turn
+    return None if turn is None or turn.state is None else turn.state.value
 
 
 async def test_a_built_in_turn_cancelled_while_it_runs_still_finishes(

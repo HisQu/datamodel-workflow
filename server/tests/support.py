@@ -128,3 +128,45 @@ def each(value: object, *path: str | int) -> list[object]:
     found = at(value, *path)
     assert isinstance(found, list)
     return list(found)
+
+
+def facts_of(thread: object) -> dict[str, JsonValue]:
+    """What a Thread body says of it now (`facts`, W-22)."""
+    facts = at(thread, "facts")
+    assert isinstance(facts, dict)
+    return facts
+
+
+def through_entry(thread: object) -> int:
+    """The entry a Thread body's facts reflect: the last one it saw."""
+    entry = at(thread, "facts", "projection", "through_entry")
+    assert isinstance(entry, int)
+    return entry
+
+
+def step_progress(thread: object) -> dict[str, object]:
+    """A Thread body's progress by step key (`facts.detail.steps`, W-22)."""
+    return {
+        str(at(step, "step_key")): at(step, "progress")
+        for step in each(thread, "facts", "detail", "steps")
+    }
+
+
+def workflow_of(thread: object) -> str | None:
+    """The Workflow version a Thread body follows, or `None` for a free Thread."""
+    workflow = at(thread, "facts", "projection", "workflow")
+    if workflow is None:
+        return None
+    reference = at(workflow, "reference")
+    assert isinstance(reference, str)
+    return reference
+
+
+def waiting_request(thread: object) -> int | None:
+    """The entry of a Thread body's person step waiting for its answer, or `None`."""
+    waiting = at(thread, "facts", "projection", "open_human_step")
+    if waiting is None:
+        return None
+    entry = at(waiting, "request_entry")
+    assert isinstance(entry, int)
+    return entry

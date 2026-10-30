@@ -84,6 +84,7 @@ from dmw.threads.domain.placements import (
 )
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
 from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
+from dmw.threads.domain.status_projection import ThreadFacts
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     ChangeSetResult,
@@ -101,7 +102,6 @@ from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePa
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
-    AwaitingApproval,
     BrowserToServerMessage,
     LiveErrorMessage,
     ServerToBrowserMessage,
@@ -219,6 +219,7 @@ from dmw.threads.services.thread_actions.workflow_switches import (
     SwitchRefusal,
 )
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHost
+from dmw.threads.services.thread_reads.facts import thread_facts
 from dmw.threads.services.thread_reads.reads import (
     ConnectorStatus,
     SearchHit,
@@ -250,7 +251,6 @@ __all__ = [
     "AuthenticatedConnectorIdentity",
     "AutoSettlePolicy",
     "AutomaticHost",
-    "AwaitingApproval",
     "BatchItemRecord",
     "BatchItemState",
     "BatchListing",
@@ -383,6 +383,7 @@ __all__ = [
     "TextRead",
     "ThreadBindings",
     "ThreadEntry",
+    "ThreadFacts",
     "ThreadImportRequest",
     "ThreadImports",
     "ThreadListing",
@@ -434,6 +435,7 @@ __all__ = [
     "may_change",
     "may_confirm",
     "nothing_newer",
+    "thread_facts",
     "tool_value_digest",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",

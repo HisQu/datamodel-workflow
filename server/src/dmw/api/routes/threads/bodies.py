@@ -13,38 +13,34 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
 from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
 from dmw.api.routes.threads.memory_bodies import KeepMemoryBody
-from dmw.api.routes.threads.open_turn_bodies import OpenTurnBody
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel import reference_texts
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import (
     AgentSetupKind,
-    AwaitingApproval,
     HostOfferState,
     ImportedExample,
-    KeptInputChange,
     Mention,
     MergeAcknowledgementAnswer,
     OpenHostOffer,
-    OutcomeNoticePayload,
     ReleaseAnswer,
     ReviewAnswer,
     SearchHit,
     StartRoutes,
-    StepProgressState,
     StoredHostOffer,
     StructuredOutput,
     TalkRequest,
     ThreadBindings,
     ThreadEntry,
+    ThreadFacts,
     ThreadOverview,
     ThreadSettings,
-    ThreadState,
     ThreadStepPlan,
     TurnKind,
     TurnRecord,
     TurnRoute,
     TurnState,
+    thread_facts,
 )
 
 if TYPE_CHECKING:
@@ -309,101 +305,30 @@ class AcceptForkOfferBody(_Body):
 # ---------------------------------------------------------------- responses
 
 
-class DepartureBody(_Body):
-    """A switch away from a Workflow (F126), as its entry recorded it."""
-
-    workflow: str = Field(description="The Workflow version left.")
-    after_step: str | None = Field(
-        description="Its furthest step that was done or skipped; `null` when none was."
-    )
-
-
 class ThreadBody(_Body):
+    """A Thread's overview: what never changes about it, and what its live state also says
+    now (`facts`, W-22): the newer of the two by `facts.projection.revision` is current."""
+
     thread_id: str
     project_id: str
-    title: str
     parent: str | None
     """The fork point `<thread id>#<number>`."""
     first_own_number: int
-    state: ThreadState
-    host: str
-    attached_connector: str | None
-    connector_online: bool
-    workflow: str | None
-    departures: list[DepartureBody] = Field(default_factory=list)
-    """Each switch away from a Workflow, in order (F126): what the Thread followed before,
-    which also names the steps of its earlier entries."""
-    workflow_active: bool
-    workflow_completed: bool
-    workflow_progress: dict[str, StepProgressState]
-    workflow_run_to: str | None = None
-    """The step the host runs the Workflow to (F100), until it is done or skipped."""
-    workflow_run_skips: dict[str, list[str]] = Field(default_factory=dict)
-    """For each step, the steps on request a run to it skips (PC-4)."""
-    settings: ThreadSettings
-    bindings: ThreadBindings
-    last_entry_number: int
-    open_turn: OpenTurnBody | None
-    awaiting_approvals: list[AwaitingApproval] = Field(default_factory=list)
-    """Every open turn that waits for its tool's approval, with the request the host may
-    answer here (connector.md TA-6)."""
-    open_human_step_entry: int | None
-    serves_participants: bool
-    """The attached connector also runs other participants' turns (a server host on
-    administrator-held keys, ADR-0023); a PC's connector runs only its host's (R2)."""
-    waiting_for_sender: list[int]
-    """Messages, by entry number, that wait until their sender holds the Thread and runs
-    them on their own agent (T-6, R2)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread is a saved example run imported from a recording: when and with
     which agent and connector it ran. Its turns did not run on this server."""
-    kept_input_changes: list[KeptInputChange] = Field(default_factory=list)
-    """Steps the Thread kept at its fork that read an item which has a newer version now,
-    until they run again: a quiet note on the kept result."""
-    latest_outcome: OutcomeNoticePayload | None = None
-    """What became of the latest change set the Thread proposed or reviews: sent back,
-    scrapped or merged (ADR-0026-D4)."""
+    facts: ThreadFacts
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self:
-        loaded = overview.loaded
-        view = loaded.view
+        thread = overview.loaded.thread
         return cls(
-            thread_id=str(loaded.thread.thread_id),
-            project_id=str(loaded.thread.project_id),
-            title=view.title,
-            parent=str(loaded.thread.parent) if loaded.thread.parent is not None else None,
-            first_own_number=loaded.thread.first_own_number,
-            state=view.state,
-            host=view.host,
-            attached_connector=view.attached_connector,
-            connector_online=overview.connector_online,
-            workflow=view.workflow,
-            departures=[
-                DepartureBody(workflow=item.workflow, after_step=item.after_step)
-                for item in view.departures
-            ],
-            workflow_active=view.workflow_active,
-            workflow_completed=view.workflow_completed,
-            workflow_progress={key: p.state for key, p in view.step_progress.items()},
-            workflow_run_to=view.run_to,
-            workflow_run_skips={key: list(skips) for key, skips in overview.run_skips.items()},
-            settings=view.settings,
-            bindings=view.bindings,
-            last_entry_number=view.last_number,
-            open_turn=OpenTurnBody.of(overview),
-            awaiting_approvals=[
-                AwaitingApproval(turn_id=str(turn.turn_id), pending_approval=turn.pending_approval)
-                for turn in overview.awaiting_approvals
-            ],
-            open_human_step_entry=(
-                view.open_human_step.request_entry if view.open_human_step is not None else None
-            ),
-            serves_participants=overview.serves_participants,
-            waiting_for_sender=list(overview.waiting_for_sender),
+            thread_id=str(thread.thread_id),
+            project_id=str(thread.project_id),
+            parent=str(thread.parent) if thread.parent is not None else None,
+            first_own_number=thread.first_own_number,
             imported_example=overview.imported_example,
-            kept_input_changes=list(view.kept_input_changes),
-            latest_outcome=view.latest_outcome,
+            facts=thread_facts(overview),
         )
 
 

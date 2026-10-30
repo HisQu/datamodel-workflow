@@ -2204,8 +2204,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The DMW library this start installed, once installed
-         * @description The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed waits for it, so it pins the release's version, not one still loading.
+         * This start's DMW library load and its outcome
+         * @description The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `project_id` is null while loading or after failure (ADR-0037). A seed waits while loading and stops with the reason on failure. Installed is terminal, before the reconciliation of other projects.
          */
         get: operations["read_dmw_library_api_dmw_library_get"];
         put?: never;
@@ -5553,20 +5553,6 @@ export interface components {
             /** Version */
             version: string | null;
         };
-        /**
-         * AwaitingApproval
-         * @description A turn of the Thread that waits for its tool version's approval on the host's PC
-         *     (TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).
-         */
-        AwaitingApproval: {
-            /**
-             * @description The request as that PC's connector holds it, which the host may answer in the Thread
-             *     (connector.md TA-6); `None` from a connector that can't be answered from there.
-             */
-            pending_approval: components["schemas"]["PendingToolApproval"] | null;
-            /** Turn Id */
-            turn_id: string;
-        };
         /** BatchBody */
         BatchBody: {
             /** Assemblies */
@@ -7862,13 +7848,13 @@ export interface components {
             state: components["schemas"]["ProjectState"];
         };
         /**
-         * DepartureBody
+         * Departure
          * @description A switch away from a Workflow (F126), as its entry recorded it.
          */
-        DepartureBody: {
+        Departure: {
             /**
              * After Step
-             * @description Its furthest step that was done or skipped; `null` when none was.
+             * @description Its furthest step that was done or skipped; `None` when none was.
              */
             after_step: string | null;
             /**
@@ -8053,10 +8039,19 @@ export interface components {
         DmwLibraryBody: {
             /**
              * Project Id
-             * @description The DMW project, once this start has installed the library; null while it loads, or if the server ships none.
+             * @description The DMW project, once this start has installed the library; null while it loads, if the load failed, or if the server ships none.
              */
             project_id: string | null;
+            /**
+             * Reason
+             * @description Why the load failed; null unless it failed.
+             */
+            reason: string | null;
+            /** @description This start's library load: loading, installed, or failed. Installed is terminal; later reconciliation failures do not change it. */
+            state: components["schemas"]["DmwLibraryState"];
         };
+        /** @enum {string} */
+        DmwLibraryState: "loading" | "installed" | "failed";
         /** DmwSkillRecord */
         DmwSkillRecord: {
             /** Name */
@@ -9527,6 +9522,14 @@ export interface components {
             step: string;
             /** Step Key */
             step_key: string;
+            /**
+             * Translations
+             * @description By BCP 47 language, so the web app shows the person's without reading the item (W-22,
+             *     T-1b); absent without any, as in requests recorded before.
+             */
+            translations?: {
+                [key: string]: components["schemas"]["RequestTranslation"];
+            } | null;
         };
         /** ImpactAcknowledgementBody */
         ImpactAcknowledgementBody: {
@@ -10707,31 +10710,6 @@ export interface components {
             /** Iri */
             iri: string;
         };
-        /** ListedApproval */
-        ListedApproval: {
-            /** Request Id */
-            request_id: string;
-            /** Tool Name */
-            tool_name: string;
-        };
-        /** ListedOpenTurn */
-        ListedOpenTurn: {
-            /**
-             * Awaiting Approval
-             * @description It waits for the host PC's owner to approve its tool version (TR-B1-01).
-             * @default false
-             */
-            awaiting_approval: boolean;
-            /** @description `None` while the turn's record is being written. */
-            state: components["schemas"]["TurnState"] | null;
-            /** Turn Id */
-            turn_id: string;
-            /**
-             * Waiting For Slot Since
-             * @description The host's connector has had no free slot for it since then (X-2).
-             */
-            waiting_for_slot_since?: string | null;
-        };
         /** LivenessReport */
         LivenessReport: {
             /**
@@ -11469,29 +11447,15 @@ export interface components {
             /** Unchecked Question Ids */
             unchecked_question_ids?: string[];
         };
-        /** OpenTurnBody */
-        OpenTurnBody: {
-            /**
-             * Awaiting Approval
-             * @default false
-             */
-            awaiting_approval: boolean;
-            executor: components["schemas"]["TurnExecutor"];
+        /**
+         * OpenRun
+         * @description A tool run the agent asked for (`run_tool`) that has not finished (W2-6).
+         */
+        OpenRun: {
             /** Request Entry */
             request_entry: number;
-            /**
-             * Requested At
-             * Format: date-time
-             */
-            requested_at: string;
-            state: components["schemas"]["TurnState"] | null;
-            /** Step Key */
-            step_key: string | null;
             /** Turn Id */
             turn_id: string;
-            turn_kind: components["schemas"]["TurnKind"];
-            /** Waiting For Slot Since */
-            waiting_for_slot_since?: string | null;
         };
         /** OpenedIssueBody */
         OpenedIssueBody: {
@@ -12620,6 +12584,93 @@ export interface components {
          * @enum {string}
          */
         ProjectState: "active" | "deleted" | "purging" | "purged";
+        /**
+         * ProjectedHumanStep
+         * @description The person step waiting for its answer. It stays open when the Thread leaves its
+         *     Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
+         */
+        ProjectedHumanStep: {
+            /** Request Entry */
+            request_entry: number;
+            /** Step Key */
+            step_key: string;
+        };
+        /** ProjectedStep */
+        ProjectedStep: {
+            display_state: components["schemas"]["StepDisplayState"];
+            progress: components["schemas"]["StepProgressState"];
+            /** Step Key */
+            step_key: string;
+        };
+        /** ProjectedTurn */
+        ProjectedTurn: {
+            /** @description Who runs it: the agent, or a tool (no agent works on a tool step). */
+            executor: components["schemas"]["TurnExecutor"];
+            /** Request Entry */
+            request_entry: number;
+            /**
+             * Requested At
+             * Format: date-time
+             * @description When it was requested: what the step's elapsed time counts from.
+             */
+            requested_at: string;
+            /** @description `None` while its record is being written. */
+            state: components["schemas"]["TurnState"] | null;
+            /** Step Key */
+            step_key: string | null;
+            /** Turn Id */
+            turn_id: string;
+            turn_kind: components["schemas"]["TurnKind"];
+        };
+        /**
+         * ProjectedWait
+         * @description An open turn that waits: the open turn, or a tool run its agent asked for.
+         */
+        ProjectedWait: {
+            /**
+             * @description The request the host may answer in the Thread (connector.md TA-6); `None` from a
+             *     connector that can't be answered from there.
+             */
+            approval?: components["schemas"]["PendingToolApproval"] | null;
+            kind: components["schemas"]["WaitKind"];
+            /** Request Entry */
+            request_entry: number;
+            /**
+             * Since
+             * @description When it started waiting for a free slot (X-2).
+             */
+            since?: string | null;
+            /**
+             * Step Key
+             * @description The step it belongs to: the open turn's, or the agent turn's that asked for the run.
+             */
+            step_key: string | null;
+            /**
+             * @description The tool version it runs, from its request entry; `None` on a list line, which reads no
+             *     entries.
+             */
+            tool?: components["schemas"]["WaitingTool"] | null;
+            /** Turn Id */
+            turn_id: string;
+        };
+        /** ProjectedWorkflow */
+        ProjectedWorkflow: {
+            /**
+             * Active
+             * @description `False` once the Thread left it.
+             */
+            active: boolean;
+            /**
+             * Completed
+             * @description Every step is done or skipped, and none ran again since.
+             */
+            completed: boolean;
+            /**
+             * Reference
+             * @description The Workflow version the Thread follows.
+             */
+            reference: string;
+        };
         /** PromptCapabilities */
         PromptCapabilities: {
             /** Audio */
@@ -13531,6 +13582,19 @@ export interface components {
             /** Reason */
             reason: string;
             state: components["schemas"]["ReviewRequestState"];
+        };
+        /**
+         * RequestTranslation
+         * @description What a person step's request shows, in one more language, as its pinned definition
+         *     gives it (processes.md P-21).
+         */
+        RequestTranslation: {
+            /** Choice Labels */
+            choice_labels?: {
+                [key: string]: string;
+            } | null;
+            /** Instructions */
+            instructions?: string | null;
         };
         /** RequestTurnBody */
         RequestTurnBody: {
@@ -15107,6 +15171,13 @@ export interface components {
             kind: "step";
         };
         StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"] | components["schemas"]["ToolStepDefinition"] | components["schemas"]["TalkStepDefinition"];
+        /**
+         * StepDisplayState
+         * @description What one Workflow step shows: its progress (T-7), split where a person sees a
+         *     difference that progress alone does not name.
+         * @enum {string}
+         */
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepLimits */
@@ -15899,61 +15970,60 @@ export interface components {
              */
             subject: string | null;
         };
-        /** ThreadBody */
+        /**
+         * ThreadBody
+         * @description A Thread's overview: what never changes about it, and what its live state also says
+         *     now (`facts`, W-22): the newer of the two by `facts.projection.revision` is current.
+         */
         ThreadBody: {
-            /** Attached Connector */
-            attached_connector: string | null;
-            /** Awaiting Approvals */
-            awaiting_approvals?: components["schemas"]["AwaitingApproval"][];
-            bindings: components["schemas"]["ThreadBindings"];
-            /** Connector Online */
-            connector_online: boolean;
-            /** Departures */
-            departures?: components["schemas"]["DepartureBody"][];
+            facts: components["schemas"]["ThreadFacts"];
             /** First Own Number */
             first_own_number: number;
-            /** Host */
-            host: string;
             imported_example?: components["schemas"]["ImportedExample"] | null;
-            /** Kept Input Changes */
-            kept_input_changes?: components["schemas"]["KeptInputChange"][];
-            /** Last Entry Number */
-            last_entry_number: number;
-            latest_outcome?: components["schemas"]["OutcomeNoticePayload"] | null;
-            /** Open Human Step Entry */
-            open_human_step_entry: number | null;
-            open_turn: components["schemas"]["OpenTurnBody"] | null;
             /** Parent */
             parent: string | null;
             /** Project Id */
             project_id: string;
-            /** Serves Participants */
-            serves_participants: boolean;
-            settings: components["schemas"]["ThreadSettings"];
-            state: components["schemas"]["ThreadState"];
             /** Thread Id */
             thread_id: string;
-            /** Title */
-            title: string;
-            /** Waiting For Sender */
-            waiting_for_sender: number[];
-            /** Workflow */
-            workflow: string | null;
-            /** Workflow Active */
-            workflow_active: boolean;
-            /** Workflow Completed */
-            workflow_completed: boolean;
-            /** Workflow Progress */
-            workflow_progress: {
-                [key: string]: components["schemas"]["StepProgressState"];
-            };
-            /** Workflow Run Skips */
-            workflow_run_skips?: {
+        };
+        /**
+         * ThreadDetail
+         * @description The step and turn detail of the same projection: on the overview and the live state.
+         */
+        ThreadDetail: {
+            /** Open Runs */
+            open_runs?: components["schemas"]["OpenRun"][];
+            open_turn?: components["schemas"]["ProjectedTurn"] | null;
+            /**
+             * Run Skips
+             * @description For each step, the steps on request a run to it skips (PC-4).
+             */
+            run_skips?: {
                 [key: string]: string[];
             };
-            /** Workflow Run To */
-            workflow_run_to?: string | null;
+            /**
+             * Run To
+             * @description The step the host runs the Workflow to (F100), until it is done or skipped.
+             */
+            run_to?: string | null;
+            /**
+             * Steps
+             * @description Every step of the Workflow the Thread follows, in its order.
+             */
+            steps?: components["schemas"]["ProjectedStep"][];
+            /**
+             * Superseded Requests
+             * @description Person step requests a rerun or a switch withdrew (RF-03): history, not to be answered.
+             */
+            superseded_requests?: number[];
         };
+        /**
+         * ThreadDisplayStatus
+         * @description The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).
+         * @enum {string}
+         */
+        ThreadDisplayStatus: "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
         /**
          * ThreadEntry
          * @description One entry of a Thread's log.
@@ -15970,6 +16040,50 @@ export interface components {
             payload: components["schemas"]["EntryPayload"];
             /** Thread Id */
             thread_id: string;
+        };
+        /**
+         * ThreadFacts
+         * @description What a Thread's overview and its live state both say of it now. The newer of the two
+         *     by `projection.revision` is current, so nothing is read again for an entry.
+         */
+        ThreadFacts: {
+            /** Attached Connector */
+            attached_connector: string | null;
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Connector Online */
+            connector_online: boolean;
+            /**
+             * Departures
+             * @description Each switch away from a Workflow, in order (F126).
+             */
+            departures?: components["schemas"]["Departure"][];
+            detail: components["schemas"]["ThreadDetail"];
+            /** Host */
+            host: string;
+            /**
+             * Kept Input Changes
+             * @description Steps kept at the fork that read an item with a newer version now, until they run
+             *     again: a quiet note on the kept result.
+             */
+            kept_input_changes?: components["schemas"]["KeptInputChange"][];
+            /** @description What became of the latest change set the Thread proposed or reviews (ADR-0026-D4). */
+            latest_outcome?: components["schemas"]["OutcomeNoticePayload"] | null;
+            projection: components["schemas"]["ThreadProjection"];
+            /**
+             * Serves Participants
+             * @description The attached connector also runs other participants' turns (a server host,
+             *     ADR-0023); a PC's runs only its host's (R2).
+             */
+            serves_participants: boolean;
+            settings: components["schemas"]["ThreadSettings"];
+            state: components["schemas"]["ThreadState"];
+            /** Title */
+            title: string;
+            /**
+             * Waiting For Sender
+             * @description Messages, by entry number, that wait until their sender holds the Thread (T-6, R2).
+             */
+            waiting_for_sender?: number[];
         };
         /** ThreadImportBody */
         ThreadImportBody: {
@@ -16008,8 +16122,6 @@ export interface components {
         ThreadListing: {
             /** Attached Connector */
             attached_connector?: string | null;
-            /** Awaiting Approvals */
-            awaiting_approvals?: components["schemas"]["ListedApproval"][];
             /**
              * Can Settle Or Snooze
              * @description Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
@@ -16039,11 +16151,6 @@ export interface components {
             /** Last Entry Number */
             last_entry_number: number;
             /**
-             * Last Turn Failed
-             * @description The last finished turn failed, and no turn was requested since.
-             */
-            last_turn_failed: boolean;
-            /**
              * Latest Person Written At
              * @description A person's message or answer; with the turn times, the list's order (F44, T3 Code).
              */
@@ -16052,9 +16159,6 @@ export interface components {
             latest_turn_finished_at: string | null;
             /** Latest Turn Requested At */
             latest_turn_requested_at: string | null;
-            /** Open Human Step Entry */
-            open_human_step_entry: number | null;
-            open_turn: components["schemas"]["ListedOpenTurn"] | null;
             /**
              * Parent
              * @description The fork point `<thread id>#<number>`, or `None` for a started Thread.
@@ -16062,6 +16166,8 @@ export interface components {
             parent: string | null;
             /** Project Id */
             project_id: string;
+            /** @description Its status, as its overview and live state say it (W-22). */
+            projection: components["schemas"]["ThreadProjection"];
             state: components["schemas"]["ThreadState"];
             /** Subject */
             subject?: string | null;
@@ -16069,8 +16175,6 @@ export interface components {
             thread_id: string;
             /** Title */
             title: string;
-            /** Workflow Step Failed */
-            workflow_step_failed: boolean;
         };
         /** ThreadPlacementBody */
         ThreadPlacementBody: {
@@ -16091,6 +16195,29 @@ export interface components {
             thread_id: string;
             /** Woke At */
             woke_at: string | null;
+        };
+        /**
+         * ThreadProjection
+         * @description A Thread's status, as its list line, overview and live state all carry it.
+         */
+        ThreadProjection: {
+            /** @description The step the Thread is at, while its Workflow is active and not completed. */
+            current_step?: components["schemas"]["ProjectedStep"] | null;
+            display_status: components["schemas"]["ThreadDisplayStatus"];
+            open_human_step?: components["schemas"]["ProjectedHumanStep"] | null;
+            /**
+             * Revision
+             * @description The server's order of what is said about the Thread (see the module).
+             */
+            revision: number;
+            /**
+             * Through Entry
+             * @description The entry the folded facts reflect; the newest entry may be later.
+             */
+            through_entry: number;
+            /** Waits */
+            waits?: components["schemas"]["ProjectedWait"][];
+            workflow?: components["schemas"]["ProjectedWorkflow"] | null;
         };
         /**
          * ThreadSettings
@@ -17629,6 +17756,21 @@ export interface components {
             subject: string | null;
             /** Workflow */
             workflow: string | null;
+        };
+        /**
+         * WaitKind
+         * @enum {string}
+         */
+        WaitKind: "approval" | "slot";
+        /** WaitingTool */
+        WaitingTool: {
+            /** Name */
+            name: string;
+            /**
+             * Reference
+             * @description `<item>@<version>`, as the host's PC approves it.
+             */
+            reference: string;
         };
         /**
          * WebAppAnswers

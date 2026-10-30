@@ -14,10 +14,9 @@ function line(threadId: string, lastEntryNumber: number, lastEntryAt: string, ch
     host: "0192f0c6-0000-7000-8000-0000000000a1",
     lastEntryNumber,
     lastEntryAt,
-    openTurn: null,
-    openHumanStepEntry: null, attachedConnector: null, awaitingApprovals: [],
-    lastTurnFailed: false,
-    workflowStepFailed: false, canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
+    attachedConnector: null,
+    projection: { revision: lastEntryNumber, through_entry: lastEntryNumber, display_status: "live" },
+    canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
     ...changes,
   };
 }
@@ -34,12 +33,20 @@ describe("a followed project's Thread list", () => {
 
   it("replaces a changed line and moves it up; adds a new Thread", () => {
     const list = receivedThreadList(subscribingProjectList(PROJECT), [OLDER, NEWER]);
-    const working = line("a", 6, "2026-10-19T12:00:00Z", { openTurn: { turnId: "t-1", state: "running", awaitingApproval: false, waitingForSlotSince: null } });
+    const working = line("a", 6, "2026-10-19T12:00:00Z", { projection: { revision: 6, through_entry: 6, display_status: "working" } });
     const changed = receivedThreadLine(list, working);
     expect(changed.threads?.map((thread) => thread.threadId)).toEqual(["a", "b"]);
-    expect(changed.threads?.[0]?.openTurn?.state).toBe("running");
+    expect(changed.threads?.[0]?.projection.display_status).toBe("working");
     const started = receivedThreadLine(changed, line("c", 1, "2026-10-19T12:30:00Z"));
     expect(started.threads?.map((thread) => thread.threadId)).toEqual(["c", "a", "b"]);
+  });
+
+  it("orders lines by module C's revision, which moves without an entry too (W-22, X15)", () => {
+    const list = receivedThreadList(subscribingProjectList(PROJECT), [NEWER]);
+    const approval = line("b", 9, "2026-10-19T11:00:00Z", { projection: { revision: 10, through_entry: 9, display_status: "approval" } });
+    const waits = receivedThreadLine(list, approval);
+    expect(waits.threads?.[0]?.projection.display_status).toBe("approval");
+    expect(receivedThreadLine(waits, NEWER)).toBe(waits);
   });
 
   it("ignores a line older than the one held, and lines before the list", () => {

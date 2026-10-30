@@ -22,7 +22,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
-from tests.support import at
+from tests.support import at, facts_of, workflow_of
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -50,11 +50,11 @@ def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
 
 
 def _plan_body(world: ApiWorld, *, scope: dict[str, JsonValue]) -> dict[str, JsonValue]:
-    bindings = world.thread_body["bindings"]
+    bindings = facts_of(world.thread_body)["bindings"]
     assert isinstance(bindings, dict)
     return {
         "title": "Fictional batch",
-        "workflow": world.thread_body["workflow"],
+        "workflow": workflow_of(world.thread_body),
         "content_version": bindings["content_version"],
         "corpus_version": bindings["corpus_version"],
         "scope": scope,
@@ -63,7 +63,7 @@ def _plan_body(world: ApiWorld, *, scope: dict[str, JsonValue]) -> dict[str, Jso
             "human_steps": "queue",
             "change_sets": {"mode": "per_item"},
         },
-        "thread_settings": world.thread_body["settings"],
+        "thread_settings": facts_of(world.thread_body)["settings"],
         "connector_id": world.connector_id,
         "client_request_id": "fictional-batch",
     }
@@ -80,7 +80,7 @@ def test_a_batch_runs_on_the_starters_connector_and_reports_its_progress(
     api_world: ApiWorld,
 ) -> None:
     world = api_world
-    bindings = world.thread_body["bindings"]
+    bindings = facts_of(world.thread_body)["bindings"]
     assert isinstance(bindings, dict)
     with connected_connector(world) as connector:
         preview = world.client.post(

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.config import ThreadsSettings
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
@@ -85,6 +86,7 @@ class ServiceContext:
     screening: SecretScreening
     presence: ConnectorPresence
     policy: ThreadsPolicy
+    events: EventBus
     now: Callable[[], datetime]
     hub: HubControl | None = None
     """Connected after the hub is built."""

@@ -19,7 +19,7 @@ from tests.api.routes.data.test_instance_data_routes import (
 )
 from tests.api.threads_setup import SERVER_ORIGIN, SUBPROTOCOL, message, receive_until
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import at, each
+from tests.support import at, each, facts_of
 from tests.threads.fictional_threads import capability_report, finished_payload
 
 if TYPE_CHECKING:
@@ -243,7 +243,7 @@ def bind_library(world: ApiWorld, library_project_id: str) -> None:
     assert not review.open_findings.needs_acknowledgement, review.open_findings
     api.merge(change_set_id, review.review.head, "Reviewed fictional model and bindings.")
     content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
-    bindings = world.thread_body["bindings"]
+    bindings = facts_of(world.thread_body)["bindings"]
     assert isinstance(bindings, dict)
     world.thread_body = _ok(
         client.post(
@@ -256,7 +256,7 @@ def bind_library(world: ApiWorld, library_project_id: str) -> None:
                     **bindings,
                     "content_version": f"{content['collection_id']}@{view['head']}",
                 },
-                "settings": world.thread_body["settings"],
+                "settings": facts_of(world.thread_body)["settings"],
                 "client_request_id": "library-extraction",
             },
         ),

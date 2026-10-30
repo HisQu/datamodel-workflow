@@ -95,6 +95,8 @@ class _ProjectStartRead(_Read):
 
 class _DmwLibraryRead(_Read):
     project_id: str | None
+    state: str
+    reason: str | None
 
 
 class CuratorAssignment(_Read):
@@ -243,16 +245,14 @@ class DmwApiClient:
         raise SeedingFailedError(message)
 
     def wait_for_dmw_library(self, *, seconds: float = DMW_LIBRARY_WAIT_SECONDS) -> None:
-        """Return once the server has installed the DMW library at this start, so a seed
-        builds on and pins the version the release ships, not one still loading (ADR-0037);
-        `SeedingFailedError` if it has not within `seconds`."""
+        """Wait for this start's load; fail at once with its reason, or at the deadline."""
         deadline = time.monotonic() + seconds
-        while self._call("GET", "/dmw-library", _DmwLibraryRead).project_id is None:
+        while (library := self._call("GET", "/dmw-library", _DmwLibraryRead)).project_id is None:
+            if library.state == "failed":
+                message = f"The server could not install the DMW library: {library.reason}"
+                raise SeedingFailedError(message)
             if time.monotonic() >= deadline:
-                message = (
-                    f"The server has not installed the DMW library within {seconds:.0f} s; "
-                    "it installs it at its start. Seed again once it has."
-                )
+                message = f"The server has not installed the DMW library within {seconds:.0f} s."
                 raise SeedingFailedError(message)
             time.sleep(_DMW_LIBRARY_POLL_SECONDS)
 

@@ -16,6 +16,8 @@ import pytest
 from dmw.kernel.events import EventBus
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.status_projection import ThreadProjection
+from dmw.threads.domain.thread_status import ThreadDisplayStatus
 from dmw.threads.events import ThreadEntryAppended, ThreadListingChanged, ThreadPlacementChanged
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.live.messages import ThreadListing
@@ -92,10 +94,11 @@ def _line(thread_id: ThreadId, last_entry_number: int) -> ThreadListing:
         latest_turn_requested_at=None,
         latest_turn_finished_at=None,
         latest_person_written_at=None,
-        open_turn=None,
-        open_human_step_entry=None,
-        last_turn_failed=False,
-        workflow_step_failed=False,
+        projection=ThreadProjection(
+            revision=last_entry_number,
+            through_entry=last_entry_number,
+            display_status=ThreadDisplayStatus.SAVED,
+        ),
         can_settle_or_snooze=True,
     )
 

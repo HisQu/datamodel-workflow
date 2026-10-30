@@ -27,7 +27,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
-from tests.support import at
+from tests.support import at, facts_of, through_entry
 from tests.threads.fictional_threads import (
     ANNOTATION_PROMPT,
     LABELS,
@@ -169,8 +169,8 @@ def _start_body(world: ApiWorld, **changes: JsonValue) -> dict[str, JsonValue]:
     body: dict[str, JsonValue] = {
         "title": "Another fictional Thread",
         "workflow": None,
-        "bindings": started["bindings"],
-        "settings": started["settings"],
+        "bindings": facts_of(started)["bindings"],
+        "settings": facts_of(started)["settings"],
         "client_request_id": "start-foreign",
     }
     return {**body, **changes}
@@ -182,7 +182,7 @@ def test_thread_start_refuses_another_projects_workflow_and_instructions(
     world = api_world
     b = _project_b(world)
     url = f"/api/projects/{world.project_id}/threads"
-    settings = world.thread_body["settings"]
+    settings = facts_of(world.thread_body)["settings"]
     assert isinstance(settings, dict)
 
     _assert_foreign(
@@ -236,7 +236,7 @@ def test_fork_and_attaching_a_workflow_refuse_another_projects_workflow(
                 "event": "started",
                 "step_key": None,
                 "workflow": b["workflow"],
-                "expected_last_entry_number": free["last_entry_number"],
+                "expected_last_entry_number": through_entry(free),
             },
             headers=world.headers,
         )
@@ -247,16 +247,16 @@ def test_settings_and_ad_hoc_steps_refuse_another_projects_items(api_world: ApiW
     world = api_world
     b = _project_b(world)
     thread = world.thread_body
-    settings = thread["settings"]
+    settings = facts_of(thread)["settings"]
     assert isinstance(settings, dict)
 
     _assert_foreign(
         world.client.patch(
             f"/api/threads/{world.thread_id}/settings",
             json={
-                "expected_last_entry_number": thread["last_entry_number"],
+                "expected_last_entry_number": through_entry(thread),
                 "settings": {**settings, "agent_instructions": b["prompt"]},
-                "bindings": thread["bindings"],
+                "bindings": facts_of(thread)["bindings"],
             },
             headers=world.headers,
         )
@@ -312,7 +312,7 @@ def test_item_usages_refuses_foreign_reference_without_recording_its_metadata(
     """Spec: S2 amendment: a foreign exact ref is refused and no metadata reaches the log."""
     world = api_world
     foreign = _project_b(world)
-    settings = world.thread_body["settings"]
+    settings = facts_of(world.thread_body)["settings"]
     assert isinstance(settings, dict)
     body = _start_body(
         world,

@@ -56,7 +56,7 @@ from dmw.content.process.tools import (
     ToolContent,
 )
 from dmw.content.process.workflows import WorkflowContent
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (
@@ -198,18 +198,18 @@ def pinned_declaration_statements(
     versions: Iterable[ProcessItemVersion],
     iris: InstanceIris,
     builtin_tools: BuiltinTools,
-    pinned_tools: Mapping[VersionRef, ToolContent],
+    pinned_items: Mapping[VersionRef, ProcessContent | None],
 ) -> Iterator[Statement]:
     """What the steps and Workflows among `versions` declare once their pins resolve among
-    them, the tool versions they pin that no tree holds (`pinned_tools`) and the built-in
+    them, the definitions they pin that no tree holds (`pinned_items`) and the built-in
     tools: a tool step's declarations, a Workflow's derived inputs and its exports' types.
     `versions`: a content version's items and its libraries' (PG-5). A tool whose pin does
     not resolve leaves its parameters and outputs out."""
     contents = {version.reference: version.content for version in versions}
-    tools: Mapping[VersionRef, ProcessContent] = {**pinned_tools, **contents}
+    resolved = {**pinned_items, **contents}
 
     def tool_of(definition: StepDefinition) -> ToolInterface | None:
-        return _tool(definition, tools.get, builtin_tools)
+        return _tool(definition, resolved.get, builtin_tools)
 
     for reference, content in contents.items():
         subject = iris.item_version(reference)
@@ -217,7 +217,7 @@ def pinned_declaration_statements(
             declarations = step_declarations(content.definition, tool_of(content.definition))
             yield from declaration_statements(subject, declarations.inputs, declarations.outputs)
         elif isinstance(content, WorkflowContent):
-            yield from _pinned_workflow(subject, reference, content, contents, tool_of)
+            yield from _pinned_workflow(subject, reference, content, resolved, tool_of)
 
 
 def boolean_literal(value: bool) -> Literal:  # noqa: FBT001 - a value, not a switch
@@ -279,19 +279,22 @@ def _pinned_workflow(
     subject: Iri,
     reference: VersionRef,
     workflow: WorkflowContent,
-    contents: Mapping[VersionRef, ProcessContent],
+    contents: Mapping[VersionRef, ProcessContent | None],
     tool_of: Callable[[StepDefinition], ToolInterface | None],
 ) -> Iterator[Statement]:
     try:
-        # Deeper than there are versions only through a cycle, which flattening refuses.
         flat = flatten_workflow(reference, contents.get, maximum_depth=len(contents))
-    except DmwError:
-        return
-    steps = {
-        step.key: step_declarations(step.definition, tool_of(step.definition))
-        for step in flat.steps
-    }
-    declarations = workflow_declarations(workflow, flat, steps, contents.get)
+    except DmwError as error:
+        if error.code is not ErrorCode.DEFINITION_INVALID:
+            raise
+        # A Workflow's pinned library may no longer be bound.
+        declarations = workflow_declarations(workflow, None, {})
+    else:
+        steps = {
+            step.key: step_declarations(step.definition, tool_of(step.definition))
+            for step in flat.steps
+        }
+        declarations = workflow_declarations(workflow, flat, steps, contents.get)
     yield from declaration_statements(
         subject,
         declarations.inputs if declarations.inputs_derived else (),

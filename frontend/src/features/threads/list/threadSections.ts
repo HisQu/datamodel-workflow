@@ -1,6 +1,5 @@
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { listedStatusFacts, threadDisplayStatus } from "../status/threadStatus";
 import { inboxPlace, type InboxPlace } from "./inboxPlacement";
 
 /**
@@ -32,7 +31,7 @@ function sectionOf(thread: PlacedThread, currentUserId: string | null): ThreadSe
   if (thread.placement?.pinnedAt != null) return "pinned";
   if (currentUserId !== null && thread.summary.host !== currentUserId) return "shared";
   // A turn waiting for a free slot on the host's PC starts by itself, as work does (X-2).
-  const status = threadDisplayStatus(listedStatusFacts(thread.summary));
+  const status = thread.summary.projection.display_status;
   return status === "working" || status === "waiting" ? "working" : "active";
 }
 

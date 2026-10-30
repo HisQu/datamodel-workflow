@@ -54,6 +54,8 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
   const woke = place === "woke";
+  // The requests the line's waits carry, as the host's PC reports them (W-22).
+  const approvals = (summary.projection.waits ?? []).flatMap((wait) => (wait.approval == null ? [] : [wait.approval]));
 
   return (
     <li
@@ -119,7 +121,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           <ThreadFiledUnder summary={summary} className="min-w-0 flex-1 basis-10" />
           <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible" />
         </span>
-        {hostName === null && summary.awaitingApprovals.length > 0 ? <ToolApprovalInboxHint summary={summary} /> : null}
+        {hostName === null && approvals.length > 0 ? <ToolApprovalInboxHint approvals={approvals} connectorId={summary.attachedConnector} /> : null}
       </Link>
       {/* On the second line's right, where the last activity is; above the rows below it. */}
       <span className="absolute bottom-1 right-1 z-10 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">

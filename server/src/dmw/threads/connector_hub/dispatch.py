@@ -29,7 +29,7 @@ from dmw.threads.connector_hub.tool_offers import ToolOffers
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
-from dmw.threads.events import ThreadStateChanged
+from dmw.threads.events import publish_state_changed
 from dmw.threads.frozen_scopes.models import holds_statements
 from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
@@ -187,7 +187,7 @@ class TurnSender:
             ),
             provider_contact=ProviderContact.NONE,
         )
-        await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
         return None
 
     async def _project_removed(self, project_id: ProjectId) -> bool:
@@ -248,7 +248,7 @@ class TurnSender:
             agent_setup=request.agent_setup,
         )
         await connection.send(outbound.turn_start(now, start))
-        await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
 
     async def _send_tool_turn(
         self,
@@ -272,7 +272,7 @@ class TurnSender:
                 ),
                 provider_contact=ProviderContact.NONE,
             )
-            await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+            await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
             return
         reference = VersionRef.parse(request.run.tool)
         text = (await self._tool_files.tool_file(reference)).decode()
@@ -392,7 +392,7 @@ class TurnSender:
             else None,
         )
         await connection.send(outbound.turn_start(now, start))
-        await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
 
     def _upload_of(self, kind: ValueKind) -> ToolOutputUploadDeclaration | None:
         upload = UPLOADED_VALUE_KINDS.get(kind)

@@ -49,6 +49,8 @@ export interface ThreadContextValue {
   /** Whether the viewer may append now (T-8). */
   readonly mayWrite: boolean;
   readonly openTurn: OpenTurnView | null;
+  /** The turns running now, as module C says (W-22): the open turn and its agent's tool runs. */
+  readonly openRuns: ReadonlySet<string>;
   readonly runApprovals: RunApprovals;
   /** A step's name from the Thread's Workflow; the key while it isn't known. */
   readonly stepName: (stepKey: string | null, step?: string | null) => string;

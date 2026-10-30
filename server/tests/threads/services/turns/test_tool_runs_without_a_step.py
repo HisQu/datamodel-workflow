@@ -6,6 +6,7 @@ it finishes. Pure, over synthetic logs; fictional IDs."""
 from __future__ import annotations
 
 from dmw.kernel.ids import TurnId
+from dmw.threads.domain.path_types import CalledRun
 from dmw.threads.domain.path_view import fold_path
 from tests.threads.log_builder import OUTLINE, LogBuilder
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
@@ -29,7 +30,9 @@ def test_the_agents_run_stays_inside_its_turn_and_a_fork_does_not_carry_it() -> 
 
     assert running.open_turn is not None
     assert running.open_turn.turn_id == str(agent_turn), "the run opened no turn"
-    assert dict(running.open_called_runs) == {str(run): run_request}
+    assert dict(running.open_called_runs) == {
+        str(run): CalledRun(request_entry=run_request, step_key="annotate")
+    }, "the run belongs to its agent turn's step"
     assert not forked.open_called_runs
 
 

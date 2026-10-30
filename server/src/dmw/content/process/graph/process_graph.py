@@ -28,28 +28,31 @@ from dmw.content.process.bindings import (
     module_of,
     project_bindings_of,
 )
+from dmw.content.process.definition_references import structured_references
 from dmw.content.process.graph.declaration_triples import (
     pinned_declaration_statements,
     tool_statements,
 )
 from dmw.content.process.graph.item_classes import MODULE_CLASSES
 from dmw.content.process.graph.item_triples import builtin_tool_iri, item_version_quads
-from dmw.content.process.graph.tool_triples import pinned_tool_quads, tool_pins
+from dmw.content.process.graph.tool_triples import pinned_tool_quads
 from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.tools import ToolContent
 from dmw.kernel.rdf import Literal, Quad, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import PAV, RDF_TYPE, SCHEMA
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.catalogue import CatalogueBuiltinTool
-    from dmw.content.process.tools import ToolContent
+    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.instance_iris import InstanceIris
     from dmw.kernel.rdf import Iri
-    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+    from dmw.kernel.refs import CollectionVersionRef
 
 type VersionQuads = Callable[[ProcessItemVersion], tuple[Quad, ...]]
 
@@ -76,8 +79,9 @@ class ProcessGraphInput:
     """The library versions the content version depends on, nearest first (PG-5)."""
     builtin_tools: tuple[CatalogueBuiltinTool, ...] = ()
     """The built-in tools the server ships (P-3), from the step catalogue."""
-    pinned_tools: Mapping[VersionRef, ToolContent] = field(default_factory=dict)
-    """The `unheld_tool_pins` as the repositories hold them."""
+    pinned_items: Mapping[VersionRef, ProcessContent | None] = field(default_factory=dict)
+    """The `unheld_pins` as repositories hold them; `None` for a pin that does not resolve.
+    Dependency facts only: these are not current items or their lifecycle states."""
 
     @property
     def closure(self) -> tuple[ProcessItemVersion, ...]:
@@ -88,11 +92,18 @@ class ProcessGraphInput:
         )
 
 
-def unheld_tool_pins(graph_input: ProcessGraphInput) -> tuple[VersionRef, ...]:
-    """The tool versions the closure's items pin that none of it is, such as older ones; the
-    graph gives each what its pinners rely on."""
-    pins = {pin for version in graph_input.closure for pin in tool_pins(version.content)}
-    held = {version.reference for version in graph_input.closure}
+def unheld_pins(graph_input: ProcessGraphInput) -> tuple[VersionRef, ...]:
+    """Pins not yet resolved in the tree closure or its pinned dependency definitions."""
+    contents = (
+        *(version.content for version in graph_input.closure),
+        *(content for content in graph_input.pinned_items.values() if content is not None),
+    )
+    pins = {
+        VersionRef.parse(text)
+        for content in contents
+        for _path, text in structured_references(content.model_dump(mode="json"), {})
+    }
+    held = {version.reference for version in graph_input.closure} | graph_input.pinned_items.keys()
     return tuple(sorted(pins - held, key=str))
 
 
@@ -126,8 +137,9 @@ def process_graph_quads(
         quads.append(Quad(library_module, RDF_TYPE, MODULE_CLASSES[ModuleKind.LIBRARY], graph))
         quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
         quads.extend(_module_items_of(quads_of, library.versions))
-    for reference, tool in graph_input.pinned_tools.items():
-        quads.extend(pinned_tool_quads(reference, tool, iris))
+    for reference, content in graph_input.pinned_items.items():
+        if isinstance(content, ToolContent):
+            quads.extend(pinned_tool_quads(reference, content, iris))
     for pinned in _pinned_libraries(graph_input.versions):
         pinned_version = iris.collection_version(pinned)
         quads.append(Quad(module, DMWP.term("dependsOn"), pinned_version, graph))
@@ -136,7 +148,7 @@ def process_graph_quads(
     quads.extend(
         Quad(subject, predicate, object_, graph)
         for subject, predicate, object_ in pinned_declaration_statements(
-            graph_input.closure, iris, builtin_tools, graph_input.pinned_tools
+            graph_input.closure, iris, builtin_tools, graph_input.pinned_items
         )
     )
     quads.extend(_builtin_tools(graph_input.builtin_tools, iris, graph))

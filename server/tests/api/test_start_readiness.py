@@ -13,6 +13,7 @@ from dmw.seeding import DmwApiClient
 from tests.api.library_extraction import bind_library, seed_library
 from tests.api.routes.data.test_instance_data_routes import _ok, api_world
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
+from tests.support import facts_of
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -35,7 +36,7 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: Api
     api = DmwApiClient(TestClientTransport(world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     workflow = api.item_reference(library, MODELLING_MODE)
-    bindings = world.thread_body["bindings"]
+    bindings = facts_of(world.thread_body)["bindings"]
     assert isinstance(bindings, dict)
     assert bindings["subject"] is not None
 

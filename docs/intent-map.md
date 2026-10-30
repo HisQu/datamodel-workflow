@@ -73,7 +73,12 @@ and his words differ, his words win; report the difference to the companion.
   ([F19](decisions-frontend.md#f19--four-pages-documents-threads-workflows-ontology-or-datamodel), [F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step)).
 - **Top bar** ([F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation), [F65](decisions-frontend.md#f65--the-top-bar-sections-that-read-as-one-centred), [F66](decisions-frontend.md#f66--the-avatar-without-a-square-frame)):
   - fixed and full width, with the sidebars beneath it;
-  - the sections read as one centred group;
+  - the first row is slim: title, project and pinned Threads inbox (with both inbox badges) left; the existing controls right;
+  - the prominent tab band replaces the centred sections ([F128](decisions-frontend.md#f128--the-tabs-become-the-top-bar-30-oct));
+  - each group's “+” opens a new-tab page with New Thread and the four section choices; “⌄” offers New Thread,
+    Documents, Workflows, Data model and Recently closed, opening in that group;
+  - each tab shows its kind icon and title; the active tab joins its content. Recently closed routes are saved with
+    the layout. State marks and detailed hover content follow SH-1b after W-22;
   - the avatar has no frame and opens the profile menu ([F14](decisions-frontend.md#f14--avatars-generated-uploadable-shown-in-threads)).
 - **Tabs and docking.** Tabs as in VS Code, with one router per tab, one history and one docking component
   ([ADR-0039](adr/0039-work-tabs-a-router-per-tab-one-docking-component.md), [F90](decisions-frontend.md#f90--tabs-and-docking-like-vs-code-instead-of-two-panes)). They replace the two panes. What
@@ -92,6 +97,8 @@ and his words differ, his words win; report the difference to the companion.
 
 **Journeys:**
 - switch sections;
+- open a new tab with “+”, choose its section, and reopen a closed tab in either group;
+- open the pinned Threads inbox;
 - open two things side by side and drag a tab;
 - go back from a profile page;
 - open help for the current page;

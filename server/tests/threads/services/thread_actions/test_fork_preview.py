@@ -149,7 +149,7 @@ async def test_a_kept_step_notes_the_label_list_the_fork_binds_anew(world: World
     ), "the review is a human step: it read nothing to note"
     assert fork.view.step_progress["annotate"].state.value == "done", "nothing reruns by itself"
     shown = ThreadBody.of(await world.threads.reads.overview(fork.thread.thread_id))
-    assert shown.kept_input_changes == list(_origin(fork).kept_input_changes), (
+    assert shown.facts.kept_input_changes == list(_origin(fork).kept_input_changes), (
         "the Thread shows the note on its kept step (R3-03)"
     )
     _assert_previewed(preview, fork)

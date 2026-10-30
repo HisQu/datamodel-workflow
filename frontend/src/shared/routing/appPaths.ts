@@ -24,6 +24,7 @@ import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows
  * being edited remains in the path.
  */
 export const ROUTE_PATTERNS = {
+  newTab: "/new-tab",
   landing: "/",
   login: "/login",
   firstAdministratorSetup: "/setup",
