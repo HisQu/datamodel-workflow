@@ -87,6 +87,7 @@ def _flat(*steps: tuple[str, AgentStepDefinition, dict[str, tuple[str, str]]]) -
         ),
         exports=MappingProxyType({}),
         sub_workflows=MappingProxyType({}),
+        outcome_conditions=None,
     )
 
 

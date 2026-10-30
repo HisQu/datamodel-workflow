@@ -1046,6 +1046,31 @@ export type Active = boolean;
  */
 export type Completed = boolean;
 /**
+ * The entry that recorded it completed: its evidence.
+ */
+export type CompletedEntry = number | null;
+export type Kind28 = "check_passes";
+export type Part3 = string;
+export type Step5 = string;
+export type Kind29 = "change_set_merged";
+export type Part4 = string;
+export type Step6 = string;
+export type Choice1 = string;
+export type Kind30 = "choice_made";
+export type Step7 = string;
+/**
+ * The entry that shows it: B's outcome notice for a change set, else the step's output.
+ */
+export type EvidenceEntry = number | null;
+/**
+ * What the evidence says, as its owner wrote it: the check report's status, the change
+ * set's outcome, or the chosen option.
+ */
+export type Found = string | null;
+export type ConditionState = "satisfied" | "unsatisfied" | "undetermined";
+export type Conditions = ConditionOutcome[];
+export type OutcomeState = "satisfied" | "unsatisfied" | "undetermined" | "not_declared";
+/**
  * The Workflow version the Thread follows.
  */
 export type Reference1 = string;
@@ -1062,19 +1087,19 @@ export type Title5 = string;
 export type WaitingForSender = number[];
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
-export type Kind28 = "message_delta";
+export type Kind31 = "message_delta";
 export type MessageIndex = number;
 export type Text3 = string;
-export type Kind29 = "tool_call";
+export type Kind32 = "tool_call";
 export type Title6 = string;
 export type ToolCallId1 = string;
 export type Content = string;
 export type PlanEntryPriority = "high" | "medium" | "low";
 export type PlanEntryStatus = "pending" | "in_progress" | "completed";
 export type Entries1 = PlanEntry[];
-export type Kind30 = "plan";
+export type Kind33 = "plan";
 export type Done = number;
-export type Kind31 = "work_progress";
+export type Kind34 = "work_progress";
 export type Total = number;
 export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
 export type ProgressSequence = number;
@@ -2398,7 +2423,50 @@ export interface WaitingTool {
 export interface ProjectedWorkflow {
   active: Active;
   completed: Completed;
+  completed_entry?: CompletedEntry;
+  outcome?: WorkflowOutcome;
   reference: Reference1;
+}
+/**
+ * Whether the run did what the Workflow promises, apart from its completion (W-22).
+ */
+export interface WorkflowOutcome {
+  conditions?: Conditions;
+  state: OutcomeState;
+}
+export interface ConditionOutcome {
+  /**
+   * The condition, as the Workflow declares it.
+   */
+  condition: CheckPasses | ChangeSetMerged | ChoiceMade;
+  evidence_entry?: EvidenceEntry;
+  found?: Found;
+  state: ConditionState;
+}
+/**
+ * The step's check report output passes: its status is `pass`, as module D wrote it.
+ */
+export interface CheckPasses {
+  kind: Kind28;
+  part: Part3;
+  step: Step5;
+}
+/**
+ * The change set the step's output names is merged, as module B recorded its outcome
+ * (ADR-0026-D4).
+ */
+export interface ChangeSetMerged {
+  kind: Kind29;
+  part: Part4;
+  step: Step6;
+}
+/**
+ * A person step's answer chose this option.
+ */
+export interface ChoiceMade {
+  choice: Choice1;
+  kind: Kind30;
+  step: Step7;
 }
 /**
  * Ephemeral: kept in memory only; the result is the entry.
@@ -2411,12 +2479,12 @@ export interface TurnProgressMessage {
   type: Type3;
 }
 export interface MessageDeltaEvent {
-  kind: Kind28;
+  kind: Kind31;
   message_index: MessageIndex;
   text: Text3;
 }
 export interface ToolCallEvent {
-  kind: Kind29;
+  kind: Kind32;
   status: ToolCallStatus;
   title: Title6;
   tool_call_id: ToolCallId1;
@@ -2424,7 +2492,7 @@ export interface ToolCallEvent {
 }
 export interface PlanEvent {
   entries: Entries1;
-  kind: Kind30;
+  kind: Kind33;
 }
 export interface PlanEntry {
   content: Content;
@@ -2437,7 +2505,7 @@ export interface PlanEntry {
  */
 export interface WorkProgressEvent {
   done: Done;
-  kind: Kind31;
+  kind: Kind34;
   total: Total;
 }
 /**

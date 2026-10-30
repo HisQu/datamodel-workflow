@@ -40,7 +40,7 @@ def _status(
 ) -> tuple[FoldedStatus, dict[str, FoldedStep]]:
     view = fold_path(log.entries, outline, first_own_number=1)
     steps = folded_steps(view, outline)
-    return folded_status(view, steps), {step.step_key: step for step in steps}
+    return folded_status(view, steps, outline), {step.step_key: step for step in steps}
 
 
 def _approval(turn_id: TurnId, request_entry: int) -> TurnWait:

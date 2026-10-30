@@ -7,6 +7,9 @@
   "format": "dmw-workflow/2",
   "item_id": "01a17af9-081d-72ed-bd7f-bcf87be71537",
   "name": "Ingest text documents",
+  "outcome_conditions": [
+    {"choice": "ready", "kind": "choice_made", "step": "check_findings"}
+  ],
   "steps": [
     {
       "input_bindings": {},

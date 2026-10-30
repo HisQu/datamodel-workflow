@@ -931,8 +931,15 @@
   },
   "workflow": {
     "completed": "Abgeschlossen",
+    "condition": "{{step}}: {{state}}",
+    "conditionState": {"satisfied": "erreicht", "undetermined": "offen", "unsatisfied": "verfehlt"},
     "leave": "Workflow verlassen",
     "left": "Verlassen",
+    "outcome": {
+      "satisfied": "Ziel erreicht",
+      "undetermined": "Ziel offen",
+      "unsatisfied": "Ziel verfehlt"
+    },
     "resume": "Workflow fortsetzen",
     "unnamed": "Workflow"
   }
