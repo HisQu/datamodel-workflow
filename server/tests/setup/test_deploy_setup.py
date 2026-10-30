@@ -7,10 +7,18 @@ Docker: `check --host-only`."""
 from __future__ import annotations
 
 import importlib
+import shutil
+import subprocess
+import sys
+import tarfile
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
+from uuid import uuid4
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 deploy_setup: Final = importlib.import_module("deploy_setup")
 deploy_installation: Final = importlib.import_module("deploy_installation")
@@ -137,3 +145,77 @@ def test_the_front_is_one_choice(tmp_path: Path) -> None:
     assert _configure(tmp_path) == 2
     assert _configure(tmp_path, "admin@example.org", "--behind-proxy", WEB_ADDRESS) == 2
     assert not (tmp_path / "deploy.env").exists()
+
+
+@pytest.fixture
+def backup_restore_volumes() -> Iterator[tuple[str, str]]:
+    docker = shutil.which("docker")
+    assert docker is not None, "Docker CLI is required for the real-volume backup proof"
+    prefix = f"pi8-backup-mount-{uuid4().hex}"
+    names = (f"{prefix}-backup", f"{prefix}-restore")
+    created: list[str] = []
+    try:
+        for name in names:
+            volume = f"{name}_server-data"
+            subprocess.run(  # noqa: S603 - unique test-owned named volume
+                [docker, "volume", "create", "--label", "dmw.owner=pi8-backup-mount", volume],
+                check=True,
+                timeout=30,
+            )
+            created.append(volume)
+        yield names
+    finally:
+        if created:
+            sys.stdout.write(f"Removing exactly these test-created volumes: {created}\n")
+            subprocess.run(  # noqa: S603 - only volumes this fixture created
+                [docker, "volume", "rm", *created], check=True, timeout=30
+            )
+
+
+# Spec: PI-8/BV-10 step 1: backup lists server files; restore replaces another volume's
+# files with that backup, including nested files, using the pinned Mongo image for real.
+@pytest.mark.mongo_integration
+def test_backup_and_restore_preserve_server_files_and_replace_old_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, backup_restore_volumes: tuple[str, str]
+) -> None:
+    # _compose_config_passes stands in for mongodump, dropDatabase and mongorestore execs.
+    monkeypatch.setattr(deploy_setup, "compose", lambda *_: 0)
+    image = deploy_setup.pinned_versions.load().images["mongo"].reference
+    docker = ["docker", "run", "--rm", "--network", "none"]
+    docker.extend(["--memory", "128m", "--cpus", "1", "--label", "dmw.owner=pi8-backup-mount"])
+    installations = [deploy_installation.Installation(tmp_path / name) for name in ("a", "b")]
+    seeds = (
+        "mkdir /fixture/nested && printf 'alpha\\n' > /fixture/note.txt"
+        " && printf 'beta\\n' > /fixture/nested/item.txt",
+        "mkdir /fixture/obsolete && printf 'stale\\n' > /fixture/obsolete/old.txt",
+    )
+    for installation, name, seed in zip(installations, backup_restore_volumes, seeds, strict=True):
+        installation.directory.mkdir()
+        installation.environment_file.write_text(f"DEPLOY_NAME={name}\n", encoding="utf-8")
+        subprocess.run(  # noqa: S603 - fixed fictional file contents in our own volume
+            [*docker, "--volume", f"{name}_server-data:/fixture", image, "sh", "-c", seed],
+            check=True,
+            timeout=60,
+        )
+
+    assert deploy_setup.backup(installations[0]) == 0
+    [backup] = (installations[0].directory / "backups").iterdir()
+    with tarfile.open(backup / "server-data.tar.gz", "r:gz") as archive:
+        assert set(archive.getnames()) == {".", "./note.txt", "./nested", "./nested/item.txt"}
+    assert deploy_setup.restore(installations[1], backup) == 0
+    restored = subprocess.run(  # noqa: S603 - read only the fictional restore volume
+        [
+            *docker,
+            "--volume",
+            f"{backup_restore_volumes[1]}_server-data:/fixture:ro",
+            image,
+            "sh",
+            "-c",
+            "cd /fixture && find . -mindepth 1 -print | sort && cat note.txt nested/item.txt",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    assert restored.stdout == "./nested\n./nested/item.txt\n./note.txt\nalpha\nbeta\n"
