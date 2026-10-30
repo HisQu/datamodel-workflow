@@ -338,6 +338,21 @@ class TurnRepository:
         )
         return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]
 
+    async def list_awaiting_approval(self, thread_ids: Sequence[ThreadId]) -> list[TurnRecord]:
+        """The waiting turns of these Threads, in one read."""
+        if not thread_ids:
+            return []
+        found = await self._collection.find_many(
+            {
+                "thread_id": {"$in": [thread_id.value for thread_id in thread_ids]},
+                "awaiting_approval": True,
+                "state": {"$nin": [state.value for state in TurnState if state.is_final]},
+            },
+            sort=[("created_at", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]
+
     async def find_many(self, turn_ids: Sequence[TurnId]) -> list[TurnRecord]:
         """The records of these turns that exist, in one read."""
         if not turn_ids:

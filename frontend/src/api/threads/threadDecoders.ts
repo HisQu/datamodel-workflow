@@ -163,6 +163,8 @@ export interface ImportedExample {
  * without reading the Thread.
  */
 export interface ThreadSummary {
+  readonly attachedConnector: string | null;
+  readonly awaitingApprovals: NonNullable<ThreadListing["awaiting_approvals"]>;
   readonly subject?: string | null;
   /** What an "Edit an item" Thread edits, as its edit step names it (`editedItem.ts`); its line is filed under that item (ADR-0031 D2). */
   readonly editedItem?: string | null;
@@ -295,6 +297,8 @@ export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
     parent: listing.parent,
     state: listing.state,
     host: listing.host,
+    attachedConnector: listing.attached_connector ?? null,
+    awaitingApprovals: listing.awaiting_approvals ?? [],
     lastEntryNumber: listing.last_entry_number,
     lastEntryAt: listing.last_entry_at,
     openTurn: listing.open_turn === null ? null : { turnId: listing.open_turn.turn_id, state: listing.open_turn.state, awaitingApproval: listing.open_turn.awaiting_approval === true, waitingForSlotSince: listing.open_turn.waiting_for_slot_since ?? null },

@@ -20,7 +20,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-01T09:00:00Z",
   openTurn: null,
-  openHumanStepEntry: null,
+  openHumanStepEntry: null, attachedConnector: null, awaitingApprovals: [],
   lastTurnFailed: false,
   workflowStepFailed: false,
   canSettleOrSnooze: true,

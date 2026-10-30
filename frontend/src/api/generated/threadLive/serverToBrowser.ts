@@ -994,6 +994,10 @@ export type ToolCalls = ToolCallSnapshot[];
 export type TurnId10 = string;
 export type Type4 = "turn_snapshot";
 export type ProjectId2 = string;
+export type AttachedConnector1 = string | null;
+export type RequestId1 = string;
+export type ToolName2 = string;
+export type AwaitingApprovals1 = ListedApproval[];
 /**
  * Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
  * Module C's own rule, so the web app offers what the server accepts.
@@ -1062,7 +1066,7 @@ export type Instance = string;
 /**
  * ID of the request; it appears in every server log line.
  */
-export type RequestId1 = string;
+export type RequestId2 = string;
 /**
  * HTTP status code.
  */
@@ -2292,6 +2296,8 @@ export interface ThreadListMessage {
  * without reading the Thread (Q-61).
  */
 export interface ThreadListing {
+  attached_connector?: AttachedConnector1;
+  awaiting_approvals?: AwaitingApprovals1;
   can_settle_or_snooze: CanSettleOrSnooze;
   created_at: CreatedAt;
   edited_item?: EditedItem;
@@ -2311,6 +2317,10 @@ export interface ThreadListing {
   thread_id: ThreadId7;
   title: Title7;
   workflow_step_failed: WorkflowStepFailed;
+}
+export interface ListedApproval {
+  request_id: RequestId1;
+  tool_name: ToolName2;
 }
 export interface ListedOpenTurn {
   awaiting_approval?: AwaitingApproval2;
@@ -2352,7 +2362,7 @@ export interface ProblemDetails {
   detail: Detail1;
   details: Details1;
   instance: Instance;
-  request_id: RequestId1;
+  request_id: RequestId2;
   status: Status1;
   title: Title8;
   type: Type8;

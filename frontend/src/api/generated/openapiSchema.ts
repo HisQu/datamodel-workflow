@@ -10701,6 +10701,13 @@ export interface components {
             /** Iri */
             iri: string;
         };
+        /** ListedApproval */
+        ListedApproval: {
+            /** Request Id */
+            request_id: string;
+            /** Tool Name */
+            tool_name: string;
+        };
         /** ListedOpenTurn */
         ListedOpenTurn: {
             /**
@@ -15989,6 +15996,10 @@ export interface components {
          *     without reading the Thread (Q-61).
          */
         ThreadListing: {
+            /** Attached Connector */
+            attached_connector?: string | null;
+            /** Awaiting Approvals */
+            awaiting_approvals?: components["schemas"]["ListedApproval"][];
             /**
              * Can Settle Or Snooze
              * @description Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
