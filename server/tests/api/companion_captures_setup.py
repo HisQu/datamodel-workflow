@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from functools import partial
 from typing import TYPE_CHECKING, Final
 
+import pytest
 from fastapi.testclient import TestClient
 
 from dmw.accounts import CompanionAppId, Principal
@@ -31,7 +32,8 @@ from dmw.kernel.rdf import canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.seeding import DmwApiClient
 from tests.accounts.support import FAST_HASHING_CONFIGURATION
-from tests.api.library_extraction import bind_library, connected_connector, extractions, prepare
+from tests.accounts.test_companion_identity import FakeEngine
+from tests.api.library_extraction import connected_connector, extractions, library_thread, prepare
 from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok, _statement
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
@@ -44,7 +46,7 @@ from tests.data.knowledge.companion_admissions.support import capture, replace_v
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import admit_any_pins, at, unused_local_port
+from tests.support import admit_any_pins, at, clear_dmw_environment, unused_local_port
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -76,28 +78,65 @@ class Historian:
 
 
 @dataclass(frozen=True, slots=True)
-class SeededLibrary:
-    """The world up to its seeded library, stored once: the costly part of every world."""
+class Released:
+    """The capture world released, before its export: its result, and who may save."""
+
+    base: dict[str, JsonValue]
+    dataset_id: str
+    historians: tuple[Historian, Historian]
+    outsider: Historian
+    app_settings: CompanionAppDataSettings
+
+
+@dataclass(frozen=True, slots=True)
+class StoppedServer:
+    """A capture-world server, stopped and stored once, and the API world that drove it."""
 
     state: StoredState
     api: ApiWorld
-    library_project_id: str
 
     @contextmanager
-    def capture_world(self, directory: Path) -> Iterator[CaptureWorld]:
-        """A capture world of its own: a copy of the stored state in a fresh database and
-        `directory`, a server on it, and a Graph Store stand-in as its export target."""
-        with GraphStoreStandIn(unused_local_port(), token=None) as stand_in:
-            settings = capture_settings(directory, stand_in.endpoint)
-            try:
-                self.state.copy_into(settings, directory)
-                with TestClient(create_app(settings)) as client:
-                    api = replace(
-                        self.api, client=client, thread_body=deepcopy(self.api.thread_body)
-                    )
-                    yield build_capture_world(api, self.library_project_id)
-            finally:
-                release_test_database(settings)
+    def restored(self, directory: Path) -> Iterator[ApiWorld]:
+        """A server of its own on a copy of the stored state (`capture_database`)."""
+        with (
+            capture_database(directory, self.state) as settings,
+            TestClient(create_app(settings)) as client,
+        ):
+            yield replace(self.api, client=client, thread_body=deepcopy(self.api.thread_body))
+
+
+@dataclass(frozen=True, slots=True)
+class SeededLibrary(StoppedServer):
+    """The world up to its seeded library: the costly part of every world."""
+
+    library_project_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class ReleasedWorld(StoppedServer):
+    """The world up to its release and linked historians, before any export."""
+
+    released: Released
+
+
+@contextmanager
+def capture_database(directory: Path, state: StoredState | None = None) -> Iterator[DmwSettings]:
+    """Settings for a capture-world server on a fresh database and `directory`, holding a copy
+    of `state` if given, with a new, empty Graph Store stand-in as its export target."""
+    with (
+        pytest.MonkeyPatch.context() as patch,
+        GraphStoreStandIn(unused_local_port(), token=None) as stand_in,
+    ):
+        # Session fixtures start before the autouse `isolated_environment`.
+        clear_dmw_environment(patch)
+        patch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: FakeEngine())
+        settings = capture_settings(directory, stand_in.endpoint)
+        try:
+            if state is not None:
+                state.copy_into(settings, directory)
+            yield settings
+        finally:
+            release_test_database(settings)
 
 
 def capture_settings(directory: Path, graph_store_endpoint: str) -> DmwSettings:
@@ -270,9 +309,10 @@ class CaptureWorld:
         return proposals
 
 
-def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
-    """The capture world on an API world whose server holds the seeded library."""
-    bind_library(api, library_project_id)
+def release(api: ApiWorld, library_project_id: str) -> Released:
+    """On a server holding the seeded library: extract an entry with it, accept and release
+    the result, and link two member historians and an outsider."""
+    library_thread(api, library_project_id)
     seed_api = DmwApiClient(TestClientTransport(api.client))
     seed_api.log_in(CURATOR_EMAIL, PASSWORD)
     workflow = seed_api.item_reference(library_project_id, "01a15ec0-9928-7280-ba3b-cedf2aabee48")
@@ -331,13 +371,6 @@ def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
         ),
         201,
     )
-    versions = f"/api/datasets/{released['dataset_id']}/versions"
-    version = _ok(api.client.get(f"{versions}/1", headers=api.headers))
-    receipt = _ok(
-        api.client.post(f"{versions}/1/exports", headers=api.headers, json={"target_id": TARGET}),
-        201,
-    )
-    assert receipt["state"] == "succeeded"
     admin_id = str(
         at(_ok(api.client.get("/api/accounts/sessions/current", headers=api.headers)), "user", "id")
     )
@@ -363,8 +396,29 @@ def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
         )
         assert api.client.portal is not None
         people.append(Historian(user_id, api.client.portal.call(link, user_id)))
+    return Released(base, str(released["dataset_id"]), (people[0], people[1]), people[2], settings)
+
+
+def exported(api: ApiWorld, released: Released) -> CaptureWorld:
+    """The released world exported to its server's Graph Store, with saves delivered."""
+    versions = f"/api/datasets/{released.dataset_id}/versions"
+    version = _ok(api.client.get(f"{versions}/1", headers=api.headers))
+    receipt = _ok(
+        api.client.post(f"{versions}/1/exports", headers=api.headers, json={"target_id": TARGET}),
+        201,
+    )
+    assert receipt["state"] == "succeeded"
+    resources = api.client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
     world = CaptureWorld(
-        api, resources, (people[0], people[1]), people[2], base, version, receipt, settings
+        api,
+        resources,
+        released.historians,
+        released.outsider,
+        deepcopy(released.base),
+        version,
+        receipt,
+        released.app_settings,
     )
     world.configure(available=True)
     return world
