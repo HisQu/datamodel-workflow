@@ -37,6 +37,7 @@ label=(--label dmw.owner=connector-install-test --label "dmw.run=$run" "${extra_
 work=$(mktemp -d)
 started=$SECONDS
 origin=http://127.0.0.1:8080
+log_lines=200 log_line_width=1000
 export MSYS_NO_PATHCONV=1
 
 # Docker on Windows takes Windows paths for its mounts.
@@ -46,6 +47,14 @@ host_path() {
 
 cleanup() {
     local code=$?
+    # A failed run shows why in its own output: the server's and the web's last log lines, each
+    # line capped, before their containers go with the run.
+    if [ "$code" -ne 0 ]; then
+        for container in "$run-server" "$run-web"; do
+            printf '\n== The last %s log lines of %s\n' "$log_lines" "$container"
+            docker logs --tail "$log_lines" "$container" 2>&1 | cut -c "1-$log_line_width" || true
+        done
+    fi
     for container in "$run-client" "$run-web" "$run-server" "$run-mongo"; do
         peak=$(docker exec "$container" cat /sys/fs/cgroup/memory.peak 2>/dev/null || true)
         printf 'METRIC %s peak_memory_bytes=%s\n' "$container" "${peak:-unavailable}"
