@@ -309,7 +309,7 @@ verify tests="" *flags:
 # The static checks run through check_leaves.py, not as dependencies, so a leaf that passed for this tree can be skipped; it stops at the first failure, as just does.
 [private]
 _verify reuse tests="": connector-build _live-turns
-    python scripts/check_leaves.py --stop-at-first-failure --skip check-server-tests {{ if reuse == "no-reuse" { "--no-reuse" } else { "" } }}
+    python scripts/check_leaves.py --stop-at-first-failure --without-server-tests {{ if reuse == "no-reuse" { "--no-reuse" } else { "" } }}
     {{ if tests == "" { "" } else { "python scripts/mongo_search.py run --owner verify dmw-verify-" + uuid() + " uv run --directory server pytest " + (if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup " }) + tests } }}
 
 # Only the live turns get the variable: the server refuses an unknown DMW_ variable, so the checks must not.
