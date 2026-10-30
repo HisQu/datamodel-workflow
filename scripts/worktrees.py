@@ -20,6 +20,7 @@ import argparse
 import datetime
 import os
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -39,6 +40,7 @@ from worktree_guards import (
     is_link,
     merged,
     refuse_links,
+    registered_here,
     retirement,
     scan,
     succeeds,
@@ -310,10 +312,13 @@ def finish(repository: Path, package: str) -> None:
     for hazard in contents.found:
         print(f"Look before deleting, {hazard}")  # noqa: T201
     registered = tree in worktrees(repository)
-    if registered:
+    if registered and registered_here(repository, tree) and not contents.found:
         status = git(tree, "status", "--porcelain=v1", "--untracked-files=all")
         print("git status of the tree (staged, changed and untracked files):")  # noqa: T201
         print("\n".join(f"  {line}" for line in status.splitlines()) or "  clean")  # noqa: T201
+    elif registered:
+        # Git in the tree would read through whatever its `.git` names (4b Sol r6 R6-1).
+        print("git status of the tree: not read, its `.git` isn't safely this worktree's own")  # noqa: T201
     branch = f"refs/heads/wt/{package}"
     has_branch = succeeds(repository, "rev-parse", "--verify", "--quiet", branch)
     if has_branch:
@@ -325,18 +330,26 @@ def finish(repository: Path, package: str) -> None:
     for path in (tree, *beside):
         if os.path.lexists(path):
             print(f"  {removal_command(path)}")  # noqa: T201
+    git_c = f"git -C {quoted(str(repository))}"
     if registered:
-        print(f"  git -C {repository} worktree remove --force {tree}")  # noqa: T201
+        print(f"  {git_c} worktree remove --force {quoted(str(tree))}")  # noqa: T201
     if has_branch:
-        print(f"  git -C {repository} branch -D wt/{package}")  # noqa: T201
+        print(f"  {git_c} branch -D wt/{package}")  # noqa: T201
     print(f"  {removal_command(mark)}")  # noqa: T201
+
+
+def quoted(text: str) -> str:
+    """One argument for the shell a person here types into: PowerShell on Windows, else sh."""
+    if sys.platform == "win32":
+        return "'" + text.replace("'", "''") + "'"
+    return shlex.quote(text)
 
 
 def removal_command(path: Path) -> str:
     """The command a person runs to remove one path, long paths included on Windows."""
     if sys.platform == "win32":
-        return f"Remove-Item -LiteralPath '\\\\?\\{path}' -Recurse -Force"
-    return f"rm -rf -- '{path}'"
+        return f"Remove-Item -LiteralPath {quoted('\\\\?\\' + str(path))} -Recurse -Force"
+    return f"rm -rf -- {quoted(str(path))}"
 
 
 def purge(repository: Path, days: int, *, act: bool) -> None:

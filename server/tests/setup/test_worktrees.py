@@ -4,15 +4,17 @@ case. The retention, marks and stopped runs: test_worktrees_retention.py."""
 
 from __future__ import annotations
 
+import shlex
+import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import commit, git, link, made
+from tests.setup.worktree_support import commit, git, link, made, stopped_purge
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
     from types import ModuleType
 
 
@@ -237,3 +239,44 @@ def test_list_stale_names_merged_expired_and_unreadable_owner_files(
     assert "merged-one: merged (expires 2026-11-04)" in lines
     assert "expired-one: expired (expires 2026-10-01)" in lines
     assert any(line.startswith("unreadable-one: unreadable owner file") for line in lines)
+
+
+# Spec: 4b Sol r6 R6-1: a finish reads the tree's git status only when its `.git` is safely this
+# worktree's own; through a link it reads nothing, so nothing outside the tree is shown.
+def test_a_finish_reads_no_status_through_a_linked_git(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    retired = stopped_purge(worktrees, shared, monkeypatch)
+    outside = shared.parent / "outside-repository"
+    outside.mkdir()
+    git(outside, "init", "--quiet")
+    (outside / "outside-only-filename.txt").write_text("not this tree's\n", encoding="utf-8")
+    git_file = retired / "pkg" / ".git"
+    git_file.chmod(0o644)
+    git_file.unlink()
+    link(outside / ".git", git_file)
+    git(outside, "config", "core.worktree", str(outside))
+    capsys.readouterr()
+
+    worktrees.finish(shared, "pkg")
+
+    out = capsys.readouterr().out
+    assert "git status of the tree: not read" in out
+    assert "outside-only-filename.txt" not in out
+
+
+# Spec: 4b Sol r6 R6-2, R6-3: each printed path is one argument for the shell a person types it
+# into, spaces and apostrophes included.
+@pytest.mark.parametrize("name", ["space folder", "owner's folder"])
+def test_printed_commands_quote_their_paths(worktrees: ModuleType, name: str) -> None:
+    path = Path("/fictional") / name / "pkg"
+    command = worktrees.removal_command(path)
+    if sys.platform == "win32":
+        assert worktrees.quoted(name) == "'" + name.replace("'", "''") + "'"
+        assert command.startswith("Remove-Item -LiteralPath '")
+    else:
+        assert worktrees.quoted(name) == shlex.quote(name)
+        assert command == f"rm -rf -- {shlex.quote(str(path))}"

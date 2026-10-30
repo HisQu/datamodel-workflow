@@ -11,7 +11,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import commit, git, link, made, stopped_retire
+from tests.setup.worktree_support import (
+    commit,
+    git,
+    link,
+    made,
+    stopped_purge,
+    stopped_retire,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -163,7 +170,7 @@ def test_a_purge_that_stops_part_way_waits_for_a_person(
     out = capsys.readouterr().out
     assert "What is left of pkg" in out
     assert "To remove it by hand" in out
-    assert f"worktree remove --force {retired / 'pkg'}" in out
+    assert f"worktree remove --force {worktrees.quoted(str(retired / 'pkg'))}" in out
     assert "branch -D wt/pkg" in out
     assert (retired / "pkg").is_dir()
     assert (retired / "pkg.retired").is_file()
@@ -344,26 +351,6 @@ def test_a_resumed_retire_finds_the_tree_before_it_finishes(
         worktrees.retire(shared, "pkg", act=True)
 
     assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retiring ")
-
-
-def stopped_purge(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch, *, at: str = ""
-) -> Path:
-    """A purge stopped at the first removal, or at the removal of the file named `at`."""
-    made(worktrees, shared)
-    worktrees.retire(shared, "pkg", act=True)
-    real_remove = worktrees.remove
-
-    def held_open(path: Path) -> None:
-        if not at or path.name == at:
-            message = "a file held open"
-            raise PermissionError(message)
-        real_remove(path)
-
-    monkeypatch.setattr(worktrees, "remove", held_open)
-    worktrees.purge(shared, 0, act=True)
-    monkeypatch.setattr(worktrees, "remove", real_remove)
-    return shared.parent / ".local" / "wt-retired"
 
 
 # Spec: 4b Sol r4 R4-1: a finish scans what sits beside, also when the tree is gone already,
