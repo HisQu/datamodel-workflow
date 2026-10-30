@@ -172,6 +172,10 @@ ref = "v6"
 name = "astral-sh/setup-uv"
 ref = "v10.3.0"
 
+[[action]]
+name = "extractions/setup-just"
+ref = "f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b"
+
 # The connector's tray build and release (ADR-0036), by exact commit: the stable branch's
 # commit, whose toolchain input defaults to stable, as `@stable` did.
 [[action]]

@@ -26,6 +26,9 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@v7
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b
+        with: # setup-just v3
+          just-version: "1.43.0"
       - uses: astral-sh/setup-uv@v10.3.0
         with:
           version: "0.9.17"
@@ -33,16 +36,9 @@ jobs:
           cache-dependency-glob: server/uv.lock
       - name: Install
         run: uv sync --locked
-      - name: Lint
-        run: uv run ruff check
-      - name: Format
-        run: uv run ruff format --check
-      - name: Types
-        run: uv run mypy
-      - name: Import contracts
-        run: uv run lint-imports
+      - run: just check-server-static
       # Against the disposable stack `just gate` uses: mongod with mongot beside it, started
       # and removed around the tests (scripts/mongo_search.py run).
       - name: Tests
         working-directory: .
-        run: python3 scripts/mongo_search.py run --owner ci --profile full-suite dmw-ci uv run --directory server pytest
+        run: python3 scripts/mongo_search.py run --owner ci --profile full-suite dmw-ci just check-server-tests

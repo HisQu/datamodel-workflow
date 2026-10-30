@@ -9,7 +9,7 @@ import copy
 import sys
 
 from . import fleet, levels
-from .common import ROOT, GateError, default_workers, head
+from .common import ROOT, GateError, capture, default_workers, head, run, tool
 from .local_run import local_gate
 
 DEFAULT_DEADLINE_MINUTES = 180
@@ -29,7 +29,8 @@ def parser() -> argparse.ArgumentParser:
             "The gate before a push: `just check` on a clean snapshot of HEAD, with every "
             "database and\nrequired exchange test run once, with explicit opt-in exclusions. "
             "It runs as a fleet job\n(scripts/gate_runner/fleet.py), here only with --local or "
-            "when the fleet can't be reached."
+            "when the fleet can't be reached.\nA fleet gate whose HEAD lacks origin/v2 checks "
+            "HEAD merged onto it; --purpose merge refuses such a HEAD."
         )
     )
     parser.add_argument("--dry-run", action="store_true", help="print the plan, start nothing")
@@ -159,6 +160,10 @@ def refuse_unrunnable_options(arguments: argparse.Namespace) -> None:
     elif arguments.decides is not None and arguments.purpose != "merge":
         message = "--decides requires --purpose merge."
         raise GateError(message)
+    # On the fleet or, without one, here: a merge gate's tip is what the push fast-forwards to.
+    if arguments.purpose == "merge" and integration_behind(head(short=False)) is not None:
+        message = f"merge {levels.INTEGRATION_REF} first: a merge gate's tip must contain it"
+        raise GateError(message)
     if arguments.static_only and arguments.tests:
         runners = " or ".join(
             f"--on {name}" for name, target in fleet.TARGETS.items() if target.focused
@@ -168,6 +173,40 @@ def refuse_unrunnable_options(arguments: argparse.Namespace) -> None:
             f"(--static-only, as --on linux does). Run them with {runners} --tests PATH ..."
         )
         raise GateError(message)
+
+
+def integration_behind(tip: str) -> str | None:
+    """Integration's commit when `tip` doesn't contain it; None when it does."""
+    git = tool("git")
+    base = run([git, "rev-parse", levels.INTEGRATION_REF], ROOT, quiet=True).strip()
+    ancestor = capture([git, "merge-base", "--is-ancestor", base, tip], cwd=ROOT)
+    if ancestor.returncode not in (0, 1):
+        raise GateError(ancestor.stderr)
+    return base if ancestor.returncode == 1 else None
+
+
+def gated_commit(purpose: str | None) -> str:
+    """The fleet input: HEAD for a merge gate, whose preflight refused a HEAD lacking integration,
+    so a fetch since can't swap in another commit (r4 R4-1), and for a HEAD that contains
+    integration; else HEAD merged onto integration."""
+    git, tip = tool("git"), head(short=False)
+    # Resolve both parents once: a concurrent fetch must not change the tree's parents.
+    base = None if purpose == "merge" else integration_behind(tip)
+    if base is None:
+        print(f"Gating HEAD {tip[:8]}.")
+        return tip
+    merged = capture([git, "merge-tree", "--write-tree", base, tip], cwd=ROOT)
+    if merged.returncode != 0:
+        message = (
+            f"cannot merge {levels.INTEGRATION_REF} for the gate:\n{merged.stdout}{merged.stderr}"
+        )
+        raise GateError(message)
+    tree = merged.stdout.split("\n", 1)[0]
+    message = f"gate: {tip[:8]} merged onto {levels.INTEGRATION_REF} {base[:8]}"
+    parents = ["-p", tip, "-p", base]
+    commit = run([git, "commit-tree", tree, *parents, "-m", message], ROOT, quiet=True).strip()
+    print(f"Gating {commit[:8]}: {message.removeprefix('gate: ')}.")
+    return commit
 
 
 def fleet_gate(arguments: argparse.Namespace) -> int | None:
@@ -180,7 +219,7 @@ def fleet_gate(arguments: argparse.Namespace) -> int | None:
         return None
     spec = fleet.job(
         arguments.on,
-        head(short=False),
+        gated_commit(arguments.purpose),
         ROOT,
         forwarded(arguments),
         arguments.workers,

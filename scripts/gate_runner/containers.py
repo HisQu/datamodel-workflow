@@ -176,8 +176,8 @@ def test_against_databases(
                     tests.stop()  # it died before: the tests stop as they start
                 return run(pytest, snapshot, environment, phase=tests)
         except GateError as error:
-            if watch.death is not None:
-                message = f"the server tests were stopped: {watch.death}"
+            if (reason := phases.stopped or watch.death) is not None:
+                message = f"the server tests were stopped: {reason}"
                 raise GateError(message) from error
             verdict = rerun_failures(snapshot, rerun, environment, phases, watch)
             message = f"{error}\n{verdict}"

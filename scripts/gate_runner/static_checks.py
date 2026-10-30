@@ -79,7 +79,7 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
     """The static checks in the background while the body runs.
 
     Their output goes to a log, printed whole when they end, so it never interleaves with the
-    tests'. The gate fails if they failed; a failure of the body is reported first."""
+    tests'. Their failure stops the main branch and is the gate's verdict."""
     log = snapshot / STATIC_CHECKS_LOG
     print(f"\n$ just {CHECK_RECIPE}  (beside the server tests; printed when done)", flush=True)
     finished: list[float] = []
@@ -92,13 +92,21 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
                 recipe for recipe in check_recipes(snapshot) if recipe != SERVER_TESTS_RECIPE
             ]
             run_static_checks(snapshot, phases, stream, environment, recipes=recipes)
+        except BaseException as failure:
+            phases.stop_main(f"static checks failed: {failure}")
+            raise
         finally:
             finished.append(time.monotonic() - started)
 
+    stopped_body: BaseException | None = None
     with ThreadPoolExecutor(max_workers=1) as pool, log.open("w", encoding="utf-8") as stream:
         future = pool.submit(checks, stream)
         try:
             yield
+        except BaseException as error:
+            if phases.stopped is None:
+                raise
+            stopped_body = error
         finally:
             failure = future.exception()
             stream.flush()
@@ -109,4 +117,7 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
             print(f"--- just {CHECK_RECIPE} {verdict} ---", flush=True)
     if failure is not None:
         message = f"static checks failed: {failure}"
-        raise GateError(message)
+        # The stopped body's own failure, a cleanup that failed, stays in the verdict (r1 S1).
+        if stopped_body is not None and not str(stopped_body).endswith(str(phases.stopped)):
+            message += f"\nthen: {stopped_body}"
+        raise GateError(message) from stopped_body
