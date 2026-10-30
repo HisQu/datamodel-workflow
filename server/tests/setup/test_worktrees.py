@@ -197,7 +197,7 @@ def test_new_waits_for_an_earlier_purge_of_its_name(
         made(worktrees, shared)
 
     monkeypatch.setattr(worktrees, "remove", real_remove)
-    worktrees.purge(shared, 0, act=True)
+    worktrees.finish(shared, "pkg", act=True)
     assert made(worktrees, shared).is_dir()
 
 

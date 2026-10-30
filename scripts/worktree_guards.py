@@ -169,12 +169,9 @@ def dropped_work(repository: Path, tree: Path, branch: str) -> list[str]:
     )
 
 
-def retirement(
-    repository: Path, root: Path, package: str, *, deletions_allowed: bool = False
-) -> tuple[Path, list[Path], int]:
+def retirement(repository: Path, root: Path, package: str) -> tuple[Path, list[Path], int]:
     """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
-    before a retire moves it, and again before a purge removes it. A purge that stopped part way
-    deleted tracked files already; `deletions_allowed` accepts those and nothing else."""
+    before a retire moves it, and again before a purge removes it."""
     tree, branch = root / package, f"wt/{package}"
     registered = worktrees(repository)
     beside = beside_of(root, package)
@@ -208,17 +205,11 @@ def retirement(
     head_tree = git(tree, "rev-parse", "HEAD^{tree}").strip()
     working_tree = tree_guard.tree_state(tree).tree
     if working_tree != head_tree:
-        changes = git(tree, "diff-tree", "-r", "--name-status", head_tree, working_tree)
-        changed = [
-            line
-            for line in changes.splitlines()
-            if not (deletions_allowed and line.startswith("D\t"))
-        ]
-        if changed:
-            message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(
-                changed
-            )
-            raise Refused(message)
+        changed = git(tree, "diff-tree", "-r", "--name-status", head_tree, working_tree)
+        message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(
+            changed.splitlines()
+        )
+        raise Refused(message)
     status = git(tree, "status", "--porcelain=v1", "--ignored=matching", "--untracked-files=all")
     ignored = [
         line

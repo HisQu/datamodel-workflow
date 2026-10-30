@@ -124,38 +124,47 @@ def test_a_malformed_mark_is_reported_and_the_others_are_purged(
     assert "pkg: removed" in out
 
 
-# Spec: 4b Sol r1 S2: a purge that stops part way keeps its mark at `purging`, and the next
-# purge finishes it, though tracked files are gone already; nothing is skipped silently.
-def test_a_purge_that_stops_part_way_is_finished_by_the_next(
+# Spec: 4b Sol r1 S2 and r3: a purge that stops part way keeps its mark at `purging`; later
+# purges keep it and say how to finish it, deleting nothing on their own (what is left can't
+# show its guards held, Sol r3 R2-1, R3-2); `purge --finish` lists what is left, and with
+# --yes removes it, build folders whose .gitignore went already included.
+def test_a_purge_that_stops_part_way_waits_for_a_finish(
     worktrees: ModuleType,
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    made(worktrees, shared)
+    tree = made(worktrees, shared)
+    (tree / "node_modules").mkdir()
+    (tree / "node_modules" / "fictional.js").write_text("fictional\n", encoding="utf-8")
     worktrees.retire(shared, "pkg", act=True)
     retired = shared.parent / ".local" / "wt-retired"
     real_remove = worktrees.remove
     removed: list[str] = []
 
-    def stops_at_the_second_tracked_file(path: Path) -> None:
-        # The owner file goes first, then one tracked file; the other is held open.
+    def stops_at_the_third_removal(path: Path) -> None:
+        # The owner file goes, then one entry of the tree; the next is held open.
         if len(removed) == 2:
             message = "a file held open"
             raise PermissionError(message)
         removed.append(path.name)
         real_remove(path)
 
-    monkeypatch.setattr(worktrees, "remove", stops_at_the_second_tracked_file)
+    monkeypatch.setattr(worktrees, "remove", stops_at_the_third_removal)
     worktrees.purge(shared, 0, act=True)
     assert "pkg: kept: stopped part way" in capsys.readouterr().out
     assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("purging ")
-    tracked = [retired / "pkg" / ".gitignore", retired / "pkg" / "notes.txt"]
-    assert sum(path.exists() for path in tracked) == 1
-
     monkeypatch.setattr(worktrees, "remove", real_remove)
+
     worktrees.purge(shared, 0, act=True)
-    assert "pkg: removed" in capsys.readouterr().out
+    assert "`just wt purge --finish pkg` lists what is left" in capsys.readouterr().out
+    assert (retired / "pkg").is_dir()
+
+    worktrees.finish(shared, "pkg", act=False)
+    assert "Would remove" in capsys.readouterr().out
+    assert (retired / "pkg").is_dir()
+
+    worktrees.finish(shared, "pkg", act=True)
     assert not os.path.lexists(retired / "pkg")
     assert not (retired / "pkg.retired").exists()
     assert git(shared, "branch", "--list", "wt/pkg") == ""
@@ -222,9 +231,10 @@ def test_an_unreadable_mark_is_reported_and_the_others_are_purged(
     assert "pkg: removed" in out
 
 
-# Spec: 4b Sol r2 R2-1: a purge that resumes runs the guards again and accepts only the
-# deletions the stopped purge made: work committed since keeps the tree and its branch.
-def test_a_resumed_purge_keeps_work_added_after_it_stopped(
+# Spec: 4b Sol r2 R2-1 and r3: after a purge stopped, no purge deletes on its own, and a finish
+# leaves a branch with work origin/v2 lacks: a commit made after the stop keeps its tree and
+# its branch.
+def test_work_added_after_a_purge_stopped_is_never_removed_on_its_own(
     worktrees: ModuleType,
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -245,10 +255,30 @@ def test_a_resumed_purge_keeps_work_added_after_it_stopped(
     commit(retired_tree, "later.txt", "work done after the purge stopped\n")
 
     worktrees.purge(shared, 0, act=True)
+    assert "stopped part way" in capsys.readouterr().out
+    with pytest.raises(worktrees.Refused, match="adds changes"):
+        worktrees.finish(shared, "pkg", act=True)
 
-    assert "pkg: kept: wt/pkg adds changes" in capsys.readouterr().out
     assert (retired_tree / "later.txt").is_file()
     assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
+
+
+# Spec: 4b Sol r3 R3-1: a mark's draft is a new file under a random name, so a hard link left
+# where a draft might go never carries the write to the file it points at.
+def test_a_mark_write_never_goes_through_a_link_to_another_file(
+    worktrees: ModuleType, shared: Path
+) -> None:
+    made(worktrees, shared)
+    retired = shared.parent / ".local" / "wt-retired"
+    retired.mkdir(parents=True)
+    owner_file = shared.parent / "someone-else.toml"
+    owner_file.write_text('owner = "only copy"\n', encoding="utf-8")
+    os.link(owner_file, retired / "pkg.retired.writing")
+
+    worktrees.retire(shared, "pkg", act=True)
+
+    assert owner_file.read_text(encoding="utf-8") == 'owner = "only copy"\n'
+    assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retired ")
 
 
 # Spec: 4b Sol r2 R2-2: a retire that finishes another refuses a linked .local/wt before it
