@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import importlib
 import subprocess
 import sys
 from pathlib import Path
@@ -27,7 +28,8 @@ def repository(tmp_path: Path) -> Path:
 
 
 def check(root: Path, *flags: str) -> subprocess.CompletedProcess[str]:
-    subprocess.run(["git", "-C", str(root), "add", "server", "frontend"], check=True)
+    if (root / ".git").exists():
+        subprocess.run(["git", "-C", str(root), "add", "server", "frontend"], check=True)
     return subprocess.run(
         [sys.executable, str(SCRIPT), "--root", str(root), *flags],
         capture_output=True,
@@ -112,3 +114,18 @@ def test_tighten_does_not_accept_growth(repository: Path) -> None:
     write(repository, "frontend/src/example.ts", "")
     assert check(repository, "--tighten").returncode == 1
     assert check(repository).returncode == 1
+
+
+def test_gate_archives_read_only_the_existing_tracked_manifest(repository: Path) -> None:
+    """Spec: gate_runner/cli.py supplies tracked paths for its Git-free archive snapshots."""
+    root = repository / "snapshot"
+    write(root, "scripts/typing_escapes_baseline.toml", "entries = []\n")
+    write(root, "server/src/included.py", "from typing import Any\nx: Any\n")
+    write(root, "server/src/unlisted.py", "from typing import Any\nx: Any\ny: Any\n")
+    gate = importlib.import_module("gate_runner.common")
+    write(root, gate.TRACKED_FILES, "server/src/included.py\0")
+    result = check(root)
+    assert result.returncode == 1
+    assert "1 escape(s)" in result.stdout
+    assert "included.py" in result.stderr
+    assert "unlisted.py" not in result.stderr

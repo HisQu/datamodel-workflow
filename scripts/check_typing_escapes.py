@@ -155,9 +155,15 @@ def python_escapes(path: Path) -> list[tuple[str, str]]:
 
 
 def measure(root: Path) -> Counter[Key]:
-    listing = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True
-    ).stdout.decode("utf-8")
+    # Gate archive protocol; the fixture uses the writer's constant to check this seam.
+    manifest = root / ".gate-tracked-files"
+    listing = (
+        manifest.read_text(encoding="utf-8")
+        if manifest.is_file()
+        else subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True
+        ).stdout.decode("utf-8")
+    )
     files = [p for p in listing.split("\0") if p and product(p)]
     counts: Counter[Key] = Counter()
     for path in files:
