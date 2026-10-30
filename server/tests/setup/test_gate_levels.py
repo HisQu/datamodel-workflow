@@ -45,6 +45,7 @@ def outcome(*files: tuple[object, ...], rules: object = RULES) -> tuple[str, set
             "concurrency",
         ),
         ([("server/src/dmw/api/routes/accounts/dependencies.py", 6)], "security"),  # S6, CSRF
+        ([("frontend/src/session/SessionProvider.tsx", 6)], "security"),  # 467978ca1, sign-out
     ],
 )
 def test_the_witnesses_are_l3(files: list[tuple[object, ...]], trigger: str) -> None:
@@ -196,7 +197,16 @@ def git_repository(root: Path, *commits: dict[str, str]) -> None:
 
 # Spec: Sol r1 S2: without a readable table at HEAD the change is L3 and the full gate runs the
 # packaged stage, as needed() did; a base from before the table is fine.
-@pytest.mark.parametrize(("table", "read"), [(None, False), ("[risks", False), (TABLE_TEXT, True)])
+@pytest.mark.parametrize(
+    ("table", "read"),
+    [
+        (None, False),
+        ("[risks", False),
+        ("[risks]\nsecurity = [1]\n", False),  # Sol r2: not a list of path strings
+        ('[risks]\nsecurity = "frontend"\n', False),
+        (TABLE_TEXT, True),
+    ],
+)
 def test_no_readable_table_at_head_fails_closed(
     tmp_path: Path, table: str | None, *, read: bool
 ) -> None:

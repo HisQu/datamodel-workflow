@@ -95,7 +95,8 @@ contract = [
 ]
 # L3: the enforcement surfaces, and paths naming them.
 security = [
-  "server/src/dmw/accounts", "server/src/dmw/api/routes/accounts", "frontend/nginx.conf",
+  "server/src/dmw/accounts", "server/src/dmw/api/routes/accounts", "frontend/src/session",
+  "frontend/nginx.conf",
   "deploy", "compose.production.yml", "compose.caddy.yml", "connector/tool-sdk",
   "server/src/dmw/api/security_headers.py", "**/*permission*", "**/*sandbox*", "**/*sign_in*",
   "**/*signin*", "**/*sign-in*", "**/*pairing*", "**/*credential*", "**/*password*",

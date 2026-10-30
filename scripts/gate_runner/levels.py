@@ -74,9 +74,15 @@ type Table = Mapping[Tag, tuple[str, ...]]
 
 
 def read_table(text: str | None) -> Table | None:
-    """A `[risks]` table; None when it is missing, empty or doesn't read."""
+    """A `[risks]` table; None when it is missing, empty or doesn't read, including a value that
+    is not a list of path strings (Sol r2: a scalar would become one-character globs)."""
     try:
         table = tomllib.loads(text or "").get("risks") or {}
+        if not all(
+            isinstance(globs, list) and all(isinstance(glob, str) for glob in globs)
+            for globs in table.values()
+        ):
+            return None
         return {Tag(name): tuple(globs) for name, globs in table.items()} or None
     except (tomllib.TOMLDecodeError, ValueError, AttributeError, TypeError):
         return None
@@ -277,7 +283,12 @@ _CHECKS: Final = "static stage, focused tests, selected stages"
 _MERGE: Final = "the batch's merge gate"
 # What each level asks (§4.1): per aspect, the phrase for L0, L1, L2 and L3.
 DEPTHS: Final[Mapping[str, tuple[str, str, str, str]]] = {
-    "Sol rounds": ("none", "one, all three jobs", "three", "three; five while a blocker is open"),
+    "Sol rounds": (
+        "none",
+        "one, all three jobs; a finding above a nit gets its fix and one narrow round",
+        "three",
+        "three; five while a blocker or should is open",
+    ),
     "Checks at the merged tip": ("the doc leaves", _CHECKS, _CHECKS, f"{_CHECKS}, the extras"),
     "Gate": ("rides the next gated push", _MERGE, _MERGE, f"{_MERGE}, or an extra's"),
     "Walk": ("none", "none", "targeted (web app, Workflows)", "targeted; full before a deploy"),
