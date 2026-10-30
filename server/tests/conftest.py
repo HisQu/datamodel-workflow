@@ -30,6 +30,9 @@ if TYPE_CHECKING:
 
     from dmw.kernel.config import DmwSettings
 
+pytest_plugins = ("tests.api.shipped_library",)
+"""Session fixtures that tests in several folders share. Only the root conftest may load them."""
+
 XDIST_GROUP_MARKER: Final = "xdist_group"
 LIBRARY_SEED_GROUP: Final = "library_seed"
 _SHORT_TEMPORARY_ROOT: Final = pytest.StashKey[Path]()

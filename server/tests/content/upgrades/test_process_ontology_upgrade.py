@@ -10,24 +10,20 @@ from __future__ import annotations
 
 import json
 from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
-from fastapi.testclient import TestClient
 
-from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.upgrades.process_ontology_1.currentness import needs_next_version
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.content.upgrades.process_ontology_1.upgrade import SYSTEM_CHANGE_TITLE
-from dmw.entry_point import build_application
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.seeding import DmwApiClient
 from dmw.seeding.loader_change_sets import merge_loader_change_set
-from tests.api.test_dmw_library import _wait_for
-from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.api.library_extraction import LIBRARY
+from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryStarts
 from tests.content.upgrades.release_2 import (
     QUESTION_FILE,
     QUESTION_ID,
@@ -58,15 +54,12 @@ from tests.seeding.in_process import (
 )
 
 if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
     from dmw.api.resources import ApplicationResources
 
 pytestmark = pytest.mark.mongo_integration
-
-LIBRARY_SEED: Final = Path(__file__).resolve().parents[3] / "seed" / "library"
-_LIBRARY_INSTALLED_WITHIN: Final = 300.0
-"""Seconds the shipped library, history included, takes at most to install."""
 
 
 def _release_2_project(api: DmwApiClient, client: TestClient) -> str:
@@ -389,37 +382,14 @@ def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClie
 
 
 @pytest.mark.library_install
+@pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP)
 def test_the_installation_replays_the_library_history_into_its_own_project(
-    tmp_path: Path,
+    shipped_library_starts: ShippedLibraryStarts,
 ) -> None:
     """The seed load is the library's system change (V21): at a start, the installation
     replays the library's history, which passes through release 2's held states, into the
     DMW project, which only it changes; `items/` brings every item, shapes and questions
     included, to 1.0.0, so it needs no system change."""
-    settings = mongo_test_settings(tmp_path)
-    server = settings.server.model_copy(update={"dmw_library_seed_directory": LIBRARY_SEED})
-    try:
-        with TestClient(
-            build_application(settings.model_copy(update={"server": server}))
-        ) as client:
-            resources: ApplicationResources = client.app_state["application_resources"]
-            published = resources.dmw_library
-            portal = client.portal
-            assert published is not None
-            assert portal is not None
-            library = _wait_for(lambda: published.project, within=_LIBRARY_INSTALLED_WITHIN)
-            content = resources.content
-            merged = portal.call(
-                partial(
-                    content.project_change_sets.list_change_sets,
-                    library,
-                    state=ChangeSetState.MERGED,
-                    limit=200,
-                )
-            )
-            assert len(merged) >= len(list((LIBRARY_SEED / "history").glob("*.json")))
-            found = portal.call(content.process_ontology.preflight, library)
-            assert found is not None
-            assert found.state is UpgradeState.CURRENT
-    finally:
-        release_test_database(settings)
+    first = shipped_library_starts.first
+    assert len(first.merged_change_sets) >= len(list((LIBRARY / "history").glob("*.json")))
+    assert first.process_ontology is UpgradeState.CURRENT

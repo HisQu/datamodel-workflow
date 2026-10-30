@@ -1,0 +1,267 @@
+"""BV-2: a change's level, L3 triggers and stages from the code map's `[risks]` table (design
+§4.1-§4.3), on recorded paths and diff lines: the static stage checks a `git archive`."""
+
+from __future__ import annotations
+
+import importlib
+import subprocess
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+REPOSITORY: Final = Path(__file__).resolve().parents[3]
+levels: ModuleType = importlib.import_module("gate_runner.levels")
+common: ModuleType = importlib.import_module("gate_runner.common")
+TABLE_TEXT: Final = (REPOSITORY / levels.INPUT_FILE).read_text(encoding="utf-8")
+TABLE: Final = levels.read_table(TABLE_TEXT)
+RULES: Final = levels.PathRules(TABLE, TABLE)
+
+
+def change(*files: tuple[object, ...]) -> object:
+    return levels.Change("base", "head", tuple(levels.ChangedFile(*file) for file in files))
+
+
+def outcome(*files: tuple[object, ...], rules: object = RULES) -> tuple[str, set[str]]:
+    found = levels.classify(change(*files), rules)
+    return found.level.name, {str(trigger) for trigger in found.triggers}
+
+
+# Spec: §4.2's witnesses and Sol r1's, by the paths and lines that decide them. wt/w05-labels is
+# L3 contract: no editorial exception yet (orchestrator, 30 Oct).
+@pytest.mark.parametrize(
+    ("files", "trigger"),
+    [
+        ([("frontend/nginx.conf", 5)], "security"),  # wt/f114-csp
+        ([("connector/tool-sdk/python/dmw_tool_launcher.py", 18)], "security"),  # tool sandbox
+        ([("server/src/dmw/accounts/services/users.py", 26)], "security"),  # pending sign-ups
+        ([(".claude/skills/verify/live_acp_turn.mjs", 92)], "gate-runtime"),  # 9f2152f1e
+        ([("server/src/dmw/content/process/graph/dmw-process.ttl", 10)], "contract"),  # w05
+        (
+            [("server/src/dmw/kernel/bounded_cache.py", 56, ("+  x = threading.Lock()",))],
+            "concurrency",
+        ),
+        ([("server/src/dmw/api/routes/accounts/dependencies.py", 6)], "security"),  # S6, CSRF
+        ([("frontend/src/session/SessionProvider.tsx", 6)], "security"),  # 467978ca1, sign-out
+    ],
+)
+def test_the_witnesses_are_l3(files: list[tuple[object, ...]], trigger: str) -> None:
+    assert outcome(*files) == ("L3", {trigger})
+
+
+# Spec: §4.1: docs alone are L0, and a docs path never sets a trigger (.claude is gate runtime).
+def test_docs_alone_are_l0_and_set_no_trigger() -> None:
+    assert outcome((".claude/skills/verify/SKILL.md", 40)) == ("L0", set())
+    assert outcome((".claude/skills/verify/SKILL.md", 40), ("frontend/src/a.ts", 3)) == (
+        "L1",
+        set(),
+    )
+
+
+# Spec: §4.1: L2 from 100 hand-written lines (generated ones don't count) or a dependency change.
+def test_l2_from_100_hand_written_lines_or_a_dependency() -> None:
+    assert outcome(("frontend/src/a.ts", 99)) == ("L1", set())
+    assert outcome(("frontend/src/a.ts", 100)) == ("L2", set())
+    assert outcome(("frontend/src/api/generated/openapiSchema.ts", 400)) == ("L1", set())
+    assert outcome(("frontend/package.json", 2)) == ("L2", set())
+
+
+# Spec: §4.2: a test path sets no trigger but gate runtime; a check rule is not gate runtime, the
+# risks table is (Sol r1 S4); risks combine, and the diff never decides compatibility.
+def test_path_risks() -> None:
+    assert outcome(("server/tests/accounts/test_permissions.py", 9)) == ("L1", set())
+    assert outcome(("server/tests/conftest.py", 2)) == ("L3", {"gate-runtime"})
+    assert outcome(("scripts/check_python_size.py", 5)) == ("L1", set())
+    assert outcome(("scripts/code_map.toml", 1)) == ("L3", {"gate-runtime"})
+    persistence = ("server/src/dmw/accounts/persistence/users.py", 4)
+    assert outcome(persistence) == ("L3", {"security", "stored-data"})
+    added = ("server/src/dmw/threads/protocol/values.py", 1, ("+    note: str | None = None",))
+    assert outcome(added) == ("L3", {"contract"})
+
+
+# Spec: §4.2, Sol r1 S3: a justfile line or its recipe naming the gate or verify (`_verify` too).
+@pytest.mark.parametrize(
+    ("hunk", "level"),
+    [
+        (("@@ -320 +320 @@ gate *options:", "+    python scripts/gate.py -q"), "L3"),
+        (("@@ -308 +308 @@ _verify reuse tests:", "+    echo"), "L3"),
+        (("@@ -9 +9 @@ x:", "+    python scripts/check_leaves.py --stop-at-first-failure"), "L3"),
+        (("@@ -170 +170 @@ seed-processes project:", "+    uv run dmw-seed"), "L1"),
+        (("@@ -290 +290 @@ x:", "+# the gate's static list"), "L1"),
+    ],
+)
+def test_justfile_lines_naming_the_gate(hunk: tuple[str, ...], level: str) -> None:
+    assert outcome(("justfile", 1, hunk))[0] == level
+
+
+# Spec: §4.2, Sol r1 S5: added locks (as DMW spells them), tasks and transactions; nothing
+# broader, never a removed line or a test.
+def test_concurrency_from_added_lines() -> None:
+    source = "server/src/dmw/threads/x.py"
+    for line in (
+        "+ a = threading.Lock()",
+        "+ a = RLock()",
+        "+ a: asyncio.Lock",
+        "+ asyncio.gather(",
+    ):
+        assert outcome((source, 1, (line,))) == ("L3", {"concurrency"})
+    for path, line in (
+        (source, "+ a = FileLock(p)"),
+        (source, "- a = threading.Lock()"),
+        ("server/tests/threads/test_x.py", "+ a = threading.Lock()"),
+    ):
+        assert outcome((path, 1, (line,))) == ("L1", set())
+
+
+# Spec: Sol r1 S1: a change's own table adds risk tags but grants no exemption and drops none.
+def test_a_change_cannot_lower_itself_through_its_own_table() -> None:
+    head = levels.read_table('[risks]\ndocs = ["server/src/dmw/accounts"]\nsecurity = ["web/x"]\n')
+    rules = levels.PathRules(TABLE, head)
+    assert outcome(("server/src/dmw/accounts/services/users.py", 2), rules=rules)[0] == "L3"
+    assert outcome(("web/x/form.ts", 2), rules=rules) == ("L3", {"security"})
+
+
+# Spec: §4.1: the builder may raise the level with a reason, never lower it.
+def test_a_raise_never_lowers_and_needs_a_reason() -> None:
+    found = levels.classify(change(("frontend/src/a.ts", 150)), RULES)
+    with pytest.raises(common.GateError, match="computed level L2 stands"):
+        levels.raised(found, levels.Level.L1, "small really")
+    with pytest.raises(common.GateError, match="--reason"):
+        levels.raised(found, levels.Level.L3, " ")
+    assert levels.raised(found, levels.Level.L3, "why").level is levels.Level.L3
+
+
+# Spec: PK-0's broad scope in a full gate (its table, unchanged) and §4.3's stages at a builder's
+# tip: the packaged stage's narrow scope; the exchange stage for the ontology, terms and seeds.
+@pytest.mark.parametrize(
+    ("path", "broad", "at_tip"),
+    [
+        ("connector/src/tools/python/uvProgram.ts", True, set()),
+        ("connector/packaging/unix/install.sh", True, {"packaged-narrow"}),
+        ("versions.toml", True, {"packaged-narrow"}),
+        (".github/workflows/connector-release.yml", True, set()),
+        ("server/seed/library/items/tools/merge-rankings.py", True, {"exchange"}),
+        ("tools/text-corpus/pyproject.toml", True, {"packaged-narrow"}),
+        ("scripts/tool_wheels.toml", True, {"packaged-narrow"}),
+        ("scripts/gate_runner/cli.py", True, set()),
+        ("justfile", True, set()),
+        ("server/src/dmw/kernel/dmw-terms.ttl", False, {"exchange"}),
+        ("frontend/src/main.tsx", False, set()),
+        ("docs/connector-release.md", False, set()),
+    ],
+)
+def test_the_stage_scopes(path: str, *, broad: bool, at_tip: set[str]) -> None:
+    found = levels.classify(change((path, 1)), RULES)
+    assert found.packaged_in_full_gate is broad
+    assert {str(stage) for stage in found.stages_at_tip} == at_tip
+
+
+def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
+    paths = (
+        "server/src/dmw/content/versions/item_changes.py",
+        "server/tests/content/versions/test_item_changes.py",
+        "server/tests/setup/test_gate.py",
+        "server/tests/gone/test_removed.py",
+    )
+    tracked = frozenset({"tests/content/versions/test_item_changes.py", "tests/setup/test_gate.py"})
+    found = levels.classify(change(*((path, 1) for path in paths)), RULES, tracked)
+    assert found.focused_tests == ("tests/content/versions", "tests/setup/test_gate.py")
+
+
+def test_every_plain_path_in_the_table_exists() -> None:
+    plain = [glob for globs in TABLE.values() for glob in globs if "*" not in glob]
+    assert [glob for glob in plain if not (REPOSITORY / glob).exists()] == []
+
+
+def git_repository(root: Path, *commits: dict[str, str]) -> None:
+    """A repository whose first commit is the integration tip, then one commit per mapping."""
+
+    def git(*args: str) -> None:
+        subprocess.run([common.tool("git"), *args], cwd=root, check=True, capture_output=True)  # noqa: S603
+
+    git("init", "-q")
+    git("config", "user.name", "Fictional builder")
+    git("config", "user.email", "builder@example.invalid")
+    for number, files in enumerate(commits):
+        for name, text in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text, encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-qm", f"Commit {number}")
+        if number == 0:
+            git("update-ref", f"refs/remotes/{levels.INTEGRATION_REF}", "HEAD")
+
+
+# Spec: Sol r1 S2: without a readable table at HEAD the change is L3 and the full gate runs the
+# packaged stage, as needed() did; a base from before the table is fine.
+@pytest.mark.parametrize(
+    ("table", "read"),
+    [
+        (None, False),
+        ("[risks", False),
+        ("[risks]\nsecurity = [1]\n", False),  # Sol r2: not a list of path strings
+        ('[risks]\nsecurity = "frontend"\n', False),
+        (TABLE_TEXT, True),
+    ],
+)
+def test_no_readable_table_at_head_fails_closed(
+    tmp_path: Path, table: str | None, *, read: bool
+) -> None:
+    head = {"frontend/a.ts": "export {};\n"} | ({"scripts/code_map.toml": table} if table else {})
+    git_repository(tmp_path, {"README.md": "Base\n"}, head)
+    found = levels.classified(tmp_path)
+    assert (found.table_read, found.packaged_in_full_gate) == (read, not read)
+    assert found.level is levels.Level.L3
+
+
+# Spec: Sol r3: a malformed table at the integration tip fails closed; a change can't use it
+# to drop the tip's protections (its own table empties security and the change stays L3).
+def test_a_malformed_base_table_fails_closed(tmp_path: Path) -> None:
+    session = "frontend/src/session/SessionProvider.tsx"
+    base_table = '[risks]\nsecurity = ["frontend/src/session"]\ndependency = [1]\n'
+    head_table = '[risks]\nsecurity = []\ndependency = ["x"]\n'
+    git_repository(
+        tmp_path,
+        {"scripts/code_map.toml": base_table, session: "a\n"},
+        {"scripts/code_map.toml": head_table, session: "b\n"},
+    )
+    found = levels.classified(tmp_path)
+    assert (found.level, found.table_read) == (levels.Level.L3, False)
+
+
+def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(tmp_path: Path) -> None:
+    """The whole unmerged branch counts, not only its last commit (PK-0)."""
+    base = {"README.md": "Base\n", "scripts/code_map.toml": TABLE_TEXT}
+    git_repository(tmp_path, base, {"connector/a.ts": "export {};\n"}, {"README.md": "Later\n"})
+    found = levels.classified(tmp_path)
+    assert (found.level, found.packaged_in_full_gate) == (levels.Level.L1, True)
+
+
+# Spec: BV-2 (orchestrator, 30 Oct): `just gate --plan` prints the level, its triggers and each
+# selected stage's existing command, and starts nothing; --raise needs --plan.
+def test_plan_prints_the_level_and_the_existing_stage_commands(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    paths = (("server/src/dmw/kernel/dmw-terms.ttl", 4), ("connector/packaging/unix/install.sh", 2))
+    monkeypatch.setattr(levels, "classified", lambda: levels.classify(change(*paths), RULES))
+    monkeypatch.setattr(cli, "local_gate", lambda _arguments: pytest.fail("--plan runs no gate"))
+    monkeypatch.setattr(cli, "fleet_gate", lambda _arguments: pytest.fail("--plan submits no job"))
+
+    assert cli.main(["--plan"]) == 0
+    printed = capsys.readouterr().out
+    assert "Level L3." in printed
+    assert "contract: server/src/dmw/kernel/dmw-terms.ttl" in printed
+    exchange = f"`just gate --on this-pc --purpose build --tests {common.EXCHANGE_TEST}`"
+    assert f"exchange: {exchange}" in printed
+    assert "packaged-narrow: `just gate --on this-pc --purpose build`, a full gate" in printed
+    assert cli.main(["--plan", "--raise", "L1", "--reason", "smaller than it looks"]) == 1
+    assert "computed level L3 stands" in capsys.readouterr().err
+    assert cli.main(["--raise", "L3", "--reason", "riskier than its paths"]) == 1
+    assert "go with --plan" in capsys.readouterr().err
+    monkeypatch.setattr(levels, "classified", lambda: None)
+    assert cli.main(["--plan"]) == 1
+    assert "git fetch origin" in capsys.readouterr().err
