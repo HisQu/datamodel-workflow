@@ -2100,3 +2100,11 @@ To the orchestrator, 30 Oct, about 22:20, answering its finding that no rule say
 > exactly. So can we keep it that way and maybe also condense the overall rules without making things super absolute but making sure we are doing good jobs.
 >
 > And make sure that we can'T just have acting uup happen again, make sure the native codex and claude adapter have the lords command being in command proper. Also try to see if there is more to learn from this inceident and cooperate with OWL-RS opus, she often has good smart ideas for Process perfection
+
+To the orchestrator, 30 Oct, about 22:25, with a screenshot of T3's lineage panel ("Previous agents · 6 failed · 593"):
+
+> Lineage is empty so what i see is nothign is running, please pick up the DMW work afterwars again and move forward at decent pace as discussed very much prior in our own conversations, make sure to check for the alignment on the goals and that all is done on the correct ownership and abstraction elvels where it needs to be done, let me know if anythign is unclear ahead of time!
+
+To the orchestrator, 30 Oct, about 22:30, quoting the incident-lessons question "You noticed the problem from benchmon screenshots before we did: could benchmon alert an orchestrator?":
+
+> Sure! but its probably hard to have all the orchestrators rambeling all over the palce, it still needs to be just a safeguard, and awareness: the orchestrator can check on themselves with the introspection rule, i would have assumed they just cehcked benchmon stats anyways if in doubt of what is going on and what capacities are free
