@@ -347,7 +347,7 @@
       "title": "The tool's result couldn't be sent to DMW"
     },
     "tool_runtime_unavailable": {
-      "message": "Ask the owner of that PC to install the missing embedding model or update the DMW Connector, then run the step again.",
+      "message": "It lacks the embedding model or a newer DMW Connector.",
       "title": "That PC can't run this kind of tool"
     },
     "tool_timed_out": {
