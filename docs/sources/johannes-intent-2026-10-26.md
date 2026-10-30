@@ -1910,3 +1910,9 @@ On the audit's naming ("A Thread can hold more than one run … **Workflow-Vorla
 > https://www.youtube.com/watch?v=uLGxb4F3SyI
 >
 > Let me know what isn'T answered yet and elaborate the decisions once more, or let mek now if research needs to be done first to ground decisions better
+
+To the orchestrator, 30 Oct, about 14:55, on the app's top bar:
+
+> one thing that we might want to change: The top bar with the 4 categories, would be better if that is something that you can select from for opening a new 'tab' (maybe with a small + on the bar like in browser) and make the tab top bar a bit more outstanding, have it relate better to what the tab s doing in its quick overview.
+>
+> Can you propose industry standard design here that works better for the workflow and makes it easier for the user to focus
