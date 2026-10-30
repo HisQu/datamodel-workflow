@@ -29,7 +29,7 @@
   "held": "waiting: the provider asked to slow down, or the route's budget is spent",
   "heldUntil": "until {{time}}",
   "humanSteps": {
-    "queue": "Wait for a person in each Thread",
+    "queue": "Wait for a person in each Run",
     "skip": "Skip them: review at the end"
   },
   "itemState": {
@@ -50,7 +50,7 @@
   "nextPage": "Next",
   "ofTotal_one": "of {{count}} item",
   "ofTotal_other": "of {{count}} items",
-  "openThread": "Thread",
+  "openThread": "Run",
   "partial": "Partial",
   "pauseReason": {
     "connector_offline": "the connector is offline",
@@ -93,7 +93,7 @@
     "segmentTypePlaceholder": "for example scene",
     "starting": "Starting…",
     "submit": "Start the batch",
-    "subtitle": "One Thread per document or segment, with this Thread's Workflow, route and profile, on your connector.",
+    "subtitle": "One Run per document or segment, with this Run's Workflow, route and profile, on your connector.",
     "title": "Run this Workflow on many documents",
     "units_one": "{{count}} item",
     "units_other": "{{count}} items",

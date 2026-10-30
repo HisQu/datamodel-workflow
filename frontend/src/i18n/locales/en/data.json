@@ -63,7 +63,7 @@
     "instanceHint": "Each statement shows the passage of the source that says it. Individuals keep their IRI when a reviewer edits the result.",
     "instanceStatements_one": "{{count}} statement of instance data",
     "instanceStatements_other": "{{count}} statements of instance data",
-    "openThread": "Open in the Thread",
+    "openThread": "Open in the Run",
     "saysTriples": "What it says",
     "showTriples": "Technical details: the triples",
     "statementsFrom": "Statements from <document/>",
@@ -124,7 +124,7 @@
       "started": "Started",
       "step": "Step version",
       "stepKey": "Step",
-      "threadEntry": "Thread entry",
+      "threadEntry": "Run entry",
       "workflow": "Workflow version"
     },
     "title": "Provenance"

@@ -7,12 +7,12 @@ Daten zu machen. Sie lesen die Quellen, ein KI-Agent erledigt die mühsamen Teil
 ## So arbeitet DMW {#how-it-works}
 
 1. **Dokumente** kommen als Korpus in ein Projekt. Jedes Dokument hat eine feste Version.
-2. **Threads** sind der Ort der Arbeit: Sie und ein Agent gehen Dokumente Schritt für Schritt
+2. **Durchläufe** sind der Ort der Arbeit: Sie und ein Agent gehen Dokumente Schritt für Schritt
    durch, in einem Chat, der laufend gespeichert wird.
 3. **Nichts ändert sich direkt.** Was der Agent oder Kolleginnen und Kollegen vorschlagen,
-   wird in einem Änderungssatz gesammelt und in einem Thread geprüft. Erst das Übernehmen
+   wird in einem Änderungssatz gesammelt und in einem Durchlauf geprüft. Erst das Übernehmen
    macht daraus eine neue Version.
-4. **Workflows** halten gute Arbeitsweisen fest, damit der nächste Thread oder ein Lauf über
+4. **Workflows** halten gute Arbeitsweisen fest, damit der nächste Durchlauf oder ein Lauf über
    tausend Dokumente ihnen folgt.
 5. **Datenmodell und Daten** wachsen aus den übernommenen Änderungen; angenommene Daten werden
    veröffentlicht und exportiert.
@@ -24,7 +24,7 @@ Die obere Leiste enthält das Projektmenü und vier Bereiche:
 | Bereich | Was Sie dort tun |
 |---|---|
 | Dokumente | Das Korpus hereinholen und lesen. |
-| Threads | Mit dem Agenten und anderen arbeiten; sehen, was auf Sie wartet. |
+| Durchläufe | Mit dem Agenten und anderen arbeiten; sehen, was auf Sie wartet. |
 | Workflows | Die Schritte lesen und ändern, nach denen Ihr Team arbeitet. |
 | Datenmodell | Seine Begriffe, Prüfungen, extrahierten Daten und Veröffentlichungen ansehen. |
 
@@ -35,7 +35,7 @@ Rechts stehen **?** für die Hilfe und Ihr Avatar für das Kontomenü.
 1. Melden Sie sich an und [wählen Sie Ihr Projekt](/help/projects#choose).
 2. [Importieren Sie einige Dokumente](/help/import).
 3. [Verbinden Sie Ihren PC](/help/connectors), einmalig.
-4. [Starten Sie einen Thread](/help/threads#start) zu einem Dokument und
+4. [Starten Sie einen Durchlauf](/help/threads#start) zu einem Dokument und
    [schalten Sie ihn live](/help/threads#go-live).
 5. Prüfen Sie die Arbeit des Agenten und dann [den Änderungssatz](/help/reviews).
 

@@ -1,43 +1,43 @@
-# Threads
+# Durchläufe
 
-Ein **Thread** ist ein Stück Arbeit, gezeigt als Chat, der laufend gespeichert wird: ein Lauf
+Ein **Durchlauf** ist ein Stück Arbeit, gezeigt als Chat, der laufend gespeichert wird: ein Durchlauf
 eines Workflows oder ein freies Gespräch mit dem Agenten. Auch jede Bearbeitung, jedes Review
-und jede Erinnerung läuft in einem Thread; die Thread-Liste ist daher Ihr Eingang für alles,
+und jede Erinnerung läuft in einem Durchlauf; die Durchlauf-Liste ist daher Ihr Eingang für alles,
 was auf Sie wartet.
 
-## Einen Thread starten {#start}
+## Einen Durchlauf starten {#start}
 
 Starten Sie ihn von einem Dokument, von einem Workflow (**Diesen Workflow ausführen…**) oder
-unter **Threads**. Die Thread-Ansicht öffnet sich in Vorbereitung:
+unter **Durchläufe**. Die Durchlauf-Ansicht öffnet sich in Vorbereitung:
 
 1. Wählen Sie einen Workflow, oder keinen für ein freies Gespräch.
 2. Prüfen Sie die Eingaben, etwa das Dokument oder die Labelliste.
 3. Wählen Sie **Starten**.
 
-**Starten** legt den Thread an. LLM-Aufrufe können Kosten verursachen, wenn ein Agent läuft.
+**Starten** legt den Durchlauf an. LLM-Aufrufe können Kosten verursachen, wenn ein Agent läuft.
 
-Die Inhaltsversion bestimmt die Workflows, Prompts und das Datenmodell des Threads.
+Die Inhaltsversion bestimmt die Workflows, Prompts und das Datenmodell des Durchlaufs.
 Standardmäßig ist die neueste gewählt.
 
 ## Live schalten {#go-live}
 
-Ein neuer Thread ist **gespeichert**: Menschen können lesen und schreiben, aber kein Agent
-läuft. Ihr eigener Thread geht von selbst live, auf dem Connector und mit dem Agenten, die
+Ein neuer Durchlauf ist **gespeichert**: Menschen können lesen und schreiben, aber kein Agent
+läuft. Ihr eigener Durchlauf geht von selbst live, auf dem Connector und mit dem Agenten, die
 Sie zuletzt benutzt haben, oder auf Ihrem einzigen bereiten. Sonst wählen Sie unter **Wählen,
 wo er läuft …** den Connector und ein Berechtigungsprofil, dann **Live schalten**; **Läuft mit** nennt
 den Agenten (Claude Code oder Codex) und das LLM, und **Wählen** wählt eines, solange keines
 gewählt ist. Sie sind nun der **Host**: Ihr Connector führt den Agenten für alle
-in diesem Thread aus.
+in diesem Durchlauf aus.
 
-Gehen Sie offline, ist der Thread wieder gespeichert. Andere können ihn weiter lesen und
+Gehen Sie offline, ist der Durchlauf wieder gespeichert. Andere können ihn weiter lesen und
 abzweigen.
 
 > [!NOTE/Wenn eine Fähigkeit unbekannt ist]
 > DMW sagt vielleicht, dass niemand gesagt hat, ob dieses LLM etwas kann, etwa wie viel
 > Text es auf einmal liest. Die Turns laufen trotzdem. Wenn Ihr Team es weiß, wählen Sie
 > **… für dieses Projekt festhalten…** und halten es in einem Capability-Override fest;
-> Kuratoren prüfen ihn wie jede Änderung. Ein Thread behält die Versionen, mit denen er
-> begann; ein neuer Thread nutzt die Angabe.
+> Kuratoren prüfen ihn wie jede Änderung. Ein Durchlauf behält die Versionen, mit denen er
+> begann; ein neuer Durchlauf nutzt die Angabe.
 
 ## Schritte und Ihre Prüfung {#steps}
 
@@ -58,7 +58,7 @@ Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug oder eine Ihrer Erinnerun
 einzufügen, und **/** für einen Skill oder Prompt. Personen wirken über die Personenschritte
 des Workflows mit, nicht im Chat.
 
-In einem Thread, der auf dem PC einer anderen Person läuft, wartet Ihre Nachricht, bis Sie
+In einem Durchlauf, der auf dem PC einer anderen Person läuft, wartet Ihre Nachricht, bis Sie
 **Übernehmen**; dann läuft sie auf Ihrem eigenen Agenten.
 
 Unter jeder Antwort zeigt **Details** das LLM, seinen Verbrauch und die Kosten, soweit der
@@ -66,21 +66,21 @@ Anbieter sie meldet.
 
 ## Abzweigen und übergeben {#fork}
 
-- **Abzweigen** kopiert einen Thread bis zu einem gewählten Eintrag, damit Sie allein
+- **Abzweigen** kopiert einen Durchlauf bis zu einem gewählten Eintrag, damit Sie allein
   weitermachen: mit anderen Schritten oder auf den neuesten Inhalts- und Workflow-Versionen.
   Nichts läuft von selbst erneut; Sie wählen, welche Schritte noch einmal laufen. Das
   Original bleibt, wie es ist.
-- **Mehr → Übergeben …** gibt den Thread an eine Kollegin oder einen Kollegen: Übergeben Sie
+- **Mehr → Übergeben …** gibt den Durchlauf an eine Kollegin oder einen Kollegen: Übergeben Sie
   die Host-Rolle, dann läuft der Agent auf deren PC, oder bieten Sie eine eigene Abzweigung
   an.
 
-## Threads wiederfinden {#find}
+## Durchläufe wiederfinden {#find}
 
-**Threads** listet die Threads des Projekts mit ihrem Zustand: *Live*, *Gespeichert*,
+**Durchläufe** listet die Durchläufe des Projekts mit ihrem Zustand: *Live*, *Gespeichert*,
 *Wartet auf Sie*. **Wartet auf Sie** enthält die Schritte, die Sie beantworten können,
-Reviews eingeschlossen. Threads, die jemand anderes hostet, stehen unter **Geteilt**, Ihre
+Reviews eingeschlossen. Durchläufe, die jemand anderes hostet, stehen unter **Geteilt**, Ihre
 Vorschläge, die noch auf andere warten, unter **Meine offenen Vorschläge**. Die Suche findet
 Titel und Einträge.
 
 Jeder Eintrag hat eine Nummer wie `#8`. **Referenz kopieren** gibt einen Link darauf, den Sie
-in einen anderen Thread einfügen können.
+in einen anderen Durchlauf einfügen können.

@@ -51,7 +51,7 @@ it("opens the edit's Thread after a save by hand, past the draft guard of the fo
   const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional artifact", way: "by_hand" } as const;
   const router = createMemoryRouter([
     { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-1", onStarted: (threadId: string) => { void router.navigate(`/threads/${threadId}`); } })) },
-    { path: "/threads/:threadId", element: createElement("p", null, "the Thread") },
+    { path: "/threads/:threadId", element: createElement("p", null, "the Run") },
   ], { initialEntries: ["/prepare"] });
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -61,7 +61,7 @@ it("opens the edit's Thread after a save by hand, past the draft guard of the fo
     await act(async () => { button(container, "authoring.changeSet.add").click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(router.state.location.pathname).toBe("/threads/thread-2");
-    expect(container.textContent).toContain("the Thread");
+    expect(container.textContent).toContain("the Run");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();

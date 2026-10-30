@@ -6,8 +6,8 @@
     "cancelTurn": "Abbrechen",
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
-      "closed": "Dieser Thread ist geschlossen. Forken Sie ihn, um weiterzumachen.",
-      "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
+      "closed": "Dieser Durchlauf ist geschlossen. Forken Sie ihn, um weiterzumachen.",
+      "savedNotHost": "Dieser Durchlauf ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
     },
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
@@ -15,7 +15,7 @@
       "joinsAfterApproval": "Ein Werkzeug wartet auf seine Freigabe auf dem PC des Hosts. Ihre Nachricht wartet und geht mit, sobald dieser Schritt gelaufen ist.",
       "joinsAfterSlot": "Der Zug wartet auf einen freien Platz auf dem PC des Hosts und startet von selbst. Ihre Nachricht wartet und geht mit dem Zug danach mit.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
-      "runsWhenYouHost": "Läuft auf Ihrem eigenen Agenten, sobald Sie diesen Thread übernehmen.",
+      "runsWhenYouHost": "Läuft auf Ihrem eigenen Agenten, sobald Sie diesen Durchlauf übernehmen.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
     "placeholder": "Nachricht an den Agenten. @ fügt Dokumente, Artefakte, Werkzeuge und Ihre Erinnerungen ein; / fügt Skills und Prompts ein.",
@@ -48,14 +48,14 @@
     "editQuestion": "Ein geänderter Schritt ergibt eine neue Workflow-Version. Diesen Workflow aktualisieren oder einen neuen davon ableiten?",
     "entry": {
       "hostChooses": "Der Host wählt den Eintrag.",
-      "noCorpus": "Dieser Thread hat kein Korpus, aus dem Sie einen Eintrag wählen könnten.",
+      "noCorpus": "Dieser Durchlauf hat kein Korpus, aus dem Sie einen Eintrag wählen könnten.",
       "question": "Welcher Eintrag?"
     },
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
     "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
     "filled": "Automatisch ausgefüllt ({{count}})",
     "inputs": {
-      "changed": "Für diesen Lauf geändert",
+      "changed": "Für diesen Durchlauf geändert",
       "choose": "Auswählen…",
       "chooseFor": "Element für {{name}} auswählen",
       "chooseSearch": "Element in der Bibliothek finden",
@@ -119,17 +119,17 @@
     "problem": "Problem",
     "settingsChanged": "Einstellungen geändert: läuft mit {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
-    "titleChanged": "{{user}} hat den Thread in „{{title}}“ umbenannt.",
+    "titleChanged": "{{user}} hat den Durchlauf in „{{title}}“ umbenannt.",
     "withSomeWorkflow": "Mit einem Workflow.",
     "withWorkflow": "Workflow {{workflow}}.",
     "workflow": {
       "completed": "Workflow abgeschlossen.",
       "left": "Workflow verlassen; das Gespräch geht frei weiter.",
       "resumed": "Zurück im Workflow.",
-      "runToStopped": "Lauf bis zu einem Schritt angehalten.",
+      "runToStopped": "Durchlauf bis zu einem Schritt angehalten.",
       "run_to": "Der Workflow läuft bis „{{step}}“.",
       "skipped": "Schritt {{step}} übersprungen.",
-      "skippedOnTheWay": "„{{step}}“ unterwegs übersprungen: der Lauf braucht ihn nicht.",
+      "skippedOnTheWay": "„{{step}}“ unterwegs übersprungen: der Durchlauf braucht ihn nicht.",
       "started": "Workflow {{workflow}} gestartet.",
       "switched": "Von „{{from}}“ zu „{{to}}“ gewechselt, nach „{{step}}“.",
       "switchedUnsettled": "Von „{{from}}“ zu „{{to}}“ gewechselt."
@@ -164,11 +164,11 @@
   },
   "handOff": {
     "copyLink": "Link kopieren",
-    "forkOfferedBody": "Das Angebot steht im Thread; die Person kann dort mit einem Schritt forken.",
+    "forkOfferedBody": "Das Angebot steht im Durchlauf; die Person kann dort mit einem Schritt forken.",
     "forkOfferedTitle": "Fork angeboten",
     "kinds": {
       "fork": {
-        "description": "Die Person bekommt ab hier eine eigene Kopie, die sie hostet. Dieser Thread bleibt Ihrer.",
+        "description": "Die Person bekommt ab hier eine eigene Kopie, die sie hostet. Dieser Durchlauf bleibt Ihrer.",
         "title": "Fork bei #{{entry}} anbieten"
       },
       "hostRole": {
@@ -177,7 +177,7 @@
       }
     },
     "noMembers": "Dieses Projekt hat keine weiteren Mitglieder, an die Sie übergeben können.",
-    "offerLinkHint": "{{recipient}} findet das Angebot im Threads-Eingang. Sie können auch diesen Link schicken. Er läuft ab {{expires}}.",
+    "offerLinkHint": "{{recipient}} findet das Angebot im Durchlauf-Eingang. Sie können auch diesen Link schicken. Er läuft ab {{expires}}.",
     "offerStates": {
       "accepted": "Angebot angenommen",
       "declined": "Angebot abgelehnt",
@@ -200,7 +200,7 @@
     "decline": "Ablehnen",
     "forkAndRun": "Forken und selbst ausführen",
     "forkOf": "Fork von",
-    "forkOfEntry": "dem ursprünglichen Thread, bei #{{number}}",
+    "forkOfEntry": "dem ursprünglichen Durchlauf, bei #{{number}}",
     "forks_one": "{{count}} Fork:",
     "forks_other": "{{count}} Forks:",
     "handOver": "Übergeben",
@@ -209,8 +209,8 @@
     "notHandedOver": "{{host}} hat ihn nicht übergeben.",
     "notRunning": "Läuft nicht.",
     "notRunningTheirs": "Läuft nicht: Der PC von {{host}} ist offline.",
-    "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren.",
-    "requestFrom": "{{name}} möchte diesen Thread übernehmen.",
+    "referenceHint": "Diese Referenz kopieren, um den Durchlauf in seinem jetzigen Stand zu zitieren.",
+    "requestFrom": "{{name}} möchte diesen Durchlauf übernehmen.",
     "runOn": "Auf {{place}} ausführen",
     "runsOn": "Läuft auf: {{place}}",
     "runsOnAnotherPc": "Läuft auf: {{place}}, nicht auf diesem PC",
@@ -225,13 +225,13 @@
   "hostOffer": {
     "accept": "Übernehmen",
     "decline": "Ablehnen",
-    "explanation": "Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Thread.",
+    "explanation": "Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Durchlauf.",
     "title": "{{host}} bietet Ihnen die Host-Rolle an"
   },
   "hosting": {
-    "approvalBlocksMove": "{{tools}} wartet auf Freigabe. Im Thread beantworten oder abbrechen, dann erneut versuchen.",
+    "approvalBlocksMove": "{{tools}} wartet auf Freigabe. Im Durchlauf beantworten oder abbrechen, dann erneut versuchen.",
     "attach": "Live schalten",
-    "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren Connector, für alle in diesem Thread.",
+    "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren Connector, für alle in diesem Durchlauf.",
     "attachTitle": "Wo er läuft",
     "capabilities": {
       "context_tokens": "Kontextgröße",
@@ -241,7 +241,7 @@
       "text": "Text",
       "tools": "Tools"
     },
-    "capabilityHint": "DMW prüft je Schritt, ob das LLM kann, was der Schritt braucht, und sagt es im Thread, wenn nicht.",
+    "capabilityHint": "DMW prüft je Schritt, ob das LLM kann, was der Schritt braucht, und sagt es im Durchlauf, wenn nicht.",
     "checkAgain": "Erneut prüfen",
     "connector": "Connector",
     "connectorsLink": "Ihre Connectors",
@@ -278,7 +278,7 @@
       "chooseRoute": "Ausweichroute hinzufügen…",
       "down": "Ausweichroute {{position}} nach unten",
       "help": "Wird der Schlüssel der eigenen Route eines Zuges abgelehnt oder ist ihr Guthaben aufgebraucht, läuft er auf der ersten dieser Routen, die funktioniert. Eine andere Route kann ein anderes Konto belasten.",
-      "isOwn": "Das ist die eigene Route des Threads.",
+      "isOwn": "Das ist die eigene Route des Durchlaufs.",
       "none": "Keine: Ein Zug läuft auf seiner eigenen Route oder gar nicht.",
       "remove": "Ausweichroute {{position}} entfernen",
       "removeShort": "Entfernen",
@@ -286,15 +286,15 @@
       "up": "Ausweichroute {{position}} nach oben"
     },
     "fit": {
-      "defaultToolsDropped": "Diese Route hat keine Tools, daher beginnen Antworten in diesem Thread ohne die Erinnerungs-Tools.",
-      "fits": "Dieses LLM kann, was jeder Turn dieses Threads verlangt.",
+      "defaultToolsDropped": "Diese Route hat keine Tools, daher beginnen Antworten in diesem Durchlauf ohne die Erinnerungs-Tools.",
+      "fits": "Dieses LLM kann, was jeder Turn dieses Durchlaufs verlangt.",
       "hint": "dieser Agent hat etwa {{value}} gemeldet; DMW kann es nicht bestätigen",
-      "lacksTitle": "Dieses LLM kann nicht jeden Turn dieses Threads ausführen",
+      "lacksTitle": "Dieses LLM kann nicht jeden Turn dieses Durchlaufs ausführen",
       "no": "kein {{capability}}",
       "notChecked": "DMW konnte die LLMs gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft.",
       "replyTurns": "Antworten",
       "step": "Schritt {{step}}",
-      "uncertainTitle": "Dieses LLM kann diesen Thread ausführen; DMW weiß noch nicht alles, was er braucht",
+      "uncertainTitle": "Dieses LLM kann diesen Durchlauf ausführen; DMW weiß noch nicht alles, was er braucht",
       "unknown": "{{capability}} unbekannt",
       "unknownExplained": "Die Züge können mit unbekannten Fähigkeiten laufen. Halten Sie die Einschätzung Ihres Teams in einem Capability-Override fest."
     },
@@ -302,7 +302,7 @@
     "noAgents": "Dieser Connector meldet keine Agenten.",
     "noneOnlineBody": "Ihre gekoppelten Connectors laufen nicht. Starten Sie einen auf Ihrem PC und prüfen Sie dann erneut:",
     "noneOnlineTitle": "Kein Connector online",
-    "nonePairedBody": "Ein Thread führt seinen Agenten über den DMW-Connector auf Ihrem PC aus. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
+    "nonePairedBody": "Ein Durchlauf führt seinen Agenten über den DMW-Connector auf Ihrem PC aus. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
     "nonePairedTitle": "Kein Connector gekoppelt",
     "online": "online",
     "pairLink": "Connector koppeln",
@@ -353,8 +353,8 @@
     "toolEffect": "Werkzeugfreigabe · {{tool}} auf {{pc}} ausführen"
   },
   "list": {
-    "chooseProject": "Wählen Sie ein Projekt, um seine Threads zu sehen.",
-    "empty": "Noch keine Threads.",
+    "chooseProject": "Wählen Sie ein Projekt, um seine Durchläufe zu sehen.",
+    "empty": "Noch keine Durchläufe.",
     "fork": "Fork",
     "placement": {
       "custom": "Andere Zeit",
@@ -383,7 +383,7 @@
       "wokeTitle": "Die Zurückstellung ist vorbei. Öffnen blendet das aus.",
       "working": "Arbeitet ({{count}})"
     },
-    "title": "Threads",
+    "title": "Durchläufe",
     "unread": "Neue Einträge"
   },
   "llm": {
@@ -405,9 +405,9 @@
     "show": "Anzeigen",
     "star": "{{model}} mit Stern markieren",
     "tabs": {"all": "Alle", "starred": "Mit Stern"},
-    "threadDefault": "Standard des Threads",
+    "threadDefault": "Standard des Durchlaufs",
     "unstar": "Stern von {{model}} entfernen",
-    "useThreadDefault": "Standard des Threads verwenden"
+    "useThreadDefault": "Standard des Durchlaufs verwenden"
   },
   "log": {
     "earlier_one": "{{count}} früheren Eintrag zeigen",
@@ -439,7 +439,7 @@
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
   },
-  "page": {"loading": "Thread wird geladen …"},
+  "page": {"loading": "Durchlauf wird geladen …"},
   "people": {"unknown": "Jemand (…{{id}})", "you": "Sie"},
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
@@ -459,17 +459,17 @@
     "reasons": {
       "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
-      "missing_context": "Dieser Thread braucht noch {{kinds}}",
+      "missing_context": "Dieser Durchlauf braucht noch {{kinds}}",
       "missing_input": "„{{input}}“ braucht noch einen Wert",
       "not_a_value_input": "„{{input}}“ nimmt keinen Wert",
       "unknown_input": "„{{input}}“ ist keine Eingabe des Workflows"
     },
     "sources": {
       "carried_output": "Aus einem früheren Workflow übernommen",
-      "context": "Aus diesem Thread",
+      "context": "Aus diesem Durchlauf",
       "missing": "Bitte einen Wert eingeben",
-      "missingFromThread": "Für diesen Thread nicht gesetzt",
-      "run_value": "Für diesen Lauf eingegeben",
+      "missingFromThread": "Für diesen Durchlauf nicht gesetzt",
+      "run_value": "Für diesen Durchlauf eingegeben",
       "step_default": "Standardwert des Schritts",
       "wired_output": "Ergebnis von „{{step}}“",
       "wired_pending": "Wird von „{{step}}“ gefüllt, wenn er läuft",
@@ -493,7 +493,7 @@
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
-      "messageHint": "Wird als erste Nachricht des Threads gesendet.",
+      "messageHint": "Wird als erste Nachricht des Durchlaufs gesendet.",
       "newTitle": "Neu: {{name}}",
       "openForm": "Formular öffnen"
     },
@@ -508,7 +508,7 @@
     "earlier": {
       "branch": "Von einem Schritt aus forken…",
       "continue": "Fortsetzen",
-      "hint": "Starten Sie unten neu, setzen Sie einen davon fort, oder forken Sie ab einem seiner Schritte. Ein Fork ist ein neuer Thread; der frühere Lauf bleibt, wie er ist.",
+      "hint": "Starten Sie unten neu, setzen Sie einen davon fort, oder forken Sie ab einem seiner Schritte. Ein Fork ist ein neuer Durchlauf; der frühere Durchlauf bleibt, wie er ist.",
       "open": "Öffnen",
       "title": "Frühere Läufe auf diesem Dokument",
       "workflow": "Workflow"
@@ -519,7 +519,7 @@
       "point": "Forken ab",
       "pointHint": "Übernehmen Sie den Verlauf vor dem letzten Versuch des Schritts und führen Sie den Schritt im Fork erneut aus."
     },
-    "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
+    "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Durchlauf-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
     "memory": {
       "how": "Geben Sie der Erinnerung im nächsten Schritt einen Titel.",
@@ -527,7 +527,7 @@
       "noWorkflowTitle": "Dieses Projekt kann noch keine Erinnerungen behalten",
       "threadTitle": "Erinnerung behalten: {{title}}"
     },
-    "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Thread-Ansicht um.",
+    "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Durchlauf-Ansicht um.",
     "notYetTitle": "Hier noch nicht vorbereitet",
     "release": {
       "intro": "Wählen Sie Ergebnisse, Ziel und Lizenz und prüfen Sie dann die Veröffentlichung.",
@@ -546,14 +546,14 @@
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
       "free": "Kein Workflow",
       "freeHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
-      "freeTitle": "Neuer Thread",
+      "freeTitle": "Neuer Durchlauf",
       "input": "{{label}}",
       "loadingVersions": "Inhaltsversionen werden geladen…",
       "loadingWorkflows": "Workflows werden geladen…",
       "missing": "Zum Starten fehlt {{items}}.",
       "missingEntry": "der Eintrag, an dem gearbeitet wird",
       "missingLlm": "Zum Starten fehlt ein LLM für seine Agentenschritte.",
-      "newThread": "Neuer Thread",
+      "newThread": "Neuer Durchlauf",
       "newest": "Neueste",
       "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starten Sie jetzt ein freies Gespräch; das legt die erste, leere Inhaltsversion des Projekts an.",
       "noContentTitle": "Noch keine Workflows",
@@ -580,7 +580,7 @@
       "author": "Neues Element erstellen",
       "batch": "Auf vielen Dokumenten ausführen",
       "edit": "An einem Element arbeiten",
-      "fork": "Diesen Thread forken",
+      "fork": "Diesen Durchlauf forken",
       "import": "Dokumente importieren",
       "memory": "Als Erinnerung behalten",
       "release": "Wissensdaten veröffentlichen",
@@ -602,16 +602,16 @@
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "search": {
     "entry": "Eintrag #{{number}}",
-    "label": "Threads durchsuchen",
+    "label": "Durchläufe durchsuchen",
     "none": "Nichts passt zu „{{query}}“.",
-    "placeholder": "Threads durchsuchen …",
+    "placeholder": "Durchläufe durchsuchen …",
     "results": "Suchergebnisse",
     "searching": "Suche läuft …",
     "titleMatch": "Titel"
   },
   "start": {
     "coreReadOnly": "Dies ist DMWs eigenes Projekt. Vorerst kann es nur gelesen werden, deshalb lässt sich hier nichts starten. Beginnen Sie Ihre Arbeit in <projects>einem Ihrer Projekte</projects>.",
-    "notPermitted": "Für einen neuen Thread braucht Ihre Rolle in diesem Projekt das Recht, Änderungen vorzuschlagen. Eine Projektadministration kann Ihre Rolle ändern."
+    "notPermitted": "Für einen neuen Durchlauf braucht Ihre Rolle in diesem Projekt das Recht, Änderungen vorzuschlagen. Eine Projektadministration kann Ihre Rolle ändern."
   },
   "status": {
     "approval": {
@@ -620,7 +620,7 @@
     },
     "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
     "failed": {
-      "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Thread, um zu sehen, warum.",
+      "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Durchlauf, um zu sehen, warum.",
       "label": "Fehlgeschlagen"
     },
     "input": {
@@ -632,7 +632,7 @@
       "label": "Live"
     },
     "saved": {
-      "explanation": "Gerade führt kein Connector diesen Thread aus. Nur der Host kann schreiben; andere können ihn forken.",
+      "explanation": "Gerade führt kein Connector diesen Durchlauf aus. Nur der Host kann schreiben; andere können ihn forken.",
       "label": "Gespeichert"
     },
     "waiting": {
@@ -659,7 +659,7 @@
     "changeBound": "Ändern",
     "changeBoundHint": "Andere Elemente für {{items}} in den Bindungen des Projekts wählen",
     "label": "Workflow-Schritte",
-    "openRun": "Diesen Lauf neben dem Thread öffnen",
+    "openRun": "Diesen Lauf neben dem Durchlauf öffnen",
     "reads": "Liest",
     "runAll": "Alle ausführen",
     "runToHere": "Bis hier ausführen",
@@ -671,7 +671,7 @@
   },
   "switch": {
     "attach": "Workflow wählen…",
-    "batchItem": "Dieser Thread ist ein Dokument eines Laufs auf vielen Dokumenten und behält dessen Workflow.",
+    "batchItem": "Dieser Durchlauf ist ein Dokument eines Laufs auf vielen Dokumenten und behält dessen Workflow.",
     "busy": "Laufenden Schritt zuerst abschließen oder abbrechen.",
     "confirm": "Zu „{{workflow}}“ wechseln",
     "earlier": "„{{workflow}}“, verlassen nach „{{step}}“",
@@ -692,7 +692,7 @@
   },
   "takeOver": {
     "ask": "{{host}} fragen",
-    "explanation": "{{host}} bestätigt mit einem Klick. Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Thread.",
+    "explanation": "{{host}} bestätigt mit einem Klick. Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Durchlauf.",
     "title": "Von {{host}} übernehmen?"
   },
   "talk": {
@@ -787,8 +787,8 @@
   },
   "toolTurn": {
     "browseTerms": "Im Datenmodell ansehen",
-    "documents_one": "{{count}} Dokument für das Korpus des Threads, hochgeladen",
-    "documents_other": "{{count}} Dokumente für das Korpus des Threads, hochgeladen",
+    "documents_one": "{{count}} Dokument für das Korpus des Durchlaufs, hochgeladen",
+    "documents_other": "{{count}} Dokumente für das Korpus des Durchlaufs, hochgeladen",
     "duration": "Dauer",
     "inputFileLabel": "Datei im Arbeitsordner für {{input}}",
     "memoized": "Gespeicherte Ergebnisse wiederverwendet",
@@ -891,7 +891,7 @@
     "talkContinuations": {
       "rebuilt": "Die Sitzung des Agenten ließ sich nicht fortsetzen; er bekam stattdessen den früheren Austausch.",
       "resumed": "In der eigenen Sitzung des Agenten.",
-      "thread": "In der Sitzung des Threads."
+      "thread": "In der Sitzung des Durchlaufs."
     },
     "talked": "Mit dem Agenten von {{what}} gesprochen",
     "tools": "Werkzeuge"

@@ -6,11 +6,11 @@
   "documentText": "Document text",
   "edit": "Edit",
   "entry": "Entry #{{number}}",
-  "newThread": "New Thread beside",
+  "newThread": "New run beside",
   "remove": "Remove {{name}}",
   "selection": "Selected text",
   "sentTo": "In the chat of {{threads}}",
   "show": "Show",
-  "waiting": "Waiting: no open Thread takes messages",
-  "withFork": "Fork this Thread to send them with your first message."
+  "waiting": "Waiting: no open Run takes messages",
+  "withFork": "Fork this Run to send them with your first message."
 }

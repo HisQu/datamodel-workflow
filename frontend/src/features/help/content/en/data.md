@@ -6,7 +6,7 @@ its uses **In the data**, each result with its state.
 
 ## Accept extracted data {#accept}
 
-Confirmed results wait as proposals. Accepting them is a step in a Thread, like a review: it
+Confirmed results wait as proposals. Accepting them is a step in a Run, like a review: it
 waits under **Waiting for you** for a curator. **Open its review** opens it from wherever the
 result shows.
 
@@ -15,7 +15,7 @@ result into the knowledge data or rejects it with a reason.
 
 ## Provenance {#provenance}
 
-A result's **Provenance** says where it came from: the step and its version, the Thread entry,
+A result's **Provenance** says where it came from: the step and its version, the Run entry,
 the LLM, and who reviewed and decided it. DMW records this when it happens; the agent never writes
 it.
 

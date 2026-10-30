@@ -41,7 +41,7 @@
     "details": "Details",
     "enterCode": "Code eingeben",
     "hideDetails": "Details ausblenden",
-    "intro": "Ihr PC führt die Agenten Ihrer Threads aus, mit Ihren eigenen Konten.",
+    "intro": "Ihr PC führt die Agenten Ihrer Durchläufe aus, mit Ihren eigenen Konten.",
     "lastSeen": "Zuletzt gesehen {{when}}",
     "loadFailed": "Ihre PC-Liste konnte nicht geladen werden",
     "neverSeen": "Noch nicht verbunden",
@@ -182,7 +182,7 @@
       "unavailable": "Anbieter nicht erreichbar"
     },
     "route": "Route",
-    "skipped": "Turns überspringen diese Route und nehmen die nächste erlaubte Route des Threads.",
+    "skipped": "Turns überspringen diese Route und nehmen die nächste erlaubte Route des Durchlaufs.",
     "sources": "Fähigkeiten",
     "status": "Status",
     "title": "Agenten und API-Routen"
@@ -199,9 +199,9 @@
     "check": "Erneut prüfen",
     "continue": "Einrichtung fortsetzen",
     "done": {
-      "body": "Ihr Connector kann jetzt Threads ausführen.",
+      "body": "Ihr Connector kann jetzt Durchläufe ausführen.",
       "connectors": "Ihre Connectoren",
-      "startThread": "Thread zu einem Dokument starten",
+      "startThread": "Durchlauf zu einem Dokument starten",
       "title": "Dieser PC ist bereit"
     },
     "followCurrent": "Zum aktuellen Schritt",

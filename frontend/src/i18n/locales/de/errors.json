@@ -34,7 +34,7 @@
       "title": "Bitte anmelden"
     },
     "capability_mismatch": {
-      "message": "Dem gewählten LLM fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes LLM.",
+      "message": "Dem gewählten LLM fehlt, was der Schritt braucht. Wählen Sie für diesen Durchlauf einen anderen Agenten oder ein anderes LLM.",
       "title": "Das LLM kann diesen Schritt nicht"
     },
     "configuration_invalid": {
@@ -58,7 +58,7 @@
       "title": "Connector offline"
     },
     "connector_revoked": {
-      "message": "Dieser PC kann keine Schritte mehr ausführen. Verbinden Sie ihn auf der Seite Diesen PC verbinden neu, oder lassen Sie einen anderen PC diesen Thread ausführen.",
+      "message": "Dieser PC kann keine Schritte mehr ausführen. Verbinden Sie ihn auf der Seite Diesen PC verbinden neu, oder lassen Sie einen anderen PC diesen Durchlauf ausführen.",
       "title": "Der Connector dieses PCs wurde widerrufen"
     },
     "content_limit_exceeded": {
@@ -126,7 +126,7 @@
       "title": "Die Einrichtung ist geschlossen"
     },
     "idempotency_key_conflict": {
-      "message": "Diese Aktion wurde schon mit anderem Inhalt gesendet. Laden Sie den Thread neu und führen Sie sie erneut aus.",
+      "message": "Diese Aktion wurde schon mit anderem Inhalt gesendet. Laden Sie den Durchlauf neu und führen Sie sie erneut aus.",
       "title": "Zweimal mit Änderungen gesendet"
     },
     "illegal_state_transition": {
@@ -218,7 +218,7 @@
       "title": "Der Anbieter hat den Schlüssel abgelehnt"
     },
     "provider_insufficient_credits": {
-      "message": "Laden Sie das Konto beim Anbieter auf, oder lassen Sie einen anderen Agenten oder Schlüssel diesen Thread ausführen. Führen Sie den Schritt dann erneut aus.",
+      "message": "Laden Sie das Konto beim Anbieter auf, oder lassen Sie einen anderen Agenten oder Schlüssel diesen Durchlauf ausführen. Führen Sie den Schritt dann erneut aus.",
       "title": "Das Guthaben beim Anbieter ist aufgebraucht"
     },
     "provider_rate_limited": {
@@ -246,11 +246,11 @@
       "resourceKinds": {
         "connector": "Diesen Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der Connectors neu.",
         "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr Connector zeigt. Wurde der Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",
-        "entry": "Der Thread hat keinen Eintrag mit dieser Nummer.",
+        "entry": "Der Durchlauf hat keinen Eintrag mit dieser Nummer.",
         "host_offer": "Dieses Host-Angebot gibt es nicht, oder es ist nicht für Sie. Bitten Sie den Host, es erneut zu senden.",
         "ontology_term": "Diese Version der Ontologie enthält diesen Begriff nicht. Er wurde vielleicht später hinzugefügt oder entfernt; wählen Sie eine andere Version.",
-        "thread": "Es gibt keinen Thread mit dieser ID, oder Sie dürfen ihn nicht lesen. Prüfen Sie den Link oder die Referenz.",
-        "turn": "Diesen Zug gibt es in dem Thread nicht. Laden Sie den Thread neu."
+        "thread": "Es gibt keinen Durchlauf mit dieser ID, oder Sie dürfen ihn nicht lesen. Prüfen Sie den Link oder die Referenz.",
+        "turn": "Diesen Zug gibt es in dem Durchlauf nicht. Laden Sie den Durchlauf neu."
       },
       "title": "Nicht gefunden"
     },
@@ -271,7 +271,7 @@
       "title": "Der Server bietet das noch nicht an"
     },
     "secret_detected": {
-      "message": "Der Text enthält etwas, das wie ein Schlüssel, ein Token oder ein Passwort aussieht. Entfernen Sie es und senden Sie erneut; Geheimnisse kommen nie in einen Thread.",
+      "message": "Der Text enthält etwas, das wie ein Schlüssel, ein Token oder ein Passwort aussieht. Entfernen Sie es und senden Sie erneut; Geheimnisse kommen nie in einen Durchlauf.",
       "title": "Sieht nach einem Geheimnis aus"
     },
     "segmentation_configuration_invalid": {
@@ -296,19 +296,19 @@
     },
     "thread_busy": {
       "message": "Ein Zug des Agenten läuft oder ein Personenschritt wartet auf eine Antwort. Warten Sie den Zug ab oder brechen Sie ihn ab, oder beantworten Sie den Schritt, und versuchen Sie es erneut.",
-      "title": "Der Thread ist beschäftigt"
+      "title": "Der Durchlauf ist beschäftigt"
     },
     "thread_log_conflict": {
-      "message": "Jemand hat im Thread geschrieben, während Sie ihn geändert haben. Sehen Sie sich die neuesten Einträge an und versuchen Sie es erneut.",
-      "title": "Der Thread ist weitergelaufen"
+      "message": "Jemand hat im Durchlauf geschrieben, während Sie ihn geändert haben. Sehen Sie sich die neuesten Einträge an und versuchen Sie es erneut.",
+      "title": "Der Durchlauf ist weitergelaufen"
     },
     "thread_log_invalid": {
       "message": "Der Server hat Einträge gefunden, die nicht zusammenpassen. Bitte melden Sie das mit der Anfragereferenz.",
-      "title": "Thread-Protokoll beschädigt"
+      "title": "Durchlauf-Protokoll beschädigt"
     },
     "thread_not_live": {
-      "message": "Der Connector des Hosts ist offline, also kann gerade nur der Host schreiben. Zweigen Sie den Thread ab, um selbst weiterzumachen.",
-      "title": "Der Thread ist nicht live"
+      "message": "Der Connector des Hosts ist offline, also kann gerade nur der Host schreiben. Zweigen Sie den Durchlauf ab, um selbst weiterzumachen.",
+      "title": "Der Durchlauf ist nicht live"
     },
     "tool_call_limit_exceeded": {
       "message": "Der Agent hat öfter Werkzeuge aufgerufen, als dieser Zug erlaubt, und wurde gestoppt.",
