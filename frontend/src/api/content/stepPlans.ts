@@ -64,6 +64,8 @@ export interface PlannedInput {
   readonly lineages: readonly TypeLineage[];
   /** With `takesItem`: the kinds whose versions may fill it; a project subtype is checked on the version when the step runs. */
   readonly itemKinds: readonly ItemKind[];
+  /** With what has run and this run's values, a person gives it: required, a value fills it, and nothing else does. */
+  readonly asksPerson: boolean;
 }
 
 /** A required input of a step this one waits for, asked here: its value goes to `stepKey`. */
@@ -114,6 +116,10 @@ export interface StepPlan {
   readonly prompt: string | null;
   /** An agent step's LLM route slot; `null` for other steps. */
   readonly llmRequirements: LlmRequirements | null;
+  /** By its placement alone: a person gives one of its inputs, or answers it (Johannes, 30 Oct). A run doesn't change it. */
+  readonly needsPerson: boolean;
+  /** An LLM carries out part of it; `null` while its tool doesn't resolve. */
+  readonly usesLlm: boolean | null;
 }
 
 /** The Workflow prepared for one start: its exposed inputs, its steps' plans and what the start asks for. */
@@ -159,6 +165,8 @@ export function readStepPlan(value: unknown): StepPlan {
     asked: readArray(object["asked"], "asked inputs", readAskedInput),
     prompt: object["prompt"] === undefined ? null : readNullableString(object, "prompt"),
     llmRequirements: object["llm_requirements"] === undefined || object["llm_requirements"] === null ? null : readLlmRequirements(readObject(object["llm_requirements"], "llm_requirements")),
+    needsPerson: readBoolean(object, "needs_person"),
+    usesLlm: object["uses_llm"] === null ? null : readBoolean(object, "uses_llm"),
   };
 }
 
@@ -185,7 +193,7 @@ function readReason(value: unknown): DisabledReason {
   };
 }
 
-/** A prepared Workflow input has no `wired_from` or `takes_value`: it is filled at the start. */
+/** A prepared Workflow input has no `wired_from`, `takes_value` or `asks_person`: it is filled at the start. */
 function readPlannedInput(object: JsonObject): PlannedInput {
   const wire = object["wired_from"] === undefined || object["wired_from"] === null ? null : readObject(object["wired_from"], "wired_from");
   return {
@@ -202,6 +210,7 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     takesItem: object["takes_item"] === undefined ? false : readBoolean(object, "takes_item"),
     lineages: object["lineages"] === undefined ? [] : readArray(object["lineages"], "type lineages", readTypeLineage),
     itemKinds: object["item_kinds"] === undefined ? [] : readArray(object["item_kinds"], "item kinds", (kind) => readOneOf({ kind }, "kind", ITEM_KINDS)),
+    asksPerson: object["asks_person"] === undefined ? false : readBoolean(object, "asks_person"),
   };
 }
 
