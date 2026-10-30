@@ -26,6 +26,9 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v7
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b
+        with: # setup-just v3
+          just-version: "1.43.0"
       - uses: actions/setup-node@v6
         with:
           node-version: "24.22.1"
@@ -33,13 +36,4 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install
         run: npm ci
-      - name: Types
-        run: npm run typecheck
-      - name: Lint
-        run: npm run lint
-      - name: Tests
-        run: npm test
-      - name: Maintainability
-        run: npm run check:maintainability
-      - name: Build
-        run: npm run build
+      - run: just check-web check-file-size

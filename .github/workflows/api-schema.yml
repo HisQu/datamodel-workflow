@@ -33,6 +33,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b
+        with: # setup-just v3
+          just-version: "1.43.0"
       - uses: astral-sh/setup-uv@v10.3.0
         with:
           version: "0.9.17"
@@ -48,11 +51,5 @@ jobs:
         run: uv sync --locked
       - name: Install web app
         working-directory: frontend
-        run: npm ci
-      - name: Export the OpenAPI document and the live schema, and generate the types
-        working-directory: frontend
-        run: npm run api:generate
-      - name: Fail if they differ from the committed files
-        run: |
-          git diff --exit-code -- schema/openapi.json schema/thread-live frontend/src/api/generated
-          test -z "$(git status --porcelain --untracked-files=all -- schema/thread-live frontend/src/api/generated)"
+        run: npm ci && npm --prefix ../connector ci
+      - run: just check-generated

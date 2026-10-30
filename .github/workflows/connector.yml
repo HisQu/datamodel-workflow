@@ -41,6 +41,9 @@ jobs:
         working-directory: connector
     steps:
       - uses: actions/checkout@v7
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b
+        with: # setup-just v3
+          just-version: "1.43.0"
       - uses: actions/setup-node@v6
         with:
           node-version: "24.22.1"
@@ -48,8 +51,7 @@ jobs:
           cache-dependency-path: connector/package-lock.json
       - name: Install
         run: npm ci
-      - name: Types, lint, tests, file sizes, build
-        run: npm run check
+      - run: just check-connector check-file-size
 
   # The tray and installer (ADR-0036): its Rust tests and lints. Windows only: the tray's
   # Linux build needs WebKitGTK, and the release job builds macOS.
@@ -59,17 +61,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b
+        with: # setup-just v3
+          just-version: "1.43.0"
       - uses: actions/setup-node@v6
         with:
           node-version: "24.22.1"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           components: clippy
-      - name: A stand-in connector for Tauri's build step
-        run: node connector/packaging/tray/scripts/stand-in-connector.mjs
-      - name: Tests and lints
-        working-directory: connector/packaging/tray/src-tauri
-        run: cargo test && cargo clippy --all-targets -- -D warnings
+      - run: just check-tray
 
   connector-protocol:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci')
@@ -77,6 +78,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b
+        with: # setup-just v3
+          just-version: "1.43.0"
       - uses: astral-sh/setup-uv@v10.3.0
         with:
           version: "0.9.17"
@@ -92,9 +96,5 @@ jobs:
         run: uv sync --locked
       - name: Install connector
         working-directory: connector
-        run: npm ci
-      - name: Export the protocol schema and generate the types
-        working-directory: connector
-        run: npm run protocol:generate && npm run config:types
-      - name: Fail if they differ from the committed files
-        run: git diff --exit-code -- schema/connector-protocol connector/src/protocol/generated connector/src/config/generated
+        run: npm ci && npm --prefix ../frontend ci
+      - run: just check-generated
