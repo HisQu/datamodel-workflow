@@ -2060,3 +2060,7 @@ To the orchestrator, 30 Oct, about 21:40, on `persodb` using about 75% of HisQu'
 And on Defender as a likely contributor to the T3 freezes:
 
 > I thought i agreed on turning off the windows defender
+
+To the orchestrator, 30 Oct, about 21:45, on the Codex instruction size and Lords:
+
+> make sure that we don't have conflicitng or inconsistant infroamtion, and we need to make sure Lrods Commands idea works out for DMW Opus and us
