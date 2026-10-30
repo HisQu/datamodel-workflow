@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -22,10 +23,15 @@ class GateRun:
 
     run_id: str
     started: int
+    fleet_job: str = ""
 
     @classmethod
     def new(cls) -> GateRun:
-        return cls(run_id=f"{RUN_PREFIX}{secrets.token_hex(4)}", started=int(time.time()))
+        return cls(
+            run_id=f"{RUN_PREFIX}{secrets.token_hex(4)}",
+            started=int(time.time()),
+            fleet_job=os.environ.get("FLEET_JOB", ""),
+        )
 
     @property
     def search_stack(self) -> SearchStack:
@@ -39,7 +45,15 @@ class GateRun:
     @property
     def labels(self) -> dict[str, str]:
         owner_key, owner_value = OWNER_LABEL.split("=")
-        return {owner_key: owner_value, RUN_LABEL: self.run_id, STARTED_LABEL: str(self.started)}
+        labels = {owner_key: owner_value, RUN_LABEL: self.run_id, STARTED_LABEL: str(self.started)}
+        if self.fleet_job:
+            labels["fleet.job"] = self.fleet_job
+        return labels
+
+    @property
+    def stack_labels(self) -> str:
+        """The run's resource labels in the form the just recipes accept."""
+        return " ".join(f"{key}={value}" for key, value in self.labels.items())
 
 
 @dataclass(slots=True)
