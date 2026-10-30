@@ -15,7 +15,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from . import packaged_install
-from .common import CHECK_RECIPE, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
+from .common import CHECK_RECIPE, EXCHANGE_TEST, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -61,6 +61,13 @@ class Stage(StrEnum):
 
     EXCHANGE = "exchange"
     PACKAGED = "packaged"
+
+
+# How a builder runs each stage: the gate's existing routes, no stage of their own.
+STAGE_COMMANDS: Final = {
+    Stage.EXCHANGE: f"`just gate --on this-pc --tests {EXCHANGE_TEST}`",
+    Stage.PACKAGED: "`just gate --on this-pc`, a full gate; its packaged stage runs first",
+}
 
 
 class Tag(StrEnum):
@@ -357,8 +364,10 @@ def plan_text(found: Classification) -> str:
         lines.append(f"  At least L2, a dependency change: {_listed(found.dependency_floor)}")
     tip, tests = found.stages_at_tip, found.focused_tests
     lines += [
-        f"Stages at your tip: {_command('just gate --on this-pc --stages', tip)}",
-        f"Focused server tests: {_command('just gate --on docker-pytest --tests', tests)}",
+        *(f"Stage at your tip, {stage}: {STAGE_COMMANDS[stage]}" for stage in sorted(tip)),
+        *(["Stages at your tip: none."] if not tip else []),
+        "Focused server tests: "
+        + (f"`just gate --on docker-pytest --tests {' '.join(tests)}`" if tests else "none."),
         f"The merge gate {'runs' if found.packaged_in_full_gate else 'skips'} the packaged stage.",
         f"What {found.level.name} asks:",
         *(
@@ -368,11 +377,6 @@ def plan_text(found: Classification) -> str:
         *(f"  Extra for {trigger}: {EXTRAS[trigger]}." for trigger in triggers),
     ]
     return "\n".join(lines)
-
-
-def _command(command: str, words: Iterable[str]) -> str:
-    listed = " ".join(sorted(words))
-    return f"`{command} {listed}`" if listed else "none."
 
 
 def _listed(paths: tuple[str, ...]) -> str:

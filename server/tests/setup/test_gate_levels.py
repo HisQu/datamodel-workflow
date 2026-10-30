@@ -192,6 +192,33 @@ def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
     assert found.focused_tests == ("tests/content/versions", "tests/setup/test_gate.py")
 
 
+# Spec: BV-2 (orchestrator, 30 Oct): `just gate --plan` prints the level, its triggers and the
+# existing command for each stage at a builder's tip, and starts nothing; --raise needs --plan.
+def test_plan_prints_the_level_and_the_existing_stage_commands(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    paths = (("server/src/dmw/kernel/dmw-terms.ttl", 4), ("connector/packaging/unix/install.sh", 2))
+    found = levels.classify(change(*paths), RULES)
+    monkeypatch.setattr(levels, "classified", lambda: found)
+    monkeypatch.setattr(cli, "local_gate", lambda _arguments: pytest.fail("--plan runs no gate"))
+    monkeypatch.setattr(cli, "fleet_gate", lambda _arguments: pytest.fail("--plan submits no job"))
+
+    assert cli.main(["--plan"]) == 0
+    printed = capsys.readouterr().out
+    assert "Level L3." in printed
+    assert "published contract: server/src/dmw/kernel/dmw-terms.ttl" in printed
+    assert f"exchange: `just gate --on this-pc --tests {common.EXCHANGE_TEST}`" in printed
+    assert "packaged: `just gate --on this-pc`, a full gate" in printed
+    assert cli.main(["--plan", "--raise", "L1", "--reason", "smaller than it looks"]) == 1
+    assert "computed level L3 stands" in capsys.readouterr().err
+    assert cli.main(["--raise", "L3", "--reason", "riskier than its paths"]) == 1
+    assert "go with --plan" in capsys.readouterr().err
+    monkeypatch.setattr(levels, "classified", lambda: None)
+    assert cli.main(["--plan"]) == 1
+    assert "git fetch origin" in capsys.readouterr().err
+
+
 def test_every_plain_path_in_the_table_exists() -> None:
     plain = [glob for globs in RULES.globs.values() for glob in globs if "*" not in glob]
     assert [glob for glob in plain if not (REPOSITORY / glob).exists()] == []

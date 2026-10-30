@@ -33,6 +33,20 @@ def parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument("--dry-run", action="store_true", help="print the plan, start nothing")
+    parser.add_argument(
+        "--plan",
+        action="store_true",
+        help="print HEAD's change level against origin/v2, its L3 triggers, the stages its paths "
+        "select, its focused tests and what the level asks (scripts/gate_runner/levels.py); "
+        "start nothing",
+    )
+    parser.add_argument(
+        "--raise",
+        dest="raise_to",
+        choices=[level.name for level in levels.Level if level is not levels.Level.L0],
+        help="with --plan and --reason: raise the computed level, never lower it",
+    )
+    parser.add_argument("--reason", help="with --raise: why the change asks more than its paths")
     parser.add_argument("--only-mongo", action="store_true", help="leave out the exchange stack")
     parser.add_argument(
         "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
@@ -73,6 +87,8 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     arguments = parser().parse_args(argv)
+    if arguments.plan or arguments.raise_to or arguments.reason:
+        return change_plan(arguments)
     if arguments.packaged_install is None:
         arguments.packaged_install = "run" if levels.packaged_in_full_gate() else "skip"
     with fleet.logged_to_job_results() if arguments.fleet_job else contextlib.nullcontext():
@@ -90,6 +106,28 @@ def main(argv: list[str] | None = None) -> int:
         except GateError as error:
             print(f"\nGATE FAILED: {error}", file=sys.stderr)
             return 1
+
+
+def change_plan(arguments: argparse.Namespace) -> int:
+    """`--plan`: HEAD's change level and what it asks, computed in this checkout."""
+    try:
+        print(levels.plan_text(planned(arguments)))
+    except GateError as error:
+        print(f"\nPLAN FAILED: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def planned(arguments: argparse.Namespace) -> levels.Classification:
+    if not arguments.plan or (arguments.reason and not arguments.raise_to):
+        message = "--raise and --reason go with --plan, and --reason only with --raise."
+        raise GateError(message)
+    if (found := levels.classified()) is None:
+        message = f"no {levels.INTEGRATION_REF} to compare HEAD with: `git fetch origin`."
+        raise GateError(message)
+    if arguments.raise_to:
+        return levels.raised(found, levels.Level[arguments.raise_to], arguments.reason or "")
+    return found
 
 
 def with_target_options(arguments: argparse.Namespace) -> argparse.Namespace:
