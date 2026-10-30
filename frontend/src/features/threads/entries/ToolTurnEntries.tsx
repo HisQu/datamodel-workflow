@@ -23,7 +23,7 @@ import ReleaseMade from "../../knowledgeData/releases/ReleaseMade";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
 import { segmentDisplayName } from "../../sources/document/documentNames";
 import { termName, useProjectTermCards } from "../../ontology/terms/termNames";
-import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
+import { formatDocumentAddress, parseCollectionVersionRef, parseContentAddress } from "../../../shared/references/contentReferences";
 
 /**
  * Entries of tool turns (processes.md P-1, P-6, P-7): the frozen run (tool, runtime,
@@ -214,13 +214,20 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
       {output.value_kind === "term_cards" && entry !== undefined ? <SliceLink value={output.value} entry={entry} /> : null}
       {preview.kind === "units" ? (
         <ul className="space-y-0.5 text-xs">
-          {preview.units.map((unit) => (
-            <li key={unit.reference}>
-              <DocumentVersionName reference={unit.reference.split("#")[0] ?? ""} />
-              {unit.reference.includes("#") ? ` · ${segmentDisplayName(unit.reference.split("#")[1] ?? "")}` : null}
-              {" "}{unit.text}
-            </li>
-          ))}
+          {preview.units.map((unit) => {
+            const address = parseContentAddress(unit.reference);
+            return (
+              <li key={unit.reference}>
+                {address === null ? <span className="break-all font-mono text-[10px]">{unit.reference}</span> : (
+                  <>
+                    <DocumentVersionName reference={formatDocumentAddress(address.document)} />
+                    {address.segmentPath === null ? null : ` · ${segmentDisplayName(address.segmentPath)}`}
+                  </>
+                )}
+                {" "}{unit.text}
+              </li>
+            );
+          })}
           {preview.more === 0 ? null : <li className="app-text-muted">{t("threads.toolTurn.more", { count: preview.more })}</li>}
         </ul>
       ) : null}
