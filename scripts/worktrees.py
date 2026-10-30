@@ -397,8 +397,11 @@ def retire_expired(repository: Path) -> None:
             retire(repository, tree.name, act=True)
         except (Refused, OSError, subprocess.CalledProcessError) as error:
             print(f"{tree.name}: expired and merged, kept: {error}")  # noqa: T201
-        else:
-            return
+            # A move that began wrote its mark: the step's one retire, however it ended (r1 S2).
+            mark = worktree_root(repository).parent / RETIRED_FOLDER / f"{tree.name}{RETIRED_MARK}"
+            if not os.path.lexists(mark):
+                continue
+        return
 
 
 def on_the_way(repository: Path) -> None:

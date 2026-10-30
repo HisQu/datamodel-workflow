@@ -158,6 +158,33 @@ def test_a_step_retires_one_merged_expired_worktree_on_its_way(
     assert unmerged.is_dir()
 
 
+# Spec: PI-11 r1 S2: a retire on a step's way that began moving a tree is the step's one retire,
+# however it ended; the next expired, merged tree waits for the next step.
+def test_a_step_begins_one_retire_even_when_it_stops(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    for package in ("a-held", "b-ready"):
+        made(worktrees, shared, package)
+        expire(shared, package)
+    real_rename = type(shared).rename
+
+    def owner_file_held_open(path: Path, target: Path) -> Path:
+        if path.name == "a-held.owner.toml":
+            message = "a file held open"
+            raise PermissionError(message)
+        return real_rename(path, target)
+
+    monkeypatch.setattr(type(shared), "rename", owner_file_held_open)
+    new_c = ["new", "c", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
+    assert worktrees.main(new_c) == 0
+
+    retired = shared.parent / ".local" / "wt-retired"
+    assert (retired / "a-held.retired").read_text(encoding="utf-8").startswith("retiring ")
+    assert (shared.parent / ".local" / "wt" / "b-ready").is_dir()
+    assert not os.path.lexists(retired / "b-ready.retired")
+
+
 # Spec: Sol r1 S3: a step's purge counts a removal that began, however it ended, so one step
 # removes from one package at most.
 def test_a_step_begins_one_removal_even_when_it_stops(

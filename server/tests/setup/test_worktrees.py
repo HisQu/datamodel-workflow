@@ -167,6 +167,30 @@ def test_retire_refuses_whatever_could_be_lost_and_removes_nothing(
     assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
 
 
+# Spec: PI-11 r1 S1: DMW's own check caches in a tree's `.local` (the record of passed checks,
+# the checks' environments) move with it as `.venv` does; anything else there stops the retire
+# and is named, so a dev server's state is kept.
+def test_retire_moves_dmws_check_caches_and_names_other_local_state(
+    worktrees: ModuleType, shared: Path
+) -> None:
+    caches = made(worktrees, shared, "cached")
+    (caches / ".local" / "check-runs").mkdir(parents=True)
+    (caches / ".local" / "check-runs" / "static-passes.json").write_text("{}\n", "utf-8")
+    (caches / ".local" / "check-environments" / "tool").mkdir(parents=True)
+    worktrees.retire(shared, "cached", act=True)
+    assert (shared.parent / ".local" / "wt-retired" / "cached" / ".local" / "check-runs").is_dir()
+
+    state = made(worktrees, shared, "served")
+    (state / ".local" / "check-runs").mkdir(parents=True)
+    (state / ".local" / "dmw").mkdir(parents=True)
+    (state / ".local" / "dmw" / "settings.env").write_text("FICTIONAL=1\n", "utf-8")
+    with pytest.raises(
+        worktrees.Refused, match=r"ignored files outside build folders:\s+\.local/dmw"
+    ):
+        worktrees.retire(shared, "served", act=True)
+    assert (state / ".local" / "dmw" / "settings.env").is_file()
+
+
 # Spec: Sol round 2, R2-4: a tree reached through a link is refused before anything is read or
 # removed through it; the registered tree elsewhere stays.
 def test_retire_refuses_a_tree_reached_through_a_link(worktrees: ModuleType, shared: Path) -> None:

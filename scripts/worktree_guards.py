@@ -20,6 +20,8 @@ from typing import Final
 
 import tree_guard
 from gate_runner.levels import INTEGRATION_REF
+from gate_runner.snapshot import CHECK_ENVIRONMENTS
+from static_passes import RECORD
 
 SHARED_BRANCH: Final = "refs/heads/v2"
 # Ignored folders a retire may move and a purge remove: installs and caches a package makes again.
@@ -36,6 +38,10 @@ BUILD_FOLDERS: Final = frozenset(
         "target",
     }
 )
+# DMW's own caches in a tree's `.local`, made again by the next check, so a retire may move them
+# as it moves `.venv` (PI-11 r1 S1): the record of passed checks and the checks' environments.
+LOCAL: Final = Path(".local")
+LOCAL_CACHES: Final = frozenset({RECORD.parent, CHECK_ENVIRONMENTS})
 # What a package keeps beside its tree, moved and removed with it (cleanup-worktrees.ps1's list).
 BESIDE: Final = (".scratch", ".logs", ".owner.toml")
 REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
@@ -223,6 +229,24 @@ def ignored(tree: Path) -> list[str]:
     return [entry[3:].rstrip("/") for entry in status.split("\0") if entry.startswith("!! ")]
 
 
+def outside_build_folders(tree: Path) -> list[str]:
+    """What git ignores in the tree that no install, build or DMW check makes again; `.local` is
+    read entry by entry, so DMW's own caches there pass and anything else in it is named."""
+    outside: list[str] = []
+    for path in ignored(tree):
+        local = tree / path
+        if Path(path) == LOCAL and local.is_dir() and not is_link(local):
+            with os.scandir(local) as entries:
+                outside += [
+                    f"{path}/{entry.name}"
+                    for entry in entries
+                    if Path(path, entry.name) not in LOCAL_CACHES
+                ]
+        elif Path(path).name not in BUILD_FOLDERS:
+            outside.append(path)
+    return outside
+
+
 def refuse_unlanded(repository: Path, tree: Path | None, branch: str) -> None:
     """Refuse a branch with changes origin/v2 lacks, also in commits only a reflog keeps."""
     if not merged(repository, branch):
@@ -302,7 +326,7 @@ def retirement(
                 unexpected
             )
             raise Refused(message + scratch_hint(package))
-    if outside := [path for path in ignored(tree) if Path(path).name not in BUILD_FOLDERS]:
+    if outside := outside_build_folders(tree):
         message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
         raise Refused(message + scratch_hint(package))
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
