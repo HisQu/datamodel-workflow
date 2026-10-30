@@ -35,7 +35,7 @@ setup := script + " scripts/local_setup.py"
 deploy := script + " scripts/deploy_setup.py"
 connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
-# The tray's Rust builds share one target folder in this user's cache, not 1.5-4 GB in each worktree; cargo locks it, so two builds wait for each other (BV-12). A CARGO_TARGET_DIR of your own wins.
+# check-tray's Rust builds share one target folder in this user's cache, not 1.5-4 GB in each worktree; cargo locks it while it compiles, so two checks wait for each other (BV-12). A CARGO_TARGET_DIR of your own wins. A release build compiles in a temporary folder of its own (build-unsigned-release.mjs), since Tauri bundles after cargo's lock ends.
 cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-target")
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
 embedding_package_version := "0.5.0"
@@ -424,7 +424,7 @@ package-platform output=".local/dmw/platform.zip":
     python scripts/package_platform.py --output "{{output}}"
 
 # Build an unsigned release of the connector for this PC's system into a folder a server offers (docs/connector-release.md RE-6): on Windows the tray and installer, which Windows warns about at install; on Linux or macOS that system's package and the install script (RE-7). Copy its version folder and `current` into the server's connector-releases/.
-connector-release-unsigned folder=(local / "connector-releases") $CARGO_TARGET_DIR=cargo_target:
+connector-release-unsigned folder=(local / "connector-releases"):
     node connector/packaging/tray/scripts/build-unsigned-release.mjs {{quote(folder)}}
 
 # Lint, format check, types, import rules and tests of the server.

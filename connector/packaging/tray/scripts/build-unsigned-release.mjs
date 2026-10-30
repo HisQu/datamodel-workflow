@@ -10,14 +10,17 @@
 //
 // Usage: node build-unsigned-release.mjs <release folder>
 // It writes <release folder>/<version>/ and <release folder>/current. CARGO_BUILD_JOBS caps the
-// tray's build; CARGO_TARGET_DIR is where cargo builds it.
+// tray's build.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const [releaseFolder] = process.argv.slice(2);
 if (releaseFolder === undefined) throw new Error("Usage: node build-unsigned-release.mjs <release folder>");
+// An interrupted build exits through its exit handlers, so its temporary folder goes too.
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(130));
 
 const tray = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const connector = path.resolve(tray, "..", "..");
@@ -42,9 +45,13 @@ if (process.platform === "win32") {
   fs.mkdirSync(binaries, { recursive: true });
   fs.copyFileSync(path.join(connector, "dist-sea", "dmw-connector.exe"), path.join(binaries, `dmw-connector-${target}.exe`));
   run(tray, "npm ci --no-audit --no-fund");
+  // Cargo builds the tray in a temporary folder that goes on every exit (BV-12): no 1.5-4 GB stays
+  // in the checkout, and no two release builds share Tauri's bundle step, which runs after cargo
+  // releases its lock on a shared target folder.
+  const cargoTarget = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-tray-target-"));
+  process.on("exit", () => fs.rmSync(cargoTarget, { recursive: true, force: true }));
+  environment.CARGO_TARGET_DIR = cargoTarget;
   run(tray, `npx tauri build --target ${target} --bundles nsis --config "{\\"version\\":\\"${version}\\"}"`);
-  // Cargo builds into CARGO_TARGET_DIR when it is set (the justfile's shared one), else beside the sources.
-  const cargoTarget = process.env.CARGO_TARGET_DIR || path.join(tray, "src-tauri", "target");
   const nsis = path.join(cargoTarget, target, "release", "bundle", "nsis");
   const installers = fs.readdirSync(nsis).filter((name) => name.endsWith("-setup.exe"));
   if (installers.length !== 1) throw new Error(`Expected one installer in ${nsis}, found ${installers.length}.`);
