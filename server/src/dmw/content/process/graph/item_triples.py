@@ -13,7 +13,8 @@ outputs with `wfdesc:hasOutput`;
 P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4). A
 workflow step has its start mode and step role (V22), a person step its response kind, a
 corpus import its mode and an artifact its media type. Declared inputs and outputs, and a
-tool's interface, are `declaration_triples.py`'s; this adds only what no declaration says. What
+tool's interface, are `declaration_triples.py`'s, a tool version's facts and the tools a
+version pins `tool_triples.py`'s; this adds only what no declaration says. What
 depends on more than the version (the module, curators, the change context) is added by
 `process_graph.py`. The quads sit in the version's own named graph.
 """
@@ -41,7 +42,6 @@ from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.graph.declaration_triples import (
     declaration_statements,
     llm_requirements_statements,
-    tool_statements,
 )
 from dmw.content.process.graph.item_classes import (
     KIND_CLASSES,
@@ -51,12 +51,13 @@ from dmw.content.process.graph.item_classes import (
     WORK_AREAS,
     WORKFLOW_PURPOSE_CLASSES,
 )
+from dmw.content.process.graph.tool_triples import tool_facts, tool_pins
 from dmw.content.process.graph.version_triples import VersionTriples
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
 from dmw.content.process.prompts import PromptContent
-from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
+from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_responses import ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -194,7 +195,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
         case StepContent():
             _step(triples, subject, content, iris)
         case ToolContent():
-            _tool(triples, subject, content)
+            tool_facts(triples, subject, content)
         case SkillContent():
             _skill(triples, subject, content, iris)
         case ArtifactContent():
@@ -209,38 +210,6 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
             pass
     for tool in tool_pins(content):
         _pin(triples, subject, DMWP.term("usesTool"), str(tool), iris)
-    return tuple(triples.quads)
-
-
-def tool_pins(content: ProcessContent) -> tuple[VersionRef, ...]:
-    """The exact item tool versions a version runs or bundles (`dmwp:usesTool`): an agent
-    step's item tools, a tool step's item tool, a skill's bundled tools."""
-    match content:
-        case StepContent(definition=AgentStepDefinition(tools=tools)):
-            return tuple(VersionRef.parse(tool) for tool in tools.item_tools)
-        case StepContent(definition=ToolStepDefinition(tool_reference=VersionRef() as tool)):
-            return (tool,)
-        case SkillContent(files=files):
-            return tuple(
-                VersionRef.parse(bundled.tool)
-                for bundled in files
-                if isinstance(bundled, BundledTool)
-            )
-        case _:
-            return ()
-
-
-def pinned_tool_quads(
-    reference: VersionRef, tool: ToolContent, iris: InstanceIris
-) -> tuple[Quad, ...]:
-    """A tool version an item pins that no module's tree holds, such as an older one: what its
-    pinners rely on, its name, runtime and interface. Not its digest, so the process shapes
-    still judge only the versions the graph describes, and not its item's state, which the
-    item's version in the tree gives."""
-    subject = iris.item_version(reference)
-    triples = VersionTriples(subject)
-    triples.add(subject, SCHEMA["name"], Literal(tool.name))
-    _tool(triples, subject, tool)
     return tuple(triples.quads)
 
 
@@ -493,13 +462,6 @@ def _proposals(triples: VersionTriples, subject: Iri, output: OutputContract) ->
 def builtin_tool_iri(iris: InstanceIris, reference: BuiltinToolRef) -> Iri:
     """A built-in tool, by name and version: the same for every project (P-3)."""
     return iris.base.child("builtin-tools", reference.name, str(reference.version))
-
-
-def _tool(triples: VersionTriples, subject: Iri, tool: ToolContent) -> None:
-    triples.add(subject, SCHEMA["runtimePlatform"], Literal(tool.runtime.value))
-    descriptions = {name: output.description for name, output in tool.outputs.items()}
-    for statement in tool_statements(subject, tool.interface(), descriptions):
-        triples.add(*statement)
 
 
 def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: InstanceIris) -> None:

@@ -33,12 +33,8 @@ from dmw.content.process.graph.declaration_triples import (
     tool_statements,
 )
 from dmw.content.process.graph.item_classes import MODULE_CLASSES
-from dmw.content.process.graph.item_triples import (
-    builtin_tool_iri,
-    item_version_quads,
-    pinned_tool_quads,
-    tool_pins,
-)
+from dmw.content.process.graph.item_triples import builtin_tool_iri, item_version_quads
+from dmw.content.process.graph.tool_triples import pinned_tool_quads, tool_pins
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.kernel.rdf import Literal, Quad, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import PAV, RDF_TYPE, SCHEMA
