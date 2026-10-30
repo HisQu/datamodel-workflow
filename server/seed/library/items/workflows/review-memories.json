@@ -13,7 +13,7 @@
     }
   ],
   "derived_from": null,
-  "description": "A person confirms or discards a memory their agent proposed for them (ADR-0031 D5).",
+  "description": "Keep or discard a personal memory proposed by your agent.",
   "exports": {
     "decision": {"from_step": "review", "part": "choice"}
   },
@@ -27,14 +27,14 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-0764b6c33b76@56061f0dd45651ef6985caa2806c7d58594f9417"
+      "step": "01a17d13-e087-7305-8655-0764b6c33b76@6a02953cb168151f71a32e281de7af91380248e7"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "memories",
   "translations": {
     "de": {
-      "description": "Eine Person bestätigt oder verwirft eine Erinnerung, die ihr Agent für sie vorgeschlagen hat (ADR-0031 D5).",
+      "description": "Behalten oder verwerfen Sie eine persönliche Erinnerung, die Ihr Agent vorgeschlagen hat.",
       "name": "Erinnerungen prüfen"
     }
   }

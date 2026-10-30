@@ -1,5 +1,5 @@
 {
-  "description": "Render one RG entry with what was accepted on it, its text with its annotations and then its statements, as one page by HisQu's regest viewer from the project's hosted source.",
+  "description": "Display an RG entry’s text with its accepted annotations and statements as a web page.",
   "format": "dmw-step/2",
   "input_slots": {},
   "inputs": {
@@ -63,5 +63,17 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@6ff106d1847f96d1e894d5aa65c7ccee94863ec2"
+  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@c425c4969ab68a81d4c907eb7f6d3bfef31013c3",
+  "translations": {
+    "de": {
+      "description": "Zeigen Sie den Text eines RG-Eintrags mit seinen angenommenen Annotationen und Aussagen als Webseite an.",
+      "input_labels": {"source_version": "Quellversion", "subject": "Dokument oder Auswahl"},
+      "name": "Regesten anzeigen"
+    },
+    "en": {
+      "description": "Display an RG entry’s text with its accepted annotations and statements as a web page.",
+      "input_labels": {"source_version": "Source version", "subject": "Document or selection"},
+      "name": "Render the regests"
+    }
+  }
 }

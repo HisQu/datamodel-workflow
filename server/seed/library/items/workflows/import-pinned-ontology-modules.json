@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Add another team's ontology files from a clone in the workspace, unchanged and pinned by commit and SHA-256, as module items for curator review; the same Workflow repins them.",
+  "description": "Import or update another team’s ontology files from a local Git clone, bound to their commit and file checksums, for curator review.",
   "exports": {
     "proposal": {"from_step": "propose_modules", "part": "result"},
     "report": {"from_step": "read_files", "part": "report"}
@@ -14,7 +14,7 @@
       "key": "name_manifest",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d81af3b6eb5@a0a74d83dd12529363ddfd4b5cab39ce07ffd3b7"
+      "step": "01a15b43-5293-75c7-aaba-5d81af3b6eb5@181420823fb08bf47e988dc65a5c38262470063c"
     },
     {
       "input_bindings": {
@@ -23,7 +23,7 @@
       "key": "read_files",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@efaa73a1d669e11009806046887be4f081b67815"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@3b89733f39ec64c9e726b5d5ce020356d6172bd9"
     },
     {
       "input_bindings": {
@@ -34,7 +34,7 @@
       "key": "propose_modules",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d83a5cf7d81@4ba20cb01faeee69e0c7e7d091c9a66c3c0819db"
+      "step": "01a15b43-5293-75c7-aaba-5d83a5cf7d81@d045ae49c7709a8bb00db47f1eca7773cfd5253f"
     },
     {
       "input_bindings": {
@@ -43,7 +43,7 @@
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b99d10f224@47139615dd3e3b6c436eb3fa5cf4f1cdb5456a11"
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
     },
     {
       "input_bindings": {
@@ -52,7 +52,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@bcdec9a36435e093d35428a6e75f33e244c45049"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@ecd81743144d2cb2b7aac4dee9ba075345ccd9d5"
     },
     {
       "input_bindings": {
@@ -61,14 +61,14 @@
       "key": "merge",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-0762932aae76@d5c6f2054f8cefde2147cab2a4899a6bf290a9bb"
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Fügt die Ontologiedateien eines anderen Teams aus einem Klon im Arbeitsbereich unverändert und per Commit und SHA-256 gepinnt als Modulelemente zur Prüfung hinzu und pinnt sie später neu.",
+      "description": "Importieren oder aktualisieren Sie Ontologiedateien eines anderen Teams aus einem lokalen Git-Klon, gebunden an Commit und Dateiprüfsummen, zur Prüfung.",
       "name": "Gepinnte Ontologiemodule importieren"
     }
   }

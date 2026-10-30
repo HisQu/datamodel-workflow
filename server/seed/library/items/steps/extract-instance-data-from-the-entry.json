@@ -76,7 +76,19 @@
   "translations": {
     "de": {
       "description": "Erfasst die Individuen und Aussagen eines Quelleintrags gemäß dem festgelegten Modell und belegt jede Aussage mit den entsprechenden Textstellen.",
+      "input_labels": {
+        "expanded": "Text mit ausgeschriebenen Abkürzungen",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Instanzdaten aus dem Eintrag gewinnen"
+    },
+    "en": {
+      "description": "Write the individuals and statements one source entry states, against the pinned model, each statement with the passages that say it.",
+      "input_labels": {
+        "expanded": "Text with abbreviations expanded",
+        "subject": "Document or selection"
+      },
+      "name": "Extract instance data from the entry"
     }
   }
 }

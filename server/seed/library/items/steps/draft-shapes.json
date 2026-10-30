@@ -63,7 +63,13 @@
   "translations": {
     "de": {
       "description": "Entwirft SHACL-Core-Shapes mit Belegen und fiktiven Fehlerfällen und schlägt einen separat zu prüfenden Änderungssatz mit bestandenen Abschlussprüfungen vor.",
+      "input_labels": {"request": "Anliegen"},
       "name": "Shapes entwerfen"
+    },
+    "en": {
+      "description": "Draft SHACL Core shapes with evidence and fictional failing cases, then propose a separately reviewed change set with passing final checks.",
+      "input_labels": {"request": "Request"},
+      "name": "Draft shapes"
     }
   }
 }

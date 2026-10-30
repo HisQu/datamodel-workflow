@@ -15,8 +15,14 @@
   "translations": {
     "de": {
       "description": "Eine zur Veröffentlichung berechtigte Person prüft die Version, bevor DMW sie veröffentlicht.",
+      "input_labels": {"documentation": "Dokumentation"},
       "instructions": "Prüfen Sie, ob der Prüfbericht erfolgreich ist und die Dokumentation den gewünschten Inhalt zeigt. Wählen Sie **Bestätigen**, um unter Ihrem Namen zu veröffentlichen. Schlägt die abschließende Versionsprüfung fehl, wird die Veröffentlichung abgelehnt. Ändern Sie die Ontologie bei Bedarf im Projekt und veröffentlichen Sie erneut.",
       "name": "Die Ontologieveröffentlichung prüfen"
+    },
+    "en": {
+      "description": "A person who may make releases checks the release before DMW publishes it.",
+      "input_labels": {"documentation": "Documentation"},
+      "name": "Review the ontology release"
     }
   }
 }

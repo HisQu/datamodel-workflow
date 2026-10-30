@@ -14,6 +14,7 @@ from dmw.content.process.definition_values import (
     DefinitionModel,
     DefinitionText,
     ItemName,
+    KeyName,
     is_unset,
 )
 
@@ -30,6 +31,8 @@ class Translation(DefinitionModel):
     name: ItemName
     description: DefinitionText
     instructions: DefinitionText | None = Field(default=None, exclude_if=is_unset)
+    choice_labels: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
+    input_labels: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
 
 
 Translations = Annotated[
@@ -46,17 +49,19 @@ def translated(
     translations: Mapping[str, Translation] | None,
     language: str | None,
     instructions: str | None = None,
-) -> tuple[str, str, str | None]:
+) -> tuple[str, str, str | None, dict[str, str] | None, dict[str, str] | None]:
     """The name and description in `language` where the item has them, else in its primary
     language (`de` for `de-AT`), else its own."""
     found = _translation(translations, language)
     return (
-        (name, description, instructions)
+        (name, description, instructions, None, None)
         if found is None
         else (
             found.name,
             found.description,
             found.instructions if found.instructions is not None else instructions,
+            found.choice_labels,
+            found.input_labels,
         )
     )
 
@@ -75,7 +80,14 @@ def every_text(
     """The name and description in every language the item has: what a search matches, so
     a person finds an item by the words shown to them."""
     shown = [(item.name, item.description) for item in (translations or {}).values()]
-    return tuple(text for pair in [(name, description), *shown] for text in pair)
+    return (
+        *tuple(text for pair in [(name, description), *shown] for text in pair),
+        *(
+            label
+            for item in (translations or {}).values()
+            for label in (item.input_labels or {}).values()
+        ),
+    )
 
 
 def _translation(

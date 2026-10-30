@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a17e05-0f00-75e0-8961-abb1bb6a944c"
 # name = "convert_rg_source"
-# description = "Convert a materialised RG source version into document records and finding counts."
+# description = "Convert the selected RG source version into document records and report the findings."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "convert_rg_source"
+# description = "Konvertiert die ausgewählte RG-Quellversion in Dokumentdatensätze und meldet die Befunde."
 #
 # [inputs.source]
 # accepts = ["source_version"]

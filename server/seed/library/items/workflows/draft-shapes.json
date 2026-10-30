@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Describe the requested constraints, draft separately reviewed SHACL Core shapes with demonstrated failing cases, and run the checks.",
+  "description": "Draft SHACL Core constraints with test cases that demonstrate violations, check them and submit them for separate review.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15989-1bda-77a6-93be-234f644fb1e9",
@@ -20,7 +20,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15988-d1f1-74a0-a9f7-a09f9b74a848@96fde273c882e1bbfb7e9fb6e1de7912828bd865"
+      "step": "01a15988-d1f1-74a0-a9f7-a09f9b74a848@996fe7c47951ed71eed1da80de9211e673cf9080"
     },
     {
       "input_bindings": {
@@ -29,7 +29,7 @@
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b99d10f224@47139615dd3e3b6c436eb3fa5cf4f1cdb5456a11"
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
     },
     {
       "input_bindings": {
@@ -38,7 +38,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@bcdec9a36435e093d35428a6e75f33e244c45049"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@ecd81743144d2cb2b7aac4dee9ba075345ccd9d5"
     },
     {
       "input_bindings": {
@@ -47,14 +47,14 @@
       "key": "merge",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-0762932aae76@d5c6f2054f8cefde2147cab2a4899a6bf290a9bb"
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Beschreibt die gewünschten Einschränkungen, entwirft einzeln geprüfte SHACL-Core-Formen mit vorgeführten Fehlerfällen und führt die Prüfungen aus.",
+      "description": "Entwerfen Sie SHACL-Core-Bedingungen mit Testfällen für Verletzungen, prüfen Sie sie und reichen Sie sie zur gesonderten Prüfung ein.",
       "name": "Formen entwerfen"
     }
   }

@@ -222,6 +222,10 @@ class ItemVersionBody(_Body):
     instructions: str | None = Field(
         default=None, description="Person-step instructions in the viewer's language (P-21)."
     )
+    choice_labels: dict[str, str] | None = Field(
+        default=None,
+        description="Person-step choice labels by response key, in the viewer's language (P-21).",
+    )
     rdf: RdfItemBody | None = Field(description="Set for ontology modules and shapes.")
     competency_question: CompetencyQuestionContent | None = Field(
         description="Set for competency questions."
@@ -261,7 +265,7 @@ class ItemVersionBody(_Body):
             )
         if isinstance(item_version, ProcessItemVersion):
             content = item_version.content
-            name, description, instructions = (
+            name, description, instructions, choice_labels, _ = (
                 translated(
                     content.name,
                     content.description,
@@ -272,8 +276,8 @@ class ItemVersionBody(_Body):
                     and isinstance(content.definition, HumanStepDefinition)
                     else None,
                 )
-                if isinstance(content, (WorkflowContent, StepContent))
-                else (content.name, None, None)
+                if isinstance(content, (WorkflowContent, StepContent, ToolContent))
+                else (content.name, None, None, None, None)
             )
             return cls(
                 reference=str(item_version.reference),
@@ -281,6 +285,7 @@ class ItemVersionBody(_Body):
                 name=name,
                 description=description,
                 instructions=instructions,
+                choice_labels=choice_labels,
                 rdf=None,
                 competency_question=None,
                 definition=content,

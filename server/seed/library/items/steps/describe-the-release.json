@@ -15,8 +15,14 @@
   "translations": {
     "de": {
       "description": "Eine Person gibt Titel, Lizenz und Beschreibung an; die Metadaten der letzten Veröffentlichung sind vorausgefüllt.",
+      "input_labels": {"release": "Veröffentlichung"},
       "instructions": "Geben Sie einen **Titel**, eine **Lizenz** (eine SPDX-Kennung wie CC-BY-4.0 oder eine Lizenz-IRI) und eine Beschreibung des Inhalts an. Aktualisieren Sie die vorausgefüllten Metadaten der letzten Veröffentlichung.",
       "name": "Die Veröffentlichung beschreiben"
+    },
+    "en": {
+      "description": "A person gives the release its title, licence and description; the last release's metadata is filled in.",
+      "input_labels": {"release": "Release"},
+      "name": "Describe the release"
     }
   }
 }

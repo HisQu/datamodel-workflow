@@ -15,8 +15,14 @@
   "translations": {
     "de": {
       "description": "Eine Person entscheidet, ob die Veröffentlichung auch in den ResearchSpace der Installation gelangt.",
+      "input_labels": {"release": "Veröffentlichung"},
       "instructions": "Entscheiden Sie, ob Sie auch im **ResearchSpace** der Installation veröffentlichen möchten. Ihr Projekt hat dort eigene Graphen und Seiten. Bei beiden Optionen können Sie die Veröffentlichung in DMW herunterladen.",
       "name": "Den Veröffentlichungsort wählen"
+    },
+    "en": {
+      "description": "A person chooses whether the release also goes to the installation's ResearchSpace.",
+      "input_labels": {"release": "Release"},
+      "name": "Choose where to publish"
     }
   }
 }

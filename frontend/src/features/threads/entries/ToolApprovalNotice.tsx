@@ -6,6 +6,7 @@ import type { ToolApproval } from "./toolApproval";
 import ToolApprovalAnswer from "./ToolApprovalAnswer";
 import { useApprovalTarget } from "./useApprovalPage";
 import OpenOnPc from "../../connectors/pcPage/OpenOnPc";
+import ToolAbout from "./ToolAbout";
 
 interface ToolApprovalNoticeProps {
   approval: ToolApproval;
@@ -39,14 +40,13 @@ export default function ToolApprovalNotice({ approval, waiting, hostConnectorId 
   const pc = target?.pc ?? t("threads.toolApproval.hostPc");
   const pending = waiting && target !== null ? approval.answerable : null;
   const answerable = pending !== null && pending.pending.web_app_answers === "accepted" ? pending : null;
-  const description = answerable?.pending.tool.description ?? null;
   return (
     <div role="alert">
       <StatusMessage tone="warning" title={answerable === null ? t("threads.toolApproval.title", { tool: approval.toolName }) : t("threads.toolApproval.wantsToRun", { tool: approval.toolName, pc })}>
         {target?.elsewhere === true ? <p className="font-semibold">{t("threads.toolApproval.notThisPc", { pc })}</p> : null}
         {answerable !== null ? (
           <>
-            {description === null ? null : <p>{description}</p>}
+            <ToolAbout tool={approval.toolReference} />
             <p>{t("threads.toolApproval.answerHere", { pc })}</p>
             <ToolApprovalAnswer request={answerable} pc={pc} />
           </>

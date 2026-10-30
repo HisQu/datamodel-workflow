@@ -169,7 +169,7 @@ function stepFact(node: StepGraphNode, t: TFunction): string | null {
       return t(output.kind === "instance_data" ? "workflows.node.facts.instanceData" : "workflows.node.facts.text");
     }
     case "human":
-      return humanResponseFact(definition.response, t);
+      return humanResponseFact(definition.response, t, node.step?.choiceLabels);
     case "tool":
       return toolFact(definition.tool, node, t);
     case "talk": // offered by a review step, never placed in a Workflow (F105)
@@ -179,12 +179,12 @@ function stepFact(node: StepGraphNode, t: TFunction): string | null {
 }
 
 /** How a person answers: the card's key fact and the open card's "Answer". */
-export function humanResponseFact(response: HumanStepDefinition["response"], t: TFunction): string {
+export function humanResponseFact(response: HumanStepDefinition["response"], t: TFunction, choiceLabels: Readonly<Record<string, string>> | null | undefined): string {
   switch (response.kind) {
     case "review_output":
       return t(response.comment === "required" ? "workflows.node.facts.reviewWithComment" : "workflows.node.facts.review");
     case "choice":
-      return t("workflows.node.facts.choice", { options: response.options.map((option) => option.label).join(", ") });
+      return t("workflows.node.facts.choice", { options: response.options.map((option) => choiceLabels?.[option.key] ?? option.label).join(", ") });
     case "workspace_file":
       return t("workflows.node.facts.workspaceFile", { suffixes: response.suffixes.join(", ") });
     case "text":

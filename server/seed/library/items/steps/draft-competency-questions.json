@@ -88,7 +88,13 @@
   "translations": {
     "de": {
       "description": "Entwirft aus dem Anliegen und den geprüften Einträgen Kompetenzfragen mit erwarteten Antworten und Testdaten und schlägt sie als einen Änderungssatz vor.",
+      "input_labels": {"evidence": "Geprüfte Einträge", "request": "Anliegen"},
       "name": "Kompetenzfragen entwerfen"
+    },
+    "en": {
+      "description": "Turn the expert's request and the reviewed entries into competency questions with expected answers and the test data they ask over, proposed as one change set.",
+      "input_labels": {"evidence": "Reviewed entries", "request": "Request"},
+      "name": "Draft competency questions"
     }
   }
 }

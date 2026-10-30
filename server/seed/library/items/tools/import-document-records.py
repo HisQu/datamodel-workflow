@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a158ba-27e7-7550-a673-1d9c481bb1fd"
 # name = "import_document_records"
-# description = "Read a workspace JSON Lines file of document records and hand it to DMW, which checks the records when it proposes the import."
+# description = "Read document records from a JSON Lines file in the workspace and hand them to DMW, which checks them when it proposes the import."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "import_document_records"
+# description = "Liest Dokumentdatensätze aus einer JSON-Lines-Datei im Arbeitsverzeichnis und übergibt sie DMW, das sie beim Vorschlag prüft."
 #
 # [inputs.path]
 # accepts = ["text"]

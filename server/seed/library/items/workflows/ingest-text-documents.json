@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Put uploaded text documents into the corpus: a reviewed converter segments the files of the bound source version by the reviewed rules, a participant checks the findings, and a curator merges it.",
+  "description": "Convert and segment text documents using the reviewed rules, check the findings and submit the import for curator review.",
   "exports": {
     "import": {"from_step": "convert_documents", "part": "result"}
   },
@@ -13,7 +13,7 @@
       "key": "convert_documents",
       "role": "main",
       "start": "automatic",
-      "step": "01a17af9-081d-72ed-bd7f-bcf9ff84c070@f2cb64ba922f08312ee470b7a8427575642d10a3"
+      "step": "01a17af9-081d-72ed-bd7f-bcf9ff84c070@3840f123c8d251842e11fa87cb6476b9cf7d90dc"
     },
     {
       "input_bindings": {
@@ -23,15 +23,21 @@
       "key": "check_findings",
       "role": "main",
       "start": "automatic",
-      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@ff78f4b0aa3ee0acea0ddfce2cc464f45c7f6a2e"
+      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@fa2a6e7e5d18b4c9d6d2ebd8b14cd8af5e4357c9"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "corpus",
   "translations": {
     "de": {
-      "description": "Bringt hochgeladene Textdokumente ins Korpus, wobei ein geprüfter Konverter die Dateien der Quellversion nach den geprüften Regeln segmentiert und die Kuration den Import übernimmt.",
+      "description": "Konvertieren und segmentieren Sie Textdokumente nach den geprüften Regeln, prüfen Sie die Befunde und reichen Sie den Import zur Kuration ein.",
+      "input_labels": {"corpus": "Korpus", "source_version": "Quellversion"},
       "name": "Textdokumente einlesen"
+    },
+    "en": {
+      "description": "Convert and segment text documents using the reviewed rules, check the findings and submit the import for curator review.",
+      "input_labels": {"corpus": "Corpus", "source_version": "Source version"},
+      "name": "Ingest text documents"
     }
   }
 }

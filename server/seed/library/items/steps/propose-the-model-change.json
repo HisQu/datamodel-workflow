@@ -138,7 +138,31 @@
   "translations": {
     "de": {
       "description": "Modelliert den Eintrag anhand geprüfter Annotationen, schlägt fehlende Ontologiebegriffe vor und ergänzt die Individuen des Eintrags als Few-Shot-Beispiel.",
+      "input_labels": {
+        "annotations": "Annotationen",
+        "candidates": "Begriffsvorschläge",
+        "equivalents": "Mögliche gleichwertige Begriffe",
+        "plan": "Vorgeschlagener Plan",
+        "review_comment": "Prüfkommentar",
+        "similar": "Ähnliche Beispiele",
+        "slice": "Datenmodellausschnitt",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Die Modelländerung vorschlagen"
+    },
+    "en": {
+      "description": "Model the entry from reviewed annotations, propose missing ontology terms and include the entry's individuals as a few-shot example.",
+      "input_labels": {
+        "annotations": "Annotations",
+        "candidates": "Suggested terms",
+        "equivalents": "Possible equivalent terms",
+        "plan": "Proposed plan",
+        "review_comment": "Review comment",
+        "similar": "Similar examples",
+        "slice": "Data-model excerpt",
+        "subject": "Document or selection"
+      },
+      "name": "Propose the model change"
     }
   }
 }

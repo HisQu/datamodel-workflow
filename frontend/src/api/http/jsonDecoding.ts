@@ -122,5 +122,7 @@ export function readStringRecord(object: JsonObject, member: string): Readonly<R
     }
     return [key, value] as const;
   });
-  return Object.fromEntries(entries);
+  const decoded = Object.fromEntries(entries);
+  Object.setPrototypeOf(decoded, null);
+  return decoded;
 }

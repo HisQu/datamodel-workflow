@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Choose a workspace document records file and propose a complete replacement of the bound corpus for curator review under Reviews.",
+  "description": "Choose a document records file and submit a complete replacement of the corpus for curator review.",
   "exports": {
     "findings": {"from_step": "import_records", "part": "report"},
     "proposal": {"from_step": "import_records", "part": "result"}
@@ -14,7 +14,7 @@
       "key": "choose_file",
       "role": "main",
       "start": "automatic",
-      "step": "01a158ba-27e8-718f-8590-4ccc7df3637c@bd4778fc982c0cae8b2d16b9f21e17c7261d8ab2"
+      "step": "01a158ba-27e8-718f-8590-4ccc7df3637c@af5a70f357cab1f329269d9aca851b37eac8851b"
     },
     {
       "input_bindings": {
@@ -23,15 +23,21 @@
       "key": "import_records",
       "role": "main",
       "start": "automatic",
-      "step": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0@171e49b5173b79c4930f0ded3804c4a75cf3b6e4"
+      "step": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0@6a136713378e54189ac83ecf73209e4096d5977a"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "corpus",
   "translations": {
     "de": {
-      "description": "Wählt eine Datei mit Dokumentdatensätzen im Arbeitsbereich und schlägt einen vollständigen Ersatz des gebundenen Korpus zur Prüfung unter Prüfungen vor.",
+      "description": "Wählen Sie eine Datei mit Dokumentdatensätzen und reichen Sie einen vollständigen Ersatz des Korpus zur Prüfung ein.",
+      "input_labels": {"corpus": "Korpus"},
       "name": "Das Korpus aus Dokumentdatensätzen aktualisieren"
+    },
+    "en": {
+      "description": "Choose a document records file and submit a complete replacement of the corpus for curator review.",
+      "input_labels": {"corpus": "Corpus"},
+      "name": "Update the corpus from document records"
     }
   }
 }

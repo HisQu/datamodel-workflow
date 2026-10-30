@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a159ea-48b7-716d-9e8f-6f6fca061c6c"
 # name = "merge_rankings"
-# description = "Fuse two best-first rankings with equal-weight reciprocal rank fusion and deterministic reference tie breaks."
+# description = "Combine two rankings, giving each equal weight."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "merge_rankings"
+# description = "Führt zwei Ranglisten mit gleicher Gewichtung zusammen."
 #
 # [inputs.first]
 # accepts = ["item_refs"]

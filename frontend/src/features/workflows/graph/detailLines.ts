@@ -124,9 +124,9 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
     case "human":
       return [
         ...head,
-        line("asks", definition.instructions),
+        line("asks", step.instructions ?? definition.instructions),
         { key: "reads", values: slotValues(definition, node.bindings, context, t) },
-        { key: "answer", values: [{ text: humanResponseFact(definition.response, t) }] },
+        { key: "answer", values: [{ text: humanResponseFact(definition.response, t, node.step?.choiceLabels) }] },
         starts,
       ];
     case "talk":

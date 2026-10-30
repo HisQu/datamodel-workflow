@@ -22,11 +22,29 @@
   "parameters": {"depth": 20, "k": 60, "maximum_results": 20},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6fca061c6c@098cb47bc15737a316c62355018fcac7e1ba54b9",
+  "tool": "01a159ea-48b7-716d-9e8f-6f6fca061c6c@aa46fd1c41d12fa388bc07ef07c2538b355f65a0",
   "translations": {
     "de": {
       "description": "Vereint Vektor- und lexikalische Begriffsranglisten für die Prüfung auf Dubletten.",
+      "input_labels": {
+        "dense": "Rangliste nach Bedeutung",
+        "depth": "Anzahl der Kandidaten",
+        "k": "Gewichtungskonstante der Ranglisten",
+        "lexical": "Rangliste nach Wörtern",
+        "maximum_results": "Höchstzahl der Ergebnisse"
+      },
       "name": "Die Begriffsranglisten zusammenführen"
+    },
+    "en": {
+      "description": "Fuse dense and lexical ontology term rankings for duplicate review.",
+      "input_labels": {
+        "dense": "Ranking by meaning",
+        "depth": "Number of candidates",
+        "k": "Ranking weight constant",
+        "lexical": "Ranking by words",
+        "maximum_results": "Maximum number of results"
+      },
+      "name": "Fuse the term rankings"
     }
   }
 }

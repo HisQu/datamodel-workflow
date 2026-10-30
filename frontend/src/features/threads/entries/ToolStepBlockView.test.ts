@@ -61,7 +61,7 @@ describe("a tool step's block", () => {
   it("reads as the step's name, its checks' counts and the review link", () => {
     const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "pass", "pass"]), toolFinished(46, "t1", "completed", [45])]);
     expect(text(markup)).toContain("Run the checks");
-    expect(text(markup)).toContain("3 passed Open the review");
+    expect(text(markup)).toContain("3 passed Open review");
     expect(markup).toContain('href="/reviews/change-set-1"');
     // The bookkeeping stays one click away, not in view.
     expect(markup).not.toContain("Completed");
@@ -88,7 +88,7 @@ describe("a tool step's block", () => {
   it("shows a proposal's review link", () => {
     const markup = render([toolRequested(10, "t1", "render"), changeSetOutput(11, "t1"), toolFinished(12, "t1")]);
     expect(text(markup)).toContain("render");
-    expect(text(markup)).toContain("Proposed a change set. Open the review");
+    expect(text(markup)).toContain("Proposed a change set. Open review");
   });
 
   it("says the step is running until its result arrives", () => {

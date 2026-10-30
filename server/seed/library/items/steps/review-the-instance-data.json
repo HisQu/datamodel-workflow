@@ -15,13 +15,19 @@
     "comment": "optional",
     "input": "instance_data",
     "kind": "review_output",
-    "talk": "01a18355-eba4-7251-b462-ae2d5b3ba29b@87fce6156ff2ee071fcd51377ee8e134edd0987c"
+    "talk": "01a18355-eba4-7251-b462-ae2d5b3ba29b@7e9b636fbc79ed6976680512a64c74d243cc3e6f"
   },
   "translations": {
     "de": {
       "description": "Eine beteiligte Person prüft Individuen und Aussagen auf Vollständigkeit und Genauigkeit, bevor sie zu Wissensdaten werden.",
+      "input_labels": {"instance_data": "Aussagen"},
       "instructions": "Prüfen Sie jede Aussage anhand ihrer Textstelle, ihres Individuums und ihres Begriffs. Korrigieren, ergänzen oder entfernen Sie Aussagen und bestätigen Sie das Ergebnis. Die Individuen behalten beim Bearbeiten ihre IRIs. Nennen Sie im Kommentar Fakten, die das Modell noch nicht ausdrücken kann, damit sie bei einer späteren Modellerweiterung berücksichtigt werden.",
       "name": "Die Instanzdaten prüfen"
+    },
+    "en": {
+      "description": "A participant checks that the individuals and statements are complete and exact before they become knowledge data.",
+      "input_labels": {"instance_data": "Statements"},
+      "name": "Review the instance data"
     }
   }
 }

@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a15b43-5293-75c7-aaba-5d7fa47110c6"
 # name = "read_pinned_ontology_files"
-# description = "Read another team's ontology files from a git checkout in the workspace, check that it is at the named commit, and return each file's SHA-256 as the pins of dmw-upstream-modules/1."
+# description = "Read ontology files from a local Git clone, verify their commit and calculate file checksums for import."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "read_pinned_ontology_files"
+# description = "Liest Ontologiedateien aus einem lokalen Git-Klon, prüft ihren Commit und berechnet ihre Dateiprüfsummen für den Import."
 #
 # [inputs.manifest]
 # accepts = ["text"]

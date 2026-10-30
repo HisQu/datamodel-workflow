@@ -747,7 +747,12 @@ provisionally, awaiting acceptance.
 |---|---|---|---|
 | `translations` | a Workflow or any step kind | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the item's own |
 
-A translation may also give `instructions` for a person step. Item reads show them with
+A tool item uses the same translations in its TOML header (`[translations."de"]`).
+A translation may also give `instructions` and `choice_labels` for a person step, and
+`input_labels` keyed by stable input name for derived declarations. Authored input labels
+win. Listing bodies apply the input labels; the existing search text includes every
+translated input label. Choice keys, frozen requests and authored definitions keep their
+source values. Item reads show instructions and choice labels with
 the same language fallback; absent instructions use the source. The Thread reads the exact
 step version's display instructions; the frozen request and editor retain the source text.
 

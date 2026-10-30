@@ -1,5 +1,5 @@
 {
-  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@ebc6e0d8e155381256e0945f4ade848722f674a6"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@3d01f1669293d60d6411f006d31e228910e7faa0"],
   "description": "Apply the pinned model to one entry by writing individuals and evidenced statements, reviewing them and recording them as knowledge data, never changing the model.",
   "exports": {},
   "format": "dmw-workflow/2",
@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@5402136b6ef28aa17824826a51f85483b6638715"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@085b3b9289f9bc3ab0aba808e56ef50d5703d585"
     },
     {
       "input_bindings": {
@@ -18,7 +18,7 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e6f-347c-74c0-bd8c-5e88ab740cb7@47ba883993e221c085c1164e4fdfb7ef99daff60"
+      "step": "01a15e6f-347c-74c0-bd8c-5e88ab740cb7@20bd3d727a5fbf26f4a1a67ce3faf31db2459ad6"
     },
     {
       "input_bindings": {
@@ -27,7 +27,7 @@
       "key": "review_extraction",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@0d9a43d74704cad6bbe43ff450ad0b41c2483a26"
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@ad4b1e6c801d1cbdb1882867f449c9fc82ef1775"
     },
     {
       "input_bindings": {
@@ -36,15 +36,21 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@4ac167daa91e3e2d8e3fc05ae793134455de7a7e"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@b293879e63da02e7b170c03dc64b3d89c77bb4c7"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "knowledge_data",
   "translations": {
     "de": {
-      "description": "Wendet das gepinnte Modell auf einen Eintrag an, schreibt Individuen und belegte Aussagen, prüft sie und hält sie als Wissensdaten fest, ohne das Modell je zu ändern.",
+      "description": "Gewinnen Sie aus einem Eintrag Individuen und belegte Aussagen nach dem gebundenen Datenmodell, prüfen Sie sie und reichen Sie sie als Wissensdaten ein.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Extraktion: Instanzdaten gewinnen"
+    },
+    "en": {
+      "description": "Extract individuals and evidenced statements from an entry using the pinned data model, review them and submit them as knowledge data.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Extraction: extract instance data"
     }
   }
 }

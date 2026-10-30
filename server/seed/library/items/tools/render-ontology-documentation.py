@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a1838a-2fe3-73c9-9488-2fae1fe59cfb"
 # name = "render_ontology_documentation"
-# description = "Render an ontology module's HTML documentation with pyLODE, in English where a term has several languages."
+# description = "Create an ontology module’s HTML documentation with English labels where available."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "render_ontology_documentation"
+# description = "Erstellt die HTML-Dokumentation eines Ontologiemoduls mit verfügbaren englischen Bezeichnungen."
 #
 # [inputs.module]
 # accepts = ["item"]

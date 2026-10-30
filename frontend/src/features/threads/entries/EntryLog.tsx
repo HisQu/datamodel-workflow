@@ -107,6 +107,7 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
               turnStep={turnStepOf(block.entry, view.turnSteps)}
               agentTurn={agentTurnOf(block.entry, view.agentTurns)}
               reviewed={block.entry.payload.kind === "human_input" ? view.reviewed.get(block.entry.payload.answers_entry) : undefined}
+              request={block.entry.payload.kind === "human_input" ? entries?.find((entry) => block.entry.payload.kind === "human_input" && entry.number === block.entry.payload.answers_entry)?.payload : undefined}
             />
           ),
         )}

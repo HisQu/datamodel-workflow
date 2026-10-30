@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a17e05-1359-74dd-8b90-55c3032147a8"
 # name = "render_regests"
-# description = "Render one RG entry with what was accepted on it as one page in DMW's design, by HisQu's regest viewer staged from the project's hosted source and pinned by SHA-256."
+# description = "Display an RG entry with its accepted annotations and statements as a web page."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "render_regests"
+# description = "Zeigt einen RG-Eintrag mit seinen angenommenen Annotationen und Aussagen als Webseite an."
 #
 # [inputs.head]
 # accepts = ["text_units"]

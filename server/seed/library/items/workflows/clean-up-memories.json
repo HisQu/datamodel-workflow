@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Flag unused memories, let owners keep or retire them, then retire, expire and purge by each step's period.",
+  "description": "Flag unused memories for their owners to review, then retire and delete them after the configured periods.",
   "exports": {
     "expired": {"from_step": "expire", "part": "report"},
     "flagged": {"from_step": "flag", "part": "report"},
@@ -16,7 +16,7 @@
       "key": "flag",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef007d8e9fe@6177a759ca036c655c66c6c852fd2882c60f7577"
+      "step": "01a15e24-f3b2-7638-abb1-6ef007d8e9fe@6fd390a1a7f0cf60e3f1e85ebb1f921b93f8ce28"
     },
     {
       "input_bindings": {
@@ -25,35 +25,35 @@
       "key": "ask",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef17aca7fda@dc1d7039073e1707911071f9f71b919bc2437dd5"
+      "step": "01a15e24-f3b2-7638-abb1-6ef17aca7fda@f08c01c12f01e206c7b0196e8e8f4f05ea2e2a6b"
     },
     {
       "input_bindings": {},
       "key": "retire",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef29bf78801@c1ab793574bff9aa444c8cec6744430404b6fc6f"
+      "step": "01a15e24-f3b2-7638-abb1-6ef29bf78801@c5d8f4cc896857c33c0996104e8e194fe3d06da5"
     },
     {
       "input_bindings": {},
       "key": "expire",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef34b8df83a@feab13d03aafc604f8a3d0c6aa4037a42945d200"
+      "step": "01a15e24-f3b2-7638-abb1-6ef34b8df83a@00a8116b9965f06e095feab2c3afaa352b22ee79"
     },
     {
       "input_bindings": {},
       "key": "purge",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef4fdb6eefa@a0ed024e921977287d2324210da12d9999433c13"
+      "step": "01a15e24-f3b2-7638-abb1-6ef4fdb6eefa@39bd3d5779c52493ee67c02f3ec2d27fed4ad22f"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "memories",
   "translations": {
     "de": {
-      "description": "Markiert ungenutzte Erinnerungen, lässt ihre Eigentümer sie behalten oder stilllegen und legt sie dann nach der Frist jedes Schritts still, lässt sie ablaufen und löscht sie.",
+      "description": "Markieren Sie ungenutzte Erinnerungen zur Prüfung durch ihre Eigentümer und ziehen Sie sie nach den eingestellten Fristen zurück und löschen Sie sie.",
       "name": "Erinnerungen aufräumen"
     }
   }

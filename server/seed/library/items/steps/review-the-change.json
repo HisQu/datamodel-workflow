@@ -15,8 +15,14 @@
   "translations": {
     "de": {
       "description": "Kuratoren genehmigen den zuvor vorgeschlagenen Änderungssatz, geben ihn zurück, verwerfen ihn oder übernehmen ihn.",
+      "input_labels": {"change_set": "Vorgeschlagene Änderungen"},
       "instructions": "Prüfen Sie den Vergleich, die Prüfergebnisse und die Auswirkungen. Genehmigen Sie die Änderung, geben Sie sie mit einem Kommentar zurück, verwerfen Sie sie oder beantragen Sie die Übernahme. Ein Kurator der geänderten Elemente entscheidet.",
       "name": "Die Änderung prüfen"
+    },
+    "en": {
+      "description": "Curators approve, send back, scrap or merge the change set the step before proposed.",
+      "input_labels": {"change_set": "Proposed changes"},
+      "name": "Review the change"
     }
   }
 }
