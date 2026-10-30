@@ -2080,3 +2080,15 @@ Then:
 > no just only do fleet jobs if you actualyl work on the other machiens its fleet jobs that can be seen that actually know what they take in resources
 
 > You can stop that resource hogging now right? What is so expensive here
+
+On whose the three khaleesi processes were:
+
+> Then check it can only be one of the agents no? If not we need to udnerstand where its coming from
+
+Correcting the orchestrator's "no direct connections to other machines, diagnostics included":
+
+> Thats wrong, its only for heavy jobs, anythign that could take like 16 gb ram is serious overreach if its not registered
+
+On Sol coders:
+
+> Why we have Sol Coders now? Didnt we say that was only a temporary fix and we had set up that temporary rules autoamtically get deleted in lords command, whats not workign there, we had Sol coders not active at all, we had only Opus doing implementation, sol for reviews and so on, cany you checkthe actual rule and mirror it backto me
