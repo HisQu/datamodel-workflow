@@ -53,12 +53,12 @@ class CatalogueTool:
 
 @dataclass(frozen=True, slots=True)
 class CatalogueSelectorVersion:
-    """A selector kind and version that can be rendered, and the value it gives a tool
-    input; `None` if it renders only text (P-6)."""
+    """A selector version's tool-input value kind and prompt-text eligibility (P-6)."""
 
     kind: SelectorKind
     version: int
     value_kind: ValueKind | None
+    renders_text: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +102,10 @@ class StepCatalogue(Protocol):
     def selector_value_kind(self, kind: SelectorKind, version: int) -> ValueKind | None:
         """The value kind a selector version renders for a tool input (P-6); `None` if it
         renders only text."""
+        ...
+
+    def selector_renders_text(self, kind: SelectorKind, version: int) -> bool:
+        """Whether this selector version renders text for an agent prompt placeholder."""
         ...
 
     def builtin_tool(self, reference: BuiltinToolRef) -> ToolInterface | None:

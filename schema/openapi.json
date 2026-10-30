@@ -15623,6 +15623,7 @@
       "SelectorVersionBody": {
         "additionalProperties": false,
         "properties": {
+          "renders_text": {"title": "Renders Text", "type": "boolean"},
           "value_kind": {
             "anyOf": [
               {"$ref": "#/components/schemas/ValueKind"},
@@ -15632,7 +15633,7 @@
           },
           "version": {"title": "Version", "type": "integer"}
         },
-        "required": ["version", "value_kind"],
+        "required": ["version", "renders_text", "value_kind"],
         "title": "SelectorVersionBody",
         "type": "object"
       },

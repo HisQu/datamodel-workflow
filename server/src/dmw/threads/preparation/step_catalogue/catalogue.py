@@ -154,39 +154,46 @@ def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
     return list(tools)
 
 
-SELECTOR_VERSIONS: Final[Mapping[SelectorKind, frozenset[int]]] = MappingProxyType(
+SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = MappingProxyType(
     {
-        SelectorKind.SUBJECT_TEXT: frozenset({1}),
-        SelectorKind.LABEL_LIST: frozenset({1}),
-        SelectorKind.ONTOLOGY_TERMS: frozenset({1, 2, 3}),
-        SelectorKind.COMPETENCY_QUESTIONS: frozenset({1}),
-        SelectorKind.ITEM: frozenset({1}),
-        SelectorKind.FEW_SHOT_EXAMPLES: frozenset({1}),
-        SelectorKind.SOURCE_SCOPE: frozenset({1}),
-        SelectorKind.SOURCE_VERSION: frozenset({1}),
-        SelectorKind.EARLIER_RESULTS: frozenset({1}),
-        SelectorKind.ACCEPTED_INSTANCE_DATA: frozenset({1, 2}),
-        SelectorKind.REFERENCE_VOCABULARIES: frozenset({1}),
+        (entry.kind, entry.version): entry
+        for entry in (
+            CatalogueSelectorVersion(
+                SelectorKind.SUBJECT_TEXT, 1, ValueKind.TEXT_UNITS, renders_text=True
+            ),
+            CatalogueSelectorVersion(SelectorKind.LABEL_LIST, 1, ValueKind.ITEM, renders_text=True),
+            CatalogueSelectorVersion(SelectorKind.ONTOLOGY_TERMS, 1, None, renders_text=True),
+            CatalogueSelectorVersion(
+                SelectorKind.ONTOLOGY_TERMS, 2, ValueKind.TERM_CARDS, renders_text=True
+            ),
+            CatalogueSelectorVersion(
+                SelectorKind.ONTOLOGY_TERMS, 3, ValueKind.TERM_CARDS, renders_text=True
+            ),
+            CatalogueSelectorVersion(SelectorKind.COMPETENCY_QUESTIONS, 1, None, renders_text=True),
+            CatalogueSelectorVersion(SelectorKind.ITEM, 1, ValueKind.ITEM, renders_text=True),
+            CatalogueSelectorVersion(
+                SelectorKind.FEW_SHOT_EXAMPLES, 1, ValueKind.TEXT_UNITS, renders_text=True
+            ),
+            CatalogueSelectorVersion(
+                SelectorKind.SOURCE_SCOPE, 1, ValueKind.TEXT_UNITS, renders_text=False
+            ),
+            CatalogueSelectorVersion(
+                SelectorKind.SOURCE_VERSION, 1, ValueKind.SOURCE_VERSION, renders_text=False
+            ),
+            CatalogueSelectorVersion(SelectorKind.EARLIER_RESULTS, 1, None, renders_text=True),
+            CatalogueSelectorVersion(
+                SelectorKind.ACCEPTED_INSTANCE_DATA, 1, ValueKind.TEXT_UNITS, renders_text=False
+            ),
+            CatalogueSelectorVersion(
+                SelectorKind.ACCEPTED_INSTANCE_DATA, 2, ValueKind.TEXT_UNITS, renders_text=False
+            ),
+            CatalogueSelectorVersion(
+                SelectorKind.REFERENCE_VOCABULARIES, 1, ValueKind.TEXT_UNITS, renders_text=False
+            ),
+        )
     }
 )
-"""The versions `rendering.py` and `few_shot_examples.py` render as text."""
-
-SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = MappingProxyType(
-    {
-        (SelectorKind.SUBJECT_TEXT, 1): ValueKind.TEXT_UNITS,
-        (SelectorKind.SOURCE_SCOPE, 1): ValueKind.TEXT_UNITS,
-        (SelectorKind.SOURCE_VERSION, 1): ValueKind.SOURCE_VERSION,
-        (SelectorKind.LABEL_LIST, 1): ValueKind.ITEM,
-        (SelectorKind.ONTOLOGY_TERMS, 2): ValueKind.TERM_CARDS,
-        (SelectorKind.ONTOLOGY_TERMS, 3): ValueKind.TERM_CARDS,
-        (SelectorKind.ITEM, 1): ValueKind.ITEM,
-        (SelectorKind.FEW_SHOT_EXAMPLES, 1): ValueKind.TEXT_UNITS,
-        (SelectorKind.ACCEPTED_INSTANCE_DATA, 1): ValueKind.TEXT_UNITS,
-        (SelectorKind.ACCEPTED_INSTANCE_DATA, 2): ValueKind.TEXT_UNITS,
-        (SelectorKind.REFERENCE_VOCABULARIES, 1): ValueKind.TEXT_UNITS,
-    }
-)
-"""The value each selector version renders for a tool input (`selector_values.py`)."""
+"""Selector versions, their tool-input values and whether they render prompt text."""
 
 RUN_CHECKS: Final = BuiltinToolRef(name="run_checks", version=1)
 CHECKED_CHANGE_SET_INPUT: Final = "change_set"
@@ -271,10 +278,15 @@ class ThreadsStepCatalogue:
         return DMW_TOOLS.get(name)
 
     def selector_versions(self, kind: SelectorKind) -> frozenset[int]:
-        return SELECTOR_VERSIONS.get(kind, frozenset())
+        return frozenset(version for selector_kind, version in SELECTORS if selector_kind is kind)
 
     def selector_value_kind(self, kind: SelectorKind, version: int) -> ValueKind | None:
-        return SELECTOR_VALUE_KINDS.get((kind, version))
+        selector = SELECTORS.get((kind, version))
+        return selector.value_kind if selector is not None else None
+
+    def selector_renders_text(self, kind: SelectorKind, version: int) -> bool:
+        selector = SELECTORS.get((kind, version))
+        return selector is not None and selector.renders_text
 
     def builtin_tool(self, reference: BuiltinToolRef) -> ToolInterface | None:
         return BUILTIN_TOOLS.get(reference)
@@ -291,13 +303,7 @@ class ThreadsStepCatalogue:
     def listing(self) -> StepCatalogueListing:
         return StepCatalogueListing(
             dmw_tools=tuple(DMW_TOOLS.values()),
-            selector_versions=tuple(
-                CatalogueSelectorVersion(
-                    kind=kind, version=version, value_kind=SELECTOR_VALUE_KINDS.get((kind, version))
-                )
-                for kind, versions in SELECTOR_VERSIONS.items()
-                for version in sorted(versions)
-            ),
+            selector_versions=tuple(SELECTORS.values()),
             compaction_methods=COMPACTION_CATALOGUE,
             builtin_tools=tuple(
                 CatalogueBuiltinTool(
