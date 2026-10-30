@@ -5,6 +5,7 @@ check refuses it. Fictional projects and texts only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -303,6 +304,62 @@ def test_mcp_tools_refuse_another_projects_documents_and_segments(api_world: Api
         )
         assert _problem_code(submitted) == "resource_not_found"
         assert at(submitted, "structuredContent", "problem", "details", "resource_kind") == FOREIGN
+
+
+def test_item_usages_refuses_foreign_reference_without_recording_its_metadata(
+    api_world: ApiWorld,
+) -> None:
+    """Spec: S2 amendment: a foreign exact ref is refused and no metadata reaches the log."""
+    world = api_world
+    foreign = _project_b(world)
+    settings = world.thread_body["settings"]
+    assert isinstance(settings, dict)
+    body = _start_body(
+        world,
+        settings={
+            **settings,
+            "reply_tools": {"dmw": ["item_usages"], "skill_servers": [], "agent_skills": []},
+        },
+    )
+    thread = _json(
+        world.client.post(
+            f"/api/projects/{world.project_id}/threads", json=body, headers=world.headers
+        ),
+        201,
+    )
+    world = replace(world, thread_body=thread)
+    _json(
+        world.client.post(
+            f"/api/threads/{world.thread_id}/messages",
+            json={"text": "Inspect the process.", "client_message_id": "inspect"},
+            headers=world.headers,
+        ),
+        201,
+    )
+    with connected_connector(world) as connector:
+        start = _started_turn(world, connector)
+        token = str(at(start, "mcp", "token"))
+        accept_turn(connector, start)
+        result = _tool(world, token, "item_usages", {"ref": foreign["prompt"]})
+        entries = _json(
+            world.client.get(
+                f"/api/threads/{world.thread_id}/entries",
+                params={"after": 0},
+                headers=world.headers,
+            )
+        )["entries"]
+        assert isinstance(entries, list)
+        call = next(
+            at(entry, "payload") for entry in entries if at(entry, "payload", "kind") == "tool_call"
+        )
+        assert at(call, "result_summary") == {
+            "problem": {"code": "resource_not_found", "detail": "Resource not found"}
+        }
+        assert isinstance(call, dict)
+        assert "summary" not in call
+        assert at(call, "references_read") == []
+        assert at(call, "outcome") == "resource_not_found"
+        assert _problem_code(result) == "resource_not_found"
 
 
 def test_a_message_cannot_mention_an_entry_of_another_projects_thread(

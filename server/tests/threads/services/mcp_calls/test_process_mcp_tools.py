@@ -371,7 +371,7 @@ async def test_exact_reads_refuse_foreign_items_and_still_read_pinned_library_it
     world: World,
     foreign_kind: ProjectItemKind,
 ) -> None:
-    """Spec: designer's S1 amendment: admit supplied refs through M-3, preserving library reads."""
+    """Spec: S1/S2 amendments: admit supplied refs through M-3, preserving library reads."""
     foreign_content = (
         FewShotExampleContent(
             kind="few_shot_example",
@@ -405,11 +405,18 @@ async def test_exact_reads_refuse_foreign_items_and_still_read_pinned_library_it
         await tool.run(context, ReadProcessItemInput(item=foreign_ref))
     assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
     assert refused.value.details["resource_kind"] == "version_reference"
+    with pytest.raises(DmwError) as usage_refused:
+        await ItemUsages().run(context, ItemUsagesInput(ref=foreign_ref))
+    assert usage_refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert usage_refused.value.details["resource_kind"] == "version_reference"
     for reference in (library_step, library_step.split("@")[0]):
         read = await tool.run(context, ReadProcessItemInput(item=reference))
         content = read.output.model_dump()["content"]
         assert content["definition"]["name"] == "Annotate entities"
         assert read.references_read == (library_step,)
+        used = await ItemUsages().run(context, ItemUsagesInput(ref=reference))
+        assert used.result_summary["name"] == "Annotate entities"
+        assert library_step in used.references_read
 
 
 async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: World) -> None:
