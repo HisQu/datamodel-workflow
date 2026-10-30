@@ -51,7 +51,7 @@ and his words differ, his words win; report the difference to the companion.
   - **P-J:** the demo shows DMW as decided, or says where it doesn't.
 - **Work happens in Runs.** Starting work opens the Run view, never a modal ([F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form), [F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation)). Every change to
   content is a step in a Run ([ADR-0031](adr/0031-work-happens-in-threads.md) D1).
-- **Naming** ([F128](decisions-frontend.md#f128--naming-a-workflows-run-is-a-run-in-german-a-durchlauf), ADR-0041, 30 Oct): "Workflow" is the template; a run of it is a **Run**, in German a
+- **Naming** ([F129](decisions-frontend.md#f129--naming-a-workflows-run-is-a-run-in-german-a-durchlauf), ADR-0041, 30 Oct): "Workflow" is the template; a run of it is a **Run**, in German a
   **Durchlauf** ("i like Durchlauf in german more"). A screen never says "Thread"; the code name `thread` stays.
   Section IDs IM-THREADS and IM-THREAD keep their IDs.
 - **Actions are buttons; links only navigate** ([F48](decisions-frontend.md#f48--actions-are-buttons-not-text-links)).
@@ -89,7 +89,7 @@ and his words differ, his words win; report the difference to the companion.
 - **Help.** A "?" menu to the left of Profile: help for this page, the guide, the glossary, and "Report a problem"
   ([F7](decisions-frontend.md#f7--help-inside-the-app), [F13](decisions-frontend.md#f13--report-a-problem-in-the-help-menu)).
 - **A way back.** A consistent one, in a fixed place at the top left ([F87](decisions-frontend.md#f87--no-way-back-from-the-profile-pages)).
-- **The top bar is the tab strip** ([F129](decisions-frontend.md#f129--the-top-bar-is-the-tab-strip), 30 Oct, SH-1; SH-1a built):
+- **The top bar is the tab strip** ([F128](decisions-frontend.md#f128--the-tabs-become-the-top-bar-30-oct), 30 Oct, SH-1; SH-1a built):
   - "+ ⌄" opens a tab of any kind; plain "+" opens the new-tab page; the runs inbox is a pinned tab;
   - each tab shows its kind, its state mark (running, waits for you, failed) and a hover card;
   - with split docking groups: a slim row 1 (project menu, runs inbox, help, account), and each group's tab strip

@@ -3323,14 +3323,14 @@ RG, and/or give him the screen to add people to projects and give them permissio
   normal path, and the role they get is the project's `newMemberRole` unless he says otherwise.
 - If he couldn't find the screen, its place is a finding of its own (F1: settings reached from the project menu).
 
-## F128 to F134 · Decisions of 30 Oct, relayed by the orchestrator
+## F129 to F134 · Decisions of 30 Oct, relayed by the orchestrator
 
 Recorded on the orchestrator's relay of 30 Oct. His words are in `sources/johannes-intent-2026-10-26.md`: the top bar at about 14:55 (`:1914`,
 `5445664d5`), "I take the recommendations on your questions here" at about 15:40 (`:1924`, `18fbce800`), and his
 item-by-item answers at about 20:20 (`:1932`, `27b6e4047`). Records from before 30 Oct keep "Thread", as ADR-0041
 keeps historical records' words; the intent map uses the new names.
 
-### F128 · Naming: a Workflow's run is a "Run", in German a "Durchlauf"
+### F129 · Naming: a Workflow's run is a "Run", in German a "Durchlauf"
 
 **His decision (30 Oct, 20:20, WD-6).** "Ok but are we sure that people understand a 'Lauf'? But yes let's do that i
 believe its correct, i like Durchlauf in german more".
@@ -3340,7 +3340,7 @@ believe its correct, i like Durchlauf in german more".
 - The code name `thread` stays: routes, types, stored data and IRIs.
 - ADR-0041, accepted by him (`.local/product-lead/designs/ADR-0041-run-and-workflow-naming.md`).
 
-### F129 · The top bar is the tab strip
+### Note: the top bar is F128
 
 **His request (30 Oct, 14:55).** The four categories become something "you can select from for opening a new 'tab'
 (maybe with a small + on the bar like in browser)", and the tab bar "a bit more outstanding", related "to what the tab
@@ -3352,6 +3352,8 @@ s doing in its quick overview", industry standard. At 15:40 he took the orchestr
   prominent row 2 with its own "+ ⌄".
 
 Mockup `.local/product-lead/designs/SH-1-mockup-2026-10-30.html`. SH-1a is built.
+This is the same decision as F128, "The tabs become the top bar", recorded with SH-1a (`4010b984b`); F128 holds it,
+and this note only adds the orchestrator's 30 Oct summary of it.
 
 ### F130 · Parallel steps as sub-runs, as T3 Code shows subagents
 
