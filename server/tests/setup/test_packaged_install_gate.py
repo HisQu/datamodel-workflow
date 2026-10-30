@@ -180,6 +180,7 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
             raise common.GateError(name)
         return contextlib.nullcontext()
 
+    monkeypatch.setattr(cli, "tool", lambda name: name)
     monkeypatch.setattr(cli, "nrese_image_tag", lambda: "nrese")
     monkeypatch.setattr(cli, "head", lambda **_kw: "head")
     monkeypatch.setattr(
