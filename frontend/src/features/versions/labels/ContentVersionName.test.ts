@@ -10,7 +10,7 @@ import { useProjects } from "../../../projects/projectContext";
 const menu = vi.hoisted(() => ({ project: "other-project" }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: menu.project, selectProject: (project: string) => { menu.project = project; } }) }));
 function Destination() {
-  return createElement("p", null, `${useProjects().selectedProjectId ?? ""} ${useParams().ontologyVersion ?? ""}`);
+  return createElement("p", null, `${useProjects().selectedProjectId ?? ""} ${useParams()["ontologyVersion"] ?? ""}`);
 }
 
 const RELEASED = `collection@${"a".repeat(40)}`;
