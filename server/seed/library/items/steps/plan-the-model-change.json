@@ -97,5 +97,11 @@
     ],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Plant die Modelländerung als Text im Modus SUGGEST: vorhandene Begriffe wiederverwenden und nur bei Bedarf neue vorschlagen; nur der Ausbau-Workflow führt sie aus.",
+      "name": "Die Modelländerung planen"
+    }
   }
 }

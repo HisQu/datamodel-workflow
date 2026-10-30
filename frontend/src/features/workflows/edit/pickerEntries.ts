@@ -30,7 +30,7 @@ export interface PickerEntry {
   /** For a Workflow: how many steps it has. */
   readonly stepCount: number | null;
   readonly proposedIn: ProposedIn | null;
-  /** For a Workflow: what module B says it is found by, in every language it has (P-21); `null` for a step, found by its own words and ports. */
+  /** What module B says it is found by, in every language it has (P-21). */
   readonly searchText: string | null;
 }
 
@@ -52,7 +52,7 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
       gives: step.outputs.map((output) => ({ name: output.name, types: output.produces, need: null })),
       stepCount: null,
       proposedIn: step.proposedIn,
-      searchText: null,
+      searchText: step.searchText,
     };
     if (step.library === null) {
       own.push(entry);
@@ -83,7 +83,7 @@ export function searchPicker(groups: readonly PickerGroup[], query: string, t: T
     return groups;
   }
   const text = (entry: PickerEntry) =>
-    (entry.searchText ?? [entry.item.name, entry.description, ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, typesText(port.types, t)])].join(" ")).toLocaleLowerCase();
+    [entry.searchText ?? `${entry.item.name} ${entry.description}`, ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, typesText(port.types, t)])].join(" ").toLocaleLowerCase();
   return groups.map((group) => ({ ...group, entries: group.entries.filter((entry) => words.every((word) => text(entry).includes(word))) })).filter((group) => group.entries.length > 0);
 }
 

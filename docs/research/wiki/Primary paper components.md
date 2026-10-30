@@ -214,3 +214,16 @@ This is identity accounting, not full-paper access.
 | `xu2023fairvocabulary` | Features of a FAIR vocabulary | [[xu2023fairvocabulary|LIT-995]] | 10.1186/s13326-023-00286-8 |
 | `cao2016provone` | ProvONE: extending PROV to support the DataONE scientific community | [[cao2016provone|LIT-997]] | https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf |
 | `doerr2003cidoc` | The CIDOC Conceptual Reference Module: An Ontological Approach to Semantic Interoperability of Metadata | [[doerr2003cidoc|LIT-1002]] | 10.1609/aimag.v24i3.1720 |
+| `doi-10.3233/sw-190382` | Ontology engineering: Current state, challenges, and future directions | [[r10-tudorache2020|LIT-1060]] | 10.3233/SW-190382 |
+| `doi-10.3233/sw-200422` | Pattern-based design applied to cultural heritage knowledge graphs | [[r10-carriero2021-arco|LIT-1061]] | 10.3233/SW-200422 |
+| `doi-10.1007/978-3-031-47243-5_17` | The Polifonia Ontology Network: Building a Semantic Backbone for Musical Heritage | [[r10-polifonia2023|LIT-1063]] | 10.1007/978-3-031-47243-5_17 |
+| `doi-10.3233/sw-222886` | Modular ontology modeling | [[r10-shimizu2023-momo|LIT-1065]] | 10.3233/SW-222886 |
+| `doi-10.1016/j.spc.2024.05.007` | A modular ontology modeling approach to developing digital product passports to promote circular economy in the built environment | [[r10-kebede2024|LIT-1067]] | 10.1016/j.spc.2024.05.007 |
+| `doi-10.3233/ssw220014` | Automatically Drafting Ontologies from Competency Questions with FrODO | [[r10-gangemi2022-frodo|LIT-1068]] | 10.3233/SSW220014 |
+| `doi-10.1007/978-3-031-78952-6_38` | Ontogenia: Ontology Generation with Metacognitive Prompting in Large Language Models | [[r10-ontogenia|LIT-1069]] | 10.1007/978-3-031-78952-6_38 |
+| `r10-shimizu2019-modl` | MODL: A Modular Ontology Design Library | [[r10-shimizu2019-modl|LIT-1073]] | https://ceur-ws.org/Vol-2459/paper4.pdf |
+| `doi-10.1007/978-3-031-71170-1_6` | Commonsense Ontology Micropatterns | [[r10-eells2024|LIT-1074]] | 10.1007/978-3-031-71170-1_6 |
+| `doi-10.3233/sw-200416` | A challenge for historical research: Making data FAIR using a collaborative ontology management environment (OntoME) | [[r10-beretta2021|LIT-1084]] | 10.3233/SW-200416 |
+| `doi-10.1145/3474829` | Creating a Knowledge Graph for Ireland’s Lost History: Knowledge Engineering and Curation in the Beyond 2022 Project | [[r10-debruyne2022|LIT-1085]] | 10.1145/3474829 |
+| `doi-10.3366/ijhac.2022.0274` | Modelling and Structuring Narrative Historical Sources with Temporal Context | [[r10-ogawa2022|LIT-1087]] | 10.3366/ijhac.2022.0274 |
+| `r10-oplacp` | Extensions to the Ontology Design Pattern Representation Language | [[r10-oplacp|LIT-1093]] | https://ceur-ws.org/Vol-2459/short2.pdf |

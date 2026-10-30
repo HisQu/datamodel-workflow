@@ -19,6 +19,7 @@ it.each(["agent", "human", "tool", "talk"] as const)("keeps the whole %s step wh
     ...newStepDefinition(kind, "Fictional step", "Stored description."),
     lifecycle: { state: "deprecated", replaced_by: "none", reason: "Fictional reason. " },
     kind_of: "general-step@1",
+    translations: { de: { name: "Fiktiver Schritt", description: "Gespeicherte Beschreibung." } },
     types: ["urn:fictional:SpecialStep"],
     declared_inputs: [{ name: "letters", label: "Letters", description: "Fictional letters.", accepts: [{ type: "urn:fictional:Letter", many: true, holds: [], segment_type: null }], required: true, default: { lines: ["A", "B"] }, parameter: { type: "string", default: "A", pattern: "^[AB]$" } }],
     declared_outputs: [{ name: "result", produces: [{ type: "urn:fictional:Text" }] }],

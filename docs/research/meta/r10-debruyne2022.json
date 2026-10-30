@@ -1,0 +1,63 @@
+{
+  "key": "r10-debruyne2022",
+  "area": "ontology-patterns",
+  "title": "Creating a Knowledge Graph for Ireland’s Lost History: Knowledge Engineering and Curation in the Beyond 2022 Project",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1085"
+  ],
+  "authors": [
+    "Christophe Debruyne",
+    "Gary Munnelly",
+    "Lynn Kilgallon",
+    "Declan O’Sullivan",
+    "Peter Crooks"
+  ],
+  "venue": "Journal on Computing and Cultural Heritage 15(2), article 25",
+  "source_urls": [
+    "https://chrdebru.github.io/papers/2022-jocch.pdf"
+  ],
+  "verified_urls": [
+    "https://chrdebru.github.io/papers/2022-jocch.pdf"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://chrdebru.github.io/papers/2022-jocch.pdf",
+  "year": 2022,
+  "doi": "10.1145/3474829",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Author-hosted final PDF abstract and provenance/knowledge-organisation sections."
+  ],
+  "evidence_scope": "Author-hosted final PDF abstract and provenance/knowledge-organisation sections.",
+  "relevance": "core",
+  "fullcitation": "Christophe Debruyne; Gary Munnelly; Lynn Kilgallon; Declan O’Sullivan; Peter Crooks. 2022. Creating a Knowledge Graph for Ireland’s Lost History: Knowledge Engineering and Curation in the Beyond 2022 Project. Journal on Computing and Cultural Heritage 15(2), article 25. 10.1145/3474829. Accessed 2026-10-29.",
+  "summary": "Abstract and knowledge-organisation sections support the claim. Named-graph grouping alone is not assertion truth semantics or a DMW storage decision.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S27",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1085",
+      "claim": "Beyond 2022 uses expert CQs, CRM and named graphs for factoid provenance and coexisting perspectives.",
+      "verdict": "yes",
+      "finding": "Abstract and knowledge-organisation sections support the claim. Named-graph grouping alone is not assertion truth semantics or a DMW storage decision.",
+      "body_scope": "Author-hosted final PDF abstract and provenance/knowledge-organisation sections.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1145/3474829",
+      "title": "Creating a Knowledge Graph for Ireland’s Lost History: Knowledge Engineering and Curation in the Beyond 2022 Project",
+      "urls": [
+        "https://chrdebru.github.io/papers/2022-jocch.pdf"
+      ],
+      "scope": "Author-hosted final PDF abstract and provenance/knowledge-organisation sections."
+    }
+  ]
+}

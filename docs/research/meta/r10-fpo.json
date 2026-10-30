@@ -1,0 +1,54 @@
+{
+  "key": "r10-fpo",
+  "area": "ontology-patterns",
+  "title": "Factoid Prosopography Ontology (FPO)",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1083"
+  ],
+  "authors": [
+    "John Bradley"
+  ],
+  "venue": "King’s College London documentation; GitHub johnBradley501/FPO",
+  "source_urls": [
+    "https://github.com/johnBradley501/FPO",
+    "https://raw.githubusercontent.com/johnBradley501/FPO/master/README.txt",
+    "https://raw.githubusercontent.com/johnBradley501/FPO/master/fpo.owl",
+    "https://www.kcl.ac.uk/factoid-prosopography/ontology"
+  ],
+  "verified_urls": [
+    "https://github.com/johnBradley501/FPO",
+    "https://raw.githubusercontent.com/johnBradley501/FPO/master/README.txt",
+    "https://raw.githubusercontent.com/johnBradley501/FPO/master/fpo.owl",
+    "https://www.kcl.ac.uk/factoid-prosopography/ontology"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/johnBradley501/FPO",
+  "year": 2020,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "README.txt, relevant fpo.owl declarations and KCL ontology explanation."
+  ],
+  "evidence_scope": "README.txt, relevant fpo.owl declarations and KCL ontology explanation.",
+  "relevance": "core",
+  "fullcitation": "John Bradley. 2020. Factoid Prosopography Ontology (FPO). King’s College London documentation; GitHub johnBradley501/FPO. https://github.com/johnBradley501/FPO. Accessed 2026-10-29.",
+  "summary": "README describes six projects; fpo.owl defines Assertion, Reference, Role and name structures. KCL calls FPO work in progress: earlier projects used relational models and do not fully implement this ontology. README has a June 2010 typo beside its June 2020 version heading.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S25",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1083",
+      "claim": "FPO formalises six projects and relates source assertions through references carrying roles and source name forms.",
+      "verdict": "yes",
+      "finding": "README describes six projects; fpo.owl defines Assertion, Reference, Role and name structures. KCL calls FPO work in progress: earlier projects used relational models and do not fully implement this ontology. README has a June 2010 typo beside its June 2020 version heading.",
+      "body_scope": "README.txt, relevant fpo.owl declarations and KCL ontology explanation.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

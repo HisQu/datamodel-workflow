@@ -1,0 +1,47 @@
+{
+  "key": "r10-computational-environment",
+  "area": "ontology-patterns",
+  "title": "ComputationalEnvironment ontology design pattern",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1071"
+  ],
+  "authors": [
+    "Michelle Cheatham"
+  ],
+  "venue": "ODPA pattern repository",
+  "source_urls": [
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/ComputationalEnvironment/ComputationalEnvironment.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/ComputationalEnvironment/ComputationalEnvironment.md"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/odpa/patterns-repository/master/ComputationalEnvironment/ComputationalEnvironment.md",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Description, CQ field and repository inventory."
+  ],
+  "evidence_scope": "Description, CQ field and repository inventory.",
+  "relevance": "core",
+  "fullcitation": "Michelle Cheatham. undated. ComputationalEnvironment ontology design pattern. ODPA pattern repository. https://raw.githubusercontent.com/odpa/patterns-repository/master/ComputationalEnvironment/ComputationalEnvironment.md. Accessed 2026-10-29.",
+  "summary": "Entry lists computational reproducibility/comparison CQs and an OWL link; repository contains an OWL file. Presence does not establish recent authorship or maintenance.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S13",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1071",
+      "claim": "ComputationalEnvironment supplies CQs and a reusable OWL block.",
+      "verdict": "yes",
+      "finding": "Entry lists computational reproducibility/comparison CQs and an OWL link; repository contains an OWL file. Presence does not establish recent authorship or maintenance.",
+      "body_scope": "Description, CQ field and repository inventory.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

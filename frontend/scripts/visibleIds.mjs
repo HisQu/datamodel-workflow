@@ -8,13 +8,15 @@
  */
 export const RAW_IDENTIFIER_KINDS = [
   { kind: "dmw-urn", pattern: /\burn:dmw:[^\s,;)\]]+/gi },
+  // A rendered RDF value is still an identifier even when its path contains no UUID.
+  { kind: "raw-iri", pattern: /\bhttps?:\/\/[^\s<>"')\],;]+/gi },
   { kind: "uuid", pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi },
   // A version after its item ("…@9f57cd", the Thread output's model version, six characters and up).
-  { kind: "at-hash", pattern: /@[0-9a-f]{6,}\b/gi },
+  { kind: "at-hash", pattern: /@[0-9a-f]{4,}\b(?!\.[a-z])/gi },
   { kind: "long-hex", pattern: /\b[0-9a-f]{16,}\b/gi },
   // A short commit or a cut ID ("9f57cdd", "4097318", "01a18288-…"): hex with a digit, so words
   // are no hashes; a commit may be all digits.
-  { kind: "short-hash", pattern: /\b(?=[0-9a-f]*\d)[0-9a-f]{7,15}\b/gi },
+  { kind: "short-hash", pattern: /\b(?:version\s+[0-9a-f]{6,15}|(?=[0-9a-f]*\d)[0-9a-f]{6,15})\b/gi },
 ];
 
 /** Each raw identifier in `text`: its kind and the words it stands in. */

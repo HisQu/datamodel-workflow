@@ -13,7 +13,7 @@ import StartPlan from "../../prepare/run/StartPlan";
 import WorkflowChoice from "../../prepare/run/WorkflowChoice";
 import { useThreadContext } from "../threadPageContext";
 import { useFocusOnInputs } from "../../prepare/run/useFocusOnInputs";
-import { inputLabel, madeChoiceText, switchBlocker, switchSummary, switchSummaryLines } from "./switchWords";
+import { inputLabel, madeChoiceText, switchBlocker, switchSummary, switchSummaryLines, withProducerNames } from "./switchWords";
 import { usePreparedSwitch } from "./useWorkflowSwitch";
 
 const NO_CHOICES: Readonly<Record<string, OutputChoice>> = {};
@@ -36,7 +36,8 @@ interface WorkflowSwitchProps {
  */
 export default function WorkflowSwitch({ options, listing, lastEntryNumber, onClose }: WorkflowSwitchProps) {
   const { t } = useTranslation();
-  const { threadId, overview, openTurn, openHumanStepEntry } = useThreadContext();
+  const { threadId, overview, openTurn, openHumanStepEntry, stepNameIn } = useThreadContext();
+  const made = withProducerNames(options.made, stepNameIn);
   const requestKey = useId();
   const [picked, setPicked] = useState<string | null>(null);
   const [carried, setCarried] = useState(NO_CHOICES);
@@ -55,7 +56,7 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
   }
   const switching = submission.status === "submitting" || submission.status === "succeeded";
   const busy = openTurn !== null;
-  const blocker = plan === null ? null : switchBlocker(switchSummary(plan, options.made, t), t);
+  const blocker = plan === null ? null : switchBlocker(switchSummary(plan, made, t), t);
   const ready = chosen !== null && prepared.status === "loaded" && blocker === null && !busy;
   const missing = busy ? t("threads.switch.busy") : blocker;
   // The chosen Workflow is worded from its own preparation with the person's choices; the
@@ -64,7 +65,7 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
     const isChosen = chosen !== null && reference === chosen.reference && plan !== null;
     const workflow = isChosen ? plan : compatible.get(reference);
     if (workflow === undefined) return null;
-    return switchSummaryLines(switchSummary(workflow, options.made, t), t, !isChosen).map((line) => <span key={line} className="block">{line}</span>);
+    return switchSummaryLines(switchSummary(workflow, made, t), t, !isChosen).map((line) => <span key={line} className="block">{line}</span>);
   };
 
   const switchNow = () => {
@@ -92,7 +93,7 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
         emptyText={t("threads.switch.none")}
       />
       <div ref={inputsRef} tabIndex={-1} className="space-y-4 outline-none">
-        {plan === null ? null : <CarriedChoices workflow={plan} made={options.made} chosen={carried} disabled={switching} onChoose={setCarried} />}
+        {plan === null ? null : <CarriedChoices workflow={plan} made={made} chosen={carried} disabled={switching} onChoose={setCarried} />}
         {chosen === null ? null : <StartPlan state={prepared} values={values} onValuesChange={setValues} disabled={switching} />}
       </div>
       {chosen !== null && openHumanStepEntry !== null ? (

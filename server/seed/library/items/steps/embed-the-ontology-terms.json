@@ -24,5 +24,11 @@
   "parameters": {"expand_abbreviations": false},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@e897034634636154a5795c5bd7ceb8ccea2b3fde"
+  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@e897034634636154a5795c5bd7ceb8ccea2b3fde",
+  "translations": {
+    "de": {
+      "description": "Indexiert die gebundenen Begriffskarten für die Ähnlichkeitssuche.",
+      "name": "Die Ontologiebegriffe einbetten"
+    }
+  }
 }

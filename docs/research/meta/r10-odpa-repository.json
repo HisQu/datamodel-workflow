@@ -1,0 +1,53 @@
+{
+  "key": "r10-odpa-repository",
+  "area": "ontology-patterns",
+  "title": "ODPA patterns repository",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1070"
+  ],
+  "authors": [
+    "Association for Ontology Design and Patterns"
+  ],
+  "venue": "GitHub, odpa/patterns-repository",
+  "source_urls": [
+    "https://github.com/odpa/patterns-repository",
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/README.md",
+    "https://api.github.com/repos/odpa/patterns-repository",
+    "https://api.github.com/repos/odpa/patterns-repository/commits?per_page=4"
+  ],
+  "verified_urls": [
+    "https://github.com/odpa/patterns-repository",
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/README.md",
+    "https://api.github.com/repos/odpa/patterns-repository",
+    "https://api.github.com/repos/odpa/patterns-repository/commits?per_page=4"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/odpa/patterns-repository",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "README, recursive inventory, repository API and latest four commits."
+  ],
+  "evidence_scope": "README, recursive inventory, repository API and latest four commits.",
+  "relevance": "core",
+  "fullcitation": "Association for Ontology Design and Patterns. undated. ODPA patterns repository. GitHub, odpa/patterns-repository. https://github.com/odpa/patterns-repository. Accessed 2026-10-29.",
+  "summary": "July commit exists, but latest default-branch commit bab4d8293991cd5d0e0043f357abaeb8f119ece7 is dated 9 September 2026. API pushed_at remains 30 July and updated_at is 8 October. Fields disagree; July is not the current tip. README requests diagram, formalisation and OPLa-CP. API licence is null; no blanket SHACL requirement is stated.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S12",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1070",
+      "claim": "Repository updated on 30 July 2026; accepts formal files and OPLA-CP annotations, without a clear blanket licence.",
+      "verdict": "partly",
+      "finding": "July commit exists, but latest default-branch commit bab4d8293991cd5d0e0043f357abaeb8f119ece7 is dated 9 September 2026. API pushed_at remains 30 July and updated_at is 8 October. Fields disagree; July is not the current tip. README requests diagram, formalisation and OPLa-CP. API licence is null; no blanket SHACL requirement is stated.",
+      "body_scope": "README, recursive inventory, repository API and latest four commits.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

@@ -708,7 +708,8 @@ export type InReplyTo9 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId9 = string;
-export type AgentSessionClosedReason = "closed_by_server" | "agent_exited" | "connector_restarted";
+export type AgentSessionClosedReason =
+  "closed_by_server" | "agent_exited" | "connector_restarted" | "evicted";
 export type SessionKey = string;
 export type Protocol9 = "dmw-connector/1";
 /**

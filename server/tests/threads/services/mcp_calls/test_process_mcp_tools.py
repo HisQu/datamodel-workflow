@@ -45,15 +45,28 @@ from dmw.api.mcp.tools.term_reads import (
 from dmw.content.public.process import (
     ArtifactContent,
     ArtifactMediaType,
+    ModuleKind,
     PromptContent,
     StepContent,
     StepStart,
 )
-from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent, ShapesContent
+from dmw.content.public.project import (
+    CreateItem,
+    FewShotExampleContent,
+    OntologyModuleContent,
+    ProjectItemKind,
+    ShapesContent,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ItemId, TurnId
+from dmw.kernel.ids import AgentSessionKey, ItemId, ProjectId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
+from tests.content.fictional_definitions import REVIEW_STEP, new_reference
+from tests.content.process.test_project_libraries import (
+    bindings_artifact,
+    fictional_library,
+    merged,
+)
 from tests.support import FakePins, at, each
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, lookup_skill, use, workflow
@@ -351,6 +364,52 @@ async def test_authoring_reads_examples_and_shapes_but_ontology_keeps_its_own_re
     assert content["kind"] == "shapes"
     graph = Graph().parse(data=content["turtle"], format="turtle")
     assert (URIRef(f"{EX}Person"), RDF.type, OWL.Class) in graph
+
+
+@pytest.mark.parametrize("foreign_kind", [ProjectItemKind.FEW_SHOT_EXAMPLE, ProjectItemKind.STEP])
+async def test_exact_reads_refuse_foreign_items_and_still_read_pinned_library_items(
+    world: World,
+    foreign_kind: ProjectItemKind,
+) -> None:
+    """Spec: designer's S1 amendment: admit supplied refs through M-3, preserving library reads."""
+    foreign_content = (
+        FewShotExampleContent(
+            kind="few_shot_example",
+            name="Private example",
+            input_text="A private example.",
+            source=None,
+            output_turtle="",
+            notes="Private.",
+            tags=(),
+        )
+        if foreign_kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+        else REVIEW_STEP
+    )
+    foreign = await merged(world.content, ProjectId.generate(), [CreateItem(foreign_content)])
+    foreign_ref = new_reference(
+        foreign,
+        foreign_kind,
+        "Private example"
+        if foreign_kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+        else "Review annotations",
+    )
+    library, version, library_step, _flow = await fictional_library(world.content)
+    proposal = Proposal(world)
+    await proposal.add(
+        bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
+    )
+    await proposal.merge()
+    context, _loaded, _skill = await _context(world)
+    tool = ReadProcessItem()
+    with pytest.raises(DmwError) as refused:
+        await tool.run(context, ReadProcessItemInput(item=foreign_ref))
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert refused.value.details["resource_kind"] == "version_reference"
+    for reference in (library_step, library_step.split("@")[0]):
+        read = await tool.run(context, ReadProcessItemInput(item=reference))
+        content = read.output.model_dump()["content"]
+        assert content["definition"]["name"] == "Annotate entities"
+        assert read.references_read == (library_step,)
 
 
 async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: World) -> None:

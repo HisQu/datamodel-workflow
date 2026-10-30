@@ -341,6 +341,10 @@ class ReadProcessItem(TypedTool[ReadProcessItemInput]):
             if "@" in arguments.item
             else FloatingItemSelector(item=arguments.item)
         )
+        if isinstance(selector, PinnedItemSelector):
+            await context.content.collection_versions.require_in_project(
+                context.loaded.thread.project_id, selector.reference
+            )
         item = await context.content.process_items.item_value(version, selector)
         if item.kind in {ProjectItemKind.ONTOLOGY_MODULE, ProjectItemKind.COMPETENCY_QUESTION}:
             raise DmwError(

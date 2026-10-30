@@ -15,13 +15,17 @@ export interface EntityLookup {
 
 /** A term's name and IRI, with an optional badge beside the name and lines below. */
 export function EntityHeader({ name, iri, badge, children }: { name: string; iri: string; badge?: ReactNode; children?: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <header className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="app-title break-words text-xl font-semibold">{name}</h3>
         {badge}
       </div>
-      <p className="app-text-muted break-all font-mono text-xs">{iri}</p>
+      <details className="app-text-muted text-xs">
+        <summary className="cursor-pointer">{t("ontologyViewer.details")}</summary>
+        <p className="break-all font-mono">{iri}</p>
+      </details>
       {children}
     </header>
   );

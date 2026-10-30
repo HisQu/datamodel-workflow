@@ -18,6 +18,8 @@ export interface ComposerFacts {
   readonly openTurnState: TurnState | null | undefined;
   /** The open turn waits for its tool's approval on the host's PC (TR-B1-01). */
   readonly openTurnAwaitsApproval: boolean;
+  /** The open turn waits for a free slot on the host's PC (X-2). */
+  readonly openTurnWaitsForSlot: boolean;
 }
 
 export type ComposerAvailability =
@@ -33,6 +35,8 @@ export type AgentOutlook =
   | "joinsNextTurn"
   /** A tool of the open turn waits for its approval (TR-B1-01); the message joins the turn after it. */
   | "joinsAfterApproval"
+  /** The open turn waits for a free slot on the host's PC (X-2); the message joins the turn after it. */
+  | "joinsAfterSlot"
   /** No live connector: the agent answers once the host's connector is back. */
   | "waitsForHost"
   /** The host has not chosen an agent and model yet. */
@@ -74,5 +78,6 @@ function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook 
     return "waitsForHost";
   }
   if (!agentBusy) return null;
-  return facts.openTurnAwaitsApproval ? "joinsAfterApproval" : "joinsNextTurn";
+  if (facts.openTurnAwaitsApproval) return "joinsAfterApproval";
+  return facts.openTurnWaitsForSlot ? "joinsAfterSlot" : "joinsNextTurn";
 }

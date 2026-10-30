@@ -15,6 +15,15 @@ function inState(state: Review["changeSet"]["state"], overrides: Partial<Review>
 }
 
 describe("decision rules", () => {
+  // Spec: 29 Oct review-page finding: an item awaiting this curator's approval leads before merge.
+  it("leads with approval while a covered item has no approval, even when self-merge is permitted", () => {
+    const ready = fictionalReview();
+    const review = fictionalReview({ summary: { ...ready.summary, uncovered: [{ kind: "ontology_module", itemId: "core" }] } });
+    expect(actionAvailable("merge", review, loaded)).toBe(true);
+    expect(primaryAction(offeredActions(review, true), review, loaded)).toBe("approve");
+    // The approval settles coverage; merge becomes the next action without changing its rule.
+    expect(primaryAction(offeredActions(ready, true), ready, loaded)).toBe("merge");
+  });
   // Spec: reviews.md R-3: a blocked head cannot merge even acknowledged; send-back leads.
   it("leads with send-back and refuses a blocked merge despite acknowledgement", () => {
     const review = fictionalBlockedReview();

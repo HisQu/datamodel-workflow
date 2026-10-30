@@ -83,5 +83,11 @@
     ],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Entwirft aus dem Anliegen und den geprüften Einträgen Kompetenzfragen mit erwarteten Antworten und Testdaten und schlägt sie als einen Änderungssatz vor.",
+      "name": "Kompetenzfragen entwerfen"
+    }
   }
 }

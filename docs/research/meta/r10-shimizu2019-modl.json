@@ -1,0 +1,60 @@
+{
+  "key": "r10-shimizu2019-modl",
+  "area": "ontology-patterns",
+  "title": "MODL: A Modular Ontology Design Library",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1073"
+  ],
+  "authors": [
+    "Cogan Shimizu",
+    "Quinn Hirt",
+    "Pascal Hitzler"
+  ],
+  "venue": "WOP 2019, CEUR Workshop Proceedings 2459, 47-58",
+  "source_urls": [
+    "https://ceur-ws.org/Vol-2459/paper4.pdf"
+  ],
+  "verified_urls": [
+    "https://ceur-ws.org/Vol-2459/paper4.pdf"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://ceur-ws.org/Vol-2459/paper4.pdf",
+  "year": 2019,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Proceedings title page, abstract and copyright notice."
+  ],
+  "evidence_scope": "Proceedings title page, abstract and copyright notice.",
+  "relevance": "core",
+  "fullcitation": "Cogan Shimizu; Quinn Hirt; Pascal Hitzler. 2019. MODL: A Modular Ontology Design Library. WOP 2019, CEUR Workshop Proceedings 2459, 47-58. https://ceur-ws.org/Vol-2459/paper4.pdf. Accessed 2026-10-29.",
+  "summary": "Title page, abstract and copyright support identity, curation rationale and paper licence; repository licence is separate.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S15",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1073",
+      "claim": "MODL curates documented patterns and the original paper is CC BY 4.0.",
+      "verdict": "yes",
+      "finding": "Title page, abstract and copyright support identity, curation rationale and paper licence; repository licence is separate.",
+      "body_scope": "Proceedings title page, abstract and copyright notice.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "r10-shimizu2019-modl",
+      "title": "MODL: A Modular Ontology Design Library",
+      "urls": [
+        "https://ceur-ws.org/Vol-2459/paper4.pdf"
+      ],
+      "scope": "Proceedings title page, abstract and copyright notice."
+    }
+  ]
+}

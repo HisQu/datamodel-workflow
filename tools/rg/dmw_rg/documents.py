@@ -33,6 +33,7 @@ REPLACEMENT_CHARACTER: Final = "�"
 SEGMENTATION: Final = {
     "document_segment_type": DOCUMENT_SEGMENT_TYPE,
     "format": "dmw-segmentation/1",
+    "key_forms": [{"key": "1{volume:2}{entry:5}", "short": "{volume}/{entry}"}],
     "rules": {
         DOCUMENT_SEGMENT_TYPE: {
             "boundary_pattern": "\\n",

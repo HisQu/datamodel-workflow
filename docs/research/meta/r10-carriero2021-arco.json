@@ -1,0 +1,66 @@
+{
+  "key": "r10-carriero2021-arco",
+  "area": "ontology-patterns",
+  "title": "Pattern-based design applied to cultural heritage knowledge graphs",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1061"
+  ],
+  "authors": [
+    "Valentina Anita Carriero",
+    "Aldo Gangemi",
+    "Maria Letizia Mancinelli",
+    "Andrea Giovanni Nuzzolese",
+    "Valentina Presutti",
+    "Chiara Veninata"
+  ],
+  "venue": "Semantic Web 12(2), 313-357",
+  "source_urls": [
+    "https://www.semantic-web-journal.net/system/files/swj2625.pdf",
+    "https://cris.unibo.it/handle/11585/792397"
+  ],
+  "verified_urls": [
+    "https://www.semantic-web-journal.net/system/files/swj2625.pdf",
+    "https://cris.unibo.it/handle/11585/792397"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://www.semantic-web-journal.net/system/files/swj2625.pdf",
+  "year": 2021,
+  "doi": "10.3233/SW-200422",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Journal manuscript sections on requirements, matching, OPLa and testing; institutional publication record."
+  ],
+  "evidence_scope": "Journal manuscript sections on requirements, matching, OPLa and testing; institutional publication record.",
+  "relevance": "core",
+  "fullcitation": "Valentina Anita Carriero; Aldo Gangemi; Maria Letizia Mancinelli; Andrea Giovanni Nuzzolese; Valentina Presutti; Chiara Veninata. 2021. Pattern-based design applied to cultural heritage knowledge graphs. Semantic Web 12(2), 313-357. 10.3233/SW-200422. Accessed 2026-10-29.",
+  "summary": "Requirements, pattern-matching, annotation and testing sections support this case-study claim, not general industry adoption.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S02",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1061",
+      "claim": "ArCo extends XD with user stories, CQs, pattern specialisation, testing and OPLa; selection/tool support remains difficult.",
+      "verdict": "yes",
+      "finding": "Requirements, pattern-matching, annotation and testing sections support this case-study claim, not general industry adoption.",
+      "body_scope": "Journal manuscript sections on requirements, matching, OPLa and testing; institutional publication record.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.3233/sw-200422",
+      "title": "Pattern-based design applied to cultural heritage knowledge graphs",
+      "urls": [
+        "https://www.semantic-web-journal.net/system/files/swj2625.pdf"
+      ],
+      "scope": "Journal manuscript sections on requirements, matching, OPLa and testing; institutional publication record."
+    }
+  ]
+}

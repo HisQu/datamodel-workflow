@@ -14,7 +14,7 @@
       "key": "what",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a481e1673f9@9179ed9d1777c8ce24dc7f6772b26a1a650fa443"
+      "step": "01a17c97-5fc0-75e7-8343-9a481e1673f9@680859bb68e0f1a5a24516f1088ca3d4a9ae0892"
     },
     {
       "input_bindings": {
@@ -23,7 +23,7 @@
       "key": "metadata",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4935116ed8@95ea7b9f9feca5ff2e2bb7d9066c57304e061293"
+      "step": "01a17c97-5fc0-75e7-8343-9a4935116ed8@099db92ea4e7b439c1612006e862ab85f7190400"
     },
     {
       "input_bindings": {
@@ -32,7 +32,7 @@
       "key": "where",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4ad1aa22a0@5be7cc3a6217f5a5874c96db7493c3edabc2f39b"
+      "step": "01a17c97-5fc0-75e7-8343-9a4ad1aa22a0@a9ccde2cbb03ecdf91e424111b6d6f4b7fe8025e"
     },
     {
       "input_bindings": {
@@ -41,7 +41,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4b71906c56@12165779095ef137041ec97f831d892bb41e7a38"
+      "step": "01a17c97-5fc0-75e7-8343-9a4b71906c56@67a1277c762f47e79bff4c795cc5835363fd1b8d"
     },
     {
       "input_bindings": {
@@ -50,7 +50,7 @@
       "key": "release",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4c04747a9f@9cf0021b94df83b2d70007d8864fac99a8c5fa8a"
+      "step": "01a17c97-5fc0-75e7-8343-9a4c04747a9f@b8a36ebece7c9bd41c83275b0795d6799e176aef"
     },
     {
       "input_bindings": {
@@ -60,7 +60,7 @@
       "key": "publish",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4db727159b@5251e950167fdcb5cfd2ccc52f73c372adf30371"
+      "step": "01a17c97-5fc0-75e7-8343-9a4db727159b@b14b1d688aa7ead8ef71f8d9c3ce3db01e80f23b"
     }
   ],
   "structure": {"kind": "sequence"},

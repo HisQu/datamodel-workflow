@@ -12,6 +12,8 @@ export interface FakeHubOptions {
   readonly heartbeatIntervalSeconds?: number;
   /** The origin the challenge names; defaults to the server's own. */
   readonly challengeOrigin?: string;
+  /** The features this server speaks; the welcome agrees to those the connector lists too. */
+  readonly features?: readonly string[];
 }
 
 interface ReceivedMessage {
@@ -116,7 +118,7 @@ export class FakeHubServer {
       missed_heartbeats_before_offline: 3,
       maximum_frame_bytes: 4194304,
       mcp_endpoint_url: "https://dmw.example.invalid/mcp",
-      features: [],
+      features: (this.options.features ?? []).filter((feature) => (message.payload["features"] as string[]).includes(feature)),
       server_time: new Date().toISOString(),
     }, message.message_id);
   }

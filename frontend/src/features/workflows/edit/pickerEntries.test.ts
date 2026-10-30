@@ -17,6 +17,7 @@ function step(name: string, library: string | null, input: DataTypeRef, output: 
     reference: `${name.toLowerCase().replaceAll(" ", "-")}@1`,
     name,
     description: "",
+    searchText: name,
     stepKind: "agent",
     library,
     inputs: [{ name: "subject", accepts: [input], required: true, defaultValue: null, label: "Subject", description: "" }],
@@ -41,6 +42,15 @@ const ITEMS: PickerItems = {
 };
 
 describe("the step picker's entries", () => {
+  // Spec: RL-2 / P-21: changing display language preserves source-word and port searches.
+  it("finds a German step by either language and by the types it takes or gives", () => {
+    const german = { ...step("Abkürzungen auflösen", null, TEXT, TEXT_UNITS), searchText: "Expand abbreviations\nAbkürzungen auflösen", proposedIn: null };
+    const groups = pickerGroups({ steps: [german], workflows: [] }, "self");
+    for (const query of ["expand", "Abkürzungen", "text unit"]) {
+      expect(searchPicker(groups, query, english).flatMap((group) => group.entries.map((entry) => entry.item.name))).toEqual(["Abkürzungen auflösen"]);
+    }
+  });
+
   it("lists the project's own steps, then each pinned library's, then other Workflows, never the edited one", () => {
     const groups = pickerGroups(ITEMS, "self");
     expect(groups.map((group) => group.source)).toEqual([{ kind: "own" }, { kind: "library", projectId: "fictional-library" }, { kind: "workflows" }]);

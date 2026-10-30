@@ -74,10 +74,14 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
   return true;
 }
 
-/** A blocked open head leads with send-back; otherwise merge, resubmit, or approve. */
+/** A blocked head leads with send-back; an uncovered item I curate leads with approval before merge. */
 export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState): DecisionAction | null {
   if (review.mergeBlocks.blocked && actions.includes("request_changes") && actionAvailable("request_changes", review, state)) {
     return "request_changes";
+  }
+  const approvalNeeded = review.summary.uncovered.some((item) => review.summary.callerCovered.some((covered) => covered.kind === item.kind && covered.itemId === item.itemId));
+  if (approvalNeeded && actions.includes("approve") && actionAvailable("approve", review, state)) {
+    return "approve";
   }
   if (actions.includes("merge") && actionAvailable("merge", review, state)) {
     return "merge";

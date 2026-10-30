@@ -11,7 +11,7 @@ import {
   type JsonObject,
 } from "../../http/jsonDecoding";
 import { decodeInputSlot, decodeItemSelector, decodePlaceholderSource, decodeRecord, oneOf, readStrings } from "./selectorDecoders";
-import { keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
+import { decodeTranslations, keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
 import { decodeInputDeclaration, decodeOutputDeclaration } from "./declarationDecoders";
 
 /**
@@ -53,6 +53,7 @@ export function decodeStepDefinition(value: unknown): StepDefinition {
   const kind = readString(step, "kind");
   const kept = keptMembers(step, {
     ...PROCESS_MEMBERS,
+    translations: decodeTranslations,
     types: (types) => readStrings(types, "types"),
     declared_inputs: (inputs) => readArray(inputs, "declared inputs", decodeInputDeclaration),
     declared_outputs: (outputs) => readArray(outputs, "declared outputs", decodeOutputDeclaration),

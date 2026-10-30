@@ -11,5 +11,11 @@
   "item_id": "01a1838a-364e-7a3f-995d-7fa427e9365d",
   "kind": "human",
   "name": "Review the ontology release",
-  "response": {"comment": "optional", "input": "documentation", "kind": "review_output"}
+  "response": {"comment": "optional", "input": "documentation", "kind": "review_output"},
+  "translations": {
+    "de": {
+      "description": "Eine zur Veröffentlichung berechtigte Person prüft die Version, bevor DMW sie veröffentlicht.",
+      "name": "Die Ontologieveröffentlichung prüfen"
+    }
+  }
 }

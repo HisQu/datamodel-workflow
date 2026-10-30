@@ -188,9 +188,10 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
       <DetailSection title={t("ontologyViewer.usage.title")}>
         <TermUsageList usage={details.usage} projectId={projectId} term={term} />
       </DetailSection>
-      <DetailSection title={t("ontologyViewer.termTurtle")}>
+      <details className="app-divider-top pt-4">
+        <summary className="app-title cursor-pointer text-sm font-semibold">{t("ontologyViewer.termTurtle")}</summary>
         <SourceView label={t("ontologyViewer.termTurtle")} language="turtle" value={details.turtle} />
-      </DetailSection>
+      </details>
       <DiscussionPanel
         projectId={projectId}
         subject={{ kind: "ontology_term", value: term.iri }}

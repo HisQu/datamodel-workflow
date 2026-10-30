@@ -13,6 +13,7 @@ const { inbox } = vi.hoisted((): { inbox: { value: unknown } } => ({ inbox: { va
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ getInbox: () => Promise.resolve(inbox.value) }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ projects: { status: "loaded", value: [] } }) }));
 vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: "u", nameOf: (id: string) => id }) }));
 vi.mock("../../reviews/inbox/KnowledgeDataSection", () => ({ default: ({ entries }: { entries: readonly { document: string }[] }) => entries.map((entry) => entry.document).join(" ") }));
 

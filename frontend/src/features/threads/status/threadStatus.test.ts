@@ -7,6 +7,7 @@ const IDLE_LIVE: ThreadStatusFacts = {
   state: "live",
   openTurnState: undefined,
   openTurnAwaitsApproval: false,
+  openTurnWaitsForSlot: false,
   openHumanStepEntry: null,
   lastTurnFailed: false,
   stepFailed: false,
@@ -56,6 +57,12 @@ describe("thread display status", () => {
     expect(threadDisplayStatus({ ...IDLE_LIVE, state: "saved", openTurnState: "queued" })).toBe("saved");
   });
 
+  it("shows a turn waiting for a free slot on the host's PC as waiting, not working (X-2)", () => {
+    expect(threadDisplayStatus({ ...IDLE_LIVE, openTurnState: "queued", openTurnWaitsForSlot: true })).toBe("waiting");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, openTurnState: "dispatched", openTurnWaitsForSlot: true })).toBe("waiting");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, openTurnState: "queued", openTurnWaitsForSlot: true, openTurnAwaitsApproval: true })).toBe("approval");
+  });
+
   it("shows a waiting human step before a failure", () => {
     expect(threadDisplayStatus({ ...IDLE_LIVE, openHumanStepEntry: 7, lastTurnFailed: true })).toBe("input");
     expect(threadDisplayStatus({ ...IDLE_LIVE, lastTurnFailed: true })).toBe("failed");
@@ -94,7 +101,7 @@ describe("thread display status", () => {
       host: "0192f0c6-0000-7000-8000-0000000000a1",
       lastEntryNumber: 7,
       lastEntryAt: "2026-10-19T12:00:00Z",
-      openTurn: { turnId: "turn-1", state: null, awaitingApproval: false },
+      openTurn: { turnId: "turn-1", state: null, awaitingApproval: false, waitingForSlotSince: null },
       openHumanStepEntry: null,
       lastTurnFailed: false,
       workflowStepFailed: true,
@@ -102,10 +109,11 @@ describe("thread display status", () => {
     };
     expect(threadDisplayStatus(listedStatusFacts(listed))).toBe("working");
     // A tool waiting for its approval on the host's PC is not at work (TR-B1-01).
-    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "queued", awaitingApproval: true } }))).toBe("approval");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "queued", awaitingApproval: true, waitingForSlotSince: null } }))).toBe("approval");
     // Still waiting once the connector stayed away and the Thread was saved (Sol r1 S3).
-    expect(threadDisplayStatus(listedStatusFacts({ ...listed, state: "saved", openTurn: { turnId: "turn-1", state: "queued", awaitingApproval: true } }))).toBe("approval");
-    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed", awaitingApproval: false } }))).toBe("failed");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, state: "saved", openTurn: { turnId: "turn-1", state: "queued", awaitingApproval: true, waitingForSlotSince: null } }))).toBe("approval");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed", awaitingApproval: false, waitingForSlotSince: null } }))).toBe("failed");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "queued", awaitingApproval: false, waitingForSlotSince: "2026-10-19T12:00:01Z" } }))).toBe("waiting");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("input");
   });
 });

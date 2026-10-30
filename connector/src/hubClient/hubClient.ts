@@ -14,6 +14,7 @@ import {
   pagesFeature,
   agentSignInFeature,
   toolApprovalsFeature,
+  agentSessionEvictionFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
   type ConnectorToServerMessage,
@@ -75,6 +76,7 @@ export class HubClient {
   private silenceLimitMilliseconds = 0;
   private stopReason: HubStopReason | null = null;
   private welcomedUserId: string | null = null;
+  private welcomedFeatures: ReadonlySet<string> = new Set();
   private readonly stateListeners: ((state: HubConnectionState) => void)[] = [];
   private readonly stoppedPromise: Promise<HubStopReason>;
   private resolveStopped: (reason: HubStopReason) => void = () => undefined;
@@ -93,6 +95,11 @@ export class HubClient {
   /** The account this connector is paired with, as the server last said (`connection.welcome`); `null` before. */
   get pairedUserId(): string | null {
     return this.welcomedUserId;
+  }
+
+  /** Whether the server agreed to a feature this connector listed, as its last `connection.welcome` said. */
+  agrees(feature: string): boolean {
+    return this.welcomedFeatures.has(feature);
   }
 
   onStateChange(listener: (state: HubConnectionState) => void): void {
@@ -181,7 +188,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, statementUnitsFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature],
+            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, statementUnitsFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
@@ -197,6 +204,7 @@ export class HubClient {
         }
         this.frameLimit = Math.min(this.options.maximumFrameBytes, welcome.maximum_frame_bytes);
         this.welcomedUserId = welcome.user_id;
+        this.welcomedFeatures = new Set(welcome.features);
         this.startHeartbeat(welcome.heartbeat_interval_seconds * 1000);
         const helloId = newMessageId();
         this.transition("greeting");

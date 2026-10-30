@@ -10,6 +10,7 @@ const LIVE_AND_IDLE: ComposerFacts = {
   routeChosen: true,
   openTurnState: undefined,
   openTurnAwaitsApproval: false,
+  openTurnWaitsForSlot: false,
 };
 
 const outlook = (changes: Partial<ComposerFacts>) => describeComposer({ ...LIVE_AND_IDLE, ...changes });
@@ -27,6 +28,8 @@ describe("composer answering state", () => {
 
   it("says a message waits for a tool's approval, not for a working agent (TR-B1-01)", () => {
     expect(outlook({ openTurnState: "queued", openTurnAwaitsApproval: true })).toMatchObject({ agentOutlook: "joinsAfterApproval", agentBusy: true });
+    // A turn waiting for a free slot on the host's PC has not started: no agent works yet (X-2).
+    expect(outlook({ openTurnState: "queued", openTurnWaitsForSlot: true })).toMatchObject({ agentOutlook: "joinsAfterSlot", agentBusy: true });
   });
 
   it("treats a finished turn as no open turn", () => {

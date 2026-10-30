@@ -75,5 +75,11 @@
     "dmw": ["read_source_text", "search_ontology_terms", "submit_annotations"],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Kennzeichnet anhand der vorgegebenen Labels und Richtlinie, worum es im Quelleintrag geht, als Grundlage für die Modellierung.",
+      "name": "Den Eintrag für die Modellierung annotieren"
+    }
   }
 }

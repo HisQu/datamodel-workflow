@@ -1,0 +1,50 @@
+{
+  "key": "r10-idea",
+  "area": "ontology-patterns",
+  "title": "IDEA: Infer, DEsign, creAte",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1064"
+  ],
+  "authors": [
+    "Polifonia project"
+  ],
+  "venue": "GitHub, polifonia-project/idea",
+  "source_urls": [
+    "https://github.com/polifonia-project/idea",
+    "https://raw.githubusercontent.com/polifonia-project/idea/main/README.md"
+  ],
+  "verified_urls": [
+    "https://github.com/polifonia-project/idea",
+    "https://raw.githubusercontent.com/polifonia-project/idea/main/README.md"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/polifonia-project/idea",
+  "year": 2023,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "README functionalities and CLI; repository API language and latest push."
+  ],
+  "evidence_scope": "README functionalities and CLI; repository API language and latest push.",
+  "relevance": "core",
+  "fullcitation": "Polifonia project. 2023. IDEA: Infer, DEsign, creAte. GitHub, polifonia-project/idea. https://github.com/polifonia-project/idea. Accessed 2026-10-29.",
+  "summary": "README describes CQ checks, embeddings and semantic search; its Python CLI is a concrete tool outside Java. It is a collection of prototypes, not an autonomous ODP selector.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S05",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1064",
+      "claim": "IDEA organises, compares and analyses CQs with language models.",
+      "verdict": "yes",
+      "finding": "README describes CQ checks, embeddings and semantic search; its Python CLI is a concrete tool outside Java. It is a collection of prototypes, not an autonomous ODP selector.",
+      "body_scope": "README functionalities and CLI; repository API language and latest push.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

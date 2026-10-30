@@ -50,5 +50,11 @@
   "parameters": {"shortlist": true},
   "propose": null,
   "requirements": [],
-  "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@2dc4e5c030e063c3f5b3b973148a56090004e84d"
+  "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@2dc4e5c030e063c3f5b3b973148a56090004e84d",
+  "translations": {
+    "de": {
+      "description": "Ordnet Kernbegriffe und gebundene Referenzbegriffe für die geprüften Annotationen vor der Modellierung.",
+      "name": "Begriffskandidaten finden"
+    }
+  }
 }

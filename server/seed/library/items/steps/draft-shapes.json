@@ -59,5 +59,11 @@
     ],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Entwirft SHACL-Core-Shapes mit Belegen und fiktiven Fehlerfällen und schlägt einen separat zu prüfenden Änderungssatz mit bestandenen Abschlussprüfungen vor.",
+      "name": "Shapes entwerfen"
+    }
   }
 }

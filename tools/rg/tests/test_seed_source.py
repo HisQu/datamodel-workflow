@@ -14,6 +14,9 @@ from pathlib import Path
 from typing import Final
 
 import pytest
+from dmw.content.public.corpus import SegmentationConfiguration
+from dmw.kernel.digests import sha256_digest
+from dmw.kernel.json_forms import readable_json_bytes
 
 from dmw_rg.conversion import convert_corpus
 from dmw_rg.conversion_output import open_conversion
@@ -84,6 +87,13 @@ def test_the_commit_is_verified_only_for_its_complete_volume_inventory(
     )
 
     evidence = json.loads(written.read_bytes())
+    # Spec: seed-rg must accept prepared source evidence with the RG seed's segmentation.
+    seed_segmentation = SegmentationConfiguration.model_validate_json(
+        (CONVERTER_ITEM.parents[2] / "corpus/segmentation.json").read_bytes()
+    )
+    assert evidence["segmentation_sha256"] == sha256_digest(
+        readable_json_bytes(seed_segmentation.model_dump(mode="json"))
+    )
     (commit,) = [fact for fact in evidence["verification"] if fact["fact"] == "commit"]
     if changed == "nothing":
         assert commit["status"] == "verified"

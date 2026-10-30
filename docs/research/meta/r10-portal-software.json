@@ -1,0 +1,49 @@
+{
+  "key": "r10-portal-software",
+  "area": "ontology-patterns",
+  "title": "OntologyDesignPatterns.org portal Docker configuration",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1094"
+  ],
+  "authors": [
+    "Association for Ontology Design and Patterns"
+  ],
+  "venue": "GitHub, odpa/OntologyDesignPatterns.org",
+  "source_urls": [
+    "https://github.com/odpa/OntologyDesignPatterns.org",
+    "https://api.github.com/repos/odpa/OntologyDesignPatterns.org/commits?per_page=1"
+  ],
+  "verified_urls": [
+    "https://github.com/odpa/OntologyDesignPatterns.org",
+    "https://api.github.com/repos/odpa/OntologyDesignPatterns.org/commits?per_page=1"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/odpa/OntologyDesignPatterns.org",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Repository API metadata and latest commit."
+  ],
+  "evidence_scope": "Repository API metadata and latest commit.",
+  "relevance": "core",
+  "fullcitation": "Association for Ontology Design and Patterns. undated. OntologyDesignPatterns.org portal Docker configuration. GitHub, odpa/OntologyDesignPatterns.org. https://github.com/odpa/OntologyDesignPatterns.org. Accessed 2026-10-29.",
+  "summary": "Latest commit 6ea5f25926b4337058d4f903b9822e7dcc7ae511 is 12 April 2017. This deployment configuration does not establish whether live portal content is maintained elsewhere.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S37",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1094",
+      "claim": "Portal software has not seen comparable recent maintenance.",
+      "verdict": "yes",
+      "finding": "Latest commit 6ea5f25926b4337058d4f903b9822e7dcc7ae511 is 12 April 2017. This deployment configuration does not establish whether live portal content is maintained elsewhere.",
+      "body_scope": "Repository API metadata and latest commit.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

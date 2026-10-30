@@ -11,7 +11,7 @@
       "key": "describe",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@2531546f4085aa032fb4dbd0a700c8f23985b8ff"
+      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@31097e18e14c411cc98397067d66ace982160efe"
     },
     {
       "input_bindings": {
@@ -20,7 +20,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15988-d1f1-74a0-a9f7-a09f9b74a848@4e6cb88fa4a11d2b33273f59f601ce87dff2c8b9"
+      "step": "01a15988-d1f1-74a0-a9f7-a09f9b74a848@67dbc33d329f442950382c777dacdeb50479c0c8"
     },
     {
       "input_bindings": {
@@ -29,7 +29,7 @@
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b99d10f224@7edc4d34c2f107e232cc3f5097681d76aa4fb2bb"
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@47139615dd3e3b6c436eb3fa5cf4f1cdb5456a11"
     }
   ],
   "structure": {"kind": "sequence"},

@@ -1,0 +1,61 @@
+{
+  "key": "r10-shimizu2023-momo",
+  "area": "ontology-patterns",
+  "title": "Modular ontology modeling",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1065"
+  ],
+  "authors": [
+    "Cogan Shimizu",
+    "Karl Hammar",
+    "Pascal Hitzler"
+  ],
+  "venue": "Semantic Web 14(3), 459-489",
+  "source_urls": [
+    "https://hammar.dev/downloads/shimizu2023modular.pdf"
+  ],
+  "verified_urls": [
+    "https://hammar.dev/downloads/shimizu2023modular.pdf"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://hammar.dev/downloads/shimizu2023modular.pdf",
+  "year": 2023,
+  "doi": "10.3233/SW-222886",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Author-hosted final PDF: XD background, MOMo workflow and CoModIDE evaluation."
+  ],
+  "evidence_scope": "Author-hosted final PDF: XD background, MOMo workflow and CoModIDE evaluation.",
+  "relevance": "core",
+  "fullcitation": "Cogan Shimizu; Karl Hammar; Pascal Hitzler. 2023. Modular ontology modeling. Semantic Web 14(3), 459-489. 10.3233/SW-222886. Accessed 2026-10-29.",
+  "summary": "Workflow and evaluation support the account. The study concerns graphical modelling tasks, not DMW historians or autonomous catalogue retrieval.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S06",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1065",
+      "claim": "MOMo uses CQs, contextual pattern choice, diagrams, axioms and composition; CoModIDE improves approachability.",
+      "verdict": "yes",
+      "finding": "Workflow and evaluation support the account. The study concerns graphical modelling tasks, not DMW historians or autonomous catalogue retrieval.",
+      "body_scope": "Author-hosted final PDF: XD background, MOMo workflow and CoModIDE evaluation.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.3233/sw-222886",
+      "title": "Modular ontology modeling",
+      "urls": [
+        "https://hammar.dev/downloads/shimizu2023modular.pdf"
+      ],
+      "scope": "Author-hosted final PDF: XD background, MOMo workflow and CoModIDE evaluation."
+    }
+  ]
+}
