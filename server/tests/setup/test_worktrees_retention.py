@@ -116,6 +116,34 @@ def test_new_and_retire_purge_one_due_package_on_their_way(
     assert "Purge kept everything: links a delete could follow" in capsys.readouterr().err
 
 
+# Spec: Sol r1 S3: a step's purge counts a removal that began, however it ended, so one step
+# removes from one package at most.
+def test_a_step_begins_one_removal_even_when_it_stops(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    retired = shared.parent / ".local" / "wt-retired"
+    due = worktrees.today() - datetime.timedelta(days=worktrees.RETENTION_DAYS)
+    for package in ("a", "b"):
+        made(worktrees, shared, package)
+        worktrees.retire(shared, package, act=True)
+        worktrees.write_mark(retired / f"{package}.retired", worktrees.Stage.RETIRED, due)
+    real_remove = worktrees.remove
+
+    def notes_held_open(path: Path) -> None:
+        if path.name == "notes.txt":
+            message = "a file held open"
+            raise PermissionError(message)
+        real_remove(path)
+
+    monkeypatch.setattr(worktrees, "remove", notes_held_open)
+    new_c = ["new", "c", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
+    assert worktrees.main(new_c) == 0
+
+    stages = sorted((retired / f"{p}.retired").read_text(encoding="utf-8").split()[0] for p in "ab")
+    assert stages == ["purging", "retired"]
+
+
 # Spec: BV-11 option D: a purge guards again, so work a retired worktree gained since its
 # retire keeps it, and the purge says why.
 def test_purge_keeps_a_retired_tree_that_gained_work(

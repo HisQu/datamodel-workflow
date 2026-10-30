@@ -5,6 +5,7 @@ test_worktrees_finish.py."""
 
 from __future__ import annotations
 
+import importlib
 import shlex
 import sys
 from pathlib import Path
@@ -248,12 +249,13 @@ def test_list_stale_names_merged_expired_and_unreadable_owner_files(
 # Spec: 4b Sol r6 R6-2, R6-3: each printed path is one argument for the shell a person types it
 # into, spaces and apostrophes included.
 @pytest.mark.parametrize("name", ["space folder", "owner's folder"])
-def test_printed_commands_quote_their_paths(worktrees: ModuleType, name: str) -> None:
+def test_printed_commands_quote_their_paths(name: str) -> None:
+    leftovers = importlib.import_module("worktree_leftovers")
     path = Path("/fictional") / name / "pkg"
-    command = worktrees.removal_command(path)
+    command = leftovers.removal_command(path)
     if sys.platform == "win32":
-        assert worktrees.quoted(name) == "'" + name.replace("'", "''") + "'"
+        assert leftovers.quoted(name) == "'" + name.replace("'", "''") + "'"
         assert command.startswith("Remove-Item -LiteralPath '")
     else:
-        assert worktrees.quoted(name) == shlex.quote(name)
+        assert leftovers.quoted(name) == shlex.quote(name)
         assert command == f"rm -rf -- {shlex.quote(str(path))}"

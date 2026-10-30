@@ -5,8 +5,8 @@ reflogs keep add nothing to origin/v2 (merged by content), its index and its tre
 (index flags can't hide an edit) with nothing ignored but build folders, it holds no other
 repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
 files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
-A purge that stopped part way is finished under the same guards but the working tree's; once its
-tree is gone, `purge_remains` guards what is left.
+A purge that stopped part way is finished under the same guards, with only removed tracked files
+let pass; once its tree is gone, `purge_remains` guards what is left.
 """
 
 from __future__ import annotations
@@ -208,6 +208,14 @@ def dropped_work(repository: Path, tree: Path | None, branch: str) -> list[str]:
     )
 
 
+def ignored(tree: Path) -> list[str]:
+    """What git ignores in the tree, as paths relative to it; an ignored folder is one path."""
+    status = git(
+        tree, "status", "--porcelain=v1", "-z", "--ignored=matching", "--untracked-files=all"
+    )
+    return [entry[3:].rstrip("/") for entry in status.split("\0") if entry.startswith("!! ")]
+
+
 def refuse_unlanded(repository: Path, tree: Path | None, branch: str) -> None:
     """Refuse a branch with changes origin/v2 lacks, also in commits only a reflog keeps."""
     if not merged(repository, branch):
@@ -240,8 +248,7 @@ def retirement(
 ) -> tuple[Path, list[Path], int]:
     """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
     before a retire moves it, and again before a purge removes it. A purge that stopped part way
-    removed files, so then every guard runs again but the working tree's, which it passed when
-    that purge began; what a person puts into the tree after the stop is not seen."""
+    removed tracked files, so then those may be missing, and nothing else may differ."""
     tree, branch = root / package, f"wt/{package}"
     if purge_stopped and not os.path.lexists(tree):
         purge_remains(repository, root, package)
@@ -274,25 +281,22 @@ def retirement(
         staged = git(tree, "diff-index", "--cached", "--name-only", "HEAD", "--").split()
         message = "staged changes, which only the index holds:\n  " + "\n  ".join(staged)
         raise Refused(message)
-    # The working tree as `git add --all` would take it, index flags cleared (tree_guard). Not
-    # once a purge removed files: the tree passed when that purge began, and without the ignore
-    # rules the purge may have removed, `add` would hash build folders into the object store.
+    # The working tree as `git add --all` would take it, index flags cleared (tree_guard). A purge
+    # removes what git ignores while its rules stand, and those rules last (`remove_all`), so after
+    # a stop `add` meets no build folder, and only removed tracked files may differ.
     head_tree = git(tree, "rev-parse", "HEAD^{tree}").strip()
-    working_tree = head_tree if purge_stopped else tree_guard.tree_state(tree).tree
+    working_tree = tree_guard.tree_state(tree).tree
     if working_tree != head_tree:
         changed = git(tree, "diff-tree", "-r", "--name-status", head_tree, working_tree)
-        message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(
-            changed.splitlines()
-        )
-        raise Refused(message)
-    status = git(tree, "status", "--porcelain=v1", "--ignored=matching", "--untracked-files=all")
-    ignored = [
-        line
-        for line in status.splitlines()
-        if line.startswith("!! ") and Path(line[3:].rstrip("/")).name not in BUILD_FOLDERS
-    ]
-    if ignored:
-        message = "ignored files outside build folders:\n  " + "\n  ".join(ignored)
+        if unexpected := [
+            line for line in changed.splitlines() if not (purge_stopped and line.startswith("D\t"))
+        ]:
+            message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(
+                unexpected
+            )
+            raise Refused(message)
+    if outside := [path for path in ignored(tree) if Path(path).name not in BUILD_FOLDERS]:
+        message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
         raise Refused(message)
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"

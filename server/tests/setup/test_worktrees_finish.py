@@ -1,7 +1,7 @@
 """`just wt purge` finishes a purge that stopped part way (Johannes, 30 Oct: "it should still do
-its job without someone actually needing to do that manual step!"), under the guards purge runs
-but the working tree's, which a stop leaves part removed; `--finish <package>` lists what is left
-as its dry run. Each earlier review's way to fool a resume is a case the guards keep."""
+its job without someone actually needing to do that manual step!"), under the guards purge runs,
+with only the tracked files it removed let pass; `--finish <package>` lists what is left as its
+dry run. Each earlier review's way to fool a resume is a case the guards keep."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import commit, git, link, made, stopped_purge
+from tests.setup.worktree_support import EXPIRES, commit, git, link, made, stopped_purge
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,9 +26,10 @@ def finished_by_finish(worktrees: ModuleType, shared: Path) -> None:
     worktrees.finish(shared, "pkg", act=True)
 
 
-# Spec: a purge that stops part way keeps its mark at `purging`; `--finish` lists what is left and
-# says the guards hold; the next purge, or `--finish --yes`, removes the rest with the branch and
-# the registration, whatever its date.
+# Spec: a purge removes what sits beside, then what git ignores, then the tracked files, git's
+# rules last (Sol r1 S1: a stop leaves only tracked files missing); its mark stays at `purging`;
+# `--finish` lists what is left and says the guards hold; the next purge, or `--finish --yes`,
+# removes the rest with the branch and the registration, whatever its date.
 @pytest.mark.parametrize("finisher", [finished_by_purge, finished_by_finish])
 def test_a_purge_that_stops_part_way_is_finished_by_the_next(
     worktrees: ModuleType,
@@ -45,17 +46,17 @@ def test_a_purge_that_stops_part_way_is_finished_by_the_next(
     real_remove = worktrees.remove
     removed: list[str] = []
 
-    def stops_at_the_third_removal(path: Path) -> None:
-        # The owner file goes, then one entry of the tree; the next is held open.
-        if len(removed) == 2:
+    def rules_held_open(path: Path) -> None:
+        if path.name == ".gitignore":
             message = "a file held open"
             raise PermissionError(message)
         removed.append(path.name)
         real_remove(path)
 
-    monkeypatch.setattr(worktrees, "remove", stops_at_the_third_removal)
+    monkeypatch.setattr(worktrees, "remove", rules_held_open)
     worktrees.purge(shared, 0, act=True)
     assert "the next purge finishes it" in capsys.readouterr().out
+    assert removed == ["pkg.owner.toml", "node_modules", "notes.txt"]
     assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("purging ")
     monkeypatch.setattr(worktrees, "remove", real_remove)
 
@@ -72,6 +73,72 @@ def test_a_purge_that_stops_part_way_is_finished_by_the_next(
     assert not os.path.lexists(retired / "pkg.retired")
     assert git(shared, "branch", "--list", "wt/pkg") == ""
     assert "wt/pkg" not in git(shared, "worktree", "list", "--porcelain")
+
+
+def added(tree: Path) -> Path:
+    (tree / "new-only-copy.txt").write_text("only here\n", encoding="utf-8")
+    return tree / "new-only-copy.txt"
+
+
+def edited(tree: Path) -> Path:
+    (tree / ".gitignore").write_text("node_modules/\n.local/\nedited after the stop\n", "utf-8")
+    return tree / ".gitignore"
+
+
+# Spec: Sol r1 S1: a file added or edited in a tree after its purge stopped keeps the tree; only
+# the tracked files the purge removed may be missing.
+@pytest.mark.parametrize("work", [added, edited])
+def test_work_put_into_a_tree_after_its_purge_stopped_is_kept(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    work: Callable[[Path], Path],
+) -> None:
+    retired = stopped_purge(worktrees, shared, monkeypatch, at=".gitignore")
+    assert not (retired / "pkg" / "notes.txt").exists()
+    kept = work(retired / "pkg")
+    capsys.readouterr()
+
+    worktrees.purge(shared, 0, act=True)
+    worktrees.finish(shared, "pkg", act=True)
+
+    assert capsys.readouterr().out.count("changes or untracked files") == 2
+    assert kept.is_file()
+    assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
+
+
+# Spec: Sol r1 S2: one `just wt` command acts at a time, so another can't finish a purge that is
+# still running, or reuse its name, until that purge has ended.
+def test_a_purge_still_running_is_never_finished_by_another_command(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    monkeypatch.setattr(worktrees, "LOCK_WAIT_SECONDS", 0)
+    made(worktrees, shared)
+    worktrees.retire(shared, "pkg", act=True)
+    real_remove_all = worktrees.remove_all
+    new_pkg = ["new", "pkg", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
+    meanwhile: list[int] = []
+
+    def another_command_comes(repository: Path, tree: Path, beside: list[Path], name: str) -> None:
+        # This purge has passed its guards and marked pkg `purging`, and deleted nothing yet.
+        meanwhile.extend(
+            [worktrees.main(["purge", "--days", "0", "--yes"]), worktrees.main(new_pkg)]
+        )
+        real_remove_all(repository, tree, beside, name)
+
+    monkeypatch.setattr(worktrees, "remove_all", another_command_comes)
+    assert worktrees.main(["purge", "--days", "0", "--yes"]) == 0
+
+    assert meanwhile == [1, 1]
+    assert "another `just wt` command holds" in capsys.readouterr().err
+    assert not os.path.lexists(shared.parent / ".local" / "wt-retired" / "pkg.retired")
+    monkeypatch.setattr(worktrees, "remove_all", real_remove_all)
+    assert worktrees.main(new_pkg) == 0
 
 
 # Spec: 4b Sol r2 R2-1 and r3: a commit made after a purge stopped keeps the tree and its branch;
