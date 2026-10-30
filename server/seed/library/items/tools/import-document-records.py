@@ -2,7 +2,7 @@
 # format = "dmw-tool/1"
 # item_id = "01a158ba-27e7-7550-a673-1d9c481bb1fd"
 # name = "import_document_records"
-# description = "Read a workspace JSON Lines file, validate unique document records, and return an import payload with line findings."
+# description = "Read a workspace JSON Lines file of document records and hand it to DMW, which checks the records when it proposes the import."
 # runtime = "python"
 # model_use = "none"
 #
@@ -13,11 +13,11 @@
 #
 # [outputs.corpus]
 # kind = "corpus_import"
-# description = "Accepted document records, without conversion, using the destination's segmentation."
+# description = "The document records as read, without conversion; DMW checks them against the destination corpus when it proposes them."
 #
 # [outputs.report]
 # kind = "text"
-# description = "Counts and rejected line numbers with reasons; no document contents."
+# description = "How many records were read; no document contents."
 #
 # [limits]
 # timeout_seconds = 120
@@ -31,24 +31,13 @@
 # exclude-newer = "2026-10-20T00:00:00Z"
 # ///
 
-"""Validate workspace document records and prepare an all-or-nothing import."""
+"""Hand a workspace file of document records to DMW. DMW's corpus import is the only validator
+of the records (CP-15): it checks them, with the corpus's segmentation, when it proposes the
+import, and the review shows its findings. This tool claims nothing about them."""
 
-import json
+import shutil
 from pathlib import Path
 from dmw_tool_sdk import read_request, write_result, output_folder, file_reference
-
-
-def reject_constant(value):
-    raise ValueError("non-standard JSON number")
-
-
-def unique_members(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate JSON object member")
-        result[key] = value
-    return result
 
 
 def workspace_file(request):
@@ -71,64 +60,20 @@ def workspace_file(request):
 
 
 def import_records(source):
-    seen = {}
-    total = 0
-    accepted = 0
-    rejected = []
     destination = output_folder("corpus") / "documents.jsonl"
-    with source.open("rb") as incoming, destination.open("w", encoding="utf-8", newline="\n") as outgoing:
-        for total, raw in enumerate(incoming, 1):
-            try:
-                record = json.loads(
-                    raw.decode("utf-8"),
-                    parse_constant=reject_constant,
-                    object_pairs_hook=unique_members,
-                )
-                if not isinstance(record, dict):
-                    raise ValueError("expected a document object")
-                key = record.get("key")
-                if not isinstance(key, str) or not key.strip():
-                    raise ValueError("key must be a non-empty string")
-                if key in seen:
-                    raise ValueError(f"duplicate key; first seen on line {seen[key]}")
-                seen[key] = total
-                if not isinstance(record.get("text"), str):
-                    raise ValueError("text must be a string")
-                if not isinstance(record.get("metadata"), dict):
-                    raise ValueError("metadata must be an object")
-                encoded = json.dumps(record, ensure_ascii=True, allow_nan=False)
-            except (ValueError, UnicodeError, RecursionError) as error:
-                # Never echo document contents or key values in diagnostics.
-                reason = (
-                    "invalid JSON"
-                    if isinstance(error, json.JSONDecodeError)
-                    else "invalid UTF-8"
-                    if isinstance(error, UnicodeError)
-                    else "JSON nesting is too deep"
-                    if isinstance(error, RecursionError)
-                    else str(error)
-                )
-                rejected.append(f"Line {total}: {reason}.")
-                continue
-            outgoing.write(encoded + "\n")
-            accepted += 1
+    shutil.copyfile(source, destination)
+    with source.open("rb") as incoming:
+        read = sum(1 for line in incoming if line.strip())
+    if read == 0:
+        raise SystemExit("The file holds no document records.")
     report = (
-        f"Lines checked: {total}. Accepted documents: {accepted}. "
-        f"Rejected lines: {len(rejected)}.\n"
+        f"Records read: {read}. DMW checks them against the corpus when it proposes the "
+        "import; the review shows what it found."
     )
-    if rejected:
-        report += "Import stopped. Correct rejected lines and rerun.\n"
-        report += "\n".join(rejected)
-    elif accepted == 0:
-        report += "Import stopped. No documents were accepted."
-    else:
-        report += "All lines contain unique document records."
-    if rejected or accepted == 0:
-        raise SystemExit(report)
     return {
         "corpus": {
             "documents": file_reference(destination),
-            "document_count": accepted,
+            "document_count": read,
             "segmentation": None,
         },
         "report": report,
