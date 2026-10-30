@@ -119,9 +119,13 @@ def test_ci_uses_the_pinned_tools_and_actions() -> None:
                 problems.append(
                     f"{path.name}: {action}@{ref}, versions.toml: {VERSIONS.actions.get(action)}"
                 )
-        expected = {"node-version": VERSIONS.tools["node"], "version": VERSIONS.tools["uv"]}
+        expected = {
+            "node-version": VERSIONS.tools["node"],
+            "version": VERSIONS.tools["uv"],
+            "just-version": VERSIONS.tools["just"],
+        }
         for key, value in re.findall(
-            r"^\s*(node-version|version):\s*\"?([^\"\s]+)", text, re.MULTILINE
+            r"^\s*(node-version|version|just-version):\s*\"?([^\"\s]+)", text, re.MULTILINE
         ):
             if value != expected[key]:
                 problems.append(f"{path.name}: {key} {value}, versions.toml: {expected[key]}")
