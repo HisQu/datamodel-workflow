@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Check the release as a whole: the model version, the results, the metadata and where it goes. **Confirm** to release it as you; DMW then checks it against the model's shapes and refuses it with a report if a check fails. To change a part, start the release again.",
+  "instructions": "Check the model version, results, metadata and destination. **Confirm** to release under your name. If a check against the model's shapes fails, the release is refused with a report. Start the release again to change a part.",
   "item_id": "01a17c97-5fc0-75e7-8343-9a4b71906c56",
   "kind": "human",
   "name": "Review the release",
@@ -15,6 +15,7 @@
   "translations": {
     "de": {
       "description": "Eine zur Veröffentlichung berechtigte Person prüft die gesamte Anfrage, bevor DMW sie prüft und die Veröffentlichung erstellt.",
+      "instructions": "Prüfen Sie Modellversion, Ergebnisse, Metadaten und Ziel. Wählen Sie **Bestätigen**, um unter Ihrem Namen zu veröffentlichen. Schlägt eine Prüfung gegen die Shapes des Modells fehl, wird die Veröffentlichung mit einem Bericht abgelehnt. Starten Sie die Veröffentlichung erneut, um einen Teil zu ändern.",
       "name": "Die Veröffentlichung durchsehen"
     }
   }

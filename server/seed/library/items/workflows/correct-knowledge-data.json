@@ -13,7 +13,7 @@
       "key": "correct",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@b1bb3c3dbc3b3c84650249fac882adb07e5454cc"
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@0d9a43d74704cad6bbe43ff450ad0b41c2483a26"
     },
     {
       "input_bindings": {
@@ -22,7 +22,7 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@65185b06d851e3e33236b383ba659cfbbdffea66"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@4ac167daa91e3e2d8e3fc05ae793134455de7a7e"
     }
   ],
   "structure": {"kind": "sequence"},

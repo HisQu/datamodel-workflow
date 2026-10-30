@@ -17,6 +17,9 @@
 # Workflows and every kind of step carry their own words as schema:name and schema:description: the item's
 # source text untagged, and each translation with its language tag, such as @de (processes.md
 # P-21; built provisionally, awaiting acceptance).
+# A person step's translation may also carry instructions. Item display reads pick them
+# with P-21's language fallback; absent instructions use the source. The frozen Thread
+# request and authored definition retain source text. Instructions are not graph predicates.
 #
 # One label rule (V23, F95): rdfs:label is the standard's own term where one exists, else a
 # plain DMW name for what the term is. Where a view shows another word, skos:prefLabel carries

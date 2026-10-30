@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { readProcessItem } from "../../../api/content/processItemsApi";
+import { useLoad } from "../../../shared/loading/useLoad";
 import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../api/threads/threadsApi";
@@ -37,6 +39,8 @@ import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./huma
  */
 export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t } = useTranslation();
+  const { state: item } = useLoad(useCallback((signal: AbortSignal) => readProcessItem(payload.step, signal), [payload.step]));
+  const instructions = item.status === "loaded" && item.value.kind === "step" ? item.value.step.instructions : null;
   const { openHumanStepEntry, requestInStep, supersededRequests, mayWrite, currentStep } = useThreadContext();
   const open = openHumanStepEntry === entry.number;
   // The current step shows this request's inputs where it is answered: shown once (F104).
@@ -45,7 +49,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
   return (
     <div className="space-y-2">
       <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
-      <MarkdownRenderer content={payload.instructions} className="app-markdown text-sm" />
+      <MarkdownRenderer content={instructions ?? payload.instructions} className="app-markdown text-sm" />
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {inStep ? (
         <button type="button" className="app-link text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>

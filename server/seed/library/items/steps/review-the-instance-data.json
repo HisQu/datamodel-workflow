@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Check every statement against the entry. Each must say exactly what its passage says, name the right individual, and use the right term. Correct, add or remove, then confirm. Individuals keep their IRIs when you edit the result. Note in your comment any fact the model cannot express: it goes to a later build-out run, never into the model from here.",
+  "instructions": "Check each statement against its passage, individual and term. Correct, add or remove statements, then confirm. Individuals keep their IRIs during edits. Comment on facts the model cannot express so they can be addressed in a later model build-out.",
   "item_id": "01a15e6f-347c-74c0-bd8c-5e894eb09811",
   "kind": "human",
   "name": "Review the instance data",
@@ -20,6 +20,7 @@
   "translations": {
     "de": {
       "description": "Eine beteiligte Person prüft Individuen und Aussagen auf Vollständigkeit und Genauigkeit, bevor sie zu Wissensdaten werden.",
+      "instructions": "Prüfen Sie jede Aussage anhand ihrer Textstelle, ihres Individuums und ihres Begriffs. Korrigieren, ergänzen oder entfernen Sie Aussagen und bestätigen Sie das Ergebnis. Die Individuen behalten beim Bearbeiten ihre IRIs. Nennen Sie im Kommentar Fakten, die das Modell noch nicht ausdrücken kann, damit sie bei einer späteren Modellerweiterung berücksichtigt werden.",
       "name": "Die Instanzdaten prüfen"
     }
   }

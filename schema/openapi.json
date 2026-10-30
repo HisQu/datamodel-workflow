@@ -9335,6 +9335,14 @@
             ],
             "description": "Set for few-shot examples; the output in canonical Turtle."
           },
+          "instructions": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Person-step instructions in the viewer's language (P-21).",
+            "title": "Instructions"
+          },
           "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
           "made_by": {
             "anyOf": [
@@ -19902,6 +19910,13 @@
         "additionalProperties": false,
         "properties": {
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "instructions": {
+            "anyOf": [
+              {"maxLength": 20000, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Instructions"
+          },
           "name": {"$ref": "#/components/schemas/ItemName"}
         },
         "required": ["name", "description"],

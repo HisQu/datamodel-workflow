@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Check every annotation against the entry and the annotation guideline. Correct wrong labels and spans, add what is missing, remove what the text does not state. Then confirm. Add a comment if the modelling step should know something, for example a fact no label covers.",
+  "instructions": "Check each annotation against the entry and guideline. Correct labels and spans, add missing annotations and remove unsupported ones. Confirm the result. Add a comment for the modelling step if needed, such as a fact no label covers.",
   "item_id": "01a15806-d722-75c5-a78e-28b7e115c966",
   "kind": "human",
   "name": "Review the annotations",
@@ -20,6 +20,7 @@
   "translations": {
     "de": {
       "description": "Eine beteiligte Person prüft vor der Modellierung die Annotationen des Agenten anhand des Eintrags und der Richtlinie.",
+      "instructions": "Prüfen Sie jede Annotation anhand des Eintrags und der Richtlinie. Korrigieren Sie Labels und Textspannen, ergänzen Sie fehlende Annotationen und entfernen Sie unbelegte. Bestätigen Sie das Ergebnis. Ergänzen Sie bei Bedarf einen Kommentar für die Modellierung, etwa zu einem Fakt, den kein Label abdeckt.",
       "name": "Die Annotationen prüfen"
     }
   }

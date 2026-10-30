@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Read the memory: its title, note and the exact passages it rests on. **Confirm** it if your agents should read it, or **discard** it. You may edit its title or note first.",
+  "instructions": "Check the title, note and source passages. Edit the title or note if needed. **Confirm** to let your agents read the memory, or **Discard** it.",
   "item_id": "01a17d13-e087-7305-8655-0764b6c33b76",
   "kind": "human",
   "name": "Review the memory",
@@ -15,6 +15,7 @@
   "translations": {
     "de": {
       "description": "Eine Person bestätigt oder verwirft eine Erinnerung, die ihr Agent für sie vorgeschlagen hat.",
+      "instructions": "Prüfen Sie Titel, Notiz und Quelltextstellen. Bearbeiten Sie bei Bedarf Titel oder Notiz. Wählen Sie **Bestätigen**, damit Ihre Agenten die Erinnerung lesen können, oder **Verwerfen**.",
       "name": "Die Erinnerung prüfen"
     }
   }

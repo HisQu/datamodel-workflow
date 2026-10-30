@@ -1,5 +1,5 @@
 {
-  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@890c0216d8b6cb5301fbf4c0d0d58c6c807bda2e"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@2db3717b851632d0890ab9fca976abf767125682"],
   "description": "Apply the pinned model to one entry by writing individuals and evidenced statements, reviewing them and recording them as knowledge data, never changing the model.",
   "exports": {},
   "format": "dmw-workflow/2",
@@ -27,7 +27,7 @@
       "key": "review_extraction",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@b1bb3c3dbc3b3c84650249fac882adb07e5454cc"
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@0d9a43d74704cad6bbe43ff450ad0b41c2483a26"
     },
     {
       "input_bindings": {
@@ -36,7 +36,7 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@65185b06d851e3e33236b383ba659cfbbdffea66"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@4ac167daa91e3e2d8e3fc05ae793134455de7a7e"
     },
     {
       "input_bindings": {},

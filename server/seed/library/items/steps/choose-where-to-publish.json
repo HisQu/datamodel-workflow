@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Choose whether the release also goes to the installation's **ResearchSpace**, where the project has its own graphs and pages. Every release stays downloadable in DMW either way.",
+  "instructions": "Choose whether to publish to the installation's **ResearchSpace** too. Your project has its own graphs and pages there. You can download the release in DMW with either choice.",
   "item_id": "01a17c97-5fc0-75e7-8343-9a4ad1aa22a0",
   "kind": "human",
   "name": "Choose where to publish",
@@ -15,6 +15,7 @@
   "translations": {
     "de": {
       "description": "Eine Person entscheidet, ob die Veröffentlichung auch in den ResearchSpace der Installation gelangt.",
+      "instructions": "Entscheiden Sie, ob Sie auch im **ResearchSpace** der Installation veröffentlichen möchten. Ihr Projekt hat dort eigene Graphen und Seiten. Bei beiden Optionen können Sie die Veröffentlichung in DMW herunterladen.",
       "name": "Den Veröffentlichungsort wählen"
     }
   }
