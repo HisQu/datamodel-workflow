@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 _NEVER: Final = datetime.min.replace(tzinfo=UTC)
 
 MEMORY_REPLY_TOOLS: Final = ("search_memories", "read_memories")
-"""The memory tools a new Thread's reply turns get by default. Saving stays a choice of the
-Thread's tools or of a step: a reply turn reads memories and never writes one unasked."""
+"""Reading tools a new Thread's reply settings get. Saving follows the host's current
+personal preference (D-4), independently of these frozen reading tools."""
 
 READ_ONLY_HEADING: Final = (
     "DMW memories you may read (read one with read_memories before you rely on it):"
