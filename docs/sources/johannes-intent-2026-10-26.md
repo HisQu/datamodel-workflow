@@ -2188,3 +2188,9 @@ To the orchestrator, 30 Oct, about 23:45, quoting its "Signing secret: rotate th
 Quoting its "The six failed rows in your lineage: delete them? That's a right-click in the sidebar for each, and it can't be undone.":
 
 > Yes! do it
+
+To the orchestrator, 31 Oct, about 00:05, with screenshots of T3's thread-details menu (no delete entry; a failed "Sol coder: graph le…" row) and of benchmon (Kraris: CPU 45 %, RAM 72.5 %, disk I/O 100 %; khaleesi, GamerGrill and office near idle; Phuoc-Yu link lost):
+
+> no i can't delete it myself
+>
+> And the drive load is compeltely getting trashed, like again there seems to be no awareness of PCs resources and usage of the fleet which is quite empty, i think priority is fixing those basics FIRST
