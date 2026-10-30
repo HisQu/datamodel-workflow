@@ -1,9 +1,11 @@
 """`just wt` (scripts/worktrees.py, BV-11): a package worktree is made from origin/v2 with its
 owner file, and retired only when nothing in it can be lost; every guard fails closed on a real
-case. The retention, marks and stopped runs: test_worktrees_retention.py."""
+case. The retention, marks and stopped retires: test_worktrees_retention.py; stopped purges:
+test_worktrees_finish.py."""
 
 from __future__ import annotations
 
+import importlib
 import shlex
 import sys
 from pathlib import Path
@@ -11,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import commit, git, link, made, stopped_purge
+from tests.setup.worktree_support import commit, git, link, made
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -165,6 +167,30 @@ def test_retire_refuses_whatever_could_be_lost_and_removes_nothing(
     assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
 
 
+# Spec: PI-11 r1 S1: DMW's own check caches in a tree's `.local` (the record of passed checks,
+# the checks' environments) move with it as `.venv` does; anything else there stops the retire
+# and is named, so a dev server's state is kept.
+def test_retire_moves_dmws_check_caches_and_names_other_local_state(
+    worktrees: ModuleType, shared: Path
+) -> None:
+    caches = made(worktrees, shared, "cached")
+    (caches / ".local" / "check-runs").mkdir(parents=True)
+    (caches / ".local" / "check-runs" / "static-passes.json").write_text("{}\n", "utf-8")
+    (caches / ".local" / "check-environments" / "tool").mkdir(parents=True)
+    worktrees.retire(shared, "cached", act=True)
+    assert (shared.parent / ".local" / "wt-retired" / "cached" / ".local" / "check-runs").is_dir()
+
+    state = made(worktrees, shared, "served")
+    (state / ".local" / "check-runs").mkdir(parents=True)
+    (state / ".local" / "dmw").mkdir(parents=True)
+    (state / ".local" / "dmw" / "settings.env").write_text("FICTIONAL=1\n", "utf-8")
+    with pytest.raises(
+        worktrees.Refused, match=r"ignored files outside build folders:\s+\.local/dmw"
+    ):
+        worktrees.retire(shared, "served", act=True)
+    assert (state / ".local" / "dmw" / "settings.env").is_file()
+
+
 # Spec: Sol round 2, R2-4: a tree reached through a link is refused before anything is read or
 # removed through it; the registered tree elsewhere stays.
 def test_retire_refuses_a_tree_reached_through_a_link(worktrees: ModuleType, shared: Path) -> None:
@@ -190,9 +216,12 @@ def test_new_refuses_the_name_of_a_retired_package(worktrees: ModuleType, shared
 
 
 # Spec: 4b Sol r2 R2-5: while any mark of an earlier package of that name is left, `new`
-# refuses the name; the purge finishes, and then the name is free.
+# refuses the name; the next purge finishes what is left, and then the name is free.
 def test_new_waits_for_an_earlier_purge_of_its_name(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     made(worktrees, shared)
     worktrees.retire(shared, "pkg", act=True)
@@ -211,8 +240,8 @@ def test_new_waits_for_an_earlier_purge_of_its_name(
         made(worktrees, shared)
 
     monkeypatch.setattr(worktrees, "remove", real_remove)
-    # What a person does after `purge --finish pkg` lists it: the mark is all that is left.
-    (shared.parent / ".local" / "wt-retired" / "pkg.retired").unlink()
+    worktrees.purge(shared, worktrees.RETENTION_DAYS, act=True)
+    assert "pkg: finished its stopped purge" in capsys.readouterr().out
     assert made(worktrees, shared).is_dir()
 
 
@@ -241,42 +270,16 @@ def test_list_stale_names_merged_expired_and_unreadable_owner_files(
     assert any(line.startswith("unreadable-one: unreadable owner file") for line in lines)
 
 
-# Spec: 4b Sol r6 R6-1: a finish reads the tree's git status only when its `.git` is safely this
-# worktree's own; through a link it reads nothing, so nothing outside the tree is shown.
-def test_a_finish_reads_no_status_through_a_linked_git(
-    worktrees: ModuleType,
-    shared: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    retired = stopped_purge(worktrees, shared, monkeypatch)
-    outside = shared.parent / "outside-repository"
-    outside.mkdir()
-    git(outside, "init", "--quiet")
-    (outside / "outside-only-filename.txt").write_text("not this tree's\n", encoding="utf-8")
-    git_file = retired / "pkg" / ".git"
-    git_file.chmod(0o644)
-    git_file.unlink()
-    link(outside / ".git", git_file)
-    git(outside, "config", "core.worktree", str(outside))
-    capsys.readouterr()
-
-    worktrees.finish(shared, "pkg")
-
-    out = capsys.readouterr().out
-    assert "git status of the tree: not read" in out
-    assert "outside-only-filename.txt" not in out
-
-
 # Spec: 4b Sol r6 R6-2, R6-3: each printed path is one argument for the shell a person types it
 # into, spaces and apostrophes included.
 @pytest.mark.parametrize("name", ["space folder", "owner's folder"])
-def test_printed_commands_quote_their_paths(worktrees: ModuleType, name: str) -> None:
+def test_printed_commands_quote_their_paths(name: str) -> None:
+    leftovers = importlib.import_module("worktree_leftovers")
     path = Path("/fictional") / name / "pkg"
-    command = worktrees.removal_command(path)
+    command = leftovers.removal_command(path)
     if sys.platform == "win32":
-        assert worktrees.quoted(name) == "'" + name.replace("'", "''") + "'"
+        assert leftovers.quoted(name) == "'" + name.replace("'", "''") + "'"
         assert command.startswith("Remove-Item -LiteralPath '")
     else:
-        assert worktrees.quoted(name) == shlex.quote(name)
+        assert leftovers.quoted(name) == shlex.quote(name)
         assert command == f"rm -rf -- {shlex.quote(str(path))}"
