@@ -45,12 +45,14 @@ host_path() {
     if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
 
-# Each of the server's and the web's logs is also followed into $work: a container that crashed is
-# gone at once (--rm), and its follower's copy is what is left of its log.
+# The server and the web run attached in the background, their output in $work from the first line:
+# one that fails at once is gone at once (--rm), and that copy is what is left of its log.
 followers=()
-follow_log() {
-    docker logs --follow "$run-$1" >"$work/$1.log" 2>&1 &
+start_logged() {
+    local service=$1; shift
+    docker run --rm --log-driver local "${label[@]}" --name "$run-$service" "$@" >"$work/$service.log" 2>&1 &
     followers+=("$!")
+    wait_for 60 "the $service container starts" docker container inspect "$run-$service"
 }
 
 cleanup() {
@@ -73,7 +75,7 @@ cleanup() {
     done
     printf 'METRIC packaged-install wall_seconds=%s exit_code=%s\n' "$((SECONDS-started))" "$code"
     docker rm -f "$run-build" "$run-client" "$run-web" "$run-server" "$run-mongo" >/dev/null 2>&1 || true
-    # The followers end with their containers; their files go with $work.
+    # The attached runs end with their containers; their files go with $work.
     wait ${followers[@]+"${followers[@]}"} 2>/dev/null || true
     docker network rm "$run" >/dev/null 2>&1 || true
     docker image rm "$run-server" "$run-web" "$run-client" "$run-builder" >/dev/null 2>&1 || true
@@ -172,12 +174,10 @@ docker run -d --rm --log-driver local --ulimit nofile=64000:64000 "${label[@]}" 
     mongod --bind_ip_all --replSet rs0 >/dev/null
 wait_for 60 "MongoDB starts" docker exec "$run-mongo" mongosh --quiet --eval 'db.runCommand({ping: 1})'
 docker exec "$run-mongo" mongosh --quiet --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: '$run-mongo:27017'}]})" >/dev/null
-docker run -d --rm --log-driver local "${label[@]}" --name "$run-server" --network "$run" --network-alias server --memory 2g --cpus 2 \
+start_logged server --network "$run" --network-alias server --memory 2g --cpus 2 \
     -v "$(host_path "$work/config"):/config:ro" -v "$(host_path "$release_folder"):/srv/dmw/connector-releases:ro" \
-    -e DMW_LOCAL_CONFIGURATION_FILE=/config/dmw.toml "$run-server" >/dev/null
-follow_log server
-docker run -d --rm --log-driver local "${label[@]}" --name "$run-web" --network "$run" --memory 256m --cpus 1 "$run-web" >/dev/null
-follow_log web
+    -e DMW_LOCAL_CONFIGURATION_FILE=/config/dmw.toml "$run-server"
+start_logged web --network "$run" --memory 256m --cpus 1 "$run-web"
 # ada's PC shares the web container's network, so the server is at its loopback origin.
 docker run -d --rm --log-driver local "${label[@]}" --name "$run-client" --network "container:$run-web" --privileged --cgroupns=private \
     --tmpfs /run --tmpfs /run/lock --memory 2g --cpus 2 "$run-client" >/dev/null
