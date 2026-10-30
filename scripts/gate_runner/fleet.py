@@ -119,6 +119,21 @@ TARGETS: Final = {
         packaged_has=("docker", "docker-privileged"),
         ships_gta=True,
     ),
+    # F45's proof gate, before khaleesi-wsl declares docker and the two kinds above take jobs:
+    # the same gate, pinned there as dmw.gate (the fleet owner, 30 Oct). NRESE is built in the
+    # step only from BV-7 step 3, so until then its test is left out as a host constraint.
+    # Remove this row once linux-full is admitted on khaleesi-wsl.
+    "khaleesi-proof": Target(
+        kind="dmw.gate",
+        where="khaleesi-wsl, the Linux full gate's proof",
+        cores=8,
+        ram_gb=20,
+        est_min=50,
+        stall_after_min=30,
+        requires={"os": "linux", "hosts": ["khaleesi-wsl"]},
+        gate_options=("--exchange-if-built",),
+        ships_gta=True,
+    ),
     # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
     # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026). The connector's tests install
     # GTA from the private HisQu/GTA repository, which these hosts can't read: the job brings the
