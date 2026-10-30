@@ -25,7 +25,6 @@ import contextlib
 import ctypes
 import json
 import os
-import platform
 import re
 import subprocess
 import sys
@@ -295,7 +294,7 @@ def _container_mib(job: str) -> dict[str, float]:
 
 
 def _available_gb() -> float:
-    if platform.system() == "Windows":
+    if sys.platform == "win32":
 
         class MemoryStatus(ctypes.Structure):
             _fields_ = [
@@ -311,12 +310,13 @@ def _available_gb() -> float:
             ]
 
         status = MemoryStatus(length=ctypes.sizeof(MemoryStatus))
-        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))  # type: ignore[attr-defined]
-        return status.available / 2**30
-    for line in Path("/proc/meminfo").read_text(encoding="ascii").splitlines():
-        if line.startswith("MemAvailable:"):
-            return int(line.split()[1]) / 2**20
-    return 0.0
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
+        available = float(status.available) / 2**30
+    else:
+        lines = Path("/proc/meminfo").read_text(encoding="ascii").splitlines()
+        kibibytes = [int(line.split()[1]) for line in lines if line.startswith("MemAvailable:")]
+        available = kibibytes[0] / 2**20 if kibibytes else 0.0
+    return available
 
 
 # ---------------------------------------------------------------- command line

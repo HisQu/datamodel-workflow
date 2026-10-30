@@ -37,6 +37,7 @@ label=(--label dmw.owner=connector-install-test --label "dmw.run=$run" "${extra_
 work=$(mktemp -d)
 started=$SECONDS
 origin=http://127.0.0.1:8080
+log_lines=200 log_line_width=1000
 export MSYS_NO_PATHCONV=1
 
 # Docker on Windows takes Windows paths for its mounts.
@@ -44,14 +45,38 @@ host_path() {
     if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
 
+# The server and the web run attached in the background, their output in $work from the first line:
+# one that fails at once is gone at once (--rm), and that copy is what is left of its log.
+followers=()
+start_logged() {
+    local service=$1; shift
+    docker run --rm --log-driver local "${label[@]}" --name "$run-$service" "$@" >"$work/$service.log" 2>&1 &
+    followers+=("$!")
+    wait_for 60 "the $service container starts" docker container inspect "$run-$service"
+}
+
 cleanup() {
     local code=$?
+    # A failed run shows why in its own output: the server's and the web's last log lines, each
+    # line capped, before their containers go with the run.
+    if [ "$code" -ne 0 ]; then
+        for service in server web; do
+            printf '\n== The last %s log lines of %s\n' "$log_lines" "$run-$service"
+            if docker container inspect "$run-$service" >/dev/null 2>&1; then
+                docker logs --tail "$log_lines" "$run-$service" 2>&1
+            else
+                tail -n "$log_lines" "$work/$service.log" 2>/dev/null
+            fi | cut -c "1-$log_line_width" || true
+        done
+    fi
     for container in "$run-client" "$run-web" "$run-server" "$run-mongo"; do
         peak=$(docker exec "$container" cat /sys/fs/cgroup/memory.peak 2>/dev/null || true)
         printf 'METRIC %s peak_memory_bytes=%s\n' "$container" "${peak:-unavailable}"
     done
     printf 'METRIC packaged-install wall_seconds=%s exit_code=%s\n' "$((SECONDS-started))" "$code"
     docker rm -f "$run-build" "$run-client" "$run-web" "$run-server" "$run-mongo" >/dev/null 2>&1 || true
+    # The attached runs end with their containers; their files go with $work.
+    wait ${followers[@]+"${followers[@]}"} 2>/dev/null || true
     docker network rm "$run" >/dev/null 2>&1 || true
     docker image rm "$run-server" "$run-web" "$run-client" "$run-builder" >/dev/null 2>&1 || true
     rm -rf "$work"
@@ -149,10 +174,10 @@ docker run -d --rm --log-driver local --ulimit nofile=64000:64000 "${label[@]}" 
     mongod --bind_ip_all --replSet rs0 >/dev/null
 wait_for 60 "MongoDB starts" docker exec "$run-mongo" mongosh --quiet --eval 'db.runCommand({ping: 1})'
 docker exec "$run-mongo" mongosh --quiet --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: '$run-mongo:27017'}]})" >/dev/null
-docker run -d --rm --log-driver local "${label[@]}" --name "$run-server" --network "$run" --network-alias server --memory 2g --cpus 2 \
+start_logged server --network "$run" --network-alias server --memory 2g --cpus 2 \
     -v "$(host_path "$work/config"):/config:ro" -v "$(host_path "$release_folder"):/srv/dmw/connector-releases:ro" \
-    -e DMW_LOCAL_CONFIGURATION_FILE=/config/dmw.toml "$run-server" >/dev/null
-docker run -d --rm --log-driver local "${label[@]}" --name "$run-web" --network "$run" --memory 256m --cpus 1 "$run-web" >/dev/null
+    -e DMW_LOCAL_CONFIGURATION_FILE=/config/dmw.toml "$run-server"
+start_logged web --network "$run" --memory 256m --cpus 1 "$run-web"
 # ada's PC shares the web container's network, so the server is at its loopback origin.
 docker run -d --rm --log-driver local "${label[@]}" --name "$run-client" --network "container:$run-web" --privileged --cgroupns=private \
     --tmpfs /run --tmpfs /run/lock --memory 2g --cpus 2 "$run-client" >/dev/null

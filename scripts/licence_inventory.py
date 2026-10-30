@@ -17,7 +17,7 @@ import sys
 import tomllib
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 ALIASES = {
     "MIT License": "MIT",
@@ -75,7 +75,16 @@ def canonical_name(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def licence_value(value: Any) -> str | None:
+class Inventory(TypedDict):
+    method: str
+    counts_lock_entries: dict[str, int]
+    counts_unique_package_versions: dict[str, int]
+    per_lock: dict[str, dict[str, int]]
+    missing_required_locks: list[str]
+    dependencies: list[dict[str, str]]
+
+
+def licence_value(value: object) -> str | None:
     """Allow known identifiers/expressions, never print raw copyright/author text."""
     if isinstance(value, dict):
         value = value.get("type")
@@ -90,7 +99,9 @@ def licence_value(value: Any) -> str | None:
     return None
 
 
-def metadata_licence(meta: email.message.Message) -> tuple[str, str]:
+def metadata_licence(
+    meta: email.message.Message | importlib.metadata.PackageMetadata,
+) -> tuple[str, str]:
     expression = licence_value(meta.get("License-Expression"))
     if expression:
         return expression, "License-Expression"
@@ -125,9 +136,9 @@ def local_python_metadata(
             key = (canonical_name(meta.get("Name", "")), meta.get("Version", ""))
             result.setdefault(key, set()).add(metadata_licence(meta))
     for dist in importlib.metadata.distributions():
-        meta = dist.metadata
-        key = (canonical_name(meta.get("Name", "")), meta.get("Version", ""))
-        result.setdefault(key, set()).add(metadata_licence(meta))
+        installed = dist.metadata
+        key = (canonical_name(installed.get("Name", "")), installed.get("Version", ""))
+        result.setdefault(key, set()).add(metadata_licence(installed))
     return result
 
 
@@ -139,7 +150,7 @@ def flag(licence: str) -> str:
     return "metadata only; retain notices"
 
 
-def inventory(root: Path) -> dict[str, Any]:
+def inventory(root: Path) -> Inventory:
     python_locks = sorted({root / "server/uv.lock", *root.glob("tools/*/uv.lock")})
     npm_locks = sorted(
         {

@@ -35,6 +35,8 @@ setup := script + " scripts/local_setup.py"
 deploy := script + " scripts/deploy_setup.py"
 connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
+# check-tray's Rust builds share one target folder in this user's cache, not 1.5-4 GB in each worktree; cargo locks it while it compiles, so two checks wait for each other (BV-12). A CARGO_TARGET_DIR of your own wins. A release build compiles in a temporary folder of its own (build-unsigned-release.mjs), since Tauri bundles after cargo's lock ends.
+cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-target")
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
 embedding_package_version := "0.5.0"
 huggingface_hub_version := "0.36.0"
@@ -290,7 +292,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. `just gate` leaves the server-test leaf to its full suite; everything else runs them through `just check-leaves`.
 [private]
-_static-checks: check-core-boundary check-agents-size check-python-size check-typing-escapes check-fleet-scripts check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-generated check-code-map
+_static-checks: check-core-boundary check-agents-size check-file-size check-typing-escapes check-fleet-scripts check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-generated check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -384,9 +386,9 @@ check-core-boundary:
 check-agents-size:
     python scripts/check_agents_size.py
 
-# Fail if a Python file passes 500 lines or a file over the limit grows (scripts/python_size_baseline.toml lists today's).
-check-python-size:
-    python scripts/check_python_size.py
+# Fail if a hand-written file passes 500 lines (Python anywhere, the web app's and the connector's TypeScript and CSS; the table in scripts/check_file_size.py) or a file over the limit grows (scripts/file_size_baseline.toml lists today's).
+check-file-size:
+    python scripts/check_file_size.py
 
 # Product typing escapes may only shrink (scripts/typing_escapes_baseline.toml).
 check-typing-escapes:
@@ -395,6 +397,11 @@ check-typing-escapes:
 # Fail if a script the fleet runs on a Linux host doesn't parse (`sh -n` on scripts/fleet/*.sh), so a quote slip fails here and not in every Linux fleet job.
 check-fleet-scripts:
     python scripts/check_fleet_scripts.py
+
+# Type-check scripts/ with the server's mypy settings, once as Windows and once as Linux, so each `sys.platform` branch is checked where it runs (BV-13). The demo's own scripts (scripts/demo/) are left out.
+check-scripts-types:
+    uv run --directory server mypy --platform win32 --exclude /demo/ ../scripts
+    uv run --directory server mypy --platform linux --exclude /demo/ ../scripts
 
 # Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 check-one-owner:
@@ -434,7 +441,7 @@ check-server-static:
 check-server-tests:
     uv run --directory server pytest {{ if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup" } }}
 
-# Type check, lint, tests, size checks and build of the web app.
+# Type check, lint, tests, wording checks and build of the web app.
 check-web:
     npm --prefix frontend run check
 
@@ -451,12 +458,12 @@ check-browser:
 check-visible-ids *flags: check-browser
     python scripts/mongo_search.py run --owner visible-ids {{ replace_regex(stack_labels, '(\S+)', '--label $1') }} dmw-visible-ids-{{uuid()}} uv run --directory server python -m tests.e2e.visible_text_world {{flags}}
 
-# Type check, lint, tests, size checks and build of the connector.
+# Type check, lint, tests, provider boundary and build of the connector.
 check-connector:
     npm --prefix connector run check
 
 # Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place.
-check-tray:
+check-tray $CARGO_TARGET_DIR=cargo_target:
     node connector/packaging/tray/scripts/stand-in-connector.mjs
     cargo test --manifest-path connector/packaging/tray/src-tauri/Cargo.toml
     cargo clippy --manifest-path connector/packaging/tray/src-tauri/Cargo.toml --all-targets -- -D warnings

@@ -1845,3 +1845,33 @@ To the orchestrator, 30 Oct, about 09:05:
 
 > Good morning, i would like you to again take a step back and asses how far we are, also give me a path on how we could improve the useability and usefulness of the app
 > What blockers are up, what agents have been long on their task, how is the bigger picture moving
+
+To the orchestrator, 30 Oct, about 11:35, after its morning assessment (its W-22 D1 quoted: "What does "finished" mean for a Workflow? … I recommend that each library Workflow declares which results must pass. Runs without that declaration show "completed" with their evidence, never "successful"."):
+
+> What about the performance Subagent, and the Verification Subagent. 
+> So one that was looking for performance improvements and the code-quality across the whole stack and one that was doing the end to end rounds with terra and sol subagents
+> -> please give me an overview in detail over their work and what could be improved and if we need to continue more rounds of it
+>
+> Khaleesi and GamerGrill are offline, i see. I ll restart them or the connection later today, you can manage without them while they are out hopefully
+>
+> On the workflows:
+>
+> The Idea would be, that any step that takes an open Input, one that needs to be human defined, is a human step. Every Step that has all inputscovered, either by defaults instead of the human input, or by piped outputs from previous steps or external data, that is a tool step.
+>
+> And then you can split the steps in agentic ones having LLMs as part of it and non agentic ones that don't have any LLM involvement. But for LLM involvement we also need to be able to have thigns like system prompt and so on configruable. I beleive having a well done Interface for the step editing and Workflow editing in place goes a long way so one orchestrator to refine that for real usecases to then work on workflows is also useful
+>
+> And in terms of finished workflows: Those that work well and are proven working without any human ivolvement i would count finished, so where all steps have been turned over time into tool steps and you run the whole thing with maybe one last review step at the end. 
+>
+> But your questions might have meant completed, asa in terminated workflows and for that it depends basically on the state of the tasks being done to the liking of the workflow steps.
+>
+> I am sure we need to make sure the vocabulary and ontology of the porcess and DMW interior needs to be updated and kept in line. It would be nice to have one agent go ove that speifically and raise issues with me to see that my views and useability align with how the DMW works and Industry standards.
+>
+> And on top we might need to rethink the words Workflows and Threads. Because they don't sognal well, that Threads are runs of Workflows. And Workflows being SChemas for those workflows not their isntances.
+>
+> One feature that is highly requested from the demo yesterday, that you can have a graphical workflow instance showing the inputs/outputs of each step to be checked in detail with its equivalent thread view side by side in two tabs if you wanted to, where you can then view the workflow running in action, live so to speak, and changing the states of the set variables, and showing the parallel run tool steps and their progress in the workflow graph.
+>
+> That is something that would highly help the users to understand the design. And to have the ability to run a workflow instance from the graph view too, while having the thread open. besides it.
+>
+> Does that make sense? A good proposal and design here with good review rounds on those graph based interfaces goes a long way, to reduce LLM-isms and make it more focused and human friendly
+>
+> And those ideas can you propose good workpackages? I ll be back after launch for the remaining decisions for me
