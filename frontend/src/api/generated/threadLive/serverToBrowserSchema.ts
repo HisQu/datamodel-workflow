@@ -273,6 +273,18 @@ export const serverToBrowserSchema: object = {
       "title": "ChangeSetEvent",
       "type": "string"
     },
+    "ChangeSetMerged": {
+      "additionalProperties": false,
+      "description": "The change set the step's output names is merged, as module B recorded its outcome\n(ADR-0026-D4).",
+      "properties": {
+        "kind": {"const": "change_set_merged", "title": "Kind", "type": "string"},
+        "part": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Part", "type": "string"},
+        "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
+      },
+      "required": ["kind", "step", "part"],
+      "title": "ChangeSetMerged",
+      "type": "object"
+    },
     "ChangeSetResult": {
       "additionalProperties": false,
       "properties": {
@@ -326,6 +338,30 @@ export const serverToBrowserSchema: object = {
       "title": "ChangeSetReviewAnswer",
       "type": "object"
     },
+    "CheckPasses": {
+      "additionalProperties": false,
+      "description": "The step's check report output passes: its status is `pass`, as module D wrote it.",
+      "properties": {
+        "kind": {"const": "check_passes", "title": "Kind", "type": "string"},
+        "part": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Part", "type": "string"},
+        "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
+      },
+      "required": ["kind", "step", "part"],
+      "title": "CheckPasses",
+      "type": "object"
+    },
+    "ChoiceMade": {
+      "additionalProperties": false,
+      "description": "A person step's answer chose this option.",
+      "properties": {
+        "choice": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Choice", "type": "string"},
+        "kind": {"const": "choice_made", "title": "Kind", "type": "string"},
+        "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
+      },
+      "required": ["kind", "step", "choice"],
+      "title": "ChoiceMade",
+      "type": "object"
+    },
     "CompactionReport": {
       "additionalProperties": false,
       "properties": {
@@ -351,6 +387,42 @@ export const serverToBrowserSchema: object = {
       ],
       "title": "CompactionReport",
       "type": "object"
+    },
+    "ConditionOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "$ref": "#/$defs/OutcomeCondition",
+          "description": "The condition, as the Workflow declares it."
+        },
+        "evidence_entry": {
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The entry that shows it: B's outcome notice for a change set, else the step's output.",
+          "title": "Evidence Entry"
+        },
+        "found": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What the evidence says, as its owner wrote it: the check report's status, the change\nset's outcome, or the chosen option.",
+          "title": "Found"
+        },
+        "state": {"$ref": "#/$defs/ConditionState"}
+      },
+      "required": ["condition", "state"],
+      "title": "ConditionOutcome",
+      "type": "object"
+    },
+    "ConditionState": {
+      "enum": ["satisfied", "unsatisfied", "undetermined"],
+      "title": "ConditionState",
+      "type": "string"
     },
     "CorrectionBase": {
       "additionalProperties": false,
@@ -1057,6 +1129,13 @@ export const serverToBrowserSchema: object = {
       "title": "OpenRun",
       "type": "object"
     },
+    "OutcomeCondition": {
+      "oneOf": [
+        {"$ref": "#/$defs/CheckPasses"},
+        {"$ref": "#/$defs/ChangeSetMerged"},
+        {"$ref": "#/$defs/ChoiceMade"}
+      ]
+    },
     "OutcomeNoticePayload": {
       "additionalProperties": false,
       "description": "What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent\nback, scrapped or merged, by whom and why, as module B recorded it. Written once per\noutcome; the Thread's header shows the latest.",
@@ -1079,6 +1158,11 @@ export const serverToBrowserSchema: object = {
       "required": ["kind", "change_set_id", "outcome", "by", "reason"],
       "title": "OutcomeNoticePayload",
       "type": "object"
+    },
+    "OutcomeState": {
+      "enum": ["satisfied", "unsatisfied", "undetermined", "not_declared"],
+      "title": "OutcomeState",
+      "type": "string"
     },
     "OutputKind": {
       "enum": ["text", "annotations", "instance_data", "change_set"],
@@ -1529,6 +1613,23 @@ export const serverToBrowserSchema: object = {
           "description": "Every step is done or skipped, and none ran again since.",
           "title": "Completed",
           "type": "boolean"
+        },
+        "completed_entry": {
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The entry that recorded it completed: its evidence.",
+          "title": "Completed Entry"
+        },
+        "outcome": {
+          "$ref": "#/$defs/WorkflowOutcome",
+          "default": {
+            "conditions": [],
+            "state": "not_declared"
+          },
+          "description": "Whether the run did what the Workflow promises, apart from its completion (W-22)."
         },
         "reference": {
           "description": "The Workflow version the Thread follows.",
@@ -4123,6 +4224,21 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["kind", "event", "step_key", "workflow"],
       "title": "WorkflowEventPayload",
+      "type": "object"
+    },
+    "WorkflowOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "default": [],
+          "items": {"$ref": "#/$defs/ConditionOutcome"},
+          "title": "Conditions",
+          "type": "array"
+        },
+        "state": {"$ref": "#/$defs/OutcomeState"}
+      },
+      "required": ["state"],
+      "title": "WorkflowOutcome",
       "type": "object"
     }
   },

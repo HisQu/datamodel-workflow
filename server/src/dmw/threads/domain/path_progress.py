@@ -37,8 +37,9 @@ _RETAINED: Final = {
 class WorkflowProgress:
     outline: WorkflowOutline | None
     steps: dict[str, StepProgress] = field(default_factory=dict)
-    completed: bool = False
-    """The runner recorded the Workflow as completed, and no step ran again since: a rerun,
+    completed_entry: int | None = None
+    """The entry where the runner recorded the Workflow as completed, while no step ran again
+    since: a rerun,
     a fork's continuation or another Workflow clears it (E-02). Ancestors' `completed`
     events stay as they are."""
     tracking: bool = False
@@ -54,7 +55,7 @@ class WorkflowProgress:
     def reset(self, workflow: str | None) -> None:
         """Every step of `workflow` not due, if it is the outline's Workflow; else none."""
         self.steps = {}
-        self.completed = False
+        self.completed_entry = None
         self.tracking = self.outline is not None and workflow == str(self.outline.workflow)
         if self.outline is None or not self.tracking:
             return
@@ -147,7 +148,7 @@ class WorkflowProgress:
         """A rerun reopens every later step, so each follows the new output in turn: a
         review asks again by itself (D22 (1)). A human step still waiting for its answer
         keeps waiting. The Workflow is completed again only once every step is."""
-        self.completed = False
+        self.completed_entry = None
         if self.outline is None:
             return
         for later in self.outline.steps_after(key):
@@ -198,7 +199,7 @@ class WorkflowProgress:
         if key not in self.steps:
             return
         self.event(key, StepProgressEvent.SENT_BACK)
-        self.completed = False
+        self.completed_entry = None
         target = self.steps.get(to) if to is not None else None
         if self.outline is None or to is None or target is None:
             return

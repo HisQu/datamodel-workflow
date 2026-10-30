@@ -24,6 +24,11 @@ const FULL_WORKFLOW: JsonObject = {
   purpose: "keep_memory",
   theme: "memories",
   translations: { de: { name: "Fiktiv festhalten", description: "Hält fiktive Textstellen fest." } },
+  outcome_conditions: [
+    { kind: "check_passes", step: "keep", part: "report" },
+    { kind: "change_set_merged", step: "keep", part: "result" },
+    { kind: "choice_made", step: "keep", choice: "keep" },
+  ],
 };
 
 describe("decodeWorkflowContent", () => {

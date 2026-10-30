@@ -274,6 +274,45 @@ dmwp:WorkflowStep a owl:Class ;
         "Genau P-Plans Step und CWLs WorkflowStep. Keine Ausführung: Die Provenienz der Wissensdaten hält den Lauf eines Agentenzugs davon als p-plan:Activity fest, die mit p-plan:correspondsToStep darauf zeigt, wo die festgehaltene Workflow-Version ihn selbst platziert (V6, W-13). Der Lauf eines Schritts in einem Unter-Workflow nennt noch keinen Workflow-Schritt, weil die Version seines Unter-Workflows nicht festgehalten ist."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:OutcomeCondition a owl:Class ;
+    rdfs:label "outcome condition"@en , "Ergebnisbedingung"@de ;
+    obo:IAO_0000115 "What a run of a Workflow must show for the Workflow to have done what it promises: a condition on the recorded output of one of its workflow steps. A run keeps the promise when it meets every condition."@en ,
+        "Was ein Lauf eines Workflows zeigen muss, damit der Workflow getan hat, was er verspricht: eine Bedingung an die festgehaltene Ausgabe eines seiner Workflow-Schritte. Ein Lauf hält das Versprechen, wenn er jede Bedingung erfüllt."@de ;
+    obo:IAO_0000112 "ex:items/wf-edit/v1 dmwp:outcomeCondition ex:items/wf-edit/v1/outcome/1 . ex:items/wf-edit/v1/outcome/1 a dmwp:ChangeSetMergedCondition . The edit is merged."@en ,
+        "ex:items/wf-edit/v1 dmwp:outcomeCondition ex:items/wf-edit/v1/outcome/1 . ex:items/wf-edit/v1/outcome/1 a dmwp:ChangeSetMergedCondition . Die Änderung ist übernommen."@de ;
+    skos:scopeNote "A postcondition on recorded evidence, not the run's completion: a run that ended every step may still miss its conditions, and a Workflow that declares none shows its completion only. P-Plan and wfdesc have no postconditions. Whether a run met them is the run's, decided from its own recorded outputs, never stated on the version."@en ,
+        "Eine Nachbedingung an festgehaltene Belege, nicht der Abschluss des Laufs: Ein Lauf, der jeden Schritt beendet hat, kann seine Bedingungen dennoch verfehlen, und ein Workflow, der keine angibt, zeigt nur seinen Abschluss. P-Plan und wfdesc haben keine Nachbedingungen. Ob ein Lauf sie erfüllt hat, gehört zum Lauf, entschieden aus seinen eigenen festgehaltenen Ausgaben, und steht nie an der Version."@de ;
+    rdfs:comment "W-22."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:CheckPassesCondition a owl:Class ;
+    rdfs:subClassOf dmwp:OutcomeCondition ;
+    rdfs:label "check passes"@en , "Prüfung bestanden"@de ;
+    obo:IAO_0000115 "The check report a workflow step gives passes, as the checks recorded it."@en ,
+        "Der Prüfbericht, den ein Workflow-Schritt gibt, ist bestanden, wie die Prüfungen ihn festhielten."@de ;
+    obo:IAO_0000112 "ex:items/wf-release/v1/outcome/1 dmwp:readsOutput ex:items/wf-release/v1/steps/checks/outputs/report . The checks pass."@en ,
+        "ex:items/wf-release/v1/outcome/1 dmwp:readsOutput ex:items/wf-release/v1/steps/checks/outputs/report . Die Prüfungen sind bestanden."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ChangeSetMergedCondition a owl:Class ;
+    rdfs:subClassOf dmwp:OutcomeCondition ;
+    rdfs:label "change set merged"@en , "Änderungssatz übernommen"@de ;
+    obo:IAO_0000115 "The change set a workflow step gives is merged, as its review recorded it; a scrapped one misses the condition."@en ,
+        "Der Änderungssatz, den ein Workflow-Schritt gibt, ist übernommen, wie seine Prüfung es festhielt; ein verworfener verfehlt die Bedingung."@de ;
+    obo:IAO_0000112 "ex:items/wf-edit/v1/outcome/1 dmwp:readsOutput ex:items/wf-edit/v1/steps/review/outputs/result . The reviewed change is merged."@en ,
+        "ex:items/wf-edit/v1/outcome/1 dmwp:readsOutput ex:items/wf-edit/v1/steps/review/outputs/result . Die geprüfte Änderung ist übernommen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ChoiceMadeCondition a owl:Class ;
+    rdfs:subClassOf dmwp:OutcomeCondition ;
+    rdfs:label "choice made"@en , "Auswahl getroffen"@de ;
+    obo:IAO_0000115 "A person step's answer chose the expected option (dmwp:expectedChoice)."@en ,
+        "Die Antwort eines Personenschritts wählte die erwartete Option (dmwp:expectedChoice)."@de ;
+    obo:IAO_0000112 "ex:items/wf-accept/v1/outcome/1 dmwp:expectedChoice \"accept\" . The result was accepted."@en ,
+        "ex:items/wf-accept/v1/outcome/1 dmwp:expectedChoice \"accept\" . Das Ergebnis wurde angenommen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 dmwp:Prompt a owl:Class ;
     rdfs:subClassOf dmwp:ItemVersion ;
     rdfs:label "prompt"@en , "Prompt"@de ;
@@ -1261,6 +1300,29 @@ dmwp:exports a owl:ObjectProperty ;
         "ex:items/wf-tag-places/v2 dmwp:exports ex:items/wf-tag-places/v2/exports/places ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:outcomeCondition a owl:ObjectProperty ;
+    rdfs:domain dmwp:Workflow ;
+    rdfs:range dmwp:OutcomeCondition ;
+    rdfs:label "has outcome condition"@en , "hat Ergebnisbedingung"@de ;
+    obo:IAO_0000115 "Links a Workflow version to one of the conditions a run must meet to have done what the Workflow promises."@en ,
+        "Verknüpft eine Workflow-Version mit einer der Bedingungen, die ein Lauf erfüllen muss, um getan zu haben, was der Workflow verspricht."@de ;
+    obo:IAO_0000112 "ex:items/wf-edit/v1 dmwp:outcomeCondition ex:items/wf-edit/v1/outcome/1 ."@en ,
+        "ex:items/wf-edit/v1 dmwp:outcomeCondition ex:items/wf-edit/v1/outcome/1 ."@de ;
+    rdfs:comment "W-22."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:readsOutput a owl:ObjectProperty ;
+    rdfs:domain dmwp:OutcomeCondition ;
+    rdfs:range dmwp:Parameter ;
+    rdfs:label "reads output"@en , "liest Ausgabe"@de ;
+    obo:IAO_0000115 "Links an outcome condition to the output part of the workflow step it tests."@en ,
+        "Verknüpft eine Ergebnisbedingung mit dem Ausgabeteil des Workflow-Schritts, den sie prüft."@de ;
+    obo:IAO_0000112 "ex:items/wf-edit/v1/outcome/1 dmwp:readsOutput ex:items/wf-edit/v1/steps/review/outputs/result ."@en ,
+        "ex:items/wf-edit/v1/outcome/1 dmwp:readsOutput ex:items/wf-edit/v1/steps/review/outputs/result ."@de ;
+    skos:scopeNote "The output of the step's placement in this Workflow, the node a data link from it has. Its value in a run is the run's."@en ,
+        "Die Ausgabe der Platzierung des Schritts in diesem Workflow, derselbe Knoten, den eine Datenverbindung von ihr hat. Ihr Wert in einem Lauf gehört zum Lauf."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 dmwp:proposes a owl:ObjectProperty ;
     rdfs:domain dmwp:StepDefinition ;
     rdfs:label "may propose"@en , "kann vorschlagen"@de ;
@@ -1460,6 +1522,16 @@ dmwp:destination a owl:DatatypeProperty ;
     obo:IAO_0000112 "ex:items/wf-tag-places/v2/inputs/scan dmwp:destination \"split.scan\" ."@en ,
         "ex:items/wf-tag-places/v2/inputs/scan dmwp:destination \"split.scan\" ."@de ;
     skos:scopeNote "An address, not a data link."@en , "Eine Adresse, keine Datenverbindung."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:expectedChoice a owl:DatatypeProperty ;
+    rdfs:domain dmwp:ChoiceMadeCondition ;
+    rdfs:range xsd:string ;
+    rdfs:label "expected choice"@en , "erwartete Auswahl"@de ;
+    obo:IAO_0000115 "The key of the option a person step's answer must choose to meet the condition."@en ,
+        "Der Schlüssel der Option, die die Antwort eines Personenschritts wählen muss, um die Bedingung zu erfüllen."@de ;
+    obo:IAO_0000112 "ex:items/wf-accept/v1/outcome/1 dmwp:expectedChoice \"accept\" ."@en ,
+        "ex:items/wf-accept/v1/outcome/1 dmwp:expectedChoice \"accept\" ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:modelUse a owl:DatatypeProperty ;

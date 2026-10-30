@@ -5,6 +5,9 @@
   "format": "dmw-workflow/2",
   "item_id": "01a15ec0-9928-7280-ba3b-cedf2aabee48",
   "name": "Correct knowledge data",
+  "outcome_conditions": [
+    {"choice": "accept", "kind": "choice_made", "step": "accept"}
+  ],
   "steps": [
     {
       "input_bindings": {

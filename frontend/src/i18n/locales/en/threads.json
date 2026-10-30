@@ -922,8 +922,15 @@
   },
   "workflow": {
     "completed": "Completed",
+    "condition": "{{step}}: {{state}}",
+    "conditionState": {"satisfied": "met", "undetermined": "open", "unsatisfied": "not met"},
     "leave": "Leave Workflow",
     "left": "Left",
+    "outcome": {
+      "satisfied": "Outcome met",
+      "undetermined": "Outcome open",
+      "unsatisfied": "Outcome not met"
+    },
     "resume": "Resume Workflow",
     "unnamed": "Workflow"
   }

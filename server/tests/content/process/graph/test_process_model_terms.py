@@ -66,6 +66,7 @@ from dmw.content.process.graph.item_triples import (
     START_MODES,
     STEP_ROLES,
 )
+from dmw.content.process.graph.outcome_triples import OUTCOME_CONDITION_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.process.requirements import CapabilityKey
@@ -74,6 +75,7 @@ from dmw.content.process.steps import AnnotationDestination, SessionMode, StepDe
 from dmw.content.process.tool_steps import AnyProposalTarget
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.work_areas import WorkArea
+from dmw.content.process.workflow_outcomes import OutcomeCondition
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -149,6 +151,7 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(WorkflowRole): _projection(STEP_ROLES, "StepRole"),
     _name(SessionMode): _projection(SESSION_MODES, "SessionMode"),
     _name(HumanResponse): _projection(RESPONSE_KINDS, "ResponseKind"),
+    _name(OutcomeCondition): _projection(OUTCOME_CONDITION_CLASSES, "OutcomeCondition"),
     _name(ImportMode): _projection(IMPORT_MODES, "ImportMode"),
     _name(AnnotationDestination): _projection(ANNOTATION_DESTINATION_CLASSES),
     _name(ArtifactMediaType): _projection(MEDIA_TYPES),
