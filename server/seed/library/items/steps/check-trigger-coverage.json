@@ -40,11 +40,17 @@
   "parameters": {"maximum_examples": 3},
   "propose": null,
   "requirements": [],
-  "tool": "01a15806-d722-75c5-a78e-28c0aa64b7bf@51c2c88772b21baa840247a002627aa00e9abf5d",
+  "tool": "01a15806-d722-75c5-a78e-28c0aa64b7bf@6c503fad6e952bb88f880e3ea5fb37a814eb7ed2",
   "translations": {
     "de": {
       "description": "Prüft jeden Begriffsauslöser am gebundenen Korpus und zeigt fehlende Treffer zur Prüfung an.",
+      "input_labels": {"corpus": "Korpus", "maximum_examples": "Höchstzahl der Beispiele"},
       "name": "Die Abdeckung der Auslöser prüfen"
+    },
+    "en": {
+      "description": "Check every term trigger against the bound corpus and expose misses for review.",
+      "input_labels": {"corpus": "Corpus", "maximum_examples": "Maximum number of examples"},
+      "name": "Check trigger coverage"
     }
   }
 }

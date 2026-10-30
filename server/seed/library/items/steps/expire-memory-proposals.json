@@ -14,7 +14,13 @@
   "translations": {
     "de": {
       "description": "Verwirft vorgeschlagene Erinnerungen, die innerhalb der Frist niemand bestätigt hat.",
+      "input_labels": {"proposal_expiry_days": "Tage bis zum Ablauf der Vorschläge"},
       "name": "Erinnerungsvorschläge verwerfen"
+    },
+    "en": {
+      "description": "Discard the proposed memories nobody confirmed within the period.",
+      "input_labels": {"proposal_expiry_days": "Days until proposals expire"},
+      "name": "Expire memory proposals"
     }
   }
 }

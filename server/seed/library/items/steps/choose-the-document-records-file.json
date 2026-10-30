@@ -10,7 +10,7 @@
   "translations": {
     "de": {
       "description": "Fragt nach dem Pfad einer Datei mit Dokumentdatensätzen im Arbeitsverzeichnis.",
-      "instructions": "Geben Sie den Pfad der UTF-8-JSON-Lines-Datei relativ zum Arbeitsverzeichnis des Berechtigungsprofils dieses Threads an. Jede Zeile muss ein Objekt enthalten: `key` (eine eindeutige, nicht leere Zeichenkette), `text` (eine Zeichenkette) und `metadata` (ein Objekt). Der Import ersetzt den gesamten gebundenen Korpus. Wählen Sie am Vorschlag im Thread **Review öffnen**. Prüfen Sie vor der Übernahme die Befunde und die Dokumentanzahl. Korrigieren Sie abgelehnte Zeilen und führen Sie den Import erneut aus. Frühere Dokumentversionen können Sie im Korpusverlauf lesen.",
+      "instructions": "Geben Sie den Pfad der UTF-8-JSON-Lines-Datei relativ zum Arbeitsverzeichnis des Berechtigungsprofils dieses Threads an. Jede Zeile muss ein Objekt enthalten: `key` (eine eindeutige, nicht leere Zeichenkette), `text` (eine Zeichenkette) und `metadata` (ein Objekt). Der Import ersetzt den gesamten gebundenen Korpus. Wählen Sie am Vorschlag im Thread **Prüfung öffnen**. Prüfen Sie vor der Übernahme die Befunde und die Dokumentanzahl. Korrigieren Sie abgelehnte Zeilen und führen Sie den Import erneut aus. Frühere Dokumentversionen können Sie im Korpusverlauf lesen.",
       "name": "Die Datei mit Dokumentdatensätzen wählen"
     }
   }

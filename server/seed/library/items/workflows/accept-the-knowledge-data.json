@@ -13,7 +13,7 @@
     }
   ],
   "derived_from": null,
-  "description": "Curators accept or reject one knowledge-data result that no Workflow's own step decides (ADR-0026 slice 3a).",
+  "description": "Accept or reject a proposed knowledge-data result as its curator.",
   "exports": {
     "decision": {"from_step": "accept", "part": "choice"}
   },
@@ -27,14 +27,14 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@4ac167daa91e3e2d8e3fc05ae793134455de7a7e"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@b293879e63da02e7b170c03dc64b3d89c77bb4c7"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "knowledge_data",
   "translations": {
     "de": {
-      "description": "Kuratorinnen und Kuratoren nehmen ein Wissensdaten-Ergebnis an oder lehnen es ab, über das kein eigener Schritt eines Workflows entscheidet (ADR-0026, Teil 3a).",
+      "description": "Prüfen Sie als Kurator ein vorgeschlagenes Wissensdaten-Ergebnis und nehmen Sie es an oder lehnen Sie es ab.",
       "name": "Die Wissensdaten annehmen"
     }
   }

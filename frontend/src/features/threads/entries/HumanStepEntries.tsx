@@ -138,6 +138,8 @@ function ReleaseStepAnswer({ entry, payload, part }: { entry: ThreadEntry; paylo
 
 function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t } = useTranslation();
+  const { state: item } = useLoad(useCallback((signal: AbortSignal) => readProcessItem(payload.step, signal), [payload.step]));
+  const choiceLabels = item.status === "loaded" && item.value.kind === "step" ? item.value.step.choiceLabels : null;
   const { threadId } = useThreadContext();
   const definition = responseDefinition(payload.response);
   const [comment, setComment] = useState(() => readPreparedAnswer(threadId) ?? "");
@@ -188,7 +190,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
             {definition.options.map((option) => (
               <OptionLabel key={option.key}>
                 <input type="radio" name={`choice-${String(entry.number)}`} checked={choice === option.key} onChange={() => { setChoice(option.key); }} />
-                {option.label}
+                {choiceLabels?.[option.key] ?? option.label}
               </OptionLabel>
             ))}
           </FieldGroup>

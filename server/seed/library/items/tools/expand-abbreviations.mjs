@@ -2,9 +2,13 @@
 // format = "dmw-tool/1"
 // item_id = "01a15806-d722-75c5-a78e-28c1322e487b"
 // name = "expand_abbreviations"
-// description = "Expand known abbreviations in text units and keep a map back to the original text."
+// description = "Expand known abbreviations and retain links to the original text passages."
 // runtime = "node"
 // model_use = "none"
+//
+// [translations."de"]
+// name = "expand_abbreviations"
+// description = "Schreibt bekannte Abkürzungen aus und erhält die Zuordnung zu den ursprünglichen Textstellen."
 //
 // [inputs.table]
 // accepts = ["item"]

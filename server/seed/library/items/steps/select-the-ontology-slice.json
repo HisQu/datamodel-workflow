@@ -49,7 +49,23 @@
   "translations": {
     "de": {
       "description": "Wählt die für den Eintrag benötigten Modellbegriffe anhand seiner Wörter, Auslöser, geprüften Annotationen und ähnlicher Beispiele samt Oberbegriffen und Eigenschaften, jeweils mit Begründung.",
+      "input_labels": {
+        "annotations": "Annotationen",
+        "examples": "Beispiele",
+        "expanded": "Text mit ausgeschriebenen Abkürzungen",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Den Ontologieausschnitt wählen"
+    },
+    "en": {
+      "description": "Select the part of the bound model this entry needs: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",
+      "input_labels": {
+        "annotations": "Annotations",
+        "examples": "Examples",
+        "expanded": "Text with abbreviations expanded",
+        "subject": "Document or selection"
+      },
+      "name": "Select the ontology slice"
     }
   }
 }

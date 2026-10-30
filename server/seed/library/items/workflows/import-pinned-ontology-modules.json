@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Add another team's ontology files from a clone in the workspace, unchanged and pinned by commit and SHA-256, as module items for curator review; the same Workflow repins them.",
+  "description": "Import or update another team’s ontology files from a local Git clone, bound to their commit and file checksums, for curator review.",
   "exports": {
     "proposal": {"from_step": "propose_modules", "part": "result"},
     "report": {"from_step": "read_files", "part": "report"}
@@ -14,7 +14,7 @@
       "key": "name_manifest",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d81af3b6eb5@a0a74d83dd12529363ddfd4b5cab39ce07ffd3b7"
+      "step": "01a15b43-5293-75c7-aaba-5d81af3b6eb5@5207401ac55691589c8cf325448854553776bc5d"
     },
     {
       "input_bindings": {
@@ -23,7 +23,7 @@
       "key": "read_files",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@efaa73a1d669e11009806046887be4f081b67815"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@1800ebd4753fb4cc9342c2d6ab9cf45d4933eabf"
     },
     {
       "input_bindings": {
@@ -34,14 +34,14 @@
       "key": "propose_modules",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d83a5cf7d81@4ba20cb01faeee69e0c7e7d091c9a66c3c0819db"
+      "step": "01a15b43-5293-75c7-aaba-5d83a5cf7d81@d045ae49c7709a8bb00db47f1eca7773cfd5253f"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Fügt die Ontologiedateien eines anderen Teams aus einem Klon im Arbeitsbereich unverändert und per Commit und SHA-256 gepinnt als Modulelemente zur Prüfung hinzu und pinnt sie später neu.",
+      "description": "Importieren oder aktualisieren Sie Ontologiedateien eines anderen Teams aus einem lokalen Git-Klon, gebunden an Commit und Dateiprüfsummen, zur Prüfung.",
       "name": "Gepinnte Ontologiemodule importieren"
     }
   }

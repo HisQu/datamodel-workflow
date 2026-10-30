@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Develop the data model from the selected entries: annotate and review them, find candidates, examples and their slice, plan if asked, propose and check a change; curators review and merge it.",
+  "description": "Develop the data model from selected entries: review annotations, find terms and examples, and submit a checked change for curator review.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28ba8305c95a",
@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@5402136b6ef28aa17824826a51f85483b6638715"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@085b3b9289f9bc3ab0aba808e56ef50d5703d585"
     },
     {
       "input_bindings": {
@@ -18,7 +18,7 @@
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@e7ab2792930f9a4d4f9b4f01d7db8cab47cc3114"
+      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@3d6a26b5baa8733ffd66fe64ea798effc213ade7"
     },
     {
       "input_bindings": {
@@ -27,7 +27,7 @@
       "key": "review_annotations",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b7e115c966@971e4fc8a7b42b505057347dec370c5409c65fdd"
+      "step": "01a15806-d722-75c5-a78e-28b7e115c966@eb30f85585b49c5dba931a8935d9a9e4616e6c56"
     },
     {
       "input_bindings": {
@@ -36,17 +36,17 @@
       "key": "find_term_candidates",
       "role": "main",
       "start": "automatic",
-      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@7627744981efcb46a67eb875974fbb875c9dd52e"
+      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@0f9fe990472801bf16e369180786933141c2376c"
     },
     {
       "key": "equivalent_terms",
       "role": "input",
-      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@f3ceb84b4b69f91fcfb96b63e680721a8d271535"
+      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@3cdf82b786e9e1b6ee6946372a1fd4d3fc5ef718"
     },
     {
       "key": "similar_examples",
       "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@a626af35879c5cea5ba79c2300084afde440bba3"
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@51bb41ad26ff659dbcb29692cb039c1407e6fc71"
     },
     {
       "input_bindings": {
@@ -57,7 +57,7 @@
       "key": "slice",
       "role": "main",
       "start": "automatic",
-      "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@a63b5d96abdbba32020b12047fb43c6c0a9e9ebd"
+      "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@7c8397460e0cf44be30a1ce1cdc3423e2d4c8345"
     },
     {
       "input_bindings": {
@@ -69,7 +69,7 @@
       "key": "plan",
       "role": "main",
       "start": "on_request",
-      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@2804874461d89e75aab36ca8a86bbf40ca93161b"
+      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@802f04009f62bd6625b66730323bbfc75a50b9f7"
     },
     {
       "input_bindings": {
@@ -84,7 +84,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@31b934c026ae0241d3d82d4926c09f6974319440"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@f84be3b32852e03f4ad98d58b04c6d89446bdb1e"
     },
     {
       "input_bindings": {
@@ -93,7 +93,7 @@
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b99d10f224@47139615dd3e3b6c436eb3fa5cf4f1cdb5456a11"
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
     },
     {
       "input_bindings": {
@@ -104,7 +104,7 @@
       "key": "assess",
       "role": "main",
       "start": "on_request",
-      "step": "01a15be0-160c-76ad-bcb2-a7ae9e7d5beb@dfe3d63e86d6440fdce6db5fe6fe2d9c755821e6"
+      "step": "01a15be0-160c-76ad-bcb2-a7ae9e7d5beb@683784dd74aebe934f4bb8abe84f62df0b545497"
     },
     {
       "input_bindings": {
@@ -113,7 +113,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@bcdec9a36435e093d35428a6e75f33e244c45049"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@ecd81743144d2cb2b7aac4dee9ba075345ccd9d5"
     },
     {
       "input_bindings": {
@@ -122,22 +122,28 @@
       "key": "merge",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-0762932aae76@d5c6f2054f8cefde2147cab2a4899a6bf290a9bb"
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
     },
     {
       "input_bindings": {},
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@49789246643341e9c3bbe9f3395929e39e0ac107"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@2ad4b9c337228563afff02f82083a5b0d8025ed8"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Entwickelt das Datenmodell aus den gewählten Einträgen, annotiert und prüft sie, findet Kandidaten, Beispiele und ihren Ausschnitt und schlägt eine geprüfte Änderung zur Übernahme vor.",
+      "description": "Entwickeln Sie das Datenmodell aus ausgewählten Einträgen: Prüfen Sie Annotationen, finden Sie Begriffe und Beispiele und reichen Sie eine geprüfte Änderung zur Kuration ein.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Modellierungsmodus: annotieren und modellieren"
+    },
+    "en": {
+      "description": "Develop the data model from selected entries: review annotations, find terms and examples, and submit a checked change for curator review.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Modelling mode: annotate and model"
     }
   }
 }

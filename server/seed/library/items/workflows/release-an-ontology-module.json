@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Check the model version, render the documentation of the module bound to released_module, review it, then publish the release to the project's publication target.",
+  "description": "Check the data model, create and review the module documentation, then publish the release to the project’s target.",
   "exports": {
     "publication": {"from_step": "publish", "part": "publication"},
     "report": {"from_step": "checks", "part": "report"}
@@ -21,7 +21,7 @@
       "key": "documentation",
       "role": "main",
       "start": "automatic",
-      "step": "01a1838a-32bb-7c30-8b44-6b5b54c2f141@21d31ff3a8458089a0426fd6d313c084ba60924b"
+      "step": "01a1838a-32bb-7c30-8b44-6b5b54c2f141@5a14b36bce13d3706e8a349bb76bd538ca32c460"
     },
     {
       "input_bindings": {
@@ -30,7 +30,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a1838a-364e-7a3f-995d-7fa427e9365d@14982d60aa548bb031b099079d129267cf0c3435"
+      "step": "01a1838a-364e-7a3f-995d-7fa427e9365d@081482d7a29eec83efa00de3c6927a5ea8f451c1"
     },
     {
       "input_bindings": {
@@ -39,14 +39,14 @@
       "key": "publish",
       "role": "main",
       "start": "automatic",
-      "step": "01a1838a-388e-757e-b718-86abb2b0fef7@25b24a0d7cbdf3e30e4abeb6cfce3868f3f6f8f2"
+      "step": "01a1838a-388e-757e-b718-86abb2b0fef7@761c90b0d0d87ea5c1b66fb7f2738fbacec32d75"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Prüft die Modellversion, erstellt die Dokumentation des gebundenen Moduls, lässt sie prüfen und veröffentlicht die Version am Veröffentlichungsziel des Projekts.",
+      "description": "Prüfen Sie das Datenmodell, erstellen und prüfen Sie die Moduldokumentation und veröffentlichen Sie die Version am Ziel des Projekts.",
       "name": "Ein Ontologiemodul veröffentlichen"
     }
   }

@@ -41,6 +41,7 @@ from pydantic import (
 from dmw.content.process.definition_values import DefinitionModel, KeyName
 from dmw.content.process.lifecycle import LIFECYCLE_FIELD, OptionalLifecycle
 from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
+from dmw.content.process.translations import Translations
 from dmw.content.process.value_kinds import ValueKind, tool_value_kinds
 from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -186,6 +187,7 @@ class ToolContent(DefinitionModel):
     name: KeyName
     """Unique among the project's tools at a version."""
     description: ToolDescription
+    translations: Translations = None
     runtime: ToolRuntime
     model_use: ModelUse
     model: ToolModel | None = None
@@ -396,6 +398,10 @@ def serialise_tool(item_id: ItemId, tool: ToolContent) -> bytes:
         *(() if tool.kind_of is None else (f"{KIND_OF_FIELD} = {_toml_value(tool.kind_of)}",)),
     ]
     tables: list[tuple[str, dict[str, JsonValue]]] = [
+        *(
+            (f"translations.{compact_json_text(language)}", _fields(value))
+            for language, value in sorted((tool.translations or {}).items())
+        ),
         *((f"inputs.{name}", _fields(value)) for name, value in sorted(tool.inputs.items())),
         *(
             (f"parameters.{name}", _fields(value))

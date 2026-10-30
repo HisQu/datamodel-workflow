@@ -31,11 +31,17 @@
     "title": "Import text documents"
   },
   "requirements": [],
-  "tool": "01a17af9-081d-72ed-bd7f-bcfb0bbc4849@ba1b0250151849cfa9ab17478410ff67188512d9",
+  "tool": "01a17af9-081d-72ed-bd7f-bcfb0bbc4849@9afab582d6a8aeea867e97f028baef350f4851a0",
   "translations": {
     "de": {
       "description": "Konvertiert die bereitgestellten Dokumente der gebundenen Quellversion nach den geprüften Segmentierungsregeln und schlägt den Import in das Korpus dieses Threads vor.",
+      "input_labels": {"corpus": "Korpus", "source_version": "Quellversion"},
       "name": "Die Dokumente konvertieren"
+    },
+    "en": {
+      "description": "Convert the documents of the bound source version, staged for this run, into DMW documents cut into segments by the reviewed rules, and propose them as an import into this Thread's corpus.",
+      "input_labels": {"corpus": "Corpus", "source_version": "Source version"},
+      "name": "Convert the documents"
     }
   }
 }

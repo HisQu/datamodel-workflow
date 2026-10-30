@@ -14,7 +14,13 @@
   "translations": {
     "de": {
       "description": "Löscht stillgelegte und verworfene Erinnerungen nach Ablauf der Aufbewahrungsfrist ohne verbleibenden Datensatz.",
+      "input_labels": {"retention_days": "Tage bis zur Löschung"},
       "name": "Erinnerungen endgültig löschen"
+    },
+    "en": {
+      "description": "Delete the retired and discarded memories past their retention, leaving no record.",
+      "input_labels": {"retention_days": "Days until deletion"},
+      "name": "Purge memories"
     }
   }
 }

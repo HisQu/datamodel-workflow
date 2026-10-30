@@ -37,7 +37,9 @@
     "title": "Impact on saved runs and other dependents",
     "working": "Working ({{seconds}} s elapsed). Keep this review open."
   },
-  "list": {"title": "Corpus imports"},
+  "list": {
+    "title": "Corpus imports"
+  },
   "page": {
     "addedText_one": "{{count}} character inserted",
     "addedText_other": "{{count}} characters inserted",
@@ -57,7 +59,7 @@
     "documentText": "Whole document text",
     "documents_one": "{{count}} document",
     "documents_other": "{{count}} documents",
-    "fileStays": "The source file stayed on the host's PC; DMW keeps its SHA-256, so this version names exactly that file.",
+    "fileStays": "Source file on the host’s PC; checksum recorded with this import.",
     "importFile": "Import file",
     "inspectSegments": "Inspect segments",
     "into": "Import into {{corpus}}",

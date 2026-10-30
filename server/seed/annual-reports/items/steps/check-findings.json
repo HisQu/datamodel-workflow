@@ -11,7 +11,7 @@
       "required": false
     }
   },
-  "instructions": "Read the converter's findings below. Check that the chapters left out are those about named persons (remuneration, board members, letters), that no page without text was a page you need (those need OCR, which the converter does not do), and that tables split across pages are where the PDF has them.\n\nThen open the proposed import from the Thread (the change set of the corpus): it lists every document with its pages and segments, and the PDF's SHA-256 and the tool version it rests on. Choose *ready* if a curator of the corpus should merge it; choose *convert again* and say why in your comment if not. A curator's merge makes the new corpus version.",
+  "instructions": "Read the converter’s findings. Check that only chapters about named persons were left out (remuneration, board members, letters). Check blank pages: pages you need without recognized text require OCR. Check that tables split across pages match the PDF.\n\nIn the Thread, choose **Open review** and check the documents, pages, segments and the recorded source file and tool version. Choose **Ready for a curator to merge** if the import is correct, or **Convert it again first** and explain why in a comment. A curator merges the import as a new corpus version.",
   "item_id": "01a154bc-ed8c-72e0-8bb6-9c269d62b1f5",
   "kind": "human",
   "name": "Check the findings",
@@ -21,5 +21,16 @@
       {"key": "ready", "label": "Ready for a curator to merge"},
       {"key": "convert_again", "label": "Convert it again first"}
     ]
+  },
+  "translations": {
+    "de": {
+      "choice_labels": {
+        "convert_again": "Zuerst erneut konvertieren",
+        "ready": "Bereit zur Übernahme durch die Kuration"
+      },
+      "description": "Prüfen Sie die Befunde des Imports.",
+      "instructions": "Lesen Sie die Befunde des Konverters. Prüfen Sie, ob nur Kapitel über namentlich genannte Personen ausgelassen wurden (Vergütung, Vorstandsmitglieder, Briefe). Prüfen Sie leere Seiten: Benötigte Seiten ohne erkannten Text brauchen OCR. Prüfen Sie, ob über mehrere Seiten verteilte Tabellen dem PDF entsprechen.\n\nWählen Sie im Thread **Prüfung öffnen** und prüfen Sie Dokumente, Seiten, Segmente und die angegebene Quelldatei und Werkzeugversion. Wählen Sie **Bereit zur Übernahme durch die Kuration**, wenn der Import stimmt, sonst **Zuerst erneut konvertieren** und begründen Sie dies im Kommentar. Die Kuration übernimmt den Import als neue Korpusversion.",
+      "name": "Befunde prüfen"
+    }
   }
 }

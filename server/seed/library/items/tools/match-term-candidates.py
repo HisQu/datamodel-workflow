@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a158e4-8b47-72f1-84eb-f0010f55c401"
 # name = "match_term_candidates"
-# description = "Rank core and verified reference candidates for alignment review, in full or as a shortlist whose definitions, trigger forms and parents are read on demand."
+# description = "Suggest terms from the data model and verified reference ontologies for alignment review, with definitions, trigger phrases and parent terms."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "match_term_candidates"
+# description = "Schlägt Begriffe aus dem Datenmodell und geprüften Referenzontologien zum Abgleich vor, mit Definitionen, Auslöserphrasen und übergeordneten Begriffen."
 #
 # [inputs.annotations]
 # accepts = ["annotations"]

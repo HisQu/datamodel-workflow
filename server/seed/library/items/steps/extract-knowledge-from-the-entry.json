@@ -79,7 +79,19 @@
   "translations": {
     "de": {
       "description": "Erfasst jede ausdrückliche Aussage eines Quelleintrags, die das veröffentlichte Modell darstellen kann, als Wissensdaten mit Herkunftsnachweis.",
+      "input_labels": {
+        "expanded": "Text mit ausgeschriebenen Abkürzungen",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Wissen aus dem Eintrag gewinnen"
+    },
+    "en": {
+      "description": "Mark every explicit fact of one source entry that the released model can express, as knowledge data with provenance.",
+      "input_labels": {
+        "expanded": "Text with abbreviations expanded",
+        "subject": "Document or selection"
+      },
+      "name": "Extract knowledge from the entry"
     }
   }
 }

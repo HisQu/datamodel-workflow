@@ -38,11 +38,25 @@
   "parameters": {"depth": 100, "exclude_exact": true},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@3cbbd2c08130409edb553f4496c6573f7d751fe1",
+  "tool": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@8b36be403fbea547d39ca6db4a013039f3129bc3",
   "translations": {
     "de": {
       "description": "Ordnet unveränderte Beispieltexte nach BM25-Ähnlichkeit zum unveränderten bearbeiteten Text und schließt exakte Übereinstimmungen aus.",
+      "input_labels": {
+        "depth": "Anzahl der Kandidaten",
+        "exclude_exact": "Exakte Treffer ausschließen",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Die Beispiele nach lexikalischer Ähnlichkeit ordnen"
+    },
+    "en": {
+      "description": "Rank candidate raw texts against the raw subject with BM25 and exclude exact matches.",
+      "input_labels": {
+        "depth": "Number of candidates",
+        "exclude_exact": "Exclude exact matches",
+        "subject": "Document or selection"
+      },
+      "name": "Rank the examples by lexical similarity"
     }
   }
 }

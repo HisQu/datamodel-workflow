@@ -195,12 +195,18 @@ def test_a_translation_is_found_by_language_or_its_primary_language() -> None:
     matches the words in every language it has."""
     german = {"de": Translation(name="Personen gewinnen", description="Gewinnt Personen.")}
     own = ("Extract persons", "Extracts persons.")
-    assert translated(*own, german, "de-AT") == ("Personen gewinnen", "Gewinnt Personen.", None)
-    assert translated(*own, german, "fr") == (*own, None)
+    assert translated(*own, german, "de-AT") == (
+        "Personen gewinnen",
+        "Gewinnt Personen.",
+        None,
+        None,
+        None,
+    )
+    assert translated(*own, german, "fr") == (*own, None, None, None)
     # Tags compare without regard to case, as content negotiation lowercases them (Sol S4).
     austrian = {"de-AT": Translation(name="Personen erheben", description="Erhebt Personen.")}
     assert translated(*own, {**german, **austrian}, "de-at")[0] == "Personen erheben"
-    assert translated(*own, german, None) == (*own, None)
+    assert translated(*own, german, None) == (*own, None, None, None)
     assert "Personen gewinnen" in every_text(*own, german)
 
 

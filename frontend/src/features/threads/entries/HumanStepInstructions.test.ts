@@ -6,7 +6,29 @@ import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/thread
 import { newStepDefinition } from "../../processAuthoring/steps/stepDefinitions";
 import i18n from "../../../i18n";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
-import { HumanStepRequestedBody } from "./HumanStepEntries";
+import { HumanStepRequestedBody, HumanStepAnswer } from "./HumanStepEntries";
+
+it("shows German choices while keeping their stable response keys", async () => {
+  // Spec: T-1c: choice labels come from the pinned step; recorded choices stay source.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const reference = "fictional-step@1234";
+  const payload = { kind: "human_step_requested", step: reference, instructions: "", inputs: [], response: { kind: "choice", options: [{ key: "done", label: "Done" }] } } as unknown as HumanStepRequestedPayload;
+  const context = { threadId: "fictional-thread", overview: {} } as unknown as ThreadContextValue;
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ reference, kind: "step", name: "Fictional step", choice_labels: { done: "Fertig" }, definition: { kind: "step", definition: { ...newStepDefinition("human", "Fictional step", ""), response: payload.response } } }), { status: 200, headers: { "Content-Type": "application/json" } }))));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await i18n.changeLanguage("de");
+    await act(async () => { root.render(createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 1 } as ThreadEntry, payload }))); await Promise.resolve(); });
+    expect(container.textContent).toContain("Fertig");
+    expect(container.textContent).not.toContain("Done");
+    expect(payload.response).toEqual({ kind: "choice", options: [{ key: "done", label: "Done" }] });
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+    await i18n.changeLanguage("en");
+  }
+});
 
 it("shows the pinned step's instructions in the viewer's language and keeps the frozen source", async () => {
   // Spec: T-1b/IM-THREAD: German UI shows German person-step instructions; changing

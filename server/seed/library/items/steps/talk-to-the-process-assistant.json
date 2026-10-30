@@ -101,7 +101,13 @@
   "translations": {
     "de": {
       "description": "Beantwortet Fragen zu Workflows, Schritten, Prompts, Artefakten, Threads und der Ontologie und lässt den Prozess über einen geprüften Änderungssatz anpassen.",
+      "input_labels": {"request": "Anliegen"},
       "name": "Mit dem Prozessassistenten sprechen"
+    },
+    "en": {
+      "description": "Ask about anything the team works with (Workflows, steps, prompts, artifacts, Threads, the ontology) and have the process changed through a reviewed change set.",
+      "input_labels": {"request": "Request"},
+      "name": "Talk to the process assistant"
     }
   }
 }

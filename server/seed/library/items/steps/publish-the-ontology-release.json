@@ -37,7 +37,13 @@
   "translations": {
     "de": {
       "description": "Veröffentlicht die bestätigte Version als Pull-Request-Entwurf am Veröffentlichungsziel des Projekts oder gibt sie bei einem Probelauf als Schrittergebnis aus.",
+      "input_labels": {"documentation": "Dokumentation"},
       "name": "Die Ontologieversion veröffentlichen"
+    },
+    "en": {
+      "description": "Publish the confirmed release to the project's publication target as a draft pull request, or as this step's output in a dry run.",
+      "input_labels": {"documentation": "Documentation"},
+      "name": "Publish the ontology release"
     }
   }
 }

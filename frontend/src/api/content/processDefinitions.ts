@@ -72,6 +72,7 @@ export function referenceOfStep(step: WorkflowDefinitionStep): string {
 
 export interface StepSummary {
   readonly instructions?: string | null;
+  readonly choiceLabels?: Readonly<Record<string, string>> | null;
   /** `VersionRef`. */
   readonly reference: string;
   readonly name: string;

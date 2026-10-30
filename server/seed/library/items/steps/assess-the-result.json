@@ -66,7 +66,21 @@
   "translations": {
     "de": {
       "description": "Beurteilt die vorgeschlagene Modelländerung und den Prüfbericht in der Thread-Sitzung des Vorschlags und benennt Entscheidungen für die Kuratoren.",
+      "input_labels": {
+        "annotations": "Annotationen",
+        "change_set": "Vorgeschlagene Änderungen",
+        "report": "Befunde"
+      },
       "name": "Das Ergebnis beurteilen"
+    },
+    "en": {
+      "description": "Assess the proposed model change and check report in the proposal's thread session to identify points for curator decisions.",
+      "input_labels": {
+        "annotations": "Annotations",
+        "change_set": "Proposed changes",
+        "report": "Findings"
+      },
+      "name": "Assess the result"
     }
   }
 }

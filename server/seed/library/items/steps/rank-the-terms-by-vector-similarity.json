@@ -21,11 +21,27 @@
   "parameters": {"depth": 20, "exclude_exact": false},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@f4cef7ff0209e382711573882b5739ef1b58d8ed",
+  "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@969ecc0ff2f43c4c35a0fa84f0c74209a501d297",
   "translations": {
     "de": {
       "description": "Ordnet die Ontologiebegriffe nach Vektorähnlichkeit zum Eintrag.",
+      "input_labels": {
+        "depth": "Anzahl der Kandidaten",
+        "exclude_exact": "Exakte Treffer ausschließen",
+        "index": "Suchindex",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Die Begriffe nach Vektorähnlichkeit ordnen"
+    },
+    "en": {
+      "description": "Rank ontology terms against the entry by vector similarity.",
+      "input_labels": {
+        "depth": "Number of candidates",
+        "exclude_exact": "Exclude exact matches",
+        "index": "Search index",
+        "subject": "Document or selection"
+      },
+      "name": "Rank the terms by vector similarity"
     }
   }
 }

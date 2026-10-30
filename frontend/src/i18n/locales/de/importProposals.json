@@ -37,7 +37,9 @@
     "title": "Auswirkungen auf gespeicherte Durchläufe und andere Abhängigkeiten",
     "working": "In Bearbeitung ({{seconds}} s vergangen). Lassen Sie diese Prüfung geöffnet."
   },
-  "list": {"title": "Korpusimporte"},
+  "list": {
+    "title": "Korpusimporte"
+  },
   "page": {
     "addedText_one": "{{count}} Zeichen eingefügt",
     "addedText_other": "{{count}} Zeichen eingefügt",
@@ -57,15 +59,15 @@
     "documentText": "Ganzer Dokumenttext",
     "documents_one": "{{count}} Dokument",
     "documents_other": "{{count}} Dokumente",
-    "fileStays": "Die Quelldatei ist auf dem PC des Hosts geblieben; DMW hält ihre SHA-256 fest, damit diese Version genau diese Datei nennt.",
+    "fileStays": "Quelldatei auf dem PC des Hosts; Prüfsumme mit diesem Import erfasst.",
     "importFile": "Importdatei",
     "inspectSegments": "Segmente ansehen",
     "into": "Import in {{corpus}}",
     "madeIn": "Erstellt vom Werkzeuglauf in",
     "merge": "Übernehmen: neue Korpusversion",
-    "next": "Next",
+    "next": "Weiter",
     "pagination": "Seiten der Änderungsliste",
-    "previous": "Previous",
+    "previous": "Zurück",
     "provenance": "Woher die Dokumente stammen",
     "range": "{{start}}–{{end}} von {{total}}",
     "reason": "Begründung",

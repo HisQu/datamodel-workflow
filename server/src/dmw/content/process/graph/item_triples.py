@@ -180,7 +180,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
     description = _description(content)
     if description:
         triples.add(subject, SCHEMA["description"], Literal(description))
-    if isinstance(content, (WorkflowContent, StepContent)):
+    if isinstance(content, (WorkflowContent, StepContent, ToolContent)):
         for language, translation in (content.translations or {}).items():
             triples.add(subject, SCHEMA["name"], Literal(translation.name, language=language))
             triples.add(

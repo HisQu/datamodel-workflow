@@ -8,7 +8,13 @@
   "translations": {
     "de": {
       "description": "Während einer Prüfung sendet die Person ihre Änderungen und eine Anfrage in die Sitzung des verantwortlichen Agenten; dieser legt das aktualisierte Ergebnis erneut zur Prüfung vor.",
+      "input_labels": {"changes": "Gewünschte Änderungen", "request": "Anliegen"},
       "name": "Mit dem Agenten sprechen"
+    },
+    "en": {
+      "description": "While a review waits, the person sends what they changed and a request to the agent that made the reviewed result, in its own session; the agent submits the updated result for review.",
+      "input_labels": {"changes": "Requested changes", "request": "Request"},
+      "name": "Talk with the agent"
     }
   }
 }

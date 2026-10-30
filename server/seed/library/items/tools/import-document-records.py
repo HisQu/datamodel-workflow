@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a158ba-27e7-7550-a673-1d9c481bb1fd"
 # name = "import_document_records"
-# description = "Read a workspace JSON Lines file, validate unique document records, and return an import payload with line findings."
+# description = "Read and check document records from a local JSON Lines file and report findings by line."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "import_document_records"
+# description = "Liest und prüft Dokumentdatensätze aus einer lokalen JSON-Lines-Datei und meldet Befunde je Zeile."
 #
 # [inputs.path]
 # accepts = ["text"]

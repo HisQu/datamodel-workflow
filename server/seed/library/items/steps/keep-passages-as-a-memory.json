@@ -19,8 +19,14 @@
   "translations": {
     "de": {
       "description": "Eine Person behält genaue Textstellen aus dem Thread als eigene Erinnerung mit einem Titel und einer optionalen Notiz.",
+      "input_labels": {"origin": "Quelle der Textstellen", "passages": "Textstellen"},
       "instructions": "Prüfen Sie die Textstellen und geben Sie der Erinnerung einen kurzen Titel. Ergänzen Sie bei Bedarf eine Notiz. Die Erinnerung ist nur für Sie und Ihre Agenten sichtbar. Beim Speichern wird sie sofort behalten und der Thread beendet.",
       "name": "Textstellen als Erinnerung behalten"
+    },
+    "en": {
+      "description": "A person keeps exact Thread passages as a memory of their own, with a title and an optional note.",
+      "input_labels": {"origin": "Source of the passages", "passages": "Text passages"},
+      "name": "Keep passages as a memory"
     }
   }
 }

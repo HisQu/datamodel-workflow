@@ -19,7 +19,7 @@ function ItemToolAbout({ tool }: { tool: string }) {
   const { state } = useLoad(load);
   if (state.status !== "loaded") return null;
   const definition = state.value.definition;
-  const description = typeof definition?.["description"] === "string" ? definition["description"] : "";
+  const description = state.value.description ?? (typeof definition?.["description"] === "string" ? definition["description"] : "");
   const code = typeof definition?.["code"] === "string" ? definition["code"] : null;
   return (
     <div className="space-y-1 text-xs">

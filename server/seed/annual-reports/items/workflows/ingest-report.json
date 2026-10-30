@@ -32,7 +32,7 @@
       "key": "check_findings",
       "role": "main",
       "start": "automatic",
-      "step": "01a154bc-ed8c-72e0-8bb6-9c269d62b1f5@e6b3013385b50c8c70b7bbf0cfa142eff6d9a6ed"
+      "step": "01a154bc-ed8c-72e0-8bb6-9c269d62b1f5@a1b2e756b5ddde5fd2f5a9a491d0c58430e04e0e"
     }
   ],
   "structure": {"kind": "sequence"}

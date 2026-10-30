@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Apply a released data model to one entry: extract every fact it can express, review the extraction, and record it as knowledge data with provenance.",
+  "description": "Extract the facts a released data model can express from an entry, review them and submit them as knowledge data with provenance.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bd1345ea08",
@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@5402136b6ef28aa17824826a51f85483b6638715"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@085b3b9289f9bc3ab0aba808e56ef50d5703d585"
     },
     {
       "input_bindings": {
@@ -18,7 +18,7 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@645ec0ae4da6d1eb92b3d68c491ffa34b3c4b3f5"
+      "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@2d63e5c7a148738e4cebfe11ea8d8fdeb713108c"
     },
     {
       "input_bindings": {
@@ -27,7 +27,7 @@
       "key": "review_extraction",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b8376ba706@c7ec771a46f09165f8f8b7c05e1e913817df6457"
+      "step": "01a15806-d722-75c5-a78e-28b8376ba706@4b8f07dec6acc8ac2709a6082a9522f90a3592f6"
     },
     {
       "input_bindings": {
@@ -36,22 +36,28 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@4ac167daa91e3e2d8e3fc05ae793134455de7a7e"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@b293879e63da02e7b170c03dc64b3d89c77bb4c7"
     },
     {
       "input_bindings": {},
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@49789246643341e9c3bbe9f3395929e39e0ac107"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@2ad4b9c337228563afff02f82083a5b0d8025ed8"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "knowledge_data",
   "translations": {
     "de": {
-      "description": "Wendet ein veröffentlichtes Datenmodell auf einen Eintrag an, gewinnt jede Tatsache, die es ausdrücken kann, prüft die Extraktion und hält sie mit Herkunft als Wissensdaten fest.",
+      "description": "Gewinnen Sie aus einem Eintrag die Tatsachen, die das veröffentlichte Datenmodell ausdrücken kann, prüfen Sie sie und reichen Sie sie mit Herkunft als Wissensdaten ein.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Extraktionsmodus: Wissen gewinnen"
+    },
+    "en": {
+      "description": "Extract the facts a released data model can express from an entry, review them and submit them as knowledge data with provenance.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Extraction mode: extract knowledge"
     }
   }
 }

@@ -1,5 +1,8 @@
 {
-  "actions": {"handOff": "Hand off…", "reopen": "Reopen"},
+  "actions": {
+    "handOff": "Hand off…",
+    "reopen": "Reopen"
+  },
   "composer": {
     "add": "Add…",
     "addSearch": "Find an artifact or tool to insert",
@@ -73,7 +76,9 @@
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
-  "editStep": {"noItem": "This edit step names no item to edit."},
+  "editStep": {
+    "noItem": "This edit step names no item to edit."
+  },
   "entry": {
     "agent": "Agent",
     "agentOf": "{{name}}'s agent",
@@ -91,7 +96,12 @@
     "free": "without a Workflow.",
     "fromOffer": "as offered in #{{entry}}",
     "hostChanged": "Host role passed from {{from}} to {{to}}.",
-    "hosting": {"closed": "Closed", "reopened": "Reopened", "saved": "Saved", "went_live": "Live"},
+    "hosting": {
+      "closed": "Closed",
+      "reopened": "Reopened",
+      "saved": "Saved",
+      "went_live": "Live"
+    },
     "hostingLine": "{{change}}: {{reason}}",
     "hostingReasons": {
       "attached": "the host attached a connector",
@@ -136,7 +146,7 @@
     "corpusVersion": "Corpus version",
     "corpusVersionDetail": "On another version the fork works on the document as it is there, and its steps start again from the first one. The history up to here stays.",
     "defaultTitle": "{{title}} (fork at #{{entry}})",
-    "explanation": "Copies the history up to here. You host the copy; the original stays as it is.",
+    "explanation": "Continue in a copy of the Thread’s history up to here, hosted on your PC.",
     "loadingPoint": "Reading the versions at this entry…",
     "onNewest": "Run the fork on the newest content version and the newest version of this Workflow",
     "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork. Steps before the first changed one keep their results, and the fork goes on from there.",
@@ -399,7 +409,10 @@
     "seen": "Seen {{time}}",
     "show": "Show",
     "star": "Star {{model}}",
-    "tabs": {"all": "All", "starred": "Starred"},
+    "tabs": {
+      "all": "All",
+      "starred": "Starred"
+    },
     "threadDefault": "Thread default",
     "unstar": "Unstar {{model}}",
     "useThreadDefault": "Use the Thread's default"
@@ -430,12 +443,17 @@
     "changeSetProposed": "Proposed a change set.",
     "instanceData_one": "{{count}} statement about <document/> against the data model <model/>",
     "instanceData_other": "{{count}} statements about <document/> against the data model <model/>",
-    "openReview": "Open the review",
+    "openReview": "Open review",
     "stepResult": "{{step}}: result",
     "title": "Step output"
   },
-  "page": {"loading": "Loading Thread…"},
-  "people": {"unknown": "Someone (…{{id}})", "you": "You"},
+  "page": {
+    "loading": "Loading Thread…"
+  },
+  "people": {
+    "unknown": "Someone (…{{id}})",
+    "you": "You"
+  },
   "plan": {
     "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
     "askedFor": "Asked here for “{{step}}”",
@@ -450,7 +468,10 @@
       "waitingForApproval": "“{{step}}” waits for its tool’s approval",
       "waits": "“{{step}}” waits for {{steps}}"
     },
-    "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
+    "prompt": {
+      "label": "Prompt",
+      "source": "Prewritten in the step."
+    },
     "reasons": {
       "does_not_resolve": "The Workflow’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
@@ -512,7 +533,7 @@
       "atEntry": "Entry #{{entry}}, as it is",
       "beforeStep": "Before “{{step}}” (entry #{{entry}})",
       "point": "Fork from",
-      "pointHint": "Forking before a step keeps everything before that step's newest attempt and runs the step again in the fork."
+      "pointHint": "Keep the history before the step’s latest attempt and run the step again in the fork."
     },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
@@ -583,7 +604,11 @@
     }
   },
   "progress": {
-    "planStatus": {"completed": "Done", "in_progress": "Doing", "pending": "To do"},
+    "planStatus": {
+      "completed": "Done",
+      "in_progress": "Doing",
+      "pending": "To do"
+    },
     "toolCalls_one": "{{count}} tool call",
     "toolCalls_other": "{{count}} tool calls",
     "toolStatus": {
@@ -594,7 +619,11 @@
     },
     "working": "The agent is working…"
   },
-  "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
+  "rename": {
+    "label": "Title",
+    "save": "Rename",
+    "title": "Rename"
+  },
   "search": {
     "entry": "Entry #{{number}}",
     "label": "Search Threads",
@@ -613,7 +642,10 @@
       "explanation": "A tool waits for the owner of the host's PC to approve it. Its step runs once it is approved.",
       "label": "Pending approval"
     },
-    "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
+    "closed": {
+      "explanation": "Read-only. It can still be forked.",
+      "label": "Closed"
+    },
     "failed": {
       "explanation": "The last turn or a step failed. Open the Thread to see why.",
       "label": "Failed"
@@ -634,7 +666,10 @@
       "explanation": "Its turn waits for a free slot on the host's PC and starts by itself once one is free.",
       "label": "Waiting"
     },
-    "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
+    "working": {
+      "explanation": "The agent is working on a turn.",
+      "label": "Working"
+    }
   },
   "stepStates": {
     "done": "Done",
@@ -837,7 +872,10 @@
       "hooks": "Hooks",
       "memory": "Agent memory",
       "memoryRead": "read: {{read}}, saving: off",
-      "memoryStates": {"off": "off", "on": "on"},
+      "memoryStates": {
+        "off": "off",
+        "on": "on"
+      },
       "personalSkills": "Personal skills",
       "plugins": "Plugins",
       "serverLoaded": "{{name}} (loaded)",
@@ -864,11 +902,19 @@
     },
     "localToolCall": "{{title}} ({{kind}}, {{status}})",
     "outcome": "Outcome",
-    "outcomes": {"cancelled": "Cancelled", "completed": "Completed", "failed": "Failed"},
+    "outcomes": {
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
     "output": "Output",
     "permissionProfile": "Permission profile",
     "providerContact": "Provider reached",
-    "providerContacts": {"confirmed": "yes", "none": "no", "possible": "maybe"},
+    "providerContacts": {
+      "confirmed": "yes",
+      "none": "no",
+      "possible": "maybe"
+    },
     "redacted": "Secrets were removed from the result: {{patterns}}.",
     "reply": "a reply",
     "route": "Runs with",

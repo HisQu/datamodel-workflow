@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Write out the abbreviations of the entry being worked on, for the steps that read it.",
+  "description": "Expand abbreviations in the entry for the following steps.",
   "exports": {
     "expanded": {"from_step": "expand", "part": "expanded"}
   },
@@ -13,15 +13,21 @@
       "key": "expand",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b3f0fa14a8@f76e5a390322136c57cdc64f66302b3c2e471f51"
+      "step": "01a15806-d722-75c5-a78e-28b3f0fa14a8@555e1cd0965f5697c1ffed293658dc01c5819249"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Schreibt die Abkürzungen des bearbeiteten Eintrags aus, für die Schritte, die ihn lesen.",
+      "description": "Schreiben Sie die Abkürzungen im Eintrag für die folgenden Schritte aus.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Den Eintrag vorbereiten"
+    },
+    "en": {
+      "description": "Expand abbreviations in the entry for the following steps.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Prepare the entry"
     }
   }
 }

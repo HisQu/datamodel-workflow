@@ -9306,6 +9306,17 @@
       "ItemVersionBody": {
         "additionalProperties": false,
         "properties": {
+          "choice_labels": {
+            "anyOf": [
+              {
+                "additionalProperties": {"type": "string"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "Person-step choice labels by response key, in the viewer's language (P-21).",
+            "title": "Choice Labels"
+          },
           "competency_question": {
             "anyOf": [
               {"$ref": "#/components/schemas/CompetencyQuestionContent"},
@@ -19015,7 +19026,20 @@
             "title": "Parameters",
             "type": "object"
           },
-          "runtime": {"$ref": "#/components/schemas/ToolRuntime"}
+          "runtime": {"$ref": "#/components/schemas/ToolRuntime"},
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
+          }
         },
         "required": [
           "kind",
@@ -19931,7 +19955,31 @@
       "Translation": {
         "additionalProperties": false,
         "properties": {
+          "choice_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Choice Labels"
+          },
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "input_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Labels"
+          },
           "instructions": {
             "anyOf": [
               {"maxLength": 20000, "type": "string"},

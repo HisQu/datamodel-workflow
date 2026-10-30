@@ -8,6 +8,7 @@ import {
   readObject,
   readOneOf,
   readString,
+  readStringRecord,
   type JsonObject,
 } from "../http/jsonDecoding";
 import { MODEL_USES } from "./authoring/stepCatalogueApi";
@@ -170,7 +171,7 @@ export function decodeProcessItem(body: unknown): ProcessItem {
   }
   if (kind === "step" && definition !== null) {
     const step = decodeStep(reference, definition["definition"]);
-    return { kind: "step", step: { ...step, name, description: typeof item["description"] === "string" ? item["description"] : step.description, instructions: typeof item["instructions"] === "string" ? item["instructions"] : null } };
+    return { kind: "step", step: { ...step, name, description: typeof item["description"] === "string" ? item["description"] : step.description, choiceLabels: item["choice_labels"] == null ? null : readStringRecord(item, "choice_labels"), instructions: typeof item["instructions"] === "string" ? item["instructions"] : null } };
   }
   if (kind === "tool" && definition !== null) {
     return { kind: "tool", tool: decodeTool(reference, definition) };

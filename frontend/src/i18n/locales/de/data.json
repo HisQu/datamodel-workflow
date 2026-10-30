@@ -53,7 +53,10 @@
     "versionsImmutable": "Eine Version ändert sich nie: Sie lädt jedes Mal genau dieselben Bytes herunter."
   },
   "export": {
-    "formats": {"nquads": "N-Quads", "trig": "TriG"},
+    "formats": {
+      "nquads": "N-Quads",
+      "trig": "TriG"
+    },
     "quads_one": "{{count}} Quad",
     "quads_other": "{{count}} Quads"
   },
@@ -104,7 +107,7 @@
   },
   "openResearchSpace": "In ResearchSpace öffnen",
   "provenance": {
-    "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des LLM.",
+    "recordedOnly": "Von DMW beim Durchlauf erfasst.",
     "rows": {
       "agent": "Agent",
       "corpusVersion": "Korpusversion",

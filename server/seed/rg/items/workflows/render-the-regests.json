@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Render one RG entry with what was accepted on it as a hosted HTML page by Daniel's pinned regest viewer: an export, run on request.",
+  "description": "Display an RG entry with its accepted annotations and statements as a web page.",
   "exports": {
     "page": {"from_step": "render", "part": "page"}
   },
@@ -14,8 +14,20 @@
       "key": "render",
       "role": "main",
       "start": "automatic",
-      "step": "01a17e05-1489-7423-9af4-b66ced44ced2@7e0e9dc67028585f3102894733676aa86018b364"
+      "step": "01a17e05-1489-7423-9af4-b66ced44ced2@dc8e01eca0f9fce1c9f5b2bf8080715281f32c32"
     }
   ],
-  "structure": {"kind": "sequence"}
+  "structure": {"kind": "sequence"},
+  "translations": {
+    "de": {
+      "description": "Zeigen Sie einen RG-Eintrag mit seinen angenommenen Annotationen und Aussagen als Webseite an.",
+      "input_labels": {"source_version": "Quellversion", "subject": "Dokument oder Auswahl"},
+      "name": "Regesten anzeigen"
+    },
+    "en": {
+      "description": "Display an RG entry with its accepted annotations and statements as a web page.",
+      "input_labels": {"source_version": "Source version", "subject": "Document or selection"},
+      "name": "Render the regests"
+    }
+  }
 }

@@ -2,9 +2,13 @@
 // format = "dmw-tool/1"
 // item_id = "01a15806-d722-75c5-a78e-28c0aa64b7bf"
 // name = "check_trigger_coverage"
-// description = "Search the corpus for every trigger phrase of the ontology's terms and report the ones it never finds."
+// description = "Find the data model’s trigger phrases that never occur in the corpus."
 // runtime = "node"
 // model_use = "none"
+//
+// [translations."de"]
+// name = "check_trigger_coverage"
+// description = "Findet Auslöserphrasen des Datenmodells, die im Korpus nicht vorkommen."
 //
 // [inputs.corpus]
 // accepts = ["text_units"]

@@ -26,7 +26,13 @@
   "translations": {
     "de": {
       "description": "Veröffentlicht die Version im ResearchSpace der Installation, wenn dies angefordert wurde.",
+      "input_labels": {"release": "Veröffentlichung", "request": "Anliegen"},
       "name": "Im ResearchSpace veröffentlichen"
+    },
+    "en": {
+      "description": "Publish the release to the installation's ResearchSpace if the request asked for it.",
+      "input_labels": {"release": "Release", "request": "Request"},
+      "name": "Publish to ResearchSpace"
     }
   }
 }
