@@ -2180,3 +2180,11 @@ To the orchestrator, 30 Oct, about 23:30, quoting its answer ("No, there's no ha
 To the orchestrator, 30 Oct, about 23:36, with a screenshot of its thread showing a queued message from the quality lead under its own words "Taking the whole queue in one batch this time":
 
 > this seems so ironic, that you say you take the full thing in and there is pending thigns. It seems like your tooling and awareness of the queue is lacking. And that can be build with the lords command system no?
+
+To the orchestrator, 30 Oct, about 23:45, quoting its "Signing secret: rotate the secret that signs fleet notices, and also the notice web address, since its token showed up in a tool output tonight. When should I open the two private cards?":
+
+> Does that mean the password i used exposed or what exactly
+
+Quoting its "The six failed rows in your lineage: delete them? That's a right-click in the sidebar for each, and it can't be undone.":
+
+> Yes! do it
