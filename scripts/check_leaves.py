@@ -1,13 +1,13 @@
 # ruff: noqa: T201
 """`just check-leaves` (also `just check-except-server-tests`): each static check, the leaves of
 the justfile's `_static-checks`, run once in its order, without stopping at a failure, so one round
-finds every failing check. `just verify` runs the same, stopping at the first failure
-(`--stop-at-first-failure`).
+finds every failing check. `just verify` leaves out the database-free server suite
+(`--without-server-tests`), stopping at the first failure (`--stop-at-first-failure`).
 
 The gate's static checks run them (gate_runner/static_checks.py), here in the working tree
 and past failures; each one's exit code is printed when it fails and in a table at the end.
 Any failure makes the exit code 1. A leaf that already passed for this exact tree is skipped
-(scripts/static_passes.py); `--no-reuse` runs them all."""
+(scripts/static_passes.py); `--no-reuse` runs every included leaf again."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from typing import Final
 
 from gate_runner.common import ROOT, GateError
 from gate_runner.phases import PhaseLog, PhaseStatus, Scope
-from gate_runner.static_checks import check_recipes, run_static_checks
+from gate_runner.static_checks import SERVER_TESTS_RECIPE, check_recipes, run_static_checks
 from static_passes import passes, record_outcomes
 from tree_guard import tree_state
 
@@ -27,10 +27,20 @@ WORKING_TREE: Final = "working tree"
 """In place of a commit: the checks run on the files as they are, not on a snapshot."""
 
 
-def run_leaves(directory: Path, *, keep_going: bool = True, reuse: bool = True) -> int:
+def run_leaves(
+    directory: Path,
+    *,
+    keep_going: bool = True,
+    reuse: bool = True,
+    without_server_tests: bool = False,
+) -> int:
     start = tree_state(directory)
     reused = passes(directory, start) if reuse else {}
-    leaves = check_recipes(directory)
+    leaves = [
+        leaf
+        for leaf in check_recipes(directory)
+        if not (without_server_tests and leaf == SERVER_TESTS_RECIPE)
+    ]
     if reused:
         print(
             f"Static checks passed for this tree at {max(reused.values())}; skipped: "
@@ -79,12 +89,18 @@ def main() -> int:
     parser.add_argument(
         "--stop-at-first-failure", action="store_true", help="as just does (`just verify`)"
     )
-    parser.add_argument("--no-reuse", action="store_true", help="run every leaf again")
+    parser.add_argument("--no-reuse", action="store_true", help="run every included leaf again")
+    parser.add_argument(
+        "--without-server-tests",
+        action="store_true",
+        help="leave out the database-free server suite (`just verify`)",
+    )
     arguments = parser.parse_args()
     return run_leaves(
         arguments.directory,
         keep_going=not arguments.stop_at_first_failure,
         reuse=not arguments.no_reuse,
+        without_server_tests=arguments.without_server_tests,
     )
 
 

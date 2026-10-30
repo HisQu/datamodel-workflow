@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import shutil
 from typing import TYPE_CHECKING, Final
+from unittest.mock import Mock, patch
 
 import pygit2
 import pytest
@@ -17,6 +18,7 @@ from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBo
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import (
     DmwApiClient,
+    HttpResponse,
     SeedingFailedError,
     read_process_seed,
     seed_processes,
@@ -34,6 +36,44 @@ if TYPE_CHECKING:
     from dmw.seeding import ProcessSeed
 
 PROJECT_NAME: Final = "Fictional demo"
+
+
+def test_a_failed_library_load_stops_the_client_before_its_deadline() -> None:
+    """Spec PI-2: failed raises at once with the server's reason, without a poll sleep."""
+    transport = Mock()
+    transport.send.return_value = HttpResponse(
+        200, b'{"state":"failed","project_id":null,"reason":"A curator must review the load."}'
+    )
+    with (
+        patch("dmw.seeding.api_client.time.sleep", side_effect=AssertionError("slept")),
+        pytest.raises(SeedingFailedError, match="A curator must review the load"),
+    ):
+        DmwApiClient(transport).wait_for_dmw_library(seconds=0)
+
+
+@pytest.mark.parametrize("installed", [False, True])
+def test_a_loading_library_keeps_polling_until_installed_or_the_deadline(
+    *, installed: bool
+) -> None:
+    """Spec PI-2: loading polls to installation, or reports the elapsed deadline."""
+    transport = Mock()
+    loading = HttpResponse(200, b'{"state":"loading","project_id":null,"reason":null}')
+    transport.send.side_effect = [
+        loading,
+        HttpResponse(200, b'{"state":"installed","project_id":"fictional","reason":null}')
+        if installed
+        else loading,
+    ]
+    with (
+        patch("dmw.seeding.api_client.time.monotonic", side_effect=[0, 0, 10]),
+        patch("dmw.seeding.api_client.time.sleep"),
+    ):
+        api = DmwApiClient(transport)
+        if installed:
+            api.wait_for_dmw_library(seconds=10)
+        else:
+            with pytest.raises(SeedingFailedError, match="within 10 s"):
+                api.wait_for_dmw_library(seconds=10)
 
 
 def _seed(client: TestClient, seed: ProcessSeed) -> tuple[DmwApiClient, str]:

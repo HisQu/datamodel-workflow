@@ -50,6 +50,35 @@ const groupCount = (controller: WorkspaceController) => {
 afterEach(() => { localStorage.clear(); });
 
 describe("the workspace owner (F90)", () => {
+  // Spec: SH-1a accepted design: closed routes persist with the layout and reopen in the chosen group.
+  it("remembers a guarded close only when accepted, saves it, and reopens its exact route in the caller's group", () => {
+    const { controller, active, detach } = start("/documents/example@v1?view=source#entry-2");
+    const document = active();
+    controller.setTitle(document, "Example 12");
+    controller.open(document, "/workflows", "beside");
+    const other = controller.listTabs().find(({ id }) => id !== document)?.id;
+    if (other === undefined) throw new Error("missing group beside");
+    let accept: (() => void) | undefined;
+    controller.guardTab(document, (close) => { accept = close; });
+    controller.close(document);
+    expect(controller.getSnapshot().recentlyClosed).toEqual([]);
+    accept?.();
+    expect(controller.getSnapshot().recentlyClosed).toEqual([{ route: "/documents/example@v1?view=source#entry-2", name: "Example 12" }]);
+    detach();
+
+    const restored = start("/workflows");
+    expect(restored.controller.getSnapshot().recentlyClosed).toEqual(controller.getSnapshot().recentlyClosed);
+    restored.controller.open(restored.active(), "/profile", "beside");
+    const target = restored.controller.listTabs().find(({ name }) => name === "/profile")?.id;
+    if (target === undefined) throw new Error("missing target group");
+    const group = restored.controller.model.getNodeById(target)?.getParent()?.getId();
+    restored.controller.reopenClosed(0, target);
+    expect(restored.address()).toBe("/documents/example@v1?view=source#entry-2");
+    expect(restored.controller.model.getNodeById(restored.active())?.getParent()?.getId()).toBe(group);
+    expect(restored.controller.getSnapshot().recentlyClosed).toEqual([]);
+    restored.detach();
+  });
+
   it("keeps a redirect the tab's own router made before registering, as an old address's PaneRedirect does (Sol r2b M1)", async () => {
     const { controller, address, active } = start("/documents");
     controller.open(active(), "/memories", "newTab");

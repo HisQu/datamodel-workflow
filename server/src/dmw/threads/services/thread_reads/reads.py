@@ -22,6 +22,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
 from dmw.threads.services.thread_reads.listings import listings_of
+from dmw.threads.services.thread_reads.request_translations import RequestTranslationFill
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -60,9 +61,9 @@ class ThreadOverview:
     """Messages that wait until their sender holds the Thread, by entry number (T-6)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread was imported as a saved example run, not run here."""
-    awaiting_approvals: tuple[TurnRecord, ...] = ()
+    waiting: tuple[TurnRecord, ...] = ()
     """The open turn and its agent's tool runs (`run_tool`) that wait for their tool's
-    approval on the host's PC (TR-B1-01, connector.md TA-6)."""
+    approval on the host's PC or for a free slot there (TR-B1-01, X-2, connector.md TA-6)."""
 
     @property
     def run_skips(self) -> Mapping[str, tuple[str, ...]]:
@@ -126,10 +127,11 @@ class ThreadStepPlan:
 
 @final
 class ThreadReads:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "_translations")
 
     def __init__(self, context: ServiceContext) -> None:
         self._context = context
+        self._translations = RequestTranslationFill(context.content)
 
     async def overview(self, thread_id: ThreadId) -> ThreadOverview:
         loaded = await self._context.runner.load(thread_id)
@@ -140,10 +142,8 @@ class ThreadReads:
             else None
         )
         view = loaded.view
-        called_runs = [
-            await self._context.storage.turns.find(TurnId.parse(turn_id))
-            for turn_id in view.open_called_runs
-        ]
+        # A result entry closes its turn before its record is final (`TurnResults._record`).
+        open_ids = () if view.open_turn is None else (view.open_turn.turn_id,)
         serves_participants = await self._context.runner.route_sharing.serves_participants(view)
         return ThreadOverview(
             loaded=loaded,
@@ -157,10 +157,10 @@ class ThreadReads:
                 view.uncovered_messages, host=view.host, serves_participants=serves_participants
             ),
             imported_example=await self._context.storage.imports.find(thread_id),
-            awaiting_approvals=tuple(
+            waiting=tuple(
                 turn
-                for turn in (open_turn, *called_runs)
-                if turn is not None and turn.awaiting_approval
+                for turn in await self._context.storage.turns.list_waiting([thread_id])
+                if str(turn.turn_id) in {*view.open_called_runs, *open_ids}
             ),
         )
 
@@ -224,8 +224,10 @@ class ThreadReads:
     async def entries(self, thread_id: ThreadId, *, after: int, limit: int) -> list[ThreadEntry]:
         """A page of the path after entry `after`."""
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        return await self._context.log.read_path(
-            await self.record(thread_id), after=max(after, 0), limit=page
+        return await self._translations.filled(
+            await self._context.log.read_path(
+                await self.record(thread_id), after=max(after, 0), limit=page
+            )
         )
 
     async def list_threads(self, project_id: ProjectId, *, limit: int) -> list[ThreadListing]:

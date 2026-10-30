@@ -28,7 +28,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
-from tests.support import at, each
+from tests.support import at, each, facts_of, step_progress, workflow_of
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -110,7 +110,7 @@ def _started_turn(world: ApiWorld, connector: WebSocketTestSession) -> dict[str,
 
 def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) -> None:
     world = api_world
-    bindings = world.thread_body["bindings"]
+    bindings = facts_of(world.thread_body)["bindings"]
     assert isinstance(bindings, dict)
     document = str(bindings["subject"])
     for path, status in (("subentry.1", 201), ("subentry.999", 404)):
@@ -119,15 +119,15 @@ def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) ->
             headers=world.headers,
             json={
                 "title": "One segment",
-                "workflow": world.thread_body["workflow"],
+                "workflow": workflow_of(world.thread_body),
                 "bindings": {**bindings, "subject": f"{document}#{path}"},
-                "settings": world.thread_body["settings"],
+                "settings": facts_of(world.thread_body)["settings"],
                 "client_request_id": f"start-{path}",
             },
         )
         assert response.status_code == status, response.text
         if status == 201:
-            assert response.json()["bindings"]["subject"] == f"{document}#{path}"
+            assert at(response.json(), "facts", "bindings", "subject") == f"{document}#{path}"
             world.thread_body = response.json()
 
     listed = world.client.get(
@@ -175,10 +175,10 @@ def test_a_starts_route_options_read_only_this_projects_workflow_and_content(
     checks it. The second project's Workflow and content version are real and readable to the
     same person, so only that check refuses them."""
     world = api_world
-    bindings = world.thread_body["bindings"]
+    bindings = facts_of(world.thread_body)["bindings"]
     assert isinstance(bindings, dict)
     own = {
-        "workflow": world.thread_body["workflow"],
+        "workflow": workflow_of(world.thread_body),
         "content_version": bindings["content_version"],
         "connector_id": world.connector_id,
     }
@@ -324,7 +324,7 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
     assert {"tool_not_allowed", "output_invalid", "request_validation_failed"} <= set(outcomes)
     _assert_named_source_read(entries, exact_document)
     thread = world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers).json()
-    assert thread["workflow_progress"] == {"annotate": "done"}
+    assert step_progress(thread) == {"annotate": "done"}
 
 
 def _entries_once_the_workflow_completed(world: ApiWorld) -> list[dict[str, JsonValue]]:
@@ -422,6 +422,6 @@ def test_revoking_the_connector_closes_its_socket_and_ends_its_tokens(api_world:
     assert after.status_code == 401
     assert after.headers["www-authenticate"] == 'Bearer error="invalid_token"'
     thread = world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers).json()
-    assert thread["state"] == "saved"
+    assert at(thread, "facts", "state") == "saved"
     listed = world.client.get("/api/connectors", headers=world.headers).json()
     assert listed[0]["status"]["online"] is False

@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[3] / "scripts/check_typing_escapes.py"
+MISSING_TYPESCRIPT = importlib.import_module("check_typing_escapes").MISSING_TYPESCRIPT
 
 
 def write(root: Path, relative: str, text: str) -> None:
@@ -36,6 +37,18 @@ def check(root: Path, *flags: str) -> subprocess.CompletedProcess[str]:
         text=True,
         check=False,
     )
+
+
+def test_missing_typescript_fails_closed(repository: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec: TYP-fresh requires one actionable failure when the TS parser is unavailable."""
+    owner = importlib.import_module("check_typing_escapes")
+    write(repository, ".gate-tracked-files", "frontend/src/example.ts\0")
+    monkeypatch.setattr(
+        owner.subprocess, "run", lambda *_args, **_kwargs: subprocess.CompletedProcess([], 2)
+    )
+    with pytest.raises(SystemExit) as failure:
+        owner.measure(repository)
+    assert failure.value.code == owner.MISSING_TYPESCRIPT
 
 
 @pytest.mark.parametrize(
@@ -67,8 +80,11 @@ def test_only_requested_syntax_in_product_code_counts(
 ) -> None:
     """Spec: the remaining escape kinds count syntax, excluding strings and ordinary comments."""
     write(repository, "connector/tool-sdk/python/example.py", python)
-    write(repository, "frontend/src/example.tsx", typescript)
+    if typescript:
+        write(repository, "frontend/src/example.tsx", typescript)
     result = check(repository)
+    if typescript and result.stderr.strip() == MISSING_TYPESCRIPT:
+        pytest.skip(MISSING_TYPESCRIPT)
     assert result.returncode == (0 if kind is None else 1), result.stderr
     if kind is None:
         assert "0 escape(s)" in result.stdout
@@ -95,7 +111,6 @@ def test_a_lower_count_fails_until_tightened(repository: Path, remaining: int) -
         "connector/tool-sdk/python/example.py",
         "from typing import Any\n" + "x: Any\n" * remaining,
     )
-    write(repository, "frontend/src/example.ts", "")
     write(
         repository,
         "scripts/typing_escapes_baseline.toml",
@@ -120,7 +135,6 @@ reason = "Fixture boundary awaits a typed input."
 def test_tighten_does_not_accept_growth(repository: Path) -> None:
     """Spec: tightening never admits a new escape, including one in an existing symbol."""
     write(repository, "connector/tool-sdk/python/example.py", "from typing import Any\nx: Any\n")
-    write(repository, "frontend/src/example.ts", "")
     assert check(repository, "--tighten").returncode == 1
     assert check(repository).returncode == 1
 

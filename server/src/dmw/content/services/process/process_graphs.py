@@ -17,19 +17,20 @@ from dmw.content.process.graph.process_graph import (
     LibraryGraphInput,
     ProcessGraphInput,
     process_graph,
-    unheld_tool_pins,
+    unheld_pins,
 )
-from dmw.content.process.tools import ToolContent
-from dmw.content.project.project_repository import item_version_from, list_item_files
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import library_closure, searched_modules
+from dmw.content.services.process.run_versions import definition_reader
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
+    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
@@ -139,24 +140,24 @@ def process_graph_at(
             ),
             builtin_tools=context.step_catalogue.listing().builtin_tools,
         )
-        pinned_tools = _read_tools(context, reference, unheld_tool_pins(graph_input))
-        return process_graph(replace(graph_input, pinned_tools=pinned_tools), iris, quads_of)
+        pinned_items = _read_items(context, reference, graph_input)
+        return process_graph(replace(graph_input, pinned_items=pinned_items), iris, quads_of)
 
     return build() if draft is not None else cache.graph(reference, inputs, build)
 
 
-def _read_tools(
-    context: ContentContext, reference: CollectionVersionRef, pins: Iterable[VersionRef]
-) -> dict[VersionRef, ToolContent]:
-    """The tool versions `pins` name, read where a run reads a pin: in the content version,
+def _read_items(
+    context: ContentContext, reference: CollectionVersionRef, graph_input: ProcessGraphInput
+) -> dict[VersionRef, ProcessContent | None]:
+    """Pinned definitions, read where a run reads a pin: in the content version,
     then the libraries it pins (PG-5). A pin no repository holds stays a reference; the
     definition checks refuse it."""
     modules = searched_modules(context, reference)
-    found: dict[VersionRef, ToolContent] = {}
-    for pin in pins:
-        version = item_version_from(modules.read_blob, pin, context.item_files)
-        if isinstance(version, ProcessItemVersion) and isinstance(version.content, ToolContent):
-            found[pin] = version.content
+    read = definition_reader(modules, context.item_files)
+    found: dict[VersionRef, ProcessContent | None] = {}
+    while pins := unheld_pins(replace(graph_input, pinned_items=found)):
+        for pin in pins:
+            found[pin] = read(pin)
     return found
 
 

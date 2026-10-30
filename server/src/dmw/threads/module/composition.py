@@ -196,7 +196,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             removed_projects=removed_projects,
         )
     )
-    results = TurnResults(storage, log, screening, now=now)
+    results = TurnResults(storage, log, screening, events=events, now=now)
     tool_uploads = ToolUploads(
         storage,
         directory=Path(settings.tools.upload_directory),
@@ -222,7 +222,10 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         log=log,
         curation=change_set_curation,
         claims=BuiltinTurnClaims(
-            storage, lease=timedelta(seconds=settings.tools.builtin_lease_seconds), now=now
+            storage,
+            events,
+            lease=timedelta(seconds=settings.tools.builtin_lease_seconds),
+            now=now,
         ),
         releases=releases,
         release_permission=release_permission,
@@ -244,6 +247,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         policy=ThreadsPolicy.of(
             settings, default_reply_tools=MEMORY_REPLY_TOOLS if settings.memories.enabled else ()
         ),
+        events=events,
         now=now,
         removed_projects=removed_projects,
     )

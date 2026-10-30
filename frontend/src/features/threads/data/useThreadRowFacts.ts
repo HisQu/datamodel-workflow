@@ -1,5 +1,5 @@
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { listedStatusFacts, threadDisplayStatus, type ThreadDisplayStatus } from "../status/threadStatus";
+import type { ThreadDisplayStatus } from "../status/threadStatus";
 import { useReadUpTo } from "./readMarks";
 
 export interface ThreadRowFacts {
@@ -17,7 +17,7 @@ export interface ThreadRowFacts {
 export function useThreadRowFacts(summary: ThreadSummary): ThreadRowFacts {
   const readUpTo = useReadUpTo(summary.threadId);
   return {
-    status: threadDisplayStatus(listedStatusFacts(summary)),
+    status: summary.projection.display_status,
     lastEntryNumber: summary.lastEntryNumber,
     unread: readUpTo === null || readUpTo < summary.lastEntryNumber,
     lastActivityAt: summary.lastEntryAt,

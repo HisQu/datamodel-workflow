@@ -36,14 +36,15 @@ export function receivedPlacementsChange(list: ProjectThreadList): ProjectThread
 
 /**
  * A changed or new line replaces the Thread's line. The server sends lines in order; a line
- * with an older last entry than the one held is ignored all the same.
+ * with an older revision than the one held is ignored all the same (W-22): an approval or a
+ * connector's presence moves the revision without an entry.
  */
 export function receivedThreadLine(list: ProjectThreadList, changed: ThreadSummary): ProjectThreadList {
   if (list.threads === null) {
     return list; // Before the list: it will contain the change.
   }
   const held = list.threads.find((thread) => thread.threadId === changed.threadId);
-  if (held !== undefined && held.lastEntryNumber > changed.lastEntryNumber) {
+  if (held !== undefined && held.projection.revision > changed.projection.revision) {
     return list;
   }
   const others = list.threads.filter((thread) => thread.threadId !== changed.threadId);

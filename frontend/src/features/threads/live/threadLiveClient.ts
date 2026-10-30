@@ -283,7 +283,7 @@ export class ThreadLiveClient {
         this.update(threadId, {
           state: message,
           delivery: "following",
-          progress: message.open_turn === null ? null : watched.snapshot.progress,
+          progress: message.facts.detail.open_turn == null ? null : watched.snapshot.progress,
         });
         return;
       case "turn_progress":

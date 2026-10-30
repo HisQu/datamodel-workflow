@@ -9,6 +9,9 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import ValidationError
 
+from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
+from dmw.content.process.skills import SkillContent
+from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import (
     AgentStepDefinition,
     FloatingItemSelector,
@@ -19,6 +22,7 @@ from dmw.content.public.process import (
     WorkflowContent,
 )
 from dmw.content.public.project import ChangeSetView, CreateItem, ProjectItemKind, ReplaceItem
+from dmw.content.services.process.process_lifecycles import RunScope
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -31,12 +35,102 @@ from tests.content.fictional_definitions import (
     propose_annotation_workflow,
     workflow,
 )
+from tests.content.process.test_process_item_formats import TOOL_FILE
+from tests.content.process.test_project_libraries import merged
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
 
 AUTHOR: Final = UserId.generate()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state", [LifecycleState.RETIRED, LifecycleState.WITHDRAWN])
+async def test_workflow_lifecycle_includes_tools_bundled_in_agent_skills(
+    content_module: ContentModule, state: LifecycleState
+) -> None:
+    # Spec: PG-6 / CONS-F1: new work refuses a retired or withdrawn bundled tool;
+    # running work may continue after retirement, but not withdrawal.
+    project = ProjectId.generate()
+    base = await propose_annotation_workflow(content_module, project_id=project, actor=AUTHOR)
+    await content_module.change_sets.merge_change_set(
+        base.record.change_set_id, reviewed_head=base.diff.head, actor=AUTHOR, reason="Fictional."
+    )
+    tool = parse_tool(TOOL_FILE.encode()).content
+    added = await merged(content_module, project, [CreateItem(tool)])
+    tool_ref = VersionRef.parse(new_reference(added, ProjectItemKind.TOOL, tool.name))
+    skill = SkillContent.model_validate(
+        {
+            "kind": "skill",
+            "name": "fictional-tools",
+            "description": "Fictional tools.",
+            "files": [{"path": "scripts/expand.mjs", "tool": str(tool_ref)}],
+            "body": "Use it.",
+        }
+    )
+    added = await merged(content_module, project, [CreateItem(skill)])
+    skill_ref = new_reference(added, ProjectItemKind.SKILL, skill.name)
+    step_ref = VersionRef.parse(new_reference(base, ProjectItemKind.STEP, "Annotate entities"))
+    step = await content_module.process_items.open_step(step_ref)
+    definition = step.definition.model_dump(mode="json")
+    definition["skills"] = [{"skill": skill_ref, "use": "offered"}]
+    step = StepContent.model_validate({"kind": "step", "definition": definition})
+    added = await merged(content_module, project, [CreateItem(step)])
+    pinned_step = new_reference(added, ProjectItemKind.STEP, "Annotate entities")
+    pipeline = WorkflowContent.model_validate(
+        {
+            "kind": "workflow",
+            "name": "Bundled tools",
+            "description": "Fictional.",
+            "structure": {"kind": "sequence"},
+            "derived_from": None,
+            "exports": {},
+            "steps": [
+                {
+                    "key": "annotate",
+                    "step": pinned_step,
+                    "role": "main",
+                    "start": "automatic",
+                    "input_bindings": {},
+                }
+            ],
+        }
+    )
+    added = await merged(content_module, project, [CreateItem(pipeline)])
+    workflow_ref = VersionRef.parse(new_reference(added, ProjectItemKind.WORKFLOW, pipeline.name))
+    version = await content_module.project_content.latest_version(project)
+    lifecycles = content_module.process_lifecycles
+    await lifecycles.require_workflow_startable(workflow_ref, version, scope=RunScope.NEW_WORK)
+    if state is LifecycleState.RETIRED:
+        deprecated = ItemLifecycle(
+            state=LifecycleState.DEPRECATED, reason="Fictional.", replaced_by="none"
+        )
+        await merged(
+            content_module,
+            project,
+            [ReplaceItem(tool_ref.item_id, tool.model_copy(update={"lifecycle": deprecated}))],
+        )
+    ended = tool.model_copy(update={"lifecycle": ItemLifecycle(state=state, reason="Fictional.")})
+    await merged(content_module, project, [ReplaceItem(tool_ref.item_id, ended)])
+    with pytest.raises(DmwError) as refused:
+        await lifecycles.require_workflow_startable(workflow_ref, version, scope=RunScope.NEW_WORK)
+    expected = (
+        ErrorCode.ITEM_RETIRED if state is LifecycleState.RETIRED else ErrorCode.ITEM_WITHDRAWN
+    )
+    assert refused.value.code is expected
+    assert refused.value.details["items"] == [str(tool_ref)]
+    if state is LifecycleState.RETIRED:
+        states = await lifecycles.require_workflow_startable(
+            workflow_ref, version, scope=RunScope.RUNNING_WORK
+        )
+        assert next(s for s in states if s.reference == tool_ref).lifecycle.state is state
+    else:
+        with pytest.raises(DmwError) as stopped:
+            await lifecycles.require_workflow_startable(
+                workflow_ref, version, scope=RunScope.RUNNING_WORK
+            )
+        assert stopped.value.code is ErrorCode.ITEM_WITHDRAWN
 
 
 async def _definitions(content_module: ContentModule) -> ChangeSetView:

@@ -1,3 +1,6 @@
+import type { Path } from "react-router";
+import type { ClosedTab } from "./recentlyClosed";
+
 /**
  * The workspace owner's public contract (web-app.md WA-10, F90; built provisionally,
  * awaiting acceptance). One owner places every page: features ask it to open a route, and
@@ -14,6 +17,19 @@ export type AppPath = string;
 
 /** A work tab: one page with its own address and history, in a group of tabs (F90). */
 export type TabId = string;
+
+/** What the window's chrome and the tabs read: the tab worked in, where it is, what is open, and which tabs' sidebars are closed. */
+export interface WorkspaceSnapshot {
+  readonly activeTab: TabId;
+  readonly activeLocation: Path;
+  /** The active tab's matched routes, whose `handle` names the page's help (WA-6) and more. */
+  readonly activeMatches: readonly { readonly route: { readonly id: string }; readonly handle: unknown }[];
+  readonly openRoutes: readonly AppPath[];
+  /** The open tabs' names, which the narrow screen's tab list shows. */
+  readonly tabNames: readonly string[];
+  readonly closedSidebars: readonly TabId[];
+  readonly recentlyClosed: readonly ClosedTab[];
+}
 
 /**
  * Where `open` puts a route: `active` replaces the calling tab's page, as a link does;

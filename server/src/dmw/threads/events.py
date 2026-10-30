@@ -7,13 +7,14 @@ Entries are facts in MongoDB; these events only tell listeners in this process t
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from dmw.kernel.events import DomainEvent
 
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
     from dmw.threads.protocol.turns import ProgressEvent
 
@@ -31,9 +32,23 @@ class ThreadEntryAppended(DomainEvent):
 @dataclass(frozen=True, slots=True)
 class ThreadStateChanged(DomainEvent):
     """Presence or delivery changed in a way the log does not show: the host's connector
-    went on- or offline, or the open turn's delivery state moved."""
+    went on- or offline, or the open turn's delivery state moved. Published only through
+    `publish_state_changed`."""
 
     thread_id: ThreadId
+
+
+class RuntimeRevisions(Protocol):
+    async def note_runtime_changed(self, thread_id: ThreadId) -> None: ...
+
+
+async def publish_state_changed(
+    events: EventBus, revisions: RuntimeRevisions, thread_id: ThreadId
+) -> None:
+    """Move the Thread's revision, then tell the live hub: what it reads after the change
+    carries a newer revision than anything read before it (W-22)."""
+    await revisions.note_runtime_changed(thread_id)
+    await events.publish(ThreadStateChanged(thread_id=thread_id))
 
 
 @dataclass(frozen=True, slots=True)

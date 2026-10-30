@@ -141,17 +141,24 @@ async def start_project(
 
 @dmw_library_router.get(
     "",
-    summary="The DMW library this start installed, once installed",
+    summary="This start's DMW library load and its outcome",
     description=(
         "The DMW project once the server's start has installed the library this release "
-        "ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed "
-        "waits for it, so it pins the release's version, not one still loading."
+        "ships, which new projects and seeds pin; `project_id` is null while loading or "
+        "after failure (ADR-0037). A seed waits while loading and stops with the reason "
+        "on failure. Installed is terminal, before the reconciliation of other projects."
     ),
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
 async def read_dmw_library(request: Request, _principal: CurrentPrincipal) -> DmwLibraryBody:
-    installed = installed_dmw_library(resources_of(request))
-    return DmwLibraryBody(project_id=None if installed is None else str(installed))
+    resources = resources_of(request)
+    installed = installed_dmw_library(resources)
+    published = resources.dmw_library
+    return DmwLibraryBody(
+        project_id=None if installed is None else str(installed),
+        state="loading" if published is None else published.state,
+        reason=None if published is None else published.reason,
+    )
 
 
 @projects_router.get(

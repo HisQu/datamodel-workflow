@@ -120,8 +120,9 @@ export async function startEdit(start: EditStart): Promise<StartedEdit> {
     inputValues: editStep === null ? undefined : { [`${editStep}.${EDITED_ITEM_INPUT}`]: start.item },
   });
   notifyThreadListChanged();
-  if (thread.openHumanStepEntry !== null) return { threadId: thread.threadId, entry: thread.openHumanStepEntry };
-  const firstStep = editStep ?? Object.keys(thread.workflowProgress)[0];
+  const waiting = thread.projection.open_human_step ?? null;
+  if (waiting !== null) return { threadId: thread.threadId, entry: waiting.request_entry };
+  const firstStep = editStep ?? thread.detail.steps?.[0]?.step_key;
   if (firstStep === undefined) throw new Error("The \"Edit an item\" Workflow has no step to edit in.");
   const request = await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
   return { threadId: thread.threadId, entry: request.number };
@@ -152,7 +153,7 @@ export async function startKeepMemory(start: KeepMemoryStart): Promise<ThreadOve
     bindings: { content_version: start.contentVersion, corpus_version: null, subject: null },
     clientRequestId: start.requestKey,
   });
-  const [firstStep] = Object.keys(thread.workflowProgress);
+  const firstStep = thread.detail.steps?.[0]?.step_key;
   if (firstStep !== undefined) {
     await requestTurn(thread.threadId, {
       kind: "step",

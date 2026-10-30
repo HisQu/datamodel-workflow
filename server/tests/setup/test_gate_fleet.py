@@ -241,6 +241,8 @@ def test_invalid_purpose_is_refused_before_fleet_access(
     cli = importlib.import_module("gate_runner.cli")
     monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: pytest.fail("must not access fleet"))
     monkeypatch.setattr(cli, "local_gate", lambda _: pytest.fail("must not run locally"))
+    # No tray change: on a Linux host the tray refusal would come first (F2).
+    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: False)
     assert cli.main(argv) == 1
     assert "--purpose" in capsys.readouterr().err
 

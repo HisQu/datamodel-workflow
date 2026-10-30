@@ -60,6 +60,7 @@ class Tag(StrEnum):
     EXCHANGE = "exchange"
     PACKAGED_BROAD = "packaged-broad"
     PACKAGED_NARROW = "packaged-narrow"
+    TRAY = "tray"
 
 
 TRIGGERS: Final = frozenset(list(Tag)[:5])
@@ -67,6 +68,10 @@ TRIGGERS: Final = frozenset(list(Tag)[:5])
 EXEMPTIONS: Final = frozenset({Tag.DOCS, Tag.TEST, Tag.GENERATED})
 # The stages a builder runs at the merged tip, by the gate's existing routes.
 STAGE_COMMANDS: Final = {
+    Tag.TRAY: (
+        "`just gate --on this-pc --purpose build`, a full gate; "
+        "its tray stage runs `just check-tray`"
+    ),
     Tag.EXCHANGE: f"`just gate --on this-pc --purpose build --tests {EXCHANGE_TEST}`",
     Tag.PACKAGED_NARROW: (
         "`just gate --on this-pc --purpose build`, a full gate; its packaged stage runs first"
@@ -142,6 +147,7 @@ class Classification:
     floor: tuple[str, ...]  # dependency changes, at least L2
     stages_at_tip: frozenset[Tag]
     packaged_in_full_gate: bool  # the broad scope, Markdown included as before
+    tray_in_full_gate: bool
     focused_tests: tuple[str, ...]
     level: Level
     table_read: bool = True
@@ -180,6 +186,7 @@ def classify(
         floor=floor,
         stages_at_tip=code_tags & STAGE_COMMANDS.keys(),
         packaged_in_full_gate=any(Tag.PACKAGED_BROAD in found for found in tags.values()),
+        tray_in_full_gate=Tag.TRAY in code_tags,
         focused_tests=_focused_tests([file.path for file in code], server_tests),
         level=level,
         table_read=rules.head is not None,
@@ -283,6 +290,12 @@ def packaged_in_full_gate() -> bool:
     """Whether a full gate runs the packaged stage; without a base, it does (fail closed)."""
     found = classified()
     return found is None or found.packaged_in_full_gate
+
+
+def tray_in_full_gate() -> bool:
+    """Whether a full gate runs the tray stage; without a base, fail closed."""
+    found = classified()
+    return found is None or found.tray_in_full_gate
 
 
 _CHECKS: Final = "static stage, focused tests, selected stages"

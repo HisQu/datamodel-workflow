@@ -22,9 +22,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.kernel.problem_details import ProblemDetails
 from dmw.threads.domain.entries import ThreadEntry
-from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
-from dmw.threads.domain.path_types import TurnExecutor
-from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
+from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.status_projection import ThreadFacts, ThreadProjection
 from dmw.threads.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind, WorkProgressEvent
 
 MAXIMUM_LISTED_THREADS: Final = 200
@@ -89,46 +88,13 @@ class ResyncRequired(LiveModel):
     last_entry_number: int
 
 
-class OpenTurnState(LiveModel):
-    turn_id: str
-    state: TurnState | None
-    """`None` while the turn's record is being written."""
-    turn_kind: str
-    executor: TurnExecutor
-    """Who runs it: the agent, or a tool (no agent works on a tool step)."""
-    step_key: str | None
-    requested_at: datetime
-    """When it was requested: what the step's elapsed time counts from."""
-    awaiting_approval: bool = False
-    """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
-    waiting_for_slot_since: datetime | None = None
-    """The host's connector has had no free slot for it since then (X-2)."""
-
-
-class AwaitingApproval(LiveModel):
-    """A turn of the Thread that waits for its tool version's approval on the host's PC
-    (TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`)."""
-
-    turn_id: str
-    pending_approval: PendingToolApproval | None
-    """The request as that PC's connector holds it, which the host may answer in the Thread
-    (connector.md TA-6); `None` from a connector that can't be answered from there."""
-
-
 class ThreadStateMessage(LiveModel):
+    """What the Thread's overview says of it now (`ThreadFacts`), sent after each change:
+    entries, a turn's record, the connector's presence."""
+
     type: Literal["thread_state"]
     thread_id: str
-    state: ThreadState
-    host: str
-    attached_connector: str | None
-    connector_online: bool
-    open_turn: OpenTurnState | None
-    workflow_progress: dict[str, StepProgressState]
-    last_entry_number: int
-    workflow_run_to: str | None = None
-    """The step the host runs the Workflow to (F100), until it is done or skipped."""
-    awaiting_approvals: list[AwaitingApproval] = Field(default_factory=list)
-    """Every open turn of the Thread that waits for its tool's approval (TA-6)."""
+    facts: ThreadFacts
 
 
 class TurnProgressMessage(LiveModel):
@@ -161,21 +127,6 @@ class TurnSnapshotMessage(LiveModel):
     """A tool's latest count of its work, for its progress bar (F67)."""
 
 
-class ListedOpenTurn(LiveModel):
-    turn_id: str
-    state: TurnState | None
-    """`None` while the turn's record is being written."""
-    awaiting_approval: bool = False
-    """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
-    waiting_for_slot_since: datetime | None = None
-    """The host's connector has had no free slot for it since then (X-2)."""
-
-
-class ListedApproval(LiveModel):
-    tool_name: str
-    request_id: str
-
-
 class ThreadListing(LiveModel):
     """One Thread's line in its project's list: enough for its status and unread marker
     without reading the Thread (Q-61)."""
@@ -189,7 +140,6 @@ class ThreadListing(LiveModel):
     state: ThreadState
     host: str
     attached_connector: str | None = None
-    awaiting_approvals: list[ListedApproval] = Field(default_factory=list)
     created_at: datetime
     """When the Thread was started or forked; the Thread list's order counts it (F44)."""
     last_entry_number: int
@@ -198,11 +148,8 @@ class ThreadListing(LiveModel):
     latest_turn_finished_at: datetime | None
     latest_person_written_at: datetime | None
     """A person's message or answer; with the turn times, the list's order (F44, T3 Code)."""
-    open_turn: ListedOpenTurn | None
-    open_human_step_entry: int | None
-    last_turn_failed: bool
-    """The last finished turn failed, and no turn was requested since."""
-    workflow_step_failed: bool
+    projection: ThreadProjection
+    """Its status, as its overview and live state say it (W-22)."""
     can_settle_or_snooze: bool
     """Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
     Module C's own rule, so the web app offers what the server accepts."""

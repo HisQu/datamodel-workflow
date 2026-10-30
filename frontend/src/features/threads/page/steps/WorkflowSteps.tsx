@@ -44,6 +44,8 @@ interface WorkflowStepsProps {
  * runs, with Stop. At any step the host may switch to another Workflow fed by the outputs so
  * far, which show folded at the foot; the Workflows left fold into a line each (F126).
  */
+const NO_SKIPS: Readonly<Record<string, readonly string[]>> = {};
+
 export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
@@ -61,7 +63,8 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
     setOpenRow(null);
   }
   const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
-  const skips = overview.workflowRunSkips;
+  const skips = overview.detail.run_skips ?? NO_SKIPS;
+  const followed = overview.projection.workflow ?? null;
   const reach = useMemo(
     () =>
       draft.pending
@@ -132,8 +135,8 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
         <WorkspaceLink route={appPaths.workflowRun(workflow, threadId)} placement="beside" className="app-link font-semibold" title={t("threads.steps.openRun")}>
           {workflowName ?? t("threads.workflow.unnamed")}
         </WorkspaceLink>
-        {overview.workflowActive && !overview.workflowCompleted ? null : (
-          <Chip>{overview.workflowCompleted ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>
+        {followed === null || (followed.active && !followed.completed) ? null : (
+          <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>
         )}
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {runTo === null ? null : (

@@ -14,6 +14,12 @@ import ToolAbout from "./ToolAbout";
 import { ToolTurnOutcome, ToolValuePreview } from "./ToolTurnEntries";
 import { AskAboutEntry, StepOutputBody } from "./TurnEntries";
 
+const ACTIVITY_WORDS = {
+  awaitingApproval: "threads.toolStep.awaitingApproval",
+  waitingForSlot: "threads.toolStep.waitingForSlot",
+  running: "threads.toolStep.running",
+} as const;
+
 /**
  * One tool step as one block (design review item 3): the step's name, what came out of it,
  * and its outcome when it isn't the expected one. Its request, outputs and result are under
@@ -22,7 +28,7 @@ import { AskAboutEntry, StepOutputBody } from "./TurnEntries";
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, stepName, viewerIsHost, overview, openTurn, runApprovals } = useThreadContext();
+  const { highlightedEntry, stepName, viewerIsHost, overview, openRuns } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -38,13 +44,12 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const finished = block.finished?.payload ?? null;
   const turnStep = { stepKey: block.request.payload.step_key, step: block.request.payload.step };
   const { run } = block.request.payload;
-  // The shared waiting list also includes tool runs called by an agent (TA-6).
-  const runApproval = runApprovals.get(block.request.payload.turn_id) ?? null;
-  const isOpenTurn = openTurn !== null && openTurn.turnId === block.request.payload.turn_id;
-  const openTurnWaits = isOpenTurn && openTurn.awaitingApproval;
-  const waiting = runApproval !== null || openTurnWaits;
-  // The host's PC has no free slot for the run yet (X-2): it waits, nothing runs.
-  const waitsForSlot = !waiting && isOpenTurn && openTurn.waitingForSlotSince !== null;
+  // Module C's word for the run (W-22): what its own record waits for, an approval (TA-6) or a free
+  // slot on the host's PC (X-2), the agent's tool runs included; else running. A run that is neither
+  // finished here nor open finished elsewhere, as a branch's copy of its parent's run does.
+  const turnId = block.request.payload.turn_id;
+  const wait = (overview.projection.waits ?? []).find((candidate) => candidate.turn_id === turnId)?.kind;
+  const activity = finished !== null || !openRuns.has(turnId) ? null : wait === "approval" ? "awaitingApproval" : wait === "slot" ? "waitingForSlot" : "running";
   // Live approvals appear once, beside the composer's activity indicator (RL-1, F104).
   const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin);
 
@@ -52,10 +57,10 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
     <li className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">
       <div className="flex items-center gap-2">
         <span className="app-title flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
-          {finished === null && !waiting && !waitsForSlot ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
+          {activity === "running" ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
           {/* A run without a step (an agent's `run_tool` call, a person's run) is named by its tool. */}
           <span className="truncate" title={turnStep.stepKey ?? run.tool}>{turnStep.stepKey === null ? run.tool_name : stepName(turnStep.stepKey, turnStep.step)}</span>
-          {finished === null ? <span className="app-text-muted text-xs font-normal">{t(waiting ? "threads.toolStep.awaitingApproval" : waitsForSlot ? "threads.toolStep.waitingForSlot" : "threads.toolStep.running")}</span> : null}
+          {activity === null ? null : <span className="app-text-muted text-xs font-normal">{t(ACTIVITY_WORDS[activity])}</span>}
         </span>
         <EntryTools entry={latest} />
       </div>

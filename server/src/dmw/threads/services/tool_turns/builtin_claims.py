@@ -22,11 +22,13 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.lifecycles import TurnEvent
+from dmw.threads.events import publish_state_changed
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
     from datetime import datetime, timedelta
 
+    from dmw.kernel.events import EventBus
     from dmw.kernel.fencing import FencingToken
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
@@ -47,12 +49,18 @@ class BuiltinTurnClaim:
 
 @final
 class BuiltinTurnClaims:
-    __slots__ = ("_lease", "_now", "_storage")
+    __slots__ = ("_events", "_lease", "_now", "_storage")
 
     def __init__(
-        self, storage: ThreadsStorage, *, lease: timedelta, now: Callable[[], datetime]
+        self,
+        storage: ThreadsStorage,
+        events: EventBus,
+        *,
+        lease: timedelta,
+        now: Callable[[], datetime],
     ) -> None:
         self._storage = storage
+        self._events = events
         self._lease = lease
         self._now = now
 
@@ -70,7 +78,10 @@ class BuiltinTurnClaims:
                 "lease_expires_at": now + self._lease,
             },
         )
-        return BuiltinTurnClaim(claimed, token) if claimed is not None else None
+        if claimed is None:
+            return None
+        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
+        return BuiltinTurnClaim(claimed, token)
 
     async def expired(self) -> list[TurnRecord]:
         """Built-in turns whose lease has run out, to take over one at a time."""

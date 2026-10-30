@@ -101,7 +101,7 @@ export function useAnchoredTooltip<T = void>() {
     }),
     focusProps: (content: T) => ({
       "data-tooltip-owner": owner,
-      onFocus: (event: FocusEvent) => { setFocused({ content, anchor: event.currentTarget }); },
+      onFocus: (event: Pick<FocusEvent, "currentTarget">) => { setFocused({ content, anchor: event.currentTarget }); },
       onBlur: () => { setFocused(null); },
     }),
   };

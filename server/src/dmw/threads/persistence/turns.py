@@ -31,6 +31,7 @@ from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, Tu
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnState
+from dmw.threads.domain.thread_status import TurnWait, WaitKind
 from dmw.threads.domain.tool_turn_entries import ToolRunOutcome
 from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
 from dmw.threads.protocol.turns import AgentSessionMode
@@ -159,6 +160,29 @@ class TurnRecord:
             ),
             waiting_for_slot_since=stored.waiting_for_slot_since,
         )
+
+    @property
+    def wait(self) -> TurnWait | None:
+        """What it waits for, if it is open and waits (TR-B1-01, X-2): one at a time."""
+        if self.state.is_final:
+            return None
+        if self.awaiting_approval:
+            return TurnWait(
+                kind=WaitKind.APPROVAL,
+                turn_id=str(self.turn_id),
+                request_entry=self.request_entry,
+                since=None,
+                approval=self.pending_approval,
+            )
+        if self.waiting_for_slot_since is not None:
+            return TurnWait(
+                kind=WaitKind.SLOT,
+                turn_id=str(self.turn_id),
+                request_entry=self.request_entry,
+                since=self.waiting_for_slot_since,
+                approval=None,
+            )
+        return None
 
 
 @final
@@ -338,14 +362,15 @@ class TurnRepository:
         )
         return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]
 
-    async def list_awaiting_approval(self, thread_ids: Sequence[ThreadId]) -> list[TurnRecord]:
-        """The waiting turns of these Threads, in one read."""
+    async def list_waiting(self, thread_ids: Sequence[ThreadId]) -> list[TurnRecord]:
+        """The turns of these Threads that wait for their tool's approval or a free slot
+        (`TurnRecord.wait`), in one read."""
         if not thread_ids:
             return []
         found = await self._collection.find_many(
             {
                 "thread_id": {"$in": [thread_id.value for thread_id in thread_ids]},
-                "awaiting_approval": True,
+                "$or": [{"awaiting_approval": True}, {"waiting_for_slot_since": {"$ne": None}}],
                 "state": {"$nin": [state.value for state in TurnState if state.is_final]},
             },
             sort=[("created_at", SortDirection.ASCENDING)],

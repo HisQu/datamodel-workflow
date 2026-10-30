@@ -19,7 +19,7 @@ from tests.content.corpus.test_corpus_lookup_routes import ADMINISTRATOR_EMAIL, 
 from tests.fictional_ontologies import PREFIXES
 from tests.mvp3.live_stack import Result
 from tests.source_control.live_git import commit_file, new_local_repository
-from tests.support import at, each
+from tests.support import at, each, waiting_request
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -296,7 +296,7 @@ def extract(
     state.wait_until(
         lambda: state.get(f"/api/threads/{thread_id}"),
         lambda body: (
-            isinstance(turn := body["open_turn"], dict)
+            isinstance(turn := at(body, "facts", "detail", "open_turn"), dict)
             and turn["turn_id"] == start["turn_id"]
             and turn["state"] == "running"
         ),
@@ -340,7 +340,7 @@ def extract(
     connector.finished_ack(start)
     current = state.wait_until(
         lambda: state.get(f"/api/threads/{thread_id}"),
-        lambda b: b["open_human_step_entry"] is not None,
+        lambda b: waiting_request(b) is not None,
         "extraction review",
     )
     entries = state.get(f"/api/threads/{thread_id}/entries")
@@ -354,7 +354,7 @@ def extract(
     state.post(
         f"/api/threads/{thread_id}/human-inputs",
         {
-            "answers_entry": current["open_human_step_entry"],
+            "answers_entry": waiting_request(current),
             "result": output,
             "comment": "Checked the fictional entry.",
             "client_request_id": f"review-{label}",

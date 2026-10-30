@@ -10,6 +10,7 @@ import importlib
 import io
 import shutil
 import subprocess
+import sys
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -79,6 +80,27 @@ def test_every_leaf_runs_past_a_failure_and_the_run_fails(
         ("3", ["check-broken", "FAILED"]),
         ("0", ["check-last"]),
     ]
+
+
+# Spec: F1 (30 Oct): `just verify`'s `--without-server-tests` leaves out the server-test leaf and
+# only it; that leaf earns no pass, so a later ordinary run executes it.
+def test_without_server_tests_leaves_out_that_leaf_only_and_records_no_pass_for_it(
+    checkout: Path,
+) -> None:
+    check_leaves: ModuleType = importlib.import_module("check_leaves")
+    server_tests = importlib.import_module("gate_runner.static_checks").SERVER_TESTS_RECIPE
+    (checkout / "justfile").write_bytes(JUSTFILE.replace("check-broken", server_tests).encode())
+    script = check_leaves.__file__
+    assert script is not None
+    command = [sys.executable, script, "--directory", str(checkout)]
+    without = subprocess.run(  # noqa: S603 - the real CLI on the fictional checkout
+        [*command, "--without-server-tests"], capture_output=True, text=True, check=False
+    )
+    assert without.returncode == 0, without.stderr
+    assert table(without.stdout) == [("0", ["check-first"]), ("0", ["check-last"])]
+    ordinary = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
+    assert ordinary.returncode == 1
+    assert [code for code, _ in table(ordinary.stdout)] == ["-", "3", "-"]
 
 
 # Spec: check-run-guard brief (gate-time audit P2): a leaf that passed for this exact tree is

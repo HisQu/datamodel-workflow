@@ -19,6 +19,7 @@ from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.turns import (
     AgentSetupKind,
     ProviderContact,
@@ -309,6 +310,7 @@ class Conversation:
                 "The turn moved on while it was being cancelled; read it again.",
                 details={"turn_id": str(turn_id)},
             )
+        await publish_state_changed(context.events, context.storage.threads, thread_id)
         if moved.state is TurnState.CANCELLED:
             await context.results.fail(
                 moved,
