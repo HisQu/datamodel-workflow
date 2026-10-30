@@ -1924,3 +1924,7 @@ To the orchestrator, 30 Oct, about 15:00, quoting the video link (https://www.yo
 To the orchestrator, 30 Oct, about 15:40, after its proposals on the T3 review (a read-only Sol investigation of missed results and stuck turns in his T3 fork; pinning long-running threads and turning off their auto-settle now, the Working section after that fix; auto-resume of limited threads on the same model; watching PR #74) and its open top-bar choices (the go, plain "+" opens the new-tab page, a pinned runs inbox):
 
 > I take the recommendations on your questions here
+
+To the orchestrator, 30 Oct, about 19:10:
+
+> elaborate all decisions and open items for me, also all blockers and give a review how the process went for the discussed workpackages
