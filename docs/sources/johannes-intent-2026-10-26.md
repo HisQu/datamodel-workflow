@@ -1992,3 +1992,42 @@ To the orchestrator, 30 Oct, about 20:20, answering its list item by item (the i
 
 [The orchestrator's own slips]
 > DidnÄ'T
+
+To the orchestrator, 30 Oct, about 23:00, answering its follow-up (the item each answer follows is named in brackets):
+
+[Agent slots: keep a limit as a visible connector setting whose default follows the PC's memory]
+> Should be a settings where you can set limited or unlimited and have a medium default limited like 5 or so by default
+
+[The graph fix: accept]
+> Yes and can we also check up on the DMW packages that we need the OWL-RS Agent to care for for getting NRESE up and running as a new backbone, check on the requirements, what is done, what still needs doing to get a mroe solid, and performant overall backbone to repalce all the other servvice componetns we are using there, including QLever and all the other things, figure it out. We don'T do that now, ofc, but just make sure we set this as a good goal step to be achievable in the next month somewhere
+
+[Signing the fleet notices]
+> signing now if you handle it to me (i am on Khaleesi)
+
+[Claude Code login for DMW's test profile]
+> Can you handle it with terra subagents and computeruse?
+
+[The virus-scanner exclusion]
+> Also handle that with Terra subagent i give permission to do that yourself
+
+[RE-1, the connector's update signing key]
+> we can do this right after
+
+[A Windows test account]
+> On which PC shoudl i do that can it be GamerGrill?
+
+[Windows Sandbox]
+> Also on GamerGrill? Or where shoudl i do this, also should GamerGrill be restarted, it has nothign open but RAM is half full
+
+[GitHub billing for the macOS and Linux ARM builds]
+> Oh is there no feature on T3 code to emulate the mac stuff safely on one of the linux machines, whats going on there i would have hoped we can do that local and without interactions with Github itself
+> -> and even then we can maybe even do that on our organization account without me having to pay anything right?
+
+[PR #74 to Daniel, https://github.com/HisQu/Ontology-Development/pull/74]
+> Das ist nicht akkurat genug um zu verstehen was gemeint ist, und ich würde nur @ Daniel machen nicht Hi und komma
+>
+> die andere PR habe ich schon mit Max persönlich besprochen
+> -> kannst aber weiterhin auf den branch gepinnt bleiben
+
+[The still-open list]
+> The last line doesnt matter we discuss it now i just wanted to ask what i was missing
