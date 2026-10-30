@@ -158,14 +158,18 @@ def test_the_connector_downloads_the_pinned_uv_for_each_released_system() -> Non
         assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
 
 
-def test_node_engines_and_the_web_build_image_follow_the_pinned_node() -> None:
+def test_node_engines_compilers_and_the_web_build_image_follow_the_pins() -> None:
     floor = f">={VERSIONS.node_major}.0.0"
+    npm_tools = tomllib.loads(_read("versions.toml"))["npm_tool"]
     for package in ("frontend", "connector"):
         manifest = json.loads(_read(f"{package}/package.json"))
         lock = json.loads(_read(f"{package}/package-lock.json"))
 
         assert manifest["engines"]["node"] == floor, package
         assert lock["packages"][""]["engines"]["node"] == floor, package
+        for tool in npm_tools:
+            if package in tool["packages"]:
+                assert manifest["devDependencies"][tool["name"]] == tool["version"], package
     assert VERSIONS.images["web-build"].tag.startswith(f"{VERSIONS.tools['node']}-")
 
 
