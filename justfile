@@ -317,11 +317,22 @@ _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
 # The gate before a push: on a clean snapshot of HEAD, first `just test-connector-install-linux` (when the change touches packaging) and `just check-visible-ids` (P-I), so they fail early; then every static check (`_static-checks`, none reused) beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --purpose build --dry-run` prints the job. `just gate --plan` starts nothing: it prints HEAD's change level against origin/v2 (L0-L3, `--raise L3 --reason TEXT` raises it), its L3 triggers, the stages and focused tests to run at your tip, and what the level asks (scripts/gate_runner/levels.py; path risks in scripts/code_map.toml `[risks]`).
-# It runs as a fleet job (scripts/gate_runner/fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER): `--on this-pc` (default) or `linux-full` runs the full gate. Builders' proof gates require `--purpose build`; the integrator and orchestrator run batch, merge and deploy gates with `--purpose merge --decides "<batch> at <tip>"`. The purpose selects dmw.gate-local or dmw.gate-local-merge on this PC, dmw.gate-full or dmw.gate-full-merge on Linux. `linux` runs database-free checks; `docker-pytest` runs only named server tests (`--tests PATH ...`); both refuse `--purpose`. `--plan` and `--local` take no purpose. It waits (`--deadline MINUTES`) and prints the summary. `--local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
+# It runs as a fleet job (scripts/gate_runner/fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER): `--on this-pc` (default) or `linux-full` runs the full gate. Builders' proof gates require `--purpose build`; the integrator and orchestrator run batch, merge and deploy gates with `--purpose merge --decides "<batch> at <tip>"`. The purpose selects dmw.gate-local or dmw.gate-local-merge on this PC, dmw.gate-full or dmw.gate-full-merge on Linux. `linux` runs database-free checks; `docker-pytest` runs only named server tests (`--tests PATH ...`); both refuse `--purpose`. `--plan` and `--local` take no purpose. Each option arrives intact, so a `--decides` text may hold spaces. It waits (`--deadline MINUTES`) and prints the summary. `--local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
 # Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
+[windows]
+[positional-arguments]
 gate *options:
-    python scripts/gate.py {{options}}
+    #!python
+    # PowerShell would parse the options again, so Python forwards each one as given.
+    import subprocess, sys
+    sys.exit(subprocess.call([sys.executable, "scripts/gate.py", *sys.argv[1:]]))
+
+# The gate on Linux and macOS: the shell forwards each option as given.
+[unix]
+[positional-arguments]
+gate *options:
+    python scripts/gate.py "$@"
 
 # List gate runs older than a few hours whose labelled Docker resources outlived them, and remove them after confirmation (--yes to skip it, --older-than HOURS).
 gate-clean *options:
