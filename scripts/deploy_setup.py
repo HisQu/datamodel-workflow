@@ -317,6 +317,9 @@ def print_setup_token(installation: Installation) -> int:
 
 # ---------------------------------------------------------------- backup and restore
 
+# The Mongo image declares child volumes under /data, hiding files and obstructing deletion.
+SERVER_DATA_ARCHIVE_MOUNT: Final = "/source"
+
 # mongodump and mongorestore read the root password from a file in mongo's owner-only tmpfs
 # (compose.yaml), never from their command line.
 _MONGO_TOOL: Final = (
@@ -357,9 +360,9 @@ def backup(installation: Installation) -> int:
             if subprocess.run(exec_mongo, stdout=archive, check=False).returncode != 0:
                 return 1
         with (target / "server-data.tar.gz").open("wb") as archive:
-            volume = f"{_server_data_volume(installation)}:/data:ro"
+            volume = f"{_server_data_volume(installation)}:{SERVER_DATA_ARCHIVE_MOUNT}:ro"
             tar = ["docker", "run", "--rm", "--network", "none", "--volume", volume, image]
-            packed = [*tar, "tar", "-C", "/data", "-czf", "-", "."]
+            packed = [*tar, "tar", "-C", SERVER_DATA_ARCHIVE_MOUNT, "-czf", "-", "."]
             if subprocess.run(packed, stdout=archive, check=False).returncode != 0:
                 return 1
     finally:
@@ -386,8 +389,11 @@ def restore(installation: Installation, source: Path) -> int:
             if subprocess.run([*exec_mongo, load], stdin=archive, check=False).returncode != 0:
                 return 1
         with archives[1].open("rb") as archive:
-            volume = f"{_server_data_volume(installation)}:/data"
-            untar = "find /data -mindepth 1 -delete && tar -C /data -xzf -"
+            volume = f"{_server_data_volume(installation)}:{SERVER_DATA_ARCHIVE_MOUNT}"
+            untar = (
+                f"find {SERVER_DATA_ARCHIVE_MOUNT} -mindepth 1 -delete"
+                f" && tar -C {SERVER_DATA_ARCHIVE_MOUNT} -xzf -"
+            )
             tar = ["docker", "run", "--rm", "-i", "--network", "none", "--volume", volume, image]
             unpacked = [*tar, "sh", "-c", untar]
             if subprocess.run(unpacked, stdin=archive, check=False).returncode != 0:

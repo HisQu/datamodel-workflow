@@ -160,6 +160,9 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
                 packaged_install.check(
                     checkout, phases, gate_run, selected=arguments.packaged_install == "run"
                 )
+                if arguments.check_tray == "run":
+                    with phases.phase("check-tray") as phase:
+                        run([tool("just"), "check-tray"], checkout, phase=phase)
                 visible_ids(checkout, docker, gate_run, phases)
             with (
                 contextlib.nullcontext()
@@ -261,6 +264,11 @@ def run_in_snapshot(  # noqa: PLR0913
                 if arguments.packaged_install == "run"
                 else "SKIP (no connector, packaging, pins or library-tool changes)"
             )
+        )
+        plan_steps.append(
+            "just check-tray"
+            if arguments.check_tray == "run"
+            else "SKIP check-tray: no tray changes"
         )
     else:
         plan_steps.append(f"SKIP {packaged_install.RECIPE}: --tests runs only named server tests")

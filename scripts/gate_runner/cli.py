@@ -85,6 +85,7 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument("--static-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--gta-from-fleet-input", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--packaged-install", choices=("run", "skip"), help=argparse.SUPPRESS)
+    parser.add_argument("--check-tray", choices=("run", "skip"), help=argparse.SUPPRESS)
     return parser
 
 
@@ -95,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
         return change_plan(arguments)
     if arguments.packaged_install is None:
         arguments.packaged_install = "run" if levels.packaged_in_full_gate() else "skip"
+    if arguments.check_tray is None:
+        arguments.check_tray = "run" if levels.tray_in_full_gate() else "skip"
     with fleet.logged_to_job_results() if arguments.fleet_job else contextlib.nullcontext():
         try:
             on_fleet = not (arguments.local or arguments.fleet_job)
@@ -143,6 +146,15 @@ def with_target_options(arguments: argparse.Namespace) -> argparse.Namespace:
 
 def refuse_unrunnable_options(arguments: argparse.Namespace) -> None:
     """Refuse options this run cannot honour, before fleet access or local work."""
+    # The host that would build the tray: this one for a local run or a fleet job, else the target.
+    host = "this-pc" if arguments.local or arguments.fleet_job else arguments.on
+    if (
+        arguments.check_tray == "run"
+        and not (arguments.static_only or arguments.tests)
+        and fleet.TARGETS[host].linux
+    ):
+        message = "the tray stage builds the Windows tray: run this gate on Windows (--on this-pc)."
+        raise GateError(message)
     if (
         arguments.plan
         or arguments.local
@@ -238,6 +250,7 @@ def fleet_gate(arguments: argparse.Namespace) -> int | None:
 def forwarded(arguments: argparse.Namespace) -> list[str]:
     """The options the fleet job's gate repeats (the job sets --workers itself)."""
     argv = ["--packaged-install", arguments.packaged_install]
+    argv += ["--check-tray", arguments.check_tray]
     if arguments.only_mongo:
         argv.append("--only-mongo")
     if arguments.clean:

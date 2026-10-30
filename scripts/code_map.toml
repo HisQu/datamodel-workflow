@@ -107,6 +107,7 @@ exchange = [
   "server/seed", "server/src/**/*.ttl", "compose.exchange.yml",
   "server/tests/data/knowledge/test_real_exchange.py",
 ]
+tray = ["connector/packaging/tray"]
 packaged-narrow = [
   "connector/packaging", "connector/src/packaged", "connector/package.json",
   "connector/package-lock.json", "tools/*/pyproject.toml", "tools/*/uv.lock",
