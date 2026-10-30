@@ -2108,3 +2108,28 @@ To the orchestrator, 30 Oct, about 22:25, with a screenshot of T3's lineage pane
 To the orchestrator, 30 Oct, about 22:25, quoting the incident-lessons question "You noticed the problem from benchmon screenshots before we did: could benchmon alert an orchestrator?":
 
 > Sure! but its probably hard to have all the orchestrators rambeling all over the palce, it still needs to be just a safeguard, and awareness: the orchestrator can check on themselves with the introspection rule, i would have assumed they just cehcked benchmon stats anyways if in doubt of what is going on and what capacities are free
+
+To the orchestrator, 30 Oct, between 22:25 and 23:06 (clock not read at each message), in this order:
+
+> Take a step back, a breather, assess, whats going on right now, what are our goals, what is best for moving forward, present me the bigger pciture
+
+> and where is the opus suborchestrators and implementation agents or is all done from the work plan?
+
+> so basically we have one product lead and you don'T oversee any actual other coding agents anymore?
+
+With a screenshot of T3's lineage panel ("Previous agents · 6 failed · 596"):
+
+> I don't see anything running, and 6 failed ones that still werenÄT properly removed
+
+With a screenshot of the overseer (khaleesi, office-pc and phuoc-yu outside or near their windows; `dmw-rehearse-w22b` running on Kraris, about 2 h; a docker-pytest gate and a linux-full gate waiting) and of the lineage panel again:
+
+> why is it not actually run on multiple machiens, it seems like
+> - the performance work on the thing is not actually taken serious, thigns are still taking like 20 mintues or sth, what is causing that, why it takes so long, do we really need to run everythign everytime, like did it actually assess from first principles, you said earlier the performance worker did a good job shaving 6 mintues, it seemed to me it did not a good job as it actually didnÄT really check or look on all abstraction and ownership levels to question the design and compact, unify and propsoe proper changes
+> - it seems to me that yo getting bottlenecked everywhere and don't care, you give away ownership of your processes to a subagent without much guidance and help, and give that creative freedom to find the right abstractio nand ownership levels and to question designs, use the skills from lords command to its potentail, i want you to properly work. And 3 Opus subagents was allowed and in spec and we did not have a single one coding ,you set up one for orchestration and actually made sol and terra used for coding which usually spits out a bunch of redundant code
+> - on top of that code audit and quality of abstrctions, of DRY design and overall following the core goal and design patterns, where is that, how is it set up, the sol reviewers and terra computer use agents, where does that spin, how do they asses the goals i asked for, the loops you need to set up an d in play i asked for earlier ,where are they?
+>
+> andi expect thigns to show up in lineage else somethign is seriously wrong here?!
+
+To the orchestrator, 30 Oct, about 23:05:
+
+> where are the tasks i asked for set up and how are they actually set into motion give a proper overall audit of where tthe plan you present deviate from all the messages and asks i gave today and give me a proper run down, not some half baked quick fix
