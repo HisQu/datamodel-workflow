@@ -2,9 +2,11 @@ import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
+import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import { workflowGraph, type GraphPort, type SelectionGraphNode } from "../model/workflowGraph";
 import { nodeText, portFacts, portType, portWords, propertyName } from "./nodeText";
+import { cardDetails } from "./detailLines";
 
 /** Returns the key and its values, so a test sees which words were chosen. */
 const t = ((key: string, values?: Record<string, unknown>) => (values === undefined ? key : `${key}${JSON.stringify(values)}`)) as unknown as TFunction;
@@ -23,6 +25,24 @@ const withSparql: Questions = { kind: "competency_questions", version: 1, tags: 
 const withoutSparql: Questions = { ...withSparql, include_sparql: false };
 
 describe("nodeText", () => {
+  it("shows the pinned German choice label in the graph fact and open card", () => {
+    // Spec: T1C-R2-01 / P-21: both Workflow response facts read the same display map.
+    const catalogue = fixtureCatalogue();
+    const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set());
+    const original = graph.nodes.find((node) => node.kind === "step" && node.step !== null);
+    if (original?.kind !== "step" || original.step === null) throw new Error("fixture has a step");
+    const definition: HumanStepDefinition = { kind: "human", name: "Finish", description: "", instructions: "", inputs: {}, response: { kind: "choice", options: [{ key: "done", label: "Done" }] } };
+    const node = { ...original, step: { ...original.step, definition, choiceLabels: { done: "Fertig" } } };
+    const german = i18n.getFixedT("de");
+    const fact = nodeText(node, null, german).fact;
+    const details = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null }, german).find((line) => line.key === "answer")?.values[0]?.text;
+    expect(fact).toContain("Fertig");
+    expect(details).toContain("Fertig");
+    expect(fact).not.toContain("Done");
+    expect(details).not.toContain("Done");
+    expect(definition.response).toEqual({ kind: "choice", options: [{ key: "done", label: "Done" }] });
+  });
+
   it("names a source's read setting when every step that reads it shares it", () => {
     expect(nodeText(questions([withoutSparql, withoutSparql]), null, t).fact).toBe('workflows.node.facts.questions{"count":4}, workflows.node.facts.withoutSparql');
   });

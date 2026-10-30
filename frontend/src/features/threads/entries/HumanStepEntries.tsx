@@ -267,7 +267,7 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
   const step = request?.kind === "human_step_requested" ? request.step : null;
   const { state: item } = useLoad(useCallback((signal: AbortSignal) => step === null ? Promise.resolve(null) : readProcessItem(step, signal), [step]));
   const choices = request?.kind === "human_step_requested" ? responseDefinition(request.response) : null;
-  const choice = (item.status === "loaded" && item.value?.kind === "step" && payload.choice !== null ? item.value.step.choiceLabels?.[payload.choice] : null) ?? (choices?.kind === "choice" ? choices.options.find((option) => option.key === payload.choice)?.label : null) ?? payload.choice;
+  const choice = (item.status === "loaded" && item.value?.kind === "step" && payload.choice !== null ? item.value.step.choiceLabels?.[payload.choice] : null) ?? (choices?.kind === "choice" ? choices.options.find((option) => option.key === payload.choice)?.label : null) ?? null;
   const result = payload.result;
   const edited = result?.output_kind === "annotations" && reviewed?.output_kind === "annotations" ? !sameAnnotations(reviewed, result) : null;
   const resultNote = edited === null ? t("threads.humanStep.sentResult") : edited ? t("threads.humanStep.editedResult") : t("threads.humanStep.confirmedResult");

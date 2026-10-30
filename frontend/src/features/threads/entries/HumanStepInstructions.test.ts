@@ -27,6 +27,10 @@ it("shows German choices while keeping their stable response keys", async () => 
     await act(async () => { root.render(createElement(HumanInputBody, { payload: { kind: "human_input", answers_entry: 1, comment: null, choice: "done", result: null }, request: payload })); await Promise.resolve(); });
     expect(container.textContent).toContain("Fertig");
     expect(container.textContent).not.toContain("done");
+    // Spec: T1C-R1-05: pagination can load answer #101 without request #100.
+    await act(async () => { root.render(createElement(HumanInputBody, { payload: { kind: "human_input", answers_entry: 100, comment: null, choice: "done", result: null } })); await Promise.resolve(); });
+    expect(container.textContent).toContain("#100");
+    expect(container.textContent).not.toContain("done");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();
