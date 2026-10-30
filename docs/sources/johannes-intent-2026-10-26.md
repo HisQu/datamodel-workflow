@@ -2031,3 +2031,20 @@ To the orchestrator, 30 Oct, about 23:00, answering its follow-up (the item each
 
 [The still-open list]
 > The last line doesnt matter we discuss it now i just wanted to ask what i was missing
+
+To the orchestrator, 30 Oct, about 23:30:
+
+> please use your ability to take the whole Queue at once, i thought we set that up to make thigns mroe efficient?!
+
+[PK-11: the sidebar's approval row loses its expiry time, which stays inside the Thread]
+> Yes
+
+[W-03 vs H-12: the modelling step may add competency questions, shown as "not checked"]
+> Yes
+
+[A shorter AGENTS.md; HisQu's GitHub billing]
+> Yes and second thigns are you sure its about paying, we don'T want to pay we have educational orga access i mean we don't really use the CI if everythign is set up right, so  it should be goo enough to have enough minutes left per month
+>
+> -> but if someone wastes the CI because running things continuously thats not used by anyone then it will use up that budget, not sure, whats the case now
+>
+> Also sometimes i can'T send messages as Krari's GPTler is freezign t3, any idea why that happens, can set a sol 6.1 subagent to monitor
