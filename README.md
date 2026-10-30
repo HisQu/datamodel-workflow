@@ -288,8 +288,12 @@ sudo usermod -aG docker $USER
 
 #### B2. Get the code [`just check-prerequisites docker`]
 
-Clone as in [step A2](#a2-get-the-code-just-check-prerequisites), then check the tools of
-step B1 in that folder:
+```sh
+git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2
+cd dmw-v2
+```
+
+Run every later command in this folder. Check the tools of step B1:
 
 ```sh
 just check-prerequisites docker
@@ -297,8 +301,15 @@ just check-prerequisites docker
 
 #### B3. Install the dependencies [`just install`]
 
-As in [step A3](#a3-install-the-dependencies-just-install). The containers do not need
-them, but loading the examples and the connector do.
+```sh
+just install
+```
+
+This installs the server's Python packages (`uv sync`) and the npm packages of the web
+app and the connector. The connector brings the Claude Code and Codex adapters, which take
+several hundred MB. Gemini CLI is optional and installed separately. It takes about a
+minute with warm download caches and a few minutes the first time. npm may warn that
+`esbuild` has install scripts not covered by `allowScripts`; that warning is harmless.
 
 #### B4. Write the local configuration [`just configure-local docker`]
 
