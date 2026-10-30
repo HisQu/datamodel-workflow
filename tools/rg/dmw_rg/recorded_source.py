@@ -8,9 +8,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
-from dmw.content.public.corpus import SeedSource
-from pydantic import ValidationError
-
 from dmw_rg.source import SourceError
 
 if TYPE_CHECKING:
@@ -27,6 +24,10 @@ def recorded_checkout(clone: Path, descriptor: Path | None) -> Iterator[Path]:
     if descriptor is None:
         yield clone
         return
+    # Plain conversion and sampling stay usable without the server installed.
+    from dmw.content.public.corpus import SeedSource  # noqa: PLC0415
+    from pydantic import ValidationError  # noqa: PLC0415
+
     try:
         commit = SeedSource.model_validate_json(descriptor.read_bytes()).commit
     except (OSError, ValidationError) as error:
