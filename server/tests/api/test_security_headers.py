@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Final
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from dmw.api.security_headers import API_CONTENT_SECURITY_POLICY
 
 if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
@@ -20,6 +19,14 @@ NGINX: Final = (Path(__file__).resolve().parents[3] / "frontend" / "nginx.conf")
     encoding="utf-8"
 )
 DOCUMENTATION: Final = ("/api/docs", "/api/redoc", "/api/openapi.json")
+# L-1: the server answers JSON, files and problem details, never pages, so a browser may load
+# or run nothing from them, frame them or rebase their links; any further directive loosens that.
+SERVER_POLICY: Final = {"default-src": "'none'", "frame-ancestors": "'none'", "base-uri": "'none'"}
+
+
+def _directives(policy: str) -> dict[str, str]:
+    parts = (part.strip().split(" ", 1) for part in policy.split(";") if part.strip())
+    return dict(parts)
 
 
 def _with_documentation(settings: DmwSettings) -> DmwSettings:
@@ -32,7 +39,7 @@ def test_server_responses_forbid_loading_running_and_framing(
 ) -> None:
     with TestClient(create_app(unreachable_mongo_settings)) as client:
         for response in (client.get("/api/health/live"), client.get("/api/no-such-route")):
-            assert response.headers["content-security-policy"] == API_CONTENT_SECURITY_POLICY
+            assert _directives(response.headers["content-security-policy"]) == SERVER_POLICY
             assert response.headers["x-content-type-options"] == "nosniff"
             assert response.headers["referrer-policy"] == "no-referrer"
             assert response.headers["x-frame-options"] == "DENY"
@@ -56,14 +63,13 @@ def test_configured_docs_are_served_and_their_pages_may_load_swagger(
     assert "content-security-policy" not in docs.headers
     assert docs.headers["x-content-type-options"] == "nosniff"
     assert schema.status_code == 200
-    assert schema.headers["content-security-policy"] == API_CONTENT_SECURITY_POLICY
+    assert _directives(schema.headers["content-security-policy"]) == SERVER_POLICY
 
 
 def test_the_web_container_sends_the_apps_headers_on_every_location() -> None:
     policy = re.search(r'"(default-src[^"]+)"', NGINX)
     assert policy is not None
-    parts = (part.strip().split(" ", 1) for part in policy[1].split(";") if part.strip())
-    directives = dict(parts)
+    directives = _directives(policy[1])
     assert directives["default-src"] == "'self'"
     assert directives["connect-src"] == "'self' ws://$http_host wss://$http_host", "own origin"
     # The app frames itself for the split view's side page (web-app.md WA-2); nobody else may.

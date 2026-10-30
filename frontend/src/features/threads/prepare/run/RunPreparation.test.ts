@@ -94,9 +94,11 @@ const HIT = { corpusVersion: { collectionId: "charters", commit: COMMIT }, docum
 
 let container: HTMLDivElement;
 let root: Root;
-const settle = (milliseconds = 400) => new Promise((resolve) => { setTimeout(resolve, milliseconds); });
+/** Lets the clock run on, by default for the typing pause after which a start is prepared again. */
+const settle = (milliseconds = TYPING_PAUSE_MILLISECONDS) => vi.advanceTimersByTimeAsync(milliseconds);
 
 beforeEach(async () => {
+  vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   // Spec: this preparation test uses fictional API answers only; it must never contact a server.
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unmocked preparation request")));
@@ -128,6 +130,7 @@ afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   container.remove();
   expect(fetch).not.toHaveBeenCalled();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -170,7 +173,7 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(search, "harbour");
     search?.dispatchEvent(new Event("input", { bubbles: true }));
-    await settle(TYPING_PAUSE_MILLISECONDS + 50);
+    await settle();
   });
   // F102: the shown corpora, as Documents searches them, not only the corpus worked in.
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "harbour", scope: { corpusIds: [], versions: [] } });
