@@ -160,7 +160,7 @@ filterwarnings = ["error"]
 markers = [
     "mongo_integration: needs the gate's service stage (a real MongoDB at DMW_TEST_MONGO_URL, or the Docker CLI); skipped when DMW_TEST_MONGO_URL is not set, required in the gate",
     "library_seed: uses the session's seeded library; under xdist these tests share one worker (tests/conftest.py)",
-    "library_install: installs the shipped library, for minutes; these tests run first, on separate workers (tests/conftest.py)",
+    "library_install: installs the shipped library, for minutes; these tests run first (tests/conftest.py); the read-only ones share one install in one xdist group (tests/api/shipped_library.py)",
 ]
 
 # ---------------------------------------------------------------- import-linter
