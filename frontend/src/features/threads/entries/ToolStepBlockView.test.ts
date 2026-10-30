@@ -6,25 +6,21 @@ import type { ThreadEntry, TurnFinishedPayload } from "../../../api/threads/live
 import i18n from "../../../i18n";
 import { changeSetOutput, checkOutput, entry, NO_USAGE, toolFinished, toolRequested } from "./logFixtures";
 import { logView, type ToolStepBlock } from "./logBlocks";
-import type { ToolApproval } from "./toolApproval";
 import ToolStepBlockView from "./ToolStepBlockView";
 import { TurnFinishedBody } from "./TurnEntries";
 
 const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
 const context = vi.hoisted(() => ({
   highlightedEntry: null as number | null,
-  openTurn: null as { turnId: string; awaitingApproval: boolean } | null,
   openRuns: new Set<string>(["t1"]),
-  runApprovals: new Map<string, ToolApproval>(),
+  waits: [] as { turn_id: string; kind: "approval" | "slot" }[],
 }));
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
     threadId: "fictional-thread",
-    overview: { projectId: "fictional-project" },
+    overview: { projectId: "fictional-project", projection: { waits: context.waits } },
     highlightedEntry: context.highlightedEntry,
-    openTurn: context.openTurn,
     openRuns: context.openRuns,
-    runApprovals: context.runApprovals,
     viewerIsHost: true,
     onForkAt: null,
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
@@ -45,9 +41,8 @@ const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g,
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.highlightedEntry = null;
-  context.openTurn = null;
   context.openRuns = new Set(["t1"]);
-  context.runApprovals = new Map();
+  context.waits = [];
 });
 
 describe("a tool step's block", () => {
@@ -107,18 +102,24 @@ describe("a tool step's block", () => {
   });
 
   it("says a step whose tool waits for its approval waits, not runs; its current step names what to approve (TR-B1-01)", () => {
-    context.openTurn = { turnId: "t1", awaitingApproval: true };
+    context.waits = [{ turn_id: "t1", kind: "approval" }];
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("Run the checks waiting for approval");
     expect(shown).not.toContain("running…");
   });
 
   it("leaves a live tool's approval to the activity indicator, without a second prompt in the log (RL-1, F104)", () => {
-    const approval: ToolApproval = { toolName: "expand_abbreviations", toolReference: "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585", connectorCommand: "dmw-connector tools approve --server http://127.0.0.1:5173", answerable: null };
-    context.runApprovals = new Map([["t1", approval]]);
+    context.waits = [{ turn_id: "t1", kind: "approval" }];
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("waiting for approval");
     expect(shown).not.toContain("Open the approvals on Desk PC");
+  });
+
+  it("says an agent's tool run waits for a free slot when module C says so, though it is not the open turn (W-22, X-2)", () => {
+    context.waits = [{ turn_id: "t1", kind: "slot" }];
+    const shown = text(render([toolRequested(44, "t1")]));
+    expect(shown).toContain("Run the checks waiting for a free slot");
+    expect(shown).not.toContain("running…");
   });
 
   it("shows an outcome that isn't the expected one", () => {

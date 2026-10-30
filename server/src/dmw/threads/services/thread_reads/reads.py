@@ -142,6 +142,8 @@ class ThreadReads:
             else None
         )
         view = loaded.view
+        # A result entry closes its turn before its record is final (`TurnResults._record`).
+        open_ids = () if view.open_turn is None else (view.open_turn.turn_id,)
         serves_participants = await self._context.runner.route_sharing.serves_participants(view)
         return ThreadOverview(
             loaded=loaded,
@@ -155,7 +157,11 @@ class ThreadReads:
                 view.uncovered_messages, host=view.host, serves_participants=serves_participants
             ),
             imported_example=await self._context.storage.imports.find(thread_id),
-            waiting=tuple(await self._context.storage.turns.list_waiting([thread_id])),
+            waiting=tuple(
+                turn
+                for turn in await self._context.storage.turns.list_waiting([thread_id])
+                if str(turn.turn_id) in {*view.open_called_runs, *open_ids}
+            ),
         )
 
     async def step_plans(

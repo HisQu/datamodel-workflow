@@ -28,7 +28,7 @@ const ACTIVITY_WORDS = {
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, stepName, viewerIsHost, overview, openTurn, openRuns, runApprovals } = useThreadContext();
+  const { highlightedEntry, stepName, viewerIsHost, overview, openRuns } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -44,14 +44,12 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const finished = block.finished?.payload ?? null;
   const turnStep = { stepKey: block.request.payload.step_key, step: block.request.payload.step };
   const { run } = block.request.payload;
-  // Module C's word for the run (W-22): an approval, including tool runs called by an agent (TA-6), a
-  // free slot on the host's PC (X-2), or running. A run that is neither finished here nor open
-  // finished elsewhere, as a branch's copy of its parent's run does: it shows no activity.
+  // Module C's word for the run (W-22): what its own record waits for, an approval (TA-6) or a free
+  // slot on the host's PC (X-2), the agent's tool runs included; else running. A run that is neither
+  // finished here nor open finished elsewhere, as a branch's copy of its parent's run does.
   const turnId = block.request.payload.turn_id;
-  const isOpenTurn = openTurn !== null && openTurn.turnId === turnId;
-  const waiting = runApprovals.has(turnId) || (isOpenTurn && openTurn.awaitingApproval);
-  const waitsForSlot = !waiting && isOpenTurn && openTurn.waitingForSlotSince !== null;
-  const activity = finished !== null || !openRuns.has(turnId) ? null : waiting ? "awaitingApproval" : waitsForSlot ? "waitingForSlot" : "running";
+  const wait = (overview.projection.waits ?? []).find((candidate) => candidate.turn_id === turnId)?.kind;
+  const activity = finished !== null || !openRuns.has(turnId) ? null : wait === "approval" ? "awaitingApproval" : wait === "slot" ? "waitingForSlot" : "running";
   // Live approvals appear once, beside the composer's activity indicator (RL-1, F104).
   const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin);
 

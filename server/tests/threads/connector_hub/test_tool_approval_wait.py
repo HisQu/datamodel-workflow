@@ -27,6 +27,8 @@ from dmw.threads.protocol.tool_approval_messages import (
     ToolApprovalOutcome,
 )
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE as TOOL_RUNS_IN_TURN
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.services.turns.turn_results import TurnResults
 from tests.support import at
 from tests.threads.fictional_threads import capability_report
 from tests.threads.hub_support import connected
@@ -41,6 +43,7 @@ from tests.threads.services.mcp_calls.run_tool_support import (
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.status_projection import ThreadProjection
     from dmw.threads.persistence.turns import TurnRecord
     from tests.threads.support import FakeConnectorSocket, World
 
@@ -114,6 +117,38 @@ async def _placement(world: World, thread_id: ThreadId, state: PlacementState) -
         await asyncio.sleep(0.02)
         placement = await world.threads.storage.placements.find(world.host, thread_id)
     return placement.state
+
+
+async def test_a_result_ends_the_approval_wait_before_its_record_is_final(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: W-22 (Sol round 1, S1): a result entry closes its turn before the turn's record
+    is final, and the live hub reads the Thread in between; what it reads then waits for no
+    approval, as the fold no longer lists the turn."""
+    thread_id = await _tool_thread(world)
+    without_llms = {**capability_report(), "agents": [], "api_routes": []}
+    shown: list[ThreadProjection] = []
+    finish = TurnResults.finish_record
+
+    async def read_first(
+        results: TurnResults, turn: TurnRecord, outcome: TurnOutcome, entry: int
+    ) -> None:
+        shown.append(thread_facts(await world.threads.reads.overview(thread_id)).projection)
+        await finish(results, turn, outcome, entry)
+
+    async with connected(world, features=[TOOL_RUNS], report=without_llms) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        first = at(socket.of_type("turn.start")[0], "payload")
+        _not_approved(socket, first)
+        waiting = await _record(world, first, TurnState.QUEUED)
+        monkeypatch.setattr(TurnResults, "finish_record", read_first)
+        lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
+        await world.threads.results.fail(waiting, lost, provider_contact=ProviderContact.NONE)
+
+    (projection, *_) = shown
+    assert projection.waits == []
+    assert projection.display_status is not ThreadDisplayStatus.APPROVAL
 
 
 async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it(
