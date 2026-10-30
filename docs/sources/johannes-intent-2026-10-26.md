@@ -2105,6 +2105,6 @@ To the orchestrator, 30 Oct, about 22:25, with a screenshot of T3's lineage pane
 
 > Lineage is empty so what i see is nothign is running, please pick up the DMW work afterwars again and move forward at decent pace as discussed very much prior in our own conversations, make sure to check for the alignment on the goals and that all is done on the correct ownership and abstraction elvels where it needs to be done, let me know if anythign is unclear ahead of time!
 
-To the orchestrator, 30 Oct, about 22:30, quoting the incident-lessons question "You noticed the problem from benchmon screenshots before we did: could benchmon alert an orchestrator?":
+To the orchestrator, 30 Oct, about 22:25, quoting the incident-lessons question "You noticed the problem from benchmon screenshots before we did: could benchmon alert an orchestrator?":
 
 > Sure! but its probably hard to have all the orchestrators rambeling all over the palce, it still needs to be just a safeguard, and awareness: the orchestrator can check on themselves with the introspection rule, i would have assumed they just cehcked benchmon stats anyways if in doubt of what is going on and what capacities are free
