@@ -15,7 +15,7 @@ from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem,
 from dmw.content.services.process import project_libraries
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.fictional_definitions import LABELS, REVIEW_STEP
 from tests.content.process.test_project_libraries import (
@@ -66,20 +66,30 @@ async def test_a_library_step_shows_its_library_consumers_and_is_derived_not_rep
     latest = await mongo_content.project_content.latest_version(project)
     step_id = VersionRef.parse(step).item_id
 
+    # Sol R1 S1: another project's item this project doesn't pin names no project.
+    unpinned = await merged(mongo_content, ProjectId.generate(), [CreateItem(REVIEW_STEP)])
+    (unrelated,) = unpinned.diff.items
+
+    async def replace(item_id: ItemId) -> DmwError:
+        with pytest.raises(DmwError) as refused:
+            await mongo_content.project_change_sets.propose_change_set(
+                project_id=project,
+                title="Fictional edit of another project's step",
+                edits=[ReplaceItem(item_id=item_id, content=REVIEW_STEP)],
+                actor=AUTHOR,
+                admit_pins=admit_any_pins,
+            )
+        return refused.value
+
     usages = await mongo_content.process_discovery.usages(latest, str(step_id))
-    with pytest.raises(DmwError) as refused:
-        await mongo_content.project_change_sets.propose_change_set(
-            project_id=project,
-            title="Fictional edit of a library step",
-            edits=[ReplaceItem(item_id=step_id, content=REVIEW_STEP)],
-            actor=AUTHOR,
-            admit_pins=admit_any_pins,
-        )
+    of_the_library, of_another = await replace(step_id), await replace(unrelated.item_id)
 
     assert [(str(usage.item.reference), usage.library) for usage in usages] == [(flow, library)]
-    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
-    assert refused.value.details["owning_project_id"] == str(library)
-    assert "Derive it" in refused.value.message
+    assert of_the_library.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert of_the_library.details["owning_project_id"] == str(library)
+    assert "Derive it" in of_the_library.message
+    assert of_another.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert "owning_project_id" not in of_another.details
 
 
 def _unavailable(

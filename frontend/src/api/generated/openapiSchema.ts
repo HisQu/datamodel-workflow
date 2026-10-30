@@ -11459,10 +11459,7 @@ export interface components {
              * @default 0
              */
             open_candidate_count: number;
-            /**
-             * Unchecked Question Ids
-             * @description Competency questions the change set adds or changes that check nothing (`not_checked`): no query, or no expected answer.
-             */
+            /** Unchecked Question Ids */
             unchecked_question_ids?: string[];
         };
         /** OpenTurnBody */

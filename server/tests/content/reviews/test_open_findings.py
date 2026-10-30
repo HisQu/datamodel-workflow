@@ -50,10 +50,10 @@ def _run(*results: CheckResult, process: tuple[CheckResult, ...] = ()) -> CheckR
 
 
 def test_a_question_the_change_brings_that_checks_nothing_needs_the_acknowledgement() -> None:
-    added, untouched, checked, process = (ItemId.generate() for _ in range(4))
+    added, left_alone, checked, process = (ItemId.generate() for _ in range(4))
     run = _run(
         _question(added, CheckStatus.NOT_CHECKED),
-        _question(untouched, CheckStatus.NOT_CHECKED),
+        _question(left_alone, CheckStatus.NOT_CHECKED),
         _question(checked, CheckStatus.PASSED),
         process=(_question(process, CheckStatus.NOT_CHECKED),),
     )
