@@ -5377,6 +5377,11 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Asks Person
+             * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
+             */
+            asks_person: boolean;
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -11928,6 +11933,11 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Asks Person
+             * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
+             */
+            asks_person: boolean;
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -15263,6 +15273,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Needs Person
+             * @description By its placement alone, before anything ran: a person gives one of its inputs, or answers it (a person step's response, a talk step's request). Whatever has run, so a step keeps it while a run fills its inputs.
+             */
+            needs_person: boolean;
+            /**
              * Prompt
              * @description An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.
              */
@@ -15280,6 +15295,11 @@ export interface components {
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];
+            /**
+             * Uses Llm
+             * @description An LLM carries out part of it: an agent or talk step, or a tool step whose tool's contract says so; an embedding model is no LLM. `null` while its tool doesn't resolve.
+             */
+            uses_llm: boolean | null;
             /**
              * Waits For
              * @description The earlier steps that fill its pending inputs when they run, in order.
@@ -16322,6 +16342,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Needs Person
+             * @description By its placement alone, before anything ran: a person gives one of its inputs, or answers it (a person step's response, a talk step's request). Whatever has run, so a step keeps it while a run fills its inputs.
+             */
+            needs_person: boolean;
+            /**
              * Prompt
              * @description An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.
              */
@@ -16341,6 +16366,11 @@ export interface components {
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];
+            /**
+             * Uses Llm
+             * @description An LLM carries out part of it: an agent or talk step, or a tool step whose tool's contract says so; an embedding model is no LLM. `null` while its tool doesn't resolve.
+             */
+            uses_llm: boolean | null;
             /**
              * Waits For
              * @description The earlier steps that fill its pending inputs when they run, in order.

@@ -24,7 +24,9 @@ already says, so its bytes and version stay as they are (as with P-18):
 
 An agent step also states what it needs of the LLM it runs with (`llm_requirements`, F106):
 who carries it out, never an input it reads. Each need is a `dmwp:requiresCapability`; the
-Thread's settings choose the route it runs with (`dmwp:runsWith`).
+Thread's settings choose the route it runs with (`dmwp:runsWith`). Whether an LLM carries out
+part of a step at all (`uses_llm`) follows from its kind and, for a tool step, its tool's
+contract.
 
 Stored short names become type references (`TypeRef.of_stored`). `input_target` says what
 an input fills. Pure.
@@ -79,6 +81,7 @@ from dmw.content.process.tool_steps import (
     ProposalTarget,
     ToolStepDefinition,
 )
+from dmw.content.process.tools import ModelUse
 from dmw.content.process.value_kinds import ValueKind
 
 if TYPE_CHECKING:
@@ -139,6 +142,9 @@ class StepDeclarations:
     outputs_derived: bool
     llm_requirements: LlmRequirements | None = None
     """An agent step's; `None` for a human or tool step, which no LLM carries out."""
+    uses_llm: bool | None = None
+    """An LLM carries out part of the step (`uses_llm`); `None` while its tool doesn't
+    resolve."""
 
     def required_inputs(self) -> tuple[InputDeclaration, ...]:
         return tuple(declaration for declaration in self.inputs if declaration.required)
@@ -165,7 +171,30 @@ def step_declarations(definition: StepDefinition, tool: ToolInterface | None) ->
             if isinstance(definition, AgentStepDefinition)
             else None
         ),
+        uses_llm=uses_llm(definition, tool),
     )
+
+
+def uses_llm(definition: StepDefinition, tool: ToolInterface | None) -> bool | None:
+    """Whether an LLM carries out part of the step (Johannes, 30 Oct: "agentic ones having
+    LLMs as part of it"): an agent step's and a talk step's agent does; a person step has
+    none. A tool step's pinned tool says it in its contract (`model_use`): no tool use writes
+    text with an LLM (`completion` is reserved, `tools.parse_tool`), and an embedding model is
+    no LLM. `None` while the tool doesn't resolve: unknown, never a guessed no."""
+    match definition:
+        case AgentStepDefinition() | TalkStepDefinition():
+            return True
+        case HumanStepDefinition():
+            return False
+        case ToolStepDefinition():
+            return None if tool is None else _tool_uses_llm(tool.model_use)
+
+
+def _tool_uses_llm(use: ModelUse) -> bool:
+    """Each model use, named, so a new one needs its own answer here."""
+    match use:
+        case ModelUse.NONE | ModelUse.EMBEDDING:
+            return False
 
 
 def input_target(

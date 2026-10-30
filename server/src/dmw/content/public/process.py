@@ -55,11 +55,9 @@ from dmw.content.process.declarations.input_sources import (
     PlannedInput,
     StepKind,
     StepPlan,
-    StepValues,
     WiringFacts,
     as_destinations,
     at_step,
-    step_values,
 )
 from dmw.content.process.declarations.item_references import (
     listed_references,
@@ -80,6 +78,7 @@ from dmw.content.process.declarations.step_declarations import (
     proposed_item_kinds,
     step_declarations,
 )
+from dmw.content.process.declarations.step_values import StepValues, step_values
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
