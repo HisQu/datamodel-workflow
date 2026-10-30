@@ -10,6 +10,7 @@ import importlib
 import io
 import shutil
 import subprocess
+import sys
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -79,6 +80,38 @@ def test_every_leaf_runs_past_a_failure_and_the_run_fails(
         ("3", ["check-broken", "FAILED"]),
         ("0", ["check-last"]),
     ]
+
+
+# Spec: F1 (30 Oct): repeatable --skip omits exactly the named leaves; no option runs all.
+def test_cli_skip_is_repeatable_and_no_skip_runs_every_leaf(checkout: Path) -> None:
+    check_leaves: ModuleType = importlib.import_module("check_leaves")
+    server_tests = importlib.import_module("gate_runner.static_checks").SERVER_TESTS_RECIPE
+    (checkout / "justfile").write_bytes(JUSTFILE.replace("check-broken", server_tests).encode())
+    command = [sys.executable, check_leaves.__file__, "--directory", str(checkout)]
+    skipped = subprocess.run(  # noqa: S603 - the real CLI on the fictional checkout
+        [*command, "--skip", server_tests, "--skip", "check-last"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert skipped.returncode == 0, skipped.stderr
+    assert table(skipped.stdout) == [("0", ["check-first"])]
+    unskipped = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
+    assert unskipped.returncode == 1
+    assert [code for code, _ in table(unskipped.stdout)] == ["-", "3", "0"]
+
+
+# Spec: F1 (30 Oct): an omitted leaf earns no pass; a later ordinary run still executes it.
+def test_a_skipped_leaf_is_not_recorded_as_passed(
+    checkout: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    check_leaves: ModuleType = importlib.import_module("check_leaves")
+    assert check_leaves.run_leaves(checkout, skip=("check-first",)) == 1
+    assert [code for code, _ in table(capfd.readouterr().out)] == ["3", "0"]
+    state = importlib.import_module("tree_guard").tree_state(checkout)
+    assert list(importlib.import_module("static_passes").passes(checkout, state)) == ["check-last"]
+    assert check_leaves.run_leaves(checkout) == 1
+    assert [code for code, _ in table(capfd.readouterr().out)] == ["0", "3", "-"]
 
 
 # Spec: check-run-guard brief (gate-time audit P2): a leaf that passed for this exact tree is

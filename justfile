@@ -302,14 +302,14 @@ check-leaves *flags:
 alias check-except-server-tests := check-leaves
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
-# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the server suite, skipping a leaf that passed for this exact tree (`just verify --no-reuse` or `just verify "<tests>" --no-reuse` runs them all); the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py). The whole server suite runs in `just gate`.
+# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the database-free server suite, which the builder's Linux static gate and every full gate run, skipping a leaf that passed for this exact tree (`just verify --no-reuse` or `just verify "<tests>" --no-reuse` reruns the included leaves); the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py).
 verify tests="" *flags:
     python scripts/tree_guard.py run -- just {{ if workers == "" { "" } else { "workers=" + quote(workers) } }} {{ if connector_data == "" { "" } else { "connector_data=" + quote(connector_data) } }} _verify {{ if tests == "--no-reuse" { if flags == "" { "no-reuse" } else { error("just verify has one option, --no-reuse") } } else if tests =~ '^-' { error("just verify's one option is --no-reuse, alone or after the test paths") } else if flags == "" { "reuse" } else if flags == "--no-reuse" { "no-reuse" } else { error("just verify has one option, --no-reuse") } }} {{ quote(if tests == "--no-reuse" { "" } else { tests }) }}
 
 # The static checks run through check_leaves.py, not as dependencies, so a leaf that passed for this tree can be skipped; it stops at the first failure, as just does.
 [private]
 _verify reuse tests="": connector-build _live-turns
-    python scripts/check_leaves.py --stop-at-first-failure {{ if reuse == "no-reuse" { "--no-reuse" } else { "" } }}
+    python scripts/check_leaves.py --stop-at-first-failure --skip check-server-tests {{ if reuse == "no-reuse" { "--no-reuse" } else { "" } }}
     {{ if tests == "" { "" } else { "python scripts/mongo_search.py run --owner verify dmw-verify-" + uuid() + " uv run --directory server pytest " + (if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup " }) + tests } }}
 
 # Only the live turns get the variable: the server refuses an unknown DMW_ variable, so the checks must not.

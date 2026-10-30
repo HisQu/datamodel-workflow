@@ -1,8 +1,8 @@
 # ruff: noqa: T201
 """`just check-leaves` (also `just check-except-server-tests`): each static check, the leaves of
 the justfile's `_static-checks`, run once in its order, without stopping at a failure, so one round
-finds every failing check. `just verify` runs the same, stopping at the first failure
-(`--stop-at-first-failure`).
+finds every failing check. `just verify` leaves out the database-free server suite (`--skip`),
+stopping at the first failure (`--stop-at-first-failure`).
 
 The gate's static checks run them (gate_runner/static_checks.py), here in the working tree
 and past failures; each one's exit code is printed when it fails and in a table at the end.
@@ -27,10 +27,12 @@ WORKING_TREE: Final = "working tree"
 """In place of a commit: the checks run on the files as they are, not on a snapshot."""
 
 
-def run_leaves(directory: Path, *, keep_going: bool = True, reuse: bool = True) -> int:
+def run_leaves(
+    directory: Path, *, keep_going: bool = True, reuse: bool = True, skip: tuple[str, ...] = ()
+) -> int:
     start = tree_state(directory)
     reused = passes(directory, start) if reuse else {}
-    leaves = check_recipes(directory)
+    leaves = [leaf for leaf in check_recipes(directory) if leaf not in skip]
     if reused:
         print(
             f"Static checks passed for this tree at {max(reused.values())}; skipped: "
@@ -80,11 +82,13 @@ def main() -> int:
         "--stop-at-first-failure", action="store_true", help="as just does (`just verify`)"
     )
     parser.add_argument("--no-reuse", action="store_true", help="run every leaf again")
+    parser.add_argument("--skip", action="append", default=[], metavar="RECIPE")
     arguments = parser.parse_args()
     return run_leaves(
         arguments.directory,
         keep_going=not arguments.stop_at_first_failure,
         reuse=not arguments.no_reuse,
+        skip=tuple(arguments.skip),
     )
 
 
