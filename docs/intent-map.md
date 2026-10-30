@@ -20,8 +20,8 @@ and his words differ, his words win; report the difference to the companion.
 **Sections:**
 [IM-RULES](#im-rules--standing-rules-for-every-screen) ·
 [IM-SHELL](#im-shell--top-bar-navigation-tabs-help) ·
-[IM-THREADS](#im-threads--the-threads-sidebar-and-the-threads-page) ·
-[IM-THREAD](#im-thread--the-thread-view-starting-steps-chat-hosting) ·
+[IM-THREADS](#im-threads--the-runs-sidebar-and-the-runs-page) ·
+[IM-THREAD](#im-thread--the-run-view-starting-steps-chat-hosting) ·
 [IM-WORKFLOW-LISTS](#im-workflow-lists--lists-and-choosers-of-workflows-and-items) ·
 [IM-WORKFLOW-EDITOR](#im-workflow-editor--the-workflow-graph-its-legend-and-editing) ·
 [IM-DOCUMENTS](#im-documents--documents-corpora-the-regest-search-import) ·
@@ -49,14 +49,17 @@ and his words differ, his words win; report the difference to the companion.
   - **P-I:** a screen is accepted against his intent, not only against its function. It leads the focus and answers
     questions without extra reading.
   - **P-J:** the demo shows DMW as decided, or says where it doesn't.
-- **Work happens in Threads.** Starting work opens the Thread view, never a modal ([F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form), [F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation)). Every change to
-  content is a step in a Thread ([ADR-0031](adr/0031-work-happens-in-threads.md) D1).
+- **Work happens in Runs.** Starting work opens the Run view, never a modal ([F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form), [F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation)). Every change to
+  content is a step in a Run ([ADR-0031](adr/0031-work-happens-in-threads.md) D1).
+- **Naming** ([F129](decisions-frontend.md#f129--naming-a-workflows-run-is-a-run-in-german-a-durchlauf), ADR-0041, 30 Oct): "Workflow" is the template; a run of it is a **Run**, in German a
+  **Durchlauf** ("i like Durchlauf in german more"). A screen never says "Thread"; the code name `thread` stays.
+  Section IDs IM-THREADS and IM-THREAD keep their IDs.
 - **Actions are buttons; links only navigate** ([F48](decisions-frontend.md#f48--actions-are-buttons-not-text-links)).
 - **One page frame; width follows the content** ([F80](decisions-frontend.md#f80--ui-split-brain-pages-built-one-by-one-instead-of-from-shared-parts)):
   - categories are form, list, and full-width workspace;
-  - Threads, the graph, Documents and the Data model take the full width;
+  - Runs, the graph, Documents and the Data model take the full width;
   - the width scales down with the window;
-  - a Thread takes the width its content needs (29 Oct, [F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct)).
+  - a Run takes the width its content needs (29 Oct, [F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct)).
 - **Readable versions:** release numbers, never hashes, UUIDs or URNs on screen ([F29](decisions-frontend.md#f29--versions-people-can-read-semantic-versions-aware-of-their-changes),
   [ADR-0033](adr/0033-readable-versions-and-lineage.md), [F92](decisions-frontend.md#f92--the-demos-rg-holds-361-documents-not-the-corpus-its-version-is-a-raw-id), [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)).
 - **Labels:**
@@ -69,7 +72,7 @@ and his words differ, his words win; report the difference to the companion.
 ## IM-SHELL · Top bar, navigation, tabs, help
 
 **Reference:** VS Code, for tabs and docking ([F90](decisions-frontend.md#f90--tabs-and-docking-like-vs-code-instead-of-two-panes)).
-- **Sections.** Four: Documents, Threads, Workflows, Data model. There are no Memories, Reviews or Library pages
+- **Sections.** Four: Documents, Runs, Workflows, Data model. There are no Memories, Reviews or Library pages
   ([F19](decisions-frontend.md#f19--four-pages-documents-threads-workflows-ontology-or-datamodel), [F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step)).
 - **Top bar** ([F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation), [F65](decisions-frontend.md#f65--the-top-bar-sections-that-read-as-one-centred), [F66](decisions-frontend.md#f66--the-avatar-without-a-square-frame)):
   - fixed and full width, with the sidebars beneath it;
@@ -91,7 +94,12 @@ and his words differ, his words win; report the difference to the companion.
 - **Help.** A "?" menu to the left of Profile: help for this page, the guide, the glossary, and "Report a problem"
   ([F7](decisions-frontend.md#f7--help-inside-the-app), [F13](decisions-frontend.md#f13--report-a-problem-in-the-help-menu)).
 - **A way back.** A consistent one, in a fixed place at the top left ([F87](decisions-frontend.md#f87--no-way-back-from-the-profile-pages)).
-- **Tab titles** name what the tab shows: the Thread's title, "Workflow: …", the document's key. Three tabs all
+- **The top bar is the tab strip** ([F128](decisions-frontend.md#f128--the-tabs-become-the-top-bar-30-oct), 30 Oct, SH-1; SH-1a built):
+  - "+ ⌄" opens a tab of any kind; plain "+" opens the new-tab page; the runs inbox is a pinned tab;
+  - each tab shows its kind, its state mark (running, waits for you, failed) and a hover card;
+  - with split docking groups: a slim row 1 (project menu, runs inbox, help, account), and each group's tab strip
+    as the prominent row 2, with its own "+ ⌄".
+- **Tab titles** name what the tab shows: the Run's title, "Workflow: …", the document's key. Three tabs all
   reading "Threads" ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct)) is a defect (settled by the orchestrator (practice), 29 Oct, reversible).
 - **After a new build,** the app says so; the user doesn't have to find the reload ([F89](decisions-frontend.md#f89--the-servers-answer-could-not-be-read-when-opening-a-new-or-live-thread)).
 
@@ -104,7 +112,7 @@ and his words differ, his words win; report the difference to the companion.
 - open help for the current page;
 - report a problem.
 
-## IM-THREADS · The Threads sidebar and the Threads page
+## IM-THREADS · The Runs sidebar and the Runs page
 
 **Reference: T3 Code.** "just do what t3 code does in the absence of better direction for threads"
 ([29 Oct](sources/johannes-intent-2026-10-27-frontend.md#the-deployed-demo-29-oct-the-threads-page-new-thread-and-the-workflow-lists-f107-to-f111)). Also: "mirror the behaviour of the threads getting sorted and being pinnable in the sidebar
@@ -115,38 +123,38 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Shared** is a category in the sidebar, as Settled is ([F109](decisions-frontend.md#f109--shared-is-a-filter-it-could-be-a-sidebar-category-like-settled), 29 Oct).
 - **Settle, snooze and wake** as in T3 Code ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F69](decisions-frontend.md#f69--the-more-menu-go-offline-agent-answers-every-message-and-close-go)):
   - settling replaces Close;
-  - a snoozed Thread shows a "Woke" badge when it wakes;
+  - a snoozed Run shows a "Woke" badge when it wakes;
   - the auto-settle time is a user setting.
 - **State names** as in T3 Code: Input (Eingabe) and the rest ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code)).
 - **Rows.** Small buttons clear of the title, and renaming ([F68](decisions-frontend.md#f68--threads-list-smaller-row-buttons-and-renaming)).
 - **No overview page beside the sidebar,** and so no "Zuletzt übernommen" (recently merged) section: "I am not sure
   why there even is any such overview page on the threads page with these things … at all" ([F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar); settled with
   "The sidebar IS the Inbox", `sources/johannes-intent-2026-10-26.md:1526`).
-- **New Thread,** at the top left of the sidebar, is the main entry ([F107](decisions-frontend.md#f107--the-new-thread-button-is-gone), 29 Oct). It is never hidden without
-  saying why. In the read-only DMW core, the Threads area says why nothing starts there and where it can (P-B; "for
+- **New run,** at the top left of the sidebar, is the main entry ([F107](decisions-frontend.md#f107--the-new-thread-button-is-gone), 29 Oct). It is never hidden without
+  saying why. In the read-only DMW core, the Runs area says why nothing starts there and where it can (P-B; "for
   now just read only", [F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later)).
-- **Choosing a Workflow** for a new Thread keeps you in the Thread view ([F110](decisions-frontend.md#f110--einen-workflow-wählen-leaves-the-thread-view), 29 Oct). There is one entry
-  function for starting a Thread.
+- **Choosing a Workflow** for a new Run keeps you in the Run view ([F110](decisions-frontend.md#f110--einen-workflow-wählen-leaves-the-thread-view), 29 Oct). There is one entry
+  function for starting a Run.
 - **The sidebar is the inbox:** "The sidebar IS the Inbox" (ADR-0031 D4, answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1526`).
   - Reviews waiting for you show in the sidebar's Input group.
   - There is no separate inbox page, and the Reviews page is gone.
 
 **Journeys:**
-- start a new Thread from the sidebar;
-- start the first Thread in an empty project;
-- find a Thread someone shared;
+- start a new Run from the sidebar;
+- start the first Run in an empty project;
+- find a Run someone shared;
 - pin, snooze, settle and rename;
 - answer a review waiting for you.
 
-## IM-THREAD · The Thread view: starting, steps, chat, hosting
+## IM-THREAD · The Run view: starting, steps, chat, hosting
 
 **Reference:**
-- T3 Code: one continuous Thread (D18, `sources/johannes-intent-2026-10-26.md:141`); the LLM dropdown with stars
+- T3 Code: one continuous Run (D18, `sources/johannes-intent-2026-10-26.md:141`); the LLM dropdown with stars
   ([F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it)); selecting text adds it as context ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard)).
 - Jupyter notebooks, for running steps ([F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook)).
 
 **Starting**
-- Starting work opens the Thread view beside the work. There is no form in front, and the title is generated and can
+- Starting work opens the Run view beside the work. There is no form in front, and the title is generated and can
   be renamed ([F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form), [F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation)).
 - **Which Workflows are offered:**
   - only those whose inputs fit the context; the start form is generated from those inputs ([F28](decisions-frontend.md#f28--starting-a-workflow-inputs-decide-what-can-start-and-the-form-follows-them),
@@ -155,11 +163,16 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
     Still not built on 29 Oct: the chooser lists every Workflow ([F123](decisions-frontend.md#f123--the-arbeit-starten-chooser-decided-on-27-and-28-oct-still-not-met-29-oct));
   - "New …" offers the Workflows that make that kind of item, by agent or by hand (ADR-0031 D3, [F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)).
 - **Choosing a Workflow:**
-  - the Workflow carries into the Thread ([F52](decisions-frontend.md#f52--run-this-workflow-carries-the-workflow-into-the-thread));
+  - the Workflow carries into the Run ([F52](decisions-frontend.md#f52--run-this-workflow-carries-the-workflow-into-the-thread));
   - choosing one closes the list and moves the focus to its inputs ([F98](decisions-frontend.md#f98--choosing-a-workflow-closes-the-list-and-moves-the-focus-to-its-inputs)).
 - **Switching Workflow at any step** ("really important", [F126](decisions-frontend.md#f126--at-any-step-of-a-thread-switch-to-another-workflow-fed-by-the-outputs-so-far-29-oct), 29 Oct): choose a different Workflow, fed by the
-  outputs so far. The Thread shows which Workflows are compatible, which of their inputs are missing, and which outputs
+  outputs so far. The Run shows which Workflows are compatible, which of their inputs are missing, and which outputs
   exist. Easy to understand and guiding.
+- **Parallel steps** run as sub-runs, shown the way T3 Code shows subagents, with a path at the top from project to
+  run to sub-run; unblocking is easy ([F130](decisions-frontend.md#f130--parallel-steps-as-sub-runs-as-t3-code-shows-subagents), 30 Oct).
+- **Waiting:** "communicate clearly what things are waiting for" ([F133](decisions-frontend.md#f133--say-what-is-waiting-permissions-that-dont-block-a-better-permissions-page), 30 Oct).
+- **The run graph and the Workflow graph** are distinct, so it is obvious which one you are in; the run graph can
+  show earlier runs ([F131](decisions-frontend.md#f131--the-run-graph-and-the-workflow-graph-are-told-apart), 30 Oct, VA-06).
 - **Inputs:**
   - inputs are asked at the step that needs them; a person may give a required input there (W-7 option B, [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them));
   - Start never looks possible while an input the first step needs is missing, and says what to do ([F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input)).
@@ -172,10 +185,10 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - comes first, open, with prefilled input cards; the other steps are collapsed ([F33](decisions-frontend.md#f33--the-thread-view-of-a-running-workflow-the-current-step-first), [F56](decisions-frontend.md#f56--the-current-step-generated-input-cards-prefilled), [F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook));
   - you can run one step, run to here, or run all ([F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook)).
 - **The header:** one level, with nothing crucial under More ([F67](decisions-frontend.md#f67--the-thread-view-round-3)).
-- **What the Thread shows:**
+- **What the Run shows:**
   - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline)). The guideline is one of
-    the Thread's inputs, prefilled from the project's binding with that source named (ADR-0032 D4), and changeable
-    per Thread like any input (settled by the orchestrator (practice), 29 Oct, reversible);
+    the Run's inputs, prefilled from the project's binding with that source named (ADR-0032 D4), and changeable
+    per Run like any input (settled by the orchestrator (practice), 29 Oct, reversible);
   - nothing twice between the log and the step card ([F104](decisions-frontend.md#f104--the-same-annotations-twice-the-guideline-not-visible-and-nobody-tried-the-runs)).
 - **The chat** is for working with the agent ([F70](decisions-frontend.md#f70--the-chat-is-for-working-with-the-agent)):
   - "@" inserts context, "/" inserts skills and prompts;
@@ -186,18 +199,18 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
     ([F105](decisions-frontend.md#f105--rerun-a-step-with-feedback-keeping-its-context)). "To the same agent thread" is his intent, restated with the LLM answer ("context handoff for the same
     thread", `sources/johannes-intent-2026-10-26.md:1528`); a step's isolation yields to it. How is the orchestrator's design.
 - **Where it runs:**
-  - your own Thread runs on its own ("Runs on … Change"); someone else's needs Take over, or Fork ([F55](decisions-frontend.md#f55--going-live-happens-on-its-own), [F58](decisions-frontend.md#f58--fork-with-githubs-fork-icon));
+  - your own Run runs on its own ("Runs on … Change"); someone else's needs Take over, or Fork ([F55](decisions-frontend.md#f55--going-live-happens-on-its-own), [F58](decisions-frontend.md#f58--fork-with-githubs-fork-icon));
   - without an agent, a connect button, not a message ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission), [F67](decisions-frontend.md#f67--the-thread-view-round-3));
-  - **the LLM is chosen per Thread,** from a dropdown with starred models. It carries through the agent steps, with
-    the context handed on in the same Thread. Only where that isn't possible is it chosen per step. Steps and
+  - **the LLM is chosen per Run,** from a dropdown with starred models. It carries through the agent steps, with
+    the context handed on in the same Run. Only where that isn't possible is it chosen per step. Steps and
     reviews hit the cache ([F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it); answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1528`).
 - **Search:** the entry picker uses the one shared search ([F102](decisions-frontend.md#f102--the-entry-picker-doesnt-find-what-documents-shows-a-second-separate-search)).
-- **Editing an item in a Thread:** the Thread view is filled by the edit page, with no "Wie" choice before it ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct),
+- **Editing an item in a Run:** the Run view is filled by the edit page, with no "Wie" choice before it ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct),
   29 Oct; ADR-0031 D2).
 
 **Journeys:**
-- start a Thread from a document;
-- from New Thread, choose a Workflow;
+- start a Run from a document;
+- from New run, choose a Workflow;
 - give a missing input at its step;
 - run a step, run to here, run all;
 - select an annotation and ask the agent about it;
@@ -214,13 +227,13 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   project's ("for the Project", [F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists)); the built ones (favourites, project, DMW basis, parts) match them.
   Two groups and a star are not yet his "proper grouping and organization": the DMW basis is one long list ([F123](decisions-frontend.md#f123--the-arbeit-starten-chooser-decided-on-27-and-28-oct-still-not-met-29-oct),
   29 Oct).
-- **One design for every list of Workflows:** the Workflows sidebar and the chooser in the Thread view ([F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists),
+- **One design for every list of Workflows:** the Workflows sidebar and the chooser in the Run view ([F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists),
   29 Oct).
 - **Where items live:**
   - there is no Library page; steps and resources are seen from the Workflows, those of pinned libraries included
     ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step));
   - project items live in their project, and the DMW basis is inherited ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
-- **Making an item** opens a Thread, by agent or by hand ([F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)). Artifacts get a search and a type filter ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type)),
+- **Making an item** opens a Run, by agent or by hand ([F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)). Artifacts get a search and a type filter ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type)),
   in one place: the existing "Find an artifact" in the Workflow view's context panel gets the type filter, so there is
   one artifact search (settled by the orchestrator (practice), 29 Oct, corrected; reversible).
 - **Offering steps for an item:** only the steps whose input fits it, the most specific first ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), 29 Oct;
@@ -235,10 +248,11 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 ## IM-WORKFLOW-EDITOR · The Workflow graph, its legend and editing
 
 - **Viewing first.** Every card has an Edit for that one element ([F51](decisions-frontend.md#f51--the-workflow-graph-view-first-edit-on-every-card-opens-a-thread)).
+- **The Workflow graph is told apart from the run graph,** so it is obvious which one you are in ([F131](decisions-frontend.md#f131--the-run-graph-and-the-workflow-graph-are-told-apart), 30 Oct).
 - **Edit is two buttons** ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), 29 Oct):
-  - **"Bearbeiten …"** fills the Thread view with the edit page: the native graph editor, with Save in the button's
+  - **"Bearbeiten …"** fills the Run view with the edit page: the native graph editor, with Save in the button's
     place. The edit step is recorded for provenance (ADR-0031 D2, ADR-0032 D12).
-  - **"Bearbeiten im Thread"** opens a Thread with the Workflow preselected as the input, and offers the fitting
+  - **"Bearbeiten im Thread"** opens a Run with the Workflow preselected as the input, and offers the fitting
     steps, the most specific first.
 - **The native editor** ([F113](decisions-frontend.md#f113--edit-workflow-should-open-a-native-graph-editor-with-type-checked-connections), 29 Oct):
   - add nodes chosen from the steps;
@@ -296,6 +310,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 **The regest**
 - **The list shows what is attached,** and can be filtered by it, kept agnostic through the process ontology ([F88](decisions-frontend.md#f88--the-regest-list-doesnt-show-which-regests-are-already-annotated-or-modelled)).
 - **The regest viewer is on this page;** its ontology links open beside it ([F64](decisions-frontend.md#f64--the-regest-viewer-belongs-fully-in-the-documents-page), [F75](decisions-frontend.md#f75--ontology-references-open-beside-the-regest-viewer)).
+- **The regest page's layout** (O-1) is reopened as a UI/UX critique loop: the most digestible, condensed,
+  non-redundant presentation, and a reusable component for similar views elsewhere. His "two blocks linked both
+  ways" is the starting proposal, not a decision ([F134](decisions-frontend.md#f134--the-regest-page-reopened-as-a-critique-loop), 30 Oct).
 - **What the regest shows** ([F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design); restated 29 Oct, `sources/johannes-intent-2026-10-26.md:1532`: "WE DISCUSSED THIS ALREADY"):
   - DMW's own regest view, inspired by Daniel's; nobody wanted Daniel's page in a frame;
   - DMW's own design, with labels, not IDs, URNs or hashes;
@@ -307,7 +324,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   the other (settled by the orchestrator (practice), 29 Oct, reversible).
 
 **Import**
-- One "Importieren", Local or Cloud. It is a lean form in the Thread view that runs the import Workflow ([F4](decisions-frontend.md#f4--the-setup-card-on-quellen-import-local-or-cloud-workspace-elsewhere), [F16](decisions-frontend.md#f16--the-import-dialog-a-lean-form-that-runs-the-import-workflow),
+- One "Importieren", Local or Cloud. It is a lean form in the Run view that runs the import Workflow ([F4](decisions-frontend.md#f4--the-setup-card-on-quellen-import-local-or-cloud-workspace-elsewhere), [F16](decisions-frontend.md#f16--the-import-dialog-a-lean-form-that-runs-the-import-workflow),
   I-4).
 - Writing back is a switch, off by default ([F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source)).
 
@@ -330,7 +347,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Releasing** ([F2](decisions-frontend.md#f2--releasing-and-exporting-move-to-the-ontology-page), [F17](decisions-frontend.md#f17--a-permission-of-its-own-for-releases), V14):
   - release and export are a button on this page, with their own permission;
   - only he releases the process ontology; later, through a release Workflow (V14, R1 (b), 28 Oct, night). That
-    later answer supersedes V16's "the release run in a Thread" for now; V16's checks still run as a Thread.
+    later answer supersedes V16's "the release run in a Thread" for now; V16's checks still run as a Run.
 - **The process ontology** ([F73](decisions-frontend.md#f73--the-dmw-project-is-realized-its-own-data-model-the-process-vocabulary), V15):
   - the DMW project carries it, every term labelled in English and German with a definition, updated with the update
     button;
@@ -407,6 +424,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - existing project memories are offered to their authors;
   - a person manages their own memories completely, deleting included;
   - "Clean up memories", for administrators, only handles former members' memories and bulk clean-up.
+- **Whether agents may save memories** is one personal setting with three values, with "also a switch in the
+  personal settings" ([F132](decisions-frontend.md#f132--saving-memories-one-personal-setting-and-a-switch-for-it), 30 Oct, D-4).
 
 **Journeys:**
 - set a picture;
@@ -428,6 +447,10 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - split as GitHub and GitLab do: the installation sets defaults and limits, each project chooses within them, and
     each person decides for their own PC;
   - a release permission;
+  - project permissions decide who may take over a waiting request, so nobody is blocked; becoming curator is
+    easy ([F133](decisions-frontend.md#f133--say-what-is-waiting-permissions-that-dont-block-a-better-permissions-page), 30 Oct);
+  - the permissions page is improved in an implementer↔critic loop: admin-friendly, a default group for new users,
+    invitations that carry a preset role ([F133](decisions-frontend.md#f133--say-what-is-waiting-permissions-that-dont-block-a-better-permissions-page), 30 Oct);
   - adding people to a project and giving them roles, findable by an administrator; for the demo, the server's
     previous accounts are in RG ([F127](decisions-frontend.md#f127--the-servers-other-accounts-arent-members-of-rg-29-oct), 29 Oct);
   - groups: installation-level groups given access to particular projects, like GitHub's organisation teams on
