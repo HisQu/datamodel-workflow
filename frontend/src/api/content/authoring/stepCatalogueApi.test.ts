@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { ApiSchema } from "../../apiSchema";
 import { decodeStepCatalogue } from "./stepCatalogueApi";
+import { selectorChoices } from "../../../features/processAuthoring/steps/selectorChoices";
 
 /** A small catalogue in the server's contract; the compiler checks the fixture against it. */
 const CATALOGUE = {
   selectors: [
-    { kind: "subject_text", versions: [{ version: 1, value_kind: "text_units" }], definition_schema: {} },
-    { kind: "ontology_terms", versions: [{ version: 1, value_kind: null }, { version: 2, value_kind: "term_cards" }], definition_schema: {} },
+    { kind: "subject_text", versions: [{ version: 1, value_kind: "text_units", renders_text: true }], definition_schema: {} },
+    { kind: "ontology_terms", versions: [{ version: 1, value_kind: null, renders_text: true }, { version: 2, value_kind: "term_cards", renders_text: true }], definition_schema: {} },
+    { kind: "source_scope", versions: [{ version: 1, value_kind: "text_units", renders_text: false }], definition_schema: {} },
+    { kind: "source_version", versions: [{ version: 1, value_kind: "source_version", renders_text: false }], definition_schema: {} },
+    { kind: "accepted_instance_data", versions: [{ version: 1, value_kind: "text_units", renders_text: false }, { version: 2, value_kind: "text_units", renders_text: false }], definition_schema: {} },
+    { kind: "reference_vocabularies", versions: [{ version: 1, value_kind: "text_units", renders_text: false }], definition_schema: {} },
   ],
   value_kinds: ["text", "text_units", "item", "change_set", "check_report"],
   compaction_methods: [{ method: "none", version: 1, description: "Fail when over budget.", parameters_schema: {} }],
@@ -24,12 +29,25 @@ const CATALOGUE = {
 } satisfies ApiSchema<"StepCatalogueBody">;
 
 describe("decodeStepCatalogue", () => {
+  // Spec: S2 eligibility design offers only catalogue versions that render prompt text.
+  it("leaves every tool-only selector version out of prompt placeholder choices", () => {
+    const catalogue = decodeStepCatalogue(CATALOGUE);
+    expect(selectorChoices(catalogue, null, null).map(({ kind, version }) => [kind, version])).toEqual([
+      ["subject_text", 1], ["ontology_terms", 1], ["ontology_terms", 2],
+    ]);
+  });
+
   it("flattens selector kinds into one entry per version, with the value each gives a tool input", () => {
     const catalogue = decodeStepCatalogue(CATALOGUE);
     expect(catalogue.selectors).toEqual([
-      { kind: "subject_text", version: 1, valueKind: "text_units" },
-      { kind: "ontology_terms", version: 1, valueKind: null },
-      { kind: "ontology_terms", version: 2, valueKind: "term_cards" },
+      { kind: "subject_text", version: 1, valueKind: "text_units", rendersText: true },
+      { kind: "ontology_terms", version: 1, valueKind: null, rendersText: true },
+      { kind: "ontology_terms", version: 2, valueKind: "term_cards", rendersText: true },
+      { kind: "source_scope", version: 1, valueKind: "text_units", rendersText: false },
+      { kind: "source_version", version: 1, valueKind: "source_version", rendersText: false },
+      { kind: "accepted_instance_data", version: 1, valueKind: "text_units", rendersText: false },
+      { kind: "accepted_instance_data", version: 2, valueKind: "text_units", rendersText: false },
+      { kind: "reference_vocabularies", version: 1, valueKind: "text_units", rendersText: false },
     ]);
     expect(catalogue.dmwTools.map((tool) => [tool.name, tool.submits])).toEqual([
       ["read_source_text", null],

@@ -8992,16 +8992,10 @@ export interface components {
         };
         /** GivenType */
         GivenType: {
-            /**
-             * Holds
-             * @default []
-             */
-            holds: string[];
-            /**
-             * Many
-             * @default false
-             */
-            many: boolean;
+            /** Holds */
+            holds?: string[];
+            /** Many */
+            many?: boolean;
             /** Segment Type */
             segment_type?: string | null;
             /** Types */
@@ -14396,6 +14390,8 @@ export interface components {
         };
         /** SelectorVersionBody */
         SelectorVersionBody: {
+            /** Renders Text */
+            renders_text: boolean;
             /** @description The value it gives a tool input; null if it renders only text. */
             value_kind: components["schemas"]["ValueKind"] | null;
             /** Version */
@@ -17182,16 +17178,10 @@ export interface components {
         };
         /** TypeRef */
         TypeRef: {
-            /**
-             * Holds
-             * @default []
-             */
-            holds: string[];
-            /**
-             * Many
-             * @default false
-             */
-            many: boolean;
+            /** Holds */
+            holds?: string[];
+            /** Many */
+            many?: boolean;
             /** Segment Type */
             segment_type?: string | null;
             /** Type */

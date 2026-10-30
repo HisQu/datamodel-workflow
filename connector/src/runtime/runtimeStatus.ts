@@ -1,6 +1,9 @@
 import { programLineOf } from "../agentPrograms/agentPrograms.js";
 import type { AgentPageEntry } from "../approvalPage/agentControl.js";
 import type { HubConnectionState } from "../hubClient/connectionStates.js";
+import type { PairingEndReason } from "../identity/pairingRecord.js";
+import { connectorLanguageOf } from "../locales/language.js";
+import trayTexts from "../locales/tray.json" with { type: "json" };
 
 /**
  * How the running connector is, in one word the tray turns into a colour (F50, plan CI-4.4):
@@ -16,6 +19,7 @@ export interface StatusSummary {
   readonly level: StatusLevel;
   readonly label: string;
   readonly detail: string | null;
+  readonly action?: "pair_again";
 }
 
 /** An agent as the tray lists it: the PC's own page's entry, without what only the page needs, and its program's line in English. */
@@ -64,6 +68,13 @@ export function runningStatus(facts: RunningFacts): ConnectorStatus {
 /** The status of a connector that could not start, such as one not paired yet; `run` ends after it. */
 export function stoppedStatus(summary: StatusSummary, logFolder: string, server: string | null = null): ConnectorStatus {
   return { format: "dmw-connector-status/1", summary, server, connector_id: null, turns_running: 0, approvals_waiting: 0, agents: [], log_folder: logFolder };
+}
+
+/** A refused pairing needs the person, both at the stop and after the tray starts again. */
+export function pairingProblemSummary(reason: PairingEndReason | null): StatusSummary | null {
+  if (reason === null) return null;
+  const words = trayTexts[connectorLanguageOf(new Intl.DateTimeFormat().resolvedOptions().locale)];
+  return { level: "needs_you", label: reason === "revoked" ? words.revoked : words.serverForgotPc, detail: null, action: "pair_again" };
 }
 
 function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusSummary {

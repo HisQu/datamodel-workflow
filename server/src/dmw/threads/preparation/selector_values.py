@@ -1,6 +1,6 @@
 """Selectors rendered as values for tool inputs (processes.md P-6 step 1).
 
-Each selector version that has a value rendering (`SELECTOR_VALUE_KINDS`) reads what it
+Each selector version that has a value rendering (`SELECTORS`) reads what it
 names at the Thread's exact bindings, like its text rendering, and gives a value of its
 kind with every reference it read:
 
@@ -51,7 +51,7 @@ from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef
 from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_units
 from dmw.threads.preparation.rendering import filtered_terms, text_unit
 from dmw.threads.preparation.selector_reads import SelectorReader
-from dmw.threads.preparation.step_catalogue.catalogue import SELECTOR_VALUE_KINDS
+from dmw.threads.preparation.step_catalogue.catalogue import SELECTORS
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -90,7 +90,8 @@ class SelectorValueReader:
         *,
         project_id: ProjectId,
     ) -> RenderedValue:
-        kind = SELECTOR_VALUE_KINDS.get((SelectorKind(selector.kind), selector.version))
+        entry = SELECTORS.get((SelectorKind(selector.kind), selector.version))
+        kind = entry.value_kind if entry is not None else None
         if kind is None:
             raise DmwError(
                 ErrorCode.DEFINITION_INVALID,

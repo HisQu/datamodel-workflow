@@ -7042,7 +7042,6 @@
         "additionalProperties": false,
         "properties": {
           "holds": {
-            "default": [],
             "items": {
               "maxLength": 2000,
               "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
@@ -7052,7 +7051,7 @@
             "title": "Holds",
             "type": "array"
           },
-          "many": {"default": false, "title": "Many", "type": "boolean"},
+          "many": {"title": "Many", "type": "boolean"},
           "segment_type": {
             "anyOf": [
               {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
@@ -15673,6 +15672,7 @@
       "SelectorVersionBody": {
         "additionalProperties": false,
         "properties": {
+          "renders_text": {"title": "Renders Text", "type": "boolean"},
           "value_kind": {
             "anyOf": [
               {"$ref": "#/components/schemas/ValueKind"},
@@ -15682,7 +15682,7 @@
           },
           "version": {"title": "Version", "type": "integer"}
         },
-        "required": ["version", "value_kind"],
+        "required": ["version", "renders_text", "value_kind"],
         "title": "SelectorVersionBody",
         "type": "object"
       },
@@ -20452,7 +20452,6 @@
         "additionalProperties": false,
         "properties": {
           "holds": {
-            "default": [],
             "items": {
               "maxLength": 2000,
               "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
@@ -20462,7 +20461,7 @@
             "title": "Holds",
             "type": "array"
           },
-          "many": {"default": false, "title": "Many", "type": "boolean"},
+          "many": {"title": "Many", "type": "boolean"},
           "segment_type": {
             "anyOf": [
               {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},

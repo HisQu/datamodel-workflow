@@ -1,5 +1,5 @@
 import { readJsonFile, writeJsonFileAtomically } from "../storage/atomicJsonFile.js";
-import type { ProviderContact, TurnFinishedPayload } from "../protocol/messages.js";
+import { higherProviderContact, type TurnFinishedPayload } from "../protocol/messages.js";
 import {
   journalTurnStateMachine,
   type AcceptedTurn,
@@ -28,7 +28,6 @@ export class UnknownJournalTurnError extends Error {
   }
 }
 
-const providerContactRank: Readonly<Record<ProviderContact, number>> = { none: 0, possible: 1, confirmed: 2 };
 const millisecondsPerDay = 86_400_000;
 
 /**
@@ -97,7 +96,7 @@ export class TurnJournal {
   markProviderContactPossible(turnId: string): void {
     const record = this.require(turnId);
     const state = record.state === "accepted" ? journalTurnStateMachine.assertTransition("accepted", "running") : record.state;
-    this.replace(record, { state, provider_contact: higherContact(record.provider_contact, "possible") });
+    this.replace(record, { state, provider_contact: higherProviderContact(record.provider_contact, "possible") });
   }
 
   markProviderContactConfirmed(turnId: string): void {
@@ -134,7 +133,7 @@ export class TurnJournal {
     const record = this.require(turnId);
     this.replace(record, {
       state: journalTurnStateMachine.assertTransition(record.state, "finishing"),
-      provider_contact: higherContact(record.provider_contact, result.provider_contact),
+      provider_contact: higherProviderContact(record.provider_contact, result.provider_contact),
       result,
     });
   }
@@ -171,7 +170,7 @@ export class TurnJournal {
       candidate.set(record.turn_id, {
         ...record,
         state: journalTurnStateMachine.assertTransition(record.state, "finishing"),
-        provider_contact: higherContact(record.provider_contact, result.provider_contact),
+        provider_contact: higherProviderContact(record.provider_contact, result.provider_contact),
         result,
         updated_at: this.timestamp(),
       });
@@ -220,8 +219,4 @@ export class TurnJournal {
   private timestamp(): string {
     return this.now().toISOString();
   }
-}
-
-function higherContact(current: ProviderContact, observed: ProviderContact): ProviderContact {
-  return providerContactRank[observed] > providerContactRank[current] ? observed : current;
 }

@@ -7,7 +7,7 @@ import { connectorToServerSchema } from "../../src/protocol/generated/connectorT
 import { serverToConnectorSchema } from "../../src/protocol/generated/serverToConnectorSchema.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
-import { isToolTurnStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
+import { higherProviderContact, isToolTurnStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
 import { createProblem } from "../../src/protocol/problems.js";
 import { checkInbound, checkOutbound, messageTypesOf, parseInboundFrame } from "../../src/protocol/validation.js";
 import { matchesGitBlobId } from "../../src/tools/gitBlobId.js";
@@ -16,6 +16,21 @@ import { protocolExamplesDirectory, testConfiguration, testServerOrigin, turnSta
 
 const inboundTypes = messageTypesOf(serverToConnectorSchema);
 const outboundTypes = messageTypesOf(connectorToServerSchema);
+
+// Spec: CQ-4, provider contact only rises: none < possible < confirmed.
+it("raises provider contact without ever lowering it", () => {
+  for (const [current, observed, expected] of [
+    ["none", "none", "none"],
+    ["none", "possible", "possible"],
+    ["none", "confirmed", "confirmed"],
+    ["possible", "none", "possible"],
+    ["possible", "possible", "possible"],
+    ["possible", "confirmed", "confirmed"],
+    ["confirmed", "none", "confirmed"],
+    ["confirmed", "possible", "confirmed"],
+    ["confirmed", "confirmed", "confirmed"],
+  ] as const) expect(higherProviderContact(current, observed)).toBe(expected);
+});
 
 function readExample(type: string): unknown {
   return JSON.parse(fs.readFileSync(path.join(protocolExamplesDirectory, `${type}.json`), "utf8"));

@@ -7,6 +7,7 @@ mod connector;
 mod links;
 mod settings;
 mod status;
+mod texts;
 mod tray;
 mod tray_state;
 mod update_state;
@@ -75,8 +76,8 @@ fn open_link(app: &tauri::AppHandle, link: &url::Url) {
                 let confirmed = app
                     .dialog()
                     .message(links::confirmation(&pairing.server_origin, account.as_deref()))
-                    .title("Connect this PC to DMW")
-                    .buttons(MessageDialogButtons::OkCancelCustom("Connect".into(), "Cancel".into()))
+                    .title(texts::text("pairTitle"))
+                    .buttons(MessageDialogButtons::OkCancelCustom(texts::text("connect").into(), texts::text("cancel").into()))
                     .blocking_show();
                 if confirmed {
                     // Only a ticket whose account the person saw approves the pairing.

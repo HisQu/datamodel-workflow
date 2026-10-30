@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AgentPageEntry } from "../../src/approvalPage/agentControl.js";
 import { parseTrayRequest } from "../../src/cli/trayChannel.js";
-import { runningStatus, type RunningFacts } from "../../src/runtime/runtimeStatus.js";
+import { pairingProblemSummary, runningStatus, type RunningFacts } from "../../src/runtime/runtimeStatus.js";
 
 function agent(state: AgentPageEntry["state"], programMissing: AgentPageEntry["program_missing"] = null, compatibility: AgentPageEntry["compatibility"] = "compatible"): AgentPageEntry {
   return {
@@ -26,6 +26,14 @@ function facts(overrides: Partial<RunningFacts>): RunningFacts {
 }
 
 describe("the connector's status for the tray (F50, CI-4.4)", () => {
+  // Spec: papercuts 1: a refused pairing presents one recovery action, in German or English.
+  it("asks to pair again after refusal or revocation, never after a network problem", () => {
+    expect(pairingProblemSummary("authentication_refused")).toMatchObject({ level: "needs_you", action: "pair_again", detail: null });
+    expect(["The server no longer knows this PC", "Der Server kennt diesen PC nicht mehr"]).toContain(pairingProblemSummary("authentication_refused")?.label);
+    expect(pairingProblemSummary("revoked")).toMatchObject({ action: "pair_again" });
+    // A network stop has no pairing end; the parameter type admits only the two ending reasons.
+    expect(pairingProblemSummary(null)).toBeNull();
+  });
   it("is ready when connected with an agent ready, and says when it works", () => {
     expect(runningStatus(facts({})).summary).toEqual({ level: "ready", label: "Connected to dmw.example.invalid", detail: null });
     expect(runningStatus(facts({ turnsRunning: 2 })).summary).toMatchObject({ level: "ready", label: "Working on 2 turns" });

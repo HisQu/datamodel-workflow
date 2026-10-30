@@ -11,9 +11,12 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from rdflib import Graph, URIRef
+from rdflib.namespace import OWL, RDF
 
 from dmw.accounts import AccountRole, Principal
 from dmw.api.mcp.tool_framework import ToolContext
+from dmw.api.mcp.tools.data_types import ReadDataType, ReadDataTypeInput
 from dmw.api.mcp.tools.process_discovery import (
     FindProcessItems,
     FindProcessItemsInput,
@@ -43,15 +46,28 @@ from dmw.api.mcp.tools.term_reads import (
 from dmw.content.public.process import (
     ArtifactContent,
     ArtifactMediaType,
+    ModuleKind,
     PromptContent,
     StepContent,
     StepStart,
 )
-from dmw.content.public.project import OntologyModuleContent
+from dmw.content.public.project import (
+    CreateItem,
+    FewShotExampleContent,
+    OntologyModuleContent,
+    ProjectItemKind,
+    ShapesContent,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ItemId, TurnId
+from dmw.kernel.ids import AgentSessionKey, ItemId, ProjectId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
+from tests.content.fictional_definitions import REVIEW_STEP, new_reference
+from tests.content.process.test_project_libraries import (
+    bindings_artifact,
+    fictional_library,
+    merged,
+)
 from tests.support import FakePins, at, each
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, lookup_skill, use, workflow
@@ -267,6 +283,17 @@ async def test_term_cards_and_usage_read_the_bound_version_and_record_it(world: 
         "http://www.w3.org/2004/02/skos/core#altLabel": [{"text": "Human", "language": "en"}]
     }
     assert cards.references_read[0] == version
+    # Spec: PK-1 follow-up: every module read has an explicit bare blob version.
+    (module,) = output["modules"]
+    assert module == {
+        "reference": cards.references_read[1],
+        "version": str(VersionRef.parse(cards.references_read[1]).version),
+    }
+    assert card["module"] == module
+
+    data_type = await ReadDataType().run(context, ReadDataTypeInput(iri=f"{EX}Person"))
+    assert data_type.output.model_dump()["ontology_modules"] == [module]
+    assert data_type.output.model_dump()["defined_in"] == module
 
     usage = await FindTermUsage().run(context, TermUsageInput(iri=f"{EX}Person"))
     found = usage.output.model_dump()
@@ -308,6 +335,100 @@ async def test_process_items_are_listed_read_and_validated_without_a_commit(
     assert fine.output.model_dump() == {"valid": True, "problems": []}
     head = await world.content.project_content.latest_version(world.project_id)
     assert str(head) == context.loaded.view.bindings.content_version, "nothing was committed"
+
+
+async def test_authoring_reads_examples_and_shapes_but_ontology_keeps_its_own_reader(
+    world: World,
+) -> None:
+    """Spec: PK-9 / FR-THREAD-9: read the fixtures a shape proposal must keep passing."""
+    proposal = Proposal(world)
+    ontology = await proposal.add(
+        OntologyModuleContent(kind="ontology_module", name="Own reader", turtle=MODEL)
+    )
+    example = FewShotExampleContent(
+        kind="few_shot_example",
+        name="Fictional monk",
+        input_text="A monk.",
+        source=None,
+        output_turtle=f"<{EX}Immo> a <{EX}Monk> .\n",
+        notes="Keep passing.",
+        tags=(),
+    )
+    example_ref = await proposal.add(example)
+    shapes_ref = await proposal.add(
+        ShapesContent(kind="shapes", name="Fictional shapes", turtle=MODEL)
+    )
+    await proposal.merge()
+    context, _loaded, _skill = await _context(world)
+    tool = ReadProcessItem()
+    with pytest.raises(DmwError) as refused:
+        await tool.run(context, ReadProcessItemInput(item=ontology))
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert (
+        refused.value.message
+        == "This is no process item; read ontology and questions with their tools."
+    )
+    read = await tool.run(context, ReadProcessItemInput(item=example_ref))
+    assert read.output.model_dump()["content"] == example.model_dump(mode="json")
+    assert read.references_read == (example_ref,)
+    shapes = await tool.run(context, ReadProcessItemInput(item=shapes_ref))
+    content = shapes.output.model_dump()["content"]
+    assert content["kind"] == "shapes"
+    graph = Graph().parse(data=content["turtle"], format="turtle")
+    assert (URIRef(f"{EX}Person"), RDF.type, OWL.Class) in graph
+
+
+@pytest.mark.parametrize("foreign_kind", [ProjectItemKind.FEW_SHOT_EXAMPLE, ProjectItemKind.STEP])
+async def test_exact_reads_refuse_foreign_items_and_still_read_pinned_library_items(
+    world: World,
+    foreign_kind: ProjectItemKind,
+) -> None:
+    """Spec: S1/S2 amendments: admit supplied refs through M-3, preserving library reads."""
+    foreign_content = (
+        FewShotExampleContent(
+            kind="few_shot_example",
+            name="Private example",
+            input_text="A private example.",
+            source=None,
+            output_turtle="",
+            notes="Private.",
+            tags=(),
+        )
+        if foreign_kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+        else REVIEW_STEP
+    )
+    foreign = await merged(world.content, ProjectId.generate(), [CreateItem(foreign_content)])
+    foreign_ref = new_reference(
+        foreign,
+        foreign_kind,
+        "Private example"
+        if foreign_kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+        else "Review annotations",
+    )
+    library, version, library_step, _flow = await fictional_library(world.content)
+    proposal = Proposal(world)
+    await proposal.add(
+        bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
+    )
+    await proposal.merge()
+    context, _loaded, _skill = await _context(world)
+    tool = ReadProcessItem()
+    with pytest.raises(DmwError) as refused:
+        await tool.run(context, ReadProcessItemInput(item=foreign_ref))
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert refused.value.details["resource_kind"] == "version_reference"
+    with pytest.raises(DmwError) as usage_refused:
+        await ItemUsages().run(context, ItemUsagesInput(ref=foreign_ref))
+    assert usage_refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert usage_refused.value.details["resource_kind"] == "version_reference"
+    for reference in (library_step, library_step.split("@")[0]):
+        read = await tool.run(context, ReadProcessItemInput(item=reference))
+        content = read.output.model_dump()["content"]
+        assert content["definition"]["name"] == "Annotate entities"
+        assert read.references_read == (library_step,)
+        used = await ItemUsages().run(context, ItemUsagesInput(ref=reference))
+        assert used.result_summary["name"] == "Annotate entities"
+        assert library_step in used.references_read
 
 
 async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: World) -> None:

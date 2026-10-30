@@ -90,6 +90,11 @@ def thread_reference_line(thread_id: str, path: Sequence[ThreadEntry]) -> str:
     return line
 
 
+def subject_reference_line(subject: str) -> str:
+    """The bound subject in the exact form `read_source_text` accepts."""
+    return f"This Thread's subject is `{subject}`. Pass it as `reference` to read_source_text."
+
+
 def _segments(path: Sequence[ThreadEntry]) -> list[tuple[str, int, int]]:
     """The path's runs of entries by the Thread that owns them: (Thread, first, last)."""
     segments: list[tuple[str, int, int]] = []

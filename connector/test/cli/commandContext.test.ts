@@ -49,9 +49,15 @@ describe("the server a command serves (F118)", () => {
     expect(selectServer(connectorWith([{ origin: hosted, pairedAt: null }]), {}).origin).toBe(hosted);
   });
 
-  it("asks to pair when none is configured, or several are and none is paired", () => {
+  // Spec: a refused credential drops its pairing, but the tray still serves that server to pair again.
+  it("keeps serving the active server after its pairing was refused", () => {
+    const context = connectorWith([{ origin: demo, pairedAt: "2026-10-27T10:00:00Z" }, { origin: hosted, pairedAt: null }], hosted);
+    expect(selectServer(context, {}).origin).toBe(hosted);
+  });
+
+  it("asks to pair when none is configured, or none is paired and no active server is recorded", () => {
     expect(() => selectServer(connectorWith([]), {})).toThrow(UsageError);
-    expect(() => selectServer(connectorWith([{ origin: demo, pairedAt: null }, { origin: hosted, pairedAt: null }], hosted), {})).toThrow(/paired with none/);
+    expect(() => selectServer(connectorWith([{ origin: demo, pairedAt: null }, { origin: hosted, pairedAt: null }]), {})).toThrow(/paired with none/);
   });
 
   it("loses the record when its server is forgotten, not when another is", () => {

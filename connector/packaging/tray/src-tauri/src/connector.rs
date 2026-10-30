@@ -293,8 +293,8 @@ fn output_of(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, deadl
 fn ask_download(app: &AppHandle, question: &str) -> bool {
     app.dialog()
         .message(question)
-        .title("Connect this PC to DMW")
-        .buttons(MessageDialogButtons::OkCancelCustom("Download".into(), "Don't download".into()))
+        .title(crate::texts::text("pairTitle"))
+        .buttons(MessageDialogButtons::OkCancelCustom(crate::texts::text("download").into(), crate::texts::text("skipDownload").into()))
         .blocking_show()
 }
 

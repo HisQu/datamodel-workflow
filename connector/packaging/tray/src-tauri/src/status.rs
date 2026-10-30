@@ -18,6 +18,13 @@ pub struct Summary {
     pub level: Level,
     pub label: String,
     pub detail: Option<String>,
+    pub action: Option<Action>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Action {
+    PairAgain,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]

@@ -58,8 +58,8 @@ pub fn ticket_account(output: &str) -> Option<String> {
 /// What the person confirms before this PC pairs.
 pub fn confirmation(server_origin: &str, account: Option<&str>) -> String {
     match account {
-        Some(email) => format!("Connect this PC to {server_origin} as {email}?\n\nDMW turns from that account will run on this PC with your agents."),
-        None => format!("Connect this PC to {server_origin}?\n\nDMW turns from that server will run on this PC with your agents. Your browser opens to approve it."),
+        Some(email) => crate::texts::render("confirmAccount", &[("server", server_origin), ("account", email)]),
+        None => crate::texts::render("confirmBrowser", &[("server", server_origin)]),
     }
 }
 
@@ -114,7 +114,13 @@ mod tests {
         for output in ["{\"account\":null}", "", "not json", "{\"account\":{\"email\":\"cora@example.invalid\\nsomeone else\"}}"] {
             assert_eq!(ticket_account(output), None, "{output}");
         }
-        assert!(confirmation("https://dmw.example.invalid", Some("cora@example.invalid")).starts_with("Connect this PC to https://dmw.example.invalid as cora@example.invalid?"));
-        assert!(confirmation("https://dmw.example.invalid", None).contains("Your browser opens to approve it."));
+        assert!([
+            "Connect this PC to https://dmw.example.invalid as cora@example.invalid?",
+            "Diesen PC als cora@example.invalid mit https://dmw.example.invalid verbinden?",
+        ].contains(&confirmation("https://dmw.example.invalid", Some("cora@example.invalid")).as_str()));
+        assert!([
+            "Connect this PC to https://dmw.example.invalid? Approve it in your browser.",
+            "Diesen PC mit https://dmw.example.invalid verbinden? Geben Sie ihn im Browser frei.",
+        ].contains(&confirmation("https://dmw.example.invalid", None).as_str()));
     }
 }

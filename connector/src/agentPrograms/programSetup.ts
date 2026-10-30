@@ -4,6 +4,8 @@ import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { bundledOfferOf, installedProgramPath, type ProgramChoice } from "./agentPrograms.js";
 import { pinnedDownloadSize } from "../packaged/pinnedDownloads.js";
 import { bundledProgramOf, pinnedDownloadOf, type BundledProgram } from "./bundledPrograms.js";
+import trayTexts from "../locales/tray.json" with { type: "json" };
+import { connectorLanguageOf } from "../locales/language.js";
 
 /** The offer as the tray reads it from `dmw-connector agents offer`. */
 export const setupOfferFormat = "dmw-connector-agent-offer/1";
@@ -91,7 +93,7 @@ function setupQuestion(program: AgentProgram, sizeBytes: number | null, presenta
   const size = sizeBytes === null ? "" : ` (${String(Math.max(1, Math.round(sizeBytes / 1e6)))} MB)`;
   const download = `Download ${program.name} with the connector${size}?`;
   return presentation === "tray"
-    ? `${about}\n\n${download}\n\nYou can change this later in the DMW Connector menu: Agents › Set up agents on this PC.`
+    ? trayTexts[connectorLanguageOf(new Intl.DateTimeFormat().resolvedOptions().locale)].downloadAgent.replace("{agent}", program.name).replace("{size}", size)
     : `${about} You can change this later on this PC's page in DMW.\n${download}`;
 }
 

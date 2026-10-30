@@ -16,6 +16,7 @@ export interface SelectorVersion {
   readonly version: number;
   /** The value it renders for a tool input; `null` if it renders only text. */
   readonly valueKind: ValueKind | null;
+  readonly rendersText: boolean;
 }
 
 /** What a DMW tool reads or writes (the Workflow view's context map). */
@@ -84,7 +85,7 @@ export function decodeStepCatalogue(body: unknown): StepCatalogue {
       return readArray(selector["versions"], "selector versions", (version) => {
         const entry = readObject(version, "selector version");
         const valueKind = entry["value_kind"];
-        return { kind, version: readInteger(entry, "version"), valueKind: valueKind === null ? null : oneOf(valueKind, VALUE_KINDS, "value kind") };
+        return { kind, version: readInteger(entry, "version"), valueKind: valueKind === null ? null : oneOf(valueKind, VALUE_KINDS, "value kind"), rendersText: readBoolean(entry, "renders_text") };
       });
     }).flat(),
     valueKinds: readArray(catalogue["value_kinds"], "value kinds", (kind) => oneOf(kind, VALUE_KINDS, "value kind")),

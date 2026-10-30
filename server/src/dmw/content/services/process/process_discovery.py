@@ -40,11 +40,7 @@ class ProcessDiscoveryService:
         self._context.checked_page_size(limit)
         if len(query) > self._context.maximum_search_query_characters:
             raise DmwError(ErrorCode.INVALID_VALUE, "The search query is too long.")
-        items = (
-            item
-            for item in await self._usable_items(version)
-            if item.kind.is_process_definition and (kinds is None or item.kind in kinds)
-        )
+        items = (item for item in await self._usable_items(version) if _matches_kind(item, kinds))
         return rank_items(query, items, limit=limit)
 
     async def search(
@@ -72,7 +68,7 @@ class ProcessDiscoveryService:
         items = (
             item
             for item in await self._usable_items(version)
-            if (item.kind.is_process_definition if kinds is None else item.kind in kinds)
+            if _matches_kind(item, kinds)
             and (schemas is None or item.details.get("schema") in schemas)
         )
         if parsed is None:
@@ -106,3 +102,8 @@ class ProcessDiscoveryService:
                 context.step_catalogue,
             )
         )
+
+
+def _matches_kind(item: DiscoverableItem, kinds: Sequence[ProjectItemKind] | None) -> bool:
+    """Default to process definitions; an explicit kind may name any project item."""
+    return item.kind.is_process_definition if kinds is None else item.kind in kinds

@@ -82,6 +82,7 @@ class DefinitionValidationResultBody(_Body):
 
 class SelectorVersionBody(_Body):
     version: int
+    renders_text: bool
     value_kind: ValueKind | None = Field(
         description="The value it gives a tool input; null if it renders only text."
     )
@@ -181,7 +182,9 @@ def _selector_kind_body(
     return SelectorKindBody(
         kind=kind,
         versions=[
-            SelectorVersionBody(version=entry.version, value_kind=entry.value_kind)
+            SelectorVersionBody(
+                version=entry.version, value_kind=entry.value_kind, renders_text=entry.renders_text
+            )
             for entry in selector_versions
             if entry.kind is kind
         ],

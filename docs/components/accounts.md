@@ -70,8 +70,8 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `use_server_keys` | project | members of a group the project's rule `server_key_groups` names and the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1), or of a group inside one, whatever their role; not account administrators as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Run one's agent turns in the project on the server's paid API keys; everyone else runs on their own connector. A group-ruled action (`GROUP_RULED_ACTIONS`): `ProjectAccess.group_ids` (the person's groups and those around them) and `rule_groups` carry the rule to `can()`. Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) ([provider-routes.md PR-4](provider-routes.md#pr-4--who-may-use-the-keys-a-project-group)). |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
-| `delete_project` | project | project administrators; administrators. Never the installation's own project, not even for the installation (F121; see [As built: deleting a project](#as-built-deleting-a-project-f121-built-provisionally)) |
-| `manage_deleted_projects` | installation | administrators: list, restore and purge deleted projects (F121, built provisionally) |
+| `delete_project` | project | project administrators; administrators. Never the installation's own project, not even for the installation (F121; see [As built: deleting a project](#as-built-deleting-a-project-f121)) |
+| `manage_deleted_projects` | installation | administrators: list, restore and purge deleted projects (F121) |
 | `review_change` | item | members whose curation scopes cover the item |
 
 A project role is the strongest that a person's own membership or any of their groups
@@ -683,12 +683,14 @@ Accepted by Johannes on 27 Oct (ADR-0037 D1 and D5).
   whatever the caller can read and whatever its `pinning_projects` says (D2). Module A tells
   module B which library no project may unpin (`RequiredLibraries`, content.md).
 
-## As built: deleting a project (F121, built provisionally)
+## As built: deleting a project (F121)
 
 Johannes, 29 Oct: "for admins there needs to be a button to remove it… danger zone… red…
 type the project's name", "(and owners of the project)". The design for a database that is
-never reset is the orchestrator's, built provisionally: GitHub's deleted repositories and
-GitLab's delayed deletion.
+never reset follows GitHub's deleted repositories and GitLab's delayed deletion. Johannes
+accepted the three choices on 29 Oct: "Sounds good" (`eda1d9262`): restore remains possible
+after 30 days until a purge starts; the state is "gelöscht"/"deleted"; only administrators
+restore and purge.
 
 - **Who:** `delete_project`, for the project's administrators and for administrators, from
   the danger zone at the end of the project's settings. The name is typed once more, and the

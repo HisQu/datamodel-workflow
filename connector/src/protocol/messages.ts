@@ -1,6 +1,6 @@
 // Names for the generated protocol types (src/protocol/generated, from the server's
 // exported schema). Nothing here defines a message shape; it only gives the generated
-// ones explicit names and derives helper types from them.
+// ones explicit names, derives helper types and owns the provider-contact order.
 import type * as ToServer from "./generated/connectorToServer.js";
 import type * as ToConnector from "./generated/serverToConnector.js";
 
@@ -102,6 +102,11 @@ export type UsageTotals = ToServer.UsageTotals;
 export type UsageCost = ToServer.UsageCost;
 export type StopReason = ToServer.StopReason;
 export type ProviderContact = ToServer.ProviderContact;
+/** Contact only rises as more is observed during a turn. */
+export function higherProviderContact(current: ProviderContact, observed: ProviderContact): ProviderContact {
+  const rank: Readonly<Record<ProviderContact, number>> = { none: 0, possible: 1, confirmed: 2 };
+  return rank[observed] > rank[current] ? observed : current;
+}
 export type ToolKind = ToServer.ToolKind;
 export type ToolCallStatus = ToServer.ToolCallStatus;
 export type PlanEntry = ToServer.PlanEntry;

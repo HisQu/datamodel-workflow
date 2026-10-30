@@ -4,7 +4,8 @@
 # (server/seed/dmw-process-ontology), checked there by its shapes and competency questions, and
 # released there by Johannes alone (R1 b). Each entry names the last release and its SHA-256.
 # Between releases the file changes with DMW; its own owl:versionInfo then names the coming
-# release as a SemVer pre-release, such as 1.2.0-dev (ODK's edit file; W-12), and only then may
+# release as a SemVer pre-release, such as 1.2.0-dev (ODK's edit file; W-12, accepted by Johannes
+# on 29 Oct, 190c0e37f), and only then may
 # its bytes differ from the release. A new release removes the suffix and records its version
 # and digest here, in one commit, which Johannes authorises.
 

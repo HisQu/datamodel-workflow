@@ -7,14 +7,13 @@ import { decodeToolParameter } from "./toolParameterDecoders";
 /** Stored declarations keep their wire shape; the listing API's type view renames members. */
 function decodeTypeRef(value: unknown): ApiSchema<"TypeRef"> {
   const reference = readObject(value, "type reference");
-  // The server's _Typed serializer omits false `many` and empty `holds`, although OpenAPI
-  // marks them required. Check every supplied field and keep those omissions too.
+  // Stored declarations omit false `many` and empty `holds`; preserve those omissions.
   return {
     type: readString(reference, "type"),
     ...(reference["many"] === undefined ? {} : { many: readBoolean(reference, "many") }),
     ...(reference["holds"] === undefined ? {} : { holds: readStrings(reference["holds"], "held classes") }),
     ...keptMembers(reference, { segment_type: (segmentType) => readString({ segment_type: segmentType }, "segment_type") }),
-  } as ApiSchema<"TypeRef">;
+  };
 }
 
 export function decodeInputDeclaration(value: unknown): ApiSchema<"InputDeclaration"> {
