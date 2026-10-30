@@ -150,8 +150,10 @@ class _Derivation:
 
     def _stand_in(self, root: VersionRef) -> VersionRef:
         """The Workflow version that runs in `root`'s place in this tree, which a derivation
-        saved again continues in: the root itself where the project holds it, else its copy
-        that runs the held copy of the source."""
+        saved again continues in: the held copy where the root is the source itself, the root
+        where the project holds it, else its copy that runs the held copy of the source."""
+        if root == self.edit.source and self._walked is not None:
+            return self._walked
         stored = stored_item_file(self.context, ProjectItemKind.WORKFLOW, root.item_id)
         if stored is not None:
             return VersionRef(root.item_id, stored.blob)

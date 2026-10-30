@@ -1,5 +1,3 @@
-import { parseDocumentVersionRef } from "../../../../shared/references/contentReferences";
-
 /**
  * What an "Edit an item" Thread edits, as its step's `item` input names it (ADR-0031 D2): an
  * item at its exact version, or one term of an ontology module version, which the term card
@@ -19,6 +17,14 @@ export type EditedItem =
 
 const TERM_SEPARATOR = "#";
 const WITHIN_SEPARATOR = " within ";
+/**
+ * An exact item version as the server's `VersionRef` reads it (`kernel/refs.py`): a UUID
+ * version 7 in canonical form, then a 40 or 64 character Git object ID. Unlike the app's
+ * structural reference reading, the edit target checks it, so the web app and the server
+ * agree on every text the golden cases hold.
+ */
+const ITEM_VERSION = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const IRI = /^[A-Za-z][A-Za-z0-9+.-]*:\S+$/;
 
 export function formatEditedItem(edited: EditedItem): string {
   if (edited.kind === "term") return `${edited.module}${TERM_SEPARATOR}${edited.iri}`;
@@ -30,12 +36,12 @@ export function parseEditedItem(text: string): EditedItem | null {
   const parts = text.split(WITHIN_SEPARATOR);
   if (parts.length > 1) {
     const [named = "", within = ""] = parts;
-    return parts.length > 2 || parseDocumentVersionRef(named) === null || parseDocumentVersionRef(within) === null ? null : { kind: "item", reference: named, within };
+    return parts.length > 2 || !ITEM_VERSION.test(named) || !ITEM_VERSION.test(within) ? null : { kind: "item", reference: named, within };
   }
   const separator = text.indexOf(TERM_SEPARATOR);
   const reference = separator < 0 ? text : text.slice(0, separator);
-  if (parseDocumentVersionRef(reference) === null) return null;
+  if (!ITEM_VERSION.test(reference)) return null;
   if (separator < 0) return { kind: "item", reference };
   const iri = text.slice(separator + 1);
-  return /^[A-Za-z][A-Za-z0-9+.-]*:\S+$/.test(iri) ? { kind: "term", module: reference, iri } : null;
+  return IRI.test(iri) ? { kind: "term", module: reference, iri } : null;
 }

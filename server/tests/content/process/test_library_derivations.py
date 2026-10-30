@@ -312,6 +312,45 @@ async def test_saved_again_the_projects_own_workflow_moves_on_from_the_version_i
 
 
 @pytest.mark.asyncio
+async def test_a_projects_own_workflow_derived_within_itself_and_saved_again_continues_its_copy(
+    content_module: ContentModule,
+) -> None:
+    """Spec: F33's Derive on the project's own Workflow (Sol R4): the Workflow is the source and
+    the root; saved again, as a retry after a failed answer does, its copy gets its next version
+    while the original stays as it is."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(content_module, library, version, runs=())
+    own_content = sequence("Own process", {"key": "annotation", "workflow": str(library.flow)})
+    view = await merged(content_module, project, [CreateItem(own_content)])
+    own = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Own process"))
+    copy_id = ItemId.generate()
+
+    def derive(description: str) -> DeriveItem:
+        changed = own_content.model_copy(update={"description": description})
+        return DeriveItem(source=own, content=changed, within=own, item_id=copy_id)
+
+    view = await proposed(content_module, project, [derive("Runs the annotation once.")])
+    view = await content_module.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[derive("Runs the annotation, then stops.")],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+
+    assert [(item.item_id, item.change) for item in view.diff.items] == [
+        (copy_id, FileChangeKind.ADDED)
+    ]
+    (copy,) = (item.new for item in view.diff.items)
+    assert copy is not None
+    saved = await content_module.process_items.open_workflow(copy)
+    assert (saved.description, saved.derived_from_workflows) == (
+        "Runs the annotation, then stops.",
+        (own,),
+    )
+
+
+@pytest.mark.asyncio
 async def test_after_the_merge_the_project_runs_its_root_and_a_library_bump_keeps_it(
     content_module: ContentModule,
 ) -> None:
