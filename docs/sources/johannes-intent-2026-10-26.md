@@ -1875,3 +1875,38 @@ To the orchestrator, 30 Oct, about 11:35, after its morning assessment (its W-22
 > Does that make sense? A good proposal and design here with good review rounds on those graph based interfaces goes a long way, to reduce LLM-isms and make it more focused and human friendly
 >
 > And those ideas can you propose good workpackages? I ll be back after launch for the remaining decisions for me
+
+To the orchestrator, 30 Oct, about 14:20, answering its overview of the two sub-orchestrators, its package proposal and the vocabulary audit (each quoted passage before his answer):
+
+On "the code that deletes worktrees needed six review rounds. Now it only lists the files, and a person deletes them":
+
+> Ok but it should still do its job without someone actually needing to do that manual step!
+
+On "Continue? Only to finish. After BV-11 and the small batch I'd end this sub-orchestrator. Its context is very long, and the gate is no longer the bottleneck. The leftovers go to the backlog.":
+
+> You can spin off another sub orchestrator to look at the bigger picture and find performance and process improvements there by questioning the design going by similar principles
+
+On the walk gaps ("some checks couldn't be walked, because the RG sample lacks the steps they need; one Workflow was walked through an old saved run; the tray, the Windows installer and Claude Code aren't walked at all"):
+
+> Feel free to give proposals for how to g et better workflows, but don'T spam workflows, we want to have a simple but effective structure here
+>
+> and continue with fresh lead but more grounded in the overall intent of thegoal rather than only workflow by workflow
+
+On its reading of step kinds ("Does the step have an open input that a person has to fill in? Then it's a person step … Is an LLM involved? Then it's agentic …") and of "completed" and "finished" ("A run is "completed" when every step was done the way its definition asks … A Workflow is "finished" in the sense of mature …; If that's right, W-22's D1 is settled."):
+
+> Yes
+
+On "4. The packages I propose":
+
+> Let's do it!
+
+On the audit's naming ("A Thread can hold more than one run … **Workflow-Vorlage** (the template), **Workflow-Lauf** (one run of it), **Arbeitssitzung** (the session …)"):
+
+> Hm that is a bit long of terms and hard to really work with for people, i would like more distinct terms, and a thread is still a workflow run. It is then though derived from other workflows if you swap and change steps in the middle. And in the end a thread could still be saved as a workflow, as it represents then a new workflow, that might combine or be derived of other workflows and steps.
+>
+> -> and i would like to try find industry standard terms from establish vocabularies and ontologies to align with so we can be taken serious
+>
+> Also on the Threads and workflows you can also get some inspiration from this Theo Video about T3 code which ahs many explanations of why things are the way they are and what is good taste
+> https://www.youtube.com/watch?v=uLGxb4F3SyI
+>
+> Let me know what isn'T answered yet and elaborate the decisions once more, or let mek now if research needs to be done first to ground decisions better
