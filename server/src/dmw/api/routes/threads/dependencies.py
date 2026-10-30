@@ -21,7 +21,7 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
-from dmw.threads import ThreadRecord, ThreadsModule
+from dmw.threads import ThreadOverview, ThreadRecord, ThreadsModule, ThreadViewer, thread_viewer
 
 THREAD_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
@@ -75,6 +75,20 @@ class ThreadCaller:
             )
         await self.accounts.access.require(self.principal, action, resource)
         return record
+
+    async def viewer(self, overview: ThreadOverview) -> ThreadViewer:
+        """What the caller may do in the Run now (W-22 slice 2), by its rules and the caller's
+        COMMENT permission; built for this caller only."""
+        thread = overview.loaded.thread
+        may_comment = await self.accounts.access.can(
+            self.principal, Action.COMMENT, ProjectResource(thread.project_id)
+        )
+        return thread_viewer(
+            overview.loaded.view,
+            str(self.principal.user_id),
+            may_comment=may_comment,
+            serves_participants=overview.serves_participants,
+        )
 
     async def administers(self, project_id: ProjectId) -> bool:
         return await self.accounts.access.can(

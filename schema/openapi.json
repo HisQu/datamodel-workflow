@@ -289,6 +289,20 @@
         "title": "Action",
         "type": "string"
       },
+      "ActionRefusal": {
+        "description": "Why an action is not open to a person now; the web says it, and where it can be done.",
+        "enum": [
+          "closed",
+          "saved_not_host",
+          "not_host",
+          "not_own_route",
+          "turn_open",
+          "request_waiting",
+          "no_comment_permission"
+        ],
+        "title": "ActionRefusal",
+        "type": "string"
+      },
       "ActorMapping": {
         "enum": ["matched", "invited", "unmatched"],
         "type": "string"
@@ -18416,9 +18430,10 @@
             "title": "Parent"
           },
           "project_id": {"title": "Project Id", "type": "string"},
-          "thread_id": {"title": "Thread Id", "type": "string"}
+          "thread_id": {"title": "Thread Id", "type": "string"},
+          "viewer": {"$ref": "#/components/schemas/ThreadViewer"}
         },
-        "required": ["thread_id", "project_id", "parent", "first_own_number", "facts"],
+        "required": ["thread_id", "project_id", "parent", "first_own_number", "facts", "viewer"],
         "title": "ThreadBody",
         "type": "object"
       },
@@ -19025,6 +19040,19 @@
           "asked"
         ],
         "title": "ThreadStepPlanBody",
+        "type": "object"
+      },
+      "ThreadViewer": {
+        "additionalProperties": false,
+        "description": "What the person reading may do now, by the Run's rules and their project permission.",
+        "properties": {
+          "actions": {
+            "items": {"$ref": "#/components/schemas/ViewerAction"},
+            "title": "Actions",
+            "type": "array"
+          }
+        },
+        "title": "ThreadViewer",
         "type": "object"
       },
       "TitleChangedPayload": {
@@ -21643,6 +21671,35 @@
         ],
         "title": "VersionsUsed",
         "type": "object"
+      },
+      "ViewerAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {"$ref": "#/components/schemas/ViewerActionName"},
+          "refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ActionRefusal"},
+              {"type": "null"}
+            ],
+            "description": "Why it is not open to this person now; `None` when it is."
+          },
+          "target": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The open turn's ID, or the waiting request's entry number.",
+            "title": "Target"
+          }
+        },
+        "required": ["action"],
+        "title": "ViewerAction",
+        "type": "object"
+      },
+      "ViewerActionName": {
+        "enum": ["post_message", "request_reply", "cancel_turn", "answer_request"],
+        "title": "ViewerActionName",
+        "type": "string"
       },
       "WaitKind": {
         "enum": ["approval", "slot"],

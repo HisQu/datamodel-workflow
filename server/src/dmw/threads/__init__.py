@@ -96,6 +96,7 @@ from dmw.threads.domain.turn_entries import (
     ToolValueOutput,
     TurnSkill,
 )
+from dmw.threads.domain.viewer_actions import ThreadViewer, thread_viewer
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.models import TextPage, TextRead, UnitPage
 from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePage
@@ -394,6 +395,7 @@ __all__ = [
     "ThreadSettings",
     "ThreadState",
     "ThreadStepPlan",
+    "ThreadViewer",
     "ThreadsModule",
     "ThreadsStepCatalogue",
     "ToolApprovalChoice",
@@ -436,6 +438,7 @@ __all__ = [
     "may_confirm",
     "nothing_newer",
     "thread_facts",
+    "thread_viewer",
     "tool_value_digest",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",
