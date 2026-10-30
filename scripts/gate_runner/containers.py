@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import time
@@ -16,12 +17,14 @@ from mongo_search import SearchStackError
 
 from .common import (
     CPU_LIMIT,
+    FAILED_TESTS,
     MEMORY_LIMIT,
     READY_TIMEOUT_SECONDS,
     GateError,
     run,
     tool,
 )
+from .outcomes import RERUN_LIMIT, failed_tests, rerun_verdict
 from .runs import remove_run
 from .watch import ContainerWatch
 
@@ -129,10 +132,12 @@ def test_against_databases(
     gate_run: GateRun,
     phases: PhaseLog,
     *,
+    rerun: list[str],
     with_exchange: bool,
 ) -> str:
     """Start the run's databases, run the server tests against them while watching them
-    (watch.py), and remove what carries the run's ID on every exit."""
+    (watch.py), rerun the failed ones once (`rerun`: the same pytest without xdist or a report),
+    and remove what carries the run's ID on every exit."""
     docker = tool("docker")
     environment = {
         **os.environ,
@@ -163,17 +168,19 @@ def test_against_databases(
                 with_exchange=with_exchange,
             )
         watch.observe_server(snapshot)
-        with phases.phase("server-tests") as tests:
-            watch.on_death = lambda _why: tests.stop()
-            if watch.death is not None:
-                tests.stop()  # it died before: the tests stop as they start
-            try:
-                return run(pytest, snapshot, environment, phase=tests)
-            except GateError as error:
+        (snapshot / "server" / FAILED_TESTS).unlink(missing_ok=True)
+        try:
+            with phases.phase("server-tests") as tests:
+                watch.on_death = lambda _why: tests.stop()
                 if watch.death is not None:
-                    message = f"the server tests were stopped: {watch.death}"
-                    raise GateError(message) from error
-                raise
+                    tests.stop()  # it died before: the tests stop as they start
+                return run(pytest, snapshot, environment, phase=tests)
+        except GateError as error:
+            if watch.death is not None:
+                message = f"the server tests were stopped: {watch.death}"
+                raise GateError(message) from error
+            message = f"{error}\n{rerun_failures(snapshot, rerun, environment, phases)}"
+            raise GateError(message) from error
     except BaseException as error:
         failure = error
         raise
@@ -188,6 +195,23 @@ def test_against_databases(
             if failure is not None:
                 message = f"{failure}; {message}"
             raise GateError(message) from failure
+
+
+def rerun_failures(
+    snapshot: Path, rerun: list[str], environment: dict[str, str], phases: PhaseLog
+) -> str:
+    """Rerun the failed tests once, alone, against the databases still up: a test that passes
+    now is non-deterministic, one that fails again is not (BV-5). The gate stays failed."""
+    folder = snapshot / "server"
+    failed = failed_tests(folder)
+    if not failed:
+        return "No failed test was listed, so nothing was rerun."
+    if len(failed) > RERUN_LIMIT:
+        return f"{len(failed)} tests failed, more than {RERUN_LIMIT}: one cause, not rerun."
+    (folder / FAILED_TESTS).unlink()
+    with phases.phase("server-tests-rerun") as phase, contextlib.suppress(GateError):
+        run([*rerun, *failed], snapshot, environment, phase=phase)
+    return rerun_verdict(failed, failed_tests(folder))
 
 
 def start_databases(

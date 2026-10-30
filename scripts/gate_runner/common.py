@@ -47,6 +47,8 @@ OPT_IN_EXCLUSIONS: Final = {
 }
 EXCHANGE_TEST: Final = "tests/data/knowledge/test_real_exchange.py"
 OUTCOME_REPORT: Final = ".gate-outcomes.xml"
+# The node IDs of the tests the last server-test run failed, one a line (outcomes.py).
+FAILED_TESTS: Final = ".gate-failed-tests"
 # The static checks run beside the server tests and write their output here.
 STATIC_CHECKS_LOG: Final = ".gate-static-checks.log"
 UTF8_DECODER: Final = codecs.getincrementaldecoder("utf-8")

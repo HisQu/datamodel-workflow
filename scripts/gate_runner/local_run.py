@@ -34,7 +34,7 @@ from .common import (
     tool,
 )
 from .containers import TEST_STACK, Exchange, test_against_databases
-from .outcomes import forbidden_outcomes
+from .outcomes import RERUN_LIMIT, forbidden_outcomes
 from .phases import PhaseLog, Scope
 from .runs import GateRun, remove_run
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
@@ -137,6 +137,9 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         f"--override-ini=faulthandler_timeout={TEST_TIMEOUT_SECONDS}",
         "--override-ini=faulthandler_exit_on_timeout=true",
     ]
+    # The failed tests' one rerun: the same pytest, alone in its process, writing no report.
+    run_only = ("--junitxml=", "--numprocesses=", "--dist=")
+    rerun = [*(part for part in pytest if not part.startswith(run_only)), "--numprocesses=0"]
     pytest += arguments.tests or []
     pytest += [f"--ignore={name}" for name in exclusions]
     steps = plan(
@@ -173,6 +176,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
                     nrese_image,
                     gate_run,
                     phases,
+                    rerun=rerun,
                     with_exchange=with_exchange,
                 )
             skipped = forbidden_outcomes(checkout / "server" / OUTCOME_REPORT)
@@ -352,6 +356,10 @@ def plan(  # noqa: PLR0913
         "if the MongoDB stack dies or Docker kills a container for memory"
     )
     steps.append("fail on a skip or xfail of any mongo_integration or exchange test")
+    steps.append(
+        f"if server tests fail (at most {RERUN_LIMIT}), rerun them once without xdist against the "
+        "same databases and name each failed again or passed on rerun; the gate stays failed"
+    )
     steps.extend(f"exclude {name}: {reason}" for name, reason in exclusions.items())
     labels = ", ".join(f"{key}={value}" for key, value in gate_run.labels.items())
     steps.append(f"label every container, volume and network with {labels}")

@@ -3,7 +3,10 @@
 import sys
 
 from gate_runner.cli import main
-from gate_runner.outcomes import pytest_collection_modifyitems  # noqa: F401 - pytest plugin hook
+from gate_runner.outcomes import (  # noqa: F401 - pytest plugin hooks
+    pytest_collection_modifyitems,
+    pytest_sessionfinish,
+)
 
 if __name__ == "__main__":
     sys.exit(main())
