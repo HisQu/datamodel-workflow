@@ -5,6 +5,8 @@ reflogs keep add nothing to origin/v2 (merged by content), its index and its tre
 (index flags can't hide an edit) with nothing ignored but build folders, it holds no other
 repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
 files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
+A purge that stopped part way is finished under the same guards, with only removed tracked files
+let pass; once its tree is gone, `purge_remains` guards what is left.
 """
 
 from __future__ import annotations
@@ -18,6 +20,8 @@ from typing import Final
 
 import tree_guard
 from gate_runner.levels import INTEGRATION_REF
+from gate_runner.snapshot import CHECK_ENVIRONMENTS
+from static_passes import RECORD
 
 SHARED_BRANCH: Final = "refs/heads/v2"
 # Ignored folders a retire may move and a purge remove: installs and caches a package makes again.
@@ -34,6 +38,10 @@ BUILD_FOLDERS: Final = frozenset(
         "target",
     }
 )
+# DMW's own caches in a tree's `.local`, made again by the next check, so a retire may move them
+# as it moves `.venv` (PI-11 r1 S1): the record of passed checks and the checks' environments.
+LOCAL: Final = Path(".local")
+LOCAL_CACHES: Final = frozenset({RECORD.parent, CHECK_ENVIRONMENTS})
 # What a package keeps beside its tree, moved and removed with it (cleanup-worktrees.ps1's list).
 BESIDE: Final = (".scratch", ".logs", ".owner.toml")
 REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
@@ -190,13 +198,14 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
     return Contents(found, size + sum(path.stat().st_size for path in loose), files)
 
 
-def dropped_work(repository: Path, tree: Path, branch: str) -> list[str]:
+def dropped_work(repository: Path, tree: Path | None, branch: str) -> list[str]:
     """Commits only the branch's or the worktree's reflog keeps, with changes origin/v2 lacks."""
     tip = git(repository, "rev-parse", branch).strip()
     logged = set(
         git(repository, "reflog", "show", "--format=%H", f"refs/heads/{branch}", "--").split()
     )
-    logged |= set(git(tree, "reflog", "show", "--format=%H", "HEAD", "--").split())
+    if tree is not None:
+        logged |= set(git(tree, "reflog", "show", "--format=%H", "HEAD", "--").split())
     return sorted(
         commit
         for commit in logged
@@ -205,10 +214,76 @@ def dropped_work(repository: Path, tree: Path, branch: str) -> list[str]:
     )
 
 
-def retirement(repository: Path, root: Path, package: str) -> tuple[Path, list[Path], int]:
-    """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
-    before a retire moves it, and again before a purge removes it."""
+def scratch_hint(package: str) -> str:
+    """Where a package's own notes and logs belong, so they move with it (`just wt new` says so)."""
+    return (
+        f"\n(notes, scratch and logs belong in {package}.scratch or {package}.logs beside the tree)"
+    )
+
+
+def ignored(tree: Path) -> list[str]:
+    """What git ignores in the tree, as paths relative to it; an ignored folder is one path."""
+    status = git(
+        tree, "status", "--porcelain=v1", "-z", "--ignored=matching", "--untracked-files=all"
+    )
+    return [entry[3:].rstrip("/") for entry in status.split("\0") if entry.startswith("!! ")]
+
+
+def outside_build_folders(tree: Path) -> list[str]:
+    """What git ignores in the tree that no install, build or DMW check makes again; `.local` is
+    read entry by entry, so DMW's own caches there pass and anything else in it is named."""
+    outside: list[str] = []
+    for path in ignored(tree):
+        local = tree / path
+        if Path(path) == LOCAL and local.is_dir() and not is_link(local):
+            with os.scandir(local) as entries:
+                outside += [
+                    f"{path}/{entry.name}"
+                    for entry in entries
+                    if Path(path, entry.name) not in LOCAL_CACHES
+                ]
+        elif Path(path).name not in BUILD_FOLDERS:
+            outside.append(path)
+    return outside
+
+
+def refuse_unlanded(repository: Path, tree: Path | None, branch: str) -> None:
+    """Refuse a branch with changes origin/v2 lacks, also in commits only a reflog keeps."""
+    if not merged(repository, branch):
+        message = (
+            f"{branch} adds changes {INTEGRATION_REF} lacks (fetch first if it was just pushed)"
+        )
+        raise Refused(message)
+    if dropped := dropped_work(repository, tree, branch):
+        message = f"reflogs keep commits {INTEGRATION_REF} lacks:\n  " + "\n  ".join(dropped)
+        raise Refused(message)
+
+
+def purge_remains(repository: Path, root: Path, package: str) -> None:
+    """Refuse unless a purge that stopped after removing the tree left only a merged branch,
+    nothing only its reflog keeps: what sits beside goes first, so anything there came after."""
     tree, branch = root / package, f"wt/{package}"
+    refuse_links([root.parent, root])
+    if tree in worktrees(repository):
+        message = f"{tree} is gone but still registered (`git worktree list`)"
+        raise Refused(message)
+    if beside := beside_of(root, package):
+        message = "put beside after the purge removed the tree:\n  " + "\n  ".join(map(str, beside))
+        raise Refused(message)
+    if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
+        refuse_unlanded(repository, None, branch)
+
+
+def retirement(
+    repository: Path, root: Path, package: str, *, purge_stopped: bool = False
+) -> tuple[Path, list[Path], int]:
+    """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
+    before a retire moves it, and again before a purge removes it. A purge that stopped part way
+    removed tracked files, so then those may be missing, and nothing else may differ."""
+    tree, branch = root / package, f"wt/{package}"
+    if purge_stopped and not os.path.lexists(tree):
+        purge_remains(repository, root, package)
+        return tree, [], 0
     registered = worktrees(repository)
     beside = beside_of(root, package)
     # Nothing is read through a link: the tree, what's beside it and the folders above them.
@@ -228,36 +303,32 @@ def retirement(repository: Path, root: Path, package: str) -> tuple[Path, list[P
     if others:
         message = "other worktrees sit where this one's files would go:\n  " + "\n  ".join(others)
         raise Refused(message)
-    if not merged(repository, branch):
-        message = (
-            f"{branch} adds changes {INTEGRATION_REF} lacks (fetch first if it was just pushed)"
-        )
+    # Before any git in the tree: its `.git` must name this registration, which names it back.
+    if not registered_here(repository, tree):
+        message = f"{tree}/.git isn't its own: another repository's or another worktree's"
         raise Refused(message)
+    refuse_unlanded(repository, tree, branch)
     if not succeeds(tree, "diff-index", "--cached", "--quiet", "HEAD", "--"):
         staged = git(tree, "diff-index", "--cached", "--name-only", "HEAD", "--").split()
         message = "staged changes, which only the index holds:\n  " + "\n  ".join(staged)
         raise Refused(message)
-    # The working tree as `git add --all` would take it, index flags cleared (tree_guard).
+    # The working tree as `git add --all` would take it, index flags cleared (tree_guard). A purge
+    # removes what git ignores while its rules stand, and those rules last (`remove_all`), so after
+    # a stop `add` meets no build folder, and only removed tracked files may differ.
     head_tree = git(tree, "rev-parse", "HEAD^{tree}").strip()
     working_tree = tree_guard.tree_state(tree).tree
     if working_tree != head_tree:
         changed = git(tree, "diff-tree", "-r", "--name-status", head_tree, working_tree)
-        message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(
-            changed.splitlines()
-        )
-        raise Refused(message)
-    status = git(tree, "status", "--porcelain=v1", "--ignored=matching", "--untracked-files=all")
-    ignored = [
-        line
-        for line in status.splitlines()
-        if line.startswith("!! ") and Path(line[3:].rstrip("/")).name not in BUILD_FOLDERS
-    ]
-    if ignored:
-        message = "ignored files outside build folders:\n  " + "\n  ".join(ignored)
-        raise Refused(message)
-    if dropped := dropped_work(repository, tree, branch):
-        message = f"reflogs keep commits {INTEGRATION_REF} lacks:\n  " + "\n  ".join(dropped)
-        raise Refused(message)
+        if unexpected := [
+            line for line in changed.splitlines() if not (purge_stopped and line.startswith("D\t"))
+        ]:
+            message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(
+                unexpected
+            )
+            raise Refused(message + scratch_hint(package))
+    if outside := outside_build_folders(tree):
+        message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
+        raise Refused(message + scratch_hint(package))
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
         raise Refused(message)

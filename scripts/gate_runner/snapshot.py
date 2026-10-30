@@ -58,6 +58,8 @@ def try_lock(path: Path) -> BinaryIO | None:
 # Vitest's file-system module cache keys a module by its own text, so a module whose
 # `import.meta.glob` finds files the snapshot added is served with the old list (help pages
 # missing, 27 Oct). Each gate starts it empty instead of carrying it over with the packages.
+# The tool checks' own environments (justfile, check-tool-researchspace-config).
+CHECK_ENVIRONMENTS: Final = Path(".local/check-environments")
 UNKEPT_CACHES: Final = (
     Path("connector/node_modules/.vitest-cache"),
     Path("frontend/node_modules/.vitest-cache"),
@@ -68,8 +70,7 @@ def preserved_folders(root: Path) -> list[Path]:
     """Installed packages worth keeping between snapshots, relative to `root`."""
     found = [Path("server/.venv"), Path("connector/node_modules"), Path("frontend/node_modules")]
     found += [Path("tools") / tool.name / ".venv" for tool in (root / "tools").glob("*")]
-    # The tool checks' own environments (justfile, check-tool-researchspace-config).
-    found += [Path(".local/check-environments")]
+    found += [CHECK_ENVIRONMENTS]
     return [relative for relative in found if (root / relative).is_dir()]
 
 
