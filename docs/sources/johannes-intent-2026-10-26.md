@@ -2134,7 +2134,7 @@ To the orchestrator, 30 Oct, about 23:05:
 
 > where are the tasks i asked for set up and how are they actually set into motion give a proper overall audit of where tthe plan you present deviate from all the messages and asks i gave today and give me a proper run down, not some half baked quick fix
 
-To the orchestrator, 30 Oct, about 23:35, quoting its "Gate routing: builders no longer run a full gate per package. Batch 5 gets one full gate at its merged tip, and the product lead has cancelled the two waiting full gates.":
+To the orchestrator, 30 Oct, about 23:15, quoting its "Gate routing: builders no longer run a full gate per package. Batch 5 gets one full gate at its merged tip, and the product lead has cancelled the two waiting full gates.":
 
 > Ok but didnt we optimize for this multiple times now, and in the past, and already did rsearch on it, whats the deal breaker, is there some hard requirement that keeps us from optimizing for efficient tooling, processing and correctness and proper software development with modular and fucntional code?
 > Do you know what fucntional and modular and ownership levels and abstraction levels and finding the correct ones and Strong explciitly typing and less lng piping means?
