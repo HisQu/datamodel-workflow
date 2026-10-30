@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
     from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.threads.ports import PersonalMemoryPolicyName
     from dmw.threads.protocol.turns import InputBlock, TurnTools
 
 REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
@@ -54,6 +55,16 @@ READ_MEMORIES_TOOL: Final = "read_memories"
 SAVE_MEMORY_TOOL: Final = "save_memory"
 READ_THREAD_ENTRIES_TOOL: Final = "read_thread_entries"
 READ_SOURCE_TEXT_TOOL: Final = "read_source_text"
+
+
+def effective_dmw_tools(
+    frozen: Sequence[str], personal_policy: PersonalMemoryPolicyName
+) -> list[str]:
+    """D-4: the host's current preference supersedes the frozen save-memory opt-in."""
+    tools = [tool for tool in frozen if tool != SAVE_MEMORY_TOOL]
+    if personal_policy != "off":
+        tools.append(SAVE_MEMORY_TOOL)
+    return tools
 
 
 class MemoryIndex(Protocol):

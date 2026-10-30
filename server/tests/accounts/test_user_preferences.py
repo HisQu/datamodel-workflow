@@ -9,6 +9,7 @@ import pytest
 from dmw.accounts import (
     AutoSettleAfter,
     FavouriteWorkflowChange,
+    PersonalMemoryPolicy,
     StarredLlm,
     StarredLlmChange,
     StarredRouteKind,
@@ -35,6 +36,11 @@ async def test_a_new_account_reads_the_defaults(accounts: AccountsModule) -> Non
     assert UserPreferences().workflow_graph_density is WorkflowGraphDensity.STANDARD
     assert UserPreferences().workflow_graph_layout is WorkflowGraphLayout.HORIZONTAL
     assert UserPreferences().open_help_in_new_tab is True
+    # D-4 / PK-10: agents may not save until their host chooses otherwise.
+    assert UserPreferences().personal_memory_policy is PersonalMemoryPolicy.OFF
+    assert (
+        await accounts.preferences.read(principal_of(administrator))
+    ).personal_memory_policy is PersonalMemoryPolicy.OFF
 
 
 async def test_a_change_is_kept_and_touches_only_its_own_account(accounts: AccountsModule) -> None:

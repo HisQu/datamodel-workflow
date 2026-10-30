@@ -76,7 +76,7 @@ class _PreferencesDocument(StoredDocument):
     """The user's own view settings; each one added later reads as its default."""
 
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
-    personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
+    personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.OFF
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
     open_help_in_new_tab: bool = True
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF

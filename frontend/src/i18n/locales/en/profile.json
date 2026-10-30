@@ -47,8 +47,8 @@
   "helpView": {"newTab": "In a new tab", "opens": "Help opens", "samePage": "In place of the page"},
   "logout": "Sign out",
   "memories": {
-    "personalPolicy": "Memories agents save for you",
-    "policies": {"confirm": "Ask me first", "keep": "Keep them at once", "off": "Off"}
+    "personalPolicy": "Agents may save memories",
+    "policies": {"confirm": "Ask me first", "keep": "Keep at once", "off": "May not save"}
   },
   "pages": {
     "account": "Account",

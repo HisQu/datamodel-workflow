@@ -457,13 +457,14 @@ Profile; the density there is the default for a Workflow view not yet set, and t
 toolbar sets the density of its own view only (F76).
 
 Since ADR-0031 D5 (2026-10-27, built provisionally, awaiting acceptance) the settings are
-the person's own, not only for viewing: `personal_memory_policy` (`keep`, the default;
-`confirm`; `off`) says what becomes of a memory their agents save for them alone. Johannes
+the person's own, not only for viewing: `personal_memory_policy` (`keep`; `confirm`;
+`off`, the default for new accounts and absent settings since D-4, 30 Oct) decides whether
+their agents may save memories and what becomes of them. Johannes
 asked for memory permissions "in user settings", which DMW Grilling read as "a config for
 the user themselves under profile" (decisions-frontend.md, 17bddb1b). It replaces the
 personal half of the project's agent memory policy; since J-01 (a) (29 Oct) every memory is
 personal, and the project's half is gone. Module C reads it through its `MemoryPermissions`
-port for each save.
+port for turn preparation, route options and each save.
 
 Tests: `tests/accounts/test_user_preferences.py`,
 `tests/api/routes/accounts/test_preferences_routes.py`.

@@ -1,15 +1,10 @@
-"""Building a turn's frozen input (threads.md T-4).
+"""Build and hash frozen turn input from resolved, compacted step prompts (threads.md T-4).
 
-For a `step` turn: resolve every selector against the bindings, resolve every input slot
-to the latest output of its step key on the path (or to the entries a user picked for an
-ad-hoc run), render the placeholders, apply the step's compaction, assemble the blocks
-and hash them. A `reply` turn's input is the pending messages. A `fresh` session adds the
-Thread's agent instructions and a history preamble; an `isolated` one gets exactly the
-step's input. A talk (`talk_turns.py`, F105) runs the reviewed agent step with the talk
-step's prompt, in the session that step's turn ran in.
+Replies answer pending messages; talks use the reviewed step's prompt and session.
+Fresh sessions add instructions and history; isolated sessions receive the step's input.
+Every turn's tools follow the host's current personal memory preference (D-4).
 
-Anything that keeps a turn from being requested raises a `DmwError`: the runner records
-it as a `problem` entry and the step stays due (NFR-5).
+Preparation raises `DmwError` on a problem; the runner records it and leaves the step due.
 """
 
 from __future__ import annotations
@@ -61,6 +56,7 @@ from dmw.threads.preparation.turn_policy import (
     READ_SOURCE_TEXT_TOOL,
     READ_THREAD_ENTRIES_TOOL,
     SAVE_MEMORY_TOOL,
+    effective_dmw_tools,
     reply_context_requirement,
     reply_requirements,
     turn_agent_setup,
@@ -87,6 +83,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.ports import MemoryPermissions
     from dmw.threads.preparation.selector_reads import SelectorReader, Subject
     from dmw.threads.preparation.talk_turns import TalkPlan
     from dmw.threads.preparation.turn_policy import MemoryIndex, PreparationPolicy
@@ -138,14 +135,19 @@ class _Placeholders:
 
 @final
 class TurnBuilder:
-    __slots__ = ("_content", "_memories", "_policy", "_selectors")
+    __slots__ = ("_content", "_memories", "_memory_permissions", "_policy", "_selectors")
 
     def __init__(
-        self, content: ContentModule, selectors: SelectorReader, policy: PreparationPolicy
+        self,
+        content: ContentModule,
+        selectors: SelectorReader,
+        policy: PreparationPolicy,
+        memory_permissions: MemoryPermissions | None,
     ) -> None:
         self._content = content
         self._selectors = selectors
         self._policy = policy
+        self._memory_permissions = memory_permissions
         self._memories: MemoryIndex | None = None
 
     def connect_memories(self, memories: MemoryIndex) -> None:
@@ -175,8 +177,18 @@ class TurnBuilder:
         else:
             body = reply_turn_body(view, self._policy)
         tools, given = await turn_item_tools(self._content, body.tools, body.item_tools, path, plan)
+        personal_policy = (
+            await self._memory_permissions.personal_policy(UserId.parse(view.host))
+            if self._memory_permissions is not None
+            else "off"
+        )
+        tools = tools.model_copy(update={"dmw": effective_dmw_tools(tools.dmw, personal_policy)})
         if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
             body = replace(body, requirements=reply_requirements(tools))
+        elif SAVE_MEMORY_TOOL in tools.dmw:
+            requirement = reply_requirements(tools)[1]
+            if requirement not in body.requirements:
+                body = replace(body, requirements=(*body.requirements, requirement))
         body = replace(body, tools=tools)
         agent_setup = body.agent_setup or turn_agent_setup(settings.agent_setup, plan.agent_setup)
         session = body.session or await plan.choose_session(

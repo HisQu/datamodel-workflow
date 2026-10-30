@@ -167,13 +167,15 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
 - **An agent saves** with `save_memory` (MEM-4) during a turn it runs, at most
   `maximum_saves_per_turn` (default 3). The tool call entry records it in the Thread, and
   the memory is attached to the turn's Thread and step. It is the host's, and its state
-  follows the host's own setting:
+  follows the host's own setting in Personal preferences (D-4, Johannes, 30 Oct:
+  "Yes but also a switch in the personal settings ;)",
+  [recorded intent](../sources/johannes-intent-2026-10-26.md)):
 
   | The host's `personal_memory_policy` | Agent memory becomes |
   |---|---|
-  | `keep` (default) | `active` |
+  | `keep` | `active` |
   | `confirm` | `proposed`, until the host confirms or discards it |
-  | `off` | refused with `permission_denied` |
+  | `off` (default for new accounts and absent settings) | refused with `permission_denied` |
 
   The memory then gets its own Thread, a **Review memories** run: a proposed memory waits
   in its review step, run with the memory as its value; an active one has the step
@@ -237,15 +239,17 @@ sequenceDiagram
   Code's 200-line index). The note is part of the frozen input, so the turn's record names
   exactly which memories it was offered (T-4, NFR-16). The heading names only what the turn
   is offered: it mentions `save_memory` only when the turn's tools include it.
-- **Steps decide** by naming the tools, as for every DMW tool (W-12): a step without
+- **Steps decide reading** by naming the tools (W-12): a step without
   `read_memories` gets no index. Batch extraction steps (STRICT) leave them out, so their
   input stays small and comparable. Reply turns get them from the Thread's reply tools.
 - **Reply tools by default.** A **new** Thread starts with `search_memories` and
   `read_memories` in its reply tools (`MEMORY_REPLY_TOOLS`), so a default reply turn is
-  offered the index and can read. `save_memory` is not in the default: a reply turn reads
-  memories and saves one only when its Thread's tools say so. The Thread's settings freeze
-  the tools at its start (T-3), so **existing Threads are unchanged**; a host may add or
-  remove them in the Thread's settings. When `[threads.memories] enabled` is false, new
+  offered the index and can read. **Saving follows the host's personal preference** (D-4):
+  every prepared step, talk or reply turn offers `save_memory` for `keep` or `confirm`,
+  and withholds it for `off`, regardless of its Thread's or step's tools. A preference
+  change applies to the next turn, including in existing Threads; each save checks it
+  again. There is no per-Thread save opt-in. Reading tools remain frozen at the Thread's
+  start (T-3). When `[threads.memories] enabled` is false, saving is withheld and new
   Threads start with no memory tools. Fork copies its parent's settings, as before. A
   reply turn that names a DMW tool requires a route with tools (CAP-3). So the default
   stays only while the chosen reply route offers tools: when the host picks a route
@@ -402,7 +406,8 @@ showed the chosen project's catalogue; the profile page **My memories**
 The cleanup periods are the defaults of **Run cleanup now**; the Workflow takes them as
 parameters. Reaching a maximum refuses new memories with `content_limit_exceeded`.
 `personal_agent_policy` is gone (ADR-0031 D5): each person sets it in their profile, and
-it defaults to `keep`. `project_agent_policy`, `maximum_active_memories_per_project` and
+it defaults to `off` for new accounts and absent settings (D-4). `project_agent_policy`,
+`maximum_active_memories_per_project` and
 the memory rules' defaults are gone (J-01 (a)).
 
 ## Provided interface
