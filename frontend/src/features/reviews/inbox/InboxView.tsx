@@ -13,22 +13,24 @@ import type { ChipTone } from "../../../ui/styles/chipStyles";
  * (ADR-0031 D4; Johannes, 29 Oct: "The sidebar IS the Inbox"). Each row opens the Thread step
  * that decides it and says why it is here.
  */
-export function InboxRows({ projectId, section, entries }: { projectId: string; section: InboxSection; entries: readonly InboxEntry[] }) {
+export function InboxRows({ projectId, section, entries, basisUpdateId = null }: { projectId: string; section: InboxSection; entries: readonly InboxEntry[]; basisUpdateId?: string | null }) {
   const people = useMemberNames(projectId);
   if (entries.length === 0) return null;
   return (
     <ul className="space-y-1 px-2 py-1">
       {entries.map((entry) => (
-        <InboxRow key={entry.review.changeSet.changeSetId} section={section} entry={entry} people={people} />
+        <InboxRow key={entry.review.changeSet.changeSetId} section={section} entry={entry} people={people} basisUpdate={entry.review.changeSet.changeSetId === basisUpdateId} />
       ))}
     </ul>
   );
 }
 
-function InboxRow({ section, entry, people }: { section: InboxSection; entry: InboxEntry; people: MemberNames }) {
+function InboxRow({ section, entry, people, basisUpdate }: { section: InboxSection; entry: InboxEntry; people: MemberNames; basisUpdate: boolean }) {
   const { t, i18n } = useTranslation();
   const changeSet = entry.review.changeSet;
-  const meta = [formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage), t("reviews.index.items", { count: entry.review.touchedCount })];
+  const effect = section === "myOpenProposals" ? t("reviews.index.items", { count: entry.review.touchedCount })
+    : t(`reviews.collaboration.inbox.effect.${section === "sentBackToMe" ? "revise" : basisUpdate && entry.toApprove ? "basis" : entry.toApprove ? "approve" : "review"}`, { count: entry.review.touchedCount });
+  const meta = [formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage), effect];
   return (
     <li>
       <Link to={reviewAddress(entry.review)} className="app-inbox-row app-card block space-y-1 p-2">

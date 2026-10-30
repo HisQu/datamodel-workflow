@@ -1,0 +1,48 @@
+{
+  "key": "r10-frbroo24",
+  "area": "ontology-patterns",
+  "title": "FRBRoo, version 2.4",
+  "source_type": "specification",
+  "lit_ids": [
+    "LIT-1089"
+  ],
+  "authors": [
+    "International Working Group on FRBR and CIDOC CRM Harmonisation"
+  ],
+  "venue": "CIDOC CRM / IFLA release record",
+  "source_urls": [
+    "https://cidoc-crm.org/lrmoo/ModelVersion/frbroo-v.-2.4"
+  ],
+  "verified_urls": [
+    "https://cidoc-crm.org/lrmoo/ModelVersion/frbroo-v.-2.4"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://cidoc-crm.org/lrmoo/ModelVersion/frbroo-v.-2.4",
+  "year": 2015,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Official version record and DigiKAR scope; no full FRBRoo review."
+  ],
+  "evidence_scope": "Official version record and DigiKAR scope; no full FRBRoo review.",
+  "relevance": "core",
+  "fullcitation": "International Working Group on FRBR and CIDOC CRM Harmonisation. 2015. FRBRoo, version 2.4. CIDOC CRM / IFLA release record. https://cidoc-crm.org/lrmoo/ModelVersion/frbroo-v.-2.4. Accessed 2026-10-29.",
+  "summary": "Bibliographic model exists; record links CRM 6.1. DigiKAR names FRBRoo as a relevant extension. Neither establishes that offices, assertions or dates need the full model.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S32",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1089",
+      "claim": "FRBRoo is a source model for the suggested stack and DigiKAR.",
+      "verdict": "partly",
+      "finding": "Bibliographic model exists; record links CRM 6.1. DigiKAR names FRBRoo as a relevant extension. Neither establishes that offices, assertions or dates need the full model.",
+      "body_scope": "Official version record and DigiKAR scope; no full FRBRoo review.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

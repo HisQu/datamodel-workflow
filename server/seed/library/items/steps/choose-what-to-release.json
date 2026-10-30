@@ -6,5 +6,11 @@
   "item_id": "01a17c97-5fc0-75e7-8343-9a481e1673f9",
   "kind": "human",
   "name": "Choose what to release",
-  "response": {"input": null, "kind": "release_part", "part": "what"}
+  "response": {"input": null, "kind": "release_part", "part": "what"},
+  "translations": {
+    "de": {
+      "description": "Eine Person wählt die zugrunde liegende Modellversion und die freigegebenen Ergebnisse für die Veröffentlichung.",
+      "name": "Den Inhalt der Veröffentlichung wählen"
+    }
+  }
 }

@@ -16,5 +16,11 @@
     "options": [
       {"key": "done", "label": "Done"}
     ]
+  },
+  "translations": {
+    "de": {
+      "description": "Jeder Eigentümer behält seine veralteten Erinnerungen im Katalog oder legt sie still.",
+      "name": "Veraltete Erinnerungen behalten oder stilllegen"
+    }
   }
 }

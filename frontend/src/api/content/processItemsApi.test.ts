@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeProcessItem } from "./processItemsApi";
+import { newStepDefinition } from "../../features/processAuthoring/steps/stepDefinitions";
 
 // Fictional item versions in the shapes of `GET /content/items/{ref}`.
 const STEP_REFERENCE = "0192f0e2-aaaa-7000-8000-00000000000a@b10b0001";
@@ -9,6 +10,13 @@ function itemBody(kind: string, definition: unknown, extra: Record<string, unkno
 }
 
 describe("decodeProcessItem", () => {
+  // Spec: RL-2: Thread step labels use the server's display words; editing keeps source text.
+  it.each(["agent", "human", "tool", "talk"] as const)("shows the localized %s step without rewriting its definition", (kind) => {
+    const definition = newStepDefinition(kind, "Fictional step", "Works on fictional text.");
+    const item = decodeProcessItem(itemBody("step", { kind: "step", definition }, { name: "Fiktiver Schritt", description: "Bearbeitet fiktiven Text." }));
+    expect(item.kind === "step" ? [item.step.name, item.step.description, item.step.definition] : null).toEqual(["Fiktiver Schritt", "Bearbeitet fiktiven Text.", definition]);
+  });
+
   it("reads a dmw-workflow/1 as a pipeline of main steps", () => {
     const item = decodeProcessItem(
       itemBody("workflow", {

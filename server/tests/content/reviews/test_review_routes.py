@@ -58,6 +58,21 @@ def _create(content: dict[str, object]) -> dict[str, object]:
     return {"operation": "create", "content": content}
 
 
+def test_review_names_its_proposer_from_the_account_owner(client: TestClient) -> None:
+    """Spec: 29 Oct review page: authors are named from accounts, not only memberships."""
+    project_id, administrator, _, reader = _project_with_reader(client)
+    proposed = client.post(
+        f"/api/projects/{project_id}/content/change-sets",
+        headers=administrator,
+        json={"title": "Fictional proposal", "edits": [_create(EXAMPLE)]},
+    )
+    assert proposed.status_code == 201, proposed.text
+    change_set = proposed.json()["change_set"]["change_set_id"]
+    review = client.get(f"/api/content/change-sets/{change_set}/review", headers=reader)
+    assert review.status_code == 200, review.text
+    assert review.json()["proposer_name"] == "Ada Fictional"
+
+
 def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
     client: TestClient,
 ) -> None:

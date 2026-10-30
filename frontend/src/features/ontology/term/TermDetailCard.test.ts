@@ -27,7 +27,7 @@ const details = (declaredIn: readonly string[], labelIn: readonly string[] = dec
   definitions: [],
   children: [],
   restrictions: [],
-  turtle: "",
+  turtle: "@prefix ex: <https://example.invalid/fictional#> . ex:Letter a <http://www.w3.org/2002/07/owl#Class> .",
   usage: [],
 });
 
@@ -56,6 +56,17 @@ const EDIT_LABEL = 'aria-label="Edit Label"';
 describe("a term's details on the Data model page (D-08, H-09)", () => {
   beforeAll(async () => {
     await i18n.changeLanguage("en");
+  });
+
+  // Spec: PK-8 label half / IM-RULES P-C: the label leads; the exact IRI and Turtle are details on demand.
+  it("keeps the IRI and Turtle behind closed disclosures", () => {
+    const markup = shown(["own@1"]);
+    const visible = markup.replace(/<details\b[\s\S]*?<\/details>/gu, "").replace(/<[^>]+>/gu, " ");
+    expect(visible).toContain("Letter");
+    expect(visible).not.toContain("https://example.invalid/fictional#Letter");
+    expect(visible).not.toContain("@prefix");
+    expect(markup).toContain("https://example.invalid/fictional#Letter");
+    expect(markup).toContain("@prefix");
   });
 
   it("offer edits for a term one of the project's own modules declares", () => {

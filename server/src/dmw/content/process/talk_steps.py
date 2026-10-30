@@ -22,6 +22,7 @@ from dmw.content.process.definition_values import (
     VersionRefText,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
+from dmw.content.process.translations import Translations
 from dmw.content.process.vocabulary_types import KindOf, ProjectTypes
 
 if TYPE_CHECKING:
@@ -42,6 +43,7 @@ class TalkStepDefinition(DefinitionModel):
     kind: Literal["talk"]
     name: ItemName
     description: DefinitionText
+    translations: Translations = None
     prompt: VersionRefText
     """The prompt version that frames the follow-up, pinned (W-5); its placeholders are
     exactly `changes` and `request`."""

@@ -27,7 +27,7 @@
   "fullcitation": "Holger Knublauch and Dimitris Kontokostas, editors. *Shapes Constraint Language (SHACL)*. W3C Recommendation, 2017-07-20. [Official text](https://www.w3.org/TR/shacl/); [dated version](https://www.w3.org/TR/2017/REC-shacl-20170720/). Current-development comparison: Holger Knublauch, Thomas Bergwinkl, Yousouf Taghzouti and Jesse Wright, editors, *SHACL 1.2 Core*, W3C Working Draft, 2026-10-14. [Draft](https://www.w3.org/TR/shacl12-core/). Identity/URLs: verified. Claim-support verdict: **partly**.",
   "summary": "SHACL validates a data graph against a shapes graph and returns a validation report. Targets select focus nodes. Constraints then test those nodes and their values. OWL consistency and SHACL conformance are different questions. The opened SHACL 1.2 document is a draft and names the 2017 text as the latest Recommendation. Relevant evidence: SHACL §§2.1.3, 3 and constraint components.",
   "claims": "- CL-ONTO-025 — **yes**: the report correctly recommends separate SHACL conformance and OWL consistency checks.\n- CL-ONTO-026 — **no**: its natural-language-card discussion treats a SHACL target as a validation condition. A target alone does not demand a property, reject a value or establish a violation. Constraints do that after target selection.",
-  "checked_date": "2026-10-19",
+  "checked_date": "2026-10-29",
   "identity_verified": true,
   "support": "partly",
   "schema_version": 1,
@@ -39,8 +39,11 @@
     "D-15",
     "V-8"
   ],
-  "read": "SHACL §§2.1.3, 3 and constraint components; SHACL 1.2 draft status",
-  "evidence_scope": "SHACL §§2.1.3, 3 and constraint components; SHACL 1.2 draft status; imported from the completed DMW audit, not a new primary-source reading",
+  "read": [
+    "SHACL §§2.1.3, 3 and constraint components; SHACL 1.2 draft status",
+    "2026-10-29: Specification abstract and validation overview."
+  ],
+  "evidence_scope": "R10 2026-10-29: Specification abstract and validation overview.",
   "primary_papers": [],
   "audit": {
     "evidence_origin": "completed DMW literature audit; no new retrieval",
@@ -126,6 +129,24 @@
           ]
         }
       ]
+    },
+    {
+      "report": "R10",
+      "source_id": "S38",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-016",
+      "claim": "SHACL can constrain proposed changes as application profiles.",
+      "verdict": "yes",
+      "finding": "Specification defines graph validation and shapes. It does not ensure historical truth, RL compatibility or CQ completeness.",
+      "body_scope": "Specification abstract and validation overview.",
+      "checked_date": "2026-10-29"
     }
-  ]
+  ],
+  "previous_review_before_r10": {
+    "summary": "SHACL validates a data graph against a shapes graph and returns a validation report. Targets select focus nodes. Constraints then test those nodes and their values. OWL consistency and SHACL conformance are different questions. The opened SHACL 1.2 document is a draft and names the 2017 text as the latest Recommendation. Relevant evidence: SHACL §§2.1.3, 3 and constraint components.",
+    "evidence_scope": "SHACL §§2.1.3, 3 and constraint components; SHACL 1.2 draft status; imported from the completed DMW audit, not a new primary-source reading",
+    "fullcitation": "Holger Knublauch and Dimitris Kontokostas, editors. *Shapes Constraint Language (SHACL)*. W3C Recommendation, 2017-07-20. [Official text](https://www.w3.org/TR/shacl/); [dated version](https://www.w3.org/TR/2017/REC-shacl-20170720/). Current-development comparison: Holger Knublauch, Thomas Bergwinkl, Yousouf Taghzouti and Jesse Wright, editors, *SHACL 1.2 Core*, W3C Working Draft, 2026-10-14. [Draft](https://www.w3.org/TR/shacl12-core/). Identity/URLs: verified. Claim-support verdict: **partly**.",
+    "read": "SHACL §§2.1.3, 3 and constraint components; SHACL 1.2 draft status"
+  }
 }

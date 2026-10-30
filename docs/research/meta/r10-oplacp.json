@@ -1,0 +1,60 @@
+{
+  "key": "r10-oplacp",
+  "area": "ontology-patterns",
+  "title": "Extensions to the Ontology Design Pattern Representation Language",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1093"
+  ],
+  "authors": [
+    "Quinn Hirt",
+    "Cogan Shimizu",
+    "Pascal Hitzler"
+  ],
+  "venue": "WOP 2019, CEUR Workshop Proceedings 2459",
+  "source_urls": [
+    "https://ceur-ws.org/Vol-2459/short2.pdf"
+  ],
+  "verified_urls": [
+    "https://ceur-ws.org/Vol-2459/short2.pdf"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://ceur-ws.org/Vol-2459/short2.pdf",
+  "year": 2019,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Proceedings abstract, namespaces and content/usage discussion; ODPA README."
+  ],
+  "evidence_scope": "Proceedings abstract, namespaces and content/usage discussion; ODPA README.",
+  "relevance": "core",
+  "fullcitation": "Quinn Hirt; Cogan Shimizu; Pascal Hitzler. 2019. Extensions to the Ontology Design Pattern Representation Language. WOP 2019, CEUR Workshop Proceedings 2459. https://ceur-ws.org/Vol-2459/short2.pdf. Accessed 2026-10-29.",
+  "summary": "Paper distinguishes core, schema-diagram and content-pattern namespaces; ODPA explicitly requests OPLa-CP. Storing/querying annotations does not require Protégé execution.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S36",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1093",
+      "claim": "OPLa-CP is requested for ODPA submissions.",
+      "verdict": "yes",
+      "finding": "Paper distinguishes core, schema-diagram and content-pattern namespaces; ODPA explicitly requests OPLa-CP. Storing/querying annotations does not require Protégé execution.",
+      "body_scope": "Proceedings abstract, namespaces and content/usage discussion; ODPA README.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "r10-oplacp",
+      "title": "Extensions to the Ontology Design Pattern Representation Language",
+      "urls": [
+        "https://ceur-ws.org/Vol-2459/short2.pdf"
+      ],
+      "scope": "Proceedings abstract, namespaces and content/usage discussion; ODPA README."
+    }
+  ]
+}

@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 import type { PreparedWorkflow } from "../../../../api/content/stepPlans";
 import type { ThreadBindings } from "../../../../api/threads/liveMessages";
 import { prepareStart } from "../../../../api/threads/threadsApi";
-import { toUiError, type UiError } from "../../../../errors/uiError";
-
-/** How long typing pauses before the start is prepared again. */
-const SETTLE_MILLISECONDS = 300;
+import type { UiError } from "../../../../errors/uiError";
+import { loadAfterTypingPause } from "../../../../shared/loading/afterTypingPause";
 
 export type PreparedStartState =
   | { readonly status: "idle" }
@@ -34,17 +32,13 @@ export function usePreparedStart({ projectId, workflow, bindings, values }: Prep
   const [lastLoaded, setLastLoaded] = useState<PreparedWorkflow | null>(null);
   useEffect(() => {
     if (request === null || workflow === null || bindings === null) return undefined;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      prepareStart({ projectId, workflow, bindings, inputValues: values }, controller.signal).then(
-        (value) => {
-          setAnswer({ request, answer: { status: "loaded", value } });
-          setLastLoaded(value);
-        },
-        (error: unknown) => { if (!controller.signal.aborted) setAnswer({ request, answer: { status: "failed", error: toUiError(error) } }); },
-      );
-    }, SETTLE_MILLISECONDS);
-    return () => { clearTimeout(timer); controller.abort(); };
+    return loadAfterTypingPause(
+      (signal) => prepareStart({ projectId, workflow, bindings, inputValues: values }, signal),
+      (next) => {
+        setAnswer({ request, answer: next });
+        if (next.status === "loaded") setLastLoaded(next.value);
+      },
+    );
   }, [request, projectId, workflow, bindings, values]);
   if (request === null) return { status: "idle" };
   return answer?.request === request ? answer.answer : { status: "loading", previous: lastLoaded?.reference === workflow ? lastLoaded : null };

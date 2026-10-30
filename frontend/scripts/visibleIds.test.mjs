@@ -18,6 +18,12 @@ describe("raw identifiers in visible text (P-I)", () => {
     expect(rawIdentifiers("Petition · Ortwin Fabelmann · Subentry 1 · Oct 28, 2026, 4:12 PM · accepted · deadbeef")).toEqual([]);
   });
 
+  it("finds sliced versions and a raw IRI rendered as a value (29 Oct walks)", () => {
+    const found = rawIdentifiers("Version abcdef · previous abc123 · model @beef · value https://example.invalid/model#Benefice");
+    expect(found.map(({ kind }) => kind)).toEqual(["raw-iri", "at-hash", "short-hash", "short-hash"]);
+    expect(rawIdentifiers("Version 1.3.0 · mail@example.invalid · mail@beef.invalid · accepted · deadbeef")).toEqual([]);
+  });
+
   it("holds the baseline as a ratchet: more fails, fewer fails until the entry is lowered", () => {
     // Spec: AGENTS.md ratchet-baselines: the baseline only shrinks.
     const use = { kind: "uuid", match: "x", context: "x" };

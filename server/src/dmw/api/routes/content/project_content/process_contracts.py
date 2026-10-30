@@ -73,6 +73,9 @@ class StepListingEntryBody(Body):
     )
     inputs: list[DeclaredInputBody]
     outputs: list[DeclaredOutputBody]
+    search_text: str = Field(
+        description="Its name and description in every language, and its input labels (P-21)."
+    )
 
 
 class StepListingBody(Body):
@@ -80,18 +83,21 @@ class StepListingBody(Body):
     steps: list[StepListingEntryBody]
 
     @classmethod
-    def of(cls, listing: StepListing) -> Self:
+    def of(cls, listing: StepListing, language: str | None = None) -> Self:
         return cls(
             version=str(listing.version),
             steps=[
                 StepListingEntryBody(
                     reference=str(entry.reference),
-                    name=entry.name,
-                    description=entry.description,
+                    name=translated_name(entry.name, entry.definition.translations, language),
+                    description=translated(
+                        entry.name, entry.description, entry.definition.translations, language
+                    )[1],
                     step_kind=entry.definition.kind,
                     library=None if entry.library is None else str(entry.library),
                     inputs=[DeclaredInputBody.of(item) for item in entry.declarations.inputs],
                     outputs=[DeclaredOutputBody.of(item) for item in entry.declarations.outputs],
+                    search_text="\n".join(search_texts(entry)),
                 )
                 for entry in listing.steps
             ],
@@ -362,13 +368,17 @@ async def list_workflows(  # noqa: PLR0913, PLR0917 - the route and its query fi
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_steps(
-    project_id: str, caller: Caller, version: VersionQuery = None, query: TextQuery = None
+    project_id: str,
+    caller: Caller,
+    language: RequestLanguage,
+    version: VersionQuery = None,
+    query: TextQuery = None,
 ) -> StepListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
     listing = await caller.content.process_contracts.list_steps(model_version, text_filter=query)
-    return StepListingBody.of(listing)
+    return StepListingBody.of(listing, language)
 
 
 @process_contracts_router.post(

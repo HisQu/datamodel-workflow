@@ -43,6 +43,7 @@ from dmw.content.process.definition_values import (
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import CapabilityRequirement
 from dmw.content.process.step_inputs import InputSlot, InputSource, PlaceholderSource
+from dmw.content.process.translations import Translations
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import KindOf, ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -151,6 +152,7 @@ class ToolStepDefinition(DefinitionModel):
     kind: Literal["tool"]
     name: ItemName
     description: DefinitionText
+    translations: Translations = None
     tool: VersionRefText | BuiltinToolText
     """The tool version, pinned (W-5), or a built-in tool."""
     inputs: dict[KeyName, PlaceholderSource] = Field(max_length=MAXIMUM_TOOL_INPUTS)

@@ -9,7 +9,6 @@ import importlib
 import io
 import os
 import re
-import socket
 import subprocess
 import sys
 import tarfile
@@ -123,6 +122,7 @@ def test_missing_outcome_report_fails_closed(gate: ModuleType, tmp_path: Path) -
         gate.forbidden_outcomes(tmp_path / "missing.xml")
 
 
+# Spec: BV-7(5) reads container ports from Compose, alongside its host-port variables.
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
 def test_the_gate_reads_port_variables_volumes_and_token_from_the_exchange_compose_file(
     gate: ModuleType,
@@ -131,6 +131,7 @@ def test_the_gate_reads_port_variables_volumes_and_token_from_the_exchange_compo
 
     assert exchange.qlever_port_variable == "DMW_EXCHANGE_QLEVER_PORT"
     assert exchange.nrese_port_variable == "DMW_EXCHANGE_NRESE_PORT"
+    assert (exchange.qlever_port, exchange.nrese_port) == ("7001", "8080")
     assert exchange.volumes == ("qlever-data", "nrese-data")
     assert exchange.token == "fictional-exchange-token"  # noqa: S105 - the compose file's fictional token
 
@@ -142,10 +143,17 @@ def test_a_compose_file_with_a_fixed_or_no_loopback_port_is_refused(gate: Module
             gate.port_variable(f"services:\n  qlever:\n    image: x\n{ports}", "qlever")
 
 
-# Spec: gate-parallel brief: unique, readable run IDs name the run's container and project.
+# Spec: BV-7(2): capture fleet ownership once; standalone runs have no fleet label.
+@pytest.mark.parametrize("fleet_job", [None, "", "fictional-job"])
 @pytest.mark.parametrize("gate", ["runs"], indirect=True)
-def test_each_run_has_its_own_id_names_and_labels(gate: ModuleType) -> None:
+def test_each_run_has_its_own_id_names_and_labels(
+    gate: ModuleType, monkeypatch: pytest.MonkeyPatch, fleet_job: str | None
+) -> None:
+    monkeypatch.delenv("FLEET_JOB", raising=False)
+    if fleet_job is not None:
+        monkeypatch.setenv("FLEET_JOB", fleet_job)
     first, second = gate.GateRun.new(), gate.GateRun.new()
+    monkeypatch.setenv("FLEET_JOB", "later-job")
 
     assert re.fullmatch(r"dmw-gate-[0-9a-f]{8}", first.run_id)
     assert first.run_id != second.run_id
@@ -155,6 +163,7 @@ def test_each_run_has_its_own_id_names_and_labels(gate: ModuleType) -> None:
         "dmw.owner": "gate",
         "dmw.gate-run": first.run_id,
         "dmw.gate-started": str(first.started),
+        **({"fleet.job": fleet_job} if fleet_job else {}),
     }
 
 
@@ -208,27 +217,28 @@ def test_leftover_runs_group_by_run_id_and_ignore_other_labels(
     assert not gate.LeftoverRun("dmw-gate-00000003").is_older_than(0, now=5000)
 
 
-# Spec: gate-parallel brief: the gate picks free ports for the exchange stack.
+# Spec: BV-7(2,4,5): label all resources, cap logs, replace host ports with Docker allocation.
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
-def test_free_ports_are_distinct_and_bindable(gate: ModuleType) -> None:
-    ports = gate.free_ports(3)
-
-    assert len(set(ports)) == 3
-    for port in ports:
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", port))
-
-
-@pytest.mark.parametrize("gate", ["containers"], indirect=True)
-def test_the_override_labels_every_service_volume_and_the_network(gate: ModuleType) -> None:
-    gate_run = sample_run()
-    exchange = gate.Exchange("Q", "N", ("qlever-data", "nrese-data"), "fictional")
+def test_the_override_labels_every_service_volume_and_the_network(
+    gate: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FLEET_JOB", "fictional-job")
+    gate_run = importlib.import_module("gate_runner.runs").GateRun.new()
+    exchange = gate.Exchange.read((REPOSITORY / "compose.exchange.yml").read_text(encoding="utf-8"))
     override = gate.exchange_override(gate_run, exchange)
 
-    labels = '{dmw.owner: "gate", dmw.gate-run: "dmw-gate-0000abcd", dmw.gate-started: "1"}'
+    labels = (
+        f'{{dmw.owner: "gate", dmw.gate-run: "{gate_run.run_id}", '
+        f'dmw.gate-started: "{gate_run.started}", fleet.job: "fictional-job"}}'
+    )
     assert override.count(labels) == 5
     for name in ("qlever:", "nrese:", "qlever-data:", "nrese-data:", "default:"):
         assert f"  {name}" in override
+    for service, port in (("qlever", "7001"), ("nrese", "8080")):
+        block = re.search(rf"^  {service}:\n((?:    .*\n)+)", override, re.MULTILINE)
+        assert block is not None
+        assert "logging: {driver: local}" in block[1]
+        assert f'ports: !override ["127.0.0.1::{port}"]' in block[1]
 
 
 # Spec: gate-parallel brief: two gates from the same checkout get their own snapshots.
@@ -340,7 +350,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
         gate.test_against_databases(
             tmp_path,
             ["pytest"],
-            gate.Exchange("Q", "N", (), "fictional"),
+            gate.Exchange.read((REPOSITORY / "compose.exchange.yml").read_text(encoding="utf-8")),
             "nrese",
             gate_run,
             phase_log(),
@@ -351,7 +361,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     assert removed == [SAMPLE_RUN_ID]
 
 
-# Spec: BV-3(a): compose alone receives interpolation inputs; pytest keeps test inputs and project.
+# Spec: BV-3(a), BV-7(5): pytest gets test URLs from Docker, never Compose interpolation inputs.
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
 @pytest.mark.parametrize("with_exchange", [True, False])
 def test_pytest_does_not_inherit_compose_interpolation_inputs(
@@ -367,12 +377,19 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
         monkeypatch.setenv(name, value)
     seen: list[dict[str, str]] = []
     monkeypatch.setattr(gate, "tool", lambda name: name)
-    monkeypatch.setattr(gate, "free_ports", lambda _count: [41111, 41112])
     monkeypatch.setattr(gate, "wait_until", lambda *_args: None)
     monkeypatch.setattr(gate.mongo_search, "start_disposable", lambda *_args: "mongodb://fictional")
     monkeypatch.setattr(gate, "remove_run", lambda *_args: [])
     monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
-    monkeypatch.setattr(gate, "run", lambda _cmd, _cwd, env, **_kw: seen.append(dict(env)))
+
+    def run(cmd: list[str], _cwd: Path, env: dict[str, str], **_kw: object) -> str:
+        seen.append(dict(env))
+        if "port" in cmd:
+            assert cmd[-2:] in (["qlever", "7001"], ["nrese", "8080"])
+            return "127.0.0.1:42221\n" if cmd[-2] == "qlever" else "127.0.0.1:42222\n"
+        return ""
+
+    monkeypatch.setattr(gate, "run", run)
 
     gate.test_against_databases(
         tmp_path,
@@ -385,10 +402,12 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
     )
 
     if with_exchange:
-        assert {name: seen[0][name] for name in compose_inputs} == compose_inputs
-        assert seen[-1]["DMW_TEST_QLEVER_URL"] == "http://127.0.0.1:41111"
+        assert seen[0]["DMW_NRESE_IMAGE"] == "nrese"
+        assert exchange.qlever_port_variable not in seen[0]
+        assert exchange.nrese_port_variable not in seen[0]
+        assert seen[-1]["DMW_TEST_QLEVER_URL"] == "http://127.0.0.1:42221"
         assert seen[-1]["DMW_TEST_QLEVER_TOKEN"] == exchange.token
-        assert seen[-1]["DMW_TEST_NRESE_URL"] == "http://127.0.0.1:41112/dataset/data"
+        assert seen[-1]["DMW_TEST_NRESE_URL"] == "http://127.0.0.1:42222/dataset/data"
         assert seen[-1]["DMW_TEST_EXCHANGE_RESTART"] == "1"
     assert not compose_inputs.keys() & seen[-1].keys()
     assert seen[-1]["COMPOSE_PROJECT_NAME"] == f"{SAMPLE_RUN_ID}-exchange"

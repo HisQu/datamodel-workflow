@@ -19,6 +19,21 @@ export interface LiveSessionSummary {
 /** Sessions are caches (ADR-0007): the server learns of every one the connector loses. */
 export type SessionClosedListener = (sessionKey: string, reason: AgentSessionClosedReason) => void;
 
+/**
+ * The PC's agent process slots, at most `maximum_agent_processes` (connector.md CN-14, X-2):
+ * one per live agent session and one per session being opened. Where the server agreed to
+ * `agent_session_eviction/1`, a new session takes the slot of the least recently used idle
+ * one, which closes; a session a turn runs in, or is about to, never gives way.
+ */
+export interface AgentSlots {
+  /** Whether a new agent session can have a slot now; `inUse`: the sessions turns run in here. */
+  available(inUse: ReadonlySet<string>): boolean;
+  /** Takes a slot for a new session's key, closing an idle session for it if one must give way; only while `available`. */
+  claim(sessionKey: string, inUse: ReadonlySet<string>): void;
+  /** Gives back a slot claimed for this key that no session took; does nothing once one did. */
+  release(sessionKey: string): void;
+}
+
 export interface SessionDirectory {
   find(sessionKey: string): LiveSessionSummary | undefined;
   liveSessionKeys(): string[];

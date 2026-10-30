@@ -75,5 +75,11 @@
     "dmw": ["read_source_text", "read_term_cards", "search_ontology_terms", "submit_annotations"],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Erfasst jede ausdrückliche Aussage eines Quelleintrags, die das veröffentlichte Modell darstellen kann, als Wissensdaten mit Herkunftsnachweis.",
+      "name": "Wissen aus dem Eintrag gewinnen"
+    }
   }
 }

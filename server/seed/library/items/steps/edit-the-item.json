@@ -11,5 +11,11 @@
   "item_id": "01a17d13-e087-7305-8655-0760fb18f6e8",
   "kind": "human",
   "name": "Edit the item",
-  "response": {"kind": "propose_change"}
+  "response": {"kind": "propose_change"},
+  "translations": {
+    "de": {
+      "description": "Eine Person bearbeitet eine Elementversion im Editor und speichert die Änderung zur Prüfung.",
+      "name": "Das Element bearbeiten"
+    }
+  }
 }

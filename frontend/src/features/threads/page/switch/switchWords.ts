@@ -20,6 +20,11 @@ export interface SwitchSummary {
   readonly problems: readonly string[];
 }
 
+/** Reuse the Thread catalogue's display names, including earlier Workflows (P-21, RL-2). */
+export function withProducerNames(made: readonly MadeOutput[], nameIn: (workflow: string, stepKey: string) => string | null): readonly MadeOutput[] {
+  return made.map((output) => ({ ...output, stepName: nameIn(output.workflow, output.stepKey) ?? output.stepName }));
+}
+
 /** An output made so far, in words: its kind and the step that made it. */
 export function madeText(made: MadeOutput, t: TFunction): string {
   const kind = kindsText([made.kind], t);

@@ -72,5 +72,11 @@
     "dmw": ["read_source_text", "read_term_cards", "search_ontology_terms", "submit_instance_data"],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Erfasst die Individuen und Aussagen eines Quelleintrags gemäß dem festgelegten Modell und belegt jede Aussage mit den entsprechenden Textstellen.",
+      "name": "Instanzdaten aus dem Eintrag gewinnen"
+    }
   }
 }

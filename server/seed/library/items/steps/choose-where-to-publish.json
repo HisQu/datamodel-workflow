@@ -11,5 +11,11 @@
   "item_id": "01a17c97-5fc0-75e7-8343-9a4ad1aa22a0",
   "kind": "human",
   "name": "Choose where to publish",
-  "response": {"input": "release", "kind": "release_part", "part": "where"}
+  "response": {"input": "release", "kind": "release_part", "part": "where"},
+  "translations": {
+    "de": {
+      "description": "Eine Person entscheidet, ob die Veröffentlichung auch in den ResearchSpace der Installation gelangt.",
+      "name": "Den Veröffentlichungsort wählen"
+    }
+  }
 }

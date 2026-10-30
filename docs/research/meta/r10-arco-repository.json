@@ -1,0 +1,50 @@
+{
+  "key": "r10-arco-repository",
+  "area": "ontology-patterns",
+  "title": "ArCo ontology network, documentation and tests",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1062"
+  ],
+  "authors": [
+    "ICCD",
+    "ISTC-CNR"
+  ],
+  "venue": "GitHub, ICCD-MiBACT/ArCo",
+  "source_urls": [
+    "https://github.com/ICCD-MiBACT/ArCo",
+    "https://api.github.com/repos/ICCD-MiBACT/ArCo/contents/ArCo-release"
+  ],
+  "verified_urls": [
+    "https://github.com/ICCD-MiBACT/ArCo",
+    "https://api.github.com/repos/ICCD-MiBACT/ArCo/contents/ArCo-release"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/ICCD-MiBACT/ArCo",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "README, ArCo-release inventory and paired paper testing/annotation sections."
+  ],
+  "evidence_scope": "README, ArCo-release inventory and paired paper testing/annotation sections.",
+  "relevance": "core",
+  "fullcitation": "ICCD; ISTC-CNR. undated. ArCo ontology network, documentation and tests. GitHub, ICCD-MiBACT/ArCo. https://github.com/ICCD-MiBACT/ArCo. Accessed 2026-10-29.",
+  "summary": "ArCo-release contains documentation, ontologie and test directories; the paper explains CQ-to-module links. Accessibility is not a current maintenance guarantee.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S03",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1062",
+      "claim": "ArCo publishes modules, CQs, SPARQL examples and tests.",
+      "verdict": "yes",
+      "finding": "ArCo-release contains documentation, ontologie and test directories; the paper explains CQ-to-module links. Accessibility is not a current maintenance guarantee.",
+      "body_scope": "README, ArCo-release inventory and paired paper testing/annotation sections.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

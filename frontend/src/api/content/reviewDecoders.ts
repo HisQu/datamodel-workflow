@@ -215,6 +215,8 @@ function readReviewSubject(value: unknown): ReviewSubject | null {
 }
 
 export interface Review {
+  /** The account owner's display name, including installation accounts outside the member list. */
+  readonly proposerName?: string | null;
   readonly historicalReview?: HistoricalReview | null;
   readonly reviewSubject: ReviewSubject | null;
   readonly changeSet: ChangeSetSummary;
@@ -431,6 +433,7 @@ export function readReview(value: unknown): Review {
     },
     openFindings: readOpenFindings(body["open_findings"]),
     maximumCommentCharacters: readInteger(body, "maximum_comment_characters"),
+    proposerName: body["proposer_name"] === undefined ? null : readNullableString(body, "proposer_name"),
     mergeBlocks: readMergeBlocks(body["merge_blocks"]),
   };
 }

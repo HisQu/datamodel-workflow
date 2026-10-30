@@ -954,6 +954,10 @@ export type TurnState =
 export type StepKey8 = string | null;
 export type TurnId8 = string;
 export type TurnKind1 = string;
+/**
+ * The host's connector has had no free slot for it since then (X-2).
+ */
+export type WaitingForSlotSince = string | null;
 export type ThreadState = "saved" | "live" | "closed";
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
@@ -1024,6 +1028,10 @@ export type OpenHumanStepEntry = number | null;
  */
 export type AwaitingApproval2 = boolean;
 export type TurnId11 = string;
+/**
+ * The host's connector has had no free slot for it since then (X-2).
+ */
+export type WaitingForSlotSince1 = string | null;
 /**
  * The fork point `<thread id>#<number>`, or `None` for a started Thread.
  */
@@ -2205,6 +2213,7 @@ export interface OpenTurnState {
   step_key: StepKey8;
   turn_id: TurnId8;
   turn_kind: TurnKind1;
+  waiting_for_slot_since?: WaitingForSlotSince;
 }
 export interface WorkflowProgress {
   [k: string]: StepProgressState;
@@ -2310,6 +2319,7 @@ export interface ListedOpenTurn {
    */
   state: TurnState | null;
   turn_id: TurnId11;
+  waiting_for_slot_since?: WaitingForSlotSince1;
 }
 /**
  * A Thread of a followed project was started, forked or changed.

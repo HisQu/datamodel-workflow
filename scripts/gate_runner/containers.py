@@ -3,10 +3,8 @@
 
 from __future__ import annotations
 
-import contextlib
 import os
 import re
-import socket
 import time
 import urllib.error
 import urllib.request
@@ -44,6 +42,8 @@ class Exchange:
 
     qlever_port_variable: str
     nrese_port_variable: str
+    qlever_port: str
+    nrese_port: str
     volumes: tuple[str, ...]
     token: str
 
@@ -53,38 +53,33 @@ class Exchange:
         if token is None:
             message = "compose.exchange.yml sets no QLever access token."
             raise GateError(message)
+        qlever_variable, qlever_port = port_variable(compose_text, "qlever")
+        nrese_variable, nrese_port = port_variable(compose_text, "nrese")
         return cls(
-            qlever_port_variable=port_variable(compose_text, "qlever"),
-            nrese_port_variable=port_variable(compose_text, "nrese"),
+            qlever_port_variable=qlever_variable,
+            nrese_port_variable=nrese_variable,
+            qlever_port=qlever_port,
+            nrese_port=nrese_port,
             volumes=top_level_names(compose_text, "volumes"),
             token=token[1],
         )
 
 
-def port_variable(compose_text: str, service: str) -> str:
-    """The variable that sets the service's loopback host port, `${NAME:-default}` in the file."""
+def port_variable(compose_text: str, service: str) -> tuple[str, str]:
+    """The loopback host-port variable and container port in `${NAME:-default}:port`."""
     block = re.search(rf"^  {service}:\n((?:    .*\n|\n)+)", compose_text, re.MULTILINE)
     port = (
-        None if block is None else re.search(r'ports: \["127\.0\.0\.1:\$\{(\w+):-\d+\}:', block[1])
+        re.search(r'ports: \["127\.0\.0\.1:\$\{(\w+):-\d+\}:(\d+)"\]', block[1]) if block else None
     )
     if port is None:
         message = f"compose.exchange.yml publishes no configurable loopback port for {service}."
         raise GateError(message)
-    return port[1]
+    return port[1], port[2]
 
 
 def top_level_names(compose_text: str, section: str) -> tuple[str, ...]:
     block = re.search(rf"^{section}:\n((?:  .*\n?)+)", compose_text, re.MULTILINE)
     return () if block is None else tuple(re.findall(r"^  ([\w.-]+):", block[1], re.MULTILINE))
-
-
-def free_ports(count: int) -> list[int]:
-    """Distinct loopback ports free right now; all probes stay open so none repeats."""
-    with contextlib.ExitStack() as stack:
-        probes = [stack.enter_context(socket.socket()) for _ in range(count)]
-        for probe in probes:
-            probe.bind(("127.0.0.1", 0))
-        return [int(probe.getsockname()[1]) for probe in probes]
 
 
 def exchange_override(gate_run: GateRun, exchange: Exchange) -> str:
@@ -97,6 +92,8 @@ def exchange_override(gate_run: GateRun, exchange: Exchange) -> str:
             f"    labels: {labels}",
             f"    mem_limit: {MEMORY_LIMIT}",
             f"    cpus: {CPU_LIMIT}",
+            "    logging: {driver: local}",
+            f'    ports: !override ["127.0.0.1::{getattr(exchange, f"{service}_port")}"]',
         ]
     lines += ["volumes:", *(f"  {volume}: {{labels: {labels}}}" for volume in exchange.volumes)]
     lines += ["networks:", f"  default: {{labels: {labels}}}"]
@@ -205,25 +202,27 @@ def start_databases(
 ) -> None:
     """Start the run's stacks and wait until they answer; their addresses go into `environment`.
     The exchange stack comes up while the MongoDB stack starts (scripts/mongo_search.py)."""
-    compose_environment = {
-        "DMW_NRESE_IMAGE": environment.pop("DMW_NRESE_IMAGE"),
-        exchange.qlever_port_variable: environment.pop(exchange.qlever_port_variable, ""),
-        exchange.nrese_port_variable: environment.pop(exchange.nrese_port_variable, ""),
-    }
+    nrese_image = environment.pop("DMW_NRESE_IMAGE")
+    environment.pop(exchange.qlever_port_variable, None)
+    environment.pop(exchange.nrese_port_variable, None)
+    compose_environment = {**environment, "DMW_NRESE_IMAGE": nrese_image}
     readiness: list[tuple[str, Callable[[], bool]]] = []
     if with_exchange:
-        qlever_port, nrese_port = free_ports(2)
-        compose_environment |= {
-            exchange.qlever_port_variable: str(qlever_port),
-            exchange.nrese_port_variable: str(nrese_port),
-        }
         run(
             [*compose, "up", "--detach", *EXCHANGE_SERVICES],
             snapshot,
-            {**environment, **compose_environment},
+            compose_environment,
         )
-        qlever_url = f"http://127.0.0.1:{qlever_port}"
-        nrese_url = f"http://127.0.0.1:{nrese_port}"
+        qlever_url, nrese_url = (
+            "http://"
+            + run(
+                [*compose, "port", service, getattr(exchange, f"{service}_port")],
+                snapshot,
+                compose_environment,
+                quiet=True,
+            ).strip()
+            for service in EXCHANGE_SERVICES
+        )
         readiness.append(
             (
                 "QLever and NRESE",

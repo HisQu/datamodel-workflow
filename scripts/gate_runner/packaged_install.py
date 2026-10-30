@@ -50,11 +50,11 @@ def check(snapshot: Path, phases: PhaseLog, gate_run: GateRun, *, selected: bool
         print(f"SKIP {RECIPE}: no connector, packaging, pins or library-tool changes", flush=True)  # noqa: T201
         return
     docker = tool("docker")
-    labels = " ".join(f"{key}={value}" for key, value in gate_run.labels.items())
     failure: BaseException | None = None
     try:
         with phases.phase(RECIPE) as phase:
-            run([tool("just"), f"stack_labels={labels}", RECIPE], snapshot, phase=phase)
+            command = [tool("just"), f"stack_labels={gate_run.stack_labels}", RECIPE]
+            run(command, snapshot, phase=phase)
     except BaseException as error:
         failure = error
         raise

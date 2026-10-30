@@ -11,20 +11,24 @@
   ],
   "venue": "See full citation and source audit",
   "source_urls": [
-    "https://ontologydesignpatterns.org/registry/navigation.php"
+    "https://ontologydesignpatterns.org/registry/navigation.php",
+    "https://ontologydesignpatterns.org/index.php/Main_Page"
   ],
-  "verified_urls": [],
-  "checked_date": "2026-10-27",
-  "identity_verified": false,
+  "verified_urls": [
+    "https://ontologydesignpatterns.org/index.php/Main_Page"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
   "schema_version": 1,
-  "status": "unread",
+  "status": "skimmed",
   "read": [
-    "unread: primary contents unavailable"
+    "unread: primary contents unavailable",
+    "2026-10-29: Portal main page and paired GitHub pattern pages."
   ],
-  "evidence_scope": "unread: primary contents unavailable",
+  "evidence_scope": "R10 2026-10-29: Portal main page and paired GitHub pattern pages.",
   "relevance": "core",
-  "fullcitation": "Ontology Design Patterns community. Undated. Ontology Design Patterns Repository. https://ontologydesignpatterns.org/registry/navigation.php. Checked 2026-10-27.",
-  "summary": "Supplied catalogue timed out. Its current contents and the report's CQ/adoption implications could not be checked through this route.",
+  "fullcitation": "Ontology Design Patterns community. Undated. Ontology Design Patterns Repository. https://ontologydesignpatterns.org/index.php/Main_Page. Accessed 2026-10-29.",
+  "summary": "Portal main page independently checked on 2026-10-29; old registry route remains unverified. Main page is reachable and names ODPA. Merge repairs access to the community resource already recorded as LIT-957; it does not verify the old registry/navigation.php route.",
   "claims": [],
   "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
   "enrichment": {},
@@ -53,6 +57,27 @@
           "error": "HTTPSConnectionPool(host='ontologydesignpatterns.org', port=443): Max retries exceeded with url: /registry/navigation.php (Caused by ConnectTimeoutError(<HTTPSConnection(host='ontologydesignpatterns.org', port=443) at 0x231aa386490>, 'Connection to ontologydesignpatterns.org timed out. (connect timeout=25)'))"
         }
       ]
+    },
+    {
+      "report": "R10",
+      "source_id": "S11",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-957",
+      "claim": "The ODP portal remains online with dated news and heterogeneous documentation.",
+      "verdict": "yes",
+      "finding": "Main page is reachable and names ODPA. Merge repairs access to the community resource already recorded as LIT-957; it does not verify the old registry/navigation.php route.",
+      "body_scope": "Portal main page and paired GitHub pattern pages.",
+      "checked_date": "2026-10-29"
     }
-  ]
+  ],
+  "url": "https://ontologydesignpatterns.org/index.php/Main_Page",
+  "previous_review_before_r10": {
+    "summary": "Supplied catalogue timed out. Its current contents and the report's CQ/adoption implications could not be checked through this route.",
+    "evidence_scope": "unread: primary contents unavailable",
+    "fullcitation": "Ontology Design Patterns community. Undated. Ontology Design Patterns Repository. https://ontologydesignpatterns.org/registry/navigation.php. Checked 2026-10-27.",
+    "read": [
+      "unread: primary contents unavailable"
+    ]
+  }
 }

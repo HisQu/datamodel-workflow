@@ -23,5 +23,11 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585"
+  "tool": "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585",
+  "translations": {
+    "de": {
+      "description": "Schreibt die Abkürzungen des bearbeiteten Eintrags für die folgenden Schritte aus und hält die Zuordnung zum Originaltext fest.",
+      "name": "Abkürzungen auflösen"
+    }
+  }
 }

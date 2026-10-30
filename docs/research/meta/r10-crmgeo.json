@@ -1,0 +1,51 @@
+{
+  "key": "r10-crmgeo",
+  "area": "ontology-patterns",
+  "title": "CRMgeo: a spatiotemporal model",
+  "source_type": "specification",
+  "lit_ids": [
+    "LIT-1091"
+  ],
+  "authors": [
+    "CIDOC CRM Special Interest Group",
+    "FORTH"
+  ],
+  "venue": "Official release register and version 2.0.1 record",
+  "source_urls": [
+    "https://cidoc-crm.org/crmgeo/fm_releases",
+    "https://cidoc-crm.org/crmgeo/ModelVersion/version-2.0.1"
+  ],
+  "verified_urls": [
+    "https://cidoc-crm.org/crmgeo/fm_releases",
+    "https://cidoc-crm.org/crmgeo/ModelVersion/version-2.0.1"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://cidoc-crm.org/crmgeo/fm_releases",
+  "year": 2026,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Release register, 2.0.1 metadata and DigiKAR scope; no compatibility execution."
+  ],
+  "evidence_scope": "Release register, 2.0.1 metadata and DigiKAR scope; no compatibility execution.",
+  "relevance": "core",
+  "fullcitation": "CIDOC CRM Special Interest Group; FORTH. 2026. CRMgeo: a spatiotemporal model. Official release register and version 2.0.1 record. https://cidoc-crm.org/crmgeo/fm_releases. Accessed 2026-10-29.",
+  "summary": "Family and DigiKAR reference exist; a 2023 profile does not establish compatibility with current 2.0.1. Register says stable, announced September 2026; version page still says release candidate, document version May 2026. Keep the conflict explicit.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S34",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1091",
+      "claim": "CRMgeo supplies spatiotemporal refinement used by DigiKAR.",
+      "verdict": "partly",
+      "finding": "Family and DigiKAR reference exist; a 2023 profile does not establish compatibility with current 2.0.1. Register says stable, announced September 2026; version page still says release candidate, document version May 2026. Keep the conflict explicit.",
+      "body_scope": "Release register, 2.0.1 metadata and DigiKAR scope; no compatibility execution.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

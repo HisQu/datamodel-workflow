@@ -32,6 +32,7 @@ const LIVE_AND_IDLE: ComposerFacts = {
   routeChosen: true,
   openTurnState: undefined,
   openTurnAwaitsApproval: false,
+  openTurnWaitsForSlot: false,
 };
 
 let container: HTMLDivElement;

@@ -1,0 +1,50 @@
+{
+  "key": "r10-opla",
+  "area": "ontology-patterns",
+  "title": "Ontology Pattern Language (OPLa) and core annotations",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1092"
+  ],
+  "authors": [
+    "Ontology Design Patterns community",
+    "Data Semantics Laboratory"
+  ],
+  "venue": "ODPA and Extended-OPLa repositories",
+  "source_urls": [
+    "https://github.com/odpa/ontology-design-pattern-representation-language",
+    "https://raw.githubusercontent.com/Data-Semantics-Laboratory/Extended-OPLa/master/oplacore.owl"
+  ],
+  "verified_urls": [
+    "https://github.com/odpa/ontology-design-pattern-representation-language",
+    "https://raw.githubusercontent.com/Data-Semantics-Laboratory/Extended-OPLa/master/oplacore.owl"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/odpa/ontology-design-pattern-representation-language",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "ODPA file inventory, Extended-OPLa oplacore.owl declarations and ArCo examples."
+  ],
+  "evidence_scope": "ODPA file inventory, Extended-OPLa oplacore.owl declarations and ArCo examples.",
+  "relevance": "core",
+  "fullcitation": "Ontology Design Patterns community; Data Semantics Laboratory. undated. Ontology Pattern Language (OPLa) and core annotations. ODPA and Extended-OPLa repositories. https://github.com/odpa/ontology-design-pattern-representation-language. Accessed 2026-10-29.",
+  "summary": "Core declares derivedFromPattern, reusesPatternAsTemplate and specializationOfPattern; ArCo shows use. Annotations do not record CQ acceptance or authorize changes.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S35",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1092",
+      "claim": "OPLa records pattern reuse and specialisation.",
+      "verdict": "yes",
+      "finding": "Core declares derivedFromPattern, reusesPatternAsTemplate and specializationOfPattern; ArCo shows use. Annotations do not record CQ acceptance or authorize changes.",
+      "body_scope": "ODPA file inventory, Extended-OPLa oplacore.owl declarations and ArCo examples.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

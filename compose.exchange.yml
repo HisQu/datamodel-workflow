@@ -1,5 +1,5 @@
 # Disposable, fictional-data acceptance targets. Never attach production data here.
-# The host-port defaults serve the developer stack; `just gate` sets both port variables to free ports per run.
+# The host-port defaults serve the developer stack; `just gate` overrides them with Docker-picked ports.
 name: dmw-exchange
 services:
   qlever:

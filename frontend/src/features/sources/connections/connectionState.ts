@@ -28,6 +28,7 @@ export function connectionStatus(connection: SourceConnection, thread: UpdateThr
     case "input":
       return "waiting_for_you";
     case "working":
+    case "waiting":
     case "live":
       return "running";
     case "approval":

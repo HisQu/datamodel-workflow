@@ -7,8 +7,6 @@ Nothing here contacts a provider or a real connector; every name and text is mad
 
 from __future__ import annotations
 
-import asyncio
-import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
@@ -26,21 +24,14 @@ from dmw.kernel.ids import (
     ThreadId,
     TurnId,
     UserId,
-    generate_uuid7,
 )
-from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import (
     AgentRoute,
     AuthenticatedConnectorIdentity,
-    BinaryFrame,
-    CloseCode,
     IssuedSessionToken,
     MemoryRights,
     PersonalMemoryPolicyName,
-    ReceivedFrame,
-    SocketClosed,
-    TextFrame,
     ThreadBindings,
     ThreadSettings,
     ThreadsStepCatalogue,
@@ -52,6 +43,7 @@ from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTAT
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.support import FixedProjectCurators, version_store_provider
 from tests.support import FakeLibraryPins, admit_any_pins
+from tests.threads.connector_socket import FakeConnectorSocket as FakeConnectorSocket  # noqa: PLC0414 - stable test support import
 from tests.threads.curation_support import FakeCuration
 from tests.threads.fictional_threads import (
     AGENT_ID,
@@ -66,8 +58,6 @@ from tests.threads.removed_projects import FakeRemovedProjects
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
-
-    from pydantic import JsonValue
 
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
@@ -207,79 +197,6 @@ class FakeParticipants:
 
     async def project_name(self, project_id: ProjectId) -> str | None:
         return f"Fictional library {str(project_id)[-4:]}"
-
-
-class FakeConnectorSocket:
-    """The hub's socket port, driven by a test: frames in through a queue, out to a list."""
-
-    def __init__(self) -> None:
-        self.inbound: asyncio.Queue[ReceivedFrame] = asyncio.Queue()
-        self.sent: list[dict[str, JsonValue]] = []
-        self.closed_with: CloseCode | None = None
-        self._new_message = asyncio.Event()
-        self._handled = asyncio.Event()
-
-    async def receive(self) -> ReceivedFrame:
-        if self.closed_with is not None:
-            return SocketClosed()
-        if self.inbound.empty():
-            # The hub handles one frame at a time: asking for the next with none left
-            # means it has finished every frame pushed so far.
-            self._handled.set()
-        return await self.inbound.get()
-
-    async def send(self, text: str) -> None:
-        if self.closed_with is not None:
-            message = "socket closed"
-            raise ConnectionError(message)
-        self.sent.append(json.loads(text))
-        self._new_message.set()
-
-    async def close(self, code: CloseCode) -> None:
-        if self.closed_with is None:
-            self.closed_with = code
-            self.inbound.put_nowait(SocketClosed())
-        self._new_message.set()
-
-    def push(
-        self, message_type: str, payload: Mapping[str, object], in_reply_to: str | None = None
-    ) -> str:
-        message_id = str(generate_uuid7())
-        self._handled.clear()
-        self.inbound.put_nowait(
-            TextFrame(
-                compact_json_text(
-                    {
-                        "protocol": "dmw-connector/1",
-                        "message_id": message_id,
-                        "type": message_type,
-                        "sent_at": "2026-10-19T12:00:00.000Z",
-                        "in_reply_to": in_reply_to,
-                        "payload": payload,
-                    }
-                )
-            )
-        )
-        return message_id
-
-    def push_binary(self) -> None:
-        self._handled.clear()
-        self.inbound.put_nowait(BinaryFrame())
-
-    def of_type(self, message_type: str) -> list[dict[str, JsonValue]]:
-        return [message for message in self.sent if message["type"] == message_type]
-
-    async def wait_for(self, message_type: str, count: int = 1, within: float = 5) -> None:
-        async def until() -> None:
-            while len(self.of_type(message_type)) < count:
-                self._new_message.clear()
-                await self._new_message.wait()
-
-        await asyncio.wait_for(until(), within)
-
-    async def until_handled(self, within: float = 5) -> None:
-        """Wait until the hub has handled every frame pushed so far."""
-        await asyncio.wait_for(self._handled.wait(), within)
 
 
 def _new(view: ChangeSetView, kind: ProjectItemKind) -> str:

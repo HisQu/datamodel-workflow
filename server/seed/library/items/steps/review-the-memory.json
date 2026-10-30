@@ -11,5 +11,11 @@
   "item_id": "01a17d13-e087-7305-8655-0764b6c33b76",
   "kind": "human",
   "name": "Review the memory",
-  "response": {"input": "memory", "kind": "review_memory"}
+  "response": {"input": "memory", "kind": "review_memory"},
+  "translations": {
+    "de": {
+      "description": "Eine Person bestätigt oder verwirft eine Erinnerung, die ihr Agent für sie vorgeschlagen hat.",
+      "name": "Die Erinnerung prüfen"
+    }
+  }
 }

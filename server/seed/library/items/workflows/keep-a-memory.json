@@ -38,7 +38,7 @@
       "key": "keep",
       "role": "main",
       "start": "on_request",
-      "step": "01a17d13-e087-7305-8655-07636867070f@75763e4ed432d19616bdc2df6e1585d1e5a07a3d"
+      "step": "01a17d13-e087-7305-8655-07636867070f@b83403ab00925e9058b2a2b2d0eca6acfc41682f"
     }
   ],
   "structure": {"kind": "sequence"},

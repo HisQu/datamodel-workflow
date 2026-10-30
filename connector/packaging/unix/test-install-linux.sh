@@ -91,7 +91,7 @@ if [ -z "$release_folder" ]; then
             (cd "$repository" && git archive HEAD)
         fi
     }
-    release_source | docker run -i --rm "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
+    release_source | docker run -i --rm --log-driver local "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
         -v "$(host_path "$release_folder"):/release" \
         ubuntu:24.04 bash -ec '
             mkdir /build
@@ -142,16 +142,20 @@ release_folder = "/srv/dmw/connector-releases"
 iri_base = "$origin/id"
 EOF
 docker network create "${label[@]}" "$run" >/dev/null
-docker run -d --rm "${label[@]}" --name "$run-mongo" --network "$run" --memory 1g --cpus 1 "$mongo_image" \
+# As the disposable stacks of scripts/mongo_search.py: its nofile limit (server/tests/setup/
+# test_mongo_search.py pins the two together) and data in tmpfs, so no unlabelled volume is left.
+docker run -d --rm --log-driver local --ulimit nofile=64000:64000 "${label[@]}" \
+    --tmpfs /data/db --tmpfs /data/configdb \
+    --name "$run-mongo" --network "$run" --memory 1g --cpus 1 "$mongo_image" \
     mongod --bind_ip_all --replSet rs0 >/dev/null
 wait_for 60 "MongoDB starts" docker exec "$run-mongo" mongosh --quiet --eval 'db.runCommand({ping: 1})'
 docker exec "$run-mongo" mongosh --quiet --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: '$run-mongo:27017'}]})" >/dev/null
-docker run -d --rm "${label[@]}" --name "$run-server" --network "$run" --network-alias server --memory 2g --cpus 2 \
+docker run -d --rm --log-driver local "${label[@]}" --name "$run-server" --network "$run" --network-alias server --memory 2g --cpus 2 \
     -v "$(host_path "$work/config"):/config:ro" -v "$(host_path "$release_folder"):/srv/dmw/connector-releases:ro" \
     -e DMW_LOCAL_CONFIGURATION_FILE=/config/dmw.toml "$run-server" >/dev/null
-docker run -d --rm "${label[@]}" --name "$run-web" --network "$run" --memory 256m --cpus 1 "$run-web" >/dev/null
+docker run -d --rm --log-driver local "${label[@]}" --name "$run-web" --network "$run" --memory 256m --cpus 1 "$run-web" >/dev/null
 # ada's PC shares the web container's network, so the server is at its loopback origin.
-docker run -d --rm "${label[@]}" --name "$run-client" --network "container:$run-web" --privileged --cgroupns=private \
+docker run -d --rm --log-driver local "${label[@]}" --name "$run-client" --network "container:$run-web" --privileged --cgroupns=private \
     --tmpfs /run --tmpfs /run/lock --memory 2g --cpus 2 "$run-client" >/dev/null
 wait_for 120 "the server answers through the web container" in_client curl -fsS "$origin/api/health/live"
 

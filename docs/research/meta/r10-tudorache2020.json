@@ -1,0 +1,59 @@
+{
+  "key": "r10-tudorache2020",
+  "area": "ontology-patterns",
+  "title": "Ontology engineering: Current state, challenges, and future directions",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1060"
+  ],
+  "authors": [
+    "Tania Tudorache"
+  ],
+  "venue": "Semantic Web 11(1), 125-138",
+  "source_urls": [
+    "https://www.semantic-web-journal.net/system/files/swj2313.pdf"
+  ],
+  "verified_urls": [
+    "https://www.semantic-web-journal.net/system/files/swj2313.pdf"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://www.semantic-web-journal.net/system/files/swj2313.pdf",
+  "year": 2020,
+  "doi": "10.3233/SW-190382",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Journal manuscript title page and methodology section; final DOI metadata."
+  ],
+  "evidence_scope": "Journal manuscript title page and methodology section; final DOI metadata.",
+  "relevance": "core",
+  "fullcitation": "Tania Tudorache. 2020. Ontology engineering: Current state, challenges, and future directions. Semantic Web 11(1), 125-138. 10.3233/SW-190382. Accessed 2026-10-29.",
+  "summary": "The method description holds. The report incorrectly makes editors Hitzler and Janowicz co-authors; Tudorache is the sole author.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S01",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1060",
+      "claim": "XD maps CQ-defined modelling issues to patterns, integrates them and tests them.",
+      "verdict": "partly",
+      "finding": "The method description holds. The report incorrectly makes editors Hitzler and Janowicz co-authors; Tudorache is the sole author.",
+      "body_scope": "Journal manuscript title page and methodology section; final DOI metadata.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.3233/sw-190382",
+      "title": "Ontology engineering: Current state, challenges, and future directions",
+      "urls": [
+        "https://www.semantic-web-journal.net/system/files/swj2313.pdf"
+      ],
+      "scope": "Journal manuscript title page and methodology section; final DOI metadata."
+    }
+  ]
+}
