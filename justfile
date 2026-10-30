@@ -338,6 +338,21 @@ gate *options:
 gate-clean *options:
     python scripts/gate_clean.py {{options}}
 
+# A package worktree's life (scripts/worktrees.py, BV-11): `just wt new <package> --owner "<who, by thread>" --expires YYYY-MM-DD` makes .local/wt/<package> on wt/<package> from origin/v2 with its owner file and installs nothing; `just wt retire <package>` lists what would go and acts only with --yes, and only when the branch is merged into origin/v2 by content, the tree is clean with nothing ignored but build folders, and no reparse point is in it or beside it; `just wt list --stale` names what a checkup should retire.
+[windows]
+[positional-arguments]
+wt *arguments:
+    #!python
+    # PowerShell would parse the arguments again, so Python forwards each one as given.
+    import subprocess, sys
+    sys.exit(subprocess.call([sys.executable, "scripts/worktrees.py", *sys.argv[1:]]))
+
+# A package worktree's life on Linux and macOS: the shell forwards each argument as given.
+[unix]
+[positional-arguments]
+wt *arguments:
+    python scripts/worktrees.py "$@"
+
 # Start the cloud CI for a branch by hand, only when someone needs it (just check is local).
 ci-cloud branch="v2":
     gh workflow run server.yml --ref {{branch}}
