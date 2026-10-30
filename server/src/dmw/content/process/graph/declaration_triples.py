@@ -195,16 +195,21 @@ def contract_statements(contract: Iri, parameter: ToolParameter) -> Iterator[Sta
 
 
 def pinned_declaration_statements(
-    versions: Iterable[ProcessItemVersion], iris: InstanceIris, builtin_tools: BuiltinTools
+    versions: Iterable[ProcessItemVersion],
+    iris: InstanceIris,
+    builtin_tools: BuiltinTools,
+    pinned_tools: Mapping[VersionRef, ToolContent],
 ) -> Iterator[Statement]:
     """What the steps and Workflows among `versions` declare once their pins resolve among
-    them and the built-in tools: a tool step's declarations, a Workflow's derived inputs
-    and its exports' types. `versions`: a content version's items and its libraries'
-    (PG-5). A tool whose pin does not resolve leaves its parameters and outputs out."""
+    them, the tool versions they pin that no tree holds (`pinned_tools`) and the built-in
+    tools: a tool step's declarations, a Workflow's derived inputs and its exports' types.
+    `versions`: a content version's items and its libraries' (PG-5). A tool whose pin does
+    not resolve leaves its parameters and outputs out."""
     contents = {version.reference: version.content for version in versions}
+    tools: Mapping[VersionRef, ProcessContent] = {**pinned_tools, **contents}
 
     def tool_of(definition: StepDefinition) -> ToolInterface | None:
-        return _tool(definition, contents.get, builtin_tools)
+        return _tool(definition, tools.get, builtin_tools)
 
     for reference, content in contents.items():
         subject = iris.item_version(reference)
