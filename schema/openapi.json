@@ -10955,6 +10955,12 @@
             "description": "Open possible duplicates at or above the review threshold.",
             "title": "Open Candidate Count",
             "type": "integer"
+          },
+          "unchecked_question_ids": {
+            "description": "Competency questions the change set adds or changes that check nothing (`not_checked`): no query, or no expected answer.",
+            "items": {"type": "string"},
+            "title": "Unchecked Question Ids",
+            "type": "array"
           }
         },
         "required": [

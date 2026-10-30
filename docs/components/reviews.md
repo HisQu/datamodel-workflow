@@ -174,14 +174,19 @@ orchestrator's brief, not his words.
   say it: the installation's account and administrators. Built provisionally, awaiting
   acceptance: it decides who may merge past the block.
 - **Open findings at `reviewed_head`** are: no check run; a check run with any `fail` or
-  `cannot_run` result; no conflict check run; any finding at level `conflict`.
+  `cannot_run` result; a competency question the change set adds or changes that is
+  `not_checked` (`unchecked_question_ids`; the orchestrator's D-2, 30 Oct, after Q-40's
+  "not-run checks keep the acknowledgement"; one the change leaves alone is not open, so the
+  library's questions asked on demand stop no change); no conflict check run; any finding at
+  level `conflict`.
 - If there are any, the merge body must carry `acknowledgement: {check_run_id,
   conflict_check_id, note}` naming the exact runs the curator saw (`null` where the run is
   missing) and a note of 1 to 2000 characters. Without it: `review_acknowledgement_required`
   (409) with the open findings in `details`. With runs other than the latest at the head:
   `review_decision_stale`.
 - The `merge` decision records the acknowledgement with the counts it covered: failing and
-  not-runnable check IDs, conflict findings, and whether a run was missing.
+  not-runnable check IDs, the unchecked questions, conflict findings, and whether a run was
+  missing.
 - The rules are pure (`open_findings`, `merge_blocks`, `shape_violations`); changing the
   policy changes only them.
 

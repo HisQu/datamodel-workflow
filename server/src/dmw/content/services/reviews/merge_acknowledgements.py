@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.candidates.model import CandidateState
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import NO_MERGE_BLOCKS, MergeAcknowledgement
 from dmw.content.reviews.rules import merge_blocks, open_findings
 from dmw.content.reviews.shape_violations import has_shape_violations
@@ -20,6 +21,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRun
@@ -57,6 +60,7 @@ async def head_findings(
         view.check_run,
         conflict_check,
         open_candidate_count=await open_candidate_count(context, view.record.change_set_id),
+        touched=[ItemLocation(kind=item.kind, item_id=item.item_id) for item in view.diff.items],
     )
     if not with_merge_blocks:
         return findings, None
@@ -141,8 +145,11 @@ async def checked_acknowledgement(
     change_set_id: ChangeSetId,
     head: GitObjectId,
     acknowledgement: AcknowledgementRequest | None,
+    *,
+    touched: Sequence[ItemLocation],
 ) -> MergeAcknowledgement | None:
-    """The acknowledgement to record, after checking it names the latest runs."""
+    """The acknowledgement to record, after checking it names the latest runs. `touched`:
+    the items the change set changes."""
     records = context.records
     check_run = await records.check_runs.latest_for(change_set_id, head)
     conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
@@ -150,6 +157,7 @@ async def checked_acknowledgement(
         check_run,
         conflict_check,
         open_candidate_count=await open_candidate_count(context, change_set_id),
+        touched=touched,
     )
     if acknowledgement is None:
         if findings.any:
@@ -188,12 +196,13 @@ async def checked_acknowledgement(
 def _acknowledgement_required(findings: OpenFindings) -> DmwError:
     return DmwError(
         ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED,
-        "Checks fail, did not run or found conflicts, or possible duplicates are open on this "
-        "head; acknowledge them to merge.",
+        "Checks fail, did not run or found conflicts, questions the change brings check "
+        "nothing, or possible duplicates are open on this head; acknowledge them to merge.",
         details={
             "check_run_missing": findings.check_run_missing,
             "failing_check_ids": list(findings.failing_check_ids),
             "not_runnable_check_ids": list(findings.not_runnable_check_ids),
+            "unchecked_question_ids": list(findings.unchecked_question_ids),
             "conflict_check_missing": findings.conflict_check_missing,
             "conflict_finding_count": findings.conflict_finding_count,
             "open_candidate_count": findings.open_candidate_count,

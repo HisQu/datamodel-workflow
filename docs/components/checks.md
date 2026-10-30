@@ -71,8 +71,11 @@ claims no more than those rules show; D4, 2026-10-26), and:
 A check never passes partly: anything that stops it early is `cannot_run`. A question
 passes only by giving its expected answer. One without a query runs nothing; one without
 an expected answer still runs, so a broken query shows, and keeps its count (PG-4's
-on-demand questions). `not_checked` needs no acknowledgement at a merge (reviews.md R-3):
-it asks, it does not check.
+on-demand questions). A `not_checked` question the change set adds or changes needs the
+acknowledgement at a merge, as a check that did not run does ([reviews.md
+R-3](reviews.md#r-3--inconsistency-and-new-shapes-violations-block-a-merge-other-open-findings-need-an-acknowledgement-q-40),
+D-2, 30 Oct): it asks, it checks nothing. One the change leaves alone needs none, so the
+questions asked on demand don't stop every change.
 
 **Test data** (X-05). A few-shot example with `expected_violations` (content D-10) is test
 data: checked alone with the model, never with the other examples or other test data, in

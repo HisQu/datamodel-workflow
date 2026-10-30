@@ -149,6 +149,11 @@ class OpenFindingsBody(_Body):
     open_candidate_count: int = Field(
         default=0, description="Open possible duplicates at or above the review threshold."
     )
+    unchecked_question_ids: list[str] = Field(
+        default_factory=list,
+        description="Competency questions the change set adds or changes that check nothing "
+        "(`not_checked`): no query, or no expected answer.",
+    )
     needs_acknowledgement: bool
 
     @classmethod
@@ -160,6 +165,7 @@ class OpenFindingsBody(_Body):
             conflict_check_missing=findings.conflict_check_missing,
             conflict_finding_count=findings.conflict_finding_count,
             open_candidate_count=findings.open_candidate_count,
+            unchecked_question_ids=list(findings.unchecked_question_ids),
             needs_acknowledgement=findings.any,
         )
 

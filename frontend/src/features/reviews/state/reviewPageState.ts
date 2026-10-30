@@ -31,13 +31,14 @@ export function reviewPageReducer(state: ReviewPageState, event: ReviewPageEvent
 }
 
 /** Findings that stand in the way of a silent merge: conflicts, failing or missing checks,
- * open possible duplicates over the review threshold. */
+ * questions the change brings that check nothing, open possible duplicates over the review threshold. */
 export function blockingCount(review: Review): number {
   const open = review.openFindings;
   return (
     open.conflictFindingCount +
     open.failingCheckIds.length +
     open.notRunnableCheckIds.length +
+    open.uncheckedQuestionIds.length +
     open.openCandidateCount +
     (open.checkRunMissing ? 1 : 0) +
     (open.conflictCheckMissing ? 1 : 0)

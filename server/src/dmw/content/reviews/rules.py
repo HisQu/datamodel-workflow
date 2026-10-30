@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import ConflictLevel
+from dmw.content.project.check_requests import check_key
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.reviews.model import (
     NO_MERGE_BLOCKS,
@@ -24,7 +25,7 @@ from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Collection, Sequence
 
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.project_items import CheckRun
@@ -44,10 +45,22 @@ def open_findings(
     conflict_check: ConflictCheckRun | None,
     *,
     open_candidate_count: int = 0,
+    touched: Collection[ItemLocation] = (),
 ) -> OpenFindings:
-    """What needs an acknowledgement at a head (R-3, Q-40's least committal option)."""
+    """What needs an acknowledgement at a head (R-3, Q-40's least committal option): among
+    them the `not_checked` questions of `touched`, the items the change set changes. A
+    question it leaves alone counts once, when it was added: the library's questions asked
+    on demand would otherwise need an acknowledgement in every process change (D-2)."""
     results = check_run.results if check_run is not None else ()
+    changed_questions = {
+        item.item_id for item in touched if item.kind is ProjectItemKind.COMPETENCY_QUESTION
+    }
     return OpenFindings(
+        unchecked_question_ids=tuple(
+            r.check_id
+            for r in results
+            if r.status is CheckStatus.NOT_CHECKED and check_key(r.check_id) in changed_questions
+        ),
         check_run_missing=check_run is None,
         failing_check_ids=tuple(r.check_id for r in results if r.status is CheckStatus.FAILED),
         not_runnable_check_ids=tuple(
