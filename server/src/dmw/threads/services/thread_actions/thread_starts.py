@@ -29,7 +29,7 @@ from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import ThreadStartedPayload, user_author
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
-from dmw.threads.persistence.threads import StoredThread
+from dmw.threads.persistence.thread_records import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types, entry_types
 from dmw.threads.protocol.turns import TurnTools
@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from dmw.content.public.services import PreparedWorkflow
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import CorrectionBase
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.fork_planning import ForkPoint, ForkPreview
     from dmw.threads.services.turns.runner_parts import LoadedThread

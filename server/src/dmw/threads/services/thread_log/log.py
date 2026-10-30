@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId, TurnId
     from dmw.threads.domain.entries import Author, EntryPayload
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
 
 MAXIMUM_FORK_DEPTH: Final = 1000
 

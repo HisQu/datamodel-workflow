@@ -21,7 +21,7 @@ from dmw.threads.domain.workflow_outcome import NOT_DECLARED, WorkflowOutcome
 
 if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
 
 PROJECTION_VERSION: Final = 2
 """0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status;

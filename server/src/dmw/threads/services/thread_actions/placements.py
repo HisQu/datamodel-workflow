@@ -55,7 +55,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.placements import ListedPlacement, ThreadPlacement
     from dmw.threads.events import ApprovedTurnStarted, ThreadEntryAppended
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.threads import QuietPosition, ThreadRecord
+    from dmw.threads.persistence.thread_records import QuietPosition, ThreadRecord
     from dmw.threads.ports import AutoSettlePolicies, PersonStepAudience
     from dmw.threads.services.dependencies import ServiceContext
 
