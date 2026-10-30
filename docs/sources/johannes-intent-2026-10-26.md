@@ -2064,3 +2064,17 @@ And on Defender as a likely contributor to the T3 freezes:
 To the orchestrator, 30 Oct, about 21:45, on the Codex instruction size and Lords:
 
 > make sure that we don't have conflicitng or inconsistant infroamtion, and we need to make sure Lrods Commands idea works out for DMW Opus and us
+
+To the orchestrator, 30 Oct, about 21:50, with screenshots of the overseer, benchmon and khaleesi's task manager (three PowerShell processes at 13–17 GB each):
+
+> WTF is going on her on khaleesi nothign showing up on the overseer
+> and it seems like there is also Sol Coders that is against the Lords command rules. I think something is massively out of sync, did we like loose the Codexs and Claude memories or sth, somethign is SERIOUSLY off the fleet is not used correctly, Lords Command seems to be ignored. Can you PELASE STOP NOW and ASSESS what actually changed
+> i canceled the powershells on khaleesi not sure where theyy came from
+> there is somethign seriously off any you are suposed to analyze it now and give me feedback i need to understand whats going on here
+
+Then:
+
+> Stop now. Take a step back. And tell me exactly what you are doing now. And give me explanations for everything that i observed here, then we discuss whats going on and what rules you have in the Lords Command
+> Especially as Fleet and the whole toolign setup has been compeltely ignored
+
+> no just only do fleet jobs if you actualyl work on the other machiens its fleet jobs that can be seen that actually know what they take in resources
