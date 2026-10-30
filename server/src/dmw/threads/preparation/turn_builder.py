@@ -56,6 +56,7 @@ from dmw.threads.preparation.turn_policy import (
     READ_SOURCE_TEXT_TOOL,
     READ_THREAD_ENTRIES_TOOL,
     SAVE_MEMORY_TOOL,
+    TOOLS_REQUIREMENT,
     effective_dmw_tools,
     reply_context_requirement,
     reply_requirements,
@@ -185,10 +186,8 @@ class TurnBuilder:
         tools = tools.model_copy(update={"dmw": effective_dmw_tools(tools.dmw, personal_policy)})
         if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
             body = replace(body, requirements=reply_requirements(tools))
-        elif SAVE_MEMORY_TOOL in tools.dmw:
-            requirement = reply_requirements(tools)[1]
-            if requirement not in body.requirements:
-                body = replace(body, requirements=(*body.requirements, requirement))
+        elif SAVE_MEMORY_TOOL in tools.dmw and TOOLS_REQUIREMENT not in body.requirements:
+            body = replace(body, requirements=(*body.requirements, TOOLS_REQUIREMENT))
         body = replace(body, tools=tools)
         agent_setup = body.agent_setup or turn_agent_setup(settings.agent_setup, plan.agent_setup)
         session = body.session or await plan.choose_session(

@@ -29,6 +29,7 @@ from dmw.threads.capabilities.resolution import offered_routes
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.preparation.turn_policy import (
     SAVE_MEMORY_TOOL,
+    TOOLS_REQUIREMENT,
     effective_dmw_tools,
     reply_requirements,
 )
@@ -235,10 +236,9 @@ class RouteOptions:
             else _step_route_requirements(outline, step_key)
         )
         if SAVE_MEMORY_TOOL in tools:
-            requirement = reply_requirements(settings.reply_tools)[1]
             requirements = [
-                (turn, (*required, requirement))
-                if turn is not None and requirement not in required
+                (turn, (*required, TOOLS_REQUIREMENT))
+                if turn is not None and TOOLS_REQUIREMENT not in required
                 else (turn, required)
                 for turn, required in requirements
             ]

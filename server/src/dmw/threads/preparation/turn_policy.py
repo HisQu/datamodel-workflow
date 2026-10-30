@@ -19,13 +19,15 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.turns import InputBlock, TurnTools
 
 REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
+TOOLS_REQUIREMENT: Final = EqualsRequirement(capability="tools", equals=True)
+"""What a turn that may call DMW's tools requires of its LLM."""
 
 
 def reply_requirements(tools: TurnTools) -> tuple[CapabilityRequirement, ...]:
     """What a `reply` turn requires: text, and tools when it may call DMW's."""
     if not tools.dmw:
         return REPLY_REQUIREMENTS
-    return (*REPLY_REQUIREMENTS, EqualsRequirement(capability="tools", equals=True))
+    return (*REPLY_REQUIREMENTS, TOOLS_REQUIREMENT)
 
 
 def reply_context_requirement(
