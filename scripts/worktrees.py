@@ -58,6 +58,7 @@ CONTROL: Final = re.compile(r"[\x00-\x1f\x7f]")
 # RETENTION_DAYS is the orchestrator's choice (30 Oct) and its one owner: `--days` defaults to it.
 RETIRED_FOLDER: Final = "wt-retired"
 RETIRED_MARK: Final = ".retired"
+DRAFT: Final = ".writing"
 RETENTION_DAYS: Final = 7
 
 
@@ -104,6 +105,9 @@ def new(repository: Path, package: str, owner: str, expires: datetime.date) -> N
     if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
         message = f"{branch} exists already: {package} may be retired (`just wt purge` removes it)"
         raise Refused(message)
+    if os.path.lexists(root.parent / RETIRED_FOLDER / f"{package}{RETIRED_MARK}"):
+        message = f"an earlier {package} is still retired: `just wt purge` finishes it first"
+        raise Refused(message)
     base = git(repository, "rev-parse", "--short", INTEGRATION_REF).strip()
     git(repository, "worktree", "add", "--quiet", "-b", branch, str(tree), INTEGRATION_REF)
     fields = {
@@ -119,19 +123,22 @@ def new(repository: Path, package: str, owner: str, expires: datetime.date) -> N
 
 
 def read_mark(mark: Path) -> tuple[Stage, datetime.date] | None:
-    """The mark's stage and date; None for a link, a folder or text `retire` didn't write,
-    which is never shown."""
-    if is_link(mark) or not mark.is_file():
-        return None
-    found = MARK_TEXT.fullmatch(mark.read_text(encoding="utf-8", errors="replace").strip())
+    """The mark's stage and date; None for a link, a folder, a file that can't be read or text
+    `retire` didn't write, which is never shown."""
     try:
+        if is_link(mark) or not mark.is_file():
+            return None
+        found = MARK_TEXT.fullmatch(mark.read_text(encoding="utf-8", errors="replace").strip())
         return (Stage(found[1]), datetime.date.fromisoformat(found[2])) if found else None
-    except ValueError:
+    except (OSError, ValueError):
         return None
 
 
 def write_mark(mark: Path, stage: Stage, since: datetime.date) -> None:
-    mark.write_text(f"{stage} {since.isoformat()}\n", encoding="utf-8")
+    """Replace the mark whole: a write that fails leaves the stage it had."""
+    draft = mark.with_name(f"{mark.name}{DRAFT}")
+    draft.write_text(f"{stage} {since.isoformat()}\n", encoding="utf-8")
+    draft.replace(mark)
 
 
 def remove(path: Path) -> None:
@@ -158,17 +165,22 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
     can still be taken back until `purge` removes it. A retire that stopped is finished."""
     root = worktree_root(repository)
     retired = root.parent / RETIRED_FOLDER
-    refuse_links([root.parent, retired])
+    # Nothing is probed through a link, on a first retire and on one that finishes another.
+    refuse_links([root.parent, root, retired])
     mark = retired / f"{package}{RETIRED_MARK}"
     stage = read_mark(mark) if os.path.lexists(mark) else None
     if os.path.lexists(mark) and (stage is None or stage[0] is not Stage.RETIRING):
         message = f"{package} is retired already: `just wt purge` removes it"
         raise Refused(message)
-    tree = root / package
+    tree, destination = root / package, retired / package
     if stage is None or os.path.lexists(tree):
         tree, beside, size = retirement(repository, root, package)
         moving = [tree, *beside]
     else:  # the tree moved before the retire stopped: what was beside it follows
+        refuse_links([destination])
+        if worktrees(repository).get(destination) is None:
+            message = f"{package}'s tree is in neither {root} nor {retired}: `git worktree list`"
+            raise Refused(message)
         moving, size = beside_of(root, package), 0
         refuse_links(moving)
     if taken := [
@@ -183,21 +195,24 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
         )
         print("Dry run: `just wt retire <package> --yes` acts.")  # noqa: T201
         return
-    retired.mkdir(exist_ok=True)
-    write_mark(mark, Stage.RETIRING, today())
+    finish = f"`just wt retire {package} --yes` finishes it"
     try:
+        retired.mkdir(exist_ok=True)
+        write_mark(mark, Stage.RETIRING, today())
         for path in moving:
             if path == tree:
-                git(repository, "worktree", "move", str(tree), str(retired / package))
+                git(repository, "worktree", "move", str(tree), str(destination))
             else:
                 path.rename(retired / path.name)
+        registration = worktrees(repository).get(destination)
+        if registration is None or registration.branch != f"refs/heads/wt/{package}":
+            message = f"{destination} is no registered worktree on wt/{package} after the move"
+            raise Refused(message)
+        # The retention counts from the day the retire finished.
+        write_mark(mark, Stage.RETIRED, today())
     except (OSError, subprocess.CalledProcessError) as error:
-        message = (
-            f"stopped part way through ({error}); `just wt retire {package} --yes` finishes it"
-        )
+        message = f"stopped part way through ({error}); {finish}"
         raise Refused(message) from error
-    # The retention counts from the day the retire finished.
-    write_mark(mark, Stage.RETIRED, today())
     print(f"Moved {names} to {retired}; `just wt purge` removes them after the retention.")  # noqa: T201
 
 
@@ -221,30 +236,58 @@ def remove_all(repository: Path, tree: Path, beside: list[Path], package: str) -
         raise Refused(message) from error
 
 
-def purge_one(repository: Path, retired: Path, package: str, days: int, *, act: bool) -> str:
-    """What happens to one retired package, as one line."""
-    mark = retired / f"{package}{RETIRED_MARK}"
-    stage = read_mark(mark) if PACKAGE_NAME.fullmatch(package) else None
+def purgeable(
+    repository: Path, retired: Path, package: str, stage: Stage
+) -> tuple[Path, list[Path], int]:
+    """What a purge may remove, once the guards pass again for the stage it found."""
+    if stage is Stage.RETIRED:
+        return retirement(repository, retired, package)
+    if (retired / package) in worktrees(repository):
+        # A purge stopped part way: the guards again, accepting only its deleted files.
+        return retirement(repository, retired, package, deletions_allowed=True)
+    # It stopped after the registration went: the branch is all that may be left of the tree.
+    tree, beside = retired / package, beside_of(retired, package)
+    refuse_links([tree, *beside])
+    branch = f"refs/heads/wt/{package}"
+    if succeeds(repository, "rev-parse", "--verify", "--quiet", branch) and not merged(
+        repository, branch
+    ):
+        message = f"wt/{package} adds changes {INTEGRATION_REF} lacks"
+        raise Refused(message)
+    return tree, beside, 0
+
+
+def kept_as_it_is(stage: tuple[Stage, datetime.date] | None, package: str, days: int) -> str | None:
+    """A purge's line for a package it leaves as it is without looking at it; None when due."""
     if stage is None:
         return "kept: its mark is not one `retire` writes"
     if stage[0] is Stage.RETIRING:
         return f"kept: its retire stopped part way; `just wt retire {package} --yes` finishes it"
     due = stage[1] + datetime.timedelta(days=days)
-    if stage[0] is Stage.RETIRED and today() < due:
-        return f"kept until {due}"
+    return f"kept until {due}" if stage[0] is Stage.RETIRED and today() < due else None
+
+
+def purge_one(repository: Path, retired: Path, package: str, days: int, *, act: bool) -> str:
+    """What happens to one retired package, as one line."""
+    mark = retired / f"{package}{RETIRED_MARK}"
+    stage = read_mark(mark) if PACKAGE_NAME.fullmatch(package) else None
+    kept = kept_as_it_is(stage, package, days)
+    if kept is not None or stage is None:
+        return kept or ""
     try:
-        if stage[0] is Stage.RETIRED:
-            tree, beside, size = retirement(repository, retired, package)
-        else:  # its guards passed when its purge began: what is left goes
-            tree, beside, size = retired / package, beside_of(retired, package), 0
-            refuse_links([tree, *beside])
+        tree, beside, size = purgeable(repository, retired, package, stage[0])
         if not act:
             return f"would remove, with branch wt/{package}: {size / 2**30:.2f} GiB"
         write_mark(mark, Stage.PURGING, stage[1])
         remove_all(repository, tree, beside, package)
-        remove(mark)
+        # The mark goes last, with any draft a failed write left beside it.
+        for path in (mark, mark.with_name(f"{mark.name}{DRAFT}")):
+            if os.path.lexists(path):
+                remove(path)
     except Refused as refusal:
         return f"kept: {refusal}"
+    except OSError as error:
+        return f"kept: stopped part way through ({error}); `just wt purge --yes` finishes it"
     return f"removed, with branch wt/{package}: {size / 2**30:.2f} GiB"
 
 

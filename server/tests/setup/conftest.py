@@ -1,5 +1,6 @@
-"""`scripts/` on the import path; the `gate` fixture, a gate runner module by name; and the
-`mongo` fixture: scripts/local_mongo.py loaded afresh, as each `just` run loads it."""
+"""`scripts/` on the import path; the `gate` fixture, a gate runner module by name; the
+`worktrees` and `shared` fixtures of the `just wt` tests; and the `mongo` fixture:
+scripts/local_mongo.py loaded afresh, as each `just` run loads it."""
 
 from __future__ import annotations
 
@@ -10,8 +11,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.setup.mongo_support import SCRIPTS
+from tests.setup.worktree_support import git
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from types import ModuleType
 
 # As when the justfile runs a script: its sibling modules import from scripts/, whichever test
@@ -24,6 +27,28 @@ if str(SCRIPTS) not in sys.path:
 def gate(request: pytest.FixtureRequest) -> ModuleType:
     """The gate runner module a test names in `indirect` parametrization."""
     return importlib.import_module(f"gate_runner.{request.param}")
+
+
+@pytest.fixture
+def worktrees() -> ModuleType:
+    """scripts/worktrees.py, `just wt`'s module."""
+    return importlib.import_module("worktrees")
+
+
+@pytest.fixture
+def shared(tmp_path: Path) -> Path:
+    """A fictional shared checkout on branch v2, `origin/v2` at its tip, `.local/wt` beside it."""
+    checkout = tmp_path / "dmw" / "v2"
+    checkout.mkdir(parents=True)
+    git(checkout, "init", "--quiet", "--initial-branch", "v2")
+    git(checkout, "config", "user.email", "ada@example.org")
+    git(checkout, "config", "user.name", "Ada Fictional")
+    (checkout / ".gitignore").write_text("node_modules/\n.local/\n", encoding="utf-8")
+    (checkout / "notes.txt").write_text("fictional\n", encoding="utf-8")
+    git(checkout, "add", ".")
+    git(checkout, "commit", "--quiet", "-m", "start")
+    git(checkout, "update-ref", "refs/remotes/origin/v2", "HEAD")
+    return checkout
 
 
 @pytest.fixture

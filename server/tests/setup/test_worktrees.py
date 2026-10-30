@@ -1,75 +1,19 @@
-"""`just wt` (scripts/worktrees.py, BV-11): a package worktree is made from origin/v2 with its owner
-file, and retired only when nothing in it can be lost; every guard fails closed on a real case."""
+"""`just wt` (scripts/worktrees.py, BV-11): a package worktree is made from origin/v2 with its
+owner file, and retired only when nothing in it can be lost; every guard fails closed on a real
+case. The retention, marks and stopped runs: test_worktrees_retention.py."""
 
 from __future__ import annotations
 
-import datetime
-import importlib
-import os
-import stat
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 import pytest
+
+from tests.setup.worktree_support import commit, git, link, made
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
-
-EXPIRES = datetime.date(2026, 11, 4)
-
-
-def git(folder: Path, *arguments: str) -> str:
-    return subprocess.run(  # noqa: S603 - fixed git argv on a fictional repository
-        ["git", "-C", str(folder), *arguments],  # noqa: S607
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-
-
-@pytest.fixture
-def worktrees() -> ModuleType:
-    return importlib.import_module("worktrees")
-
-
-@pytest.fixture
-def shared(tmp_path: Path) -> Path:
-    """A fictional shared checkout on branch v2, `origin/v2` at its tip, `.local/wt` beside it."""
-    checkout = tmp_path / "dmw" / "v2"
-    checkout.mkdir(parents=True)
-    git(checkout, "init", "--quiet", "--initial-branch", "v2")
-    git(checkout, "config", "user.email", "ada@example.org")
-    git(checkout, "config", "user.name", "Ada Fictional")
-    (checkout / ".gitignore").write_text("node_modules/\n.local/\n", encoding="utf-8")
-    (checkout / "notes.txt").write_text("fictional\n", encoding="utf-8")
-    git(checkout, "add", ".")
-    git(checkout, "commit", "--quiet", "-m", "start")
-    git(checkout, "update-ref", "refs/remotes/origin/v2", "HEAD")
-    return checkout
-
-
-def made(worktrees: ModuleType, shared: Path, package: str = "pkg") -> Path:
-    worktrees.new(shared, package, "a fictional builder (thread x)", EXPIRES)
-    return shared.parent / ".local" / "wt" / package
-
-
-def commit(tree: Path, name: str, text: str) -> None:
-    (tree / name).write_text(text, encoding="utf-8")
-    git(tree, "add", name)
-    git(tree, "commit", "--quiet", "-m", f"fictional {name}")
-
-
-def link(target: Path, at: Path) -> None:
-    """A link to `target`: a junction on Windows (as npm can leave), else a symlink."""
-    if sys.platform == "win32":
-        import _winapi  # noqa: PLC0415 - Windows only
-
-        _winapi.CreateJunction(str(target), str(at))
-    else:
-        at.symlink_to(target)
 
 
 # Spec: BV-11: `new` makes the tree on wt/<package> from origin/v2 with its owner file and
@@ -221,182 +165,6 @@ def test_retire_refuses_a_tree_reached_through_a_link(worktrees: ModuleType, sha
     assert (elsewhere / "notes.txt").is_file()
 
 
-# Spec: BV-11 option D (the orchestrator, 30 Oct): merged by content (a squash on origin/v2
-# counts); a dry run moves nothing; --yes moves the tree and what sits beside it to
-# .local/wt-retired, keeping its branch and registration, so what the guards can't see stays
-# recoverable. `purge` keeps it until the retention, then removes the tree with its build
-# folders and read-only files, what sits beside it (a read-only owner file too), its own
-# registration and its branch, and leaves another worktree's registration alone.
-def test_retire_moves_a_merged_tree_aside_and_purge_removes_it_after_the_retention(
-    worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    tree = made(worktrees, shared)
-    retired = shared.parent / ".local" / "wt-retired"
-    commit(tree, "work.txt", "landed\n")
-    commit(shared, "work.txt", "landed\n")
-    git(shared, "update-ref", "refs/remotes/origin/v2", "HEAD")
-    installed = tree / "frontend" / "node_modules" / "left-pad"
-    installed.mkdir(parents=True)
-    (installed / "index.js").write_text("fictional\n", encoding="utf-8")
-    (installed / "index.js").chmod(stat.S_IREAD)
-    (tree.parent / "pkg.logs").mkdir()
-    (tree.parent / "pkg.logs" / "run.log").write_text("fictional\n", encoding="utf-8")
-    (tree.parent / "pkg.owner.toml").chmod(stat.S_IREAD)
-    other = made(worktrees, shared, "other")
-    other.rename(other.parent / "other-moved")
-
-    worktrees.retire(shared, "pkg", act=False)
-    assert "Would move" in capsys.readouterr().out
-    assert installed.is_dir()
-
-    worktrees.retire(shared, "pkg", act=True)
-    assert not tree.exists()
-    assert (retired / "pkg" / "frontend" / "node_modules" / "left-pad" / "index.js").is_file()
-    assert (retired / "pkg.logs" / "run.log").is_file()
-    assert (retired / "pkg.owner.toml").is_file()
-    today = datetime.datetime.now(tz=datetime.UTC).date().isoformat()
-    assert (retired / "pkg.retired").read_text(encoding="utf-8").strip() == f"retired {today}"
-    assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
-    assert git(retired / "pkg", "rev-parse", "--abbrev-ref", "HEAD").strip() == "wt/pkg"
-
-    worktrees.purge(shared, worktrees.RETENTION_DAYS, act=True)
-    assert "pkg: kept until" in capsys.readouterr().out
-    assert (retired / "pkg").is_dir()
-
-    worktrees.purge(shared, 0, act=True)
-    assert "pkg: removed" in capsys.readouterr().out
-    assert not os.path.lexists(retired / "pkg")
-    assert not (retired / "pkg.logs").exists()
-    assert not (retired / "pkg.owner.toml").exists()
-    assert not (retired / "pkg.retired").exists()
-    assert git(shared, "branch", "--list", "wt/pkg") == ""
-    registered = git(shared, "worktree", "list", "--porcelain")
-    assert "wt/pkg" not in registered
-    assert "refs/heads/wt/other" in registered
-
-
-# Spec: BV-11 option D: a purge guards again, so work a retired worktree gained since its
-# retire keeps it, and the purge says why.
-def test_purge_keeps_a_retired_tree_that_gained_work(
-    worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    made(worktrees, shared)
-    worktrees.retire(shared, "pkg", act=True)
-    retired_tree = shared.parent / ".local" / "wt-retired" / "pkg"
-    commit(retired_tree, "later.txt", "work done after the retire\n")
-
-    worktrees.purge(shared, 0, act=True)
-
-    assert "pkg: kept:" in capsys.readouterr().out
-    assert (retired_tree / "later.txt").is_file()
-    assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
-
-
-# Spec: 4b Sol r1 S1: a purge refuses a linked .local/wt-retired before it lists or reads
-# anything there, so nothing behind the link is read or shown.
-def test_purge_reads_nothing_through_a_linked_retired_folder(
-    worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    made(worktrees, shared)
-    elsewhere = shared.parent / "elsewhere"
-    elsewhere.mkdir()
-    (elsewhere / "pkg.retired").write_text("FICTIONAL_PRIVATE_MARKER\n", encoding="utf-8")
-    link(elsewhere, shared.parent / ".local" / "wt-retired")
-
-    with pytest.raises(worktrees.Refused, match="links a delete could follow") as caught:
-        worktrees.purge(shared, 0, act=False)
-
-    assert "FICTIONAL_PRIVATE_MARKER" not in str(caught.value) + capsys.readouterr().out
-
-
-# Spec: 4b Sol r1 S4: a mark `retire` didn't write is reported for its package, without its
-# text, and the purge goes on with the others.
-def test_a_malformed_mark_is_reported_and_the_others_are_purged(
-    worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    made(worktrees, shared)
-    worktrees.retire(shared, "pkg", act=True)
-    retired = shared.parent / ".local" / "wt-retired"
-    (retired / "a.retired").write_text("FICTIONAL_PRIVATE_MARKER\n", encoding="utf-8")
-
-    worktrees.purge(shared, 0, act=True)
-
-    out = capsys.readouterr().out
-    assert "a: kept: its mark is not one `retire` writes" in out
-    assert "FICTIONAL_PRIVATE_MARKER" not in out
-    assert "pkg: removed" in out
-
-
-# Spec: 4b Sol r1 S2: a purge that stops part way keeps its mark at `purging`, and the next
-# purge finishes it, though tracked files are gone already; nothing is skipped silently.
-def test_a_purge_that_stops_part_way_is_finished_by_the_next(
-    worktrees: ModuleType,
-    shared: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    made(worktrees, shared)
-    worktrees.retire(shared, "pkg", act=True)
-    retired = shared.parent / ".local" / "wt-retired"
-    real_remove = worktrees.remove
-    removed: list[str] = []
-
-    def stops_at_the_second_tracked_file(path: Path) -> None:
-        # The owner file goes first, then one tracked file; the other is held open.
-        if len(removed) == 2:
-            message = "a file held open"
-            raise PermissionError(message)
-        removed.append(path.name)
-        real_remove(path)
-
-    monkeypatch.setattr(worktrees, "remove", stops_at_the_second_tracked_file)
-    worktrees.purge(shared, 0, act=True)
-    assert "pkg: kept: stopped part way" in capsys.readouterr().out
-    assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("purging ")
-    tracked = [retired / "pkg" / ".gitignore", retired / "pkg" / "notes.txt"]
-    assert sum(path.exists() for path in tracked) == 1
-
-    monkeypatch.setattr(worktrees, "remove", real_remove)
-    worktrees.purge(shared, 0, act=True)
-    assert "pkg: removed" in capsys.readouterr().out
-    assert not os.path.lexists(retired / "pkg")
-    assert not (retired / "pkg.retired").exists()
-    assert git(shared, "branch", "--list", "wt/pkg") == ""
-
-
-# Spec: 4b Sol r1 S3: a retire that stops part way keeps its mark at `retiring`; a purge keeps
-# it and says so, and the next retire finishes it, its retention counted from then.
-def test_a_retire_that_stops_part_way_is_finished_by_the_next(
-    worktrees: ModuleType,
-    shared: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    tree = made(worktrees, shared)
-    retired = shared.parent / ".local" / "wt-retired"
-    real_rename = type(tree).rename
-
-    def owner_file_held_open(path: Path, target: Path) -> Path:
-        if path.name == "pkg.owner.toml":
-            message = "a file held open"
-            raise PermissionError(message)
-        return real_rename(path, target)
-
-    monkeypatch.setattr(type(tree), "rename", owner_file_held_open)
-    with pytest.raises(worktrees.Refused, match="retire pkg --yes` finishes it"):
-        worktrees.retire(shared, "pkg", act=True)
-    assert (retired / "pkg" / "notes.txt").is_file()
-    assert (tree.parent / "pkg.owner.toml").is_file()
-    worktrees.purge(shared, 0, act=True)
-    assert "pkg: kept: its retire stopped part way" in capsys.readouterr().out
-
-    monkeypatch.setattr(type(tree), "rename", real_rename)
-    worktrees.retire(shared, "pkg", act=True)
-    assert (retired / "pkg.owner.toml").is_file()
-    today = datetime.datetime.now(tz=datetime.UTC).date().isoformat()
-    assert (retired / "pkg.retired").read_text(encoding="utf-8").strip() == f"retired {today}"
-
-
 # Spec: 4b Sol r1 S5: a retired package keeps its branch, so `new` refuses its name cleanly
 # until the purge.
 def test_new_refuses_the_name_of_a_retired_package(worktrees: ModuleType, shared: Path) -> None:
@@ -405,6 +173,32 @@ def test_new_refuses_the_name_of_a_retired_package(worktrees: ModuleType, shared
 
     with pytest.raises(worktrees.Refused, match="wt/pkg exists already"):
         made(worktrees, shared)
+
+
+# Spec: 4b Sol r2 R2-5: while any mark of an earlier package of that name is left, `new`
+# refuses the name; the purge finishes, and then the name is free.
+def test_new_waits_for_an_earlier_purge_of_its_name(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    made(worktrees, shared)
+    worktrees.retire(shared, "pkg", act=True)
+    real_remove = worktrees.remove
+
+    def mark_held_open(path: Path) -> None:
+        if path.name == "pkg.retired":
+            message = "a file held open"
+            raise PermissionError(message)
+        real_remove(path)
+
+    monkeypatch.setattr(worktrees, "remove", mark_held_open)
+    worktrees.purge(shared, 0, act=True)
+    assert git(shared, "branch", "--list", "wt/pkg") == ""
+    with pytest.raises(worktrees.Refused, match="still retired"):
+        made(worktrees, shared)
+
+    monkeypatch.setattr(worktrees, "remove", real_remove)
+    worktrees.purge(shared, 0, act=True)
+    assert made(worktrees, shared).is_dir()
 
 
 # Spec: BV-11: `list --stale` names what a checkup should retire, and reads another agent's
