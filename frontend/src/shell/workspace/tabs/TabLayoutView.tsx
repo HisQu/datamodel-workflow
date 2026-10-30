@@ -121,8 +121,10 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
                     key: id, label: t(labelKey), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
                     onSelect: () => { controller.open(from.getId(), path, "newTab"); },
                   })),
-                  { key: "divider", type: "divider" },
-                  { key: "closed", label: t("shell.tabs.recentlyClosed"), disabled: true },
+                  ...(recentlyClosed.length === 0 ? [] : [
+                    { key: "divider", type: "divider" as const },
+                    { key: "closed", label: t("shell.tabs.recentlyClosed"), disabled: true },
+                  ]),
                   ...recentlyClosed.map((closed, index) => {
                     const path = pathnameOf(closed.route);
                     const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon

@@ -35,6 +35,20 @@ afterEach(async () => {
 });
 
 describe("the tab layout (F90)", () => {
+  // Spec: SH-1a acceptance: Recently closed has no heading or divider while its list is empty.
+  it("offers only new-tab choices when nothing has been closed", async () => {
+    await i18n.changeLanguage("de");
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-empty");
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="Tab auswählen"]')?.click(); await Promise.resolve(); });
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual([
+      "Neuer Thread", "Dokumente", "Workflows", "Datenmodell",
+    ]);
+    expect(document.querySelector('[role="menu"] [role="separator"]')).toBeNull();
+    await act(async () => { document.querySelector('[role="menu"]')?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
+  });
+
   // Spec: SH-1a: each group's + and chooser open in that group, including Recently closed.
   it("opens choices and closed routes in the strip's group, even when another group is active", async () => {
     await i18n.changeLanguage("en");
