@@ -171,6 +171,11 @@ class ListedOpenTurn(LiveModel):
     """The host's connector has had no free slot for it since then (X-2)."""
 
 
+class ListedApproval(LiveModel):
+    tool_name: str
+    request_id: str
+
+
 class ThreadListing(LiveModel):
     """One Thread's line in its project's list: enough for its status and unread marker
     without reading the Thread (Q-61)."""
@@ -183,6 +188,8 @@ class ThreadListing(LiveModel):
     """The fork point `<thread id>#<number>`, or `None` for a started Thread."""
     state: ThreadState
     host: str
+    attached_connector: str | None = None
+    awaiting_approvals: list[ListedApproval] = Field(default_factory=list)
     created_at: datetime
     """When the Thread was started or forked; the Thread list's order counts it (F44)."""
     last_entry_number: int

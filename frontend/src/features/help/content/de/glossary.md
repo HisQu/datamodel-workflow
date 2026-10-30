@@ -49,8 +49,8 @@ Lebenszyklus.
 
 ## Erinnerung {#memory}
 
-Eine kurze Notiz, die Agenten in späteren Threads lesen, für das Projekt oder eine Person
-behalten, mit den Stellen, aus denen sie stammt.
+Eine persönliche Notiz, die nur Sie und Ihre Agenten in späteren Threads lesen können, mit
+Links zu den Stellen, aus denen sie stammt.
 
 ## Export {#export}
 

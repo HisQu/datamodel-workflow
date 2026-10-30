@@ -10386,6 +10386,11 @@ export interface components {
             description?: string | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
             few_shot_example?: components["schemas"]["FewShotExampleContent"] | null;
+            /**
+             * Instructions
+             * @description Person-step instructions in the viewer's language (P-21).
+             */
+            instructions?: string | null;
             kind: components["schemas"]["ProjectItemKind"];
             /** @description Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread. */
             made_by?: components["schemas"]["ItemMadeByBody"] | null;
@@ -10694,6 +10699,13 @@ export interface components {
             extends: string[];
             /** Iri */
             iri: string;
+        };
+        /** ListedApproval */
+        ListedApproval: {
+            /** Request Id */
+            request_id: string;
+            /** Tool Name */
+            tool_name: string;
         };
         /** ListedOpenTurn */
         ListedOpenTurn: {
@@ -15985,6 +15997,10 @@ export interface components {
          *     without reading the Thread (Q-61).
          */
         ThreadListing: {
+            /** Attached Connector */
+            attached_connector?: string | null;
+            /** Awaiting Approvals */
+            awaiting_approvals?: components["schemas"]["ListedApproval"][];
             /**
              * Can Settle Or Snooze
              * @description Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
@@ -16872,6 +16888,8 @@ export interface components {
         Translation: {
             /** Description */
             description: string;
+            /** Instructions */
+            instructions?: string | null;
             name: components["schemas"]["ItemName"];
         };
         /** TriggerEvidenceBody */

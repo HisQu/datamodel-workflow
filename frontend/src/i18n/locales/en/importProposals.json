@@ -6,7 +6,7 @@
     "unchanged": "unchanged"
   },
   "impact": {
-    "absent": "No accepted saved-run evidence was found on the changed documents. This does not verify that expected saved runs exist; an empty report is not a carry-forward example.",
+    "absent": "No evidence from accepted saved runs on the changed documents. Check which runs are expected.",
     "acknowledge": "I have reviewed the changed and removed anchors and acknowledge their impact.",
     "acknowledgementNote": "Impact acknowledgement: what needs review next",
     "carried": "Carry-forward completed: {{count}} decisions applied. Carried revisions are proposals for review.",
@@ -23,7 +23,7 @@
     "mergeConfirmed": "The server confirms that this import is merged.",
     "merged": "Import merged.",
     "needsAttention": "Needs individual attention; this anchor is not eligible for bulk carry-forward.",
-    "notResubmitted": "The request was sent once. It has not been sent again. The server may still be working; check its state below.",
+    "notResubmitted": "Sent once. The server may still be working; check status below.",
     "outcomes": {
       "changed": "changed",
       "moved": "moved",
@@ -32,7 +32,7 @@
     },
     "recorded": "{{count}} carry-forward decisions recorded; {{remaining}} eligible anchors remain.",
     "stale": "The impact report belongs to another proposal head. Reload this review before merging.",
-    "stillOpen": "The latest change-set read is still open. This does not confirm that a pending request has stopped.",
+    "stillOpen": "The last check found the change set still open. The request may still be running.",
     "summary": "{{documents}} changed or removed documents. Saved-run evidence anchors: {{changed}} changed, {{unchanged}} unchanged, {{moved}} moved, {{removed}} removed.",
     "title": "Impact on saved runs and other dependents",
     "working": "Working ({{seconds}} s elapsed). Keep this review open."

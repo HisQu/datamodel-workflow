@@ -32,10 +32,22 @@ item, by agent or by hand.
 Threads that already run keep the versions they started with. New Threads and forks use the
 new version.
 
-A new step runs only once a Workflow places it, in the graph's Edit mode; that change can go
-into the same change set. A Workflow or step that pins a version of an item keeps it until it
-pins the new one; one that floats reads the new version once it is merged. An artifact's
-curators review it like any other item.
+To use a new step, add it in the Workflow graph’s **Edit** mode. Both changes can go in
+the same change set. An artifact’s curators review it like any other item.
+
+### Choose item versions {#item-versions}
+
+A pinned item keeps its version until you choose another. A floating item uses the new
+version after merge.
+
+### Write a skill or artifact {#skills-artifacts}
+
+Steps offer skills to their agent. The agent loads a skill when its description fits the
+task. Skill curators review its instructions before agents use them. Skills can include
+reviewed tools and artifacts.
+
+Artifacts are files such as glossaries, checklists and guidelines that steps and skills
+read. Each merge makes a fixed version; Threads record which version they used.
 
 ## Write competency questions {#competency-questions}
 

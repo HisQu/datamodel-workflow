@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Give the release a **title** and a **licence** (an SPDX identifier such as CC-BY-4.0, or a licence IRI), and describe what it holds. The last release's metadata is filled in; change what no longer fits.",
+  "instructions": "Enter a **title**, a **licence** (an SPDX identifier such as CC-BY-4.0 or a licence IRI) and a description of the contents. Update the prefilled metadata from the last release.",
   "item_id": "01a17c97-5fc0-75e7-8343-9a4935116ed8",
   "kind": "human",
   "name": "Describe the release",
@@ -15,6 +15,7 @@
   "translations": {
     "de": {
       "description": "Eine Person gibt Titel, Lizenz und Beschreibung an; die Metadaten der letzten Veröffentlichung sind vorausgefüllt.",
+      "instructions": "Geben Sie einen **Titel**, eine **Lizenz** (eine SPDX-Kennung wie CC-BY-4.0 oder eine Lizenz-IRI) und eine Beschreibung des Inhalts an. Aktualisieren Sie die vorausgefüllten Metadaten der letzten Veröffentlichung.",
       "name": "Die Veröffentlichung beschreiben"
     }
   }

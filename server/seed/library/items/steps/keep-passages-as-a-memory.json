@@ -11,7 +11,7 @@
       "required": true
     }
   },
-  "instructions": "Check the passages, give the memory a short title, and add a note only if the passages need one. Only you and your agents read it. It is kept at once and ends this Thread.",
+  "instructions": "Check the passages and give the memory a short title. Add a note if needed. The memory is private to you and your agents. Saving keeps it immediately and ends this Thread.",
   "item_id": "01a17d13-e087-7305-8655-07636867070f",
   "kind": "human",
   "name": "Keep passages as a memory",
@@ -19,6 +19,7 @@
   "translations": {
     "de": {
       "description": "Eine Person behält genaue Textstellen aus dem Thread als eigene Erinnerung mit einem Titel und einer optionalen Notiz.",
+      "instructions": "Prüfen Sie die Textstellen und geben Sie der Erinnerung einen kurzen Titel. Ergänzen Sie bei Bedarf eine Notiz. Die Erinnerung ist nur für Sie und Ihre Agenten sichtbar. Beim Speichern wird sie sofort behalten und der Thread beendet.",
       "name": "Textstellen als Erinnerung behalten"
     }
   }

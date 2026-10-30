@@ -1,0 +1,209 @@
+# Product typing escapes: counts only shrink. Each reason belongs to its enclosing seam.
+
+[[entries]]
+language = "python"
+path = "connector/tool-sdk/python/dmw_tool_launcher.py"
+symbol = "_check"
+kind = "type-ignore"
+count = 1
+reason = "The sandbox audit hook consumes a heterogeneous tuple of captured C functions and event-specific argument tuples; no typed capture/event view models their correlation yet. Wire-schema generation cannot describe these runtime capabilities; the connector sandbox owner must narrow them."
+
+[[entries]]
+language = "python"
+path = "connector/tool-sdk/python/dmw_tool_launcher.py"
+symbol = "_location"
+kind = "type-ignore"
+count = 1
+reason = "Audit-hook path normalization calls functions from a heterogeneous capability tuple and accepts only exact str/bytes; no typed capture view describes those callables yet. Generated request types cannot describe this sandbox seam; the connector sandbox owner must narrow it."
+
+[[entries]]
+language = "python"
+path = "connector/tool-sdk/python/dmw_tool_sdk.py"
+symbol = "_SourceUnits.__init__"
+kind = "any"
+count = 1
+reason = "Local source manifests arrive as SDK JSON dictionaries; no typed local-source descriptor is exposed to Python yet. PK-5 SDK work should replace this with the validated manifest view."
+
+[[entries]]
+language = "python"
+path = "connector/tool-sdk/python/dmw_tool_sdk.py"
+symbol = "_local_input"
+kind = "any"
+count = 2
+reason = "SDK input conversion accepts arbitrary inline JSON and replaces local-source descriptors with _SourceUnits; JSON alone cannot describe that runtime union yet. PK-5 should type the SDK input view."
+
+[[entries]]
+language = "python"
+path = "connector/tool-sdk/python/dmw_tool_sdk.py"
+symbol = "_request_document"
+kind = "any"
+count = 1
+reason = "The SDK checks only the request format after json.loads; generated Python request-envelope types are not shipped yet. PK-5 should own the validated request envelope."
+
+[[entries]]
+language = "python"
+path = "connector/tool-sdk/python/dmw_tool_sdk.py"
+symbol = "model"
+kind = "any"
+count = 1
+reason = "Embedding checkpoint metadata is read from the SDK request dictionary; no generated Python model descriptor is shipped yet. PK-2 model provisioning should expose its typed checkpoint view."
+
+[[entries]]
+language = "python"
+path = "connector/tool-sdk/python/dmw_tool_sdk.py"
+symbol = "read_request"
+kind = "any"
+count = 1
+reason = "The SDK projects parameter JSON and inline-or-local inputs from the untyped request envelope; generated Python request/input views are not shipped yet. PK-5 should retire this public Any view."
+
+[[entries]]
+language = "python"
+path = "connector/tool-sdk/python/dmw_tool_sdk.py"
+symbol = "write_result"
+kind = "any"
+count = 1
+reason = "Tool outputs are serialized from a name-to-value dictionary without a Python JSON-value contract; per-tool output schemas are not projected into the SDK yet. PK-5 SDK and PK-6 library tools should type this result seam."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/content/git_host/cgi_backend.py"
+symbol = "run_http_backend.body"
+kind = "type-ignore"
+count = 1
+reason = "Git CGI stdout is asserted present after requesting PIPE, but mypy loses the Optional narrowing inside the async body closure; capturing the narrowed stream is still needed. No schema can encode subprocess PIPE state."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/content/process/graph/cache.py"
+symbol = "ProcessGraphCache.bindings"
+kind = "cast"
+count = 1
+reason = "The bindings cache stores object to avoid importing its consumer type; the generic builder/result relationship is not encoded by the cache owner yet. Schema generation cannot recover that in-memory relationship."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/content/process/graph/cache.py"
+symbol = "ProcessGraphCache.core_module"
+kind = "cast"
+count = 1
+reason = "The core-module cache stores object while its caller supplies the reading type; the cache owner has not encoded that builder/result relationship yet. Generated wire types cannot narrow this in-memory cache."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/data/checks/check_graphs.py"
+symbol = "_ContextDataset.default_context"
+kind = "type-ignore"
+count = 1
+reason = "inherent: rdflib default_context is overridden as a property to avoid its deprecated lookup warning; mypy does not recognize the property override marker, and schema generation cannot repair upstream typing."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/data/checks/check_graphs.py"
+symbol = "_ContextDataset.default_union"
+kind = "type-ignore"
+count = 1
+reason = "inherent: the rdflib dataset override keeps context graphs outside SHACL validation; mypy misses explicit override on this property. Narrowing and generation cannot repair the upstream property typing."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/data/checks/shacl/oxigraph_dataset.py"
+symbol = "CheckedDefaultGraph.default_union"
+kind = "type-ignore"
+count = 1
+reason = "inherent: the pySHACL Oxigraph dataset property forces a checked-only default graph; mypy misses its property override. Narrowing or generated schemas cannot repair this upstream typing seam."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/data/knowledge/domain/lineages.py"
+symbol = "accepted_head"
+kind = "type-ignore"
+count = 1
+reason = "Acceptance is filtered non-null before max, but mypy cannot carry that fact into the key lambda; the lineage owner still needs an explicitly narrowed accepted-record view. PK-7 correction work should retire this seam."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/data/knowledge/graphs/provenance.py"
+symbol = "_ProvenanceWriter.write"
+kind = "type-ignore"
+count = 1
+reason = "The label-list/instance-data invariant selects the provenance basis, but ExtractionFacts exposes two optional fields rather than a discriminated union; local generation cannot express that missing invariant. PK-7 result/correction work should narrow the facts view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/kernel/config/loader.py"
+symbol = "load_settings"
+kind = "type-ignore"
+count = 1
+reason = "inherent: merged TOML tables are passed to the Pydantic settings constructor for runtime section validation; its typed constructor expects section objects. Narrowing before validation would skip the existing settings boundary; generation does not describe environment merging."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/extraction_planning/plan.py"
+symbol = "BatchPlan.plain_value"
+kind = "cast"
+count = 1
+reason = "The recursive dataclass serializer returns object although this plan contains only JSON values; its input/output relation is not typed by the plan serializer yet. Protocol generation does not cover this private artifact serializer."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/frozen_scopes/versions.py"
+symbol = "_entries"
+kind = "type-ignore"
+count = 1
+reason = "Content source-tree entries expose mode as str while the frozen protocol requires four literal modes; the content-store port does not publish that constrained type yet. PK-5 source-input work should narrow it at the content owner."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/protocol/schema_export.py"
+symbol = "connector_protocol_schemas"
+kind = "type-ignore"
+count = 2
+reason = "inherent: Pydantic TypeAdapter is invariant, so message-union adapters cannot satisfy TypeAdapter[object] in the schema-only helper; no data is decoded here and regenerated schemas cannot change that generic variance."
+
+[[entries]]
+language = "python"
+path = "tools/annual-reports/dmw_ar/summary.py"
+symbol = "main"
+kind = "type-ignore"
+count = 1
+reason = "inherent: the annual-report CLI runs with a TextIOWrapper stdout and selects UTF-8; the general stdout type also permits streams without reconfigure. Generated product schemas cannot express the launcher-provided stream."
+
+[[entries]]
+language = "typescript"
+path = "connector/src/jsonSchema/jsonSchemaValidator.ts"
+symbol = "addFormats"
+kind = "as-unknown-as"
+count = 1
+reason = "inherent: ajv-formats CommonJS default export is wrapped under NodeNext; its declaration does not match the callable runtime module shape. Data narrowing or schema generation cannot repair library-module interop."
+
+[[entries]]
+language = "typescript"
+path = "connector/src/tools/sourceInputs/types.ts"
+symbol = "frozenSourceScope.scope"
+kind = "as-unknown-as"
+count = 1
+reason = "A JSON object is probed for the frozen-source format before its descriptor fields are checked through an asserted view; no generated runtime decoder owns that scope contract yet. PK-5 source-input/SDK work should consume one."
+
+[[entries]]
+language = "typescript"
+path = "connector/src/tools/sourceInputs/types.ts"
+symbol = "frozenSourceVersion.version"
+kind = "as-unknown-as"
+count = 1
+reason = "A JSON object is format-checked then asserted as the source-version descriptor for field validation; a generated runtime decoder is not wired into this boundary yet. PK-5 source-input work should replace the asserted view."
+
+[[entries]]
+language = "typescript"
+path = "frontend/src/features/reviews/labels/LabelListUnit.tsx"
+symbol = "LabelListUnit.content"
+kind = "as-unknown-as"
+count = 1
+reason = "Review relinking edits the stored definition to preserve lifecycle fields omitted by the label-list decoder; no typed stored-definition view retains those fields yet. PK-6 library/content work should expose that edit view before narrowing here."
+
+[[entries]]
+language = "typescript"
+path = "frontend/src/shared/state/stateMachine.ts"
+symbol = "defineStateMachine.transitionsFromState"
+kind = "as-unknown-as"
+count = 1
+reason = "inherent: indexing the mapped transition table at runtime erases the state/event correlation TypeScript proves at table construction; schema generation and an ordinary runtime narrowing cannot recover that generic relationship."

@@ -1,9 +1,5 @@
 {
-  "cta": {
-    "action": "Sign in",
-    "desc": "Join your colleagues in turning your sources into structured, reusable knowledge.",
-    "title": "Ready to start?"
-  },
+  "cta": {"action": "Sign in"},
   "features": {
     "items": [
       {
@@ -22,20 +18,13 @@
         "desc": "Share Threads with colleagues, review changes before they are merged, and keep every version.",
         "title": "Work together"
       }
-    ],
-    "title": "What you can do"
+    ]
   },
-  "footer": {"project": "A platform for collaborative Digital Humanities"},
-  "header": {
-    "subtitle": "Model knowledge from your sources, together and step by step",
-    "title": "DMW"
-  },
+  "header": {"title": "DMW"},
   "hero": {
-    "line1": "Work with your corpus in a shared, versioned environment.",
-    "line2": "Annotate documents, build an ontology, and check it against the sources, with agents that help at every step.",
-    "more": "Learn more",
-    "start": "Get started",
-    "title": "Turn documents into structured knowledge"
+    "more": "See the steps",
+    "start": "Sign in",
+    "title": "Annotate documents and build a data model"
   },
   "heroCard": {
     "annotatedDesc": "People, places, dates…",
@@ -46,19 +35,9 @@
   },
   "workflow": {
     "steps": [
-      {
-        "desc": "Bring in a corpus and split it into the segments you work with. Every document keeps its versions.",
-        "title": "Import your documents"
-      },
-      {
-        "desc": "Mark people, places, dates and events, by hand or with an agent, following shared guidelines.",
-        "title": "Annotate entities"
-      },
-      {
-        "desc": "Model classes and relations, check them against competency questions, and review every change together.",
-        "title": "Build the ontology"
-      }
-    ],
-    "title": "How it works"
+      {"title": "Import your documents"},
+      {"title": "Annotate entities"},
+      {"title": "Build the ontology"}
+    ]
   }
 }

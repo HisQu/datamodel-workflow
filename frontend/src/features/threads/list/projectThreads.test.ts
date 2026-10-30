@@ -15,7 +15,7 @@ function line(threadId: string, lastEntryNumber: number, lastEntryAt: string, ch
     lastEntryNumber,
     lastEntryAt,
     openTurn: null,
-    openHumanStepEntry: null,
+    openHumanStepEntry: null, attachedConnector: null, awaitingApprovals: [],
     lastTurnFailed: false,
     workflowStepFailed: false, canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
     ...changes,

@@ -14,7 +14,10 @@ unter **Threads**. Die Thread-Ansicht öffnet sich in Vorbereitung:
 2. Prüfen Sie die Eingaben, etwa das Dokument oder die Labelliste.
 3. Wählen Sie **Starten**.
 
-Das Öffnen der Ansicht ruft kein LLM auf und legt nichts an. Das tut erst **Starten**.
+**Starten** legt den Thread an. LLM-Aufrufe können Kosten verursachen, wenn ein Agent läuft.
+
+Die Inhaltsversion bestimmt die Workflows, Prompts und das Datenmodell des Threads.
+Standardmäßig ist die neueste gewählt.
 
 ## Live schalten {#go-live}
 

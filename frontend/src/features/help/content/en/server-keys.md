@@ -36,6 +36,8 @@ Everyone else runs on their own PC's connector. In a shared Thread, each person'
 run as their own: on a DMW server, a participant outside the approved groups is refused and
 runs on their own connector instead.
 
+A person keeps access to the DMW server while at least one project allows their group.
+
 ## See the spend at the providers {#provider-spend}
 
 **Spend at the providers** shows what the providers count this month, beside DMW's own count

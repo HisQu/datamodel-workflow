@@ -1,7 +1,6 @@
 # Connect GitHub
 
-A GitHub connection lets DMW read the private repositories you choose, so you can import them
-into a project. It belongs to you alone, and it is not a way to sign in to DMW.
+Connect GitHub to import the private repositories you choose. The connection belongs to you.
 
 ## What the connection is {#what}
 

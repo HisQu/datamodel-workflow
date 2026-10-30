@@ -69,7 +69,7 @@
       "needsNumber": "Enter a whole number of tokens, above 0.",
       "note": "Where you read it",
       "notePlaceholder": "For example: the provider's page for this LLM",
-      "question": "DMW does not know how many tokens this LLM can take, and it never guesses. If you know it, for example from the provider's page for this LLM, enter it. It becomes a project setting once a curator accepts it.",
+      "question": "Enter the context window reported by the LLM provider.",
       "reviewNotice": "Goes into a change set as a capability overrides item. Curators review it like any item.",
       "title": "Context size of {{model}} is unknown",
       "tokens": "Context size (tokens)"
@@ -228,7 +228,7 @@
     "stepsLabel": "Setup steps",
     "title": "Set up this PC",
     "welcome": {
-      "body": "DMW runs agents on your own PC, with your own plans and keys. These steps set that up.",
+      "body": "Use your own agent subscriptions and API keys on this PC.",
       "notNow": "Not now, I only read and review",
       "start": "Set up this PC"
     }

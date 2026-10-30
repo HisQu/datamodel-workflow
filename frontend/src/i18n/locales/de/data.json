@@ -37,7 +37,7 @@
       "title": "Titel"
     },
     "metadata": "Metadaten",
-    "noAccepted": "Noch keine angenommenen Ergebnisse. Nehmen Sie zuerst Ergebnisse an.",
+    "noAccepted": "Noch keine angenommenen Ergebnisse.",
     "noVersions": "Noch keine Version.",
     "oneRevision": "Die Auswahl einer Revision ersetzt die bisher gewählte Revision derselben Versionslinie.",
     "problems": {
@@ -157,7 +157,6 @@
       "toResearchSpace": "Auch in ResearchSpace veröffentlicht"
     },
     "toResearchSpace": "In ResearchSpace veröffentlichen",
-    "toResearchSpaceHint": "ResearchSpace zeigt dann die Daten dieser Veröffentlichung mit ihren Seiten und der Suche, in den eigenen Graphen und Seiten des Projekts.",
     "versions": "Versionen"
   },
   "releaseChecks": {

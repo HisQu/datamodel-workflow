@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.content.public.process import (
     ArtifactContent,
     CapabilityOverridesContent,
+    HumanStepDefinition,
     LabelListContent,
     PromptContent,
     SkillContent,
@@ -218,6 +219,9 @@ class ItemVersionBody(_Body):
         description="A Workflow's or step's description, in the person's language where it has one "
         "(P-21); null for other items.",
     )
+    instructions: str | None = Field(
+        default=None, description="Person-step instructions in the viewer's language (P-21)."
+    )
     rdf: RdfItemBody | None = Field(description="Set for ontology modules and shapes.")
     competency_question: CompetencyQuestionContent | None = Field(
         description="Set for competency questions."
@@ -257,16 +261,26 @@ class ItemVersionBody(_Body):
             )
         if isinstance(item_version, ProcessItemVersion):
             content = item_version.content
-            name, description = (
-                translated(content.name, content.description, content.translations, language)
+            name, description, instructions = (
+                translated(
+                    content.name,
+                    content.description,
+                    content.translations,
+                    language,
+                    content.definition.instructions
+                    if isinstance(content, StepContent)
+                    and isinstance(content.definition, HumanStepDefinition)
+                    else None,
+                )
                 if isinstance(content, (WorkflowContent, StepContent))
-                else (content.name, None)
+                else (content.name, None, None)
             )
             return cls(
                 reference=str(item_version.reference),
                 kind=item_version.kind,
                 name=name,
                 description=description,
+                instructions=instructions,
                 rdf=None,
                 competency_question=None,
                 definition=content,

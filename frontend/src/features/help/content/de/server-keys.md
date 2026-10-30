@@ -44,6 +44,8 @@ geteilten Thread laufen die Nachrichten jeder Person als ihre eigenen: Auf einem
 wird abgelehnt, wer nicht in den freigegebenen Gruppen ist, und nutzt stattdessen den eigenen
 Connector.
 
+Eine Person behält den Zugang zum DMW-Server, solange mindestens ein Projekt ihre Gruppe zulässt.
+
 ## Die Ausgaben bei den Anbietern sehen {#provider-spend}
 
 **Ausgaben bei den Anbietern** zeigt, was die Anbieter in diesem Monat zählen, neben DMWs

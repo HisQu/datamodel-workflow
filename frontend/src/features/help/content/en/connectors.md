@@ -54,6 +54,17 @@ updates now** looks at once.
 The account menu (your avatar) → **Connect this PC** lists your paired PCs and whether each is
 online. Remove a PC you no longer use.
 
+## Record LLM capabilities {#capabilities}
+
+When an LLM’s context window is unknown, enter the token limit from the provider’s page
+where you choose the LLM. It becomes a project setting after curator review.
+
+A capability can be unknown until an agent, provider listing, probe or turn reports it.
+Turns can run while it is unknown; DMW records what the agent or provider reports.
+Your team can propose a capability override for missing facts or its own assessment.
+Overrides take precedence when matching a step to an LLM. Each Thread records the override
+version it used.
+
 ## Tools on your PC {#tool-consent}
 
 Some steps run a reviewed program, a tool, on the host's PC. The first time a tool version

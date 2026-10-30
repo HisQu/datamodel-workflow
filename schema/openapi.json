@@ -9335,6 +9335,14 @@
             ],
             "description": "Set for few-shot examples; the output in canonical Turtle."
           },
+          "instructions": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Person-step instructions in the viewer's language (P-21).",
+            "title": "Instructions"
+          },
           "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
           "made_by": {
             "anyOf": [
@@ -9805,6 +9813,16 @@
         },
         "required": ["iri", "extends"],
         "title": "LineageClassBody",
+        "type": "object"
+      },
+      "ListedApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {"title": "Request Id", "type": "string"},
+          "tool_name": {"title": "Tool Name", "type": "string"}
+        },
+        "required": ["tool_name", "request_id"],
+        "title": "ListedApproval",
         "type": "object"
       },
       "ListedOpenTurn": {
@@ -18311,6 +18329,18 @@
         "additionalProperties": false,
         "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).",
         "properties": {
+          "attached_connector": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Attached Connector"
+          },
+          "awaiting_approvals": {
+            "items": {"$ref": "#/components/schemas/ListedApproval"},
+            "title": "Awaiting Approvals",
+            "type": "array"
+          },
           "can_settle_or_snooze": {
             "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.",
             "title": "Can Settle Or Snooze",
@@ -19902,6 +19932,13 @@
         "additionalProperties": false,
         "properties": {
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "instructions": {
+            "anyOf": [
+              {"maxLength": 20000, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Instructions"
+          },
           "name": {"$ref": "#/components/schemas/ItemName"}
         },
         "required": ["name", "description"],

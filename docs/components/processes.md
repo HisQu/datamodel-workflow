@@ -747,6 +747,10 @@ provisionally, awaiting acceptance.
 |---|---|---|---|
 | `translations` | a Workflow or any step kind | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the item's own |
 
+A translation may also give `instructions` for a person step. Item reads show them with
+the same language fallback; absent instructions use the source. The Thread reads the exact
+step version's display instructions; the frozen request and editor retain the source text.
+
 - **Source text:** `name` and `description` stay the item's own words; a translation adds one
   language and never replaces them.
 - **Process graph:** a translation is a `schema:name` and a `schema:description` with its

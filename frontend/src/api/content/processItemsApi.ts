@@ -170,7 +170,7 @@ export function decodeProcessItem(body: unknown): ProcessItem {
   }
   if (kind === "step" && definition !== null) {
     const step = decodeStep(reference, definition["definition"]);
-    return { kind: "step", step: { ...step, name, description: typeof item["description"] === "string" ? item["description"] : step.description } };
+    return { kind: "step", step: { ...step, name, description: typeof item["description"] === "string" ? item["description"] : step.description, instructions: typeof item["instructions"] === "string" ? item["instructions"] : null } };
   }
   if (kind === "tool" && definition !== null) {
     return { kind: "tool", tool: decodeTool(reference, definition) };

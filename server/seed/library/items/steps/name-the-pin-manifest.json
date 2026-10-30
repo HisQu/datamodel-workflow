@@ -2,7 +2,7 @@
   "description": "Ask for the path of the manifest that names another team's ontology files and the commit to pin them at.",
   "format": "dmw-step/2",
   "inputs": {},
-  "instructions": "Enter the path, relative to the workspace this Thread's permission profile opens, of a UTF-8 JSON manifest: `repository` (its address), `commit` (the full 40-character commit ID), `checkout` (the folder of a git clone of the repository, relative to the workspace, checked out at that commit), `licence`, an optional `description`, and `modules`: for each file its `path` inside the checkout, the module `name`, and, for a repin, the `module` item ID it already has. The next step checks the commit and computes each file's SHA-256; the step after it proposes the files unchanged as module items, with their pins. Review the triple diff under Reviews before merging: a repin is a diff of the owner's files.",
+  "instructions": "Enter the UTF-8 JSON manifest's path relative to the workspace opened by this Thread's permission profile. Include `repository` (its address), `commit` (the full 40-character commit ID), `checkout` (a Git clone's folder relative to the workspace, checked out at that commit), `licence`, an optional `description`, and `modules`. For each module, give `path` inside the checkout and `name`. To update a pin, also give its existing `module` item ID.\n\nThe following steps verify the commit, compute each file's SHA-256 and propose the unchanged files as modules with pins. Choose **Open the review** on the proposal in the Thread. Check the triple diff before merging, including changes to the owner's files when updating pins.",
   "item_id": "01a15b43-5293-75c7-aaba-5d81af3b6eb5",
   "kind": "human",
   "name": "Name the pin manifest",
@@ -10,6 +10,7 @@
   "translations": {
     "de": {
       "description": "Fragt nach dem Pfad des Manifests mit den Ontologiedateien eines anderen Teams und dem festzulegenden Commit.",
+      "instructions": "Geben Sie den Pfad des UTF-8-JSON-Manifests relativ zum Arbeitsverzeichnis des Berechtigungsprofils dieses Threads an. Geben Sie `repository` (Adresse), `commit` (vollständige Commit-ID mit 40 Zeichen), `checkout` (Ordner eines Git-Klons relativ zum Arbeitsverzeichnis, auf diesen Commit ausgecheckt), `licence`, optional `description` und `modules` an. Geben Sie je Modul `path` innerhalb des Klons und `name` an. Um eine Versionsbindung zu aktualisieren, ergänzen Sie die bestehende Element-ID `module`.\n\nDie folgenden Schritte prüfen den Commit, berechnen den SHA-256 jeder Datei und schlagen die unveränderten Dateien als Module mit Versionsbindungen vor. Wählen Sie am Vorschlag im Thread **Review öffnen**. Prüfen Sie vor der Übernahme den Tripelvergleich, bei aktualisierten Versionsbindungen auch die Änderungen an den Dateien des Eigentümers.",
       "name": "Das Manifest für die Versionsbindung angeben"
     }
   }

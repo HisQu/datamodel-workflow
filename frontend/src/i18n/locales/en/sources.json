@@ -85,7 +85,7 @@
       "installApp": "Install DMW's App on the repository first.",
       "nameCorpus": "Name the corpus first.",
       "noContentYet": "This project has no content yet, so no import Workflow. DMW gives every project the DMW library, with “Ingest text documents”; the server adds it at its next start.",
-      "noImportWorkflow": "This project runs no import Workflow. Every project pins the DMW library, which ships “Ingest text documents”; a project that replaced it runs its own. A JSON Lines file imports without one.",
+      "noImportWorkflow": "Choose a JSON Lines file or ask a project administrator to set up an import Workflow.",
       "workflowsFailed": "The import Workflows could not be read; see the message above.",
       "workflowsLoading": "Looking for the import Workflow…"
     },
