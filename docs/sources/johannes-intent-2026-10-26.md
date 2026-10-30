@@ -2138,3 +2138,7 @@ To the orchestrator, 30 Oct, about 23:15, quoting its "Gate routing: builders no
 
 > Ok but didnt we optimize for this multiple times now, and in the past, and already did rsearch on it, whats the deal breaker, is there some hard requirement that keeps us from optimizing for efficient tooling, processing and correctness and proper software development with modular and fucntional code?
 > Do you know what fucntional and modular and ownership levels and abstraction levels and finding the correct ones and Strong explciitly typing and less lng piping means?
+
+To the orchestrator, 30 Oct, about 23:20, quoting its audit item on build and verify speed ("Your core questions were never answered. Tonight's full gate took 20.9 minutes …"):
+
+> Take sol loops to find  the tests that are tautologically designed, even if its multiple layers deep, thigns that really just take time and waste effort and are of no use, make sure to properly organize, sort and unify code, make a proper codebase audit and also make a proper performance run. Grill the design, ask hard questions, challenge it, and elevate up to me what would touch user space, so i can expect only good results, i want to make sure we can't get away with redundant slop anymore
