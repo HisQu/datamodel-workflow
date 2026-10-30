@@ -58,8 +58,12 @@ EXCHANGE_ENV = {
 }
 
 
+def endpoint_variable(engine: str) -> str:
+    return f"DMW_TEST_{engine.upper()}_URL"
+
+
 def endpoint(engine: str) -> str:
-    variable = f"DMW_TEST_{engine.upper()}_URL"
+    variable = endpoint_variable(engine)
     url = EXCHANGE_ENV.get(variable)
     if not url:
         pytest.skip(f"Set {variable} to a disposable real {engine} Graph Store endpoint")
@@ -235,9 +239,11 @@ async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
             ["docker", "compose", "-f", str(COMPOSE), "restart", engine],
             check=True,
         )
-        # The restarted container is published again, on a host port Docker may pick anew.
+        # The restarted container is published again, on a host port Docker may pick anew; the
+        # later tests in this group read the engine's address through endpoint(), so it follows.
         [(host, port)] = {(host, port) for host, port in owned_addresses(engine) if port}
         url = target._replace(netloc=f"{host}:{port}").geturl()
+        EXCHANGE_ENV[endpoint_variable(engine)] = url
         exporter = graph_store_exporter(engine, url)
         for _attempt in range(60):
             try:
