@@ -185,12 +185,15 @@ def integration_behind(tip: str) -> str | None:
     return base if ancestor.returncode == 1 else None
 
 
-def gated_commit() -> str:
-    """The fleet input: HEAD when it contains integration, else HEAD merged onto integration."""
+def gated_commit(purpose: str | None) -> str:
+    """The fleet input: HEAD for a merge gate, whose preflight refused a HEAD lacking integration,
+    so a fetch since can't swap in another commit (r4 R4-1), and for a HEAD that contains
+    integration; else HEAD merged onto integration."""
     git, tip = tool("git"), head(short=False)
     # Resolve both parents once: a concurrent fetch must not change the tree's parents.
-    if (base := integration_behind(tip)) is None:
-        print(f"Gating HEAD {tip[:8]} (contains {levels.INTEGRATION_REF}).")
+    base = None if purpose == "merge" else integration_behind(tip)
+    if base is None:
+        print(f"Gating HEAD {tip[:8]}.")
         return tip
     merged = capture([git, "merge-tree", "--write-tree", base, tip], cwd=ROOT)
     if merged.returncode != 0:
@@ -216,7 +219,7 @@ def fleet_gate(arguments: argparse.Namespace) -> int | None:
         return None
     spec = fleet.job(
         arguments.on,
-        gated_commit(),
+        gated_commit(arguments.purpose),
         ROOT,
         forwarded(arguments),
         arguments.workers,

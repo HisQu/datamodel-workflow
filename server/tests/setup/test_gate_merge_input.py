@@ -75,3 +75,33 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
             assert git(shared, "show", f"{gated}:notes.txt") == "integration fix\n"
     assert git(shared, "rev-parse", "HEAD").strip() == tip
     assert git(shared, "show-ref") == refs
+
+
+# Spec: PI-4/5 Sol r4 R4-1: a merge gate checks HEAD as it is, also when origin/v2 moves after its
+# preflight passed (a fetch in between): it never swaps in a merge commit.
+def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_preflight(
+    shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    fleet = importlib.import_module("gate_runner.fleet")
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    moved = git(shared, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", "fetched").strip()
+    preflight = cli.refuse_unrunnable_options
+    inputs: list[str] = []
+
+    def preflight_then_fetch(arguments: argparse.Namespace) -> None:
+        preflight(arguments)
+        git(shared, "update-ref", "refs/remotes/origin/v2", moved)
+
+    def job(_target: str, rev: str, *_args: object, **_kwargs: object) -> dict[str, object]:
+        inputs.append(rev)
+        return {}
+
+    monkeypatch.setattr(cli, "ROOT", shared)
+    monkeypatch.setattr(cli, "head", lambda **_: tip)
+    monkeypatch.setattr(cli, "refuse_unrunnable_options", preflight_then_fetch)
+    monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "job", job)
+
+    assert cli.main(["--dry-run", "--purpose", "merge", "--decides", "a fictional batch"]) == 0
+    assert inputs == [tip]
