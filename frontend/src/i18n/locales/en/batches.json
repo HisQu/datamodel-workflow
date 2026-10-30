@@ -28,10 +28,7 @@
   "filter": "Show items",
   "held": "waiting: the provider asked to slow down, or the route's budget is spent",
   "heldUntil": "until {{time}}",
-  "humanSteps": {
-    "queue": "Wait for a person in each Run",
-    "skip": "Skip them: review at the end"
-  },
+  "humanSteps": {"queue": "Wait for a person in each Run", "skip": "Skip them: review at the end"},
   "itemState": {
     "cancelled": "Cancelled",
     "done": "Done",
