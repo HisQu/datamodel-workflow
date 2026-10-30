@@ -1840,3 +1840,8 @@ To the orchestrator, 30 Oct, about 00:20, on the English text of PR #74 to Danie
 To OWL-RS's orchestrator, 30 Oct, relayed verbatim by OWL-RS's fleet owner, on D6 of DMW's gate redesign (whether the packaged-connector stage may run with `--privileged --cgroupns=private` on khaleesi-wsl):
 
 > I allow privileged containers on khaleesi
+
+To the orchestrator, 30 Oct, about 09:05:
+
+> Good morning, i would like you to again take a step back and asses how far we are, also give me a path on how we could improve the useability and usefulness of the app
+> What blockers are up, what agents have been long on their task, how is the bigger picture moving
