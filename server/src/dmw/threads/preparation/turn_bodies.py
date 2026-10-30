@@ -8,7 +8,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from dmw.threads.domain.turn_entries import ExpectedOutput, OutputKind
-from dmw.threads.preparation.turn_policy import reply_requirements
+from dmw.threads.preparation.turn_policy import REPLY_REQUIREMENTS
 from dmw.threads.protocol.turns import TurnLimits
 
 if TYPE_CHECKING:
@@ -86,6 +86,6 @@ def reply_turn_body(view: PathView, policy: PreparationPolicy) -> TurnBody:
             timeout_seconds=policy.default_timeout_seconds,
             maximum_tool_rounds=policy.default_maximum_tool_rounds,
         ),
-        requirements=reply_requirements(tools),
+        requirements=REPLY_REQUIREMENTS,
         isolated=False,
     )
