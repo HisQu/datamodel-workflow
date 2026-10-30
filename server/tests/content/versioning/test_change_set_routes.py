@@ -199,14 +199,33 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
         "review_approvals_missing",
     )
     _assign_curator(client, administrator, project_id, administrator_id, "competency_question")
+    _assert_problem(
+        client.post(f"{change_set}/merge", json=merge, headers=administrator),
+        409,
+        "review_acknowledgement_required",
+    )
+    review = client.get(f"{change_set}/review", headers=administrator).json()
+    (question,) = (item for item in view["items"] if item["kind"] == "competency_question")
+    assert review["open_findings"]["unchecked_question_ids"] == [question["new"]]
+    acknowledgement = {
+        "check_run_id": review["review"]["checks"]["check_run_id"],
+        "conflict_check_id": review["conflict_check"]["conflict_check_id"],
+        "note": "The fictional question has no expected answer yet.",
+    }
 
-    merged = client.post(f"{change_set}/merge", json=merge, headers=administrator)
+    merged = client.post(
+        f"{change_set}/merge",
+        json={**merge, "acknowledgement": acknowledgement},
+        headers=administrator,
+    )
 
     assert merged.status_code == 200, merged.text
     merged_change_set = merged.json()["review"]["change_set"]
     assert merged_change_set["state"] == "merged"
     assert [entry["event"] for entry in merged_change_set["history"]] == ["merge"]
     assert [decision["kind"] for decision in merged.json()["decisions"]] == ["merge"]
+    recorded = merged.json()["decisions"][0]["acknowledgement"]["open_findings"]
+    assert recorded["unchecked_question_ids"] == [question["new"]]
     content = client.get(f"/api/projects/{project_id}/content", headers=reader).json()
     items = client.get(f"/api/projects/{project_id}/content/items", headers=reader).json()
     assert items["version"] == content["latest_version"]

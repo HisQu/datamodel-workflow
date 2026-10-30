@@ -226,7 +226,7 @@ def _past_approval_counts(client: TestClient) -> None:
                         "question": "Which fictional persons are there?",
                         "sparql": "SELECT ?person WHERE { ?person a ?type }",
                         "example_answer": None,
-                        "expected_result": None,
+                        "expected_result": {"kind": "at_least_one_solution"},
                         "tags": [],
                     },
                 },

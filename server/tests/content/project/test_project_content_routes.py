@@ -30,10 +30,22 @@ def test_an_exact_model_version_resolves_outside_the_newest_page(client: TestCli
     proposed = client.post(f"{content}/change-sets", headers=administrator, json=_proposal()).json()
     for kind in ("ontology_module", "shapes", "competency_question"):
         _assign_curator(client, administrator, project, actor, kind)
+    review = client.get(
+        f"/api/content/change-sets/{proposed['change_set']['change_set_id']}/review",
+        headers=administrator,
+    ).json()
     merged = client.post(
         f"/api/content/change-sets/{proposed['change_set']['change_set_id']}/merge",
         headers=administrator,
-        json={"reviewed_head": proposed["head"], "reason": "Fictional model"},
+        json={
+            "reviewed_head": proposed["head"],
+            "reason": "Fictional model",
+            "acknowledgement": {
+                "check_run_id": review["review"]["checks"]["check_run_id"],
+                "conflict_check_id": review["conflict_check"]["conflict_check_id"],
+                "note": "The fixture question has no expected answer.",
+            },
+        },
     )
     assert merged.status_code == 200, merged.text
     newest = client.get(f"{content}/versions", headers=reader, params={"limit": 1}).json()
