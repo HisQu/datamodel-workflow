@@ -1,12 +1,13 @@
 # ruff: noqa: T201
 """The gate as a job on the fleet (OWL-RS's fleet-scheduler), through its CLI.
 
-`just gate` submits the committed HEAD as one job, built here from a target below, never from a
-hand-written job file. The job runs this same gate on its host (`--local --fleet-job`) and writes
-its output to the job's results; this side waits, reads them back and ends with the gate's own
-summary line. Without a fleet CLI, or when its coordinator can't be reached, the caller runs the
-gate here instead and says so; a job the fleet holds back (a host's RAM guard, a busy queue) is
-waited for, never run around."""
+`just gate` submits one commit as one job, built here from a target below, never from a
+hand-written job file: the committed HEAD, or, when HEAD lacks origin/v2, HEAD merged onto it
+(`cli.gated_commit`, as a pull request's merge ref). The job runs this same gate on its host
+(`--local --fleet-job`) and writes its output to the job's results; this side waits, reads them
+back and ends with the gate's own summary line. Without a fleet CLI, or when its coordinator
+can't be reached, the caller runs the gate here instead and says so; a job the fleet holds back
+(a host's RAM guard, a busy queue) is waited for, never run around."""
 
 from __future__ import annotations
 
