@@ -1993,7 +1993,7 @@ To the orchestrator, 30 Oct, about 20:20, answering its list item by item (the i
 [The orchestrator's own slips]
 > DidnÄ'T
 
-To the orchestrator, 30 Oct, about 23:00, answering its follow-up (the item each answer follows is named in brackets):
+To the orchestrator, 30 Oct, between 20:30 and 21:30 (clock not read at the time), answering its follow-up (the item each answer follows is named in brackets):
 
 [Agent slots: keep a limit as a visible connector setting whose default follows the PC's memory]
 > Should be a settings where you can set limited or unlimited and have a medium default limited like 5 or so by default
@@ -2032,7 +2032,7 @@ To the orchestrator, 30 Oct, about 23:00, answering its follow-up (the item each
 [The still-open list]
 > The last line doesnt matter we discuss it now i just wanted to ask what i was missing
 
-To the orchestrator, 30 Oct, about 23:30:
+To the orchestrator, 30 Oct, between 20:30 and 21:30 (clock not read at the time):
 
 > please use your ability to take the whole Queue at once, i thought we set that up to make thigns mroe efficient?!
 
@@ -2049,6 +2049,6 @@ To the orchestrator, 30 Oct, about 23:30:
 >
 > Also sometimes i can'T send messages as Krari's GPTler is freezign t3, any idea why that happens, can set a sol 6.1 subagent to monitor
 
-To the orchestrator, 30 Oct, about 23:50: "go" for RE-1. Then, on the approved T3 fix:
+To the orchestrator, 30 Oct, before 21:26 (the key's GitHub secrets are stamped 21:26): "go" for RE-1. Then, on the approved T3 fix:
 
 > Make sure we can stop having these freezes all the time and we don't want our own T3 version to much diverged we want official version of t3 we want to only proposse changes to the official one and get them merged for good, we can do the other thigns all based on tooling on top rather than changeing the official route ai dont want a t3 that does not update to the upsteream and is unmaintainable for me
