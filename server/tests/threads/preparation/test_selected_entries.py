@@ -38,6 +38,8 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -70,7 +72,7 @@ async def test_catalogue_text_eligibility_matches_selector_rendering(world: Worl
     version = CollectionVersionRef.parse(world.bindings.content_version)
     items = await world.content.project_content.list_items(version, offset=0, limit=10)
     labels = next(item.reference for item in items.items if item.kind is ProjectItemKind.LABEL_LIST)
-    parameters = {
+    parameters: dict[SelectorKind, dict[str, JsonValue]] = {
         SelectorKind.SUBJECT_TEXT: {"scope": "document", "render": "plain"},
         SelectorKind.LABEL_LIST: {
             "label_list": {"version": str(labels)},
