@@ -40,6 +40,7 @@ from dmw.threads.domain.path_rules import (
     session_was_gone,
 )
 from dmw.threads.domain.path_types import (
+    CalledRun,
     Departure,
     OpenHumanStep,
     OpenTurn,
@@ -90,8 +91,8 @@ class _Fold:
     latest_outcome: OutcomeNoticePayload | None = None
     sent_back: dict[str, UncoveredMessage] = field(default_factory=dict)
     """Step key → the curator's comment of the latest send-back to it, until it runs again."""
-    called_runs: dict[str, int] = field(default_factory=dict)
-    """Turn ID → request entry of each agent `run_tool` run not finished yet (W2-6)."""
+    called_runs: dict[str, CalledRun] = field(default_factory=dict)
+    """Turn ID → each agent `run_tool` run not finished yet (W2-6)."""
     departures: list[Departure] = field(default_factory=list)
     """Each switch away from a Workflow, as recorded (F126)."""
 
@@ -121,9 +122,15 @@ class _Fold:
                         author_user_id=entry.author.user_id,
                         text=payload.text,
                     )
-            case ToolTurnRequestedPayload(called_in=str()):
+            case ToolTurnRequestedPayload(called_in=str() as agent_turn):
                 # Runs inside its agent turn: it opens no turn and moves no step.
-                self.called_runs[payload.turn_id] = entry.number
+                asking = self.header.open_turn
+                self.called_runs[payload.turn_id] = CalledRun(
+                    request_entry=entry.number,
+                    step_key=asking.step_key
+                    if asking is not None and asking.turn_id == agent_turn
+                    else None,
+                )
             case TurnRequestedPayload() | ToolTurnRequestedPayload():
                 self._turn_opened(entry, payload)
             case StepOutputPayload():

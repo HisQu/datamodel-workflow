@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
 import { useTranslation } from "react-i18next";
-import type { ThreadOverview } from "../../../api/threads/threadDecoders";
+import { stepProgressOf, type ThreadOverview } from "../../../api/threads/threadDecoders";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useOpenedProject } from "../../../projects/useOpenedProject";
 import Composer from "../composer/Composer";
@@ -22,7 +22,6 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import { lastNumberOf } from "../live/threadLog";
-import { supersededRequests, threadDisplayStatus, threadStatusFacts } from "../status/threadStatus";
 import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
@@ -103,7 +102,10 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const entries = useMemo(() => live?.log.entries ?? [], [live?.log.entries]);
   // This Thread's log: Keep as memory reads only selections made in it (BA16-01).
   const log = useRef<HTMLDivElement>(null);
-  const facts = threadStatusFacts(overview, live?.state ?? null, entries);
+  // Module C's status of the Thread now (W-22): the overview holds the newer facts of its read and the live state.
+  const { projection, detail } = overview;
+  const waits = projection.waits ?? [];
+  const openHumanStepEntry = projection.open_human_step?.request_entry ?? null;
   // The current step's section, which entries bring into view: this Thread's own (ADR-0039).
   const currentStep = useRef<HTMLElement>(null);
   const lastEntryNumber = Math.max(overview.lastEntryNumber, live === undefined ? 0 : lastNumberOf(live.log));
@@ -114,29 +116,33 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const forkAt = (atEntry: number) => {
     preparation.prepare({ kind: "fork", projectId: overview.projectId, returnTo: appPaths.thread(threadId), threadId, atEntry });
   };
-  const state = facts.state;
+  const state = overview.state;
   const mayWrite = state === "live" || (state === "saved" && viewerIsHost);
-  const liveOpenTurn = live?.state === null || live?.state === undefined ? undefined : live.state.open_turn;
   const progress = live?.progress ?? null;
-  const workOf = (turnId: string) => (progress?.turnId === turnId ? progress.work : null);
-  // Every open turn waiting for its tool's approval, with the request the host may answer here (TA-6).
-  const awaiting = live?.state?.awaiting_approvals ?? overview.awaitingApprovals;
-  const approvalOf = (turnId: string) => awaitedToolApproval(entries, threadId, turnId, window.location.origin, awaiting.find((wait) => wait.turn_id === turnId)?.pending_approval ?? null);
-  const openTurnOf = (turnId: string, awaitingApproval: boolean, waitingForSlotSince: string | null) => ({
-    work: workOf(turnId),
-    awaitingApproval,
-    waitingForSlotSince,
-  });
+  const shownTurn = detail.open_turn ?? null;
+  const slotWait = shownTurn === null ? undefined : waits.find((wait) => wait.kind === "slot" && wait.turn_id === shownTurn.turn_id);
   const openTurn: OpenTurnView | null =
-    liveOpenTurn === undefined
-      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, ...openTurnOf(overview.openTurn.turnId, overview.openTurn.awaitingApproval, overview.openTurn.waitingForSlotSince) }
-      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, ...openTurnOf(liveOpenTurn.turn_id, liveOpenTurn.awaiting_approval === true, liveOpenTurn.waiting_for_slot_since ?? null) };
+    shownTurn === null
+      ? null
+      : {
+          turnId: shownTurn.turn_id,
+          state: shownTurn.state,
+          executor: shownTurn.executor,
+          stepKey: shownTurn.step_key,
+          requestedAt: shownTurn.requested_at,
+          work: progress?.turnId === shownTurn.turn_id ? progress.work : null,
+          // Every wait is the open turn's or its agent's tool run's (W-22, X02).
+          awaitingApproval: projection.display_status === "approval",
+          waitingForSlotSince: slotWait?.since ?? null,
+        };
+  // Every turn waiting for its tool's approval, with the request the host may answer here (TA-6).
   const runApprovals: RunApprovals = new Map(
-    awaiting.flatMap((wait) => {
-      const approval = approvalOf(wait.turn_id);
+    waits.flatMap((wait) => {
+      const approval = wait.kind === "approval" ? awaitedToolApproval(wait, threadId, window.location.origin) : null;
       return approval === null ? [] : [[wait.turn_id, approval] as const];
     }),
   );
+  const openRuns = useMemo(() => new Set([...(detail.open_runs ?? []).map((run) => run.turn_id), ...(shownTurn === null ? [] : [shownTurn.turn_id])]), [detail.open_runs, shownTurn]);
   const members = useMemo(() => people.members.map((member) => ({ userId: member.userId, displayName: member.displayName })), [people.members]);
 
   // A cited entry before the entries held: read earlier pages until it is there.
@@ -148,18 +154,23 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     }
   }, [client, threadId, highlightedEntry, base, loadingEarlier, live]);
 
-  const superseded = useMemo(() => supersededRequests(entries), [entries]);
+  const superseded = useMemo(() => new Set(detail.superseded_requests ?? []), [detail.superseded_requests]);
   // A memory an agent saves here shows in the Thread's memories at once (ADR-0031 D5).
   const memorySaves = useMemo(() => entries.filter((entry) => entry.payload.kind === "tool_call" && agentMemorySave(entry.payload) !== null).length, [entries]);
   const followsWorkflow = overview.workflow !== null;
   const plans = useStepPlans(threadId, lastEntryNumber, followsWorkflow);
+  const workflowProgress = useMemo(() => stepProgressOf(detail), [detail]);
+  const followed = projection.workflow;
   const focus = useStepFocus({
+    threadId,
     process: loadedProcess,
-    progress: overview.workflowActive && !overview.workflowCompleted ? facts.workflowProgress : NO_PROGRESS,
+    progress: followed?.active === true && !followed.completed ? workflowProgress : NO_PROGRESS,
     entries,
     runningStep: openTurn?.stepKey ?? null,
     awaitsApproval: openTurn?.awaitingApproval === true,
-    openHumanStepEntry: facts.openHumanStepEntry,
+    waitingStep: projection.open_human_step?.step_key ?? null,
+    openHumanStepEntry,
+    steps: detail.steps ?? [],
     plans,
   });
   const context: ThreadContextValue = {
@@ -171,11 +182,12 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     highlightedEntry,
     addressedHostOffer: hostOfferId,
     onForkAt: mayFork ? forkAt : null,
-    openHumanStepEntry: facts.openHumanStepEntry,
+    openHumanStepEntry,
     requestInStep: followsWorkflow && focus.current?.state === "waitingForYou" ? (focus.waitingRequest?.number ?? null) : null,
     supersededRequests: superseded,
     mayWrite,
     openTurn,
+    openRuns,
     runApprovals,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
@@ -191,7 +203,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
       <RunsWithOpenerContext.Provider value={runsWithOpener}>
       <div className="flex min-h-full flex-col gap-4 pb-4">
         <ThreadHeader
-          status={threadDisplayStatus(facts)}
+          status={projection.display_status}
           lastEntryNumber={lastEntryNumber}
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
@@ -199,11 +211,11 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
         {followsWorkflow ? (
-          <WorkflowSteps focus={focus} progress={facts.workflowProgress} runTo={facts.workflowRunTo} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
+          <WorkflowSteps focus={focus} progress={workflowProgress} runTo={detail.run_to ?? null} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
         ) : (
           <WorkflowAttach listing={listing} lastEntryNumber={lastEntryNumber} />
         )}
-        <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, facts.openHumanStepEntry, facts.state === "closed")} />
+        <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, openHumanStepEntry, state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04). */}
         <div className="sticky bottom-0 z-10 bg-[var(--app-bg)] pt-2 pb-2">
@@ -212,10 +224,10 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               threadState: state,
               viewerIsHost,
               servesParticipants: overview.servesParticipants,
-              connectorAttached: (live?.state?.attached_connector ?? overview.attachedConnector) !== null,
-              connectorOnline: live?.state?.connector_online ?? overview.connectorOnline,
+              connectorAttached: overview.attachedConnector !== null,
+              connectorOnline: overview.connectorOnline,
               routeChosen: overview.settings.route !== null,
-              openTurnState: openTurn === null ? undefined : openTurn.state,
+              turnOpen: openTurn !== null,
               openTurnAwaitsApproval: openTurn?.awaitingApproval === true,
               openTurnWaitsForSlot: openTurn !== null && openTurn.waitingForSlotSince !== null,
             }}

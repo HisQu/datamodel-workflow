@@ -84,7 +84,7 @@ async def test_subscription_pages_to_head_or_requests_resync(world: World, count
         assert numbers == list(range(1, count + 1))
         state = browser.messages[-1]
         assert state.type == "thread_state"
-        assert state.last_entry_number == count
+        assert state.facts.projection.through_entry == count
 
 
 async def test_live_event_pages_a_gap_larger_than_one_read_page(world: World) -> None:

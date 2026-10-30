@@ -1,0 +1,114 @@
+"""Spec: W-22 (the product lead's brief, 30 Oct: projection order; the map's witness X15). A
+Thread's status names the entry its folded facts reflect and a server revision that moves with
+every append, projection and change the log does not show, so a reader keeps the newest. A
+record an older shape projected is written again at startup. Fictional texts only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.kernel.events import EventBus
+from dmw.threads import thread_facts
+from dmw.threads.events import publish_state_changed
+from dmw.threads.persistence.thread_projection import PROJECTION_VERSION
+from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
+from dmw.threads.services.thread_log.log import ThreadLog
+from tests.threads.services.thread_log.test_thread_log import _free_thread, _message
+
+if TYPE_CHECKING:
+    from dmw.kernel.ids import ThreadId
+    from dmw.threads import ThreadListing
+    from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+_FIELDS_BEFORE_W22 = (
+    "revision",
+    "projection_version",
+    "workflow_active",
+    "workflow_completed",
+    "open_turn_step_key",
+    "open_human_step_key",
+    "current_step",
+)
+"""What `StoredThread` gained with W-22: a record written at `9046de1fd` has none of them."""
+
+
+async def _line(world: World, thread_id: ThreadId) -> ThreadListing:
+    listed = await world.threads.reads.listing(thread_id)
+    assert listed is not None
+    return listed
+
+
+async def test_the_revision_moves_with_appends_projections_and_runtime_changes(
+    world: World,
+) -> None:
+    """X15: the newest entry runs ahead of the folded facts until the projection is written,
+    and an approval or presence change moves no entry number."""
+    loaded = await _free_thread(world)
+    thread_id = loaded.thread.thread_id
+    first = await _line(world, thread_id)
+
+    # Appended, not yet projected: the line says which entry its status reflects.
+    log = ThreadLog(world.threads.storage, events=EventBus(), now=world.clock.now, retry_limit=5)
+    await log.append(loaded.thread, _message(world, "A fictional note.", "note"), expected_last=1)
+    appended = await _line(world, thread_id)
+    assert (appended.last_entry_number, appended.projection.through_entry) == (2, 1)
+
+    await world.threads.runner.refresh(thread_id)
+    projected = await _line(world, thread_id)
+    assert projected.projection.through_entry == 2
+
+    await publish_state_changed(world.events, world.threads.storage.threads, thread_id)
+    changed = await _line(world, thread_id)
+    overview = thread_facts(await world.threads.reads.overview(thread_id)).projection
+
+    revisions = [line.projection.revision for line in (first, appended, projected, changed)]
+    assert revisions == sorted(set(revisions)), "each change is newer than the one before"
+    assert changed.last_entry_number == projected.last_entry_number, "no entry moved"
+    assert overview.revision == changed.projection.revision, "list and overview read one order"
+
+
+async def test_startup_writes_records_of_the_older_shape_again(world: World) -> None:
+    """The server database is permanent: a record from before W-22 reads as it is, and
+    `recover` writes its status in the current shape, so the list line matches the overview."""
+    started = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional Workflow run",
+        workflow=world.workflow,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="older-shape",
+    )
+    thread_id = started.thread.thread_id
+    current = await _line(world, thread_id)
+    assert current.projection.current_step is not None
+    collection = world.connection.document_collection(THREADS_COLLECTION_NAME)
+    await collection.update_one(
+        {"_id": thread_id.value}, {"$unset": dict.fromkeys(_FIELDS_BEFORE_W22, "")}
+    )
+
+    older = await _line(world, thread_id)
+    assert older.projection.workflow is not None
+    assert not older.projection.workflow.active, "until recovery, the new fields' defaults"
+    assert older.projection.current_step is None
+
+    restarted = world.restarted()
+    await restarted.recover()
+
+    record = await restarted.storage.threads.find(thread_id)
+    assert record is not None
+    stored = await collection.find_one({"_id": thread_id.value})
+    assert stored is not None
+    assert stored["projection_version"] == PROJECTION_VERSION
+    upgraded = await restarted.reads.listing(thread_id)
+    assert upgraded is not None
+    assert upgraded.projection.workflow == current.projection.workflow
+    assert upgraded.projection.current_step == current.projection.current_step
+    assert upgraded.projection.display_status is current.projection.display_status
+    assert upgraded.projection.revision > older.projection.revision
+    overview = thread_facts(await restarted.reads.overview(thread_id)).projection
+    assert upgraded.projection == overview

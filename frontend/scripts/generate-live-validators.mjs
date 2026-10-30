@@ -21,11 +21,10 @@ addFormats(ajv);
 ajv.addSchema(schema);
 const references = Object.fromEntries([
   ["validateServerMessage", schema.$id],
-  ...["Entry", "Settings", "Bindings", "Listing"].map((name) => [
+  // Facts: what a Thread's overview and its live state both say (W-22), also read over HTTP.
+  ...["Entry", "Settings", "Bindings", "Listing", "Facts"].map((name) => [
     `validate${name}`, `${schema.$id}#/$defs/Thread${name}`,
   ]),
-  // A tool version waiting on the host's PC, also read with the overview (TA-6).
-  ["validatePendingToolApproval", `${schema.$id}#/$defs/PendingToolApproval`],
 ]);
 const result = await build({
   stdin: { contents: standaloneCode(ajv, references), resolveDir: root, sourcefile: "standalone.cjs", loader: "js" },

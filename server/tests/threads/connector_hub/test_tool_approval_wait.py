@@ -14,18 +14,21 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.api.mcp.tools.item_tools import RunTool, RunToolInput
-from dmw.api.routes.threads.open_turn_bodies import OpenTurnBody
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, TurnId, UserId, generate_uuid7
 from dmw.kernel.refs import VersionRef
+from dmw.threads import thread_facts
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.placements import PlacementEvent, PlacementState
+from dmw.threads.domain.thread_status import StepDisplayState, ThreadDisplayStatus, WaitKind
 from dmw.threads.protocol.tool_approval_messages import (
     TOOL_APPROVALS_FEATURE,
     ToolApprovalChoice,
     ToolApprovalOutcome,
 )
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE as TOOL_RUNS_IN_TURN
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.services.turns.turn_results import TurnResults
 from tests.support import at
 from tests.threads.fictional_threads import capability_report
 from tests.threads.hub_support import connected
@@ -40,6 +43,7 @@ from tests.threads.services.mcp_calls.run_tool_support import (
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.status_projection import ThreadProjection
     from dmw.threads.persistence.turns import TurnRecord
     from tests.threads.support import FakeConnectorSocket, World
 
@@ -115,6 +119,49 @@ async def _placement(world: World, thread_id: ThreadId, state: PlacementState) -
     return placement.state
 
 
+async def test_a_result_ends_the_approval_wait_before_its_record_is_final(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: W-22 (Sol rounds 1 and 2, S1): a result entry closes its turn before the turn's
+    record is final, and readers may read the Thread in between: the overview waits for no
+    approval then, as the fold no longer lists the turn; a list line read then may, from the
+    record, so the record's end is announced with a newer revision."""
+    thread_id = await _tool_thread(world)
+    without_llms = {**capability_report(), "agents": [], "api_routes": []}
+    shown: list[ThreadProjection] = []
+    finish = TurnResults.finish_record
+
+    async def read_first(
+        results: TurnResults, turn: TurnRecord, outcome: TurnOutcome, entry: int
+    ) -> None:
+        shown.append(thread_facts(await world.threads.reads.overview(thread_id)).projection)
+        # Another task projects the result meanwhile, as a retried turn request does.
+        await world.threads.runner.refresh(thread_id)
+        listed = await world.threads.reads.listing(thread_id)
+        assert listed is not None
+        shown.append(listed.projection)
+        await finish(results, turn, outcome, entry)
+
+    async with connected(world, features=[TOOL_RUNS], report=without_llms) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        first = at(socket.of_type("turn.start")[0], "payload")
+        _not_approved(socket, first)
+        waiting = await _record(world, first, TurnState.QUEUED)
+        monkeypatch.setattr(TurnResults, "finish_record", read_first)
+        lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
+        await world.threads.results.fail(waiting, lost, provider_contact=ProviderContact.NONE)
+        # Still connected: its leaving would move the revision too.
+        after = await world.threads.reads.listing(thread_id)
+
+    overview, between = shown[:2]
+    assert overview.waits == []
+    assert overview.display_status is not ThreadDisplayStatus.APPROVAL
+    assert after is not None
+    assert after.projection.waits == []
+    assert after.projection.revision > between.revision, "a line read in between is older"
+
+
 async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it(
     world: World,
 ) -> None:
@@ -128,9 +175,11 @@ async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it
 
         waiting = await _record(world, first, TurnState.QUEUED)
         assert waiting.awaiting_approval
-        body = OpenTurnBody.of(await world.threads.reads.overview(thread_id))
-        assert body is not None
-        assert (body.state, body.awaiting_approval) == (TurnState.QUEUED, True)
+        facts = thread_facts(await world.threads.reads.overview(thread_id))
+        assert facts.detail.open_turn is not None
+        assert facts.detail.open_turn.state is TurnState.QUEUED
+        assert facts.projection.display_status is ThreadDisplayStatus.APPROVAL
+        assert [wait.kind for wait in facts.projection.waits] == [WaitKind.APPROVAL]
         thread = await world.threads.storage.threads.find(thread_id)
         assert thread is not None
         snoozed = await world.threads.placements.place(
@@ -207,7 +256,7 @@ async def test_the_host_answers_the_waiting_tool_in_the_thread_and_the_pc_record
         assert waiting.pending_approval is not None
         assert waiting.pending_approval.request_id == request_id
         overview = await world.threads.reads.overview(thread_id)
-        assert [turn.pending_approval for turn in overview.awaiting_approvals] == [
+        assert [wait.approval for wait in thread_facts(overview).projection.waits] == [
             waiting.pending_approval
         ]
 
@@ -314,17 +363,30 @@ async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
 
     assert overview.open_turn is not None
     assert overview.open_turn.turn_id == agent_turn, "the agent's turn is the open one"
-    assert [(turn.turn_id, turn.pending_approval) for turn in overview.awaiting_approvals] == (
-        [(waiting.turn_id, waiting.pending_approval)] if waits_for_approval else []
+    facts = thread_facts(overview)
+    assert [(wait.turn_id, wait.approval) for wait in facts.projection.waits] == (
+        [(str(waiting.turn_id), waiting.pending_approval)] if waits_for_approval else []
     )
     assert listed is not None
+    # Spec: W-22 X02: the agent's tool run waiting is the Thread's and its step's wait, on
+    # the list line and the overview alike.
+    shown = ThreadDisplayStatus.APPROVAL if waits_for_approval else ThreadDisplayStatus.WORKING
+    for projection in (facts.projection, listed.projection):
+        assert projection.display_status is shown
+        assert projection.current_step is not None
+        assert (projection.current_step.display_state is StepDisplayState.APPROVAL) is (
+            waits_for_approval
+        )
     assert [
-        (approval.tool_name, approval.request_id) for approval in listed.awaiting_approvals
+        (wait.approval.tool.tool_name, wait.approval.request_id)
+        for wait in listed.projection.waits
+        if wait.approval is not None
     ] == ([(str(at(run_start, "tool", "tool", "name")), request_id)] if waits_for_approval else [])
+    if waits_for_approval:
+        (shown_wait,) = facts.projection.waits
+        assert shown_wait.tool is not None, "the overview names the tool from its request"
     assert listed.attached_connector == str(world.connector_id)
-    assert listed.open_turn is not None
-    assert not listed.open_turn.awaiting_approval
-    assert other.awaiting_approvals == []
+    assert other.projection.waits == []
     assert other.attached_connector is None
 
     if waits_for_approval:
@@ -335,4 +397,4 @@ async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
         assert cancelled.state is TurnState.CANCELLED
         refreshed = await world.threads.reads.listing(loaded.thread.thread_id)
         assert refreshed is not None
-        assert refreshed.awaiting_approvals == []
+        assert refreshed.projection.waits == []

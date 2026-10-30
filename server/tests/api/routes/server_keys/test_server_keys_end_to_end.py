@@ -40,7 +40,7 @@ from tests.content.mongo_support import (
     release_test_database,
 )
 from tests.mongo_databases import TEST_MONGO_URL
-from tests.support import at, each
+from tests.support import at, each, facts_of, workflow_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -251,15 +251,15 @@ def _start_thread(
     project_id: str,
     model: str,
 ) -> str:
-    settings = at(world_body, "settings")
+    settings = facts_of(world_body)["settings"]
     assert isinstance(settings, dict)
     started = _ok(
         client.post(
             f"/api/projects/{project_id}/threads",
             json={
                 "title": f"Fictional Thread on {model}",
-                "workflow": world_body["workflow"],
-                "bindings": world_body["bindings"],
+                "workflow": workflow_of(world_body),
+                "bindings": facts_of(world_body)["bindings"],
                 "settings": {
                     **settings,
                     "route": {"kind": "api_key", "route_id": ROUTE, "model_id": model},
@@ -393,7 +393,7 @@ def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         _attach(client, headers, thread_id, host_id)
         # A server host runs other participants' turns too, each as its sender's (R2).
         overview = _ok(client.get(f"/api/threads/{thread_id}", headers=headers))
-        assert at(overview, "serves_participants") is True
+        assert at(overview, "facts", "serves_participants") is True
 
         result = at(
             _until(

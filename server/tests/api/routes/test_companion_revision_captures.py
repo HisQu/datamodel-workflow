@@ -42,7 +42,7 @@ pytest_plugins = ("tests.api.routes.test_companion_captures",)
 def _carry(world: CaptureWorld, source: ResultKey | None = None) -> ExtractionFacts:
     """Publish a revision whose unchanged head quote moved within document B."""
     api = world.api
-    corpus = str(at(api.thread_body, "bindings", "corpus_version")).split("@")[0]
+    corpus = str(at(api.thread_body, "facts", "bindings", "corpus_version")).split("@")[0]
     prefix = "Fictional note. "
     imported = _ok(
         api.client.post(

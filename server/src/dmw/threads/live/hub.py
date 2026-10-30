@@ -23,9 +23,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.threads.live.messages import (
-    AwaitingApproval,
     EntriesMessage,
-    OpenTurnState,
     ResyncRequired,
     ThreadStateMessage,
     ToolCallSnapshot,
@@ -34,6 +32,7 @@ from dmw.threads.live.messages import (
 )
 from dmw.threads.live.project_feed import ProjectFeed
 from dmw.threads.protocol.turns import MessageDeltaEvent, ToolCallEvent, WorkProgressEvent
+from dmw.threads.services.thread_reads.facts import thread_facts
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -326,36 +325,7 @@ class LiveHub:
             if open_turn is None or open_turn.turn_id != turn_id:
                 self._snapshots.pop(turn_id, None)
         return ThreadStateMessage(
-            type="thread_state",
-            thread_id=str(thread_id),
-            state=view.state,
-            host=view.host,
-            attached_connector=view.attached_connector,
-            connector_online=overview.connector_online,
-            open_turn=(
-                OpenTurnState(
-                    turn_id=open_turn.turn_id,
-                    state=overview.open_turn.state if overview.open_turn is not None else None,
-                    turn_kind=open_turn.turn_kind.value,
-                    executor=open_turn.executor,
-                    step_key=open_turn.step_key,
-                    requested_at=open_turn.requested_at,
-                    awaiting_approval=overview.open_turn is not None
-                    and overview.open_turn.awaiting_approval,
-                    waiting_for_slot_since=overview.open_turn.waiting_for_slot_since
-                    if overview.open_turn is not None
-                    else None,
-                )
-                if open_turn is not None
-                else None
-            ),
-            workflow_progress={key: progress.state for key, progress in view.step_progress.items()},
-            last_entry_number=view.last_number,
-            workflow_run_to=view.run_to,
-            awaiting_approvals=[
-                AwaitingApproval(turn_id=str(turn.turn_id), pending_approval=turn.pending_approval)
-                for turn in overview.awaiting_approvals
-            ],
+            type="thread_state", thread_id=str(thread_id), facts=thread_facts(overview)
         )
 
     async def _send_snapshot(self, connection: LiveConnection, thread_id: ThreadId) -> None:

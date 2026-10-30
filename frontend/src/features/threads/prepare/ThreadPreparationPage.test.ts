@@ -180,7 +180,7 @@ const EDIT_LISTING = {
 it("edits by hand in the \"Edit an item\" step's view: opening it starts nothing, its save starts the Thread and answers the step (ADR-0031 D2, WA-11)", async () => {
   // The preparation's listing, then the save's own.
   vi.mocked(listWorkflows).mockResolvedValueOnce(EDIT_LISTING).mockResolvedValueOnce(EDIT_LISTING);
-  vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending" }, openHumanStepEntry: null } as never);
+  vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-2", projection: { open_human_step: null }, detail: { steps: [{ step_key: "edit", progress: "due", display_state: "ready" }, { step_key: "review", progress: "due", display_state: "ready" }] } } as never);
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
   // A shipped single-job Workflow is no general choice; "by hand" is its step.
   expect([...container.querySelectorAll("label")].some((label) => label.textContent.includes("Edit an item"))).toBe(false);

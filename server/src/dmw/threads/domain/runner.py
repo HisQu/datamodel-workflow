@@ -47,7 +47,7 @@ from dmw.threads.protocol.turns import TurnKind
 
 if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage
-    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import OutlineStep, PathView, WorkflowOutline
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,6 +182,17 @@ def run_skips(outline: WorkflowOutline) -> dict[str, tuple[str, ...]]:
     return skips
 
 
+def asks_person_first(view: PathView, step: OutlineStep) -> bool:
+    """A person gives one of the step's required inputs first, then runs it (F33, point 8):
+    neither the start, the run's values nor an output a switch carried in (F126) gave it."""
+    given = (
+        at_step(view.start_values, step.key).keys()
+        | view.run_values_for(step.key).keys()
+        | view.carried_slots(step.key)
+    )
+    return not step.asks_person <= given
+
+
 def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
     """The host runs the Workflow to `target` (F100), and `key` is at or before it."""
     keys = outline.keys
@@ -222,13 +233,8 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             return RecordWorkflowEvent(WorkflowEventKind.SKIPPED, step.key)
         if not (progress.automatic_eligible or run_to) or candidate in view.blocked_candidates:
             return None
-        given = (
-            at_step(view.start_values, step.key).keys()
-            | view.run_values_for(step.key).keys()
-            | view.carried_slots(step.key)  # an output a switch carried in (F126)
-        )
-        if not step.asks_person <= given:
-            return None  # a person gives an input first, then runs it (F33, point 8)
+        if asks_person_first(view, step):
+            return None
         if step.kind == "human":
             waiting = view.open_human_step is not None
             return None if waiting else RequestHumanStep(step_key=step.key, candidate=candidate)

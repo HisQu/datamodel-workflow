@@ -18,7 +18,7 @@ from tests.api.routes.data.test_instance_data_routes import (
 )
 from tests.api.routes.threads.test_threads_routes import _rpc, _started_turn, _tool
 from tests.api.threads_setup import accept_turn, message, receive_until
-from tests.support import at, each
+from tests.support import at, each, step_progress, waiting_request
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -105,7 +105,7 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
                 f"/api/threads/{world.thread_id}/human-inputs",
                 headers=world.headers,
                 json={
-                    "answers_entry": thread["open_human_step_entry"],
+                    "answers_entry": waiting_request(thread),
                     "result": outputs[-1],
                     "comment": "Confirmed against the fictional source.",
                     "client_request_id": "confirm",
@@ -136,10 +136,10 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
             for triple in each(statement, "triples")
         )
         finished = _ok(world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers))
-        assert at(finished, "workflow_progress", "review_extraction") == "done"
+        assert step_progress(finished)["review_extraction"] == "done"
         # The reviewed result waits in its acceptance step for a curator (ADR-0026 slice 3a).
-        assert at(finished, "workflow_progress", "accept") == "in_progress"
-        assert finished["open_turn"] is None
+        assert step_progress(finished)["accept"] == "in_progress"
+        assert at(finished, "facts", "detail", "open_turn") is None
         _accept_in_its_step(world, finished, revision, curator_headers)
 
 
@@ -151,7 +151,7 @@ def _accept_in_its_step(
 ) -> None:
     """Only the result's curator answers its acceptance step, in this Thread (slice 3a)."""
     accept = {
-        "answers_entry": finished["open_human_step_entry"],
+        "answers_entry": waiting_request(finished),
         "choice": "accept",
         "comment": None,
         "client_request_id": "accept",

@@ -1452,23 +1452,6 @@
         "title": "AvatarBody",
         "type": "object"
       },
-      "AwaitingApproval": {
-        "additionalProperties": false,
-        "description": "A turn of the Thread that waits for its tool version's approval on the host's PC\n(TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).",
-        "properties": {
-          "pending_approval": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/PendingToolApproval"},
-              {"type": "null"}
-            ],
-            "description": "The request as that PC's connector holds it, which the host may answer in the Thread\n(connector.md TA-6); `None` from a connector that can't be answered from there."
-          },
-          "turn_id": {"title": "Turn Id", "type": "string"}
-        },
-        "required": ["turn_id", "pending_approval"],
-        "title": "AwaitingApproval",
-        "type": "object"
-      },
       "BatchBody": {
         "additionalProperties": false,
         "properties": {
@@ -5256,7 +5239,7 @@
         "title": "DeletedProjectBody",
         "type": "object"
       },
-      "DepartureBody": {
+      "Departure": {
         "additionalProperties": false,
         "description": "A switch away from a Workflow (F126), as its entry recorded it.",
         "properties": {
@@ -5265,7 +5248,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "Its furthest step that was done or skipped; `null` when none was.",
+            "description": "Its furthest step that was done or skipped; `None` when none was.",
             "title": "After Step"
           },
           "workflow": {
@@ -5275,7 +5258,7 @@
           }
         },
         "required": ["workflow", "after_step"],
-        "title": "DepartureBody",
+        "title": "Departure",
         "type": "object"
       },
       "DeviceAuthorizationBody": {
@@ -7971,6 +7954,17 @@
             "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
             "title": "Step Key",
             "type": "string"
+          },
+          "translations": {
+            "anyOf": [
+              {
+                "additionalProperties": {"$ref": "#/components/schemas/RequestTranslation"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "By BCP 47 language, so the web app shows the person's without reading the item (W-22,\nT-1b); absent without any, as in requests recorded before.",
+            "title": "Translations"
           }
         },
         "required": ["kind", "step_key", "step", "instructions", "inputs", "response"],
@@ -9842,46 +9836,6 @@
         "title": "LineageClassBody",
         "type": "object"
       },
-      "ListedApproval": {
-        "additionalProperties": false,
-        "properties": {
-          "request_id": {"title": "Request Id", "type": "string"},
-          "tool_name": {"title": "Tool Name", "type": "string"}
-        },
-        "required": ["tool_name", "request_id"],
-        "title": "ListedApproval",
-        "type": "object"
-      },
-      "ListedOpenTurn": {
-        "additionalProperties": false,
-        "properties": {
-          "awaiting_approval": {
-            "default": false,
-            "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
-            "title": "Awaiting Approval",
-            "type": "boolean"
-          },
-          "state": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/TurnState"},
-              {"type": "null"}
-            ],
-            "description": "`None` while the turn's record is being written."
-          },
-          "turn_id": {"title": "Turn Id", "type": "string"},
-          "waiting_for_slot_since": {
-            "anyOf": [
-              {"format": "date-time", "type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The host's connector has had no free slot for it since then (X-2).",
-            "title": "Waiting For Slot Since"
-          }
-        },
-        "required": ["turn_id", "state"],
-        "title": "ListedOpenTurn",
-        "type": "object"
-      },
       "LivenessReport": {
         "additionalProperties": false,
         "properties": {
@@ -11000,46 +10954,15 @@
         "title": "OpenFindingsBody",
         "type": "object"
       },
-      "OpenTurnBody": {
+      "OpenRun": {
         "additionalProperties": false,
+        "description": "A tool run the agent asked for (`run_tool`) that has not finished (W2-6).",
         "properties": {
-          "awaiting_approval": {"default": false, "title": "Awaiting Approval", "type": "boolean"},
-          "executor": {"$ref": "#/components/schemas/TurnExecutor"},
           "request_entry": {"title": "Request Entry", "type": "integer"},
-          "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
-          "state": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/TurnState"},
-              {"type": "null"}
-            ]
-          },
-          "step_key": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Step Key"
-          },
-          "turn_id": {"title": "Turn Id", "type": "string"},
-          "turn_kind": {"$ref": "#/components/schemas/TurnKind"},
-          "waiting_for_slot_since": {
-            "anyOf": [
-              {"format": "date-time", "type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Waiting For Slot Since"
-          }
+          "turn_id": {"title": "Turn Id", "type": "string"}
         },
-        "required": [
-          "turn_id",
-          "state",
-          "turn_kind",
-          "executor",
-          "step_key",
-          "request_entry",
-          "requested_at"
-        ],
-        "title": "OpenTurnBody",
+        "required": ["turn_id", "request_entry"],
+        "title": "OpenRun",
         "type": "object"
       },
       "OpenedIssueBody": {
@@ -12922,6 +12845,136 @@
         "title": "ProjectState",
         "type": "string"
       },
+      "ProjectedHumanStep": {
+        "additionalProperties": false,
+        "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
+        "properties": {
+          "request_entry": {"title": "Request Entry", "type": "integer"},
+          "step_key": {"title": "Step Key", "type": "string"}
+        },
+        "required": ["request_entry", "step_key"],
+        "title": "ProjectedHumanStep",
+        "type": "object"
+      },
+      "ProjectedStep": {
+        "additionalProperties": false,
+        "properties": {
+          "display_state": {"$ref": "#/components/schemas/StepDisplayState"},
+          "progress": {"$ref": "#/components/schemas/StepProgressState"},
+          "step_key": {"title": "Step Key", "type": "string"}
+        },
+        "required": ["step_key", "progress", "display_state"],
+        "title": "ProjectedStep",
+        "type": "object"
+      },
+      "ProjectedTurn": {
+        "additionalProperties": false,
+        "properties": {
+          "executor": {
+            "$ref": "#/components/schemas/TurnExecutor",
+            "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
+          },
+          "request_entry": {"title": "Request Entry", "type": "integer"},
+          "requested_at": {
+            "description": "When it was requested: what the step's elapsed time counts from.",
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/TurnState"},
+              {"type": "null"}
+            ],
+            "description": "`None` while its record is being written."
+          },
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Step Key"
+          },
+          "turn_id": {"title": "Turn Id", "type": "string"},
+          "turn_kind": {"$ref": "#/components/schemas/TurnKind"}
+        },
+        "required": [
+          "turn_id",
+          "turn_kind",
+          "executor",
+          "step_key",
+          "request_entry",
+          "requested_at",
+          "state"
+        ],
+        "title": "ProjectedTurn",
+        "type": "object"
+      },
+      "ProjectedWait": {
+        "additionalProperties": false,
+        "description": "An open turn that waits: the open turn, or a tool run its agent asked for.",
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PendingToolApproval"},
+              {"type": "null"}
+            ],
+            "description": "The request the host may answer in the Thread (connector.md TA-6); `None` from a\nconnector that can't be answered from there."
+          },
+          "kind": {"$ref": "#/components/schemas/WaitKind"},
+          "request_entry": {"title": "Request Entry", "type": "integer"},
+          "since": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "When it started waiting for a free slot (X-2).",
+            "title": "Since"
+          },
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The step it belongs to: the open turn's, or the agent turn's that asked for the run.",
+            "title": "Step Key"
+          },
+          "tool": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WaitingTool"},
+              {"type": "null"}
+            ],
+            "description": "The tool version it runs, from its request entry; `None` on a list line, which reads no\nentries."
+          },
+          "turn_id": {"title": "Turn Id", "type": "string"}
+        },
+        "required": ["kind", "turn_id", "request_entry", "step_key"],
+        "title": "ProjectedWait",
+        "type": "object"
+      },
+      "ProjectedWorkflow": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "`False` once the Thread left it.",
+            "title": "Active",
+            "type": "boolean"
+          },
+          "completed": {
+            "description": "Every step is done or skipped, and none ran again since.",
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "reference": {
+            "description": "The Workflow version the Thread follows.",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": ["reference", "active", "completed"],
+        "title": "ProjectedWorkflow",
+        "type": "object"
+      },
       "PromptCapabilities": {
         "properties": {
           "audio": {"title": "Audio", "type": "boolean"},
@@ -14163,6 +14216,31 @@
         },
         "required": ["state", "actor", "at", "reason"],
         "title": "RequestStateChangeBody",
+        "type": "object"
+      },
+      "RequestTranslation": {
+        "additionalProperties": false,
+        "description": "What a person step's request shows, in one more language, as its pinned definition\ngives it (processes.md P-21).",
+        "properties": {
+          "choice_labels": {
+            "anyOf": [
+              {
+                "additionalProperties": {"type": "string"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Choice Labels"
+          },
+          "instructions": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Instructions"
+          }
+        },
+        "title": "RequestTranslation",
         "type": "object"
       },
       "RequestTurnBody": {
@@ -16827,6 +16905,24 @@
           {"$ref": "#/components/schemas/TalkStepDefinition"}
         ]
       },
+      "StepDisplayState": {
+        "description": "What one Workflow step shows: its progress (T-7), split where a person sees a\ndifference that progress alone does not name.",
+        "enum": [
+          "upcoming",
+          "ready",
+          "needs_input",
+          "input",
+          "approval",
+          "slot",
+          "queued",
+          "running",
+          "done",
+          "failed",
+          "skipped"
+        ],
+        "title": "StepDisplayState",
+        "type": "string"
+      },
       "StepKind": {
         "enum": ["agent", "human", "tool", "talk"],
         "type": "string"
@@ -18173,56 +18269,13 @@
       },
       "ThreadBody": {
         "additionalProperties": false,
+        "description": "A Thread's overview: what never changes about it, and what its live state also says\nnow (`facts`, W-22): the newer of the two by `facts.projection.revision` is current.",
         "properties": {
-          "attached_connector": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Attached Connector"
-          },
-          "awaiting_approvals": {
-            "items": {"$ref": "#/components/schemas/AwaitingApproval"},
-            "title": "Awaiting Approvals",
-            "type": "array"
-          },
-          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
-          "connector_online": {"title": "Connector Online", "type": "boolean"},
-          "departures": {
-            "items": {"$ref": "#/components/schemas/DepartureBody"},
-            "title": "Departures",
-            "type": "array"
-          },
+          "facts": {"$ref": "#/components/schemas/ThreadFacts"},
           "first_own_number": {"title": "First Own Number", "type": "integer"},
-          "host": {"title": "Host", "type": "string"},
           "imported_example": {
             "anyOf": [
               {"$ref": "#/components/schemas/ImportedExample"},
-              {"type": "null"}
-            ]
-          },
-          "kept_input_changes": {
-            "items": {"$ref": "#/components/schemas/KeptInputChange"},
-            "title": "Kept Input Changes",
-            "type": "array"
-          },
-          "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
-          "latest_outcome": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/OutcomeNoticePayload"},
-              {"type": "null"}
-            ]
-          },
-          "open_human_step_entry": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Open Human Step Entry"
-          },
-          "open_turn": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/OpenTurnBody"},
               {"type": "null"}
             ]
           },
@@ -18234,70 +18287,65 @@
             "title": "Parent"
           },
           "project_id": {"title": "Project Id", "type": "string"},
-          "serves_participants": {"title": "Serves Participants", "type": "boolean"},
-          "settings": {"$ref": "#/components/schemas/ThreadSettings"},
-          "state": {"$ref": "#/components/schemas/ThreadState"},
-          "thread_id": {"title": "Thread Id", "type": "string"},
-          "title": {"title": "Title", "type": "string"},
-          "waiting_for_sender": {
-            "items": {"type": "integer"},
-            "title": "Waiting For Sender",
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "project_id", "parent", "first_own_number", "facts"],
+        "title": "ThreadBody",
+        "type": "object"
+      },
+      "ThreadDetail": {
+        "additionalProperties": false,
+        "description": "The step and turn detail of the same projection: on the overview and the live state.",
+        "properties": {
+          "open_runs": {
+            "items": {"$ref": "#/components/schemas/OpenRun"},
+            "title": "Open Runs",
             "type": "array"
           },
-          "workflow": {
+          "open_turn": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/ProjectedTurn"},
               {"type": "null"}
-            ],
-            "title": "Workflow"
+            ]
           },
-          "workflow_active": {"title": "Workflow Active", "type": "boolean"},
-          "workflow_completed": {"title": "Workflow Completed", "type": "boolean"},
-          "workflow_progress": {
-            "additionalProperties": {"$ref": "#/components/schemas/StepProgressState"},
-            "title": "Workflow Progress",
-            "type": "object"
-          },
-          "workflow_run_skips": {
+          "run_skips": {
             "additionalProperties": {
               "items": {"type": "string"},
               "type": "array"
             },
-            "title": "Workflow Run Skips",
+            "description": "For each step, the steps on request a run to it skips (PC-4).",
+            "title": "Run Skips",
             "type": "object"
           },
-          "workflow_run_to": {
+          "run_to": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "title": "Workflow Run To"
+            "description": "The step the host runs the Workflow to (F100), until it is done or skipped.",
+            "title": "Run To"
+          },
+          "steps": {
+            "description": "Every step of the Workflow the Thread follows, in its order.",
+            "items": {"$ref": "#/components/schemas/ProjectedStep"},
+            "title": "Steps",
+            "type": "array"
+          },
+          "superseded_requests": {
+            "description": "Person step requests a rerun or a switch withdrew (RF-03): history, not to be answered.",
+            "items": {"type": "integer"},
+            "title": "Superseded Requests",
+            "type": "array"
           }
         },
-        "required": [
-          "thread_id",
-          "project_id",
-          "title",
-          "parent",
-          "first_own_number",
-          "state",
-          "host",
-          "attached_connector",
-          "connector_online",
-          "workflow",
-          "workflow_active",
-          "workflow_completed",
-          "workflow_progress",
-          "settings",
-          "bindings",
-          "last_entry_number",
-          "open_turn",
-          "open_human_step_entry",
-          "serves_participants",
-          "waiting_for_sender"
-        ],
-        "title": "ThreadBody",
+        "title": "ThreadDetail",
         "type": "object"
+      },
+      "ThreadDisplayStatus": {
+        "description": "The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).",
+        "enum": ["closed", "approval", "waiting", "working", "input", "failed", "live", "saved"],
+        "title": "ThreadDisplayStatus",
+        "type": "string"
       },
       "ThreadEntry": {
         "additionalProperties": false,
@@ -18311,6 +18359,71 @@
         },
         "required": ["thread_id", "number", "at", "author", "payload"],
         "title": "ThreadEntry",
+        "type": "object"
+      },
+      "ThreadFacts": {
+        "additionalProperties": false,
+        "description": "What a Thread's overview and its live state both say of it now. The newer of the two\nby `projection.revision` is current, so nothing is read again for an entry.",
+        "properties": {
+          "attached_connector": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Attached Connector"
+          },
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "connector_online": {"title": "Connector Online", "type": "boolean"},
+          "departures": {
+            "description": "Each switch away from a Workflow, in order (F126).",
+            "items": {"$ref": "#/components/schemas/Departure"},
+            "title": "Departures",
+            "type": "array"
+          },
+          "detail": {"$ref": "#/components/schemas/ThreadDetail"},
+          "host": {"title": "Host", "type": "string"},
+          "kept_input_changes": {
+            "description": "Steps kept at the fork that read an item with a newer version now, until they run\nagain: a quiet note on the kept result.",
+            "items": {"$ref": "#/components/schemas/KeptInputChange"},
+            "title": "Kept Input Changes",
+            "type": "array"
+          },
+          "latest_outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/OutcomeNoticePayload"},
+              {"type": "null"}
+            ],
+            "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)."
+          },
+          "projection": {"$ref": "#/components/schemas/ThreadProjection"},
+          "serves_participants": {
+            "description": "The attached connector also runs other participants' turns (a server host,\nADR-0023); a PC's runs only its host's (R2).",
+            "title": "Serves Participants",
+            "type": "boolean"
+          },
+          "settings": {"$ref": "#/components/schemas/ThreadSettings"},
+          "state": {"$ref": "#/components/schemas/ThreadState"},
+          "title": {"title": "Title", "type": "string"},
+          "waiting_for_sender": {
+            "description": "Messages, by entry number, that wait until their sender holds the Thread (T-6, R2).",
+            "items": {"type": "integer"},
+            "title": "Waiting For Sender",
+            "type": "array"
+          }
+        },
+        "required": [
+          "state",
+          "host",
+          "attached_connector",
+          "connector_online",
+          "title",
+          "settings",
+          "bindings",
+          "serves_participants",
+          "projection",
+          "detail"
+        ],
+        "title": "ThreadFacts",
         "type": "object"
       },
       "ThreadImportBody": {
@@ -18368,11 +18481,6 @@
             ],
             "title": "Attached Connector"
           },
-          "awaiting_approvals": {
-            "items": {"$ref": "#/components/schemas/ListedApproval"},
-            "title": "Awaiting Approvals",
-            "type": "array"
-          },
           "can_settle_or_snooze": {
             "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.",
             "title": "Can Settle Or Snooze",
@@ -18395,11 +18503,6 @@
           "host": {"title": "Host", "type": "string"},
           "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},
           "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
-          "last_turn_failed": {
-            "description": "The last finished turn failed, and no turn was requested since.",
-            "title": "Last Turn Failed",
-            "type": "boolean"
-          },
           "latest_person_written_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -18422,19 +18525,6 @@
             ],
             "title": "Latest Turn Requested At"
           },
-          "open_human_step_entry": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Open Human Step Entry"
-          },
-          "open_turn": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ListedOpenTurn"},
-              {"type": "null"}
-            ]
-          },
           "parent": {
             "anyOf": [
               {"type": "string"},
@@ -18444,6 +18534,10 @@
             "title": "Parent"
           },
           "project_id": {"title": "Project Id", "type": "string"},
+          "projection": {
+            "$ref": "#/components/schemas/ThreadProjection",
+            "description": "Its status, as its overview and live state say it (W-22)."
+          },
           "state": {"$ref": "#/components/schemas/ThreadState"},
           "subject": {
             "anyOf": [
@@ -18453,8 +18547,7 @@
             "title": "Subject"
           },
           "thread_id": {"title": "Thread Id", "type": "string"},
-          "title": {"title": "Title", "type": "string"},
-          "workflow_step_failed": {"title": "Workflow Step Failed", "type": "boolean"}
+          "title": {"title": "Title", "type": "string"}
         },
         "required": [
           "thread_id",
@@ -18469,10 +18562,7 @@
           "latest_turn_requested_at",
           "latest_turn_finished_at",
           "latest_person_written_at",
-          "open_turn",
-          "open_human_step_entry",
-          "last_turn_failed",
-          "workflow_step_failed",
+          "projection",
           "can_settle_or_snooze"
         ],
         "title": "ThreadListing",
@@ -18545,6 +18635,50 @@
           "returned_at"
         ],
         "title": "ThreadPlacementBody",
+        "type": "object"
+      },
+      "ThreadProjection": {
+        "additionalProperties": false,
+        "description": "A Thread's status, as its list line, overview and live state all carry it.",
+        "properties": {
+          "current_step": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectedStep"},
+              {"type": "null"}
+            ],
+            "description": "The step the Thread is at, while its Workflow is active and not completed."
+          },
+          "display_status": {"$ref": "#/components/schemas/ThreadDisplayStatus"},
+          "open_human_step": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectedHumanStep"},
+              {"type": "null"}
+            ]
+          },
+          "revision": {
+            "description": "The server's order of what is said about the Thread (see the module).",
+            "title": "Revision",
+            "type": "integer"
+          },
+          "through_entry": {
+            "description": "The entry the folded facts reflect; the newest entry may be later.",
+            "title": "Through Entry",
+            "type": "integer"
+          },
+          "waits": {
+            "items": {"$ref": "#/components/schemas/ProjectedWait"},
+            "title": "Waits",
+            "type": "array"
+          },
+          "workflow": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectedWorkflow"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["revision", "through_entry", "display_status"],
+        "title": "ThreadProjection",
         "type": "object"
       },
       "ThreadSettings": {
@@ -21379,6 +21513,25 @@
           "server_version"
         ],
         "title": "VersionsUsed",
+        "type": "object"
+      },
+      "WaitKind": {
+        "enum": ["approval", "slot"],
+        "title": "WaitKind",
+        "type": "string"
+      },
+      "WaitingTool": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"title": "Name", "type": "string"},
+          "reference": {
+            "description": "`<item>@<version>`, as the host's PC approves it.",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": ["reference", "name"],
+        "title": "WaitingTool",
         "type": "object"
       },
       "WebAppAnswers": {

@@ -13,12 +13,12 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from tests.api.threads_setup import SERVER_ORIGIN, ApiWorld, build_api_world
 from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.support import at, facts_of, workflow_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from pydantic import JsonValue
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -70,11 +70,11 @@ def test_a_retried_start_returns_its_thread_after_the_model_moved_on(
     api_world: ApiWorld,
 ) -> None:
     world = api_world
-    request: dict[str, JsonValue] = {
+    request: dict[str, object] = {
         "title": "A retried fictional start",
-        "workflow": world.thread_body["workflow"],
-        "bindings": world.thread_body["bindings"],
-        "settings": world.thread_body["settings"],
+        "workflow": workflow_of(world.thread_body),
+        "bindings": facts_of(world.thread_body)["bindings"],
+        "settings": facts_of(world.thread_body)["settings"],
         "client_request_id": "start-retried",
     }
     starts = f"/api/projects/{world.project_id}/threads"
@@ -86,7 +86,7 @@ def test_a_retried_start_returns_its_thread_after_the_model_moved_on(
 
     assert again.status_code == 201, again.text
     assert again.json()["thread_id"] == first.json()["thread_id"], "the Thread the first made"
-    assert again.json()["bindings"] == first.json()["bindings"]
+    assert at(again.json(), "facts", "bindings") == at(first.json(), "facts", "bindings")
     listed = world.client.get(starts, headers=world.headers).json()
     assert [t["title"] for t in listed].count("A retried fictional start") == 1
     other = world.client.post(

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 import { readThread } from "../../../api/threads/threadsApi";
 import { useLiveThread } from "../../threads/live/threadLiveContext";
+import { currentOverview } from "../../threads/data/useThreadOverview";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths, WORKFLOW_ADD_PARAMETER, WORKFLOW_THREAD_PARAMETER } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -11,7 +12,7 @@ import { useProjects } from "../../../projects/projectContext";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProcess, type ProcessScope } from "../data/useProcess";
 import EditAddressRedirect from "../../threads/prepare/author/EditAddressRedirect";
-import type { StepProgressState } from "../../../api/threads/threadDecoders";
+import { stepProgressOf, type StepProgressState } from "../../../api/threads/threadDecoders";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import {
   EDIT_MODE,
@@ -145,14 +146,16 @@ interface ThreadRun {
 function useThreadRun(threadId: string | null, reference: string): ThreadRun | null {
   const load = useCallback((signal: AbortSignal) => (threadId === null ? Promise.resolve(null) : readThread(threadId, signal)), [threadId]);
   const { state } = useLoad(load);
-  const thread = state.status === "loaded" ? state.value : null;
+  const read = state.status === "loaded" ? state.value : null;
   // Follow from the overview's last entry: only the state is needed, not the earlier entries.
-  const live = useLiveThread(threadId ?? "", thread === null ? null : thread.lastEntryNumber);
+  const live = useLiveThread(threadId ?? "", read === null ? null : read.lastEntryNumber);
+  // The newer facts by revision, so the Workflow named and its progress are of one read (W-22).
+  const thread = read === null ? null : currentOverview(read, live?.state ?? null);
   if (thread === null || thread.workflow !== reference) return null;
   return {
     threadId: thread.threadId,
     title: thread.title,
-    progress: live?.state?.workflow_progress ?? thread.workflowProgress,
+    progress: stepProgressOf(thread.detail),
     scope: { projectId: thread.projectId, commit: parseCollectionVersionRef(thread.bindings.content_version)?.commit ?? null },
   };
 }

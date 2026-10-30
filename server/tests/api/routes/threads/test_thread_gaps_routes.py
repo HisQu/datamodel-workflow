@@ -29,7 +29,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
-from tests.support import at, each
+from tests.support import at, each, facts_of, workflow_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -151,11 +151,12 @@ def test_list_thread_connector_address_and_last_seen(api_world: ApiWorld) -> Non
     world = api_world
     (listed,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))
     thread = _ok(world, "GET", f"/api/threads/{world.thread_id}", world.headers)
-    assert at(listed, "last_entry_number") == at(thread, "last_entry_number")
-    assert at(listed, "open_turn") is None
-    assert at(listed, "last_turn_failed") is False
-    assert at(thread, "serves_participants") is False, "a PC's connector runs its host's turns"
-    assert at(thread, "waiting_for_sender") == []
+    assert at(listed, "last_entry_number") == at(thread, "facts", "projection", "through_entry")
+    assert at(listed, "projection", "display_status") == "saved"
+    assert at(thread, "facts", "serves_participants") is False, (
+        "a PC's connector runs its host's turns"
+    )
+    assert at(thread, "facts", "waiting_for_sender") == []
     address = _ok(world, "GET", "/api/connectors/server-address", world.headers)
     assert address == {"origin": SERVER_ORIGIN}
 
@@ -208,8 +209,8 @@ def test_the_fork_point_read_names_the_bindings_a_fork_there_inherits(
     )
     assert point == {
         "at_entry": 1,
-        "bindings": api_world.thread_body["bindings"],
-        "workflow": api_world.thread_body["workflow"],
+        "bindings": facts_of(api_world.thread_body)["bindings"],
+        "workflow": workflow_of(api_world.thread_body),
     }
     outside = api_world.client.get(
         f"/api/threads/{api_world.thread_id}/fork-point?at_entry=999", headers=api_world.headers
@@ -228,13 +229,14 @@ def test_the_fork_preview_shows_the_fork_and_writes_nothing(api_world: ApiWorld)
     )
     assert isinstance(preview, dict)
     assert preview["at_entry"] == 1
-    assert preview["bindings"] == api_world.thread_body["bindings"]
+    assert preview["bindings"] == facts_of(api_world.thread_body)["bindings"]
     assert isinstance(preview["steps"], list)
     assert preview["kept_input_changes"] == []
     after = _ok(api_world, "GET", thread, api_world.headers)
     assert isinstance(before, dict)
     assert isinstance(after, dict)
-    assert after["last_entry_number"] == before["last_entry_number"]
+    through = ("facts", "projection", "through_entry")
+    assert at(after, *through) == at(before, *through), "a preview writes nothing"
 
 
 def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(

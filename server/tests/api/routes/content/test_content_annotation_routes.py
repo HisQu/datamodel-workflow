@@ -27,7 +27,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
-from tests.support import at
+from tests.support import at, facts_of, workflow_of
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -74,7 +74,7 @@ def test_segment_annotation_artifact_keeps_subject_provenance_and_document_offse
     api_world: ApiWorld,
 ) -> None:
     world = api_world
-    bindings = world.thread_body["bindings"]
+    bindings = facts_of(world.thread_body)["bindings"]
     assert isinstance(bindings, dict)
     subject = f"{bindings['subject']}#subentry.1"
     started = world.client.post(
@@ -82,9 +82,9 @@ def test_segment_annotation_artifact_keeps_subject_provenance_and_document_offse
         headers=world.headers,
         json={
             "title": "One petition",
-            "workflow": world.thread_body["workflow"],
+            "workflow": workflow_of(world.thread_body),
             "bindings": {**bindings, "subject": subject},
-            "settings": world.thread_body["settings"],
+            "settings": facts_of(world.thread_body)["settings"],
             "client_request_id": "segment-artifact",
         },
     )
