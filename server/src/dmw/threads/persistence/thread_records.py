@@ -74,6 +74,7 @@ class StoredThread(StoredDocument):
     open_run_steps: dict[str, str | None] = Field(default_factory=dict)
     """Each open tool run an agent asked for → the step of its agent turn (W2-6)."""
     open_human_step_key: str | None = None
+    open_human_step_response_kind: str | None = None
     current_step: StoredStep | None = None
     workflow_result: StoredWorkflowResult | None = None
 
@@ -109,6 +110,7 @@ class ThreadRecord:
     open_turn_step_key: str | None = None
     open_run_steps: Mapping[str, str | None] = field(default_factory=dict)
     open_human_step_key: str | None = None
+    open_human_step_response_kind: str | None = None
     current_step: FoldedStep | None = None
     workflow_result: StoredWorkflowResult | None = None
 
@@ -160,6 +162,7 @@ class ThreadRecord:
             open_turn_step_key=stored.open_turn_step_key,
             open_run_steps=stored.open_run_steps,
             open_human_step_key=stored.open_human_step_key,
+            open_human_step_response_kind=stored.open_human_step_response_kind,
             current_step=stored.current_step.folded() if stored.current_step else None,
             workflow_result=stored.workflow_result,
         )

@@ -248,7 +248,7 @@ def test_a_due_step_needs_input_until_a_person_gives_it() -> None:
     log = LogBuilder().started(workflow=True)
     folded, steps = _status(log, outline=asking)
 
-    assert steps["annotate"].lacks_input
+    assert steps["annotate"].missing_inputs == ("topic",), "it names what a person gives"
     state = step_display_state(steps["annotate"], folded, open_turn_state=None, waits=())
     assert state is StepDisplayState.NEEDS_INPUT
     assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (

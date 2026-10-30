@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Final, final, overload
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
+from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE, REVIEW_MEMORY_RESPONSE
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
@@ -33,15 +34,8 @@ from dmw.threads.domain.placements import (
     settles_by_inactivity,
 )
 from dmw.threads.events import ThreadPlacementChanged
-from dmw.threads.services.thread_actions.memory_answers import (
-    REVIEW_MEMORY_RESPONSE,
-    MemoryAnswering,
-)
 from dmw.threads.services.thread_log.guards import may_write
-from dmw.threads.services.turns.review_subjects import (
-    REVIEW_CHANGE_SET_RESPONSE,
-    reviewed_change_set,
-)
+from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -58,6 +52,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.thread_records import QuietPosition, ThreadRecord
     from dmw.threads.ports import AutoSettlePolicies, PersonStepAudience
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.memory_answers import MemoryAnswering
 
 _logger: Final = logging.getLogger(__name__)
 

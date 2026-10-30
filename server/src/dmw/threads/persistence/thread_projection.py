@@ -23,9 +23,10 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.persistence.thread_records import ThreadRecord
 
-PROJECTION_VERSION: Final = 2
+PROJECTION_VERSION: Final = 3
 """0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status;
-2: with the Workflow's completion entry and outcome."""
+2: with the Workflow's completion entry and outcome; 3: with the open request's response kind
+and the current step's missing inputs."""
 
 
 class StoredStep(BaseModel):
@@ -34,10 +35,12 @@ class StoredStep(BaseModel):
     step_key: str
     progress: StepProgressState
     lacks_input: bool
+    """Written for records of version 2 and older; `missing_inputs` decides from version 3."""
+    missing_inputs: tuple[str, ...] = ()
 
     def folded(self) -> FoldedStep:
         return FoldedStep(
-            step_key=self.step_key, progress=self.progress, lacks_input=self.lacks_input
+            step_key=self.step_key, progress=self.progress, missing_inputs=self.missing_inputs
         )
 
 
@@ -52,7 +55,8 @@ class StoredWorkflowResult(BaseModel):
 
 def record_status(record: ThreadRecord) -> FoldedStatus:
     """The status a record's projection holds. A person step's request reads as waiting only
-    with its step key, which records from before W-22 lack until `recover` writes them again."""
+    with its step key and response kind, which older records lack until `recover` writes them
+    again."""
     human, result = record.open_human_step_entry, record.workflow_result
     return FoldedStatus(
         through_entry=record.projected_through,
@@ -61,8 +65,14 @@ def record_status(record: ThreadRecord) -> FoldedStatus:
         open_turn_step=record.open_turn_step_key,
         open_runs=record.open_run_steps,
         open_human_step=(
-            OpenHumanStep(request_entry=human, step_key=record.open_human_step_key)
-            if human is not None and record.open_human_step_key is not None
+            OpenHumanStep(
+                request_entry=human,
+                step_key=record.open_human_step_key,
+                response_kind=record.open_human_step_response_kind,
+            )
+            if human is not None
+            and record.open_human_step_key is not None
+            and record.open_human_step_response_kind is not None
             else None
         ),
         last_turn_failed=record.last_turn_failed,
@@ -112,6 +122,7 @@ def projection_fields(view: PathView, folded: FoldedStatus) -> dict[str, object]
         "open_run_steps": dict(folded.open_runs),
         "open_human_step_entry": human.request_entry if human is not None else None,
         "open_human_step_key": human.step_key if human is not None else None,
+        "open_human_step_response_kind": human.response_kind if human is not None else None,
         "last_turn_failed": folded.last_turn_failed,
         "workflow_step_failed": folded.step_failed,
         "current_step": (
@@ -119,6 +130,7 @@ def projection_fields(view: PathView, folded: FoldedStatus) -> dict[str, object]
                 step_key=current.step_key,
                 progress=current.progress,
                 lacks_input=current.lacks_input,
+                missing_inputs=current.missing_inputs,
             ).model_dump(mode="json")
             if current is not None
             else None
