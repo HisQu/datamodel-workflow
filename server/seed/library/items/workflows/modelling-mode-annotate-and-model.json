@@ -91,7 +91,7 @@
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@9a80d5710889f2cc4d7211e36c6b4064dd3918db"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@8376b1a19bde9ebec3834cfdc102d0aabf182aee"
     },
     {
       "input_bindings": {
