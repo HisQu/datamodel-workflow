@@ -2052,3 +2052,11 @@ To the orchestrator, 30 Oct, between 20:30 and 21:30 (clock not read at the time
 To the orchestrator, 30 Oct, before 21:26 (the key's GitHub secrets are stamped 21:26): "go" for RE-1. Then, on the approved T3 fix:
 
 > Make sure we can stop having these freezes all the time and we don't want our own T3 version to much diverged we want official version of t3 we want to only proposse changes to the official one and get them merged for good, we can do the other thigns all based on tooling on top rather than changeing the official route ai dont want a t3 that does not update to the upsteream and is unmaintainable for me
+
+To the orchestrator, 30 Oct, about 21:40, on `persodb` using about 75% of HisQu's October CI minutes:
+
+> Report that properly and politely in an issue and fix that issue with a PR for good, making sure only CI runs that actually needs to run in the cloud and let the PR have local processes set up that it can run locally on Markus mashine. And tell him very directly but polite, that he shoudlstop wasting resources!
+
+And on Defender as a likely contributor to the T3 freezes:
+
+> I thought i agreed on turning off the windows defender
