@@ -61,6 +61,9 @@ class Target:
     cores: int
     ram_gb: int
     est_min: int
+    # Full gates choose between the builder kind above and the merge kind here.
+    merge_kind: str | None = None
+    packaged_has: tuple[str, ...] = ()
     # Added to the requirements the kind already sets (tables merge key by key).
     requires: Mapping[str, object] = field(default_factory=dict)
     gate_options: tuple[str, ...] = ()
@@ -94,24 +97,23 @@ TARGETS: Final = {
     # can't be admitted while about 26 GB are available.
     "this-pc": Target(
         kind="dmw.gate-local",
+        merge_kind="dmw.gate-local-merge",
         where="this PC",
         cores=8,
         ram_gb=14,
         est_min=25,
         linux=sys.platform != "win32",
     ),
-    # A Linux test host with Docker (office-pc). NRESE is deferred: its test runs only where its
-    # image already is, and the summary names it as a host constraint where it is not. ram_gb and
-    # est_min: unmeasured (no run yet: the fleet refuses its compose stack on office-pc); ram_gb
-    # plus mongot.
-    "docker-host": Target(
-        kind="dmw.gate",
+    # BV-7/F45: first asks for the Linux proof gate; its measurement sets the lasting asks.
+    "linux-full": Target(
+        kind="dmw.gate-full",
+        merge_kind="dmw.gate-full-merge",
         where="a Linux test host with Docker",
         cores=8,
-        ram_gb=11,
-        est_min=30,
+        ram_gb=20,
+        est_min=50,
         requires={"has": ["docker"], "os": "linux"},
-        gate_options=("--exchange-if-built",),
+        packaged_has=("docker", "docker-privileged"),
         ships_gta=True,
     ),
     # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
@@ -157,8 +159,15 @@ def fleet_cli() -> str | None:
     return os.environ.get(CLI_VARIABLE) or shutil.which("fleet")
 
 
-def job(
-    target_name: str, commit: str, checkout: Path, gate_options: list[str], workers: int | None
+def job(  # noqa: PLR0913 - the existing job inputs plus the explicit gate purpose and decision
+    target_name: str,
+    commit: str,
+    checkout: Path,
+    gate_options: list[str],
+    workers: int | None,
+    *,
+    purpose: str | None = None,
+    decides: str | None = None,
 ) -> dict[str, object]:
     """The fleet job that runs the gate on `commit` of `checkout`, on the target's host. Without
     a worker count, the gate uses as many workers as the job asks cores."""
@@ -181,14 +190,16 @@ def job(
     spec: dict[str, object] = {
         "id": f"dmw-gate-{target_name}-{commit[:8]}-{secrets.token_hex(2)}",
         "group": GROUP,
-        "kind": target.kind,
+        "kind": target.merge_kind if purpose == "merge" else target.kind,
         "priority": PRIORITY,
-        "priority_reason": PRIORITY_REASON,
+        "priority_reason": decides if purpose == "merge" else PRIORITY_REASON,
         "est_min": target.est_min,
         "steps": [step],
         "requires": requirements,
         "inputs": inputs,
     }
+    if target_name == "linux-full":
+        spec["stall_after_min"] = 30
     if (
         "--packaged-install" in gate_options
         and gate_options[gate_options.index("--packaged-install") + 1] == "run"
@@ -199,9 +210,11 @@ def job(
         # Serialized after the other checks. PK-0 proof on this PC (29 Oct): 216 s,
         # release build 3 GiB cgroup peak, then install-stack peaks totaling 1.39 GiB.
         # 5 GB covers the larger peak plus over a third; six minutes leaves two minutes
-        # beyond the measured run for cold Docker layers and network variation. Only the ask
-        # grows: every full-gate host already has Docker (this PC through dmw.gate-local's own
-        # `has`, which a job-level `has` would replace, letting a shared envelope host take it).
+        # beyond the measured run for cold Docker layers and network variation. Linux also asks
+        # for privileged Docker. This PC keeps dmw.gate-local's own `has`: a job-level `has`
+        # would replace its host pin, letting a shared envelope host take it.
+        if target.packaged_has:
+            requirements["has"] = list(target.packaged_has)
         spec["requires"] = {**requirements, "ram_gb": max(target.ram_gb, 5)}
         spec["est_min"] = target.est_min + 6
     if target.prefer:

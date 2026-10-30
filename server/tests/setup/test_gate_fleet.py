@@ -67,20 +67,43 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
         assert spec["owner"] == expected
 
 
-@pytest.mark.parametrize("target", ["this-pc", "docker-host", "linux", "docker-pytest"])
+# Spec: BV-7 Purpose/D3: purpose selects each full target's kind and priority reason;
+# the job's requested priority stays 540 (the fleet owns effective priority).
+@pytest.mark.parametrize(
+    ("target", "purpose", "kind"),
+    [
+        ("this-pc", "build", "dmw.gate-local"),
+        ("this-pc", "merge", "dmw.gate-local-merge"),
+        ("linux-full", "build", "dmw.gate-full"),
+        ("linux-full", "merge", "dmw.gate-full-merge"),
+        ("linux", None, "dmw.gate"),
+        ("docker-pytest", None, "dmw.gate"),
+    ],
+)
 def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
-    fleet: ModuleType, target: str, monkeypatch: pytest.MonkeyPatch
+    fleet: ModuleType, target: str, purpose: str | None, kind: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
     gta = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda: gta)
-    spec = fleet.job(target, COMMIT, Path("C:/checkout"), ["--only-mongo"], None)
+    spec = fleet.job(
+        target,
+        COMMIT,
+        Path("C:/checkout"),
+        ["--only-mongo"],
+        None,
+        purpose=purpose,
+        decides="batch C at e8fc21ae7",
+    )
     step = spec["steps"][0]
 
-    assert spec["kind"] == fleet.TARGETS[target].kind
+    assert spec["kind"] == kind
     assert (spec["group"], spec["owner"]) == ("dmw", "t3:sample-thread")
     assert spec["priority"] <= DMW_PRIORITY_CEILING
-    assert spec["priority_reason"]
+    assert spec["priority"] == 540
+    assert spec["priority_reason"] == (
+        "batch C at e8fc21ae7" if purpose == "merge" else fleet.PRIORITY_REASON
+    )
     # The job runs in its first git input; a host that can't read GTA gets the pinned one too.
     ships_gta = fleet.TARGETS[target].ships_gta
     checkout = {"name": "checkout", "source": {"git": "C:/checkout", "rev": COMMIT}}
@@ -100,15 +123,15 @@ def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docke
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
-    full = fleet.job("docker-host", COMMIT, Path("/c"), [], None)
+    full = fleet.job("linux-full", COMMIT, Path("/c"), [], None, purpose="build")
     static = fleet.job("linux", COMMIT, Path("/c"), [], 3)
 
     for spec in (full, static):
         assert spec["steps"][0][:2] == ["sh", "-c"]
         assert "install-toolchain.sh env" in spec["steps"][0][2]
         assert spec["requires"]["os"] == "linux"
-    assert full["requires"]["has"] == ["docker"]
-    assert "--exchange-if-built" in full["steps"][0]
+    assert full["requires"] == {"os": "linux", "has": ["docker"], "cores": 8, "ram_gb": 20}
+    assert (full["est_min"], full["stall_after_min"]) == (50, 30)
     assert "has" not in static["requires"]
     assert "--static-only" in static["steps"][0]
     assert static["prefer"] == ["khaleesi-wsl", "gamergrill"]
@@ -187,6 +210,33 @@ def test_a_database_free_gate_refuses_named_tests_and_names_the_target_that_runs
     error = capsys.readouterr().err
     assert "GATE FAILED: --tests" in error
     assert "--on docker-pytest --tests" in error
+
+
+# Spec: BV-7 Purpose: full targets require purpose and merge decisions before fleet access;
+# static/focused targets, --plan and --local take neither purpose nor decisions.
+@pytest.mark.usefixtures("fleet")
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--on", target, *options]
+        for target in ("this-pc", "linux-full")
+        for options in ([], ["--purpose", "merge"], ["--purpose", "merge", "--decides", " "])
+    ]
+    + [
+        [*scope, *options]
+        for scope in (["--on", "linux"], ["--on", "docker-pytest"], ["--plan"], ["--local"])
+        for options in (["--purpose", "build"], ["--decides", "test"])
+    ]
+    + [["--purpose", "build", "--decides", "test"]],
+)
+def test_invalid_purpose_is_refused_before_fleet_access(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: pytest.fail("must not access fleet"))
+    monkeypatch.setattr(cli, "local_gate", lambda _: pytest.fail("must not run locally"))
+    assert cli.main(argv) == 1
+    assert "--purpose" in capsys.readouterr().err
 
 
 def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
