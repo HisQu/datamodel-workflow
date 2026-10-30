@@ -7,9 +7,14 @@ ahead, and a reader who needs it current folds the missing entries.
 
 `last_entry_number` and `last_entry_at` move forward with every append (`note_appended`),
 so the Thread list knows the newest entry without folding (Q-61). The status fields
-(state, open turn, open human step, last turn failed, a failed step) change only through
-entries after which the runner writes the projection (messages, turns, human steps,
-hosting, Workflow events); tool calls, step outputs and fork offers change none of them.
+(`thread_projection.projection_fields`) change only through entries after which the runner
+writes the projection (messages, turns, human steps, hosting, Workflow events); tool calls,
+step outputs and fork offers change none of them.
+
+`revision` orders what readers show of a Thread (W-22): it moves in the same write as every
+append, every projection write, and every change of a turn's record or the connector's
+presence that the log does not show (`note_runtime_changed`). A reader reads it first, so
+what it shows holds every change counted up to it.
 """
 
 from __future__ import annotations
@@ -32,9 +37,14 @@ from dmw.kernel.persistence.documents import (
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.entries import EntryKind
-from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import ThreadActivity
-from dmw.threads.protocol.turns import TurnOutcome
+from dmw.threads.persistence.thread_projection import (
+    PROJECTION_VERSION,
+    StoredStep,
+    projection_fields,
+    record_status,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -43,6 +53,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
+    from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
 
 THREADS_COLLECTION_NAME: Final = "threads_threads"
 
@@ -84,6 +95,14 @@ class StoredThread(StoredDocument):
     edited_item: str | None = None
     """What an "Edit an item" Thread edits, as its start named it (ADR-0031 D2); `None` for
     any other Thread. Its list line is filed under that item."""
+    revision: int = 0
+    projection_version: int = 0
+    """`thread_projection.PROJECTION_VERSION` when the status fields were written."""
+    workflow_active: bool = False
+    workflow_completed: bool = False
+    open_turn_step_key: str | None = None
+    open_human_step_key: str | None = None
+    current_step: StoredStep | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +130,17 @@ class ThreadRecord:
     latest_turn_finished_at: datetime | None = None
     latest_person_written_at: datetime | None = None
     edited_item: str | None = None
+    revision: int = 0
+    workflow_active: bool = False
+    workflow_completed: bool = False
+    open_turn_step_key: str | None = None
+    open_human_step_key: str | None = None
+    current_step: FoldedStep | None = None
+
+    @property
+    def folded(self) -> FoldedStatus:
+        """The status its projection holds, through `projected_through`."""
+        return record_status(self)
 
     def activity(self, *, turn_awaits_approval: bool) -> ThreadActivity:
         """What it does now, as its projection has it: settling and snoozing ask (F44)."""
@@ -149,6 +179,12 @@ class ThreadRecord:
             latest_turn_finished_at=stored.latest_turn_finished_at,
             latest_person_written_at=stored.latest_person_written_at,
             edited_item=stored.edited_item,
+            revision=stored.revision,
+            workflow_active=stored.workflow_active,
+            workflow_completed=stored.workflow_completed,
+            open_turn_step_key=stored.open_turn_step_key,
+            open_human_step_key=stored.open_human_step_key,
+            current_step=stored.current_step.folded() if stored.current_step else None,
         )
 
     @property
@@ -261,46 +297,49 @@ class ThreadRepository:
         field = activity_field(entry)
         if field is not None:
             moved[field] = entry.at
-        await self._collection.update_one({"_id": thread_id.value}, {"$max": moved})
+        await self._collection.update_one(
+            {"_id": thread_id.value}, {"$max": moved, "$inc": {"revision": 1}}
+        )
 
-    async def project(self, view: PathView, *, last_entry_at: datetime) -> bool:
-        """Write the projection of `view`, unless a newer one is stored already; True if
-        this write moved it forward."""
+    async def note_runtime_changed(self, thread_id: ThreadId) -> None:
+        """A turn's record or the connector's presence changed what the Thread shows, with
+        no entry (`ThreadStateChanged`): readers after this see a newer revision."""
+        await self._collection.update_one({"_id": thread_id.value}, {"$inc": {"revision": 1}})
+
+    async def project(
+        self, view: PathView, folded: FoldedStatus, *, last_entry_at: datetime
+    ) -> bool:
+        """Write the projection of `view`, unless a newer one is stored already, or one as new
+        in the current shape (`PROJECTION_VERSION`); True if this write moved it forward."""
+        through = folded.through_entry
         return await self._collection.update_one(
             {
                 "_id": uuid.UUID(view.thread_id),
-                "projected_through": {"$lt": view.last_number},
+                "$or": [
+                    {"projected_through": {"$lt": through}},
+                    {
+                        "projected_through": through,
+                        # Also a record from before the field: `$lt` matches no missing field.
+                        "projection_version": {"$not": {"$gte": PROJECTION_VERSION}},
+                    },
+                ],
             },
             {
-                "$set": {
-                    "projected_through": view.last_number,
-                    "title": view.title,
-                    "state": view.state.value,
-                    "host": uuid.UUID(view.host),
-                    "attached_connector": (
-                        uuid.UUID(view.attached_connector)
-                        if view.attached_connector is not None
-                        else None
-                    ),
-                    "workflow": view.workflow,
-                    "subject": view.bindings.subject,
-                    "open_turn_id": (
-                        uuid.UUID(view.open_turn.turn_id) if view.open_turn is not None else None
-                    ),
-                    "open_human_step_entry": (
-                        view.open_human_step.request_entry
-                        if view.open_human_step is not None
-                        else None
-                    ),
-                    "last_turn_failed": view.last_turn_outcome is TurnOutcome.FAILED,
-                    "workflow_step_failed": any(
-                        progress.state is StepProgressState.FAILED
-                        for progress in view.step_progress.values()
-                    ),
-                },
-                "$max": {"last_entry_number": view.last_number, "last_entry_at": last_entry_at},
+                "$set": projection_fields(view, folded),
+                "$max": {"last_entry_number": through, "last_entry_at": last_entry_at},
+                "$inc": {"revision": 1},
             },
         )
+
+    async def list_projected_before(self, version: int) -> list[ThreadId]:
+        """The Threads whose status fields an older shape wrote, open ones first."""
+        found = await self._collection.find_many(
+            {"projection_version": {"$not": {"$gte": version}}},
+            sort=[("state", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],
+            limit=None,
+            fields=("_id",),
+        )
+        return [ThreadId.parse(str(document["_id"])) for document in found]
 
     async def list_of_project(self, project_id: ProjectId, *, limit: int) -> list[ThreadRecord]:
         found = await self._collection.find_many(

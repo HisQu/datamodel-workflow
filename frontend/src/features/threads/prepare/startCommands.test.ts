@@ -3,7 +3,7 @@ import { requestTurn, startThread } from "../../../api/threads/threadsApi";
 import { startEdit, startKeepMemory, startRun } from "./startCommands";
 
 vi.mock("../../../api/threads/threadsApi", async () => ({
-  startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending", merge: "pending" }, openHumanStepEntry: null }),
+  startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", projection: { open_human_step: null }, detail: { steps: [{ step_key: "edit", progress: "due", display_state: "ready" }, { step_key: "review", progress: "due", display_state: "ready" }, { step_key: "merge", progress: "due", display_state: "ready" }] } }),
   requestTurn: vi.fn().mockResolvedValue({ number: 2 }),
   prepareStart: vi.fn().mockResolvedValue((await import("./preparedFixtures")).preparedWorkflow("repair.edit")),
   postMessage: vi.fn(),
@@ -21,7 +21,7 @@ it("starts an edit Thread naming the item, and asks its first step with it, both
 });
 
 it("answers the request the start asked with the item, asking nothing again (F33: a step waiting refuses another ask)", async () => {
-  vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-3", workflowProgress: { edit: "waiting" }, openHumanStepEntry: 2 } as never);
+  vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-3", projection: { open_human_step: { request_entry: 2, step_key: "edit" } }, detail: { steps: [{ step_key: "edit", progress: "due", display_state: "ready" }] } } as never);
   expect(await startEdit({ projectId: "p", title: "Edit Fictional step", workflow: "edit-item@1", contentVersion: "c1", item: "step-1@v3", requestKey: "key-2" })).toEqual({ threadId: "thread-3", entry: 2 });
   expect(requestTurn).not.toHaveBeenCalled();
 });

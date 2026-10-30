@@ -26,7 +26,6 @@ from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     AgentAuthor,
-    HumanStepRequestedPayload,
     ProblemConcern,
     ProblemPayload,
     UserAuthor,
@@ -46,7 +45,7 @@ from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayloa
 from dmw.threads.events import ThreadListingChanged
 from dmw.threads.preparation.talk_turns import TalkPlan, retried_talk, with_talk
 from dmw.threads.preparation.turn_builder import TurnPlan
-from dmw.threads.preparation.turn_inputs import fitted_values, human_step_inputs
+from dmw.threads.preparation.turn_inputs import fitted_values, human_step_request
 from dmw.threads.protocol.turns import (
     AgentSessionRequest,
     AgentSetupKind,
@@ -183,7 +182,7 @@ class Runner:
         """Load, write the projection and make sure the open turn has its record."""
         loaded = await self.load(thread_id)
         projected = await self._parts.storage.threads.project(
-            loaded.view, last_entry_at=loaded.path[-1].at
+            loaded.view, loaded.status, last_entry_at=loaded.path[-1].at
         )
         await ensure_turn_records(self._parts.storage, loaded, now=self._parts.now())
         if projected:
@@ -457,15 +456,7 @@ class Runner:
             view=loaded.view,
             outline=loaded.outline,
         )
-        payload = HumanStepRequestedPayload(
-            kind="human_step_requested",
-            step_key=outline_step.key,
-            step=str(outline_step.step),
-            instructions=definition.instructions,
-            inputs=human_step_inputs(definition, outline_step, loaded.view, values),
-            response=definition.response.model_dump(mode="json"),
-            placement=outline_step.placement,
-        )
+        payload = human_step_request(definition, outline_step, loaded.view, values)
         if "talk" in payload.response:
             payload = with_talk(loaded.path, payload)
         thread = loaded.thread

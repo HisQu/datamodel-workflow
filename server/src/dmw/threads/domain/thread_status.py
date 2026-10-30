@@ -1,0 +1,247 @@
+"""What a Thread shows of its status (W-22): one display status, and one display state per
+Workflow step, from the folded path and what its open turns' records say now. Pure.
+
+The fold (`path_fold`) stays the one state machine; this module only chooses what a person
+sees when several things hold at once, so the Thread list, the Thread's page and its live
+state say the same, and the web app translates these values (W-05) instead of deriving
+them. `folded_status` is the part the Thread list stores (`persistence/threads.py`); the
+waits come from the turn records, which change without an entry (TR-B1-01, X-2).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING
+
+from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
+from dmw.threads.domain.runner import asks_person_first
+from dmw.threads.protocol.turns import TurnOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from datetime import datetime
+
+    from dmw.threads.domain.path_types import OpenHumanStep, PathView, WorkflowOutline
+    from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
+
+
+class ThreadDisplayStatus(StrEnum):
+    """The one status of a Thread (FR-UI-3; F54's names where T3 Code has them)."""
+
+    CLOSED = "closed"
+    APPROVAL = "approval"
+    """A tool waits for its PC owner to approve its version (TR-B1-01), the agent's tool runs
+    included: a person has to act."""
+    WAITING = "waiting"
+    """The open turn waits for a free slot on the host's PC (X-2); it starts by itself."""
+    WORKING = "working"
+    INPUT = "input"
+    """A person step waits for its answer."""
+    FAILED = "failed"
+    LIVE = "live"
+    SAVED = "saved"
+
+
+class StepDisplayState(StrEnum):
+    """What one Workflow step shows: its progress (T-7), split where a person sees a
+    difference that progress alone does not name."""
+
+    UPCOMING = "upcoming"
+    """Not due: the sequence has not reached it."""
+    READY = "ready"
+    NEEDS_INPUT = "needs_input"
+    """Due, and a person gives one of its inputs first (F33, point 8)."""
+    INPUT = "input"
+    """Its person step waits for an answer."""
+    APPROVAL = "approval"
+    SLOT = "slot"
+    """Its turn waits for a free slot on the host's PC."""
+    QUEUED = "queued"
+    """Its turn is requested and not yet sent on."""
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+class WaitKind(StrEnum):
+    APPROVAL = "approval"
+    SLOT = "slot"
+
+
+@dataclass(frozen=True, slots=True)
+class FoldedStep:
+    step_key: str
+    progress: StepProgressState
+    lacks_input: bool
+    """Due, and the runner waits for a person to give an input (`asks_person_first`)."""
+
+
+@dataclass(frozen=True, slots=True)
+class FoldedWorkflow:
+    reference: str
+    active: bool
+    completed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class FoldedStatus:
+    """What the folded path says of the status, through entry `through_entry`."""
+
+    through_entry: int
+    state: ThreadState
+    open_turn_id: str | None
+    open_turn_step: str | None
+    open_human_step: OpenHumanStep | None
+    last_turn_failed: bool
+    """The last finished turn failed, and no turn was requested since; an agent's own tool
+    runs (`run_tool`) are no turn of the Thread's."""
+    step_failed: bool
+    workflow: FoldedWorkflow | None
+    current_step: FoldedStep | None
+    """The step the Thread is at (`current_step`)."""
+
+
+@dataclass(frozen=True, slots=True)
+class TurnWait:
+    """An open turn that waits, as its record says: the open turn, or a tool run its agent
+    asked for, which runs inside it (W2-6)."""
+
+    kind: WaitKind
+    turn_id: str
+    request_entry: int
+    since: datetime | None
+    """When it started waiting for a slot; `None` for an approval."""
+    approval: PendingToolApproval | None
+    """The request the PC's connector holds, when it reports one (connector.md TA-6)."""
+
+
+def folded_steps(view: PathView, outline: WorkflowOutline | None) -> tuple[FoldedStep, ...]:
+    """The steps of the Workflow the path follows, in order, with their progress."""
+    if outline is None:
+        return ()
+    return tuple(
+        FoldedStep(
+            step_key=step.key,
+            progress=progress.state,
+            lacks_input=progress.state is StepProgressState.DUE and asks_person_first(view, step),
+        )
+        for step in outline.steps
+        if (progress := view.step_progress.get(step.key)) is not None
+    )
+
+
+def folded_status(view: PathView, steps: Sequence[FoldedStep]) -> FoldedStatus:
+    """`steps`: `folded_steps` of the same view."""
+    open_turn = view.open_turn
+    return FoldedStatus(
+        through_entry=view.last_number,
+        state=view.state,
+        open_turn_id=open_turn.turn_id if open_turn is not None else None,
+        open_turn_step=open_turn.step_key if open_turn is not None else None,
+        open_human_step=view.open_human_step,
+        last_turn_failed=view.last_turn_outcome is TurnOutcome.FAILED,
+        step_failed=any(
+            progress.state is StepProgressState.FAILED for progress in view.step_progress.values()
+        ),
+        workflow=(
+            FoldedWorkflow(
+                reference=view.workflow,
+                active=view.workflow_active,
+                completed=view.workflow_completed,
+            )
+            if view.workflow is not None
+            else None
+        ),
+        current_step=current_step(view, steps),
+    )
+
+
+def current_step(view: PathView, steps: Sequence[FoldedStep]) -> FoldedStep | None:
+    """The step the Thread is at, while its Workflow is active and not completed: the one its
+    open turn runs, else the person step waiting for an answer, else the first failed one,
+    else the first due one."""
+    if not view.workflow_active or view.workflow_completed:
+        return None
+    by_key = {step.step_key: step for step in steps}
+    for key in (
+        view.open_turn.step_key if view.open_turn is not None else None,
+        view.open_human_step.step_key if view.open_human_step is not None else None,
+    ):
+        if key is not None and key in by_key:
+            return by_key[key]
+    for wanted in (StepProgressState.FAILED, StepProgressState.DUE):
+        found = next((step for step in steps if step.progress is wanted), None)
+        if found is not None:
+            return found
+    return None
+
+
+def display_status(
+    folded: FoldedStatus, *, open_turn_state: TurnState | None, waits: Sequence[TurnWait]
+) -> ThreadDisplayStatus:
+    """Closed wins; then a tool waiting for its approval, live or saved; then a live Thread's
+    open turn, waiting for a slot or working; then a person step waiting for its answer; then
+    a failure to look at; else live or saved. `open_turn_state`: the open turn's record's
+    state, `None` while it is written."""
+    if folded.state is ThreadState.CLOSED:
+        return ThreadDisplayStatus.CLOSED
+    if any(wait.kind is WaitKind.APPROVAL for wait in waits):
+        return ThreadDisplayStatus.APPROVAL
+    turn_open = folded.open_turn_id is not None and not (
+        open_turn_state is not None and open_turn_state.is_final
+    )
+    if folded.state is ThreadState.LIVE and turn_open:
+        waits_for_slot = any(
+            wait.kind is WaitKind.SLOT and wait.turn_id == folded.open_turn_id for wait in waits
+        )
+        return ThreadDisplayStatus.WAITING if waits_for_slot else ThreadDisplayStatus.WORKING
+    if folded.open_human_step is not None:
+        return ThreadDisplayStatus.INPUT
+    if folded.last_turn_failed or folded.step_failed:
+        return ThreadDisplayStatus.FAILED
+    return ThreadDisplayStatus(folded.state.value)
+
+
+_SETTLED: dict[StepProgressState, StepDisplayState] = {
+    StepProgressState.NOT_DUE: StepDisplayState.UPCOMING,
+    StepProgressState.DONE: StepDisplayState.DONE,
+    StepProgressState.FAILED: StepDisplayState.FAILED,
+    StepProgressState.SKIPPED: StepDisplayState.SKIPPED,
+}
+
+
+def step_display_state(
+    step: FoldedStep,
+    folded: FoldedStatus,
+    *,
+    open_turn_state: TurnState | None,
+    waits: Sequence[TurnWait],
+) -> StepDisplayState:
+    """A step in progress reads what its turn waits for, or its person's answer."""
+    settled = _SETTLED.get(step.progress)
+    if settled is not None:
+        return settled
+    if step.progress is StepProgressState.DUE:
+        return StepDisplayState.NEEDS_INPUT if step.lacks_input else StepDisplayState.READY
+    if folded.open_turn_id is not None and step.step_key == folded.open_turn_step:
+        return _open_turn_state(folded.open_turn_id, open_turn_state, waits)
+    human = folded.open_human_step
+    if human is not None and human.step_key == step.step_key:
+        return StepDisplayState.INPUT
+    # The fold opens a turn or a request whenever a step moves into progress.
+    return StepDisplayState.RUNNING
+
+
+def _open_turn_state(
+    turn_id: str, state: TurnState | None, waits: Sequence[TurnWait]
+) -> StepDisplayState:
+    """Every wait is the open turn's or its agent's tool run's, so it is its step's."""
+    if any(wait.kind is WaitKind.APPROVAL for wait in waits):
+        return StepDisplayState.APPROVAL
+    if any(wait.kind is WaitKind.SLOT and wait.turn_id == turn_id for wait in waits):
+        return StepDisplayState.SLOT
+    if state in {None, TurnState.QUEUED}:
+        return StepDisplayState.QUEUED
+    return StepDisplayState.RUNNING

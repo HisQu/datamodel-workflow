@@ -14,12 +14,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.api.mcp.tools.item_tools import RunTool, RunToolInput
-from dmw.api.routes.threads.open_turn_bodies import OpenTurnBody
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, TurnId, UserId, generate_uuid7
 from dmw.kernel.refs import VersionRef
+from dmw.threads import thread_facts
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.placements import PlacementEvent, PlacementState
+from dmw.threads.domain.thread_status import StepDisplayState, ThreadDisplayStatus, WaitKind
 from dmw.threads.protocol.tool_approval_messages import (
     TOOL_APPROVALS_FEATURE,
     ToolApprovalChoice,
@@ -128,9 +129,11 @@ async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it
 
         waiting = await _record(world, first, TurnState.QUEUED)
         assert waiting.awaiting_approval
-        body = OpenTurnBody.of(await world.threads.reads.overview(thread_id))
-        assert body is not None
-        assert (body.state, body.awaiting_approval) == (TurnState.QUEUED, True)
+        facts = thread_facts(await world.threads.reads.overview(thread_id))
+        assert facts.detail.open_turn is not None
+        assert facts.detail.open_turn.state is TurnState.QUEUED
+        assert facts.projection.display_status is ThreadDisplayStatus.APPROVAL
+        assert [wait.kind for wait in facts.projection.waits] == [WaitKind.APPROVAL]
         thread = await world.threads.storage.threads.find(thread_id)
         assert thread is not None
         snoozed = await world.threads.placements.place(
@@ -207,7 +210,7 @@ async def test_the_host_answers_the_waiting_tool_in_the_thread_and_the_pc_record
         assert waiting.pending_approval is not None
         assert waiting.pending_approval.request_id == request_id
         overview = await world.threads.reads.overview(thread_id)
-        assert [turn.pending_approval for turn in overview.awaiting_approvals] == [
+        assert [wait.approval for wait in thread_facts(overview).projection.waits] == [
             waiting.pending_approval
         ]
 
@@ -314,17 +317,30 @@ async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
 
     assert overview.open_turn is not None
     assert overview.open_turn.turn_id == agent_turn, "the agent's turn is the open one"
-    assert [(turn.turn_id, turn.pending_approval) for turn in overview.awaiting_approvals] == (
-        [(waiting.turn_id, waiting.pending_approval)] if waits_for_approval else []
+    facts = thread_facts(overview)
+    assert [(wait.turn_id, wait.approval) for wait in facts.projection.waits] == (
+        [(str(waiting.turn_id), waiting.pending_approval)] if waits_for_approval else []
     )
     assert listed is not None
+    # Spec: W-22 X02: the agent's tool run waiting is the Thread's and its step's wait, on
+    # the list line and the overview alike.
+    shown = ThreadDisplayStatus.APPROVAL if waits_for_approval else ThreadDisplayStatus.WORKING
+    for projection in (facts.projection, listed.projection):
+        assert projection.display_status is shown
+        assert projection.current_step is not None
+        assert (projection.current_step.display_state is StepDisplayState.APPROVAL) is (
+            waits_for_approval
+        )
     assert [
-        (approval.tool_name, approval.request_id) for approval in listed.awaiting_approvals
+        (wait.approval.tool.tool_name, wait.approval.request_id)
+        for wait in listed.projection.waits
+        if wait.approval is not None
     ] == ([(str(at(run_start, "tool", "tool", "name")), request_id)] if waits_for_approval else [])
+    if waits_for_approval:
+        (shown_wait,) = facts.projection.waits
+        assert shown_wait.tool is not None, "the overview names the tool from its request"
     assert listed.attached_connector == str(world.connector_id)
-    assert listed.open_turn is not None
-    assert not listed.open_turn.awaiting_approval
-    assert other.awaiting_approvals == []
+    assert other.projection.waits == []
     assert other.attached_connector is None
 
     if waits_for_approval:
@@ -335,4 +351,4 @@ async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
         assert cancelled.state is TurnState.CANCELLED
         refreshed = await world.threads.reads.listing(loaded.thread.thread_id)
         assert refreshed is not None
-        assert refreshed.awaiting_approvals == []
+        assert refreshed.projection.waits == []

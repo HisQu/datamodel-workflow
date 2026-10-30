@@ -23,7 +23,12 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.domain.entries import HumanInputPayload, HumanStepInput
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepInput,
+    HumanStepRequestedPayload,
+    RequestTranslation,
+)
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
@@ -370,7 +375,27 @@ async def _workflow_defaults(
     )
 
 
-def human_step_inputs(
+def human_step_request(
+    step: HumanStepDefinition,
+    outline_step: OutlineStep,
+    view: PathView,
+    values: Mapping[str, JsonValue],
+) -> HumanStepRequestedPayload:
+    """The request of a Workflow's human step: its instructions, in its other languages too,
+    its inputs and its response, frozen as the pinned definition gives them."""
+    return HumanStepRequestedPayload(
+        kind="human_step_requested",
+        step_key=outline_step.key,
+        step=str(outline_step.step),
+        instructions=step.instructions,
+        translations=_request_translations(step),
+        inputs=_human_step_inputs(step, outline_step, view, values),
+        response=step.response.model_dump(mode="json"),
+        placement=outline_step.placement,
+    )
+
+
+def _human_step_inputs(
     step: HumanStepDefinition,
     outline_step: OutlineStep,
     view: PathView,
@@ -418,6 +443,19 @@ def human_step_inputs(
             )
         )
     return tuple(inputs)
+
+
+def _request_translations(step: HumanStepDefinition) -> dict[str, RequestTranslation] | None:
+    """What a human step's request shows in the definition's other languages (P-21, W-22
+    T-1b), so the web app reads no item for it; `None` when it has no such translation."""
+    found = {
+        language: RequestTranslation(
+            instructions=translation.instructions, choice_labels=translation.choice_labels
+        )
+        for language, translation in (step.translations or {}).items()
+        if translation.instructions is not None or translation.choice_labels is not None
+    }
+    return found or None
 
 
 def missing_input(slot: str, message: str) -> DmwError:

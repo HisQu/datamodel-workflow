@@ -774,6 +774,17 @@ export type Instructions = string;
 export type Kind18 = "human_step_requested";
 export type Step4 = string;
 export type StepKey4 = string;
+/**
+ * By BCP 47 language, so the web app shows the person's without reading the item (W-22,
+ * T-1b); absent without any, as in requests recorded before.
+ */
+export type Translations = {
+  [k: string]: RequestTranslation;
+} | null;
+export type ChoiceLabels = {
+  [k: string]: string;
+} | null;
+export type Instructions1 = string | null;
 export type AnswersEntry = number;
 export type Choice = string | null;
 export type Comment = string | null;
@@ -878,6 +889,86 @@ export type LastEntryNumber = number;
 export type ThreadId3 = string;
 export type Type1 = "resync_required";
 export type AttachedConnector = string | null;
+export type ConnectorOnline = boolean;
+/**
+ * Its furthest step that was done or skipped; `None` when none was.
+ */
+export type AfterStep1 = string | null;
+/**
+ * The Workflow version left.
+ */
+export type Workflow6 = string;
+/**
+ * Each switch away from a Workflow, in order (F126).
+ */
+export type Departures = Departure[];
+export type RequestEntry2 = number;
+export type TurnId7 = string;
+export type OpenRuns = OpenRun[];
+/**
+ * Who runs it: the agent, or a tool (no agent works on a tool step).
+ */
+export type TurnExecutor = "agent" | "tool";
+export type RequestEntry3 = number;
+/**
+ * When it was requested: what the step's elapsed time counts from.
+ */
+export type RequestedAt = string;
+export type TurnState =
+  "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
+export type StepKey8 = string | null;
+export type TurnId8 = string;
+/**
+ * The step the host runs the Workflow to (F100), until it is done or skipped.
+ */
+export type RunTo = string | null;
+/**
+ * What one Workflow step shows: its progress (T-7), split where a person sees a
+ * difference that progress alone does not name.
+ */
+export type StepDisplayState =
+  | "upcoming"
+  | "ready"
+  | "needs_input"
+  | "input"
+  | "approval"
+  | "slot"
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
+export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
+export type StepKey9 = string;
+/**
+ * Every step of the Workflow the Thread follows, in its order.
+ */
+export type Steps = ProjectedStep[];
+/**
+ * Person step requests a rerun or a switch withdrew (RF-03): history, not to be answered.
+ */
+export type SupersededRequests = number[];
+export type Host1 = string;
+/**
+ * Steps kept at the fork that read an item with a newer version now, until they run
+ * again: a quiet note on the kept result.
+ */
+export type KeptInputChanges1 = KeptInputChange[];
+/**
+ * The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).
+ */
+export type ThreadDisplayStatus =
+  "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
+export type RequestEntry4 = number;
+export type StepKey10 = string;
+/**
+ * The server's order of what is said about the Thread (see the module).
+ */
+export type Revision2 = number;
+/**
+ * The entry the folded facts reflect; the newest entry may be later.
+ */
+export type ThroughEntry = number;
 /**
  * After this, the connector takes no answer relayed for this turn; each attempt renews it.
  */
@@ -929,48 +1020,53 @@ export type WorkspaceFiles = string[];
  * web_app_answers`).
  */
 export type WebAppAnswers = "accepted" | "off";
-export type TurnId7 = string;
+export type WaitKind = "approval" | "slot";
+export type RequestEntry5 = number;
 /**
- * Every open turn of the Thread that waits for its tool's approval (TA-6).
+ * When it started waiting for a free slot (X-2).
  */
-export type AwaitingApprovals = AwaitingApproval[];
-export type ConnectorOnline = boolean;
-export type Host1 = string;
-export type LastEntryNumber1 = number;
+export type Since = string | null;
 /**
- * It waits for the host PC's owner to approve its tool version (TR-B1-01).
+ * The step the open turn runs; an agent's tool runs run inside it.
  */
-export type AwaitingApproval1 = boolean;
+export type StepKey11 = string | null;
+export type Name6 = string;
 /**
- * Who runs it: the agent, or a tool (no agent works on a tool step).
+ * `<item>@<version>`, as the host's PC approves it.
  */
-export type TurnExecutor = "agent" | "tool";
+export type Reference = string;
+export type TurnId9 = string;
+export type Waits = ProjectedWait[];
 /**
- * When it was requested: what the step's elapsed time counts from.
+ * `False` once the Thread left it.
  */
-export type RequestedAt = string;
-export type TurnState =
-  "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
-export type StepKey8 = string | null;
-export type TurnId8 = string;
-export type TurnKind1 = string;
+export type Active = boolean;
 /**
- * The host's connector has had no free slot for it since then (X-2).
+ * Every step is done or skipped, and none ran again since.
  */
-export type WaitingForSlotSince = string | null;
+export type Completed = boolean;
+/**
+ * The Workflow version the Thread follows.
+ */
+export type Reference1 = string;
+/**
+ * The attached connector also runs other participants' turns (a server host,
+ * ADR-0023); a PC's runs only its host's (R2).
+ */
+export type ServesParticipants = boolean;
 export type ThreadState = "saved" | "live" | "closed";
+export type Title5 = string;
+/**
+ * Messages, by entry number, that wait until their sender holds the Thread (T-6, R2).
+ */
+export type WaitingForSender = number[];
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
-export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
-/**
- * The step the host runs the Workflow to (F100), until it is done or skipped.
- */
-export type WorkflowRunTo = string | null;
 export type Kind28 = "message_delta";
 export type MessageIndex = number;
 export type Text3 = string;
 export type Kind29 = "tool_call";
-export type Title5 = string;
+export type Title6 = string;
 export type ToolCallId1 = string;
 export type Content = string;
 export type PlanEntryPriority = "high" | "medium" | "low";
@@ -983,21 +1079,18 @@ export type Total = number;
 export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
-export type TurnId9 = string;
+export type TurnId10 = string;
 export type Type3 = "turn_progress";
 export type Messages = string[];
 export type ProgressSequence1 = number;
 export type ThreadId6 = string;
-export type Title6 = string;
+export type Title7 = string;
 export type ToolCallId2 = string;
 export type ToolCalls = ToolCallSnapshot[];
-export type TurnId10 = string;
+export type TurnId11 = string;
 export type Type4 = "turn_snapshot";
 export type ProjectId2 = string;
 export type AttachedConnector1 = string | null;
-export type RequestId1 = string;
-export type ToolName2 = string;
-export type AwaitingApprovals1 = ListedApproval[];
 /**
  * Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
  * Module C's own rule, so the web app offers what the server accepts.
@@ -1015,27 +1108,13 @@ export type CreatedAt = string;
 export type EditedItem = string | null;
 export type Host2 = string;
 export type LastEntryAt = string;
-export type LastEntryNumber2 = number;
-/**
- * The last finished turn failed, and no turn was requested since.
- */
-export type LastTurnFailed = boolean;
+export type LastEntryNumber1 = number;
 /**
  * A person's message or answer; with the turn times, the list's order (F44, T3 Code).
  */
 export type LatestPersonWrittenAt = string | null;
 export type LatestTurnFinishedAt = string | null;
 export type LatestTurnRequestedAt = string | null;
-export type OpenHumanStepEntry = number | null;
-/**
- * It waits for the host PC's owner to approve its tool version (TR-B1-01).
- */
-export type AwaitingApproval2 = boolean;
-export type TurnId11 = string;
-/**
- * The host's connector has had no free slot for it since then (X-2).
- */
-export type WaitingForSlotSince1 = string | null;
 /**
  * The fork point `<thread id>#<number>`, or `None` for a started Thread.
  */
@@ -1043,8 +1122,7 @@ export type Parent1 = string | null;
 export type ProjectId3 = string;
 export type Subject3 = string | null;
 export type ThreadId7 = string;
-export type Title7 = string;
-export type WorkflowStepFailed = boolean;
+export type Title8 = string;
 export type Threads = ThreadListing[];
 export type Type5 = "thread_list";
 export type ProjectId4 = string;
@@ -1066,7 +1144,7 @@ export type Instance = string;
 /**
  * ID of the request; it appears in every server log line.
  */
-export type RequestId2 = string;
+export type RequestId1 = string;
 /**
  * HTTP status code.
  */
@@ -1074,7 +1152,7 @@ export type Status1 = number;
 /**
  * Short summary of the problem type; the same for every occurrence.
  */
-export type Title8 = string;
+export type Title9 = string;
 /**
  * URI of the problem type: urn:dmw:error:<code>.
  */
@@ -1943,6 +2021,7 @@ export interface HumanStepRequestedPayload {
   response: Response;
   step: Step4;
   step_key: StepKey4;
+  translations?: Translations;
 }
 /**
  * The talk whose run made the output a review shows again (F105, TR-B1b-04).
@@ -1969,6 +2048,14 @@ export interface HumanStepInput {
  */
 export interface Response {
   [k: string]: JsonValue;
+}
+/**
+ * What a person step's request shows, in one more language, as its pinned definition
+ * gives it (processes.md P-21).
+ */
+export interface RequestTranslation {
+  choice_labels?: ChoiceLabels;
+  instructions?: Instructions1;
 }
 export interface HumanInputPayload {
   answers_entry: AnswersEntry;
@@ -2146,30 +2233,128 @@ export interface ResyncRequired {
   thread_id: ThreadId3;
   type: Type1;
 }
+/**
+ * What the Thread's overview says of it now (`ThreadFacts`), sent after each change:
+ * entries, a turn's record, the connector's presence.
+ */
 export interface ThreadStateMessage {
-  attached_connector: AttachedConnector;
-  awaiting_approvals?: AwaitingApprovals;
-  connector_online: ConnectorOnline;
-  host: Host1;
-  last_entry_number: LastEntryNumber1;
-  open_turn: OpenTurnState | null;
-  state: ThreadState;
+  facts: ThreadFacts;
   thread_id: ThreadId4;
   type: Type2;
-  workflow_progress: WorkflowProgress;
-  workflow_run_to?: WorkflowRunTo;
 }
 /**
- * A turn of the Thread that waits for its tool version's approval on the host's PC
- * (TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).
+ * What a Thread's overview and its live state both say of it now. The newer of the two
+ * by `projection.revision` is current, so nothing is read again for an entry.
  */
-export interface AwaitingApproval {
+export interface ThreadFacts {
+  attached_connector: AttachedConnector;
+  bindings: ThreadBindings;
+  connector_online: ConnectorOnline;
+  departures?: Departures;
+  detail: ThreadDetail;
+  host: Host1;
+  kept_input_changes?: KeptInputChanges1;
   /**
-   * The request as that PC's connector holds it, which the host may answer in the Thread
-   * (connector.md TA-6); `None` from a connector that can't be answered from there.
+   * What became of the latest change set the Thread proposed or reviews (ADR-0026-D4).
    */
-  pending_approval: PendingToolApproval | null;
+  latest_outcome?: OutcomeNoticePayload | null;
+  projection: ThreadProjection;
+  serves_participants: ServesParticipants;
+  settings: ThreadSettings;
+  state: ThreadState;
+  title: Title5;
+  waiting_for_sender?: WaitingForSender;
+}
+/**
+ * A switch away from a Workflow (F126), as its entry recorded it.
+ */
+export interface Departure {
+  after_step: AfterStep1;
+  workflow: Workflow6;
+}
+/**
+ * The step and turn detail of the same projection: on the overview and the live state.
+ */
+export interface ThreadDetail {
+  open_runs?: OpenRuns;
+  open_turn?: ProjectedTurn | null;
+  run_skips?: RunSkips;
+  run_to?: RunTo;
+  steps?: Steps;
+  superseded_requests?: SupersededRequests;
+}
+/**
+ * A tool run the agent asked for (`run_tool`) that has not finished (W2-6).
+ */
+export interface OpenRun {
+  request_entry: RequestEntry2;
   turn_id: TurnId7;
+}
+export interface ProjectedTurn {
+  executor: TurnExecutor;
+  request_entry: RequestEntry3;
+  requested_at: RequestedAt;
+  /**
+   * `None` while its record is being written.
+   */
+  state: TurnState | null;
+  step_key: StepKey8;
+  turn_id: TurnId8;
+  turn_kind: TurnKind;
+}
+/**
+ * For each step, the steps on request a run to it skips (PC-4).
+ */
+export interface RunSkips {
+  [k: string]: string[];
+}
+export interface ProjectedStep {
+  display_state: StepDisplayState;
+  progress: StepProgressState;
+  step_key: StepKey9;
+}
+/**
+ * A Thread's status, as its list line, overview and live state all carry it.
+ */
+export interface ThreadProjection {
+  /**
+   * The step the Thread is at, while its Workflow is active and not completed.
+   */
+  current_step?: ProjectedStep | null;
+  display_status: ThreadDisplayStatus;
+  open_human_step?: ProjectedHumanStep | null;
+  revision: Revision2;
+  through_entry: ThroughEntry;
+  waits?: Waits;
+  workflow?: ProjectedWorkflow | null;
+}
+/**
+ * The person step waiting for its answer. It stays open when the Thread leaves its
+ * Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
+ */
+export interface ProjectedHumanStep {
+  request_entry: RequestEntry4;
+  step_key: StepKey10;
+}
+/**
+ * An open turn that waits: the open turn, or a tool run its agent asked for.
+ */
+export interface ProjectedWait {
+  /**
+   * The request the host may answer in the Thread (connector.md TA-6); `None` from a
+   * connector that can't be answered from there.
+   */
+  approval?: PendingToolApproval | null;
+  kind: WaitKind;
+  request_entry: RequestEntry5;
+  since?: Since;
+  step_key: StepKey11;
+  /**
+   * The tool version it runs, from its request entry; `None` on a list line, which reads no
+   * entries.
+   */
+  tool?: WaitingTool | null;
+  turn_id: TurnId9;
 }
 /**
  * The request a tool turn waits on, as the connector holds it.
@@ -2206,21 +2391,14 @@ export interface ToolApprovalDetails {
   tool_ref: ToolRef;
   workspace_files: WorkspaceFiles;
 }
-export interface OpenTurnState {
-  awaiting_approval?: AwaitingApproval1;
-  executor: TurnExecutor;
-  requested_at: RequestedAt;
-  /**
-   * `None` while the turn's record is being written.
-   */
-  state: TurnState | null;
-  step_key: StepKey8;
-  turn_id: TurnId8;
-  turn_kind: TurnKind1;
-  waiting_for_slot_since?: WaitingForSlotSince;
+export interface WaitingTool {
+  name: Name6;
+  reference: Reference;
 }
-export interface WorkflowProgress {
-  [k: string]: StepProgressState;
+export interface ProjectedWorkflow {
+  active: Active;
+  completed: Completed;
+  reference: Reference1;
 }
 /**
  * Ephemeral: kept in memory only; the result is the entry.
@@ -2229,7 +2407,7 @@ export interface TurnProgressMessage {
   events: Events;
   progress_sequence: ProgressSequence;
   thread_id: ThreadId5;
-  turn_id: TurnId9;
+  turn_id: TurnId10;
   type: Type3;
 }
 export interface MessageDeltaEvent {
@@ -2240,7 +2418,7 @@ export interface MessageDeltaEvent {
 export interface ToolCallEvent {
   kind: Kind29;
   status: ToolCallStatus;
-  title: Title5;
+  title: Title6;
   tool_call_id: ToolCallId1;
   tool_kind: ToolKind;
 }
@@ -2270,7 +2448,7 @@ export interface TurnSnapshotMessage {
   progress_sequence: ProgressSequence1;
   thread_id: ThreadId6;
   tool_calls: ToolCalls;
-  turn_id: TurnId10;
+  turn_id: TurnId11;
   type: Type4;
   /**
    * A tool's latest count of its work, for its progress bar (F67).
@@ -2279,7 +2457,7 @@ export interface TurnSnapshotMessage {
 }
 export interface ToolCallSnapshot {
   status: ToolCallStatus;
-  title: Title6;
+  title: Title7;
   tool_call_id: ToolCallId2;
   tool_kind: ToolKind;
 }
@@ -2297,39 +2475,37 @@ export interface ThreadListMessage {
  */
 export interface ThreadListing {
   attached_connector?: AttachedConnector1;
-  awaiting_approvals?: AwaitingApprovals1;
   can_settle_or_snooze: CanSettleOrSnooze;
   created_at: CreatedAt;
   edited_item?: EditedItem;
   host: Host2;
   last_entry_at: LastEntryAt;
-  last_entry_number: LastEntryNumber2;
-  last_turn_failed: LastTurnFailed;
+  last_entry_number: LastEntryNumber1;
   latest_person_written_at: LatestPersonWrittenAt;
   latest_turn_finished_at: LatestTurnFinishedAt;
   latest_turn_requested_at: LatestTurnRequestedAt;
-  open_human_step_entry: OpenHumanStepEntry;
-  open_turn: ListedOpenTurn | null;
   parent: Parent1;
   project_id: ProjectId3;
+  projection: ThreadProjection1;
   state: ThreadState;
   subject?: Subject3;
   thread_id: ThreadId7;
-  title: Title7;
-  workflow_step_failed: WorkflowStepFailed;
+  title: Title8;
 }
-export interface ListedApproval {
-  request_id: RequestId1;
-  tool_name: ToolName2;
-}
-export interface ListedOpenTurn {
-  awaiting_approval?: AwaitingApproval2;
+/**
+ * A Thread's status, as its list line, overview and live state all carry it.
+ */
+export interface ThreadProjection1 {
   /**
-   * `None` while the turn's record is being written.
+   * The step the Thread is at, while its Workflow is active and not completed.
    */
-  state: TurnState | null;
-  turn_id: TurnId11;
-  waiting_for_slot_since?: WaitingForSlotSince1;
+  current_step?: ProjectedStep | null;
+  display_status: ThreadDisplayStatus;
+  open_human_step?: ProjectedHumanStep | null;
+  revision: Revision2;
+  through_entry: ThroughEntry;
+  waits?: Waits;
+  workflow?: ProjectedWorkflow | null;
 }
 /**
  * A Thread of a followed project was started, forked or changed.
@@ -2362,9 +2538,9 @@ export interface ProblemDetails {
   detail: Detail1;
   details: Details1;
   instance: Instance;
-  request_id: RequestId2;
+  request_id: RequestId1;
   status: Status1;
-  title: Title8;
+  title: Title9;
   type: Type8;
 }
 /**

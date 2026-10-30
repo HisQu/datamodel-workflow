@@ -3,12 +3,16 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.errors import DmwError
+from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
+from dmw.threads.persistence.thread_projection import PROJECTION_VERSION
 from dmw.threads.services.turns.turn_results import turn_finished_key
 
 if TYPE_CHECKING:
@@ -46,6 +50,7 @@ if TYPE_CHECKING:
     from dmw.threads.workflow_saving.service import WorkflowSaving
 
 _UNFINISHED_STATES: Final = tuple(state for state in TurnState if not state.is_final)
+_logger: Final = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -107,11 +112,21 @@ class ThreadsModule:
         await self.memories.storage.ensure_ready()
 
     async def recover(self) -> None:
-        """Complete turn records whose result entry exists, finish the built-in turns whose
-        lease ran out (the rest once it runs out, at a later sweep), then let the runner
-        decide for every open Thread: a step due before a stop is requested once (T-11)."""
+        """Write again the records an older shape projected (`PROJECTION_VERSION`), open
+        Threads first; complete turn records whose result entry exists, finish the built-in
+        turns whose lease ran out (the rest once it runs out, at a later sweep), then let the
+        runner decide for every open Thread: a step due before a stop is requested once
+        (T-11)."""
         storage = self.storage
         await storage.ensure_ready()
+        for thread_id in await storage.threads.list_projected_before(PROJECTION_VERSION):
+            try:
+                await self.runner.refresh(thread_id)
+            except DmwError as error:  # a start cut off before its first entry (BA15D-01)
+                _logger.warning(
+                    "Could not write a Thread's status in its current shape",
+                    extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
+                )
         await self.memories.personal_only.run()
         for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
             stored = await storage.entries.find_by_key(

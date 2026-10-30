@@ -213,11 +213,24 @@ class AnsweredTalk(ThreadsModel):
     """The agent's last message in that run; `None` when it gave none."""
 
 
+class RequestTranslation(ThreadsModel):
+    """What a person step's request shows, in one more language, as its pinned definition
+    gives it (processes.md P-21)."""
+
+    instructions: str | None = None
+    choice_labels: dict[str, str] | None = None
+
+
 class HumanStepRequestedPayload(ThreadsModel):
     kind: Literal["human_step_requested"]
     step_key: StepKey
     step: VersionRefText
     instructions: str
+    translations: dict[str, RequestTranslation] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """By BCP 47 language, so the web app shows the person's without reading the item (W-22,
+    T-1b); absent without any, as in requests recorded before."""
     inputs: tuple[HumanStepInput, ...]
     response: dict[str, JsonValue]
     """The step's response definition: text, choice or review_output."""

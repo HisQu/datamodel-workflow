@@ -1,0 +1,104 @@
+"""The status part of a Thread's record: the folded facts the Thread list shows without
+folding (Q-61, W-22), as `domain/thread_status.folded_status` gives them.
+
+`PROJECTION_VERSION` names the stored shape. A record written under an older one is written
+again once its log is folded, also when no entry came since (`ThreadRepository.project`), and
+`recover` folds every such record once at startup (`ThreadsModule.recover`). Until then it
+reads with the newer fields' defaults.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import TYPE_CHECKING, Final
+
+from pydantic import BaseModel, ConfigDict
+
+from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.path_types import OpenHumanStep
+from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep, FoldedWorkflow
+
+if TYPE_CHECKING:
+    from dmw.threads.domain.path_types import PathView
+    from dmw.threads.persistence.threads import ThreadRecord
+
+PROJECTION_VERSION: Final = 1
+"""0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status."""
+
+
+class StoredStep(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    step_key: str
+    progress: StepProgressState
+    lacks_input: bool
+
+    def folded(self) -> FoldedStep:
+        return FoldedStep(
+            step_key=self.step_key, progress=self.progress, lacks_input=self.lacks_input
+        )
+
+
+def record_status(record: ThreadRecord) -> FoldedStatus:
+    """The status a record's projection holds. A person step's request reads as waiting only
+    with its step key, which records from before W-22 lack until `recover` writes them again."""
+    human = record.open_human_step_entry
+    return FoldedStatus(
+        through_entry=record.projected_through,
+        state=record.state,
+        open_turn_id=str(record.open_turn_id) if record.open_turn_id is not None else None,
+        open_turn_step=record.open_turn_step_key,
+        open_human_step=(
+            OpenHumanStep(request_entry=human, step_key=record.open_human_step_key)
+            if human is not None and record.open_human_step_key is not None
+            else None
+        ),
+        last_turn_failed=record.last_turn_failed,
+        step_failed=record.workflow_step_failed,
+        workflow=(
+            FoldedWorkflow(
+                reference=record.workflow,
+                active=record.workflow_active,
+                completed=record.workflow_completed,
+            )
+            if record.workflow is not None
+            else None
+        ),
+        current_step=record.current_step,
+    )
+
+
+def projection_fields(view: PathView, folded: FoldedStatus) -> dict[str, object]:
+    """The fields a projection write sets."""
+    workflow = folded.workflow
+    current = folded.current_step
+    human = folded.open_human_step
+    return {
+        "projection_version": PROJECTION_VERSION,
+        "projected_through": folded.through_entry,
+        "title": view.title,
+        "state": folded.state.value,
+        "host": uuid.UUID(view.host),
+        "attached_connector": (
+            uuid.UUID(view.attached_connector) if view.attached_connector is not None else None
+        ),
+        "workflow": workflow.reference if workflow is not None else None,
+        "workflow_active": workflow is not None and workflow.active,
+        "workflow_completed": workflow is not None and workflow.completed,
+        "subject": view.bindings.subject,
+        "open_turn_id": uuid.UUID(folded.open_turn_id) if folded.open_turn_id else None,
+        "open_turn_step_key": folded.open_turn_step,
+        "open_human_step_entry": human.request_entry if human is not None else None,
+        "open_human_step_key": human.step_key if human is not None else None,
+        "last_turn_failed": folded.last_turn_failed,
+        "workflow_step_failed": folded.step_failed,
+        "current_step": (
+            StoredStep(
+                step_key=current.step_key,
+                progress=current.progress,
+                lacks_input=current.lacks_input,
+            ).model_dump(mode="json")
+            if current is not None
+            else None
+        ),
+    }

@@ -277,7 +277,7 @@ def test_second_historians_invalid_deletion_is_an_attributed_delivery_failure(
 def _second_document_version(world: CaptureWorld) -> str:
     """A further fictional document version in the Thread's corpus."""
     api = world.api
-    corpus = str(at(api.thread_body, "bindings", "corpus_version")).split("@")[0]
+    corpus = str(at(api.thread_body, "facts", "bindings", "corpus_version")).split("@")[0]
     imported = _ok(
         api.client.post(
             f"/api/corpora/{corpus}/imports",

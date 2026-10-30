@@ -30,7 +30,7 @@ const LIVE_AND_IDLE: ComposerFacts = {
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
-  openTurnState: undefined,
+  turnOpen: false,
   openTurnAwaitsApproval: false,
   openTurnWaitsForSlot: false,
 };

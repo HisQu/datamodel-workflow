@@ -1,0 +1,215 @@
+"""Spec: W-22 (the product lead's brief, 30 Oct; the W-22 map's witnesses X02-X06, X11). One
+display status and one display state per step, decided by module C from the folded path and
+the open turns' records, so the Thread list, its page and its live state agree. Pure, over
+synthetic logs; fictional IDs and texts."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+from dmw.kernel.ids import TurnId
+from dmw.threads.domain.lifecycles import StepProgressState, TurnState
+from dmw.threads.domain.path_view import fold_path
+from dmw.threads.domain.thread_status import (
+    FoldedStatus,
+    FoldedStep,
+    StepDisplayState,
+    ThreadDisplayStatus,
+    TurnWait,
+    WaitKind,
+    display_status,
+    folded_status,
+    folded_steps,
+    step_display_state,
+)
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
+from dmw.threads.protocol.turns import TurnOutcome
+from tests.threads.log_builder import OUTLINE, LogBuilder
+from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
+
+if TYPE_CHECKING:
+    from dmw.threads.domain.path_types import WorkflowOutline
+
+SINCE = datetime(2026, 10, 30, 9, tzinfo=UTC)
+
+
+def _status(
+    log: LogBuilder, outline: WorkflowOutline | None = OUTLINE
+) -> tuple[FoldedStatus, dict[str, FoldedStep]]:
+    view = fold_path(log.entries, outline, first_own_number=1)
+    steps = folded_steps(view, outline)
+    return folded_status(view, steps), {step.step_key: step for step in steps}
+
+
+def _approval(turn_id: TurnId, request_entry: int) -> TurnWait:
+    return TurnWait(
+        kind=WaitKind.APPROVAL,
+        turn_id=str(turn_id),
+        request_entry=request_entry,
+        since=None,
+        approval=None,
+    )
+
+
+def test_an_approval_of_the_agents_tool_run_is_the_threads_and_its_steps_wait() -> None:
+    """X02: the agent turn runs, its `run_tool` run waits for its tool's approval."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    agent, run = TurnId.generate(), TurnId.generate()
+    request = log.requested(agent, step_key="annotate")
+    run_request = log.appended(
+        built_in_tool_request(run, step_key=None, based_on_entry=request, called_in=agent)
+    )
+    folded, steps = _status(log)
+    waits = [_approval(run, run_request)]
+
+    status = display_status(folded, open_turn_state=TurnState.RUNNING, waits=waits)
+    step = step_display_state(
+        steps["annotate"], folded, open_turn_state=TurnState.RUNNING, waits=waits
+    )
+
+    assert status is ThreadDisplayStatus.APPROVAL
+    assert step is StepDisplayState.APPROVAL
+    assert folded.current_step == steps["annotate"]
+
+
+def test_a_failed_last_turn_stays_failed_however_many_messages_follow() -> None:
+    """X03: the failure is the fold's, not a scan of the entries a page holds."""
+    log = LogBuilder().started(workflow=False)
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key=None), outcome=TurnOutcome.FAILED)
+    for number in range(120):
+        log.message(f"A fictional note {number}.")
+    folded, _ = _status(log, outline=None)
+
+    assert display_status(folded, open_turn_state=None, waits=()) is ThreadDisplayStatus.FAILED
+
+
+def test_a_failed_tool_run_of_the_agent_is_no_failed_turn_of_the_thread() -> None:
+    """X04: the agent's turn goes on after its `run_tool` run failed."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    agent, run = TurnId.generate(), TurnId.generate()
+    request = log.requested(agent, step_key="annotate")
+    run_request = log.appended(
+        built_in_tool_request(run, step_key=None, based_on_entry=request, called_in=agent)
+    )
+    log.appended(
+        tool_turn_finished(run, run_request).model_copy(update={"outcome": TurnOutcome.FAILED})
+    )
+    folded, _ = _status(log)
+
+    assert not folded.last_turn_failed
+    status = display_status(folded, open_turn_state=TurnState.RUNNING, waits=())
+    assert status is ThreadDisplayStatus.WORKING
+
+
+def test_leaving_the_workflow_keeps_the_waiting_person_request() -> None:
+    """X05, W22-D2 (provisional): C's rule stands; list and page both say Input."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"))
+    waiting = log.human_step("review")
+    log.appended(
+        WorkflowEventPayload(
+            kind="workflow_event", event=WorkflowEventKind.LEFT, step_key=None, workflow=None
+        )
+    )
+    folded, _ = _status(log)
+
+    assert folded.open_human_step is not None
+    assert folded.open_human_step.request_entry == waiting
+    assert folded.workflow is not None
+    assert not folded.workflow.active
+    assert folded.current_step is None
+    assert display_status(folded, open_turn_state=None, waits=()) is ThreadDisplayStatus.INPUT
+
+
+def test_a_person_step_waiting_for_its_answer_reads_input_not_running() -> None:
+    """X06: in progress with no turn; the graph and the Thread read the same value."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"))
+    log.human_step("review")
+    folded, steps = _status(log)
+
+    assert steps["review"].progress is StepProgressState.IN_PROGRESS
+    state = step_display_state(steps["review"], folded, open_turn_state=None, waits=())
+    assert state is StepDisplayState.INPUT
+    assert folded.current_step == steps["review"]
+
+
+def test_a_completed_turn_without_its_required_output_fails_its_step() -> None:
+    """X11 (TR-b-10): the transport completed; the step failed, so the Thread shows Failed."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate", required=True))
+    folded, steps = _status(log)
+
+    assert step_display_state(steps["annotate"], folded, open_turn_state=None, waits=()) is (
+        StepDisplayState.FAILED
+    )
+    assert display_status(folded, open_turn_state=None, waits=()) is ThreadDisplayStatus.FAILED
+
+
+def test_the_open_turn_reads_slot_queued_or_running_by_its_record() -> None:
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    turn = TurnId.generate()
+    request = log.requested(turn, step_key="annotate")
+    folded, steps = _status(log)
+    slot = TurnWait(
+        kind=WaitKind.SLOT, turn_id=str(turn), request_entry=request, since=SINCE, approval=None
+    )
+
+    def read(state: TurnState | None, waits: tuple[TurnWait, ...] = ()) -> tuple[object, object]:
+        return (
+            display_status(folded, open_turn_state=state, waits=waits),
+            step_display_state(steps["annotate"], folded, open_turn_state=state, waits=waits),
+        )
+
+    assert read(TurnState.QUEUED, (slot,)) == (ThreadDisplayStatus.WAITING, StepDisplayState.SLOT)
+    assert read(None) == (ThreadDisplayStatus.WORKING, StepDisplayState.QUEUED)
+    assert read(TurnState.RUNNING) == (ThreadDisplayStatus.WORKING, StepDisplayState.RUNNING)
+
+
+def test_closed_wins_a_saved_thread_does_not_work_and_input_comes_before_a_failure() -> None:
+    """The precedence the web app's status fold had (`threadStatus.ts`, before W-22)."""
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key=None), outcome=TurnOutcome.FAILED)
+    log.human_step("review")
+    waiting, _ = _status(log)
+    open_turn = TurnId.generate()
+    log.requested(open_turn, step_key=None)
+    saved, _ = _status(log)
+    log.closed()
+    closed, _ = _status(log)
+
+    assert display_status(waiting, open_turn_state=None, waits=()) is ThreadDisplayStatus.INPUT
+    assert display_status(saved, open_turn_state=TurnState.RUNNING, waits=()) is (
+        ThreadDisplayStatus.INPUT
+    ), "only a live Thread works"
+    assert display_status(closed, open_turn_state=None, waits=()) is ThreadDisplayStatus.CLOSED
+
+
+def test_a_due_step_needs_input_until_a_person_gives_it() -> None:
+    """The runner's own rule (`asks_person_first`): it does not start by itself."""
+    asking = replace(
+        OUTLINE,
+        steps=(replace(OUTLINE.steps[0], asks_person=frozenset({"topic"})), *OUTLINE.steps[1:]),
+    )
+    log = LogBuilder().started(workflow=True)
+    folded, steps = _status(log, outline=asking)
+
+    assert steps["annotate"].lacks_input
+    state = step_display_state(steps["annotate"], folded, open_turn_state=None, waits=())
+    assert state is StepDisplayState.NEEDS_INPUT
+    assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (
+        StepDisplayState.UPCOMING
+    )

@@ -1,0 +1,97 @@
+"""What a Thread's overview and its live state both say of it now (`ThreadFacts`, W-22),
+built once from the overview read, for the HTTP body and the live state alike."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.threads.domain.status_projection import (
+    Departure,
+    OpenRun,
+    ProjectedTurn,
+    ThreadDetail,
+    ThreadFacts,
+    WaitingTool,
+    projected_step,
+    thread_projection,
+)
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.thread_status import TurnWait
+    from dmw.threads.services.thread_reads.reads import ThreadOverview
+
+
+def thread_facts(overview: ThreadOverview) -> ThreadFacts:
+    loaded = overview.loaded
+    view = loaded.view
+    folded = loaded.status
+    record = overview.open_turn
+    state = record.state if record is not None else None
+    waits = tuple(wait for turn in overview.waiting if (wait := turn.wait) is not None)
+    open_turn = view.open_turn
+    return ThreadFacts(
+        state=view.state,
+        host=view.host,
+        attached_connector=view.attached_connector,
+        connector_online=overview.connector_online,
+        title=view.title,
+        settings=view.settings,
+        bindings=view.bindings,
+        departures=[
+            Departure(workflow=item.workflow, after_step=item.after_step)
+            for item in view.departures
+        ],
+        serves_participants=overview.serves_participants,
+        waiting_for_sender=list(overview.waiting_for_sender),
+        kept_input_changes=list(view.kept_input_changes),
+        latest_outcome=view.latest_outcome,
+        projection=thread_projection(
+            folded,
+            revision=loaded.thread.revision,
+            open_turn_state=state,
+            waits=waits,
+            tools=_waiting_tools(loaded.path, waits),
+        ),
+        detail=ThreadDetail(
+            open_turn=(
+                ProjectedTurn(
+                    turn_id=open_turn.turn_id,
+                    turn_kind=open_turn.turn_kind,
+                    executor=open_turn.executor,
+                    step_key=open_turn.step_key,
+                    request_entry=open_turn.request_entry,
+                    requested_at=open_turn.requested_at,
+                    state=state,
+                )
+                if open_turn is not None
+                else None
+            ),
+            open_runs=[
+                OpenRun(turn_id=turn_id, request_entry=entry)
+                for turn_id, entry in view.open_called_runs.items()
+            ],
+            steps=[
+                projected_step(step, folded, open_turn_state=state, waits=waits)
+                for step in loaded.steps
+            ],
+            run_to=view.run_to,
+            run_skips={key: list(skips) for key, skips in overview.run_skips.items()},
+            superseded_requests=sorted(view.superseded_requests),
+        ),
+    )
+
+
+def _waiting_tools(
+    path: Sequence[ThreadEntry], waits: Sequence[TurnWait]
+) -> dict[int, WaitingTool]:
+    """The tool each waiting tool turn runs, from its request entry on the path."""
+    wanted = {wait.request_entry for wait in waits}
+    return {
+        entry.number: WaitingTool(reference=payload.run.tool, name=payload.run.tool_name)
+        for entry in path
+        if entry.number in wanted and isinstance(payload := entry.payload, ToolTurnRequestedPayload)
+    }

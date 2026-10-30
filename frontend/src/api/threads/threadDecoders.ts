@@ -1,28 +1,15 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
+import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 import {
-  isJsonObject,
-  JsonContractError,
-  readArray,
-  readBoolean,
-  readInteger,
-  readIntegers,
-  readNullableInteger,
-  readNullableString,
-  readObject,
-  readOneOf,
-  readString,
-  type JsonObject,
-} from "../http/jsonDecoding";
-import {
-  readAwaitingApproval,
-  readThreadBindings,
   readThreadEntry,
+  readThreadFacts,
   readThreadListing,
-  readThreadSettings,
-  type AwaitingApproval,
   type ThreadBindings,
+  type ThreadDetail,
   type ThreadEntry,
+  type ThreadFacts,
   type ThreadListing,
+  type ThreadProjection,
   type ThreadSettings,
 } from "./liveMessages";
 
@@ -49,7 +36,6 @@ export const TURN_STATES = enumMembers<TurnState>({
   failed: true,
   cancelled: true,
 });
-const TURN_KINDS = enumMembers<TurnKind>({ reply: true, step: true });
 export const TURN_EXECUTORS = enumMembers<TurnExecutor>({ agent: true, tool: true });
 export const STEP_PROGRESS_STATES = enumMembers<StepProgressState>({
   not_due: true,
@@ -68,24 +54,6 @@ const HOST_OFFER_STATES = enumMembers<HostOfferState>({
   expired: true,
 });
 
-export interface OpenTurn {
-  readonly turnId: string;
-  /** `null` while the server writes the turn's record. */
-  readonly state: TurnState | null;
-  readonly turnKind: TurnKind;
-  /** Who runs it: the agent, or a tool. */
-  readonly executor: TurnExecutor;
-  readonly stepKey: string | null;
-  readonly requestEntry: number;
-  /** When it was requested: what its elapsed time counts from. */
-  readonly requestedAt: string;
-  /** It waits for its tool's approval on the host's PC, and runs once approved (TR-B1-01). */
-  readonly awaitingApproval: boolean;
-  /** The host's PC has had no free slot for it since then (ISO 8601); it starts by itself once one is free (X-2). */
-  readonly waitingForSlotSince: string | null;
-}
-
-/** `GET /threads/{id}`: everything the page header and the composer need. */
 /** A switch away from a Workflow (F126), as its entry recorded it. */
 export interface Departure {
   /** The Workflow version left. */
@@ -94,45 +62,52 @@ export interface Departure {
   readonly afterStep: string | null;
 }
 
+/**
+ * `GET /threads/{id}` in the web app's names: what never changes about the Thread, and what it
+ * says now (`facts`, W-22). The live state carries the same facts; `withFacts` puts the newer
+ * of the two in (`useThreadOverview`), so nothing here is merged from two reads.
+ */
 export interface ThreadOverview {
   readonly threadId: string;
   readonly projectId: string;
-  readonly title: string;
   /** The fork point `<thread id>#<number>`, or `null` for a started Thread. */
   readonly parent: string | null;
   readonly firstOwnNumber: number;
+  /** Set when the Thread is a saved example run imported from a recording, not run here. */
+  readonly importedExample: ImportedExample | null;
+  readonly title: string;
   readonly state: ThreadState;
   /** User ID. */
   readonly host: string;
   readonly attachedConnector: string | null;
   readonly connectorOnline: boolean;
-  /** The Workflow `VersionRef`, or `null` for a free Thread. */
+  /** The Workflow version it follows (`projection.workflow`), or `null` for a free Thread. */
   readonly workflow: string | null;
   /** Each switch away from a Workflow, in order, as its entry recorded it (F126): what the Thread followed before. */
   readonly departures: readonly Departure[];
-  readonly workflowActive: boolean;
-  readonly workflowCompleted: boolean;
-  readonly workflowProgress: Readonly<Record<string, StepProgressState>>;
-  /** The step the host runs the Workflow to (F100), until it is done or skipped. */
-  readonly workflowRunTo: string | null;
-  /** For each step, the steps on request a run to it skips (PC-4), from the server's runner. */
-  readonly workflowRunSkips: Readonly<Record<string, readonly string[]>>;
   readonly settings: ThreadSettings;
   readonly bindings: ThreadBindings;
-  readonly lastEntryNumber: number;
-  readonly openTurn: OpenTurn | null;
-  /** The open turn and its agent's tool runs that wait for their tool's approval, with the request the host may answer (TA-6). */
-  readonly awaitingApprovals: readonly AwaitingApproval[];
-  readonly openHumanStepEntry: number | null;
   /** The attached connector also runs other participants' turns (a server host); a PC's runs only its host's (R2). */
   readonly servesParticipants: boolean;
   /** Messages, by entry number, that wait until their sender holds the Thread and runs them on their own agent (T-6, R2). */
   readonly waitingForSender: readonly number[];
-  /** Set when the Thread is a saved example run imported from a recording, not run here. */
-  readonly importedExample: ImportedExample | null;
   /** Steps the Thread kept at its fork that read an item with a newer version now, until they run again. */
   readonly keptInputNotes: readonly KeptInputNote[];
+  /** The entry its facts reflect (`projection.through_entry`): what a command names as the last it saw. */
+  readonly lastEntryNumber: number;
+  /** Its status, as module C decides it (W-22). */
+  readonly projection: ThreadProjection;
+  /** Its open turn, tool runs and steps, from the same projection. */
+  readonly detail: ThreadDetail;
 }
+
+/** Each step's progress by step key, in the Workflow's order, as module C folds it (T-7). */
+export function stepProgressOf(detail: ThreadDetail): Readonly<Record<string, StepProgressState>> {
+  return Object.fromEntries((detail.steps ?? []).map((step) => [step.step_key, step.progress] as const));
+}
+
+/** What never changes about a Thread: the overview without its facts. */
+export type ThreadIdentity = Pick<ThreadOverview, "threadId" | "projectId" | "parent" | "firstOwnNumber" | "importedExample">;
 
 /** A kept step read an item that has a newer version now: a quiet note, never a reason to rerun it. */
 export interface KeptInputNote {
@@ -164,7 +139,6 @@ export interface ImportedExample {
  */
 export interface ThreadSummary {
   readonly attachedConnector: string | null;
-  readonly awaitingApprovals: NonNullable<ThreadListing["awaiting_approvals"]>;
   readonly subject?: string | null;
   /** What an "Edit an item" Thread edits, as its edit step names it (`editedItem.ts`); its line is filed under that item (ADR-0031 D2). */
   readonly editedItem?: string | null;
@@ -177,12 +151,8 @@ export interface ThreadSummary {
   readonly lastEntryNumber: number;
   /** ISO 8601. */
   readonly lastEntryAt: string;
-  /** `state` is `null` while the server writes the turn's record. */
-  readonly openTurn: { readonly turnId: string; readonly state: TurnState | null; readonly awaitingApproval: boolean; readonly waitingForSlotSince: string | null } | null;
-  readonly openHumanStepEntry: number | null;
-  /** The last finished turn failed, and no turn was requested since. */
-  readonly lastTurnFailed: boolean;
-  readonly workflowStepFailed: boolean;
+  /** Its status, the same projection its overview and live state carry (W-22). */
+  readonly projection: ThreadProjection;
   /** ISO 8601: when the Thread was started or forked; the list's order counts it (F44, as T3 Code). */
   readonly createdAt: string;
   /** ISO 8601, or `null` before the first: the newest turn requested and finished, and the newest thing a person wrote. */
@@ -238,37 +208,39 @@ export interface ThreadSearchHit {
 
 export function decodeThreadOverview(body: unknown): ThreadOverview {
   const thread = readObject(body, "Thread");
-  const openTurn = thread["open_turn"];
-  return {
+  const identity: ThreadIdentity = {
     threadId: readString(thread, "thread_id"),
     projectId: readString(thread, "project_id"),
-    title: readString(thread, "title"),
     parent: readNullableString(thread, "parent"),
     firstOwnNumber: readInteger(thread, "first_own_number"),
-    state: readOneOf(thread, "state", THREAD_STATES),
-    host: readString(thread, "host"),
-    attachedConnector: readNullableString(thread, "attached_connector"),
-    connectorOnline: readBoolean(thread, "connector_online"),
-    workflow: readNullableString(thread, "workflow"),
-    departures: thread["departures"] === undefined ? [] : readArray(thread["departures"], "departures", (item) => {
-      const departure = readObject(item, "departure");
-      return { workflow: readString(departure, "workflow"), afterStep: readNullableString(departure, "after_step") };
-    }),
-    workflowActive: readBoolean(thread, "workflow_active"),
-    workflowCompleted: readBoolean(thread, "workflow_completed"),
-    workflowProgress: readStepProgress(thread["workflow_progress"]),
-    workflowRunTo: thread["workflow_run_to"] === undefined ? null : readNullableString(thread, "workflow_run_to"),
-    workflowRunSkips: thread["workflow_run_skips"] === undefined ? {} : readStepLists(thread["workflow_run_skips"]),
-    settings: readThreadSettings(thread["settings"]),
-    bindings: readThreadBindings(thread["bindings"]),
-    lastEntryNumber: readInteger(thread, "last_entry_number"),
-    openTurn: openTurn === null ? null : decodeOpenTurn(readObject(openTurn, "open turn")),
-    awaitingApprovals: thread["awaiting_approvals"] === undefined ? [] : readArray(thread["awaiting_approvals"], "awaiting approvals", readAwaitingApproval),
-    openHumanStepEntry: readNullableInteger(thread, "open_human_step_entry"),
-    servesParticipants: readBoolean(thread, "serves_participants"),
-    waitingForSender: readIntegers(thread, "waiting_for_sender"),
     importedExample: decodeImportedExample(thread["imported_example"]),
-    keptInputNotes: thread["kept_input_changes"] === undefined ? [] : readKeptInputNotes(thread["kept_input_changes"]),
+  };
+  return withFacts(identity, readThreadFacts(thread["facts"]));
+}
+
+/** The overview with these facts, from the overview read or the live state. */
+export function withFacts(identity: ThreadIdentity, facts: ThreadFacts): ThreadOverview {
+  return {
+    threadId: identity.threadId,
+    projectId: identity.projectId,
+    parent: identity.parent,
+    firstOwnNumber: identity.firstOwnNumber,
+    importedExample: identity.importedExample,
+    title: facts.title,
+    state: facts.state,
+    host: facts.host,
+    attachedConnector: facts.attached_connector,
+    connectorOnline: facts.connector_online,
+    workflow: facts.projection.workflow?.reference ?? null,
+    departures: (facts.departures ?? []).map((departure) => ({ workflow: departure.workflow, afterStep: departure.after_step })),
+    settings: facts.settings,
+    bindings: facts.bindings,
+    servesParticipants: facts.serves_participants,
+    waitingForSender: facts.waiting_for_sender ?? [],
+    keptInputNotes: (facts.kept_input_changes ?? []).map((note) => ({ stepKey: note.step_key, input: note.input, read: note.read, now: note.now })),
+    lastEntryNumber: facts.projection.through_entry,
+    projection: facts.projection,
+    detail: facts.detail,
   };
 }
 
@@ -298,13 +270,9 @@ export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
     state: listing.state,
     host: listing.host,
     attachedConnector: listing.attached_connector ?? null,
-    awaitingApprovals: listing.awaiting_approvals ?? [],
     lastEntryNumber: listing.last_entry_number,
     lastEntryAt: listing.last_entry_at,
-    openTurn: listing.open_turn === null ? null : { turnId: listing.open_turn.turn_id, state: listing.open_turn.state, awaitingApproval: listing.open_turn.awaiting_approval === true, waitingForSlotSince: listing.open_turn.waiting_for_slot_since ?? null },
-    openHumanStepEntry: listing.open_human_step_entry,
-    lastTurnFailed: listing.last_turn_failed,
-    workflowStepFailed: listing.workflow_step_failed,
+    projection: listing.projection,
     canSettleOrSnooze: listing.can_settle_or_snooze,
     createdAt: listing.created_at,
     latestTurnRequestedAt: listing.latest_turn_requested_at ?? null,
@@ -369,31 +337,3 @@ export function decodeSearchHits(body: unknown): readonly ThreadSearchHit[] {
   });
 }
 
-function decodeOpenTurn(turn: JsonObject): OpenTurn {
-  return {
-    turnId: readString(turn, "turn_id"),
-    state: turn["state"] === null ? null : readOneOf(turn, "state", TURN_STATES),
-    turnKind: readOneOf(turn, "turn_kind", TURN_KINDS),
-    executor: readOneOf(turn, "executor", TURN_EXECUTORS),
-    stepKey: readNullableString(turn, "step_key"),
-    requestEntry: readInteger(turn, "request_entry"),
-    requestedAt: readString(turn, "requested_at"),
-    awaitingApproval: turn["awaiting_approval"] === true,
-    waitingForSlotSince: typeof turn["waiting_for_slot_since"] === "string" ? turn["waiting_for_slot_since"] : null,
-  };
-}
-
-/** `workflow_run_skips`: step key → the step keys a run to it skips. */
-function readStepLists(value: unknown): Readonly<Record<string, readonly string[]>> {
-  const lists = readObject(value, "workflow_run_skips");
-  return Object.fromEntries(Object.keys(lists).map((stepKey) => [stepKey, readArray(lists[stepKey], stepKey, (item) => readString({ item }, "item"))] as const));
-}
-
-function readStepProgress(value: unknown): Readonly<Record<string, StepProgressState>> {
-  if (!isJsonObject(value)) {
-    throw new JsonContractError('Expected "workflow_progress" to be a JSON object.');
-  }
-  return Object.fromEntries(
-    Object.keys(value).map((stepKey) => [stepKey, readOneOf(value, stepKey, STEP_PROGRESS_STATES)] as const),
-  );
-}

@@ -60,9 +60,9 @@ class ThreadOverview:
     """Messages that wait until their sender holds the Thread, by entry number (T-6)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread was imported as a saved example run, not run here."""
-    awaiting_approvals: tuple[TurnRecord, ...] = ()
+    waiting: tuple[TurnRecord, ...] = ()
     """The open turn and its agent's tool runs (`run_tool`) that wait for their tool's
-    approval on the host's PC (TR-B1-01, connector.md TA-6)."""
+    approval on the host's PC or for a free slot there (TR-B1-01, X-2, connector.md TA-6)."""
 
     @property
     def run_skips(self) -> Mapping[str, tuple[str, ...]]:
@@ -140,10 +140,6 @@ class ThreadReads:
             else None
         )
         view = loaded.view
-        called_runs = [
-            await self._context.storage.turns.find(TurnId.parse(turn_id))
-            for turn_id in view.open_called_runs
-        ]
         serves_participants = await self._context.runner.route_sharing.serves_participants(view)
         return ThreadOverview(
             loaded=loaded,
@@ -157,11 +153,7 @@ class ThreadReads:
                 view.uncovered_messages, host=view.host, serves_participants=serves_participants
             ),
             imported_example=await self._context.storage.imports.find(thread_id),
-            awaiting_approvals=tuple(
-                turn
-                for turn in (open_turn, *called_runs)
-                if turn is not None and turn.awaiting_approval
-            ),
+            waiting=tuple(await self._context.storage.turns.list_waiting([thread_id])),
         )
 
     async def step_plans(

@@ -14,6 +14,7 @@ const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
 const context = vi.hoisted(() => ({
   highlightedEntry: null as number | null,
   openTurn: null as { turnId: string; awaitingApproval: boolean } | null,
+  openRuns: new Set<string>(["t1"]),
   runApprovals: new Map<string, ToolApproval>(),
 }));
 vi.mock("../page/threadPageContext", () => ({
@@ -22,6 +23,7 @@ vi.mock("../page/threadPageContext", () => ({
     overview: { projectId: "fictional-project" },
     highlightedEntry: context.highlightedEntry,
     openTurn: context.openTurn,
+    openRuns: context.openRuns,
     runApprovals: context.runApprovals,
     viewerIsHost: true,
     onForkAt: null,
@@ -44,6 +46,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.highlightedEntry = null;
   context.openTurn = null;
+  context.openRuns = new Set(["t1"]);
   context.runApprovals = new Map();
 });
 
@@ -93,6 +96,14 @@ describe("a tool step's block", () => {
 
   it("says the step is running until its result arrives", () => {
     expect(text(render([toolRequested(44, "t1")]))).toContain("Run the checks running…");
+  });
+
+  it("shows no activity for a run module C no longer lists as open, as a branch's copy of its parent's run (W-22, D28)", () => {
+    context.openRuns = new Set();
+    const shown = text(render([toolRequested(44, "t1")]));
+    expect(shown).toContain("Run the checks");
+    expect(shown).not.toContain("running…");
+    expect(shown).not.toContain("waiting");
   });
 
   it("says a step whose tool waits for its approval waits, not runs; its current step names what to approve (TR-B1-01)", () => {

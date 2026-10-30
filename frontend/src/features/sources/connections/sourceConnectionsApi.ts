@@ -4,7 +4,6 @@ import { readThread } from "../../../api/threads/threadsApi";
 import { listProjectMembers } from "../../../api/projectsApi";
 import { readStringList } from "../../../api/content/contentDecoders";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { threadDisplayStatus, threadStatusFacts } from "../../threads/status/threadStatus";
 import { latestUpdateRequest, type UpdateThread } from "./connectionState";
 
 export interface SourceConnection {
@@ -80,7 +79,7 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
 /** The update Thread's status from its overview: the server's step progress, not only whether it is live. */
 function updateThreadOf(overview: ThreadOverview): UpdateThread {
   return {
-    status: threadDisplayStatus(threadStatusFacts(overview, null, [])),
+    status: overview.projection.display_status,
     connectorOnline: overview.connectorOnline,
   };
 }

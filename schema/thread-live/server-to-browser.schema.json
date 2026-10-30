@@ -220,23 +220,6 @@
         {"$ref": "#/$defs/SystemAuthor"}
       ]
     },
-    "AwaitingApproval": {
-      "additionalProperties": false,
-      "description": "A turn of the Thread that waits for its tool version's approval on the host's PC\n(TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).",
-      "properties": {
-        "pending_approval": {
-          "anyOf": [
-            {"$ref": "#/$defs/PendingToolApproval"},
-            {"type": "null"}
-          ],
-          "description": "The request as that PC's connector holds it, which the host may answer in the Thread\n(connector.md TA-6); `None` from a connector that can't be answered from there."
-        },
-        "turn_id": {"title": "Turn Id", "type": "string"}
-      },
-      "required": ["turn_id", "pending_approval"],
-      "title": "AwaitingApproval",
-      "type": "object"
-    },
     "BuiltinToolRoute": {
       "additionalProperties": false,
       "description": "Run a built-in tool on the server, inside the module that owns the data (P-3).",
@@ -376,6 +359,28 @@
       },
       "required": ["result_ref", "output"],
       "title": "CorrectionBase",
+      "type": "object"
+    },
+    "Departure": {
+      "additionalProperties": false,
+      "description": "A switch away from a Workflow (F126), as its entry recorded it.",
+      "properties": {
+        "after_step": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "Its furthest step that was done or skipped; `None` when none was.",
+          "title": "After Step"
+        },
+        "workflow": {
+          "description": "The Workflow version left.",
+          "title": "Workflow",
+          "type": "string"
+        }
+      },
+      "required": ["workflow", "after_step"],
+      "title": "Departure",
       "type": "object"
     },
     "DmwLayerRecord": {
@@ -791,6 +796,18 @@
           "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
           "title": "Step Key",
           "type": "string"
+        },
+        "translations": {
+          "anyOf": [
+            {
+              "additionalProperties": {"$ref": "#/$defs/RequestTranslation"},
+              "type": "object"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "By BCP 47 language, so the web app shows the person's without reading the item (W-22,\nT-1b); absent without any, as in requests recorded before.",
+          "title": "Translations"
         }
       },
       "required": ["kind", "step_key", "step", "instructions", "inputs", "response"],
@@ -906,47 +923,6 @@
       },
       "required": ["step_key", "input", "read", "now"],
       "title": "KeptInputChange",
-      "type": "object"
-    },
-    "ListedApproval": {
-      "additionalProperties": false,
-      "properties": {
-        "request_id": {"title": "Request Id", "type": "string"},
-        "tool_name": {"title": "Tool Name", "type": "string"}
-      },
-      "required": ["tool_name", "request_id"],
-      "title": "ListedApproval",
-      "type": "object"
-    },
-    "ListedOpenTurn": {
-      "additionalProperties": false,
-      "properties": {
-        "awaiting_approval": {
-          "default": false,
-          "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
-          "title": "Awaiting Approval",
-          "type": "boolean"
-        },
-        "state": {
-          "anyOf": [
-            {"$ref": "#/$defs/TurnState"},
-            {"type": "null"}
-          ],
-          "description": "`None` while the turn's record is being written."
-        },
-        "turn_id": {"title": "Turn Id", "type": "string"},
-        "waiting_for_slot_since": {
-          "anyOf": [
-            {"format": "date-time", "type": "string"},
-            {"type": "null"}
-          ],
-          "default": null,
-          "description": "The host's connector has had no free slot for it since then (X-2).",
-          "title": "Waiting For Slot Since"
-        }
-      },
-      "required": ["turn_id", "state"],
-      "title": "ListedOpenTurn",
       "type": "object"
     },
     "LiveErrorMessage": {
@@ -1068,53 +1044,15 @@
       "title": "MessagePayload",
       "type": "object"
     },
-    "OpenTurnState": {
+    "OpenRun": {
       "additionalProperties": false,
+      "description": "A tool run the agent asked for (`run_tool`) that has not finished (W2-6).",
       "properties": {
-        "awaiting_approval": {
-          "default": false,
-          "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
-          "title": "Awaiting Approval",
-          "type": "boolean"
-        },
-        "executor": {
-          "$ref": "#/$defs/TurnExecutor",
-          "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
-        },
-        "requested_at": {
-          "description": "When it was requested: what the step's elapsed time counts from.",
-          "format": "date-time",
-          "title": "Requested At",
-          "type": "string"
-        },
-        "state": {
-          "anyOf": [
-            {"$ref": "#/$defs/TurnState"},
-            {"type": "null"}
-          ],
-          "description": "`None` while the turn's record is being written."
-        },
-        "step_key": {
-          "anyOf": [
-            {"type": "string"},
-            {"type": "null"}
-          ],
-          "title": "Step Key"
-        },
-        "turn_id": {"title": "Turn Id", "type": "string"},
-        "turn_kind": {"title": "Turn Kind", "type": "string"},
-        "waiting_for_slot_since": {
-          "anyOf": [
-            {"format": "date-time", "type": "string"},
-            {"type": "null"}
-          ],
-          "default": null,
-          "description": "The host's connector has had no free slot for it since then (X-2).",
-          "title": "Waiting For Slot Since"
-        }
+        "request_entry": {"title": "Request Entry", "type": "integer"},
+        "turn_id": {"title": "Turn Id", "type": "string"}
       },
-      "required": ["turn_id", "state", "turn_kind", "executor", "step_key", "requested_at"],
-      "title": "OpenTurnState",
+      "required": ["turn_id", "request_entry"],
+      "title": "OpenRun",
       "type": "object"
     },
     "OutcomeNoticePayload": {
@@ -1467,6 +1405,139 @@
       "title": "ProblemPayload",
       "type": "object"
     },
+    "ProjectedHumanStep": {
+      "additionalProperties": false,
+      "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
+      "properties": {
+        "request_entry": {"title": "Request Entry", "type": "integer"},
+        "step_key": {"title": "Step Key", "type": "string"}
+      },
+      "required": ["request_entry", "step_key"],
+      "title": "ProjectedHumanStep",
+      "type": "object"
+    },
+    "ProjectedStep": {
+      "additionalProperties": false,
+      "properties": {
+        "display_state": {"$ref": "#/$defs/StepDisplayState"},
+        "progress": {"$ref": "#/$defs/StepProgressState"},
+        "step_key": {"title": "Step Key", "type": "string"}
+      },
+      "required": ["step_key", "progress", "display_state"],
+      "title": "ProjectedStep",
+      "type": "object"
+    },
+    "ProjectedTurn": {
+      "additionalProperties": false,
+      "properties": {
+        "executor": {
+          "$ref": "#/$defs/TurnExecutor",
+          "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
+        },
+        "request_entry": {"title": "Request Entry", "type": "integer"},
+        "requested_at": {
+          "description": "When it was requested: what the step's elapsed time counts from.",
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        },
+        "state": {
+          "anyOf": [
+            {"$ref": "#/$defs/TurnState"},
+            {"type": "null"}
+          ],
+          "description": "`None` while its record is being written."
+        },
+        "step_key": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Step Key"
+        },
+        "turn_id": {"title": "Turn Id", "type": "string"},
+        "turn_kind": {"$ref": "#/$defs/TurnKind"}
+      },
+      "required": [
+        "turn_id",
+        "turn_kind",
+        "executor",
+        "step_key",
+        "request_entry",
+        "requested_at",
+        "state"
+      ],
+      "title": "ProjectedTurn",
+      "type": "object"
+    },
+    "ProjectedWait": {
+      "additionalProperties": false,
+      "description": "An open turn that waits: the open turn, or a tool run its agent asked for.",
+      "properties": {
+        "approval": {
+          "anyOf": [
+            {"$ref": "#/$defs/PendingToolApproval"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The request the host may answer in the Thread (connector.md TA-6); `None` from a\nconnector that can't be answered from there."
+        },
+        "kind": {"$ref": "#/$defs/WaitKind"},
+        "request_entry": {"title": "Request Entry", "type": "integer"},
+        "since": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "When it started waiting for a free slot (X-2).",
+          "title": "Since"
+        },
+        "step_key": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "The step the open turn runs; an agent's tool runs run inside it.",
+          "title": "Step Key"
+        },
+        "tool": {
+          "anyOf": [
+            {"$ref": "#/$defs/WaitingTool"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The tool version it runs, from its request entry; `None` on a list line, which reads no\nentries."
+        },
+        "turn_id": {"title": "Turn Id", "type": "string"}
+      },
+      "required": ["kind", "turn_id", "request_entry", "step_key"],
+      "title": "ProjectedWait",
+      "type": "object"
+    },
+    "ProjectedWorkflow": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "description": "`False` once the Thread left it.",
+          "title": "Active",
+          "type": "boolean"
+        },
+        "completed": {
+          "description": "Every step is done or skipped, and none ran again since.",
+          "title": "Completed",
+          "type": "boolean"
+        },
+        "reference": {
+          "description": "The Workflow version the Thread follows.",
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": ["reference", "active", "completed"],
+      "title": "ProjectedWorkflow",
+      "type": "object"
+    },
     "ProviderContact": {
       "description": "Whether a provider may have been reached, and so may have charged (T-11).",
       "enum": ["none", "possible", "confirmed"],
@@ -1511,6 +1582,33 @@
       },
       "required": ["note", "version_bump"],
       "title": "ReleaseAnswer",
+      "type": "object"
+    },
+    "RequestTranslation": {
+      "additionalProperties": false,
+      "description": "What a person step's request shows, in one more language, as its pinned definition\ngives it (processes.md P-21).",
+      "properties": {
+        "choice_labels": {
+          "anyOf": [
+            {
+              "additionalProperties": {"type": "string"},
+              "type": "object"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Choice Labels"
+        },
+        "instructions": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Instructions"
+        }
+      },
+      "title": "RequestTranslation",
       "type": "object"
     },
     "RequirementBasis": {
@@ -1724,6 +1822,24 @@
       "title": "SkillDelivery",
       "type": "string"
     },
+    "StepDisplayState": {
+      "description": "What one Workflow step shows: its progress (T-7), split where a person sees a\ndifference that progress alone does not name.",
+      "enum": [
+        "upcoming",
+        "ready",
+        "needs_input",
+        "input",
+        "approval",
+        "slot",
+        "queued",
+        "running",
+        "done",
+        "failed",
+        "skipped"
+      ],
+      "title": "StepDisplayState",
+      "type": "string"
+    },
     "StepOutputPayload": {
       "additionalProperties": false,
       "description": "A valid structured submission; a later one in the same turn replaces it. An agent\nstep's is part `result`; a tool step has one per output, named like the output, and\n`result` for the change set it proposed.",
@@ -1880,6 +1996,62 @@
       "title": "ThreadBindings",
       "type": "object"
     },
+    "ThreadDetail": {
+      "additionalProperties": false,
+      "description": "The step and turn detail of the same projection: on the overview and the live state.",
+      "properties": {
+        "open_runs": {
+          "items": {"$ref": "#/$defs/OpenRun"},
+          "title": "Open Runs",
+          "type": "array"
+        },
+        "open_turn": {
+          "anyOf": [
+            {"$ref": "#/$defs/ProjectedTurn"},
+            {"type": "null"}
+          ],
+          "default": null
+        },
+        "run_skips": {
+          "additionalProperties": {
+            "items": {"type": "string"},
+            "type": "array"
+          },
+          "description": "For each step, the steps on request a run to it skips (PC-4).",
+          "title": "Run Skips",
+          "type": "object"
+        },
+        "run_to": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step the host runs the Workflow to (F100), until it is done or skipped.",
+          "title": "Run To"
+        },
+        "steps": {
+          "description": "Every step of the Workflow the Thread follows, in its order.",
+          "items": {"$ref": "#/$defs/ProjectedStep"},
+          "title": "Steps",
+          "type": "array"
+        },
+        "superseded_requests": {
+          "description": "Person step requests a rerun or a switch withdrew (RF-03): history, not to be answered.",
+          "items": {"type": "integer"},
+          "title": "Superseded Requests",
+          "type": "array"
+        }
+      },
+      "title": "ThreadDetail",
+      "type": "object"
+    },
+    "ThreadDisplayStatus": {
+      "description": "The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).",
+      "enum": ["closed", "approval", "waiting", "working", "input", "failed", "live", "saved"],
+      "title": "ThreadDisplayStatus",
+      "type": "string"
+    },
     "ThreadEntry": {
       "additionalProperties": false,
       "description": "One entry of a Thread's log.",
@@ -1892,6 +2064,72 @@
       },
       "required": ["thread_id", "number", "at", "author", "payload"],
       "title": "ThreadEntry",
+      "type": "object"
+    },
+    "ThreadFacts": {
+      "additionalProperties": false,
+      "description": "What a Thread's overview and its live state both say of it now. The newer of the two\nby `projection.revision` is current, so nothing is read again for an entry.",
+      "properties": {
+        "attached_connector": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Attached Connector"
+        },
+        "bindings": {"$ref": "#/$defs/ThreadBindings"},
+        "connector_online": {"title": "Connector Online", "type": "boolean"},
+        "departures": {
+          "description": "Each switch away from a Workflow, in order (F126).",
+          "items": {"$ref": "#/$defs/Departure"},
+          "title": "Departures",
+          "type": "array"
+        },
+        "detail": {"$ref": "#/$defs/ThreadDetail"},
+        "host": {"title": "Host", "type": "string"},
+        "kept_input_changes": {
+          "description": "Steps kept at the fork that read an item with a newer version now, until they run\nagain: a quiet note on the kept result.",
+          "items": {"$ref": "#/$defs/KeptInputChange"},
+          "title": "Kept Input Changes",
+          "type": "array"
+        },
+        "latest_outcome": {
+          "anyOf": [
+            {"$ref": "#/$defs/OutcomeNoticePayload"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)."
+        },
+        "projection": {"$ref": "#/$defs/ThreadProjection"},
+        "serves_participants": {
+          "description": "The attached connector also runs other participants' turns (a server host,\nADR-0023); a PC's runs only its host's (R2).",
+          "title": "Serves Participants",
+          "type": "boolean"
+        },
+        "settings": {"$ref": "#/$defs/ThreadSettings"},
+        "state": {"$ref": "#/$defs/ThreadState"},
+        "title": {"title": "Title", "type": "string"},
+        "waiting_for_sender": {
+          "description": "Messages, by entry number, that wait until their sender holds the Thread (T-6, R2).",
+          "items": {"type": "integer"},
+          "title": "Waiting For Sender",
+          "type": "array"
+        }
+      },
+      "required": [
+        "state",
+        "host",
+        "attached_connector",
+        "connector_online",
+        "title",
+        "settings",
+        "bindings",
+        "serves_participants",
+        "projection",
+        "detail"
+      ],
+      "title": "ThreadFacts",
       "type": "object"
     },
     "ThreadListMessage": {
@@ -1934,11 +2172,6 @@
           "default": null,
           "title": "Attached Connector"
         },
-        "awaiting_approvals": {
-          "items": {"$ref": "#/$defs/ListedApproval"},
-          "title": "Awaiting Approvals",
-          "type": "array"
-        },
         "can_settle_or_snooze": {
           "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.",
           "title": "Can Settle Or Snooze",
@@ -1962,11 +2195,6 @@
         "host": {"title": "Host", "type": "string"},
         "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},
         "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
-        "last_turn_failed": {
-          "description": "The last finished turn failed, and no turn was requested since.",
-          "title": "Last Turn Failed",
-          "type": "boolean"
-        },
         "latest_person_written_at": {
           "anyOf": [
             {"format": "date-time", "type": "string"},
@@ -1989,19 +2217,6 @@
           ],
           "title": "Latest Turn Requested At"
         },
-        "open_human_step_entry": {
-          "anyOf": [
-            {"type": "integer"},
-            {"type": "null"}
-          ],
-          "title": "Open Human Step Entry"
-        },
-        "open_turn": {
-          "anyOf": [
-            {"$ref": "#/$defs/ListedOpenTurn"},
-            {"type": "null"}
-          ]
-        },
         "parent": {
           "anyOf": [
             {"type": "string"},
@@ -2011,6 +2226,10 @@
           "title": "Parent"
         },
         "project_id": {"title": "Project Id", "type": "string"},
+        "projection": {
+          "$ref": "#/$defs/ThreadProjection",
+          "description": "Its status, as its overview and live state say it (W-22)."
+        },
         "state": {"$ref": "#/$defs/ThreadState"},
         "subject": {
           "anyOf": [
@@ -2021,8 +2240,7 @@
           "title": "Subject"
         },
         "thread_id": {"title": "Thread Id", "type": "string"},
-        "title": {"title": "Title", "type": "string"},
-        "workflow_step_failed": {"title": "Workflow Step Failed", "type": "boolean"}
+        "title": {"title": "Title", "type": "string"}
       },
       "required": [
         "thread_id",
@@ -2037,10 +2255,7 @@
         "latest_turn_requested_at",
         "latest_turn_finished_at",
         "latest_person_written_at",
-        "open_turn",
-        "open_human_step_entry",
-        "last_turn_failed",
-        "workflow_step_failed",
+        "projection",
         "can_settle_or_snooze"
       ],
       "title": "ThreadListing",
@@ -2055,6 +2270,53 @@
       },
       "required": ["type", "project_id"],
       "title": "ThreadPlacementsChangedMessage",
+      "type": "object"
+    },
+    "ThreadProjection": {
+      "additionalProperties": false,
+      "description": "A Thread's status, as its list line, overview and live state all carry it.",
+      "properties": {
+        "current_step": {
+          "anyOf": [
+            {"$ref": "#/$defs/ProjectedStep"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step the Thread is at, while its Workflow is active and not completed."
+        },
+        "display_status": {"$ref": "#/$defs/ThreadDisplayStatus"},
+        "open_human_step": {
+          "anyOf": [
+            {"$ref": "#/$defs/ProjectedHumanStep"},
+            {"type": "null"}
+          ],
+          "default": null
+        },
+        "revision": {
+          "description": "The server's order of what is said about the Thread (see the module).",
+          "title": "Revision",
+          "type": "integer"
+        },
+        "through_entry": {
+          "description": "The entry the folded facts reflect; the newest entry may be later.",
+          "title": "Through Entry",
+          "type": "integer"
+        },
+        "waits": {
+          "items": {"$ref": "#/$defs/ProjectedWait"},
+          "title": "Waits",
+          "type": "array"
+        },
+        "workflow": {
+          "anyOf": [
+            {"$ref": "#/$defs/ProjectedWorkflow"},
+            {"type": "null"}
+          ],
+          "default": null
+        }
+      },
+      "required": ["revision", "through_entry", "display_status"],
+      "title": "ThreadProjection",
       "type": "object"
     },
     "ThreadSettings": {
@@ -2185,58 +2447,13 @@
     },
     "ThreadStateMessage": {
       "additionalProperties": false,
+      "description": "What the Thread's overview says of it now (`ThreadFacts`), sent after each change:\nentries, a turn's record, the connector's presence.",
       "properties": {
-        "attached_connector": {
-          "anyOf": [
-            {"type": "string"},
-            {"type": "null"}
-          ],
-          "title": "Attached Connector"
-        },
-        "awaiting_approvals": {
-          "description": "Every open turn of the Thread that waits for its tool's approval (TA-6).",
-          "items": {"$ref": "#/$defs/AwaitingApproval"},
-          "title": "Awaiting Approvals",
-          "type": "array"
-        },
-        "connector_online": {"title": "Connector Online", "type": "boolean"},
-        "host": {"title": "Host", "type": "string"},
-        "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
-        "open_turn": {
-          "anyOf": [
-            {"$ref": "#/$defs/OpenTurnState"},
-            {"type": "null"}
-          ]
-        },
-        "state": {"$ref": "#/$defs/ThreadState"},
+        "facts": {"$ref": "#/$defs/ThreadFacts"},
         "thread_id": {"title": "Thread Id", "type": "string"},
-        "type": {"const": "thread_state", "title": "Type", "type": "string"},
-        "workflow_progress": {
-          "additionalProperties": {"$ref": "#/$defs/StepProgressState"},
-          "title": "Workflow Progress",
-          "type": "object"
-        },
-        "workflow_run_to": {
-          "anyOf": [
-            {"type": "string"},
-            {"type": "null"}
-          ],
-          "default": null,
-          "description": "The step the host runs the Workflow to (F100), until it is done or skipped.",
-          "title": "Workflow Run To"
-        }
+        "type": {"const": "thread_state", "title": "Type", "type": "string"}
       },
-      "required": [
-        "type",
-        "thread_id",
-        "state",
-        "host",
-        "attached_connector",
-        "connector_online",
-        "open_turn",
-        "workflow_progress",
-        "last_entry_number"
-      ],
+      "required": ["type", "thread_id", "facts"],
       "title": "ThreadStateMessage",
       "type": "object"
     },
@@ -3790,6 +4007,25 @@
         "server_version"
       ],
       "title": "VersionsUsed",
+      "type": "object"
+    },
+    "WaitKind": {
+      "enum": ["approval", "slot"],
+      "title": "WaitKind",
+      "type": "string"
+    },
+    "WaitingTool": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {"title": "Name", "type": "string"},
+        "reference": {
+          "description": "`<item>@<version>`, as the host's PC approves it.",
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": ["reference", "name"],
+      "title": "WaitingTool",
       "type": "object"
     },
     "WebAppAnswers": {
