@@ -2204,8 +2204,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The DMW library this start installed, once installed
-         * @description The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed waits for it, so it pins the release's version, not one still loading.
+         * This start's DMW library load and its outcome
+         * @description The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `project_id` is null while loading or after failure (ADR-0037). A seed waits while loading and stops with the reason on failure. Installed is terminal, before the reconciliation of other projects.
          */
         get: operations["read_dmw_library_api_dmw_library_get"];
         put?: never;
@@ -8053,10 +8053,19 @@ export interface components {
         DmwLibraryBody: {
             /**
              * Project Id
-             * @description The DMW project, once this start has installed the library; null while it loads, or if the server ships none.
+             * @description The DMW project, once this start has installed the library; null while it loads, if the load failed, or if the server ships none.
              */
             project_id: string | null;
+            /**
+             * Reason
+             * @description Why the load failed; null unless it failed.
+             */
+            reason: string | null;
+            /** @description This start's library load: loading, installed, or failed. Installed is terminal; later reconciliation failures do not change it. */
+            state: components["schemas"]["DmwLibraryState"];
         };
+        /** @enum {string} */
+        DmwLibraryState: "loading" | "installed" | "failed";
         /** DmwSkillRecord */
         DmwSkillRecord: {
             /** Name */
