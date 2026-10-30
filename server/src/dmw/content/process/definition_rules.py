@@ -53,7 +53,6 @@ from dmw.content.process.selectors import (
     PinnedExamples,
     RankedExamples,
     SelectorKind,
-    SourceScopeSelector,
 )
 from dmw.content.process.skills import BundledTool, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
@@ -255,14 +254,17 @@ def _agent_step_problems(
     for name, source in step.placeholders.items():
         if isinstance(source, SelectorSource):
             selector_path = f"{path}.placeholders.{name}.selector"
-            if isinstance(source.selector, SourceScopeSelector):
+            problems.extend(_selector_problems(source.selector, selector_path, context))
+            kind = SelectorKind(source.selector.kind)
+            if source.selector.version in context.catalogue.selector_versions(
+                kind
+            ) and not context.catalogue.selector_renders_text(kind, source.selector.version):
                 problems.append(
                     DefinitionProblem(
                         selector_path,
-                        "A source scope is a tool input, not an agent prompt placeholder.",
+                        f"'{kind}' is a tool input, not an agent prompt placeholder.",
                     )
                 )
-            problems.extend(_selector_problems(source.selector, selector_path, context))
             problems.extend(_ranking_problems(source.selector, selector_path, step))
     for index, use in enumerate(step.skills):
         pinned(use.skill, f"{path}.skills.{index}.skill", ProjectItemKind.SKILL, context, problems)

@@ -14376,6 +14376,8 @@ export interface components {
         };
         /** SelectorVersionBody */
         SelectorVersionBody: {
+            /** Renders Text */
+            renders_text: boolean;
             /** @description The value it gives a tool input; null if it renders only text. */
             value_kind: components["schemas"]["ValueKind"] | null;
             /** Version */

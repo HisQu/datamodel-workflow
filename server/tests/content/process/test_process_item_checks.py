@@ -405,6 +405,27 @@ def _agent_step(**changes: JsonValue) -> dict[str, JsonValue]:
     }
 
 
+def test_a_tool_only_selector_is_refused_in_an_agent_prompt_placeholder() -> None:
+    """Spec: S2 eligibility design rejects the live accepted_instance_data@1 witness."""
+    content = _step(
+        _agent_step(
+            placeholders={
+                "document": {
+                    "source": "selector",
+                    "selector": {"kind": "accepted_instance_data", "version": 1},
+                }
+            }
+        )
+    )
+    problems = definition_problems(content, "content", _Repository().context())
+    assert [(problem.path, problem.message) for problem in problems] == [
+        (
+            "content.definition.placeholders.document.selector",
+            "'accepted_instance_data' is a tool input, not an agent prompt placeholder.",
+        )
+    ]
+
+
 def test_an_agent_step_pins_skills_and_item_tools_of_their_kinds() -> None:
     assert _paths(_step(_agent_step())) == set()
     assert "content.definition.skills.0.skill" in _paths(

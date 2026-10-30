@@ -13,10 +13,10 @@ export function selectorChoiceKey(selector: Pick<SelectorVersion, "kind" | "vers
 }
 
 export function selectorChoices(catalogue: StepCatalogue | null, accepts: readonly ValueKind[] | null, current: Selector | null): readonly SelectorVersion[] {
-  const offered = (catalogue?.selectors ?? []).filter((selector) => accepts === null ? selector.kind !== "source_scope" && selector.kind !== "source_version" : selector.valueKind !== null && accepts.includes(selector.valueKind));
+  const offered = (catalogue?.selectors ?? []).filter((selector) => accepts === null ? selector.rendersText : selector.valueKind !== null && accepts.includes(selector.valueKind));
   // A selector the draft already uses stays choosable, so a stored step can be shown as it is.
   if (current !== null && !offered.some((selector) => selector.kind === current.kind && selector.version === current.version)) {
-    return [...offered, { kind: current.kind, version: current.version, valueKind: null }];
+    return [...offered, { kind: current.kind, version: current.version, valueKind: null, rendersText: false }];
   }
   return offered;
 }

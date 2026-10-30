@@ -6,17 +6,20 @@ import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
-from dmw.content.public.process import StepContent, SubjectTextSelector
+from dmw.content.public.process import Selector, SelectorKind, StepContent, SubjectTextSelector
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ThreadBindings
 from dmw.threads.domain.turn_entries import OutputKind, TurnRequestedPayload
+from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.selector_values import SelectorValueReader
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ActiveTurn
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
 from dmw.threads.services.output_checks.instance_data_submission import (
@@ -60,6 +63,53 @@ async def _bindings(world: World) -> ThreadBindings:
             "selection": [str(first.reference), f"{second.reference}#head"],
         }
     )
+
+
+async def test_catalogue_text_eligibility_matches_selector_rendering(world: World) -> None:
+    """Spec: S2 ties each catalogue version to render's tool-input refusal."""
+    version = CollectionVersionRef.parse(world.bindings.content_version)
+    items = await world.content.project_content.list_items(version, offset=0, limit=10)
+    labels = next(item.reference for item in items.items if item.kind is ProjectItemKind.LABEL_LIST)
+    parameters = {
+        SelectorKind.SUBJECT_TEXT: {"scope": "document", "render": "plain"},
+        SelectorKind.LABEL_LIST: {
+            "label_list": {"version": str(labels)},
+            "include_guidelines": False,
+            "include_examples": "none",
+        },
+        SelectorKind.ONTOLOGY_TERMS: {
+            "term_kinds": ["class"],
+            "modules": [],
+            "filter": "all",
+            "render": "term_cards",
+        },
+        SelectorKind.COMPETENCY_QUESTIONS: {"tags": [], "include_sparql": False},
+        SelectorKind.ITEM: {"item": {"version": str(labels)}},
+        SelectorKind.FEW_SHOT_EXAMPLES: {
+            "examples": {"source": "tags", "tags": ["fictional"]},
+            "maximum_examples": 1,
+            "include_notes": False,
+        },
+        SelectorKind.SOURCE_SCOPE: {"scope": {"corpus": "bound"}},
+    }
+    reader = SelectorReader(world.content, ThreadsStorage(world.connection))
+    subject = await reader.subject(world.bindings)
+    for entry in ThreadsStepCatalogue().listing().selector_versions:
+        selector = TypeAdapter(Selector).validate_python(
+            {
+                "kind": entry.kind.value,
+                "version": entry.version,
+                **parameters.get(entry.kind, {}),
+            }
+        )
+        if entry.renders_text:
+            await reader.render(selector, world.bindings, subject)
+        else:
+            with pytest.raises(
+                DmwError, match=f"Selector '{entry.kind}' is a tool input"
+            ) as refused:
+                await reader.render(selector, world.bindings, subject)
+            assert refused.value.code is ErrorCode.DEFINITION_INVALID
 
 
 async def test_selection_validates_renders_both_entries_and_survives_a_fork(world: World) -> None:
