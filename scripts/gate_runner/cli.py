@@ -8,7 +8,7 @@ import contextlib
 import copy
 import sys
 
-from . import fleet, packaged_install
+from . import fleet, levels
 from .common import ROOT, GateError, default_workers, head
 from .local_run import local_gate
 
@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     arguments = parser().parse_args(argv)
     if arguments.packaged_install is None:
-        arguments.packaged_install = "run" if packaged_install.needed() else "skip"
+        arguments.packaged_install = "run" if levels.packaged_in_full_gate() else "skip"
     with fleet.logged_to_job_results() if arguments.fleet_job else contextlib.nullcontext():
         try:
             on_fleet = not (arguments.local or arguments.fleet_job)

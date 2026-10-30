@@ -1,4 +1,5 @@
-"""PK-0: packaging and library changes require an installed-connector check in the gate.
+"""PK-0: packaging and library changes require an installed-connector check in the gate
+(which paths select it: test_gate_levels.py).
 
 Unrelated changes state their skip reason; a failed recipe must fail the gate.
 """
@@ -7,7 +8,6 @@ from __future__ import annotations
 
 import contextlib
 import importlib
-import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
@@ -20,26 +20,6 @@ packaged_install = importlib.import_module("gate_runner.packaged_install")
 common = importlib.import_module("gate_runner.common")
 phase_models = importlib.import_module("gate_runner.phases")
 sample_run = importlib.import_module("gate_runner.runs").GateRun("dmw-gate-test", 1)
-
-
-@pytest.mark.parametrize(
-    ("path", "required"),
-    [
-        ("connector/src/tools/python/uvProgram.ts", True),
-        ("connector/packaging/unix/install.sh", True),
-        ("versions.toml", True),
-        (".github/workflows/connector-release.yml", True),
-        ("server/seed/library/items/tools/merge-rankings.py", True),
-        ("tools/text-corpus/pyproject.toml", True),
-        ("scripts/tool_wheels.toml", True),
-        ("scripts/gate_runner/cli.py", True),
-        ("justfile", True),
-        ("frontend/src/main.tsx", False),
-        ("docs/connector-release.md", False),
-    ],
-)
-def test_changes_that_can_break_an_install_require_the_stage(path: str, *, required: bool) -> None:
-    assert packaged_install.touches_package([path]) is required
 
 
 def test_unrelated_work_states_why_it_runs_no_install(
@@ -224,29 +204,3 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
         if failure
         else ["packaged", "visible", "static", "databases"]
     )
-
-
-def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Scope covers the whole unmerged branch, not only its last commit."""
-
-    def git(*args: str) -> None:
-        subprocess.run([common.tool("git"), *args], cwd=tmp_path, check=True, capture_output=True)  # noqa: S603
-
-    git("init")
-    git("config", "user.name", "Fictional packager")
-    git("config", "user.email", "packager@example.invalid")
-    (tmp_path / "README.md").write_text("Initial\n")
-    git("add", ".")
-    git("commit", "-m", "Initial")
-    git("update-ref", "refs/remotes/origin/v2", "HEAD")
-    (tmp_path / "connector").mkdir()
-    (tmp_path / "connector" / "runtime.ts").write_text("export {};\n")
-    git("add", ".")
-    git("commit", "-m", "Connector change")
-    (tmp_path / "README.md").write_text("Later docs\n")
-    git("add", ".")
-    git("commit", "-m", "Docs after connector")
-    monkeypatch.setattr(packaged_install, "ROOT", tmp_path)
-    assert packaged_install.needed()
