@@ -9,9 +9,15 @@ from typing import TYPE_CHECKING
 
 from dmw.content.project.bindings_edits import bindings_changes, pins_dropped, pins_written
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import ontology_module_files
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import read_bindings, searched_modules_with
+from dmw.content.services.process.project_libraries import (
+    library_closure,
+    read_bindings,
+    searched_modules,
+    searched_modules_with,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef
@@ -93,9 +99,53 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
         )
         return plan_item_edits(edits, edit_context)
 
-    plan = await in_worker_thread(plan_edits)
+    try:
+        plan = await in_worker_thread(plan_edits)
+    except DmwError as error:
+        edited = CollectionVersionRef(collection_id, at_commit)
+        raise await _held_by_a_pinned_library(context, edited, error) from error
     await _refuse_ids_of_other_collections(context, collection_id, plan.created_item_ids)
     return plan
+
+
+async def _held_by_a_pinned_library(
+    context: ContentContext, edited: CollectionVersionRef, error: DmwError
+) -> DmwError:
+    """An edit of an item a library this project pins holds, said with that library: a
+    project changes a library's item only by deriving it into its own namespace (ADR-0037
+    D7, B5). Only an item the pinned library versions hold is named, as a reference made
+    here resolves it (PG-5); any other refusal stays as it is."""
+    item_id, kind = error.details.get("item_id"), error.details.get("item_kind")
+    if (
+        error.code is not ErrorCode.RESOURCE_NOT_FOUND
+        or not isinstance(item_id, str)
+        or not isinstance(kind, str)
+    ):
+        return error
+    item = ItemId.parse(item_id)
+    pinned = await in_worker_thread(
+        lambda: searched_modules(context, edited).stored_item((ProjectItemKind(kind),), item)
+    )
+    if pinned is None:
+        return error
+    owner = await context.records.item_locations.collection_of(item)
+    libraries = await in_worker_thread(lambda: library_closure(context, edited))
+    holder = next(
+        (library.project_id for library in libraries if library.version.collection_id == owner),
+        None,
+    )
+    if holder is None:
+        return error
+    named = kind.replace("_", " ")
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        f"This {named} belongs to the library {holder}, which this project pins, so this "
+        f"project can't replace it. Derive it: create a new {named} in this project from its "
+        "content, change this project's items that pin it to the new one, and derive each of "
+        "the library's Workflows that uses it the same way, up to the Workflow this project "
+        "runs (ADR-0037 D7).",
+        details={**error.details, "owning_project_id": str(holder)},
+    )
 
 
 async def _refuse_ids_of_other_collections(

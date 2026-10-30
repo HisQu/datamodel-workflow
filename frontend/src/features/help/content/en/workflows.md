@@ -67,4 +67,5 @@ when each step starts, and press **Propose Workflow**. It goes to review.
 
 To change how your team works, start a Thread with **Improve this process** and describe the
 change: a step to add, a prompt to sharpen, a new Workflow from existing steps. The process
-assistant proposes the edits as a change set for review.
+assistant proposes the edits as a change set; in the same Thread the checks run, and curators
+review and merge it.

@@ -137,6 +137,12 @@ orchestrator's brief, not his words.
     acknowledgement as before. A shape that is a warning where an item is untouched and a
     violation where the change touches it (PS-7, PS-13, PS-14) blocks the change that
     touches it.
+  - *Test data* ([checks.md X-05](checks.md)) is held to the same ratchet, by check (the
+    orchestrator's D-3, 30 Oct, from his 15:05 words above): an example whose expected
+    violations held at the base and no longer hold at the head was broken by the change, so
+    it blocks with its findings. One that already failed at the base is listed and needs the
+    acknowledgement; one the base lacks or did not run is not compared. A failing example
+    makes the base be checked, as a shapes violation does.
   - *New shapes find old data:* a shapes item the change adds or changes, or a library
     version a repin brings, may flag items the base held. Those violations are new to the
     check, so they block; the change set fixes the items or the shapes (a new shape can
@@ -174,14 +180,20 @@ orchestrator's brief, not his words.
   say it: the installation's account and administrators. Built provisionally, awaiting
   acceptance: it decides who may merge past the block.
 - **Open findings at `reviewed_head`** are: no check run; a check run with any `fail` or
-  `cannot_run` result; no conflict check run; any finding at level `conflict`.
+  `cannot_run` result; a model competency question the change set adds or changes that is
+  `not_checked` (`unchecked_question_ids`; the orchestrator's D-2, 30 Oct, after Q-40's
+  "not-run checks keep the acknowledgement"; one the change leaves alone is not open, and
+  neither is a process question, which PG-4 asks on demand by design); no conflict check
+  run; any finding at level `conflict`. A seed's load acknowledges the questions the seed
+  holds without an expected answer, and nothing else.
 - If there are any, the merge body must carry `acknowledgement: {check_run_id,
   conflict_check_id, note}` naming the exact runs the curator saw (`null` where the run is
   missing) and a note of 1 to 2000 characters. Without it: `review_acknowledgement_required`
   (409) with the open findings in `details`. With runs other than the latest at the head:
   `review_decision_stale`.
 - The `merge` decision records the acknowledgement with the counts it covered: failing and
-  not-runnable check IDs, conflict findings, and whether a run was missing.
+  not-runnable check IDs, the unchecked questions, conflict findings, and whether a run was
+  missing.
 - The rules are pure (`open_findings`, `merge_blocks`, `shape_violations`); changing the
   policy changes only them.
 

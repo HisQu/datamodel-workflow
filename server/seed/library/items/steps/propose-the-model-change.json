@@ -92,7 +92,7 @@
     "review_comment": {"input": "review_comment", "source": "input"},
     "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@6f8b0ac86179d2fda3e06253e1f76cfedef3b77a",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@fad762dbcddd05e932feab33a088db7a95e34071",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},

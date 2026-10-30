@@ -11459,6 +11459,8 @@ export interface components {
              * @default 0
              */
             open_candidate_count: number;
+            /** Unchecked Question Ids */
+            unchecked_question_ids?: string[];
         };
         /** OpenTurnBody */
         OpenTurnBody: {

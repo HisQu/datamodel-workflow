@@ -31,6 +31,10 @@ describe("review page state", () => {
     expect(blockingCount(review({ openFindings: { ...review().openFindings, openCandidateCount: 2 } }))).toBe(3);
   });
 
+  it("counts the questions a change brings that check nothing as blocking", () => {
+    expect(blockingCount(review({ openFindings: { ...review().openFindings, uncheckedQuestionIds: ["q1@a", "q2@a"] } }))).toBe(3);
+  });
+
   it("never offers a merge to a caller who cannot merge or on a closed change set", () => {
     const state = reviewPageReducer(
       reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" }),

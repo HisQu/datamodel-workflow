@@ -49,7 +49,7 @@
     },
     "request": {"input": "request", "source": "input"}
   },
-  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@4d64c389194a603cefca95e03d1d0654f0922658",
+  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@4996c0f66e8924187a3df1d21b0b77f4152ecae8",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -72,6 +72,7 @@
       "find_term_usage",
       "propose_change_set",
       "read_competency_questions",
+      "search_corpus",
       "read_source_text",
       "read_thread_entries",
       "read_ontology_slice",

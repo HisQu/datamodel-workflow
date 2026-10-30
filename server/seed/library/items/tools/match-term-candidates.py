@@ -248,17 +248,21 @@ def edge_match(text, form):
 
 def rank(quote, records):
     query, ranked = normalise(quote), []
-    priorities = {"trigger": 0, "trigger prefix": 1, "fuzzy": 2}
+    priorities = {"trigger": 0, "trigger prefix": 1, "part of a trigger": 1, "fuzzy": 2}
     for record in records:
         if not record["forms"]:
             continue
         matches = []
         for form in record["triggers"]:
             trigger = normalise(form)
-            if edge_match(query, trigger) or edge_match(trigger, query):
+            # Only a quote that holds the whole trigger is full evidence; a quote that is one
+            # edge word of a longer trigger ("dux" of "Bavarie dux") is partial (TR2-A-08).
+            if edge_match(query, trigger):
                 matches.append((100, form, "trigger"))
             elif query.rstrip(".") and trigger.startswith(query.rstrip(".")):
                 matches.append((95, form, "trigger prefix"))
+            elif edge_match(trigger, query):
+                matches.append((90, form, "part of a trigger"))
         if not matches:
             matches = [(WRatio(query, normalise(form)), form, "fuzzy")
                        for form in record["forms"]]
@@ -296,7 +300,7 @@ def render(value, core, references, provenance, shortlist=False):
     lines = [
         "# Term candidates", "",
         "Lexical suggestions only; scores are not probabilities or semantic equivalence.",
-        "NFKC, case folding and collapsed whitespace; triggers first (100), trigger prefixes (95), then RapidFuzz WRatio (0–100).",
+        "NFKC, case folding and collapsed whitespace; a whole trigger in the quote first (100), the quote as a trigger's start (95) or last words (90), then RapidFuzz WRatio (0–100).",
         "Top three core and top three reference terms per distinct exact quote.",
         "Labels and configured trigger literals only; notes and examples are not matching forms.",
         *details,

@@ -152,6 +152,7 @@ def _acknowledgement(acknowledgement: MergeAcknowledgement) -> dict[str, JsonVal
             "conflict_check_missing": findings.conflict_check_missing,
             "conflict_finding_count": findings.conflict_finding_count,
             "open_candidate_count": findings.open_candidate_count,
+            "unchecked_question_ids": list(findings.unchecked_question_ids),
             "needs_acknowledgement": findings.any,
         },
     }

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import ConflictLevel
+from dmw.content.project.check_requests import check_key
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.reviews.model import (
     NO_MERGE_BLOCKS,
@@ -19,12 +20,12 @@ from dmw.content.reviews.model import (
     ReviewDecisionKind,
     ReviewSummary,
 )
-from dmw.content.reviews.shape_violations import shape_violations
+from dmw.content.reviews.shape_violations import broken_test_data, shape_violations
 from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Collection, Sequence
 
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.project_items import CheckRun
@@ -44,10 +45,22 @@ def open_findings(
     conflict_check: ConflictCheckRun | None,
     *,
     open_candidate_count: int = 0,
+    touched: Collection[ItemLocation] = (),
 ) -> OpenFindings:
-    """What needs an acknowledgement at a head (R-3, Q-40's least committal option)."""
+    """What needs an acknowledgement at a head (R-3, Q-40's least committal option): among
+    them the model's `not_checked` questions of `touched`, the items the change set changes
+    (D-2). A question it leaves alone counted once, when it was added; the process graph's
+    questions without an expected answer are asked on demand by design (PG-4)."""
     results = check_run.results if check_run is not None else ()
+    changed_questions = {
+        item.item_id for item in touched if item.kind is ProjectItemKind.COMPETENCY_QUESTION
+    }
     return OpenFindings(
+        unchecked_question_ids=tuple(
+            r.check_id
+            for r in (check_run.report.results if check_run is not None else ())
+            if r.status is CheckStatus.NOT_CHECKED and check_key(r.check_id) in changed_questions
+        ),
         check_run_missing=check_run is None,
         failing_check_ids=tuple(r.check_id for r in results if r.status is CheckStatus.FAILED),
         not_runnable_check_ids=tuple(
@@ -70,9 +83,10 @@ def merge_blocks(
     same_item: Callable[[str], str],
 ) -> MergeBlocks:
     """What blocks a merge of the head outright, whatever is acknowledged (R-3): failing
-    consistency checks of the model (Q-40, decided 2026-10-20), and shapes violations of the
+    consistency checks of the model (Q-40, decided 2026-10-20), shapes violations of the
     model or the process graph that the base `base_run` did not have (Q-40 revised
-    2026-10-29); `None` for it compares with an empty base. Other open findings need an
+    2026-10-29), and test data that held at the base and fails at the head (D-3); `None`
+    for it compares with an empty base. Other open findings need an
     acknowledgement, failing process consistency checks among them (PG-3). No check run
     blocks nothing here: it needs the acknowledgement."""
     if check_run is None:
@@ -94,6 +108,9 @@ def merge_blocks(
             _process_results(check_run),
             _process_results(base_run),
             same_item=same_item,
+        )
+        + broken_test_data(
+            check_run.report.results, base_run.report.results if base_run is not None else ()
         ),
     )
 

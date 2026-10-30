@@ -26,7 +26,7 @@
       "input_bindings": {},
       "key": "review",
       "role": "main",
-      "start": "on_request",
+      "start": "automatic",
       "step": "01a17d13-e087-7305-8655-0764b6c33b76@56061f0dd45651ef6985caa2806c7d58594f9417"
     }
   ],

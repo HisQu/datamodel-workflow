@@ -27,7 +27,7 @@
       "input_bindings": {},
       "key": "edit",
       "role": "main",
-      "start": "on_request",
+      "start": "automatic",
       "step": "01a17d13-e087-7305-8655-0760fb18f6e8@4e4168aff1df7a4df3ca62f6fa8f06f47be25892"
     },
     {

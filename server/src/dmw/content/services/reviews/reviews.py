@@ -345,7 +345,7 @@ class ReviewService:
         await require_mergeable(self._context, record, reviewed_head, acknowledgement)
         await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
         return await checked_acknowledgement(
-            self._context, change_set_id, reviewed_head, acknowledgement
+            self._context, change_set_id, reviewed_head, acknowledgement, touched=touched
         )
 
     async def list_reviews(  # noqa: PLR0913 - one listing, by keyword

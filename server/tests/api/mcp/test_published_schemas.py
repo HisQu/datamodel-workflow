@@ -29,8 +29,11 @@ if TYPE_CHECKING:
 
 _LIBRARY_STEPS: Final = Path(__file__).resolve().parents[3] / "seed/library/items/steps"
 _OPERATIONS: Final = {"create", "replace", "patch_rdf", "remove"}
-_PROCESS_ASSISTANT: Final = "Talk to the process assistant"
-"""A talk that may change ten kinds: its largest kinds are left out by design."""
+_PROCESS_ASSISTANTS: Final = frozenset(
+    {"Talk to the process assistant", "Propose the process change"}
+)
+"""The process assistant's steps, which may change nine or ten kinds: their largest kinds are
+left out by design."""
 
 
 def _budget() -> int:
@@ -114,7 +117,7 @@ def test_each_library_proposal_shows_the_agent_every_edit_and_kind_it_may_make(
     assert _edit_operations(schema) == _OPERATIONS
     offered = _content_branches(schema)
     assert set(offered) == set(kinds)
-    if step != _PROCESS_ASSISTANT:
+    if step not in _PROCESS_ASSISTANTS:
         assert all(offered.values()), offered
     else:
         assert any(offered.values()), offered

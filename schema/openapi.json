@@ -10955,6 +10955,11 @@
             "description": "Open possible duplicates at or above the review threshold.",
             "title": "Open Candidate Count",
             "type": "integer"
+          },
+          "unchecked_question_ids": {
+            "items": {"type": "string"},
+            "title": "Unchecked Question Ids",
+            "type": "array"
           }
         },
         "required": [

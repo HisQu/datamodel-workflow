@@ -37,13 +37,6 @@
       "role": "main",
       "start": "automatic",
       "step": "01a1813d-96f0-7556-9642-44e51e280ae0@4ac167daa91e3e2d8e3fc05ae793134455de7a7e"
-    },
-    {
-      "input_bindings": {},
-      "key": "assistant",
-      "role": "main",
-      "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@49789246643341e9c3bbe9f3395929e39e0ac107"
     }
   ],
   "structure": {"kind": "sequence"},

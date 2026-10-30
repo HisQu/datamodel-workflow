@@ -50,6 +50,9 @@ class _OpenFindingsDocument(StoredDocument):
     conflict_finding_count: int
     # Added with candidate proposals (curation-ui.md CU-6); older decisions have none.
     open_candidate_count: int = 0
+    # Added with unchecked questions (reviews.md R-3, D-2); older decisions have none, and it
+    # is left out when empty, so an older server still reads every other decision.
+    unchecked_question_ids: tuple[str, ...] = Field(default=(), exclude_if=lambda ids: not ids)
 
 
 class _AcknowledgementDocument(StoredDocument):
@@ -166,6 +169,7 @@ def decision_document(decision: ReviewDecision) -> DecisionDocument:
                     conflict_check_missing=acknowledgement.open_findings.conflict_check_missing,
                     conflict_finding_count=acknowledgement.open_findings.conflict_finding_count,
                     open_candidate_count=acknowledgement.open_findings.open_candidate_count,
+                    unchecked_question_ids=acknowledgement.open_findings.unchecked_question_ids,
                 ),
             )
         ),
@@ -228,6 +232,7 @@ def decision_of(stored: DecisionDocument) -> ReviewDecision:
                     conflict_check_missing=acknowledgement.open_findings.conflict_check_missing,
                     conflict_finding_count=acknowledgement.open_findings.conflict_finding_count,
                     open_candidate_count=acknowledgement.open_findings.open_candidate_count,
+                    unchecked_question_ids=acknowledgement.open_findings.unchecked_question_ids,
                 ),
             )
         ),

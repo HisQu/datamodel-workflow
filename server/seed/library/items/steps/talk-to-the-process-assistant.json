@@ -35,7 +35,7 @@
   "placeholders": {
     "request": {"input": "request", "source": "input"}
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aa704d2c39@825246d7a3ec5856848e4f6d63c0b1d9b0c17675",
+  "prompt": "01a15806-d722-75c5-a78e-28aa704d2c39@51f5d20f00e3d3f12e5997738e0da3f1c0b34297",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -45,7 +45,7 @@
   "session": {"mode": "thread"},
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c3d76da4f4@34701860d5ab27c9008d6646e97ec48a96a34b1c",
+      "skill": "01a15806-d722-75c5-a78e-28c3d76da4f4@3d5b015e5d4c228c15828fd0228c5732159a63b6",
       "use": "requested"
     },
     {

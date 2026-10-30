@@ -11,7 +11,7 @@
     {
       "input_bindings": {},
       "key": "embed",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
       "step": "01a15be9-0787-76f5-a010-5d78b6c124ce@b915268eb1c84e84e2842a13bd8de43b4d5c404b"
     },
@@ -20,14 +20,14 @@
         "index": {"from_step": "embed", "part": "index"}
       },
       "key": "dense",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
       "step": "01a15be9-0787-76f5-a010-5d7929b51d8f@260c5c9d95fd9db259dbdebd678381756d8da510"
     },
     {
       "input_bindings": {},
       "key": "lexical",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
       "step": "01a15be9-0787-76f5-a010-5d7a82f16f69@c7dd8b117dd214cb28435f8325ad87052d39bf05"
     },
@@ -37,7 +37,7 @@
         "lexical": {"from_step": "lexical", "part": "ranking"}
       },
       "key": "fuse",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
       "step": "01a15be9-0787-76f5-a010-5d7bbffbc804@b48114d390063ec1239f90250dcdb4567d660de2"
     }

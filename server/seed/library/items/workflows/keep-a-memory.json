@@ -37,7 +37,7 @@
       "input_bindings": {},
       "key": "keep",
       "role": "main",
-      "start": "on_request",
+      "start": "automatic",
       "step": "01a17d13-e087-7305-8655-07636867070f@1a7336af41ca4a8d52cf4d1a3e1cef52421e9496"
     }
   ],

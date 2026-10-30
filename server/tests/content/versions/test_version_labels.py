@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.project import (
+    BooleanExpectedResult,
     CompetencyQuestionContent,
     CreateItem,
     ItemLocation,
@@ -208,9 +209,10 @@ async def test_content_versions_list_only_changes_the_workflow_reads(
                 CompetencyQuestionContent(
                     kind="competency_question",
                     question="Which fictional places are named?",
-                    sparql=None,
+                    sparql="ASK {}",
                     example_answer=None,
-                    expected_result=None,
+                    # Checked, so its merge needs no acknowledgement (reviews.md R-3).
+                    expected_result=BooleanExpectedResult(kind="boolean", value=True),
                     tags=(),
                 )
             )

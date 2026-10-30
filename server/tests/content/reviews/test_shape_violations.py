@@ -344,6 +344,43 @@ def test_each_report_is_compared_with_its_own_at_the_base() -> None:
     assert [v.check_id for v in blocks.shape_violations.introduced] == [process_check.check_id]
 
 
+def _test_data(example: ItemId, blob: GitObjectId, *findings: CheckFinding) -> CheckResult:
+    return CheckResult(
+        check_id=str(VersionRef(item_id=example, version=blob)),
+        kind=CheckKind.TEST_DATA,
+        status=CheckStatus.FAILED if findings else CheckStatus.PASSED,
+        summary="",
+        cannot_run_reason=None,
+        findings=findings,
+        finding_count=len(findings),
+        solution_count=None,
+        title="Fictional claim without its source",
+    )
+
+
+def test_test_data_the_change_breaks_blocks_and_old_or_new_failures_do_not() -> None:
+    # D-3 (30 Oct): an example whose expected violations held at the base and fail at the
+    # head blocks like a new shapes violation; one that already failed is listed; one the
+    # base lacks is not compared.
+    broken, failing, added = ItemId.generate(), ItemId.generate(), ItemId.generate()
+    unexpected = _violation(_version(PROMPT, NEW), "Not expected: a petition names a benefice")
+    head = (
+        _test_data(broken, NEW, unexpected),
+        _test_data(failing, NEW, unexpected),
+        _test_data(added, NEW, unexpected),
+    )
+    base = (_test_data(broken, OLD), _test_data(failing, OLD, unexpected))
+
+    blocks = merge_blocks(_run(head, ()), _run(base, ()), same_item=IRIS.without_versions)
+    violations = blocks.shape_violations
+
+    assert blocks.any
+    assert [v.check_id for v in violations.introduced] == [head[0].check_id]
+    assert [v.check_id for v in violations.pre_existing] == [head[1].check_id]
+    assert violations.uncompared_check_ids == (head[2].check_id,)
+    assert not merge_blocks(_run(head, ()), _run(head, ()), same_item=IRIS.without_versions).any
+
+
 def _run(model: tuple[CheckResult, ...], process: tuple[CheckResult, ...]) -> CheckRun:
     def report(results: tuple[CheckResult, ...]) -> CheckReport:
         return CheckReport(

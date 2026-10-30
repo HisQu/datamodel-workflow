@@ -482,9 +482,9 @@
     "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."
   },
   "mergeBlocks": {
-    "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell oder seine Shapes. Senden Sie diese Version mit den folgenden Befunden zurück.",
+    "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell, seine Shapes oder seine Testdaten. Senden Sie diese Version mit den folgenden Befunden zurück.",
     "inconsistent": "Widersprüchliche Prüfungen:",
-    "introduced": "Neue Shapes-Verletzungen:",
+    "introduced": "Neue Shapes-Verletzungen und Testdaten, die die Änderung bricht:",
     "more_one": "und {{count}} weitere",
     "more_other": "und {{count}} weitere",
     "noFocus": "Kein Bezug angegeben",
@@ -492,7 +492,7 @@
     "preExistingCount_one": "{{count}} Verletzung war schon in der Ausgangsversion; sie verhindert das Übernehmen nicht.",
     "preExistingCount_other": "{{count}} Verletzungen waren schon in der Ausgangsversion; sie verhindern das Übernehmen nicht.",
     "title": "Diese Version kann nicht übernommen werden",
-    "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}"
+    "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}"
   },
   "page": {
     "changes_one": "{{count}} geändertes Element",
