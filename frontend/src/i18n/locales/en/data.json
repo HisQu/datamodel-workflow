@@ -104,7 +104,7 @@
   },
   "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
-    "recordedOnly": "Recorded by DMW at the time of the run.",
+    "recordedOnly": "Recorded by DMW.",
     "rows": {
       "agent": "Agent",
       "corpusVersion": "Corpus version",
