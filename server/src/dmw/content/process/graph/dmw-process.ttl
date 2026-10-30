@@ -1764,3 +1764,36 @@ dcterms:MediaType a owl:Class ; rdfs:label "Media type (DCMI)"@en ; rdfs:isDefin
     rdfs:label "text/markdown"@en ; rdfs:isDefinedBy <https://www.iana.org/assignments/media-types/> .
 <https://www.iana.org/assignments/media-types/application/json> a owl:NamedIndividual , dcterms:MediaType ;
     rdfs:label "application/json"@en ; rdfs:isDefinedBy <https://www.iana.org/assignments/media-types/> .
+
+# ---------------------------------------------------------------- the two step axes (WD-1+3)
+#
+# Johannes, 30 Oct 2026: a step that takes an open input a person must give is a person's; one
+# whose inputs are all covered is not; and an LLM carries out part of a step or none does. The
+# step kinds stay; these are derived when a content version's graph is built, never stated by
+# an author, so they are written true and false alike.
+
+dmwp:needsPersonInput a owl:DatatypeProperty ;
+    rdfs:domain dmwp:WorkflowStep ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "needs person input"@en , "braucht Personeneingabe"@de ;
+    obo:IAO_0000115 "Whether a person must give something before the placed step can run: a required input that no wire, default or binding of the run covers, or the answer a person step asks for."@en ,
+        "Ob eine Person etwas geben muss, bevor der platzierte Schritt laufen kann: eine erforderliche Eingabe, die keine Verbindung, kein Standardwert und keine Bindung des Laufs abdeckt, oder die Antwort, nach der ein Personenschritt fragt."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/tag dmwp:needsPersonInput false . The letter comes from the run, the label list from a default."@en ,
+        "ex:items/wf-tag-places/v2/steps/tag dmwp:needsPersonInput false . Der Brief kommt aus dem Lauf, die Labelliste aus einem Standardwert."@de ;
+    skos:scopeNote "A fact of the placement before anything ran, from the Workflow version, its defaults and the steps it pins: what one run still lacks is that run's. Not dmwp:startMode: a step whose inputs are covered may still start on request. Not stated for a placement inside a sub-workflow, whose coverage depends on the Workflow around it."@en ,
+        "Eine Tatsache der Platzierung, bevor etwas lief, aus der Workflow-Version, ihren Standardwerten und den Schritten, die sie festlegt: Was einem Lauf noch fehlt, gehört zu diesem Lauf. Nicht dmwp:startMode: Ein Schritt, dessen Eingaben abgedeckt sind, kann trotzdem auf Anfrage starten. Nicht angegeben für eine Platzierung in einem Unter-Workflow, deren Abdeckung vom umgebenden Workflow abhängt."@de ;
+    rdfs:comment "Johannes, 30 Oct 2026, 11:35 and 14:20 (WD-1+3, VA-01)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:involvesLlm a owl:DatatypeProperty ;
+    rdfs:domain dmwp:StepDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "involves an LLM"@en , "bezieht ein LLM ein"@de ;
+    obo:IAO_0000115 "Whether an LLM carries out part of the step: the agent of an agent step or a talk step, or a tool whose contract says it writes text with one."@en ,
+        "Ob ein LLM einen Teil des Schritts ausführt: der Agent eines Agentenschritts oder Gesprächsschritts oder ein Werkzeug, dessen Vertrag sagt, dass es damit Text schreibt."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:involvesLlm true . An agent tags the place names."@en ,
+        "ex:items/step-tag/v4 dmwp:involvesLlm true . Ein Agent markiert die Ortsnamen."@de ;
+    skos:scopeNote "An embedding model (dmwp:modelUse) is no LLM here. Not stated for a tool step whose pinned tool does not resolve: unknown is not false."@en ,
+        "Ein Embedding-Modell (dmwp:modelUse) ist hier kein LLM. Nicht angegeben für einen Werkzeugschritt, dessen festgelegtes Werkzeug sich nicht auflösen lässt: Unbekannt ist nicht falsch."@de ;
+    rdfs:comment "Johannes, 30 Oct 2026, 11:35 (WD-1+3, VA-01)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .

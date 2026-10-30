@@ -22,6 +22,7 @@ import pytest
 from rdflib import OWL, RDF, Graph
 
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
     LibraryGraphInput,
@@ -110,6 +111,7 @@ def _process_case(seed: str, every: int | None) -> ParityCase:
                 ),
                 project_id=ProjectId.generate(),
                 versions=_process_versions(*layers),
+                types=core_types(),
                 curators=curators,
                 libraries=(library,) if pins_library else (),
             ),
