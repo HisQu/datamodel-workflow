@@ -2048,3 +2048,7 @@ To the orchestrator, 30 Oct, about 23:30:
 > -> but if someone wastes the CI because running things continuously thats not used by anyone then it will use up that budget, not sure, whats the case now
 >
 > Also sometimes i can'T send messages as Krari's GPTler is freezign t3, any idea why that happens, can set a sol 6.1 subagent to monitor
+
+To the orchestrator, 30 Oct, about 23:50: "go" for RE-1. Then, on the approved T3 fix:
+
+> Make sure we can stop having these freezes all the time and we don't want our own T3 version to much diverged we want official version of t3 we want to only proposse changes to the official one and get them merged for good, we can do the other thigns all based on tooling on top rather than changeing the official route ai dont want a t3 that does not update to the upsteream and is unmaintainable for me
