@@ -94,6 +94,10 @@ if [ -z "$release_folder" ]; then
     release_source | docker run -i --rm --log-driver local "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
         -v "$(host_path "$release_folder"):/release" \
         ubuntu:24.04 bash -ec '
+            # On a native Linux host the folder belongs to whoever runs this script: the release
+            # goes back to them on every exit, so the cleanup can remove it. Docker Desktop shows root.
+            give_back() { [ "$(stat -c %u /release)" = 0 ] || chown -R --reference=/release /release; }
+            trap give_back EXIT
             mkdir /build
             tar -C /build -xf -
             apt-get update -qq
