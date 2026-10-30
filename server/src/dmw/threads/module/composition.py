@@ -194,7 +194,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             removed_projects=removed_projects,
         )
     )
-    results = TurnResults(storage, log, screening, now=now)
+    results = TurnResults(storage, log, screening, events=events, now=now)
     tool_uploads = ToolUploads(
         storage,
         directory=Path(settings.tools.upload_directory),

@@ -24,6 +24,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.turns import (
     ProviderContact,
     TurnOutcome,
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ConnectorId
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
@@ -83,7 +85,15 @@ class ToolTurnFailures(Protocol):
 
 @final
 class TurnResults:
-    __slots__ = ("_log", "_now", "_screening", "_storage", "_tool_failures", "_waiting")
+    __slots__ = (
+        "_events",
+        "_log",
+        "_now",
+        "_screening",
+        "_storage",
+        "_tool_failures",
+        "_waiting",
+    )
 
     def __init__(
         self,
@@ -91,11 +101,13 @@ class TurnResults:
         log: ThreadLog,
         screening: SecretScreening,
         *,
+        events: EventBus,
         now: Callable[[], datetime],
     ) -> None:
         self._storage = storage
         self._log = log
         self._screening = screening
+        self._events = events
         self._now = now
         self._tool_failures: ToolTurnFailures | None = None
         self._waiting: dict[TurnId, asyncio.Event] = {}
@@ -183,13 +195,16 @@ class TurnResults:
         return await self._record(turn, payload, search_text=None)
 
     async def finish_record(self, turn: TurnRecord, outcome: TurnOutcome, entry: int) -> None:
-        """Move the record to its final state along the machine, and note the entry."""
+        """Move the record to its final state along the machine, and note the entry. Its
+        result entry came first, so a list line read in between still showed what the record
+        waited for: the change is announced (W-22)."""
         current: TurnRecord | None = turn
         for event in _events_to_finish(turn.state, outcome):
             if current is None:
                 break
             current = await self._storage.turns.transition(current, event, now=self._now())
         await self._storage.turns.set_finished_entry(turn.turn_id, entry, self._now())
+        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
         waiting = self._waiting.get(turn.turn_id)
         if waiting is not None:
             waiting.set()

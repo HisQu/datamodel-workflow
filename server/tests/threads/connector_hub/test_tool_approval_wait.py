@@ -122,9 +122,10 @@ async def _placement(world: World, thread_id: ThreadId, state: PlacementState) -
 async def test_a_result_ends_the_approval_wait_before_its_record_is_final(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: W-22 (Sol round 1, S1): a result entry closes its turn before the turn's record
-    is final, and the live hub reads the Thread in between; what it reads then waits for no
-    approval, as the fold no longer lists the turn."""
+    """Spec: W-22 (Sol rounds 1 and 2, S1): a result entry closes its turn before the turn's
+    record is final, and readers may read the Thread in between: the overview waits for no
+    approval then, as the fold no longer lists the turn; a list line read then may, from the
+    record, so the record's end is announced with a newer revision."""
     thread_id = await _tool_thread(world)
     without_llms = {**capability_report(), "agents": [], "api_routes": []}
     shown: list[ThreadProjection] = []
@@ -134,6 +135,11 @@ async def test_a_result_ends_the_approval_wait_before_its_record_is_final(
         results: TurnResults, turn: TurnRecord, outcome: TurnOutcome, entry: int
     ) -> None:
         shown.append(thread_facts(await world.threads.reads.overview(thread_id)).projection)
+        # Another task projects the result meanwhile, as a retried turn request does.
+        await world.threads.runner.refresh(thread_id)
+        listed = await world.threads.reads.listing(thread_id)
+        assert listed is not None
+        shown.append(listed.projection)
         await finish(results, turn, outcome, entry)
 
     async with connected(world, features=[TOOL_RUNS], report=without_llms) as socket:
@@ -145,10 +151,15 @@ async def test_a_result_ends_the_approval_wait_before_its_record_is_final(
         monkeypatch.setattr(TurnResults, "finish_record", read_first)
         lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
         await world.threads.results.fail(waiting, lost, provider_contact=ProviderContact.NONE)
+        # Still connected: its leaving would move the revision too.
+        after = await world.threads.reads.listing(thread_id)
 
-    (projection, *_) = shown
-    assert projection.waits == []
-    assert projection.display_status is not ThreadDisplayStatus.APPROVAL
+    overview, between = shown[:2]
+    assert overview.waits == []
+    assert overview.display_status is not ThreadDisplayStatus.APPROVAL
+    assert after is not None
+    assert after.projection.waits == []
+    assert after.projection.revision > between.revision, "a line read in between is older"
 
 
 async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it(
