@@ -14,6 +14,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -25,9 +26,12 @@ const repositoryFolder = path.dirname(connectorFolder);
 const { values } = parseArgs({ options: { out: { type: "string" }, node: { type: "string" }, keyring: { type: "string" } } });
 if (values.out === undefined) throw new Error("Usage: node scripts/package-sea.mjs --out <folder> [--node <binary>] [--keyring <add-on>]");
 const outFolder = path.resolve(values.out);
-const workFolder = path.join(outFolder, "work");
-fs.rmSync(workFolder, { recursive: true, force: true });
-fs.mkdirSync(workFolder, { recursive: true });
+fs.mkdirSync(outFolder, { recursive: true });
+// The bundles, wheels and blob are built in a temporary folder that goes on every exit, a failed
+// build's too, so only the executable stays in the output folder (BV-12).
+const workFolder = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-connector-sea-"));
+process.on("exit", () => fs.rmSync(workFolder, { recursive: true, force: true }));
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(130));
 
 const requireFromConnector = createRequire(path.join(connectorFolder, "package.json"));
 const manifest = JSON.parse(fs.readFileSync(path.join(connectorFolder, "package.json"), "utf8"));
@@ -141,5 +145,4 @@ execFileSync(process.execPath, [
   "--overwrite",
 ], { stdio: "inherit" });
 if (isMac) execFileSync("codesign", ["--sign", "-", executable], { stdio: "inherit" });
-fs.rmSync(workFolder, { recursive: true, force: true });
 console.log(`built ${executable} (${String(Math.round(fs.statSync(executable).size / 1e6))} MB) in ${String(Date.now() - started)} ms`);

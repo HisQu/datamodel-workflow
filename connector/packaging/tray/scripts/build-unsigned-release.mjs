@@ -10,7 +10,7 @@
 //
 // Usage: node build-unsigned-release.mjs <release folder>
 // It writes <release folder>/<version>/ and <release folder>/current. CARGO_BUILD_JOBS caps the
-// tray's build.
+// tray's build; CARGO_TARGET_DIR is where cargo builds it.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -43,7 +43,9 @@ if (process.platform === "win32") {
   fs.copyFileSync(path.join(connector, "dist-sea", "dmw-connector.exe"), path.join(binaries, `dmw-connector-${target}.exe`));
   run(tray, "npm ci --no-audit --no-fund");
   run(tray, `npx tauri build --target ${target} --bundles nsis --config "{\\"version\\":\\"${version}\\"}"`);
-  const nsis = path.join(tray, "src-tauri", "target", target, "release", "bundle", "nsis");
+  // Cargo builds into CARGO_TARGET_DIR when it is set (the justfile's shared one), else beside the sources.
+  const cargoTarget = process.env.CARGO_TARGET_DIR || path.join(tray, "src-tauri", "target");
+  const nsis = path.join(cargoTarget, target, "release", "bundle", "nsis");
   const installers = fs.readdirSync(nsis).filter((name) => name.endsWith("-setup.exe"));
   if (installers.length !== 1) throw new Error(`Expected one installer in ${nsis}, found ${installers.length}.`);
   fs.copyFileSync(path.join(nsis, installers[0]), path.join(out, `dmw-connector-${version}-windows-x86_64-setup.exe`));
