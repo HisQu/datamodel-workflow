@@ -1,0 +1,59 @@
+{
+  "key": "r10-beretta2021",
+  "area": "ontology-patterns",
+  "title": "A challenge for historical research: Making data FAIR using a collaborative ontology management environment (OntoME)",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1084"
+  ],
+  "authors": [
+    "Francesco Beretta"
+  ],
+  "venue": "Semantic Web 12(2), 279-294",
+  "source_urls": [
+    "https://www.semantic-web-journal.net/system/files/swj2523.pdf"
+  ],
+  "verified_urls": [
+    "https://www.semantic-web-journal.net/system/files/swj2523.pdf"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://www.semantic-web-journal.net/system/files/swj2523.pdf",
+  "year": 2021,
+  "doi": "10.3233/SW-200416",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Manuscript title page and historical knowledge production section; publisher metadata."
+  ],
+  "evidence_scope": "Manuscript title page and historical knowledge production section; publisher metadata.",
+  "relevance": "core",
+  "fullcitation": "Francesco Beretta. 2021. A challenge for historical research: Making data FAIR using a collaborative ontology management environment (OntoME). Semantic Web 12(2), 279-294. 10.3233/SW-200416. Accessed 2026-10-29.",
+  "summary": "The distinction is supported. The report misattributes the paper to Bikakis et al.; they are editors, while Beretta is the sole author.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S26",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1084",
+      "claim": "Source contents/factoids differ from historical reconstruction and preserve uncertainty and contradiction.",
+      "verdict": "partly",
+      "finding": "The distinction is supported. The report misattributes the paper to Bikakis et al.; they are editors, while Beretta is the sole author.",
+      "body_scope": "Manuscript title page and historical knowledge production section; publisher metadata.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.3233/sw-200416",
+      "title": "A challenge for historical research: Making data FAIR using a collaborative ontology management environment (OntoME)",
+      "urls": [
+        "https://www.semantic-web-journal.net/system/files/swj2523.pdf"
+      ],
+      "scope": "Manuscript title page and historical knowledge production section; publisher metadata."
+    }
+  ]
+}

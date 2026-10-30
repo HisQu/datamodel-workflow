@@ -480,6 +480,42 @@ flowchart TB
 Redaction runs on every log line: values shaped like keys or DMW tokens are replaced
 before writing, as a second line of defence.
 
+### CN-14 · Agent process slots: an idle session gives way (X-2, 29 Oct)
+
+Status: built provisionally, awaiting acceptance; it amends
+[ADR-0007](../adr/0007-thread-log-and-agent-sessions.md#amendment-2026-10-29-idle-sessions-give-way-x-2).
+Before it, a live Thread kept its agent session, and so its adapter process, until the Thread
+was saved, closed or handed off. With `maximum_agent_processes` (default 4) idle sessions
+held, a fifth live Thread's agent turns were refused as busy for as long as the others stayed
+live, and the app said the agent was working (X-2, the workflow walks of 29 Oct).
+
+- **Slots.** Every live agent session holds one slot, and so does a session being opened
+  from the moment its turn is accepted. At most `maximum_agent_processes` are held: a new
+  adapter starts only once the one giving way to it has ended.
+- **Who gives way.** When a turn needs a new session (`fresh`, `isolated`, `resume`) and no
+  slot is free, the idle session used least recently gives way: the one whose last turn
+  ended longest ago. Admission decides it in the same step as accepting the turn, so the slot
+  it saw free is the one the turn takes. A session a turn runs in, or has been accepted for,
+  never gives way. With every session busy, the turn is refused `connector_busy`, retriable,
+  as before.
+- **Closing it.** `session/close`, answered or not within `cancel_grace_seconds`, then the
+  adapter's process tree; its working folder is released. The server is told at once with
+  `agent_session.closed`, reason `evicted`. A `continue` turn that arrives for it afterwards
+  is refused `agent_session_unavailable` before any provider contact, so the server asks again
+  as `fresh` ([threads.md T-5](threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth)).
+- **Only where agreed.** The connector lists `agent_session_eviction/1` and evicts only where
+  the server's welcome agreed to it. Against an older server it keeps every idle session, as
+  before.
+- **The cost (F106).** A Thread keeps its agent's cached context only while it keeps its
+  slot. An evicted Thread continues from its log; its next turn starts a new session with its
+  preamble. The Thread used last keeps its session longest, so the steps of one Workflow
+  running one after another keep theirs. A PC owner who runs more Threads at once raises
+  `maximum_agent_processes`.
+- **Installed connectors 0.1.2 to 0.1.4** never evict and never send `evicted`. A turn they
+  refuse as busy waits in the server's queue and is offered again every few seconds; the Thread
+  says it waits for a free slot on that PC, and it starts by itself once one is free, for
+  example when another Thread is saved or closed.
+
 ## States and lifecycle
 
 A turn on the connector:
@@ -518,14 +554,17 @@ override nothing local; the connector takes the smaller frame limit of the two.
   using the shared codes; nothing is dropped, an unknown provider outcome is reported as
   `provider_contact: possible`.
 - **Memory:** one adapter process per active session, at most `maximum_agent_processes`;
-  turns over `maximum_concurrent_turns` are rejected as busy and re-sent by the server.
+  an idle session gives way to a new one (CN-14); turns over `maximum_concurrent_turns`, and
+  new sessions while every slot is busy, are rejected as busy and re-sent by the server.
 
 ## Testing
 
 Offline: protocol messages validate against the exported schema and the shared examples;
 the hub client against a scripted fake server (auth, heartbeat loss, reconnect, re-sent
 `turn.start`, unacknowledged results); the ACP route against a scripted fake agent built
-with the ACP SDK (updates, permission requests per profile, cancel, crash); the API-key
+with the ACP SDK (updates, permission requests per profile, cancel, crash); agent process
+slots through the turn runner and the real ACP route (CN-14: an idle session gives way, the
+least recently used first, a busy one never, none against a server that did not agree); the API-key
 route through the real pinned GTA against a local fake OpenAI-compatible server (probe,
 tool loop, cached tokens, exhausted quota, output limit, refused key); GTA's contract
 against the pinned GTA's export; journal

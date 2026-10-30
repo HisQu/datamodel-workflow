@@ -93,3 +93,11 @@ What evidence would close the following source-specific gap for the intended DMW
 Related source identities: [[w3c2012directsemantics|LIT-026]], [[gem182-open-ontologies-preprint|LIT-182]], [[gem228-open-ontologies-official-implementation|LIT-228]], [[gem236-oxigraph|LIT-236]], [[gem242-hermit|LIT-242]].
 
 [Research index](../../../index.md) · [Implications for DMW](../../../implications-for-dmw.md) · [[00 Index]]
+
+## R10 check (2026-10-29)
+
+RL defines rule-based reasoning conditions. No reviewed catalogue guarantees every pattern is RL-compatible. Profile/import checks differ from SHACL validation.
+
+Reading scope: RL introduction, grammar and rule-table headings.
+
+[Claim audit](../../../literature/2026-10-29-r10-citation-audit.md#s39). Earlier report attributions remain historical.

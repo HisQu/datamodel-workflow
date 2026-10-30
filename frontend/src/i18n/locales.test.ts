@@ -91,6 +91,7 @@ const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
   runsWhenYouHost: true,
   joinsNextTurn: true,
   joinsAfterApproval: true,
+  joinsAfterSlot: true,
   waitsForHost: true,
   needsRoute: true,
 };

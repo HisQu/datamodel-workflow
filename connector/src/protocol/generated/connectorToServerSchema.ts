@@ -249,7 +249,7 @@ export const connectorToServerSchema: object = {
       "type": "object"
     },
     "AgentSessionClosedReason": {
-      "enum": ["closed_by_server", "agent_exited", "connector_restarted"],
+      "enum": ["closed_by_server", "agent_exited", "connector_restarted", "evicted"],
       "title": "AgentSessionClosedReason",
       "type": "string"
     },

@@ -5,7 +5,7 @@ each note's front matter. Don't edit it by hand: change the note or the corpus l
 
 Status: `studied` (named sections read, relevant claims checked) ; `read` ; `skimmed` (name the sections actually inspected) ; `unread`. Relevance: `core` ; `useful` ; `background`.
 
-**Totals:** 833 skimmed, 74 unread; 907 sources.
+**Totals:** 869 skimmed, 73 unread; 942 sources.
 
 ## Ontology and knowledge graphs
 
@@ -760,6 +760,46 @@ Status: `studied` (named sections read, relevant claims checked) ; `read` ; `ski
 | [[rocek2026intertextuality]] Intertextuality as a Retrieval Task: Benchmarking Text Reuse in Classical and Medieval Latin | 2026 | skimmed | useful | - | "V-3", "D-2", "D-6" |
 | [[tei2026abbreviations]] TEI P5: choice, abbr and expan | 2026 | skimmed | core | - | "V-3", "D-2", "D-6" |
 
+## Ontology design patterns
+
+| Source | Year | Status | Relevance | Text | DMW |
+|---|---|---|---|---|---|
+| [[r10-arco-repository]] ArCo ontology network, documentation and tests | ? | skimmed | core | - | - |
+| [[r10-comodide]] CoModIDE plugin for Protégé | ? | skimmed | core | - | - |
+| [[r10-computational-environment]] ComputationalEnvironment ontology design pattern | ? | skimmed | core | - | - |
+| [[r10-csmodl-repository]] CS-MODL commonsense micropattern artefacts | ? | skimmed | core | - | - |
+| [[r10-modl-repository]] MODL: Modular Ontology Design Library | ? | skimmed | core | - | - |
+| [[r10-odpa-repository]] ODPA patterns repository | ? | skimmed | core | - | - |
+| [[r10-opla]] Ontology Pattern Language (OPLa) and core annotations | ? | skimmed | core | - | - |
+| [[r10-portal-software]] OntologyDesignPatterns.org portal Docker configuration | ? | skimmed | core | - | - |
+| [[r10-time-classification]] TimeIndexedClassification | ? | skimmed | core | - | - |
+| [[r10-time-part-of]] TimeIndexedPartOf | ? | skimmed | core | - | - |
+| [[r10-time-participation]] Time indexed participation | ? | skimmed | core | - | - |
+| [[r10-time-person-role]] Time indexed person role | ? | skimmed | core | - | - |
+| [[r10-time-situation]] TimeIndexedSituation | ? | skimmed | core | - | - |
+| [[r10-frbroo24]] FRBRoo, version 2.4 | 2015 | skimmed | core | - | - |
+| [[r10-oplacp]] Extensions to the Ontology Design Pattern Representation Language | 2019 | skimmed | core | - | - |
+| [[r10-shimizu2019-modl]] MODL: A Modular Ontology Design Library | 2019 | skimmed | core | - | - |
+| [[r10-fpo]] Factoid Prosopography Ontology (FPO) | 2020 | skimmed | core | - | - |
+| [[r10-tudorache2020]] Ontology engineering: Current state, challenges, and future directions | 2020 | skimmed | core | - | - |
+| [[r10-beretta2021]] A challenge for historical research: Making data FAIR using a collaborative ontology management environment (OntoME) | 2021 | skimmed | core | - | - |
+| [[r10-carriero2021-arco]] Pattern-based design applied to cultural heritage knowledge graphs | 2021 | skimmed | core | - | - |
+| [[r10-debruyne2022]] Creating a Knowledge Graph for Ireland’s Lost History: Knowledge Engineering and Curation in the Beyond 2022 Project | 2022 | skimmed | core | - | - |
+| [[r10-gangemi2022-frodo]] Automatically Drafting Ontologies from Competency Questions with FrODO | 2022 | skimmed | core | - | - |
+| [[r10-ogawa2022]] Modelling and Structuring Narrative Historical Sources with Temporal Context | 2022 | skimmed | core | - | - |
+| [[r10-digikar-cqs]] DigiKAR User Stories and Competency Questions | 2023 | skimmed | core | - | - |
+| [[r10-digikar-patterns]] DigiKAR Ontology Design Patterns | 2023 | skimmed | core | - | - |
+| [[r10-idea]] IDEA: Infer, DEsign, creAte | 2023 | skimmed | core | - | - |
+| [[r10-polifonia2023]] The Polifonia Ontology Network: Building a Semantic Backbone for Musical Heritage | 2023 | skimmed | core | - | - |
+| [[r10-shimizu2023-momo]] Modular ontology modeling | 2023 | skimmed | core | - | - |
+| [[r10-cidoc713]] Definition of the CIDOC Conceptual Reference Model, version 7.1.3 | 2024 | skimmed | core | - | - |
+| [[r10-eells2024]] Commonsense Ontology Micropatterns | 2024 | skimmed | core | - | - |
+| [[r10-kebede2024]] A modular ontology modeling approach to developing digital product passports to promote circular economy in the built environment | 2024 | skimmed | core | - | - |
+| [[r10-linked-places]] Linked Places format (LPF) | 2024 | skimmed | core | - | - |
+| [[r10-lrmoo10]] LRMoo, version 1.0 | 2024 | skimmed | core | - | - |
+| [[r10-ontogenia]] Ontogenia: Ontology Generation with Metacognitive Prompting in Large Language Models | 2025 | skimmed | core | - | - |
+| [[r10-crmgeo]] CRMgeo: a spatiotemporal model | 2026 | skimmed | core | - | - |
+
 ## ontology-workflow-evaluation
 
 | Source | Year | Status | Relevance | Text | DMW |
@@ -802,7 +842,7 @@ Status: `studied` (named sections read, relevant claims checked) ; `read` ; `ski
 | [[obondregistry]] OBO Foundry registry and PURL infrastructure | ? | skimmed | core | - | - |
 | [[obondusers]] Documented Plurality of Users (OBO Foundry Principle 9) | ? | skimmed | core | - | - |
 | [[obondversioning]] Versioning (OBO Foundry Principle 4 and automated check) | ? | skimmed | core | - | - |
-| [[odpndrepository]] Ontology Design Patterns Repository | ? | unread | core | - | - |
+| [[odpndrepository]] Ontology Design Patterns Repository | ? | skimmed | core | - | - |
 | [[openlineagendhome]] OpenLineage | ? | skimmed | core | - | - |
 | [[overtonndreuse]] Using and Reusing Ontology Terms | ? | skimmed | core | - | - |
 | [[rdflibndpylode]] pyLODE | ? | skimmed | core | - | - |

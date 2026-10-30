@@ -18,7 +18,7 @@
   "verified_urls": [
     "https://www.w3.org/TR/owl2-profiles/"
   ],
-  "checked_date": "2026-10-19",
+  "checked_date": "2026-10-29",
   "identity_verified": true,
   "url": "https://www.w3.org/TR/owl2-profiles/",
   "schema_version": 1,
@@ -28,8 +28,11 @@
   "support": "partly",
   "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
   "status": "skimmed",
-  "read": "OWL RL grammar, rule tables and reasoning guarantees.",
-  "evidence_scope": "OWL RL grammar, rule tables and reasoning guarantees.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "read": [
+    "OWL RL grammar, rule tables and reasoning guarantees.",
+    "2026-10-29: RL introduction, grammar and rule-table headings."
+  ],
+  "evidence_scope": "R10 2026-10-29: RL introduction, grammar and rule-table headings.",
   "relevance": "useful",
   "dmw": [],
   "primary_papers": [],
@@ -71,6 +74,18 @@
         }
       ],
       "citation_coverage": []
+    },
+    {
+      "report": "R10",
+      "source_id": "S39",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-251",
+      "claim": "OWL 2 RL reasoning can check proposed pattern changes.",
+      "verdict": "partly",
+      "finding": "RL defines rule-based reasoning conditions. No reviewed catalogue guarantees every pattern is RL-compatible. Profile/import checks differ from SHACL validation.",
+      "body_scope": "RL introduction, grammar and rule-table headings.",
+      "checked_date": "2026-10-29"
     }
   ],
   "audit": {
@@ -83,5 +98,11 @@
   },
   "version_evidence": "fullcitation",
   "version_date_kind": "source publication, update or protocol label; see fullcitation",
-  "identity_state": "verified"
+  "identity_state": "verified",
+  "previous_review_before_r10": {
+    "summary": "OWL RL is a restricted profile with specified rule-based reasoning conditions. It is not interchangeable with arbitrary OWL 2 DL. The report’s combined RL/DL pass gate must name the accepted profile and engine completeness; unsupported axioms cannot silently count as checked.",
+    "evidence_scope": "OWL RL grammar, rule tables and reasoning guarantees.; imported from the completed Gemini audit; no new primary reading by this integration.",
+    "fullcitation": "Boris Motik, Bernardo Cuenca Grau, Ian Horrocks, Zhe Wu, Achille Fokoue and Carsten Lutz, editors. OWL 2 Web Ontology Language Profiles (Second Edition). W3C Recommendation, 2012-12-11.",
+    "read": "OWL RL grammar, rule tables and reasoning guarantees."
+  }
 }

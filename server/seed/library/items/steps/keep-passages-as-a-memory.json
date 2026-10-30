@@ -15,5 +15,11 @@
   "item_id": "01a17d13-e087-7305-8655-07636867070f",
   "kind": "human",
   "name": "Keep passages as a memory",
-  "response": {"kind": "keep_memory", "origin": "origin"}
+  "response": {"kind": "keep_memory", "origin": "origin"},
+  "translations": {
+    "de": {
+      "description": "Eine Person behält genaue Textstellen aus dem Thread als eigene Erinnerung mit einem Titel und einer optionalen Notiz.",
+      "name": "Textstellen als Erinnerung behalten"
+    }
+  }
 }

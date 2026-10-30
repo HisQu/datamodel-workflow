@@ -21932,7 +21932,7 @@ function validate150(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!(key0 === "awaiting_approval" || key0 === "executor" || key0 === "requested_at" || key0 === "state" || key0 === "step_key" || key0 === "turn_id" || key0 === "turn_kind")) {
+          if (!(key0 === "awaiting_approval" || key0 === "executor" || key0 === "requested_at" || key0 === "state" || key0 === "step_key" || key0 === "turn_id" || key0 === "turn_kind" || key0 === "waiting_for_slot_since")) {
             validate150.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -22124,6 +22124,75 @@ function validate150(data, { instancePath = "", parentData, parentDataProperty, 
                         var valid0 = _errs24 === errors;
                       } else {
                         var valid0 = true;
+                      }
+                      if (valid0) {
+                        if (data.waiting_for_slot_since !== void 0) {
+                          let data7 = data.waiting_for_slot_since;
+                          const _errs26 = errors;
+                          const _errs27 = errors;
+                          let valid5 = false;
+                          const _errs28 = errors;
+                          if (errors === _errs28) {
+                            if (errors === _errs28) {
+                              if (typeof data7 === "string") {
+                                if (!formats0.validate(data7)) {
+                                  const err7 = { instancePath: instancePath + "/waiting_for_slot_since", schemaPath: "#/properties/waiting_for_slot_since/anyOf/0/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
+                                  if (vErrors === null) {
+                                    vErrors = [err7];
+                                  } else {
+                                    vErrors.push(err7);
+                                  }
+                                  errors++;
+                                }
+                              } else {
+                                const err8 = { instancePath: instancePath + "/waiting_for_slot_since", schemaPath: "#/properties/waiting_for_slot_since/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err8];
+                                } else {
+                                  vErrors.push(err8);
+                                }
+                                errors++;
+                              }
+                            }
+                          }
+                          var _valid2 = _errs28 === errors;
+                          valid5 = valid5 || _valid2;
+                          const _errs30 = errors;
+                          if (data7 !== null) {
+                            const err9 = { instancePath: instancePath + "/waiting_for_slot_since", schemaPath: "#/properties/waiting_for_slot_since/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                            if (vErrors === null) {
+                              vErrors = [err9];
+                            } else {
+                              vErrors.push(err9);
+                            }
+                            errors++;
+                          }
+                          var _valid2 = _errs30 === errors;
+                          valid5 = valid5 || _valid2;
+                          if (!valid5) {
+                            const err10 = { instancePath: instancePath + "/waiting_for_slot_since", schemaPath: "#/properties/waiting_for_slot_since/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                            if (vErrors === null) {
+                              vErrors = [err10];
+                            } else {
+                              vErrors.push(err10);
+                            }
+                            errors++;
+                            validate150.errors = vErrors;
+                            return false;
+                          } else {
+                            errors = _errs27;
+                            if (vErrors !== null) {
+                              if (_errs27) {
+                                vErrors.length = _errs27;
+                              } else {
+                                vErrors = null;
+                              }
+                            }
+                          }
+                          var valid0 = _errs26 === errors;
+                        } else {
+                          var valid0 = true;
+                        }
                       }
                     }
                   }
@@ -23577,7 +23646,7 @@ function validate167(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!(key0 === "awaiting_approval" || key0 === "state" || key0 === "turn_id")) {
+          if (!(key0 === "awaiting_approval" || key0 === "state" || key0 === "turn_id" || key0 === "waiting_for_slot_since")) {
             validate167.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -23667,6 +23736,75 @@ function validate167(data, { instancePath = "", parentData, parentDataProperty, 
                 var valid0 = _errs11 === errors;
               } else {
                 var valid0 = true;
+              }
+              if (valid0) {
+                if (data.waiting_for_slot_since !== void 0) {
+                  let data3 = data.waiting_for_slot_since;
+                  const _errs13 = errors;
+                  const _errs14 = errors;
+                  let valid3 = false;
+                  const _errs15 = errors;
+                  if (errors === _errs15) {
+                    if (errors === _errs15) {
+                      if (typeof data3 === "string") {
+                        if (!formats0.validate(data3)) {
+                          const err4 = { instancePath: instancePath + "/waiting_for_slot_since", schemaPath: "#/properties/waiting_for_slot_since/anyOf/0/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
+                          if (vErrors === null) {
+                            vErrors = [err4];
+                          } else {
+                            vErrors.push(err4);
+                          }
+                          errors++;
+                        }
+                      } else {
+                        const err5 = { instancePath: instancePath + "/waiting_for_slot_since", schemaPath: "#/properties/waiting_for_slot_since/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err5];
+                        } else {
+                          vErrors.push(err5);
+                        }
+                        errors++;
+                      }
+                    }
+                  }
+                  var _valid1 = _errs15 === errors;
+                  valid3 = valid3 || _valid1;
+                  const _errs17 = errors;
+                  if (data3 !== null) {
+                    const err6 = { instancePath: instancePath + "/waiting_for_slot_since", schemaPath: "#/properties/waiting_for_slot_since/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                    if (vErrors === null) {
+                      vErrors = [err6];
+                    } else {
+                      vErrors.push(err6);
+                    }
+                    errors++;
+                  }
+                  var _valid1 = _errs17 === errors;
+                  valid3 = valid3 || _valid1;
+                  if (!valid3) {
+                    const err7 = { instancePath: instancePath + "/waiting_for_slot_since", schemaPath: "#/properties/waiting_for_slot_since/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                    if (vErrors === null) {
+                      vErrors = [err7];
+                    } else {
+                      vErrors.push(err7);
+                    }
+                    errors++;
+                    validate167.errors = vErrors;
+                    return false;
+                  } else {
+                    errors = _errs14;
+                    if (vErrors !== null) {
+                      if (_errs14) {
+                        vErrors.length = _errs14;
+                      } else {
+                        vErrors = null;
+                      }
+                    }
+                  }
+                  var valid0 = _errs13 === errors;
+                } else {
+                  var valid0 = true;
+                }
               }
             }
           }

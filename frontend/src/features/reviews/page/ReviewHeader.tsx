@@ -30,7 +30,7 @@ export default function ReviewHeader({ review, compact = false }: { review: Revi
       <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-sm">
         {changeSet.openedBy === people.currentUserId
           ? t("reviews.page.proposedByYou", { time })
-          : t("reviews.page.proposed", { name: people.nameOf(changeSet.openedBy), time })}
+          : t("reviews.page.proposed", { name: review.proposerName ?? people.nameOf(changeSet.openedBy), time })}
         <CopyReference value={review.head} label={t("reviews.page.copyHead")} />
       </p>
       {changeSet.originThreadEntries.length > 0 ? (

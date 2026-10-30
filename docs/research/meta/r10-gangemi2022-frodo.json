@@ -1,0 +1,66 @@
+{
+  "key": "r10-gangemi2022-frodo",
+  "area": "ontology-patterns",
+  "title": "Automatically Drafting Ontologies from Competency Questions with FrODO",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1068"
+  ],
+  "authors": [
+    "Aldo Gangemi",
+    "Anna Sofia Lippolis",
+    "Giorgia Lodi",
+    "Andrea Giovanni Nuzzolese"
+  ],
+  "venue": "Towards a Knowledge-Aware AI, Studies on the Semantic Web, SEMANTiCS 2022, 107-121",
+  "source_urls": [
+    "https://arxiv.org/abs/2206.02485",
+    "https://github.com/anuzzolese/frodo",
+    "https://api.crossref.org/works/10.3233/SSW220014"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2206.02485",
+    "https://github.com/anuzzolese/frodo",
+    "https://api.crossref.org/works/10.3233/SSW220014"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://arxiv.org/abs/2206.02485",
+  "year": 2022,
+  "doi": "10.3233/SSW220014",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "arXiv v2 abstract/related DOI; repository README; Crossref metadata. Publisher PDF returned 403."
+  ],
+  "evidence_scope": "arXiv v2 abstract/related DOI; repository README; Crossref metadata. Publisher PDF returned 403.",
+  "relevance": "core",
+  "fullcitation": "Aldo Gangemi; Anna Sofia Lippolis; Giorgia Lodi; Andrea Giovanni Nuzzolese. 2022. Automatically Drafting Ontologies from Competency Questions with FrODO. Towards a Knowledge-Aware AI, Studies on the Semantic Web, SEMANTiCS 2022, 107-121. 10.3233/SSW220014. Accessed 2026-10-29.",
+  "summary": "Authors describe the method and study in the abstract and repository. Study effect sizes and replication were not checked; catalogue matching is not the evaluated task.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S09",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1068",
+      "claim": "FrODO uses FRED frame semantics to draft ontologies from CQs and reports a positive user study.",
+      "verdict": "partly",
+      "finding": "Authors describe the method and study in the abstract and repository. Study effect sizes and replication were not checked; catalogue matching is not the evaluated task.",
+      "body_scope": "arXiv v2 abstract/related DOI; repository README; Crossref metadata. Publisher PDF returned 403.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.3233/ssw220014",
+      "title": "Automatically Drafting Ontologies from Competency Questions with FrODO",
+      "urls": [
+        "https://arxiv.org/abs/2206.02485"
+      ],
+      "scope": "arXiv v2 abstract/related DOI; repository README; Crossref metadata. Publisher PDF returned 403."
+    }
+  ]
+}

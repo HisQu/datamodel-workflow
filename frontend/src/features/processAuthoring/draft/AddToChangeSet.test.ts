@@ -11,6 +11,7 @@ import type { DraftSaveHandle } from "./draftGuardContext";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
 vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "fictional-change-set" }) }));
+vi.mock("../../../api/content/reviewsApi", () => ({ getReview: vi.fn().mockResolvedValue({ reviewSubject: { threadId: "thread-1" } }) }));
 
 it("uses the same change set when a previously saved form is saved again", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -36,6 +37,7 @@ it("uses the same change set when a previously saved form is saved again", async
   }
 });
 
+// Spec: ADR-0031 D2: the second save must reach the step's refusal after reusing the saved change set.
 it("answers the Thread step it is shown in with the change set it saved, and fails the save if the step refuses (ADR-0031 D2)", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.mocked(commitToChangeSet).mockClear();
@@ -51,6 +53,11 @@ it("answers the Thread step it is shown in with the change set it saved, and fai
     expect(answer).toHaveBeenCalledExactlyOnceWith("fictional-change-set");
     expect(container.textContent).toContain("authoring.changeSet.reviewedHere");
     await act(async () => { expect(await saver.current?.save()).toBe(false); });
+    expect(answer.mock.calls).toEqual([["fictional-change-set"], ["fictional-change-set"]]);
+    expect(vi.mocked(commitToChangeSet).mock.calls.map((call) => call[1])).toEqual([
+      { kind: "new", title: "Fictional edit" },
+      { kind: "existing", changeSetId: "fictional-change-set" },
+    ]);
   } finally {
     await act(async () => { await Promise.resolve(); root.unmount(); });
     vi.unstubAllGlobals();

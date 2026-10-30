@@ -1,0 +1,47 @@
+{
+  "key": "r10-time-person-role",
+  "area": "ontology-patterns",
+  "title": "Time indexed person role",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1079"
+  ],
+  "authors": [
+    "Ontology Design Patterns community"
+  ],
+  "venue": "ODPA pattern repository",
+  "source_urls": [
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_person_role/Time_indexed_person_role.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_person_role/Time_indexed_person_role.md"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_person_role/Time_indexed_person_role.md",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Pattern description/CQ fields and inventory of accompanying OWL files."
+  ],
+  "evidence_scope": "Pattern description/CQ fields and inventory of accompanying OWL files.",
+  "relevance": "core",
+  "fullcitation": "Ontology Design Patterns community. undated. Time indexed person role. ODPA pattern repository. https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_person_role/Time_indexed_person_role.md. Accessed 2026-10-29.",
+  "summary": "Pattern composes situation with agent role, but CQ field is empty. Candidate structure, not a validated office-tenure model.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S21",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1079",
+      "claim": "ODPA contains this named temporal pattern as a candidate for qualified historical relations.",
+      "verdict": "partly",
+      "finding": "Pattern composes situation with agent role, but CQ field is empty. Candidate structure, not a validated office-tenure model.",
+      "body_scope": "Pattern description/CQ fields and inventory of accompanying OWL files.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

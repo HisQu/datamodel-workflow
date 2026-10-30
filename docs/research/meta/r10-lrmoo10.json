@@ -1,0 +1,51 @@
+{
+  "key": "r10-lrmoo10",
+  "area": "ontology-patterns",
+  "title": "LRMoo, version 1.0",
+  "source_type": "specification",
+  "lit_ids": [
+    "LIT-1090"
+  ],
+  "authors": [
+    "IFLA LRMoo Working Group",
+    "CIDOC CRM Special Interest Group"
+  ],
+  "venue": "CIDOC CRM / IFLA release record",
+  "source_urls": [
+    "https://cidoc-crm.org/lrmoo/ModelVersion/version-1.0",
+    "https://cidoc-crm.org/lrmoo"
+  ],
+  "verified_urls": [
+    "https://cidoc-crm.org/lrmoo/ModelVersion/version-1.0",
+    "https://cidoc-crm.org/lrmoo"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://cidoc-crm.org/lrmoo/ModelVersion/version-1.0",
+  "year": 2024,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Official version record and LRMoo home scope."
+  ],
+  "evidence_scope": "Official version record and LRMoo home scope.",
+  "relevance": "core",
+  "fullcitation": "IFLA LRMoo Working Group; CIDOC CRM Special Interest Group. 2024. LRMoo, version 1.0. CIDOC CRM / IFLA release record. https://cidoc-crm.org/lrmoo/ModelVersion/version-1.0. Accessed 2026-10-29.",
+  "summary": "Successor to FRBRoo exists: April 2024 approval, May announcement, CRM 7.1.3 compatibility. Its scope is bibliographic; the report gives no worked papal-register pattern needing it.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S33",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1090",
+      "claim": "LRMoo concepts belong in the proposed historical/prosopographical stack.",
+      "verdict": "partly",
+      "finding": "Successor to FRBRoo exists: April 2024 approval, May announcement, CRM 7.1.3 compatibility. Its scope is bibliographic; the report gives no worked papal-register pattern needing it.",
+      "body_scope": "Official version record and LRMoo home scope.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

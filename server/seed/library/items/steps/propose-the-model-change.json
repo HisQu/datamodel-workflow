@@ -134,5 +134,11 @@
     ],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Modelliert den Eintrag anhand geprüfter Annotationen, schlägt fehlende Ontologiebegriffe vor und ergänzt die Individuen des Eintrags als Few-Shot-Beispiel.",
+      "name": "Die Modelländerung vorschlagen"
+    }
   }
 }

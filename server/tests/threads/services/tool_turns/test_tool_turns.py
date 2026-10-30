@@ -109,7 +109,7 @@ async def _finish(
 ) -> None:
     turn_id = str(at(start, "turn_id"))
     socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-    socket.push(
+    message_id = socket.push(
         "turn.finished",
         {
             "turn_id": turn_id,
@@ -128,7 +128,7 @@ async def _finish(
             "finished_at": "2026-10-20T09:00:01.000Z",
         },
     )
-    await socket.wait_for("turn.finished.ack")
+    await socket.wait_for("turn.finished.ack", in_reply_to=message_id)
 
 
 async def test_a_reviewed_tool_step_cannot_pin_a_library_module_a_refuses(world: World) -> None:

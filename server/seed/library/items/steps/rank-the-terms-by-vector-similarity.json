@@ -21,5 +21,11 @@
   "parameters": {"depth": 20, "exclude_exact": false},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@f4cef7ff0209e382711573882b5739ef1b58d8ed"
+  "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@f4cef7ff0209e382711573882b5739ef1b58d8ed",
+  "translations": {
+    "de": {
+      "description": "Ordnet die Ontologiebegriffe nach Vektorähnlichkeit zum Eintrag.",
+      "name": "Die Begriffe nach Vektorähnlichkeit ordnen"
+    }
+  }
 }

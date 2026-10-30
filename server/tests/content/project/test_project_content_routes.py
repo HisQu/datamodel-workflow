@@ -8,13 +8,42 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.content.versioning.test_change_set_routes import _assert_problem, _project_with_reader
+from tests.content.versioning.test_change_set_routes import (
+    _assert_problem,
+    _assign_curator,
+    _project_with_reader,
+    _proposal,
+)
 from tests.content.versioning.test_change_set_routes import client as client  # noqa: PLC0414 - pytest fixture
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
 pytestmark = pytest.mark.mongo_integration
+
+
+def test_an_exact_model_version_resolves_outside_the_newest_page(client: TestClient) -> None:
+    """F77: names of old release inputs need exact metadata, independent of page size."""
+    project, administrator, actor, reader = _project_with_reader(client)
+    content = f"/api/projects/{project}/content"
+    old = client.post(content, headers=administrator).json()["latest_version"]
+    proposed = client.post(f"{content}/change-sets", headers=administrator, json=_proposal()).json()
+    for kind in ("ontology_module", "shapes", "competency_question"):
+        _assign_curator(client, administrator, project, actor, kind)
+    merged = client.post(
+        f"/api/content/change-sets/{proposed['change_set']['change_set_id']}/merge",
+        headers=administrator,
+        json={"reviewed_head": proposed["head"], "reason": "Fictional model"},
+    )
+    assert merged.status_code == 200, merged.text
+    newest = client.get(f"{content}/versions", headers=reader, params={"limit": 1}).json()
+    assert newest[0]["reference"] != old
+    exact = client.get(
+        f"{content}/versions", headers=reader, params={"limit": 1, "version": old.split("@")[1]}
+    )
+    assert exact.status_code == 200, exact.text
+    assert [entry["reference"] for entry in exact.json()] == [old]
+    assert exact.json()[0]["committed_at"]
 
 
 def test_a_new_project_lists_no_versions_and_opens_its_content_for_a_free_thread(

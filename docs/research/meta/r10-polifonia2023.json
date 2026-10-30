@@ -1,0 +1,65 @@
+{
+  "key": "r10-polifonia2023",
+  "area": "ontology-patterns",
+  "title": "The Polifonia Ontology Network: Building a Semantic Backbone for Musical Heritage",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1063"
+  ],
+  "authors": [
+    "Jacopo de Berardinis",
+    "Valentina Anita Carriero",
+    "Nitisha Jain",
+    "Nicolas Lazzari",
+    "Albert Meroño-Peñuela",
+    "Andrea Poltronieri",
+    "Valentina Presutti"
+  ],
+  "venue": "The Semantic Web - ISWC 2023, LNCS 14266, 302-322",
+  "source_urls": [
+    "https://link.springer.com/chapter/10.1007/978-3-031-47243-5_17"
+  ],
+  "verified_urls": [
+    "https://link.springer.com/chapter/10.1007/978-3-031-47243-5_17"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://link.springer.com/chapter/10.1007/978-3-031-47243-5_17",
+  "year": 2023,
+  "doi": "10.1007/978-3-031-47243-5_17",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Publisher HTML sections 3.1 and 3.2; institutional bibliographic record."
+  ],
+  "evidence_scope": "Publisher HTML sections 3.1 and 3.2; institutional bibliographic record.",
+  "relevance": "core",
+  "fullcitation": "Jacopo de Berardinis; Valentina Anita Carriero; Nitisha Jain; Nicolas Lazzari; Albert Meroño-Peñuela; Andrea Poltronieri; Valentina Presutti. 2023. The Polifonia Ontology Network: Building a Semantic Backbone for Musical Heritage. The Semantic Web - ISWC 2023, LNCS 14266, 302-322. 10.1007/978-3-031-47243-5_17. Accessed 2026-10-29.",
+  "summary": "Section 3.1 describes refinement and sentence embeddings. These language models do not establish an LLM pattern-selection result.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S04",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1063",
+      "claim": "Polifonia refines vague/nested CQs using IDEA and expert collaboration.",
+      "verdict": "yes",
+      "finding": "Section 3.1 describes refinement and sentence embeddings. These language models do not establish an LLM pattern-selection result.",
+      "body_scope": "Publisher HTML sections 3.1 and 3.2; institutional bibliographic record.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1007/978-3-031-47243-5_17",
+      "title": "The Polifonia Ontology Network: Building a Semantic Backbone for Musical Heritage",
+      "urls": [
+        "https://link.springer.com/chapter/10.1007/978-3-031-47243-5_17"
+      ],
+      "scope": "Publisher HTML sections 3.1 and 3.2; institutional bibliographic record."
+    }
+  ]
+}

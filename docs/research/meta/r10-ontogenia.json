@@ -1,0 +1,62 @@
+{
+  "key": "r10-ontogenia",
+  "area": "ontology-patterns",
+  "title": "Ontogenia: Ontology Generation with Metacognitive Prompting in Large Language Models",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1069"
+  ],
+  "authors": [
+    "Anna Sofia Lippolis",
+    "Miguel Ceriani",
+    "Sara Zuppiroli",
+    "Andrea Giovanni Nuzzolese"
+  ],
+  "venue": "The Semantic Web: ESWC 2024 Satellite Events, LNCS 15344, 259-265",
+  "source_urls": [
+    "https://link.springer.com/chapter/10.1007/978-3-031-78952-6_38"
+  ],
+  "verified_urls": [
+    "https://link.springer.com/chapter/10.1007/978-3-031-78952-6_38"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://link.springer.com/chapter/10.1007/978-3-031-78952-6_38",
+  "year": 2025,
+  "doi": "10.1007/978-3-031-78952-6_38",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Publisher HTML methods and Results and Discussion delivered by direct public HTTP; web reader exposed abstract only. Original ESWC PDF route returned 404."
+  ],
+  "evidence_scope": "Publisher HTML methods and Results and Discussion delivered by direct public HTTP; web reader exposed abstract only. Original ESWC PDF route returned 404.",
+  "relevance": "core",
+  "fullcitation": "Anna Sofia Lippolis; Miguel Ceriani; Sara Zuppiroli; Andrea Giovanni Nuzzolese. 2025. Ontogenia: Ontology Generation with Metacognitive Prompting in Large Language Models. The Semantic Web: ESWC 2024 Satellite Events, LNCS 15344, 259-265. 10.1007/978-3-031-78952-6_38. Accessed 2026-10-29.",
+  "summary": "Methods use 14 African Wildlife CQs, eight expert-selected patterns and GPT-4 Turbo gpt-4-1106-preview. Results identify hasPart used as a class. Larger outputs do not establish semantic correctness; automatic selection is future work. Conference is 2024; publication is 28 January 2025.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S10",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1069",
+      "claim": "Eight expert-selected ODPs increase formal richness but the LLM confuses a property with a class and makes domain/range errors.",
+      "verdict": "yes",
+      "finding": "Methods use 14 African Wildlife CQs, eight expert-selected patterns and GPT-4 Turbo gpt-4-1106-preview. Results identify hasPart used as a class. Larger outputs do not establish semantic correctness; automatic selection is future work. Conference is 2024; publication is 28 January 2025.",
+      "body_scope": "Publisher HTML methods and Results and Discussion delivered by direct public HTTP; web reader exposed abstract only. Original ESWC PDF route returned 404.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1007/978-3-031-78952-6_38",
+      "title": "Ontogenia: Ontology Generation with Metacognitive Prompting in Large Language Models",
+      "urls": [
+        "https://link.springer.com/chapter/10.1007/978-3-031-78952-6_38"
+      ],
+      "scope": "Publisher HTML methods and Results and Discussion delivered by direct public HTTP; web reader exposed abstract only. Original ESWC PDF route returned 404."
+    }
+  ]
+}

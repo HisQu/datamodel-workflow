@@ -827,6 +827,19 @@
             "type": "array"
           },
           "tools": {"$ref": "#/components/schemas/ToolPermissions"},
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
+          },
           "types": {
             "anyOf": [
               {
@@ -7833,6 +7846,19 @@
           },
           "name": {"$ref": "#/components/schemas/ItemName"},
           "response": {"$ref": "#/components/schemas/HumanResponse"},
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
+          },
           "types": {
             "anyOf": [
               {
@@ -9299,7 +9325,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "A Workflow's description, in the person's language where it has one (P-21); null for other items.",
+            "description": "A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.",
             "title": "Description"
           },
           "few_shot_example": {
@@ -9318,7 +9344,7 @@
             "description": "Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread."
           },
           "name": {
-            "description": "Its name, a Workflow's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
+            "description": "Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
             "title": "Name",
             "type": "string"
           },
@@ -9797,7 +9823,15 @@
             ],
             "description": "`None` while the turn's record is being written."
           },
-          "turn_id": {"title": "Turn Id", "type": "string"}
+          "turn_id": {"title": "Turn Id", "type": "string"},
+          "waiting_for_slot_since": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The host's connector has had no free slot for it since then (X-2).",
+            "title": "Waiting For Slot Since"
+          }
         },
         "required": ["turn_id", "state"],
         "title": "ListedOpenTurn",
@@ -10937,7 +10971,14 @@
             "title": "Step Key"
           },
           "turn_id": {"title": "Turn Id", "type": "string"},
-          "turn_kind": {"$ref": "#/components/schemas/TurnKind"}
+          "turn_kind": {"$ref": "#/components/schemas/TurnKind"},
+          "waiting_for_slot_since": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Waiting For Slot Since"
+          }
         },
         "required": [
           "turn_id",
@@ -14817,6 +14858,14 @@
             "description": "What blocks a merge of the head; null when the reader asked without."
           },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
+          "proposer_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The proposer's account display name, even outside project membership.",
+            "title": "Proposer Name"
+          },
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
           "review_subject": {
             "anyOf": [
@@ -16781,6 +16830,11 @@
             "type": "array"
           },
           "reference": {"title": "Reference", "type": "string"},
+          "search_text": {
+            "description": "Its name and description in every language, and its input labels (P-21).",
+            "title": "Search Text",
+            "type": "string"
+          },
           "step_kind": {"$ref": "#/components/schemas/StepKind"}
         },
         "required": [
@@ -16790,7 +16844,8 @@
           "step_kind",
           "library",
           "inputs",
-          "outputs"
+          "outputs",
+          "search_text"
         ],
         "title": "StepListingEntryBody",
         "type": "object"
@@ -17335,6 +17390,19 @@
           },
           "name": {"$ref": "#/components/schemas/ItemName"},
           "prompt": {"title": "Prompt", "type": "string"},
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
+          },
           "types": {
             "anyOf": [
               {
@@ -19464,6 +19532,19 @@
               {"pattern": "^builtin:([a-z][a-z0-9_]{0,62})@([1-9][0-9]{0,5})$", "type": "string"}
             ],
             "title": "Tool"
+          },
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
           },
           "types": {
             "anyOf": [
@@ -36780,6 +36861,18 @@
               "description": "Text in the name or description.",
               "title": "Query"
             }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "responses": {
@@ -36870,6 +36963,20 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "One exact model commit, outside pagination.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "One exact model commit, outside pagination.",
+              "title": "Version"
             }
           }
         ],

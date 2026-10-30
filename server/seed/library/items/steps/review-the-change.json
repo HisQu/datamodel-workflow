@@ -11,5 +11,11 @@
   "item_id": "01a17d13-e087-7305-8655-076154dd7a86",
   "kind": "human",
   "name": "Review the change",
-  "response": {"input": "change_set", "kind": "review_change_set"}
+  "response": {"input": "change_set", "kind": "review_change_set"},
+  "translations": {
+    "de": {
+      "description": "Kuratoren genehmigen den zuvor vorgeschlagenen Änderungssatz, geben ihn zurück, verwerfen ihn oder übernehmen ihn.",
+      "name": "Die Änderung prüfen"
+    }
+  }
 }

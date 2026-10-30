@@ -85,6 +85,11 @@ class StoredTurn(StoredDocument):
     """While `awaiting_approval`: the request as the connector last reported it, for the
     Thread to show (connector.md TA-6). A copy for display; the connector decides whether it
     still waits. Absent from connectors without `tool_approvals/1`."""
+    waiting_for_slot_since: datetime | None = None
+    """The host's connector had no free slot for it (`connector_busy`) when it was offered,
+    from then on (X-2): it is queued and offered again, and starts by itself once a slot is
+    free. Cleared once it is accepted, or once it waits for its tool's approval instead; a
+    turn waits for one of the two at a time."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +116,7 @@ class TurnRecord:
     recorded_run: ToolRunOutcome | None = None
     awaiting_approval: bool = False
     pending_approval: PendingToolApproval | None = None
+    waiting_for_slot_since: datetime | None = None
 
     @classmethod
     def of(cls, stored: StoredTurn) -> TurnRecord:
@@ -151,6 +157,7 @@ class TurnRecord:
                 if stored.awaiting_approval and stored.pending_approval is not None
                 else None
             ),
+            waiting_for_slot_since=stored.waiting_for_slot_since,
         )
 
 

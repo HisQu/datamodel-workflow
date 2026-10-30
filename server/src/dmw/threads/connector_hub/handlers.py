@@ -55,7 +55,10 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
-    from dmw.threads.protocol.connector_messages import ConnectorToServerMessage
+    from dmw.threads.protocol.connector_messages import (
+        AgentSessionClosedReason,
+        ConnectorToServerMessage,
+    )
     from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
     from dmw.threads.protocol.values import Problem
     from dmw.threads.services.thread_actions.thread_control import Hosting
@@ -128,7 +131,9 @@ class MessageHandlers:
             case TurnCancelAckMessage():
                 await self._cancel_acknowledged(connection, message)
             case AgentSessionClosedMessage():
-                await self._session_closed(AgentSessionKey.parse(message.payload.session_key))
+                await self._session_closed(
+                    AgentSessionKey.parse(message.payload.session_key), message.payload.reason
+                )
             case HeartbeatMessage():
                 await self._heartbeat(connection, message)
             case ErrorMessage():
@@ -241,7 +246,11 @@ class MessageHandlers:
         and that time wakes the snoozes (F44)."""
         parts = self._parts
         if not turn.awaiting_approval:
-            accepted = await self._move(turn, TurnEvent.ACCEPTED, {"accepted_at": parts.now()})
+            # A turn that waited for a free slot no longer waits (X-2).
+            no_wait = {"waiting_for_slot_since": None} if turn.waiting_for_slot_since else {}
+            accepted = await self._move(
+                turn, TurnEvent.ACCEPTED, {"accepted_at": parts.now(), **no_wait}
+            )
             if accepted is not None:
                 await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
             return accepted
@@ -273,10 +282,17 @@ class MessageHandlers:
         if turn.attempt != rejection.attempt:
             return  # a late answer to an earlier attempt
         if rejection.retriable:
-            # A tool version waiting for its owner's approval waits as a busy connector does,
-            # with the request the connector holds for the Thread to show (TA-6).
-            waits = error_from_problem(rejection.problem).code is ErrorCode.TOOL_CONSENT_REQUIRED
+            # Why it waits, one reason at a time: a tool version waiting for its owner's
+            # approval, with the request the connector holds for the Thread to show (TA-6), or
+            # a connector with no free slot for it now, since it first said so (X-2).
+            code = error_from_problem(rejection.problem).code
+            waits = code is ErrorCode.TOOL_CONSENT_REQUIRED
             pending = rejection.pending_approval if waits else None
+            slot_since = (
+                (turn.waiting_for_slot_since or parts.now())
+                if code is ErrorCode.CONNECTOR_BUSY
+                else None
+            )
             moved = await self._move(
                 turn,
                 TurnEvent.REJECTED_RETRIABLE,
@@ -284,14 +300,17 @@ class MessageHandlers:
                     "attempt": turn.attempt + 1,
                     "awaiting_approval": waits,
                     "pending_approval": pending.model_dump(mode="json") if pending else None,
+                    "waiting_for_slot_since": slot_since,
                 },
             )
             if moved is not None:
                 parts.sender.hold_back(
                     turn.turn_id, parts.now() + parts.hub.policy.busy_retry_after
                 )
-                if waits != turn.awaiting_approval or _shown(pending) != _shown(
-                    turn.pending_approval
+                if (
+                    waits != turn.awaiting_approval
+                    or _shown(pending) != _shown(turn.pending_approval)
+                    or slot_since != turn.waiting_for_slot_since
                 ):
                     await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
             return
@@ -379,8 +398,14 @@ class MessageHandlers:
         )
         await self._parts.runner.advance(turn.thread_id)
 
-    async def _session_closed(self, key: AgentSessionKey) -> None:
+    async def _session_closed(self, key: AgentSessionKey, reason: AgentSessionClosedReason) -> None:
+        """The connector no longer has the session; its Thread's next turn is `fresh` (T-5).
+        `evicted`: it gave its agent process slot to another Thread's session (CN-14)."""
         parts = self._parts
+        _logger.info(
+            "A connector closed an agent session",
+            extra=log_fields(session_key=str(key), reason=reason.value),
+        )
         if not await parts.storage.sessions.close(
             key, reason="closed_by_connector", now=parts.now(), delivered=True
         ):

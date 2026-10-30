@@ -15,8 +15,13 @@ import { HumanStepRequestedBody } from "./HumanStepEntries";
 import { StepOutputBody } from "./TurnEntries";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectProject: () => undefined }) }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
-const threadContext = vi.hoisted(() => ({ openHumanStepEntry: null as number | null, requestInStep: null as number | null, supersededRequests: new Set<number>(), mayWrite: false }));
+vi.mock("../../../api/content/versionsApi", async (original) => ({ ...await original(), getVersionLabels: vi.fn().mockResolvedValue([]) }));
+vi.mock("../../../api/content/workflowsApi", async (original) => ({ ...await original(), listContentVersions: vi.fn().mockResolvedValue([
+  { reference: "c0de0000-0000-4000-8000-000000000003@d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5", commit: "d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5", committedAt: "2026-10-19T12:00:00Z", message: "Fictional version" },
+]) }));
+const threadContext = vi.hoisted(() => ({ overview: { projectId: "fictional-project" }, openHumanStepEntry: null as number | null, requestInStep: null as number | null, supersededRequests: new Set<number>(), mayWrite: false }));
 vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => threadContext }));
 
 const documentRef = "0d0c0000-0000-4000-8000-000000000001@a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
@@ -78,6 +83,25 @@ afterEach(async () => {
   host.remove();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+// Spec: PK-8: a curator sees the release summary; exact model and result references stay behind Details.
+it("keeps a sole release input's raw request in a closed disclosure", async () => {
+  const model = "d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5";
+  const member = "fictional-thread@9";
+  const request = { model_version: model, members: [member], expected_latest_version: 0, metadata: null, publish_to_researchspace: null };
+  const payload: HumanStepRequestedPayload = {
+    kind: "human_step_requested", step_key: "release", step: "step@blob", instructions: "Review the release",
+    inputs: [{ slot: "release", part: "result", from_entry: 4, text: JSON.stringify(request), value: { output_kind: "value", value_kind: "release_request", digest: "fictional", value: request } }],
+    response: { kind: "review_output", input: "release", comment: "optional" },
+  };
+  await render(createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload }));
+  const visible = host.cloneNode(true) as HTMLElement;
+  visible.querySelectorAll("details:not([open])").forEach((details) => { details.remove(); });
+  expect(visible.textContent).toContain("Oct 19, 2026");
+  expect(visible.textContent).not.toContain(model);
+  expect(visible.textContent).not.toContain(member);
+  expect(host.querySelector("details:not([open])")?.textContent).toContain(model);
 });
 
 describe("Thread annotation entries", () => {
@@ -147,7 +171,8 @@ describe("Thread annotation entries", () => {
     const loaded = await readSourceDocument({ documentId: "", version: "" });
     vi.mocked(readSourceDocument).mockReset().mockRejectedValueOnce(new Error("fictional failure")).mockResolvedValue(loaded);
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }));
-    expect(host.querySelector("section > p")?.textContent).toContain("annotations of 0d0c0000…");
+    // Spec: 29 Oct label sweep: an unread document uses a neutral name, never a sliced ID.
+    expect(host.querySelector("section > p")?.textContent).toContain("annotations of Document");
     const retry = [...host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
     if (retry === undefined) throw new Error("Missing retry");
     await act(async () => { retry.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
@@ -162,7 +187,9 @@ describe("Thread annotation entries", () => {
       output_kind: "instance_data", document: documentRef, model: modelRef,
       statements: [{ triples: ["<urn:dmw:entity:ada> <http://www.w3.org/2000/01/rdf-schema#label> \"Ada\" ."], note: "", evidence: [{ segment: `${documentRef}#petition.1`, start: 18, end: 28, quote: "Valdorien." }] }],
     } } }));
-    expect(host.querySelector("p")?.textContent).toBe("1 statement about V12/0003 against the data model @d4e5f6");
+    // Spec: F77 / PK-8: an unreleased model version is named by its date, never a hash.
+    expect(host.querySelector("p")?.textContent).toContain("1 statement about V12/0003 against the data model Oct 19, 2026");
+    expect(host.querySelector("p")?.textContent).not.toContain("@d4e5f6");
     expect(host.textContent).toContain("Valdorien. petition 1");
     expect(host.textContent).not.toContain("0d0c0000");
     expect(host.textContent).not.toContain("c0de0000");

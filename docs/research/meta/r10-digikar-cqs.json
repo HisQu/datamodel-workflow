@@ -1,0 +1,50 @@
+{
+  "key": "r10-digikar-cqs",
+  "area": "ontology-patterns",
+  "title": "DigiKAR User Stories and Competency Questions",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1077"
+  ],
+  "authors": [
+    "DigiKAR project"
+  ],
+  "venue": "Project documentation and repository",
+  "source_urls": [
+    "https://ieg-dhr.github.io/DigiKAR-Competency-Questions/",
+    "https://api.github.com/repos/ieg-dhr/DigiKAR-Competency-Questions"
+  ],
+  "verified_urls": [
+    "https://ieg-dhr.github.io/DigiKAR-Competency-Questions/",
+    "https://api.github.com/repos/ieg-dhr/DigiKAR-Competency-Questions"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://ieg-dhr.github.io/DigiKAR-Competency-Questions/",
+  "year": 2023,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Introduction, requirements method and repository licence API."
+  ],
+  "evidence_scope": "Introduction, requirements method and repository licence API.",
+  "relevance": "core",
+  "fullcitation": "DigiKAR project. 2023. DigiKAR User Stories and Competency Questions. Project documentation and repository. https://ieg-dhr.github.io/DigiKAR-Competency-Questions/. Accessed 2026-10-29.",
+  "summary": "Site explains the iterative user-story-to-CQ method. Repository licence is CC-BY-4.0; latest push is 30 March 2023.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S19",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1077",
+      "claim": "Separate CC-BY collection records user stories and CQs for historical/geographic modelling.",
+      "verdict": "yes",
+      "finding": "Site explains the iterative user-story-to-CQ method. Repository licence is CC-BY-4.0; latest push is 30 March 2023.",
+      "body_scope": "Introduction, requirements method and repository licence API.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

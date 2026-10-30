@@ -1,0 +1,49 @@
+{
+  "key": "r10-comodide",
+  "area": "ontology-patterns",
+  "title": "CoModIDE plugin for Protégé",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1066"
+  ],
+  "authors": [
+    "CoModIDE project"
+  ],
+  "venue": "GitHub, comodide/CoModIDE",
+  "source_urls": [
+    "https://github.com/comodide/CoModIDE",
+    "https://raw.githubusercontent.com/comodide/CoModIDE/master/pom.xml"
+  ],
+  "verified_urls": [
+    "https://github.com/comodide/CoModIDE",
+    "https://raw.githubusercontent.com/comodide/CoModIDE/master/pom.xml"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/comodide/CoModIDE",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Description, root inventory and pom.xml."
+  ],
+  "evidence_scope": "Description, root inventory and pom.xml.",
+  "relevance": "core",
+  "fullcitation": "CoModIDE project. undated. CoModIDE plugin for Protégé. GitHub, comodide/CoModIDE. https://github.com/comodide/CoModIDE. Accessed 2026-10-29.",
+  "summary": "Repository description and Maven bundle declare a Protégé editor dependency. No non-Java deployment is established.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S07",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1066",
+      "claim": "CoModIDE supports graphical MOMo modelling but is a Protégé plug-in.",
+      "verdict": "yes",
+      "finding": "Repository description and Maven bundle declare a Protégé editor dependency. No non-Java deployment is established.",
+      "body_scope": "Description, root inventory and pom.xml.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

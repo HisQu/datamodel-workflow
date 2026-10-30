@@ -15,6 +15,12 @@
     "comment": "optional",
     "input": "instance_data",
     "kind": "review_output",
-    "talk": "01a18355-eba4-7251-b462-ae2d5b3ba29b@7886dfca5f579e2a28f58f19c8320598e0489ac2"
+    "talk": "01a18355-eba4-7251-b462-ae2d5b3ba29b@87fce6156ff2ee071fcd51377ee8e134edd0987c"
+  },
+  "translations": {
+    "de": {
+      "description": "Eine beteiligte Person prüft Individuen und Aussagen auf Vollständigkeit und Genauigkeit, bevor sie zu Wissensdaten werden.",
+      "name": "Die Instanzdaten prüfen"
+    }
   }
 }

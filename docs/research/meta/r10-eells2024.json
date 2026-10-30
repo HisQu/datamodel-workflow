@@ -1,0 +1,64 @@
+{
+  "key": "r10-eells2024",
+  "area": "ontology-patterns",
+  "title": "Commonsense Ontology Micropatterns",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1074"
+  ],
+  "authors": [
+    "Andrew Eells",
+    "Brandon Dave",
+    "Pascal Hitzler",
+    "Cogan Shimizu"
+  ],
+  "venue": "NeSy 2024, LNCS 14980, 51-59",
+  "source_urls": [
+    "https://arxiv.org/html/2402.18715v1",
+    "https://research.wright.edu/en/publications/commonsense-ontology-micropatterns/"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2402.18715v1",
+    "https://research.wright.edu/en/publications/commonsense-ontology-micropatterns/"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2402.18715v1",
+  "year": 2024,
+  "doi": "10.1007/978-3-031-71170-1_6",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "arXiv v1 introduction, methodology, licence and future work; institutional NeSy record."
+  ],
+  "evidence_scope": "arXiv v1 introduction, methodology, licence and future work; institutional NeSy record.",
+  "relevance": "core",
+  "fullcitation": "Andrew Eells; Brandon Dave; Pascal Hitzler; Cogan Shimizu. 2024. Commonsense Ontology Micropatterns. NeSy 2024, LNCS 14980, 51-59. 10.1007/978-3-031-71170-1_6. Accessed 2026-10-29.",
+  "summary": "104 and MOMo compatibility hold. Section 3.1 explicitly gives LGPL-2.1 for data/scripts. These are simple RDFS micropatterns, not a CQ retrieval evaluation or proof of formal correctness.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S16",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1074",
+      "claim": "CS-MODL has 104 annotated common-noun patterns, but its artefact licence is not established.",
+      "verdict": "partly",
+      "finding": "104 and MOMo compatibility hold. Section 3.1 explicitly gives LGPL-2.1 for data/scripts. These are simple RDFS micropatterns, not a CQ retrieval evaluation or proof of formal correctness.",
+      "body_scope": "arXiv v1 introduction, methodology, licence and future work; institutional NeSy record.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1007/978-3-031-71170-1_6",
+      "title": "Commonsense Ontology Micropatterns",
+      "urls": [
+        "https://arxiv.org/html/2402.18715v1"
+      ],
+      "scope": "arXiv v1 introduction, methodology, licence and future work; institutional NeSy record."
+    }
+  ]
+}

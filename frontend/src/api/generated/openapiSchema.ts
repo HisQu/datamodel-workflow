@@ -5177,6 +5177,10 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["SkillUse"][];
             tools: components["schemas"]["ToolPermissions"];
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -9463,6 +9467,10 @@ export interface components {
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             response: components["schemas"]["HumanResponse"];
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -10373,7 +10381,7 @@ export interface components {
             definition: components["schemas"]["ProcessDefinitionBody"] | null;
             /**
              * Description
-             * @description A Workflow's description, in the person's language where it has one (P-21); null for other items.
+             * @description A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.
              */
             description?: string | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
@@ -10383,7 +10391,7 @@ export interface components {
             made_by?: components["schemas"]["ItemMadeByBody"] | null;
             /**
              * Name
-             * @description Its name, a Workflow's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
+             * @description Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
              */
             name: string;
             /** @description Set for ontology modules and shapes. */
@@ -10699,6 +10707,11 @@ export interface components {
             state: components["schemas"]["TurnState"] | null;
             /** Turn Id */
             turn_id: string;
+            /**
+             * Waiting For Slot Since
+             * @description The host's connector has had no free slot for it since then (X-2).
+             */
+            waiting_for_slot_since?: string | null;
         };
         /** LivenessReport */
         LivenessReport: {
@@ -11456,6 +11469,8 @@ export interface components {
             /** Turn Id */
             turn_id: string;
             turn_kind: components["schemas"]["TurnKind"];
+            /** Waiting For Slot Since */
+            waiting_for_slot_since?: string | null;
         };
         /** OpenedIssueBody */
         OpenedIssueBody: {
@@ -13921,6 +13936,11 @@ export interface components {
             /** @description What blocks a merge of the head; null when the reader asked without. */
             merge_blocks: components["schemas"]["MergeBlocksBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
+            /**
+             * Proposer Name
+             * @description The proposer's account display name, even outside project membership.
+             */
+            proposer_name?: string | null;
             review: components["schemas"]["ChangeSetViewBody"];
             review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
             summary: components["schemas"]["ReviewSummaryBody"];
@@ -15101,6 +15121,11 @@ export interface components {
             outputs: components["schemas"]["DeclaredOutputBody"][];
             /** Reference */
             reference: string;
+            /**
+             * Search Text
+             * @description Its name and description in every language, and its input labels (P-21).
+             */
+            search_text: string;
             step_kind: components["schemas"]["StepKind"];
         };
         /**
@@ -15439,6 +15464,10 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Prompt */
             prompt: string;
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -16653,6 +16682,10 @@ export interface components {
             requirements: components["schemas"]["CapabilityRequirement"][];
             /** Tool */
             tool: string;
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -32553,7 +32586,9 @@ export interface operations {
                 /** @description Text in the name or description. */
                 query?: string | null;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -32636,6 +32671,8 @@ export interface operations {
             query?: {
                 /** @description At most content.maximum_listed_items. */
                 limit?: number;
+                /** @description One exact model commit, outside pagination. */
+                version?: string | null;
             };
             header?: never;
             path: {

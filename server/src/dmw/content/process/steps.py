@@ -59,6 +59,7 @@ from dmw.content.process.step_responses import (
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.translations import Translations
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import KindOf, ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -182,6 +183,7 @@ class AgentStepDefinition(DefinitionModel):
     kind: Literal["agent"]
     name: ItemName
     description: DefinitionText
+    translations: Translations = None
     prompt: VersionRefText
     """The prompt version, pinned (W-5)."""
     placeholders: dict[KeyName, PlaceholderSource] = Field(max_length=MAXIMUM_PLACEHOLDERS)
@@ -258,6 +260,7 @@ class HumanStepDefinition(DefinitionModel):
     kind: Literal["human"]
     name: ItemName
     description: DefinitionText
+    translations: Translations = None
     instructions: DefinitionText
     """Markdown shown to participants."""
     inputs: dict[KeyName, InputSlot] = Field(max_length=MAXIMUM_INPUT_SLOTS)
@@ -380,6 +383,14 @@ class StepContent(DefinitionModel):
     @property
     def name(self) -> str:
         return self.definition.name
+
+    @property
+    def description(self) -> str:
+        return self.definition.description
+
+    @property
+    def translations(self) -> Translations:
+        return self.definition.translations
 
 
 def reads_source_version(definition: StepDefinition) -> bool:

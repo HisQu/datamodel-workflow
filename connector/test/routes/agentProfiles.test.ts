@@ -209,7 +209,7 @@ describe("a continued session keeps its setup (AP-6)", () => {
       sessions,
       agentIsReady: () => true,
       runningTurnCount: 0,
-      agentProcessCount: 0,
+      agentSlotAvailable: true,
     });
 
   it("continues with the same setup and needs a new session for DMW only", () => {

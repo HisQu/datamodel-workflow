@@ -2,20 +2,23 @@ import { Trans } from "react-i18next";
 import { Link } from "react-router";
 import type { InstanceDataSet } from "../../../api/threads/liveMessages";
 import { readableTriple } from "../../../shared/formatting/triples";
-import { parseCollectionVersionRef, parseContentAddress } from "../../../shared/references/contentReferences";
+import { parseContentAddress } from "../../../shared/references/contentReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
 import { segmentDisplayName } from "../../sources/document/documentNames";
+import ContentVersionName from "../../versions/labels/ContentVersionName";
+import { useThreadContext } from "../page/threadPageContext";
 
 /** A step's instance data in the Thread (knowledge-data.md K-9): each statement as readable triples, then its passages. */
 export default function InstanceDataOutput({ output }: { output: InstanceDataSet }) {
+  const { overview } = useThreadContext();
   return (
     <div className="space-y-1 text-sm">
       <p>
         <Trans
           i18nKey="threads.output.instanceData"
           count={output.statements.length}
-          components={{ document: <DocumentVersionName reference={output.document} />, model: <ModelVersionName reference={output.model} /> }}
+          components={{ document: <DocumentVersionName reference={output.document} />, model: <ContentVersionName projectId={overview.projectId} reference={output.model} /> }}
         />
       </p>
       <ul className="space-y-1 text-xs">
@@ -47,19 +50,6 @@ function EvidenceSegment({ segment }: { segment: string }) {
   return (
     <Link to={appPaths.sourceDocument({ documentId: address.document.documentId, version }, address.segmentPath)} title={segment} className="app-link">
       {segmentDisplayName(address.segmentPath)}
-    </Link>
-  );
-}
-
-/** The model version by its short commit, opening the ontology at that version. */
-function ModelVersionName({ reference }: { reference: string }) {
-  const version = parseCollectionVersionRef(reference);
-  if (version === null) {
-    return <span className="break-all font-mono">{reference}</span>;
-  }
-  return (
-    <Link to={appPaths.ontology({ version: version.commit })} title={reference} className="app-link font-mono underline">
-      @{version.commit.slice(0, 6)}
     </Link>
   );
 }

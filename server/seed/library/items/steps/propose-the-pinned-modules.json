@@ -46,5 +46,11 @@
     "dmw": ["list_process_items", "read_process_item", "propose_change_set"],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Schlägt die versionsgebundenen Dateien unverändert als Modulelemente samt Versionsbindung und Rollenbindung in einem Änderungssatz vor.",
+      "name": "Die festgelegten Module vorschlagen"
+    }
   }
 }

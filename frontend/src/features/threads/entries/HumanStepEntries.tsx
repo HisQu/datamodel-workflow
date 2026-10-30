@@ -78,6 +78,7 @@ export function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStep
  * its review; everything else as the text the server rendered. */
 function HumanStepInputView({ input }: { input: HumanStepInput }) {
   const { t } = useTranslation();
+  const { overview } = useThreadContext();
   const value = input.value;
   if (value?.output_kind === "value" && value.value_kind === "text" && typeof value.value === "string") {
     return <MarkdownRenderer content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
@@ -87,11 +88,14 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
   }
   const release = readReleaseRequest(value);
   if (release !== null) {
-    // The summary first; the whole request (every member, the description and keywords) below it.
+    // The summary leads; exact references remain available on request.
     return (
       <div className="mt-1 space-y-1">
-        <ReleaseRequestSummary request={release} />
-        <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} />
+        <ReleaseRequestSummary projectId={overview.projectId} request={release} />
+        <details>
+          <summary className="app-link cursor-pointer text-xs">{t("threads.turn.details")}</summary>
+          <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} />
+        </details>
       </div>
     );
   }

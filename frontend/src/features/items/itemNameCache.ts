@@ -3,7 +3,7 @@ import { SharedReads } from "../../shared/loading/sharedReads";
 
 const MAXIMUM_NAMES = 256;
 
-/** Owned by one signed-in session and project. Failed reads can be tried again. */
+/** Owned by one signed-in session, project and language. Failed reads can be tried again. */
 export class ItemNameCache {
   private readonly names = new SharedReads<string>(MAXIMUM_NAMES);
 
@@ -11,6 +11,7 @@ export class ItemNameCache {
     readonly sessionKey: string | null,
     readonly projectId: string | null,
     private readonly load: (reference: string) => Promise<string> = (reference) => getItemVersion(reference).then((item) => item.name),
+    readonly language?: string,
   ) {}
 
   nameOf(reference: string): Promise<string | null> {

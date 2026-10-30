@@ -4,7 +4,8 @@ import { useLocation, useNavigate } from "react-router";
 import type { VersionLabel } from "../../../api/content/versionDecoders";
 import type { ContentVersion } from "../../../api/content/workflowsApi";
 import type { LoadState } from "../../../shared/loading/useLoad";
-import { shortReference } from "../../../shared/references/shortReferences";
+import { useProjects } from "../../../projects/projectContext";
+import { useContentVersionName } from "../../versions/labels/useContentVersionName";
 import Chip from "../../../ui/feedback/Chip";
 import VersionSelector from "../../../ui/controls/VersionSelector";
 import { labelOf } from "../../versions/labels/useVersionLabels";
@@ -29,6 +30,8 @@ export default function ModelVersionPicker({ page, versions, labels, chosenVersi
   const navigate = useNavigate();
   const { search } = useLocation();
   const resolved = resolveModelVersion(versions, chosenVersion);
+  const projectId = useProjects().selectedProjectId;
+  const pinned = useContentVersionName(projectId, resolved?.listed === undefined ? resolved?.commit ?? null : null);
   if (resolved === null) return null;
   return (
     <div className="flex w-full max-w-sm items-end gap-2">
@@ -42,7 +45,7 @@ export default function ModelVersionPicker({ page, versions, labels, chosenVersi
             label: modelVersionText(labelOf(labels, version.reference), version, index === 0 ? [t("ontologyViewer.latestVersion")] : [], i18n.resolvedLanguage),
           })),
           // A pinned version older than the listed page stays choosable.
-          ...(resolved.listed === undefined ? [{ value: resolved.commit, label: shortReference("gitObject", resolved.commit) }] : []),
+          ...(resolved.listed === undefined ? [{ value: resolved.commit, label: pinned.name }] : []),
         ]}
         onChange={(version) => {
           // The terms keep their view (display, kind, module); a term of another version may not exist.

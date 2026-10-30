@@ -42,16 +42,18 @@ export default function ReleasePartAnswer({
   if (context.state.status !== "loaded") {
     return <LoadStatus state={context.state} loadingLabel={t("common.loading")} onRetry={context.reload} />;
   }
-  return <LoadedPart threadId={threadId} answersEntry={answersEntry} part={part} earlier={earlier} context={context.state.value} />;
+  return <LoadedPart projectId={projectId} threadId={threadId} answersEntry={answersEntry} part={part} earlier={earlier} context={context.state.value} />;
 }
 
 function LoadedPart({
+  projectId,
   threadId,
   answersEntry,
   part,
   earlier,
   context,
 }: {
+  projectId: string;
   threadId: string;
   answersEntry: number;
   part: ReleasePart;
@@ -87,7 +89,7 @@ function LoadedPart({
 
   return (
     <div className="space-y-3">
-      {earlier !== null ? <ReleaseRequestSummary request={earlier} /> : null}
+      {earlier !== null ? <ReleaseRequestSummary projectId={projectId} request={earlier} /> : null}
       {part === "what" ? <WhatStep draft={draft} onChange={change} versions={context.versions} choices={context.choices} /> : null}
       {part === "metadata" ? <MetadataStep draft={draft} onChange={change} firstRelease={context.series === null} /> : null}
       {part === "where" ? <WhereStep draft={draft} onChange={change} available={context.researchSpace.available} canPublish={canPublish} /> : null}

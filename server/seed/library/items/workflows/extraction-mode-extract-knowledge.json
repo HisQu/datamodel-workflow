@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@7ee671a9ebc30a530544428176fb4643d7d5479f"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@5402136b6ef28aa17824826a51f85483b6638715"
     },
     {
       "input_bindings": {
@@ -18,7 +18,7 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@bf390806ec346547dc6ab70e0d723d44c1edd65f"
+      "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@645ec0ae4da6d1eb92b3d68c491ffa34b3c4b3f5"
     },
     {
       "input_bindings": {
@@ -27,7 +27,7 @@
       "key": "review_extraction",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b8376ba706@6cb6ca476466a40117386b81d8506f308271562d"
+      "step": "01a15806-d722-75c5-a78e-28b8376ba706@255f96bff4d2147d2ff80084f483c2d2a8134a1c"
     },
     {
       "input_bindings": {
@@ -36,14 +36,14 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@d76010170a96fff3eb5b58b9806bf1a697b2edb7"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@65185b06d851e3e33236b383ba659cfbbdffea66"
     },
     {
       "input_bindings": {},
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@616b95fab18a6c85e25a6f5295874e77c9e25564"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@49789246643341e9c3bbe9f3395929e39e0ac107"
     }
   ],
   "structure": {"kind": "sequence"},

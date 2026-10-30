@@ -31,7 +31,9 @@ function sectionOf(thread: PlacedThread, currentUserId: string | null): ThreadSe
   if (thread.place === "snoozed" || thread.place === "settled") return thread.place;
   if (thread.placement?.pinnedAt != null) return "pinned";
   if (currentUserId !== null && thread.summary.host !== currentUserId) return "shared";
-  return threadDisplayStatus(listedStatusFacts(thread.summary)) === "working" ? "working" : "active";
+  // A turn waiting for a free slot on the host's PC starts by itself, as work does (X-2).
+  const status = threadDisplayStatus(listedStatusFacts(thread.summary));
+  return status === "working" || status === "waiting" ? "working" : "active";
 }
 
 const time = (iso: string | null | undefined): number => {

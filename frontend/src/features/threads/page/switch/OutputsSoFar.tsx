@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { MadeOutput } from "../../../../api/threads/workflowSwitchApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useThreadContext } from "../threadPageContext";
-import { madeText } from "./switchWords";
+import { madeText, withProducerNames } from "./switchWords";
 
 /**
  * What the Thread's steps made so far (F126), folded into one line until opened (P-C): each
@@ -11,10 +11,10 @@ import { madeText } from "./switchWords";
  */
 export default function OutputsSoFar({ made }: { made: readonly MadeOutput[] }) {
   const { t } = useTranslation();
-  const { threadId, workflowNameOf } = useThreadContext();
+  const { threadId, workflowNameOf, stepNameIn } = useThreadContext();
   if (made.length === 0) return null;
   const byWorkflow = new Map<string, MadeOutput[]>();
-  for (const output of made) byWorkflow.set(output.workflow, [...(byWorkflow.get(output.workflow) ?? []), output]);
+  for (const output of withProducerNames(made, stepNameIn)) byWorkflow.set(output.workflow, [...(byWorkflow.get(output.workflow) ?? []), output]);
   return (
     <details>
       <summary className="app-text-muted cursor-pointer text-xs">{t("threads.switch.made", { count: made.length })}</summary>

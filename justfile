@@ -193,7 +193,7 @@ seed-text-corpus email project="texts" *flags:
 seed-dmw-process-ontology email project="DMW process ontology" *flags:
     uv run --directory server dmw-seed-processes --project "{{project}}" --email {{email}} --server {{origin}} --seed-directory seed/dmw-process-ontology {{flags}}
 
-# The RG data: a clone of HisQu/RG_data; the component clone the RG campaign's saved runs read by default (docs/demo/rg/README.md).
+# A read-only Git object source for RG_data. The seed records the commit; its branch is ignored.
 rg_data := env("RG_DATA_DIRECTORY", justfile_directory() / ".." / "components" / "RG_data")
 rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
@@ -207,7 +207,7 @@ seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jso
 
 [private]
 _seed-rg email project prepare documents flags:
-    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
+    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --recorded-source ../../server/seed/rg/corpus/source.json --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 
 # Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).
