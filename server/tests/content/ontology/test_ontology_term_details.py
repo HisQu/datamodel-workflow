@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import OntologyTermKind
+from dmw.content.process.tools import parse_tool
+from dmw.content.public.process import OntologyTermKind, StepContent
 from dmw.content.public.project import (
     CompetencyQuestionContent,
     CreateItem,
@@ -22,6 +23,14 @@ from dmw.kernel.checks import InferenceMode
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef
+from tests.content.fictional_definitions import (
+    ANNOTATION_PROMPT,
+    LABELS,
+    annotation_step,
+    new_reference,
+)
+from tests.content.process.test_process_item_formats import TOOL_FILE
+from tests.content.process.test_project_libraries import merged
 from tests.fictional_ontologies import (
     CORE_TURTLE,
     FICTIONAL_NAMESPACE,
@@ -142,6 +151,41 @@ async def test_term_usage_lists_shapes_and_questions(content_module: ContentModu
         (ProjectItemKind.COMPETENCY_QUESTION, "Which persons are there?"),
         (ProjectItemKind.SHAPES, "Persons have names"),
     ]
+
+
+async def test_term_usage_follows_an_agent_steps_direct_tool(content_module: ContentModule) -> None:
+    # Spec: content D-15 / CONS-F2: a step uses ontology terms through its pinned tool.
+    project = ProjectId.generate()
+    tool = parse_tool(TOOL_FILE.encode()).content.model_copy(update={"code": f"// {EX}Person\n"})
+    base = await merged(
+        content_module,
+        project,
+        [
+            CreateItem(
+                OntologyModuleContent(kind="ontology_module", name="Core", turtle=CORE_TURTLE)
+            ),
+            CreateItem(ANNOTATION_PROMPT),
+            CreateItem(LABELS),
+            CreateItem(tool),
+        ],
+    )
+    tool_ref = new_reference(base, ProjectItemKind.TOOL, tool.name)
+    prompt = new_reference(base, ProjectItemKind.PROMPT, ANNOTATION_PROMPT.name)
+    labels = new_reference(base, ProjectItemKind.LABEL_LIST, LABELS.name).split("@")[0]
+    step = annotation_step(prompt, labels)
+    definition = step.definition.model_dump(mode="json")
+    definition["tools"]["item_tools"] = [tool_ref]
+    added = await merged(
+        content_module,
+        project,
+        [CreateItem(StepContent.model_validate({"kind": "step", "definition": definition}))],
+    )
+    version = CollectionVersionRef(added.record.collection_id, added.diff.head)
+    read = await content_module.ontology.term_details(version, f"{EX}Person")
+    usage = next((use for use in read.usage if use.item.kind is ProjectItemKind.STEP), None)
+    assert usage is not None
+    assert usage.item.name == "Annotate entities"
+    assert str(usage.via[f"{EX}Person"]) == tool_ref
 
 
 async def test_unknown_term_is_not_found(content_module: ContentModule) -> None:

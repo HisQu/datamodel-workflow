@@ -23,7 +23,7 @@ from tests.api.routes.threads.test_threads_routes import (
     api_world,
 )
 from tests.api.threads_setup import _new, accept_turn, connected_connector
-from tests.support import at, each
+from tests.support import at, each, facts_of
 from tests.threads.fictional_threads import one_step_workflow
 from tests.threads.services.mcp_calls.test_change_set_mcp_tools import _modelling_step
 
@@ -94,7 +94,7 @@ def _modelling_thread(world: ApiWorld) -> None:
                 "corpus_version": None,
                 "subject": None,
             },
-            "settings": world.thread_body["settings"],
+            "settings": facts_of(world.thread_body)["settings"],
             "client_request_id": "model",
         },
     )

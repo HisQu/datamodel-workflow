@@ -119,6 +119,15 @@ class OpenTurn:
 
 
 @dataclass(frozen=True, slots=True)
+class CalledRun:
+    """A tool run an agent's `run_tool` call asked for that has not finished (W2-6)."""
+
+    request_entry: int
+    step_key: str | None
+    """The step its agent turn ran when it asked; `None` for a reply's run."""
+
+
+@dataclass(frozen=True, slots=True)
 class OpenHumanStep:
     request_entry: int
     step_key: str
@@ -222,9 +231,9 @@ class PathView:
     )
     """Step key → the curator's comment of a send-back to it (ADR-0026 Q6): the step's next
     turn hands it over, whatever its session."""
-    open_called_runs: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
-    """Turn ID → request entry of each tool run an agent's `run_tool` call asked for that
-    has not finished; these run inside their agent turn, beside `open_turn` (W2-6)."""
+    open_called_runs: Mapping[str, CalledRun] = field(default_factory=lambda: MappingProxyType({}))
+    """Turn ID → each tool run an agent's `run_tool` call asked for that has not finished;
+    these run inside their agent turn, beside `open_turn` (W2-6)."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""
 
     def carried_output(self, step_key: str, slot: str) -> EarlierOutput | None:

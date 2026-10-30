@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeComposer, isTurnOpen, type ComposerFacts } from "./answeringState";
+import { describeComposer, type ComposerFacts } from "./answeringState";
 
 const LIVE_AND_IDLE: ComposerFacts = {
   threadState: "live",
@@ -8,7 +8,7 @@ const LIVE_AND_IDLE: ComposerFacts = {
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
-  openTurnState: undefined,
+  turnOpen: false,
   openTurnAwaitsApproval: false,
   openTurnWaitsForSlot: false,
 };
@@ -21,20 +21,13 @@ describe("composer answering state", () => {
   });
 
   it("queues a message while the agent works", () => {
-    for (const state of ["queued", "dispatched", "running", "cancelling", null] as const) {
-      expect(outlook({ openTurnState: state })).toMatchObject({ agentOutlook: "joinsNextTurn", agentBusy: true });
-    }
+    expect(outlook({ turnOpen: true })).toMatchObject({ agentOutlook: "joinsNextTurn", agentBusy: true });
   });
 
   it("says a message waits for a tool's approval, not for a working agent (TR-B1-01)", () => {
-    expect(outlook({ openTurnState: "queued", openTurnAwaitsApproval: true })).toMatchObject({ agentOutlook: "joinsAfterApproval", agentBusy: true });
+    expect(outlook({ turnOpen: true, openTurnAwaitsApproval: true })).toMatchObject({ agentOutlook: "joinsAfterApproval", agentBusy: true });
     // A turn waiting for a free slot on the host's PC has not started: no agent works yet (X-2).
-    expect(outlook({ openTurnState: "queued", openTurnWaitsForSlot: true })).toMatchObject({ agentOutlook: "joinsAfterSlot", agentBusy: true });
-  });
-
-  it("treats a finished turn as no open turn", () => {
-    expect(isTurnOpen("completed")).toBe(false);
-    expect(outlook({ openTurnState: "failed" })).toMatchObject({ agentOutlook: null, agentBusy: false });
+    expect(outlook({ turnOpen: true, openTurnWaitsForSlot: true })).toMatchObject({ agentOutlook: "joinsAfterSlot", agentBusy: true });
   });
 
   it("waits for the host's connector when the Thread is not live on one", () => {
@@ -50,7 +43,7 @@ describe("composer answering state", () => {
   it("runs a participant's message on their own agent: never on the host's PC (R2)", () => {
     expect(outlook({ viewerIsHost: false }).agentOutlook).toBe("runsWhenYouHost");
     expect(outlook({ viewerIsHost: false, servesParticipants: true }).agentOutlook).toBeNull();
-    expect(outlook({ viewerIsHost: false, servesParticipants: true, openTurnState: "running" }).agentOutlook).toBe("joinsNextTurn");
+    expect(outlook({ viewerIsHost: false, servesParticipants: true, turnOpen: true }).agentOutlook).toBe("joinsNextTurn");
   });
 
   it("lets only the host write while saved, and nobody once closed", () => {

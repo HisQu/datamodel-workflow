@@ -1,4 +1,4 @@
-import type { PendingToolApproval, ThreadEntry } from "../../../api/threads/liveMessages";
+import type { PendingToolApproval, ProjectedWait } from "../../../api/threads/liveMessages";
 import type { ToolApprovalOutcome } from "../../../api/threads/toolApprovalsApi";
 
 /**
@@ -42,11 +42,11 @@ export function toolApprovalOf(problemCode: string, tool: ApprovedTool, serverOr
   return problemCode === TOOL_CONSENT_REQUIRED ? toolApproval(tool, serverOrigin, null) : null;
 }
 
-/** The approval the open tool turn `turnId` waits for, from its request in `entries`; `null` while the request isn't held. */
-export function awaitedToolApproval(entries: readonly ThreadEntry[], threadId: string, turnId: string, serverOrigin: string, pending: PendingToolApproval | null): ToolApproval | null {
-  const request = entries.findLast((entry) => entry.payload.kind === "tool_turn_requested" && entry.payload.turn_id === turnId)?.payload;
-  if (request?.kind !== "tool_turn_requested") return null;
-  return toolApproval({ reference: request.run.tool, name: request.run.tool_name }, serverOrigin, pending === null ? null : { threadId, turnId, pending });
+/** The approval a turn waits for, as module C names it (W-22): its tool, and the request the host may answer; `null` without its tool. */
+export function awaitedToolApproval(wait: ProjectedWait, threadId: string, serverOrigin: string): ToolApproval | null {
+  if (wait.tool == null) return null;
+  const pending = wait.approval ?? null;
+  return toolApproval(wait.tool, serverOrigin, pending === null ? null : { threadId, turnId: wait.turn_id, pending });
 }
 
 /** Who vouches for the version, as the PC's own page words it: its author, and reviewers other than the author. */

@@ -23,7 +23,7 @@ from dmw.threads.connector_hub.transport import CloseCode
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import HostingReason
 from dmw.threads.domain.lifecycles import ThreadState, TurnEvent, TurnState
-from dmw.threads.events import ApprovedTurnStarted, ThreadStateChanged, TurnProgressed
+from dmw.threads.events import ApprovedTurnStarted, TurnProgressed, publish_state_changed
 from dmw.threads.protocol.connector_messages import (
     AgentSessionClosedMessage,
     AuthResponseMessage,
@@ -232,7 +232,7 @@ class MessageHandlers:
         for thread in await parts.storage.threads.list_attached_to(
             connection.connector_id, [ThreadState.LIVE]
         ):
-            await parts.events.publish(ThreadStateChanged(thread_id=thread.thread_id))
+            await publish_state_changed(parts.events, parts.storage.threads, thread.thread_id)
             await parts.sender.dispatch_thread(thread.thread_id)
 
     # ------------------------------------------------------------ turns
@@ -252,7 +252,7 @@ class MessageHandlers:
                 turn, TurnEvent.ACCEPTED, {"accepted_at": parts.now(), **no_wait}
             )
             if accepted is not None:
-                await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+                await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
             return accepted
         async with parts.runner.locks.held(turn.thread_id):
             started_at = parts.now()
@@ -262,7 +262,7 @@ class MessageHandlers:
                 {"accepted_at": started_at, "awaiting_approval": False, "pending_approval": None},
             )
         if accepted is not None:
-            await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+            await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
             await parts.events.publish(ApprovedTurnStarted(thread_id=turn.thread_id, at=started_at))
         return accepted
 
@@ -312,7 +312,7 @@ class MessageHandlers:
                     or _shown(pending) != _shown(turn.pending_approval)
                     or slot_since != turn.waiting_for_slot_since
                 ):
-                    await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+                    await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
             return
         failed = await self._move(turn, TurnEvent.REJECTED_FINAL, {})
         if failed is None:
@@ -422,10 +422,9 @@ class MessageHandlers:
     # ------------------------------------------------------------ connector-wide
 
     async def connector_left(self, connector_id: ConnectorId) -> None:
-        for thread in await self._parts.storage.threads.list_attached_to(
-            connector_id, [ThreadState.LIVE]
-        ):
-            await self._parts.events.publish(ThreadStateChanged(thread_id=thread.thread_id))
+        threads = self._parts.storage.threads
+        for thread in await threads.list_attached_to(connector_id, [ThreadState.LIVE]):
+            await publish_state_changed(self._parts.events, threads, thread.thread_id)
 
     async def connector_revoked(self, connector_id: ConnectorId) -> None:
         """Save its Threads, close its sessions, fail what it was running (T-8)."""

@@ -5,4 +5,4 @@ export const validateEntry: ValidateFunction;
 export const validateSettings: ValidateFunction;
 export const validateBindings: ValidateFunction;
 export const validateListing: ValidateFunction;
-export const validatePendingToolApproval: ValidateFunction;
+export const validateFacts: ValidateFunction;

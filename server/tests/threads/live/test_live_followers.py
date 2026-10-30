@@ -213,10 +213,13 @@ async def test_every_follower_gets_a_threads_states_in_the_order_they_were_read(
     await asyncio.gather(older, newer)
 
     for browser in browsers:
-        numbers = [
-            message.last_entry_number
+        projections = [
+            message.facts.projection
             for message in browser.messages
             if isinstance(message, ThreadStateMessage)
         ]
+        numbers = [projection.through_entry for projection in projections]
         assert numbers == sorted(numbers)
         assert len(numbers) == 2
+        revisions = [projection.revision for projection in projections]
+        assert revisions == sorted(revisions)

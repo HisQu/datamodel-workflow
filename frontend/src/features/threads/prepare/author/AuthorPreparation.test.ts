@@ -21,7 +21,7 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
 }));
 vi.mock("../../../../api/threads/threadsApi", async () => ({
   newClientKey: () => "fresh-key",
-  startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", workflowProgress: { edit: "waiting" }, openHumanStepEntry: 2 }),
+  startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", projection: { open_human_step: { request_entry: 2, step_key: "edit" } }, detail: { steps: [{ step_key: "edit", progress: "due", display_state: "ready" }] } }),
   requestTurn: vi.fn().mockResolvedValue({ number: 2 }),
   answerHumanStep: vi.fn().mockResolvedValue({}),
   postMessage: vi.fn(),

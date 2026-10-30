@@ -1,6 +1,6 @@
 /* The work tabs (F90): FlexLayout's own theme, fed DMW's tokens, so each theme (light, dark,
-   retro, neon) carries over. The strip stays quiet; the tab you work in is the one marked,
-   with the accent line on its top edge, as the active section is in the top bar. */
+   retro, neon) carries over. The strip is the prominent band; the selected tab opens into
+   its content (SH-1a). */
 .app-tabs {
   --flexlayout-color-text: var(--app-text);
   --flexlayout-color-background: var(--app-bg);
@@ -13,12 +13,13 @@
   --flexlayout-color-6: var(--app-border-strong);
   --flexlayout-font-family: inherit;
   --flexlayout-font-size: var(--app-font-size-sm);
-  --flexlayout-color-tabset-background: var(--app-surface-muted);
+  --flexlayout-color-tabset-background: var(--app-topbar-bg);
   --flexlayout-color-tabset-divider-line: var(--app-border);
   --flexlayout-color-tab-content: var(--app-bg);
   --flexlayout-color-tab-selected: var(--app-text);
   --flexlayout-color-tab-selected-background: var(--app-bg);
-  --flexlayout-color-tab-unselected: var(--app-text-muted);
+  --flexlayout-color-tab-unselected: var(--app-text-inverse);
+  --flexlayout-color-tab-unselected-background: var(--app-topbar-bg);
   --flexlayout-color-icon: var(--app-text-muted);
   --flexlayout-color-focus: var(--app-accent);
   --flexlayout-splitter-size: 5px;
@@ -51,13 +52,15 @@
 
 .app-tabs .flexlayout__tab_button {
   border-top: 2px solid transparent;
-  border-radius: 0;
+  border-radius: var(--app-radius-md) var(--app-radius-md) 0 0;
+  margin-top: var(--app-space-2);
+  min-height: 36px;
   padding-inline: 0.75rem 0.5rem;
 }
 
 .app-tabs .flexlayout__tab_button--selected {
-  border-top-color: var(--app-border-strong);
-  box-shadow: inset 1px 0 0 var(--app-border), inset -1px 0 0 var(--app-border);
+  background: var(--app-bg);
+  box-shadow: none;
 }
 
 /* The tab you work in: the selected tab of the active group. */
@@ -65,6 +68,33 @@
   border-top-color: var(--app-accent);
   color: var(--app-heading-color);
   font-weight: 600;
+}
+
+.app-tabs .flexlayout__tabset_tabbar_outer {
+  background: var(--app-topbar-bg);
+  border-bottom: 0;
+}
+
+.app-tabs .flexlayout__tab_button_leading {
+  display: flex;
+  align-items: center;
+  margin-right: var(--app-space-2);
+}
+
+.app-tab-chooser {
+  color: var(--app-text-inverse);
+  margin-inline: var(--app-space-2);
+}
+
+.app-tab-chooser .app-icon-button {
+  color: inherit;
+}
+
+.app-tabs .flexlayout__popup_menu_item {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  padding: var(--app-space-2) var(--app-space-3);
 }
 
 .app-tabs .flexlayout__tab_button_trailing {

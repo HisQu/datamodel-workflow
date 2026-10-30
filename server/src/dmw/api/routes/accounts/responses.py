@@ -21,6 +21,7 @@ from dmw.accounts import (
     SessionTransport,
     csrf_token_for,
 )
+from dmw.api.dmw_library import DmwLibraryState
 
 if TYPE_CHECKING:
     from dmw.accounts import (
@@ -270,9 +271,14 @@ class ProjectStartBody(ResponseBody):
 
 
 class DmwLibraryBody(ResponseBody):
+    state: DmwLibraryState = Field(
+        description="This start's library load: loading, installed, or failed. Installed is "
+        "terminal; later reconciliation failures do not change it."
+    )
+    reason: str | None = Field(description="Why the load failed; null unless it failed.")
     project_id: str | None = Field(
         description="The DMW project, once this start has installed the library; null while "
-        "it loads, or if the server ships none."
+        "it loads, if the load failed, or if the server ships none."
     )
 
 

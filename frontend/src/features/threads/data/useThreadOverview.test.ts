@@ -1,30 +1,40 @@
 import { describe, expect, it } from "vitest";
-import type { ThreadEntry } from "../../../api/threads/liveMessages";
-import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import type { LiveThreadSnapshot } from "../live/threadLiveClient";
-import { overviewIsStale } from "./useThreadOverview";
+import type { ThreadBindings, ThreadFacts, ThreadSettings, ThreadStateMessage } from "../../../api/threads/liveMessages";
+import { withFacts, type ThreadIdentity } from "../../../api/threads/threadDecoders";
+import { currentOverview } from "./useThreadOverview";
 
-const OVERVIEW = { lastEntryNumber: 4, host: "host-1", attachedConnector: null, state: "saved" } as unknown as ThreadOverview;
+const IDENTITY: ThreadIdentity = { threadId: "0192f0c6-0000-7000-8000-00000000000a", projectId: "project-1", parent: null, firstOwnNumber: 1, importedExample: null };
 
-function liveWith(entry: Pick<ThreadEntry, "number" | "payload">): LiveThreadSnapshot {
-  return { log: { entries: [entry] }, state: null } as unknown as LiveThreadSnapshot;
+function facts(revision: number, through: number, state: ThreadFacts["state"], status: ThreadFacts["projection"]["display_status"]): ThreadFacts {
+  return {
+    state,
+    host: "host-1",
+    attached_connector: state === "live" ? "connector-1" : null,
+    connector_online: state === "live",
+    title: "Sonstwo, first pass",
+    settings: {} as ThreadSettings,
+    bindings: {} as ThreadBindings,
+    serves_participants: false,
+    projection: { revision, through_entry: through, display_status: status },
+    detail: {},
+  };
 }
 
-describe("when the Thread's overview is read again", () => {
-  it("reads it again after a rename, so the header shows the new title (Sol round 1, S1)", () => {
-    const renamed = liveWith({ number: 5, payload: { kind: "title_changed", title: "Sonstwo, second pass", previous_entry: 4 } });
-    expect(overviewIsStale(OVERVIEW, renamed)).toBe(true);
+function liveState(stated: ThreadFacts): ThreadStateMessage {
+  return { type: "thread_state", thread_id: IDENTITY.threadId, facts: stated };
+}
+
+describe("the Thread's current facts (W-22)", () => {
+  it("keeps a newer overview over an older live state the socket still holds (X16)", () => {
+    const overview = withFacts(IDENTITY, facts(20, 20, "saved", "saved"));
+    const current = currentOverview(overview, liveState(facts(10, 10, "live", "working")));
+    expect([current.state, current.projection.display_status, current.lastEntryNumber]).toEqual(["saved", "saved", 20]);
   });
 
-  it("reads it again after a message, which may wait for its sender's own agent (R2)", () => {
-    const message = liveWith({ number: 5, payload: { kind: "message", text: "Fine.", mentions: [] } });
-    expect(overviewIsStale(OVERVIEW, message)).toBe(true);
-  });
-
-  it("keeps it for an entry that changes nothing it says, or one it already counts", () => {
-    const requested = liveWith({ number: 5, payload: { kind: "turn_requested" } } as unknown as Pick<ThreadEntry, "number" | "payload">);
-    const counted = liveWith({ number: 4, payload: { kind: "title_changed", title: "Old", previous_entry: 3 } });
-    expect(overviewIsStale(OVERVIEW, requested)).toBe(false);
-    expect(overviewIsStale(OVERVIEW, counted)).toBe(false);
+  it("takes the live state once it is as new or newer, also for a change with no entry (X15)", () => {
+    const overview = withFacts(IDENTITY, facts(20, 20, "live", "working"));
+    const approval = currentOverview(overview, liveState(facts(21, 20, "live", "approval")));
+    expect([approval.projection.display_status, approval.lastEntryNumber]).toEqual(["approval", 20]);
+    expect(currentOverview(overview, liveState(facts(20, 20, "live", "input"))).projection.display_status).toBe("input");
   });
 });

@@ -39,26 +39,148 @@ from dmw.content.process.graph.process_graph import (
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
-from dmw.content.process.tools import EnumParameter, NumberParameter, ToolContent, ToolInterface
+from dmw.content.process.tools import (
+    EnumParameter,
+    NumberParameter,
+    ToolContent,
+    ToolInterface,
+    parse_tool,
+)
 from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.rdf import Quad
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
+from tests.content.fictional_definitions import new_reference, propose_annotation_workflow
+from tests.content.process.test_process_item_formats import TOOL_FILE
+from tests.content.process.test_project_libraries import AUTHOR, merged
 from tests.seed.test_library_seed import LIBRARY, SEED_GRAPHS, _versions
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.content import ContentModule
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.steps import StepDefinition
+    from dmw.kernel.config import DmwSettings
 
 IRIS: Final = InstanceIris("http://dmw.test/id")
 LIBRARY_VERSION: Final = CollectionVersionRef(CollectionId.generate(), GitObjectId("b" * 40))
 BUILTIN_TOOLS: Final = ThreadsStepCatalogue().listing().builtin_tools
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("nested", [False, True], ids=["step", "sub-workflow"])
+async def test_workflow_projection_keeps_declarations_of_an_older_pinned_step(
+    content_module: ContentModule, settings: DmwSettings, *, nested: bool
+) -> None:
+    # Spec: V22 / CONS-F3: advancing a step leaves its Workflow's pinned contract intact.
+    project = ProjectId.generate()
+    base = await propose_annotation_workflow(content_module, project_id=project, actor=AUTHOR)
+    await content_module.change_sets.merge_change_set(
+        base.record.change_set_id, reviewed_head=base.diff.head, actor=AUTHOR, reason="Fictional."
+    )
+    step_ref = VersionRef.parse(new_reference(base, ProjectItemKind.STEP, "Annotate entities"))
+    tool = parse_tool(TOOL_FILE.encode()).content
+    added = await merged(content_module, project, [CreateItem(tool)])
+    tool_ref = VersionRef.parse(new_reference(added, ProjectItemKind.TOOL, tool.name))
+    step = await content_module.process_items.open_step(step_ref)
+    definition = step.definition.model_dump(mode="json")
+    definition["tools"]["item_tools"] = [str(tool_ref)]
+    added = await merged(
+        content_module,
+        project,
+        [
+            ReplaceItem(
+                step_ref.item_id,
+                StepContent.model_validate({"kind": "step", "definition": definition}),
+            )
+        ],
+    )
+    step_ref = VersionRef.parse(new_reference(added, ProjectItemKind.STEP, "Annotate entities"))
+    pipeline = WorkflowContent.model_validate(
+        {
+            "kind": "workflow",
+            "name": "Pinned annotation",
+            "description": "Fictional.",
+            "structure": {"kind": "sequence"},
+            "derived_from": None,
+            "exports": {"answer": {"from_step": "annotate", "part": "answer"}},
+            "steps": [
+                {
+                    "key": "annotate",
+                    "step": str(step_ref),
+                    "role": "main",
+                    "start": "automatic",
+                    "input_bindings": {},
+                }
+            ],
+        }
+    )
+    added = await merged(content_module, project, [CreateItem(pipeline)])
+    reference = VersionRef.parse(new_reference(added, ProjectItemKind.WORKFLOW, pipeline.name))
+    inner_ref = reference
+    if nested:
+        pipeline = pipeline.model_copy(update={"name": "Nested annotation"})
+        content = pipeline.model_dump(mode="json")
+        content["steps"] = [{"key": "annotate", "workflow": str(inner_ref), "role": "main"}]
+        pipeline = WorkflowContent.model_validate(content)
+        added = await merged(content_module, project, [CreateItem(pipeline)])
+        reference = VersionRef.parse(new_reference(added, ProjectItemKind.WORKFLOW, pipeline.name))
+    iris = InstanceIris(settings.data.identifiers.iri_base)
+    subject = iris.item_version(reference).value
+    before = await content_module.project_content.latest_version(project)
+    first = (await content_module.process_graphs.process_graph(before)).decode()
+    expected_input = (
+        f"<{subject}> <http://purl.org/wf4ever/wfdesc#hasInput> <{subject}/inputs/subject> ."
+    )
+    expected_type = (
+        f"<{subject}/exports/answer/types/1> <{DMWP.term('valueType').value}> "
+        f"<{BaseType.STRING.value}> ."
+    )
+    assert expected_input in first
+    assert expected_type in first
+    step = await content_module.process_items.open_step(step_ref)
+    changed = step.model_copy(
+        update={
+            "definition": step.definition.model_copy(
+                update={"description": "A newer description, same interface."}
+            )
+        }
+    )
+    await merged(content_module, project, [ReplaceItem(step_ref.item_id, changed)])
+    if nested:
+        inner = await content_module.process_items.open_workflow(inner_ref)
+        await merged(
+            content_module,
+            project,
+            [
+                ReplaceItem(
+                    inner_ref.item_id,
+                    inner.model_copy(update={"description": "A newer nested Workflow."}),
+                )
+            ],
+        )
+    await merged(
+        content_module,
+        project,
+        [ReplaceItem(tool_ref.item_id, tool.model_copy(update={"description": "A newer tool."}))],
+    )
+    after = await content_module.project_content.latest_version(project)
+    flat = await content_module.process_items.flatten_workflow(reference, after)
+    assert flat.steps[0].step == step_ref
+    graph = (await content_module.process_graphs.process_graph(after)).decode()
+    assert expected_input in graph
+    assert expected_type in graph
+    tool_subject = iris.item_version(tool_ref).value
+    assert (
+        f"<{tool_subject}> <http://purl.org/wf4ever/wfdesc#hasOutput> "
+        f"<{tool_subject}/outputs/expanded> ."
+    ) in graph
 
 
 def _closure(seed: str) -> tuple[DeclarationReader, tuple[ProcessItemVersion, ...]]:

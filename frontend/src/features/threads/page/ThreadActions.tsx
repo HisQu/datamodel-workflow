@@ -11,7 +11,8 @@ import SaveAsWorkflowDialog from "../../workflowSaving/SaveAsWorkflowDialog";
 import type { MemberCandidate } from "../hosting/HandOffDialog";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import HandOffDialog from "../hosting/HandOffDialog";
-import { threadActionLayout, type ThreadAction } from "./threadActionLayout";
+import type { ProjectedWorkflow } from "../../../api/threads/liveMessages";
+import { threadActionLayout, type ThreadAction, type WorkflowPresence } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
 import type { StepRunner } from "./useStepRunner";
 
@@ -30,6 +31,12 @@ type OpenDialog = "handOff" | "batch" | "saveAsWorkflow" | null;
  * Where it runs, and on which agent, is the hosting line's (F55); what shows beside the
  * Thread is the split view's, through the top bar (F34, WA-10).
  */
+/** The Workflow the Thread follows, as module C folds it (W-22). */
+function workflowPhase(workflow: ProjectedWorkflow | null): WorkflowPresence {
+  if (workflow === null) return "none";
+  return workflow.completed ? "completed" : workflow.active ? "active" : "left";
+}
+
 export default function ThreadActions({ lastEntryNumber, members, runner }: ThreadActionsProps) {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost, onForkAt, mayWrite } = useThreadContext();
@@ -57,7 +64,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
     mayFork: onForkAt !== null,
     maySaveAsWorkflow: chosenProjectPermits(projects, "propose_change"),
     mayRunOnManyDocuments: batchSource !== null,
-    workflow: overview.workflow === null ? "none" : overview.workflowCompleted ? "completed" : overview.workflowActive ? "active" : "left",
+    workflow: workflowPhase(overview.projection.workflow ?? null),
   });
   const runnerBusy = runner.state.status === "submitting";
 

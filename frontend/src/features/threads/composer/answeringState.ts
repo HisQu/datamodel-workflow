@@ -1,4 +1,4 @@
-import type { ThreadState, TurnState } from "../../../api/threads/threadDecoders";
+import type { ThreadState } from "../../../api/threads/threadDecoders";
 
 /**
  * What the composer tells the user before they send (threads.md T-6, T-8; FR-THREAD-4, 7 as
@@ -14,8 +14,8 @@ export interface ComposerFacts {
   readonly connectorAttached: boolean;
   readonly connectorOnline: boolean;
   readonly routeChosen: boolean;
-  /** The open turn's state; `undefined` when no turn is open, `null` while it is written. */
-  readonly openTurnState: TurnState | null | undefined;
+  /** Module C lists an open turn (W-22): it ends with its result entry. */
+  readonly turnOpen: boolean;
   /** The open turn waits for its tool's approval on the host's PC (TR-B1-01). */
   readonly openTurnAwaitsApproval: boolean;
   /** The open turn waits for a free slot on the host's PC (X-2). */
@@ -50,14 +50,8 @@ export interface ComposerOutlook {
   readonly agentBusy: boolean;
 }
 
-const FINAL_TURN_STATES: ReadonlySet<TurnState> = new Set<TurnState>(["completed", "failed", "cancelled"]);
-
-export function isTurnOpen(state: TurnState | null | undefined): boolean {
-  return state !== undefined && (state === null || !FINAL_TURN_STATES.has(state));
-}
-
 export function describeComposer(facts: ComposerFacts): ComposerOutlook {
-  const agentBusy = isTurnOpen(facts.openTurnState);
+  const agentBusy = facts.turnOpen;
   if (facts.threadState === "closed") {
     return { availability: { canWrite: false, reason: "closed" }, agentOutlook: null, agentBusy };
   }

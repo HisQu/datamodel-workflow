@@ -9,6 +9,19 @@ import { RELEASE_PARTS, type ReleasePart } from "../../knowledgeData/releases/re
 
 export type HumanStepInput = HumanStepRequestedPayload["inputs"][number];
 
+type RequestTranslation = NonNullable<HumanStepRequestedPayload["translations"]>[string];
+
+/**
+ * What a person step's request shows in the person's language, as the request recorded it
+ * from its pinned definition (W-22, T-1b): that language's translation, else its primary
+ * language's (`de` for `de-AT`); `null` for the definition's own text.
+ */
+export function requestTranslation(payload: HumanStepRequestedPayload, language: string | undefined): RequestTranslation | null {
+  const translations = payload.translations ?? null;
+  if (translations === null || language === undefined) return null;
+  return translations[language] ?? translations[language.split("-")[0] ?? language] ?? null;
+}
+
 export type ResponseDefinition =
   | { readonly kind: "text" }
   | { readonly kind: "choice"; readonly options: readonly { key: string; label: string }[] }

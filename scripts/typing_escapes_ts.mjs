@@ -11,7 +11,11 @@ let ts;
 try { ts = require("typescript"); }
 catch {
   require = createRequire(path.join(repository, "connector/package.json"));
-  ts = require("typescript");
+  try { ts = require("typescript"); }
+  catch (error) {
+    if (error.code !== "MODULE_NOT_FOUND") throw error;
+    process.exit(2);
+  }
 }
 const root = process.argv[2];
 const files = JSON.parse(fs.readFileSync(0, "utf8"));

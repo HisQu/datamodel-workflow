@@ -38,7 +38,7 @@ from tests.mvp3.researchspace_stack import (
     store_update,
 )
 from tests.mvp3.upstream import extraction_path, read_result
-from tests.support import at, each
+from tests.support import at, each, waiting_request
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -172,7 +172,7 @@ def step_8_correct_in_dmw(state: RoundTrip, run: ResearchSpaceRun) -> None:
         headers=historian,
     )
     corrected_thread = str(fork["thread_id"])
-    if fork.get("open_human_step_entry") is None:
+    if waiting_request(fork) is None:
         state.post(
             f"/api/threads/{corrected_thread}/turns",
             {"kind": "step", "step_key": "correct", "client_request_id": "m3-9-correct-step"},
@@ -195,7 +195,7 @@ def step_8_correct_in_dmw(state: RoundTrip, run: ResearchSpaceRun) -> None:
     answer = state.post(
         f"/api/threads/{corrected_thread}/human-inputs",
         {
-            "answers_entry": waiting["open_human_step_entry"],
+            "answers_entry": waiting_request(waiting),
             "result": output,
             "comment": "The register gives the abbess's family name with 'von'.",
             "client_request_id": "m3-9-correct-answer",

@@ -11,9 +11,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.ids import ThreadId
-from dmw.threads import ThreadListing, ThreadState, TurnKind, TurnState
-from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.protocol.turns import TurnOutcome
+from dmw.threads import ThreadListing, ThreadState, TurnKind, thread_facts
+from dmw.threads.domain.thread_status import StepDisplayState, ThreadDisplayStatus
 from tests.content.mongo_support import mongo_test_settings
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload
@@ -99,25 +98,16 @@ async def _listed(world: World, thread_id: ThreadId) -> ThreadListing:
 
 
 async def _assert_matches_log(world: World, listed: ThreadListing) -> None:
-    """The line equals what folding the whole log says."""
+    """The line's status is the overview's, which folds the whole log (W-22): the same
+    projection at the same revision, but for the waiting tools only the overview reads."""
     overview = await world.threads.reads.overview(ThreadId.parse(listed.thread_id))
     view = overview.loaded.view
     assert listed.last_entry_number == view.last_number
     assert listed.state is view.state
     assert listed.host == view.host
-    open_turn = listed.open_turn
-    assert (open_turn.turn_id if open_turn else None) == (
-        view.open_turn.turn_id if view.open_turn else None
-    )
-    assert (open_turn.state if open_turn else None) == (
-        overview.open_turn.state if overview.open_turn else None
-    )
-    assert listed.open_human_step_entry == (
-        view.open_human_step.request_entry if view.open_human_step else None
-    )
-    assert listed.last_turn_failed == (view.last_turn_outcome is TurnOutcome.FAILED)
-    assert listed.workflow_step_failed == any(
-        progress.state is StepProgressState.FAILED for progress in view.step_progress.values()
+    folded = thread_facts(overview).projection
+    assert listed.projection == folded.model_copy(
+        update={"waits": [wait.model_copy(update={"tool": None}) for wait in folded.waits]}
     )
 
 
@@ -139,8 +129,9 @@ async def test_list_status_matches_the_log_under_concurrent_appends(world: World
         await asyncio.sleep(0.2)
         working = await _listed(world, first)
         assert working.state is ThreadState.LIVE
-        assert working.open_turn is not None
-        assert working.open_turn.state is TurnState.RUNNING
+        assert working.projection.display_status is ThreadDisplayStatus.WORKING
+        assert working.projection.current_step is not None
+        assert working.projection.current_step.display_state is StepDisplayState.RUNNING
         await _assert_matches_log(world, working)
         written_during_step = tuple(
             message.number
@@ -160,11 +151,12 @@ async def test_list_status_matches_the_log_under_concurrent_appends(world: World
         await socket.wait_for("turn.start", count=2)
         await asyncio.sleep(0.2)  # the runner writes the projection after the ack
         failed = await _listed(world, first)
-        assert failed.workflow_step_failed
-        assert failed.open_turn is not None
-        assert failed.open_turn.turn_id != turn_id
+        assert failed.projection.current_step is not None
+        assert failed.projection.current_step.display_state is StepDisplayState.FAILED
+        assert failed.projection.display_status is ThreadDisplayStatus.WORKING, "a reply runs"
         reply = (await world.threads.reads.overview(first)).loaded.view.open_turn
         assert reply is not None
+        assert reply.turn_id != turn_id
         assert (reply.turn_kind, reply.covers) == (TurnKind.REPLY, written_during_step)
         await _assert_matches_log(world, failed)
 
@@ -184,6 +176,8 @@ async def test_project_followers_get_each_change_in_order_and_the_list_on_resubs
     numbers = [line.last_entry_number for line in lines]
     assert numbers == sorted(numbers), "a later line never carries an older entry"
     assert numbers[-1] == 11
+    revisions = [line.projection.revision for line in lines]
+    assert revisions == sorted(set(revisions)), "each later line has a newer revision"
     assert len(lines) == len({line.model_dump_json() for line in lines}), "no line twice"
     await _assert_matches_log(world, lines[-1])
 

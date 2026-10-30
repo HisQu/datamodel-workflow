@@ -10,7 +10,6 @@ import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { labelOf, useVersionLabels } from "../../../versions/labels/useVersionLabels";
 import VersionLabelText from "../../../versions/labels/VersionLabelText";
 import ThreadStatusBadge from "../../status/ThreadStatusBadge";
-import { listedStatusFacts, threadDisplayStatus } from "../../status/threadStatus";
 import { preparationPath } from "../intentAddress";
 import type { ThreadSubject } from "../threadIntent";
 import { earlierRunsOn } from "./earlierRunChoices";
@@ -68,7 +67,7 @@ function EarlierRun({ projectId, run }: { projectId: string; run: ThreadSummary 
       {workflow === null ? null : (
         <VersionLabelText name={t("threads.prepare.earlier.workflow")} label={labelOf(labels, workflow)} className="app-text-muted text-xs" />
       )}
-      <ThreadStatusBadge status={threadDisplayStatus(listedStatusFacts(run))} compact={true} />
+      <ThreadStatusBadge status={run.projection.display_status} compact={true} />
       <AppButton variant="secondary" size="xs" onClick={() => { workspace.open(appPaths.thread(run.threadId)); }}>
         {run.state === "closed" ? t("threads.prepare.earlier.open") : t("threads.prepare.earlier.continue")}
       </AppButton>

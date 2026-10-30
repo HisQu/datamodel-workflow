@@ -1,7 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { readProcessItem } from "../../../api/content/processItemsApi";
-import { useLoad } from "../../../shared/loading/useLoad";
 import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../api/threads/threadsApi";
@@ -28,7 +26,7 @@ import { showCurrentStep } from "../page/currentStep/currentStepElement";
 import { useThreadContext } from "../page/threadPageContext";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
-import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
+import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
 
 /**
  * Human steps (workflows.md W-11): the frozen instructions and inputs in the log, and, while
@@ -38,9 +36,8 @@ import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./huma
  * Workflow proposes (decision.dmw.review-makes-the-proposal).
  */
 export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
-  const { t } = useTranslation();
-  const { state: item } = useLoad(useCallback((signal: AbortSignal) => readProcessItem(payload.step, signal), [payload.step]));
-  const instructions = item.status === "loaded" && item.value.kind === "step" ? item.value.step.instructions : null;
+  const { t, i18n } = useTranslation();
+  const instructions = requestTranslation(payload, i18n.resolvedLanguage)?.instructions ?? payload.instructions;
   const { openHumanStepEntry, requestInStep, supersededRequests, mayWrite, currentStep } = useThreadContext();
   const open = openHumanStepEntry === entry.number;
   // The current step shows this request's inputs where it is answered: shown once (F104).
@@ -49,7 +46,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
   return (
     <div className="space-y-2">
       <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
-      <MarkdownRenderer content={instructions ?? payload.instructions} className="app-markdown text-sm" />
+      <MarkdownRenderer content={instructions} className="app-markdown text-sm" />
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {inStep ? (
         <button type="button" className="app-link text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>
@@ -137,9 +134,8 @@ function ReleaseStepAnswer({ entry, payload, part }: { entry: ThreadEntry; paylo
 }
 
 function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
-  const { t } = useTranslation();
-  const { state: item } = useLoad(useCallback((signal: AbortSignal) => readProcessItem(payload.step, signal), [payload.step]));
-  const choiceLabels = item.status === "loaded" && item.value.kind === "step" ? item.value.step.choiceLabels : null;
+  const { t, i18n } = useTranslation();
+  const choiceLabels = requestTranslation(payload, i18n.resolvedLanguage)?.choice_labels ?? null;
   const { threadId } = useThreadContext();
   const definition = responseDefinition(payload.response);
   const [comment, setComment] = useState(() => readPreparedAnswer(threadId) ?? "");
@@ -263,11 +259,11 @@ function fitsSuffixes(path: string, suffixes: readonly string[]): boolean {
  * result). Without the request in the loaded log, it only says that a result was sent.
  */
 export function HumanInputBody({ payload, reviewed, request }: { payload: HumanInputPayload; reviewed?: StructuredOutput; request?: ThreadEntry["payload"] }) {
-  const { t } = useTranslation();
-  const step = request?.kind === "human_step_requested" ? request.step : null;
-  const { state: item } = useLoad(useCallback((signal: AbortSignal) => step === null ? Promise.resolve(null) : readProcessItem(step, signal), [step]));
-  const choices = request?.kind === "human_step_requested" ? responseDefinition(request.response) : null;
-  const choice = (item.status === "loaded" && item.value?.kind === "step" && payload.choice !== null ? item.value.step.choiceLabels?.[payload.choice] : null) ?? (choices?.kind === "choice" ? choices.options.find((option) => option.key === payload.choice)?.label : null) ?? null;
+  const { t, i18n } = useTranslation();
+  const asked = request?.kind === "human_step_requested" ? request : null;
+  const choices = asked === null ? null : responseDefinition(asked.response);
+  const labels = asked === null ? null : (requestTranslation(asked, i18n.resolvedLanguage)?.choice_labels ?? null);
+  const choice = (payload.choice !== null ? labels?.[payload.choice] : null) ?? (choices?.kind === "choice" ? choices.options.find((option) => option.key === payload.choice)?.label : null) ?? null;
   const result = payload.result;
   const edited = result?.output_kind === "annotations" && reviewed?.output_kind === "annotations" ? !sameAnnotations(reviewed, result) : null;
   const resultNote = edited === null ? t("threads.humanStep.sentResult") : edited ? t("threads.humanStep.editedResult") : t("threads.humanStep.confirmedResult");

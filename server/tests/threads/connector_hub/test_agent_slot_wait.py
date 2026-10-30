@@ -13,10 +13,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.api.routes.threads.open_turn_bodies import OpenTurnBody
 from dmw.kernel.ids import AgentSessionKey, TurnId
-from dmw.threads import TurnState
+from dmw.threads import TurnState, thread_facts
 from dmw.threads.domain.lifecycles import AgentSessionState
+from dmw.threads.domain.thread_status import ThreadDisplayStatus, WaitKind
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
 from dmw.threads.protocol.connector_messages import AGENT_SESSION_EVICTION_FEATURE
 from dmw.threads.protocol.turns import InputPurpose
@@ -120,14 +120,17 @@ async def test_a_turn_with_no_free_slot_waits_says_since_when_and_starts_once_ac
         assert since is not None
         assert since > before
         assert not waiting.awaiting_approval, "one reason at a time"
-        body = OpenTurnBody.of(await world.threads.reads.overview(thread_id))
-        assert body is not None
-        assert (body.state, body.waiting_for_slot_since) == (TurnState.QUEUED, since)
+        facts = thread_facts(await world.threads.reads.overview(thread_id))
+        assert facts.detail.open_turn is not None
+        assert facts.detail.open_turn.state is TurnState.QUEUED
         thread = await world.threads.storage.threads.find(thread_id)
         assert thread is not None
         (listed,) = await listings_of(world.threads.storage, [thread])
-        assert listed.open_turn is not None
-        assert listed.open_turn.waiting_for_slot_since == since
+        for projection in (facts.projection, listed.projection):
+            assert projection.display_status is ThreadDisplayStatus.WAITING
+            assert [(wait.kind, wait.since) for wait in projection.waits] == [
+                (WaitKind.SLOT, since)
+            ]
 
         # Still no slot when offered again: it has waited since the first refusal.
         world.clock.advance(timedelta(minutes=1))
@@ -149,9 +152,9 @@ async def test_a_turn_with_no_free_slot_waits_says_since_when_and_starts_once_ac
         running = await _record(world, turn_id, TurnState.RUNNING)
 
     assert running.waiting_for_slot_since is None
-    body = OpenTurnBody.of(await world.threads.reads.overview(thread_id))
-    assert body is not None
-    assert body.waiting_for_slot_since is None
+    facts = thread_facts(await world.threads.reads.overview(thread_id))
+    assert facts.projection.waits == []
+    assert facts.projection.display_status is ThreadDisplayStatus.WORKING
 
 
 async def _requests(world: World, thread_id: ThreadId) -> list[TurnRequestedPayload]:

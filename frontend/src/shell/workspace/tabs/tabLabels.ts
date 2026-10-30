@@ -1,5 +1,6 @@
 import { I18nLabelDefaults } from "flexlayout-react";
 import type { TFunction } from "i18next";
+import { ArchiveBoxIcon, ArrowDownTrayIcon, Cog6ToothIcon, ExclamationTriangleIcon, FolderIcon, LinkIcon, PlusIcon, Squares2X2Icon, UserCircleIcon, WrenchScrewdriverIcon, ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
 import { isAppPath, pathnameOf } from "../workspaceAddress";
 
@@ -15,18 +16,19 @@ const LIBRARY_LABELS: Readonly<Record<string, string>> = {
 };
 
 /** Pages outside the four sections, named by their first path segment. */
-const PAGE_LABELS: Readonly<Record<string, string>> = {
-  administration: "administration.title",
-  batches: "shell.tabs.page.batch",
-  connections: "profile.title",
-  connectors: "profile.pages.connectors",
-  "get-started": "profile.pages.connectors",
-  items: "shell.tabs.page.item",
-  "import-proposals": "shell.tabs.page.importProposal",
-  profile: "profile.title",
-  projects: "projects.title",
-  "report-a-problem": "shell.tabs.page.problemReport",
-  reviews: "shell.tabs.page.review",
+export const PAGE_LABELS: Readonly<Record<string, { readonly labelKey: string; readonly icon: typeof PlusIcon }>> = {
+  administration: { labelKey: "administration.title", icon: Cog6ToothIcon },
+  batches: { labelKey: "shell.tabs.page.batch", icon: ArchiveBoxIcon },
+  connections: { labelKey: "profile.title", icon: LinkIcon },
+  connectors: { labelKey: "profile.pages.connectors", icon: WrenchScrewdriverIcon },
+  "get-started": { labelKey: "profile.pages.connectors", icon: WrenchScrewdriverIcon },
+  items: { labelKey: "shell.tabs.page.item", icon: Squares2X2Icon },
+  "import-proposals": { labelKey: "shell.tabs.page.importProposal", icon: ArrowDownTrayIcon },
+  "new-tab": { labelKey: "shell.tabs.newTab", icon: PlusIcon },
+  profile: { labelKey: "profile.title", icon: UserCircleIcon },
+  projects: { labelKey: "projects.title", icon: FolderIcon },
+  "report-a-problem": { labelKey: "shell.tabs.page.problemReport", icon: ExclamationTriangleIcon },
+  reviews: { labelKey: "shell.tabs.page.review", icon: ClipboardDocumentCheckIcon },
 };
 
 /** A route's name until its page names itself: its section, or the kind of page. */
@@ -34,7 +36,7 @@ function routeLabel(route: string, t: TFunction): string {
   const pathname = pathnameOf(route);
   const section = APP_SECTIONS.find(({ id }) => id === sectionOfPath(pathname));
   if (section !== undefined) return t(section.labelKey);
-  return t(PAGE_LABELS[pathname.split("/")[1] ?? ""] ?? "app.title");
+  return t(PAGE_LABELS[pathname.split("/")[1] ?? ""]?.labelKey ?? "app.title");
 }
 
 /** Every string the layout shows, in the user's language: a tab's name is its page's title, or its route until the page names itself. */

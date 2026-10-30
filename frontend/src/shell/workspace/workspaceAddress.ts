@@ -12,6 +12,12 @@ export interface AddressParts {
   readonly hash: string;
 }
 
+/** An app path's three address parts, as React Router's location. */
+export function pathParts(path: string): AddressParts {
+  const url = new URL(path, "http://app.invalid");
+  return { pathname: url.pathname, search: url.search, hash: url.hash };
+}
+
 /**
  * Whether `path` is a path of this app: it starts with one `/`, so it can name no other
  * site (`//host`, `/\host`) and no scheme, and holds no control characters.

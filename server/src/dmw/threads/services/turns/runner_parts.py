@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from dmw.threads.domain.thread_status import folded_status, folded_steps
+
 if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
@@ -15,6 +17,7 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
@@ -59,6 +62,16 @@ class LoadedThread:
     path: tuple[ThreadEntry, ...]
     outline: WorkflowOutline | None
     view: PathView
+
+    @property
+    def steps(self) -> tuple[FoldedStep, ...]:
+        """The Workflow's steps with their folded progress (W-22)."""
+        return folded_steps(self.view, self.outline)
+
+    @property
+    def status(self) -> FoldedStatus:
+        """What the folded path says of the status (W-22)."""
+        return folded_status(self.view, self.steps)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
