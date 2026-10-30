@@ -172,7 +172,7 @@
         "title": "Fork bei #{{entry}} anbieten"
       },
       "hostRole": {
-        "description": "Die Person nimmt mit ihrem eigenen Connector an; der Agent läuft dann auf ihrem PC. Der Thread bleibt ein Thread.",
+        "description": "Nach der Annahme läuft der Agent auf dem PC der Person mit deren Konto.",
         "title": "Host-Rolle übergeben"
       }
     },
@@ -247,7 +247,7 @@
     "connectorsLink": "Ihre Connectors",
     "facts": {
       "assert": "{{capability}} für dieses Projekt festhalten…",
-      "assertHint": "Niemand hat gesagt, ob dieses LLM Folgendes kann. Die Turns laufen trotzdem. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest; Kuratoren prüfen ihn wie jede Änderung.",
+      "assertHint": "Halten Sie die Einschätzung Ihres Teams in einem Capability-Override zur Prüfung fest.",
       "capability": "Fähigkeit",
       "conflict": "unbekannt: Overrides widersprechen sich",
       "disagrees": "auch {{value}} laut",
@@ -296,7 +296,7 @@
       "step": "Schritt {{step}}",
       "uncertainTitle": "Dieses LLM kann diesen Thread ausführen; DMW weiß noch nicht alles, was er braucht",
       "unknown": "{{capability}} unbekannt",
-      "unknownExplained": "Unbekannt heißt: Weder Agent noch LLM-Liste des Anbieters, Test oder Turn hat es bisher gesagt. Die Turns laufen trotzdem, und DMW erfährt es aus dem, was Agent oder Anbieter dabei melden. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest."
+      "unknownExplained": "Die Züge können mit unbekannten Fähigkeiten laufen. Halten Sie die Einschätzung Ihres Teams in einem Capability-Override fest."
     },
     "loadingConnectors": "Ihre Connectors werden geladen …",
     "noAgents": "Dieser Connector meldet keine Agenten.",
@@ -484,12 +484,12 @@
     "author": {
       "about": "Zum Element ({{kind}})",
       "agent": "Mit dem Agenten",
-      "agentHint": "Ein freier Thread: Der Agent liest das Element in dieser Version und schlägt einen Änderungssatz zur Prüfung vor.",
+      "agentHint": "Der Agent schlägt Änderungen an dieser Version zur Prüfung vor.",
       "answerHint": "Füllt die erste Antwort, nach der dieser Workflow fragt; Sie senden sie dort.",
       "byHand": "Von Hand",
       "byHandHint": "Öffnet das Formular des Elements hier. Speichern schlägt einen Änderungssatz zur Prüfung vor.",
       "byHandNote": "Das Formular öffnet sich in diesem Bereich.",
-      "byHandThread": "Start öffnet einen kleinen Thread von „{{workflow}}“: Das Formular des Elements ist sein erster Schritt, danach folgt die Prüfung.",
+      "byHandThread": "Füllen Sie das Formular aus und reichen Sie es zur Prüfung ein.",
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
@@ -522,7 +522,7 @@
     "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
     "memory": {
-      "how": "Start öffnet den eigenen kleinen Thread der Erinnerung, einen Lauf von „{{workflow}}“: Dort geben Sie ihr einen Titel, und sie gehört sofort Ihnen.",
+      "how": "Geben Sie der Erinnerung im nächsten Schritt einen Titel.",
       "noWorkflowBody": "Es führt keinen Workflow „Erinnerung behalten“ aus. Binden Sie in den Projekteinstellungen die DMW-Bibliothek ein, die ihn mitbringt.",
       "noWorkflowTitle": "Dieses Projekt kann noch keine Erinnerungen behalten",
       "threadTitle": "Erinnerung behalten: {{title}}"
@@ -530,7 +530,7 @@
     "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Thread-Ansicht um.",
     "notYetTitle": "Hier noch nicht vorbereitet",
     "release": {
-      "intro": "Veröffentlichen läuft als Workflow in einem Thread: Du wählst, was veröffentlicht wird, beschreibst es und wohin es geht, prüfst es, und DMW prüft und erstellt dann die Veröffentlichung.",
+      "intro": "Wählen Sie Ergebnisse, Ziel und Lizenz und prüfen Sie dann die Veröffentlichung.",
       "noWorkflowBody": "Keiner der Workflows dieses Projekts erstellt eine Veröffentlichung. Seine Bibliotheksversion ist vielleicht älter als der Veröffentlichungs-Workflow; ein Bibliotheks-Update bringt ihn.",
       "noWorkflowTitle": "Kein Veröffentlichungs-Workflow",
       "notPermittedBody": "Nur Personen, deren Rolle veröffentlichen darf, starten eine Veröffentlichung. Eine Projektadministration legt das in den Projekteinstellungen fest.",
@@ -542,7 +542,7 @@
       "chooseEntry": "Wählen Sie den Eintrag, an dem gearbeitet wird.",
       "chosenMissingBody": "Wählen Sie unten einen Workflow oder unter „Versionen“ eine andere Inhaltsversion.",
       "chosenMissingTitle": "Dieser Inhaltsversion fehlt der gewählte Workflow",
-      "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
+      "contentVersionHint": "Verwendet standardmäßig die neueste Inhaltsversion.",
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
       "free": "Kein Workflow",
       "freeHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
@@ -752,7 +752,7 @@
     "unknownVouch": "Wer es geschrieben und geprüft hat, ist nicht bekannt.",
     "useCommand": "Stattdessen einen Befehl verwenden",
     "version": "Werkzeug {{tool}}, Version {{version}}",
-    "waiting": "Wartet auf die Freigabe auf {{pc}}. Der Schritt läuft von selbst, sobald es freigegeben ist; nichts muss erneut versucht werden.",
+    "waiting": "Wartet auf Freigabe auf {{pc}}. Danach läuft der Schritt automatisch.",
     "wantsToRun": "{{tool}} möchte auf {{pc}} laufen"
   },
   "toolCall": {

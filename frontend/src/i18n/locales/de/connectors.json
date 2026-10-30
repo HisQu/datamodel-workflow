@@ -69,7 +69,7 @@
       "needsNumber": "Geben Sie eine ganze Zahl von Tokens über 0 ein.",
       "note": "Wo Sie es gelesen haben",
       "notePlaceholder": "Zum Beispiel: die Seite des Anbieters zu diesem LLM",
-      "question": "DMW weiß nicht, wie viele Tokens dieses LLM aufnehmen kann, und rät nie. Wenn Sie es wissen, etwa von der Seite des Anbieters zu diesem LLM, tragen Sie es ein. Es wird zur Projekteinstellung, sobald es in der Kuration angenommen wird.",
+      "question": "Tragen Sie das vom LLM-Anbieter angegebene Kontextfenster ein.",
       "reviewNotice": "Kommt als Eintrag für Fähigkeitsüberschreibungen in einen Änderungssatz. Die Kuration prüft ihn wie jeden Eintrag.",
       "title": "Kontextgröße von {{model}} ist unbekannt",
       "tokens": "Kontextgröße (Tokens)"
@@ -232,7 +232,7 @@
     "stepsLabel": "Einrichtungsschritte",
     "title": "Diesen PC einrichten",
     "welcome": {
-      "body": "DMW lässt Agenten auf Ihrem eigenen PC laufen, mit Ihren eigenen Abos und Schlüsseln. Diese Schritte richten das ein.",
+      "body": "Nutzen Sie Ihre eigenen Agenten-Abos und API-Schlüssel auf diesem PC.",
       "notNow": "Jetzt nicht, ich lese und prüfe nur",
       "start": "Diesen PC einrichten"
     }

@@ -58,6 +58,17 @@ abgebrochen. **Check for updates now** sieht sofort nach.
 Das Kontomenü (Ihr Avatar) → **Diesen PC verbinden** listet Ihre gekoppelten PCs und ob jeder online
 ist. Entfernen Sie einen PC, den Sie nicht mehr nutzen.
 
+## LLM-Fähigkeiten festhalten {#capabilities}
+
+Ist das Kontextfenster eines LLM unbekannt, tragen Sie bei der LLM-Auswahl die Token-Grenze
+von der Anbieterseite ein. Nach der Kuration wird sie zur Projekteinstellung.
+
+Eine Fähigkeit kann unbekannt bleiben, bis ein Agent, eine LLM-Liste des Anbieters, ein
+Test oder ein Zug sie meldet. Züge können auch dann laufen; DMW hält die Angaben des
+Agenten oder Anbieters fest. Ihr Team kann einen Capability-Override für fehlende Angaben
+oder eigene Einschätzungen vorschlagen. Overrides gehen bei der Zuordnung eines LLM zu
+einem Schritt vor. Jeder Thread hält die genutzte Override-Version fest.
+
 ## Werkzeuge auf Ihrem PC {#tool-consent}
 
 Manche Schritte führen ein geprüftes Programm, ein Werkzeug, auf dem PC des Hosts aus. Läuft

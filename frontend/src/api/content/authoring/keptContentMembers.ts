@@ -18,10 +18,10 @@ export const PROCESS_MEMBERS = {
 };
 
 /** P-21: the same optional, lossless translation shape on Workflows and steps. */
-export function decodeTranslations(value: unknown): Record<string, { name: string; description: string }> {
+export function decodeTranslations(value: unknown): Record<string, { name: string; description: string; instructions?: string | null }> {
   return Object.fromEntries(Object.entries(readObject(value, "translations")).map(([language, translated]) => {
     const translation = readObject(translated, "translation");
-    return [language, { name: readString(translation, "name"), description: readString(translation, "description") }];
+    return [language, { name: readString(translation, "name"), description: readString(translation, "description"), ...keptMembers(translation, { instructions: (instructions) => readString({ instructions }, "instructions") }) }];
   }));
 }
 

@@ -48,7 +48,7 @@ function modelUseProblem(request: ToolTurnStart["tool"], modelAvailable: (model:
       if (!modelAvailable(model)) {
         return {
           code: "tool_runtime_unavailable",
-          detail: `The embedding model ${model.id}@${model.revision} is not in this PC's model folder. Its owner fetches it once with \`just embedding-model-fetch ${model.id} ${model.revision}\`.`,
+          detail: `The embedding model ${model.id}@${model.revision} is missing from this PC. Ask the PC's owner to install it.`,
         };
       }
       return null;

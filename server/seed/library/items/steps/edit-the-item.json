@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Edit the item in the form below and save. Saving puts your change into a change set you wrote, or one of your open ones, and answers this step with it. Nothing changes until a curator merges it in the review step that follows.",
+  "instructions": "Edit the form below and save. Your edit goes into a new change set or one of your open change sets. Saving answers this step. A curator reviews and merges the change in the next step.",
   "item_id": "01a17d13-e087-7305-8655-0760fb18f6e8",
   "kind": "human",
   "name": "Edit the item",
@@ -15,6 +15,7 @@
   "translations": {
     "de": {
       "description": "Eine Person bearbeitet eine Elementversion im Editor und speichert die Änderung zur Prüfung.",
+      "instructions": "Bearbeiten Sie das Formular und speichern Sie. Ihre Änderung kommt in einen neuen oder einen Ihrer offenen Änderungssätze. Mit dem Speichern beantworten Sie diesen Schritt. Ein Kurator prüft und übernimmt die Änderung im nächsten Schritt.",
       "name": "Das Element bearbeiten"
     }
   }

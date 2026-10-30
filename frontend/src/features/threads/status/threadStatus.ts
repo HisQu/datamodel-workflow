@@ -88,7 +88,7 @@ export function listedStatusFacts(summary: ThreadSummary): ThreadStatusFacts {
   return {
     state: summary.state,
     openTurnState: summary.openTurn === null ? undefined : summary.openTurn.state,
-    openTurnAwaitsApproval: summary.openTurn?.awaitingApproval === true,
+    openTurnAwaitsApproval: summary.awaitingApprovals.length > 0 || summary.openTurn?.awaitingApproval === true,
     openTurnWaitsForSlot: summary.openTurn?.waitingForSlotSince != null,
     openHumanStepEntry: summary.openHumanStepEntry,
     lastTurnFailed: summary.lastTurnFailed,

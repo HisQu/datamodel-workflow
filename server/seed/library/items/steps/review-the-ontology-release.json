@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Check the release as a whole: the check step's report must pass, and the documentation must show what this version should publish. **Confirm** to publish it as you; DMW checks the version again and refuses it if a check fails. To change the ontology, change it in the project and release again.",
+  "instructions": "Check that the check report passes and the documentation shows what you want to publish. **Confirm** to publish under your name. If the final version check fails, publication is refused. To change the ontology, edit it in the project and release again.",
   "item_id": "01a1838a-364e-7a3f-995d-7fa427e9365d",
   "kind": "human",
   "name": "Review the ontology release",
@@ -15,6 +15,7 @@
   "translations": {
     "de": {
       "description": "Eine zur Veröffentlichung berechtigte Person prüft die Version, bevor DMW sie veröffentlicht.",
+      "instructions": "Prüfen Sie, ob der Prüfbericht erfolgreich ist und die Dokumentation den gewünschten Inhalt zeigt. Wählen Sie **Bestätigen**, um unter Ihrem Namen zu veröffentlichen. Schlägt die abschließende Versionsprüfung fehl, wird die Veröffentlichung abgelehnt. Ändern Sie die Ontologie bei Bedarf im Projekt und veröffentlichen Sie erneut.",
       "name": "Die Ontologieveröffentlichung prüfen"
     }
   }

@@ -10,6 +10,12 @@ function itemBody(kind: string, definition: unknown, extra: Record<string, unkno
 }
 
 describe("decodeProcessItem", () => {
+  // Spec: T-1b/P-21: display instructions are translated; the editor keeps source words.
+  it("reads person-step display instructions separately from the source", () => {
+    const definition = newStepDefinition("human", "Fictional step", "");
+    const item = decodeProcessItem(itemBody("step", { kind: "step", definition }, { instructions: "Prüfen Sie den Text." }));
+    expect(item.kind === "step" ? [item.step.instructions, item.step.definition] : null).toEqual(["Prüfen Sie den Text.", definition]);
+  });
   // Spec: RL-2: Thread step labels use the server's display words; editing keeps source text.
   it.each(["agent", "human", "tool", "talk"] as const)("shows the localized %s step without rewriting its definition", (kind) => {
     const definition = newStepDefinition(kind, "Fictional step", "Works on fictional text.");

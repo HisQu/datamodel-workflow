@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Read the result: each statement or annotation on the passage it rests on, and its provenance. **Accept** it into the knowledge data, or **reject** it with a comment that says why. Only a curator of its labels, or of the project's knowledge data, decides.",
+  "instructions": "Check each statement or annotation against its passage and provenance. For annotations, choose **Accept into the knowledge data**. For instance data, choose **Merge into the project's knowledge data**. To reject either result, choose **Reject** and explain why in a comment. A curator of its labels or the project's knowledge data decides.",
   "item_id": "01a1813d-96f0-7556-9642-44e51e280ae0",
   "kind": "human",
   "name": "Accept the knowledge data",
@@ -15,6 +15,7 @@
   "translations": {
     "de": {
       "description": "Kuratoren übernehmen das zuvor geprüfte Ergebnis in die Wissensdaten oder lehnen es mit einer Begründung ab.",
+      "instructions": "Prüfen Sie jede Aussage oder Annotation anhand ihrer Textstelle und Herkunft. Wählen Sie für Annotationen **In die Wissensdaten übernehmen**, für Instanzdaten **In die Wissensdaten des Projekts übernehmen**. Um ein Ergebnis abzulehnen, wählen Sie **Ablehnen** und begründen Sie dies im Kommentar. Ein Kurator der zugehörigen Labels oder der Wissensdaten des Projekts entscheidet.",
       "name": "Die Wissensdaten übernehmen"
     }
   }

@@ -23,7 +23,7 @@
       "key": "check_findings",
       "role": "main",
       "start": "automatic",
-      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@698cf8102b0859e2c2b6cb040dbac32e69ce5091"
+      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@ff78f4b0aa3ee0acea0ddfce2cc464f45c7f6a2e"
     }
   ],
   "structure": {"kind": "sequence"},

@@ -24,7 +24,7 @@
     "editorHints": {
       "annotations": "Annotationen eines Dokuments: am Text bearbeitet, in der Spannenansicht.",
       "checklist": "Bekanntes Schema: als Tabelle bearbeitet, als kanonisches JSON gespeichert.",
-      "glossary": "Bekanntes Schema: als Tabelle bearbeitet, als kanonisches JSON gespeichert. Von Hand gemacht, daher ohne derived_from.",
+      "glossary": "Glossareinträge bearbeiten.",
       "json": "Als JSON bearbeitet; der Server prüft das Artefaktformat.",
       "markdown": "Markdown, gespeichert wie geschrieben."
     },
@@ -54,7 +54,7 @@
       "title": "Hinweise",
       "unknownLabel": "„{{key}}“: Das Label „{{label}}“ steht nicht in der Labelliste. Als Suchbegriff behalten oder das Label im selben Änderungssatz vorschlagen."
     },
-    "intro": "Ein Artefakt ist eine kuratierte, versionierte Datei, die Schritte und Skills lesen: ein Glossar, eine Checkliste, eine Richtlinie. Jede Übernahme ergibt eine neue feste Version; Threads halten fest, welche sie genutzt haben.",
+    "intro": "Schreiben Sie Inhalte, die Schritte und Skills lesen sollen.",
     "json": "Inhalt als JSON",
     "jsonInvalid": "Noch kein gültiges JSON; der letzte gültige Inhalt bleibt.",
     "labelsFrom": "Labels aus",
@@ -148,7 +148,7 @@
     "entries": "Festlegungen",
     "entriesHint": "Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und LLMs über die ID; * trifft alles, das Standard-LLM eines Agenten nur mit *.",
     "hostMatch": "API-Host (Glob)",
-    "intro": "Was Ihr Team über LLMs festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein LLM zuordnet, und jeder Thread hält die Version der Overrides fest, auf die er sich stützte.",
+    "intro": "Halten Sie die Einschätzung Ihres Teams zu LLM-Fähigkeiten fest.",
     "key": "Fähigkeit",
     "loadingVocabulary": "Fähigkeitsvokabular wird geladen…",
     "modelMatch": "LLM-ID (Glob)",
@@ -195,7 +195,6 @@
     "changes_one": "{{count}} Änderung",
     "changes_other": "{{count}} Änderungen",
     "file": "Gespeicherte Datei",
-    "fileHint": "So wird der Entwurf gespeichert, live. Die Datei ergänzt noch Format und Element-ID.",
     "label": "Die gespeicherte Definition",
     "title": "Definition",
     "views": "Ansichten der Definition"
@@ -329,7 +328,7 @@
     "filePath": "Pfad der Datei {{position}}",
     "files": "Mitgelieferte Dateien",
     "filesHelp": "Optional. Ein Werkzeug wird in seiner geprüften Version mitgeliefert; ein Artefakt wird in der Inhaltsversion des jeweiligen Threads gelesen.",
-    "intro": "Ein Skill ist eine geprüfte Anleitung, die ein Agent lädt, wenn ihre Beschreibung zur Aufgabe passt, mit Dateien, die er lesen darf: geprüften Werkzeugen und Artefakten. Schritte bieten ihrem Agenten Skills an; Kuratorinnen und Kuratoren von Skills prüfen den Text, bevor Agenten ihn nutzen.",
+    "intro": "Beschreiben Sie, wann der Agent diese Anleitung nutzen soll.",
     "name": "Name",
     "nameHelp": "Kleingeschriebene Wörter mit Bindestrichen, wie der Agent ihn sieht: document-navigation.",
     "newNotice": "Kuratorinnen und Kuratoren von Skills prüfen ihn. Nach dem Übernehmen ist er Version 1; Schritte können ihn dann ihrem Agenten anbieten.",
@@ -434,7 +433,7 @@
       "reviewedInput": "Geprüfte Eingabe",
       "yes": "Ja"
     },
-    "intro": "Ein Schritt ist eine versionierte Definition. Gespeichert wird erst, wenn Sie ihn einem Änderungssatz hinzufügen; Kuratorinnen und Kuratoren prüfen ihn wie jede Änderung.",
+    "intro": "Fügen Sie den Schritt einem Änderungssatz hinzu, um ihn zur Prüfung zu speichern.",
     "keyNameHint": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben.",
     "kind": "Art des Schritts",
     "kindHints": {

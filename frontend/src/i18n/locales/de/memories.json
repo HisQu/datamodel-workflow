@@ -14,7 +14,7 @@
     "title_other": "{{count}} Erinnerungen aus diesem Thread behalten"
   },
   "keep": {
-    "explanation": "Die Erinnerung zitiert diese Passagen aus dem Thread. Sie kopiert nichts daraus, deshalb lesen Agenten immer den genauen Wortlaut.",
+    "explanation": "Die Erinnerung verlinkt diese Thread-Passagen, damit Agenten den genauen Wortlaut lesen können.",
     "fromEntry": "Eintrag #{{number}}",
     "note": "Notiz (optional)",
     "noteHelp": "In eigenen Worten, wenn die Passage allein nicht sagt, warum sie wichtig ist.",
@@ -26,7 +26,7 @@
   "lastUsed": "genutzt {{at}}",
   "mine": {
     "explanation": "Erinnerungen, die nur Sie und Ihre Agenten lesen können. Wählen Sie ein Projekt, um dessen persönliche Erinnerungen zu sehen.",
-    "explanationInProject": "Erinnerungen, die in {{project}} nur Sie und Ihre Agenten lesen können.",
+    "explanationInProject": "Ihre persönlichen Erinnerungen für {{project}}. Nur Sie und Ihre Agenten können sie lesen.",
     "title": "Meine Erinnerungen"
   },
   "neverUsed": "nie genutzt",

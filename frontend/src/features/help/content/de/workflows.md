@@ -35,11 +35,23 @@ Element erzeugen, durch den Agenten oder von Hand.
 Threads, die schon laufen, behalten die Versionen, mit denen sie begannen. Neue Threads und
 Abzweigungen nutzen die neue Version.
 
-Ein neuer Schritt läuft erst, wenn ein Workflow ihn einsetzt, im Bearbeitungsmodus des
-Graphen; diese Änderung kann in denselben Änderungssatz. Ein Workflow oder Schritt, der eine
-Version eines Elements fixiert, behält sie, bis er die neue fixiert; ein gleitender liest die
-neue Version, sobald sie übernommen ist. Die Kuratoren eines Artefakts prüfen es wie
-jedes andere Element.
+Fügen Sie einen neuen Schritt im **Bearbeitungsmodus** des Workflow-Graphen hinzu, um ihn
+zu nutzen. Beide Änderungen können in denselben Änderungssatz. Die Kuratoren eines
+Artefakts prüfen es wie jedes andere Element.
+
+### Elementversionen wählen {#item-versions}
+
+Ein fixiertes Element behält seine Version, bis Sie eine andere wählen. Ein gleitendes
+Element nutzt nach der Übernahme die neue Version.
+
+### Einen Skill oder ein Artefakt schreiben {#skills-artifacts}
+
+Schritte bieten ihrem Agenten Skills an. Der Agent lädt einen Skill, wenn dessen
+Beschreibung zur Aufgabe passt. Skill-Kuratoren prüfen die Anleitung, bevor Agenten sie
+nutzen. Skills können geprüfte Werkzeuge und Artefakte enthalten.
+
+Artefakte sind Dateien wie Glossare, Checklisten und Richtlinien, die Schritte und Skills
+lesen. Jede Übernahme ergibt eine feste Version; Threads halten fest, welche sie genutzt haben.
 
 ## Kompetenzfragen schreiben {#competency-questions}
 
