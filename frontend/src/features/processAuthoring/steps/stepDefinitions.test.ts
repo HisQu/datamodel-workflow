@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ToolInterface } from "../../../api/content/authoring/processContentDecoders";
 import type { AgentStepDefinition, HumanStepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
+import { newSelector } from "./selectorChoices";
 import {
   newStepDefinition,
   parameterProblem,
@@ -14,6 +15,11 @@ import {
 } from "./stepDefinitions";
 
 const GLOSSARY = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a";
+
+// Spec: the designer's S2 amendment says choosing document-scoped accepted data keeps @2.
+it("preserves version 2 when choosing accepted instance data", () => {
+  expect(newSelector({ kind: "accepted_instance_data", version: 2 }, null, null)).toEqual({ kind: "accepted_instance_data", version: 2 });
+});
 
 /** A fictional tool like the seed's "find candidate passages". */
 const PASSAGE_TOOL: ToolInterface = {

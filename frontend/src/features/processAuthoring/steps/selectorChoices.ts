@@ -1,5 +1,6 @@
 import type { SelectorVersion, StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
 import type { ItemSelector, Selector, ValueKind } from "../../../api/content/authoring/selectorDecoders";
+import { JsonContractError } from "../../../api/http/jsonDecoding";
 
 /**
  * Which selectors a source may use, and the first value of each kind (AU-4). The kinds and
@@ -27,7 +28,9 @@ export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, f
   switch (kind) {
     case "source_version": return { kind, version: 1, paths: [] };
     case "earlier_results": return { kind, version: 1 };
-    case "accepted_instance_data": return { kind, version: 1 };
+    case "accepted_instance_data":
+      if (version !== 1 && version !== 2) throw new JsonContractError("Unknown accepted_instance_data version.");
+      return { kind, version };
     case "reference_vocabularies": return { kind, version: 1 };
     case "source_scope": return { kind, version: 1, scope: { corpus: "bound" } };
     case "item":
