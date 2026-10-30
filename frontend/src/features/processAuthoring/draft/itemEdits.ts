@@ -1,6 +1,5 @@
 import { createContext, useContext } from "react";
 import type { ApiSchema } from "../../../api/apiSchema";
-import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { itemReferenceAt, readChangeSetHead, type ItemEdit } from "../../../api/content/changeSetsApi";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { newItemId } from "../../../shared/references/itemIds";
@@ -51,8 +50,8 @@ export function derivationOf(chosenWithin: string | null, otherwiseWithin: strin
  * it has at that head, so earlier edits of the same change set stay; if the change set
  * removed it, the version the user started from is named and the server says why. A draft
  * the target derives is derived: where the person chose it, or where the project holds the
- * item neither at that head nor on `main`. Once the change set holds the copy, as after a save
- * whose answer failed, the copy is saved again, keeping the lineage the server recorded.
+ * item neither at that head nor on `main`. Saved again, as after a save whose answer failed,
+ * it is derived again under the same copy ID, which the server continues (ADR-0037 D7).
  */
 export async function itemEditAt(projectId: string, head: string | null, target: ItemTarget, content: ApiSchema<"ItemContent">): Promise<ItemEdit> {
   const atHead = head === null ? null : await itemReferenceAt(projectId, head, target.itemId);
@@ -60,26 +59,12 @@ export async function itemEditAt(projectId: string, head: string | null, target:
     return { operation: "create", item_id: target.itemId, content };
   }
   const derivation = target.derivation;
-  if (target.base !== null && derivation !== undefined) {
-    const copy = head === null ? null : await itemReferenceAt(projectId, head, derivation.itemId);
-    if (copy !== null) {
-      return { operation: "replace", item_id: derivation.itemId, content: await withLineageOf(copy, content), based_on: parseDocumentVersionRef(copy)?.version ?? null };
-    }
-    if (derivation.chosen || (atHead === null && (await itemReferenceAt(projectId, null, target.itemId)) === null)) {
-      return { operation: "derive", source: target.base, content, within: derivation.within, item_id: derivation.itemId };
-    }
+  if (target.base !== null && derivation !== undefined && (derivation.chosen || (atHead === null && (await itemReferenceAt(projectId, null, target.itemId)) === null))) {
+    return { operation: "derive", source: target.base, content, within: derivation.within, item_id: derivation.itemId };
   }
   const shown = target.base === null ? null : parseDocumentVersionRef(target.base)?.version ?? null;
   const basedOn = (atHead === null ? null : parseDocumentVersionRef(atHead)?.version) ?? shown;
   return { operation: "replace", item_id: target.itemId, content, based_on: basedOn };
-}
-
-/** `content` with the `derived_from` the stored copy has, which the draft started without. */
-async function withLineageOf(copy: string, content: ApiSchema<"ItemContent">): Promise<ApiSchema<"ItemContent">> {
-  const stored = (await readAuthoredItem(copy)).content;
-  if (content.kind === "workflow" && stored?.kind === "workflow") return { ...content, derived_from: stored.definition.derived_from };
-  if (content.kind === "step" && stored?.kind === "step") return { ...content, definition: { ...content.definition, derived_from: stored.definition.derived_from ?? null } };
-  return content;
 }
 
 /** The version an item has at a change set's head now, such as the step a form just saved. */

@@ -11,6 +11,11 @@ source gets the same copy. A root copied under a new ID takes the old root's pla
 bindings' `workflows`. Siblings, prompts, tools and skills keep their exact pins: only what
 a run executes moves (`ReferencePurpose.RUN`), never where an item comes from.
 
+Saved again into a tree that already holds its copy, as a retried or a second save does, a
+derivation continues: the copy gets its next version, and each Workflow that runs it in place
+of a version on the way, the root's included, is replaced on the version the tree holds, so
+nothing is copied twice and the root runs the latest copy.
+
 Workflows and steps record their source (`derived_from`); other kinds are copied without
 it (PK12-J2, built provisionally, awaiting acceptance).
 """
@@ -31,6 +36,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.edit_operations import CreateItem, DeriveItem, ReplaceItem
 from dmw.content.project.item_edits import stored_item_file
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import item_version_from
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
@@ -73,14 +79,17 @@ def derived_edits(edits: Sequence[ProjectEdit], context: ItemEditContext) -> tup
 class _Derivation:
     edit: DeriveItem
     context: ItemEditContext
+    _walked: VersionRef | None = None
+    """The version the walk looks for: the source, or the copy the tree holds (saved again)."""
     _read_blob: BlobReader | None = None
     _contents: dict[VersionRef, ProcessContent | None] = field(default_factory=dict)
     _reaches: dict[VersionRef, bool] = field(default_factory=dict)
     _moved: dict[VersionRef, VersionRef] = field(default_factory=dict)
     _edits: list[ItemEdit] = field(default_factory=list)
 
-    def copy_edit(self) -> CreateItem:
-        """The changed item under its new ID, recording its source."""
+    def copy_edit(self) -> ItemEdit:
+        """The changed item under its new ID, recording its source; its next version where the
+        tree already holds this derivation's copy."""
         source = self._read(self.edit.source, "source")
         if self.edit.content.item_kind is not source.item_kind:
             raise DmwError(
@@ -90,8 +99,27 @@ class _Derivation:
             )
         item_id = self.edit.item_id or self.context.new_item_id()
         content = _with_source(self.edit.content, self.edit.source)
-        self._moved[self.edit.source] = self._version(item_id, content)
-        return CreateItem(content, item_id)
+        held = self._held_copy(item_id, content)
+        if held is None:
+            self._walked = self.edit.source
+            self._moved[self.edit.source] = self._version(item_id, content)
+            return CreateItem(content, item_id)
+        self._walked = held
+        self._moved[held] = self._version(item_id, content)
+        return ReplaceItem(item_id, content, based_on=held.version)
+
+    def _held_copy(self, item_id: ItemId, content: AnyItemContent) -> VersionRef | None:
+        """The copy's version where the tree holds the item and it records exactly the source;
+        an item that records no ancestry is never taken for one."""
+        if self.edit.item_id is None:
+            return None
+        stored = stored_item_file(self.context, content.item_kind, item_id)
+        if stored is None:
+            return None
+        held = VersionRef(item_id, stored.blob)
+        if self.edit.source not in _sources_of(self._read(held, "item_id")):
+            return None
+        return held
 
     def moved_edits(self) -> list[ItemEdit]:
         """Each Workflow on the way to `within` moved to its new child, then the bindings."""
@@ -104,13 +132,15 @@ class _Derivation:
                 "A derivation is made within a Workflow version.",
                 details={"field": "within", "reference": str(root)},
             )
+        if self._walked != self.edit.source:
+            root = self._stand_in(root)
         if not self._reaches_source(root):
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "This Workflow version does not run the source version; read it again.",
                 details={
                     "field": "source",
-                    "source": str(self.edit.source),
+                    "source": str(self._walked),
                     "within": str(root),
                 },
             )
@@ -118,8 +148,29 @@ class _Derivation:
         self._switch_bindings(root, new_root)
         return self._edits
 
+    def _stand_in(self, root: VersionRef) -> VersionRef:
+        """The Workflow version that runs in `root`'s place in this tree, which a derivation
+        saved again continues in: the root itself where the project holds it, else its copy
+        that runs the held copy of the source."""
+        stored = stored_item_file(self.context, ProjectItemKind.WORKFLOW, root.item_id)
+        if stored is not None:
+            return VersionRef(root.item_id, stored.blob)
+        copies = [
+            copy
+            for copy in self.context.held_derivations().get(root, ())
+            if self._reaches_source(copy)
+        ]
+        if len(copies) != 1:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "This change set holds the copy, but not one Workflow that runs it in place of "
+                "this Workflow version; read the change set again.",
+                details={"field": "within", "within": str(root), "copies": len(copies)},
+            )
+        return copies[0]
+
     def _reaches_source(self, version: VersionRef) -> bool:
-        if version == self.edit.source:
+        if version == self._walked:
             return True
         found = self._reaches.get(version)
         if found is None:
@@ -228,6 +279,18 @@ def _with_source[Content: AnyItemContent](content: Content, source: VersionRef) 
             return content.model_copy(update={"definition": derived})
         case _:
             return content
+
+
+def _sources_of(content: ProcessContent) -> tuple[VersionRef, ...]:
+    """The exact versions an item records deriving from (P-16); none for kinds that record
+    no ancestry."""
+    match content:
+        case WorkflowContent():
+            return content.derived_from_workflows
+        case StepContent():
+            return content.derived_from_steps
+        case _:
+            return ()
 
 
 def _repinned(content: ProcessContent, pins: Mapping[str, str]) -> ProcessContent:

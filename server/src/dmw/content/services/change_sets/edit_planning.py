@@ -6,6 +6,7 @@ project's content holds (D-3)."""
 
 from __future__ import annotations
 
+from functools import cache
 from typing import TYPE_CHECKING
 
 from dmw.content.project.bindings_edits import bindings_changes, pins_dropped, pins_written
@@ -13,7 +14,7 @@ from dmw.content.project.edit_operations import edited_kind
 from dmw.content.project.item_derivations import derived_edits
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import ontology_module_files
+from dmw.content.project.project_repository import held_derivations, ontology_module_files
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import (
     library_closure,
@@ -95,6 +96,7 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
             maximum_edits_per_commit=context.maximum_edits_per_commit,
             stored_bindings=read_bindings(store, at_commit),
             ontology_modules=lambda: ontology_module_files(store, at_commit),
+            held_derivations=cache(lambda: held_derivations(store, at_commit, context.item_files)),
         )
         return edit_context, derived_edits(edits, edit_context)
 

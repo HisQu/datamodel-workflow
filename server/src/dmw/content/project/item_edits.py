@@ -75,6 +75,11 @@ def no_ontology_modules() -> Mapping[ItemId, bytes]:
     return {}
 
 
+def no_held_derivations() -> Mapping[VersionRef, tuple[VersionRef, ...]]:
+    """Where the tree is not read for copies: it holds none."""
+    return {}
+
+
 @dataclass(frozen=True, slots=True)
 class ItemEditContext:
     """What planning reads: the files the edits apply to, blobs, the codec, the catalogue."""
@@ -94,6 +99,11 @@ class ItemEditContext:
     ontology_modules: Callable[[], Mapping[ItemId, bytes]] = no_ontology_modules
     """The ontology module files the edits apply to, by item, read only when a definition
     has `types` (P-18)."""
+    held_derivations: Callable[[], Mapping[VersionRef, tuple[VersionRef, ...]]] = (
+        no_held_derivations
+    )
+    """The Workflows and steps the edits apply to, by each exact version they record deriving
+    from (P-16), read only when a derivation is saved again (`item_derivations.py`)."""
 
 
 @dataclass(slots=True)

@@ -3,7 +3,9 @@ import { parseDocumentVersionRef } from "../../../../shared/references/contentRe
 /**
  * What an "Edit an item" Thread edits, as its step's `item` input names it (ADR-0031 D2): an
  * item at its exact version, or one term of an ontology module version, which the term card
- * edits in place. The input is text, so the agent in the Thread reads it as it is.
+ * edits in place. The input is text, so the agent in the Thread reads it as it is. Its one
+ * grammar is the server's (`threads/domain/edited_items.py`); both read the cases of
+ * `schema/edited-items/golden.json` the same way.
  */
 export type EditedItem =
   /**

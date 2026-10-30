@@ -11,11 +11,9 @@ import pytest
 
 from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.library_derivation_support import (
-    AUTHOR,
     changed_step,
     library_with_root,
     merged,
@@ -24,7 +22,7 @@ from tests.content.process.library_derivation_support import (
     proposed,
     sequence,
 )
-from tests.support import admit_any_pins, settings_with_local_configuration
+from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -118,37 +116,36 @@ async def test_a_project_workflow_pinned_at_an_older_version_is_a_conflict(
 
 
 @pytest.mark.asyncio
-async def test_a_derivation_saved_again_is_refused_and_copies_nothing_twice(
+async def test_a_copy_id_that_names_another_of_the_projects_items_is_refused(
     content_module: ContentModule,
 ) -> None:
-    """Spec: brief acceptance "a repeated save": the same derive edit, with the copy's ID the
-    form chose, committed again on the change set's new head is refused before any write, so
-    no second chain of copies appears."""
+    """Spec: Sol R3-1: a derivation continues only its own copy, the item that records exactly
+    its source. Naming another of the project's items as the copy is refused before any write,
+    so a derivation never overwrites an unrelated item."""
     library, version = await library_with_root(content_module)
     project = await pinning_project(
         content_module, library, version, runs=(str(library.root.item_id),)
     )
-    edit = DeriveItem(
-        source=library.step,
-        content=await changed_step(content_module, library.step),
-        within=library.root,
-        item_id=ItemId.generate(),
-    )
-    view = await proposed(content_module, project, [edit])
+    other = sequence("Other process", {"key": "annotation", "workflow": str(library.flow)})
+    view = await merged(content_module, project, [CreateItem(other)])
+    unrelated = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Other process"))
 
     with pytest.raises(DmwError) as refused:
-        await content_module.project_change_sets.commit_item_edits(
-            view.record.change_set_id,
-            expected_head=view.diff.head,
-            edits=[edit],
-            actor=AUTHOR,
-            admit_pins=admit_any_pins,
+        await proposed(
+            content_module,
+            project,
+            [
+                DeriveItem(
+                    source=library.flow,
+                    content=other,
+                    within=library.root,
+                    item_id=unrelated.item_id,
+                )
+            ],
         )
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
-    assert refused.value.details["item_id"] == str(edit.item_id)
-    after = await content_module.project_change_sets.change_set_view(view.record.change_set_id)
-    assert after.diff.head == view.diff.head
+    assert refused.value.details["item_id"] == str(unrelated.item_id)
 
 
 @pytest.mark.asyncio

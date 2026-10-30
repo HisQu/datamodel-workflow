@@ -16,9 +16,11 @@ from dmw.content.public.process import StepUse, SubWorkflowUse
 from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind, ReplaceItem
 from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.checks import CheckStatus
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.library_derivation_support import (
+    AUTHOR,
     CHANGED,
     by_kind,
     changed_step,
@@ -29,6 +31,7 @@ from tests.content.process.library_derivation_support import (
     proposed,
     sequence,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -215,6 +218,97 @@ async def test_a_historical_pin_is_copied_as_pinned(content_module: ContentModul
     assert (await content_module.process_items.open_step(copy)).derived_from_steps == (
         library.step,
     )
+
+
+@pytest.mark.asyncio
+async def test_a_derivation_saved_again_continues_its_copies_and_copies_nothing_twice(
+    content_module: ContentModule,
+) -> None:
+    """Spec: brief acceptance "a repeated save" (Sol R3-1): the same derive edit, with the copy's
+    ID the form chose, saved again into the change set gives the copy its next version and
+    replaces each copy on the way to pin it, so the root runs the latest copy and no item is
+    made twice; the bindings already run the root's copy."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(
+        content_module, library, version, runs=(str(library.root.item_id),)
+    )
+    first = await changed_step(content_module, library.step)
+    copy_id = ItemId.generate()
+    view = await proposed(
+        content_module,
+        project,
+        [DeriveItem(source=library.step, content=first, within=library.root, item_id=copy_id)],
+    )
+    made = {item.item_id for item in view.diff.items}
+    again = first.model_copy(
+        update={"definition": first.definition.model_copy(update={"name": "Annotate places"})}
+    )
+
+    view = await content_module.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[
+            DeriveItem(source=library.step, content=again, within=library.root, item_id=copy_id)
+        ],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+
+    assert {item.item_id for item in view.diff.items} == made
+    ((_added, copy),) = by_kind(view, ProjectItemKind.STEP)
+    assert copy.item_id == copy_id
+    saved = await content_module.process_items.open_step(copy)
+    assert (saved.name, saved.derived_from_steps) == ("Annotate places", (library.step,))
+    (root,) = [
+        new
+        for _change, new in by_kind(view, ProjectItemKind.WORKFLOW)
+        if (await content_module.process_items.open_workflow(new)).name == "Fictional root"
+    ]
+    (inner,) = (await content_module.process_items.open_workflow(root)).steps
+    assert isinstance(inner, SubWorkflowUse)
+    flow = await content_module.process_items.open_workflow(VersionRef.parse(inner.workflow))
+    assert isinstance(flow.steps[0], StepUse)
+    assert flow.steps[0].step == str(copy)
+
+
+@pytest.mark.asyncio
+async def test_saved_again_the_projects_own_workflow_moves_on_from_the_version_it_has_now(
+    content_module: ContentModule,
+) -> None:
+    """Spec: Sol R3-1, map step 4: the project's own Workflow that the first save replaced is
+    replaced again on the version it has now, not refused as stale."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(content_module, library, version, runs=())
+    own_content = sequence("Own process", {"key": "annotation", "workflow": str(library.flow)})
+    view = await merged(content_module, project, [CreateItem(own_content)])
+    own = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Own process"))
+    first = await changed_step(content_module, library.step)
+    copy_id = ItemId.generate()
+    view = await proposed(
+        content_module,
+        project,
+        [DeriveItem(source=library.step, content=first, within=own, item_id=copy_id)],
+    )
+    again = first.model_copy(
+        update={"definition": first.definition.model_copy(update={"name": "Annotate places"})}
+    )
+
+    view = await content_module.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[DeriveItem(source=library.step, content=again, within=own, item_id=copy_id)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+
+    ((_added, copy),) = by_kind(view, ProjectItemKind.STEP)
+    (own_now,) = (item.new for item in view.diff.items if item.item_id == own.item_id)
+    assert own_now is not None
+    (annotation,) = (await content_module.process_items.open_workflow(own_now)).steps
+    assert isinstance(annotation, SubWorkflowUse)
+    flow = await content_module.process_items.open_workflow(VersionRef.parse(annotation.workflow))
+    assert isinstance(flow.steps[0], StepUse)
+    assert flow.steps[0].step == str(copy)
 
 
 @pytest.mark.asyncio
