@@ -69,7 +69,8 @@ def main():
         )
         for kind in ("changed", "unchanged"):
             thread = request(client, "GET", f"/threads/{ids[kind + '_thread']}")
-            assert thread["state"] == "saved" and thread["open_turn"] is None
+            facts = thread["facts"]
+            assert facts["state"] == "saved" and facts["detail"].get("open_turn") is None
             result = ids[kind + "_result"].split("#")
             view = request(client, "GET", f"/knowledge-data/extractions/{result[0]}/{result[1]}")
             text = json.dumps(view["facts"])

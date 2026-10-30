@@ -137,11 +137,12 @@ def export_saved_run(
 ) -> SavedRun:
     """The Thread as a saved run; `SeedingFailedError` if it is still live or running."""
     thread = _object(api.json("GET", f"/threads/{thread_id}"))
-    if thread.get("state") == "live" or thread.get("open_turn") is not None:
+    facts = _object(thread["facts"])
+    if facts["state"] == "live" or _object(facts["detail"]).get("open_turn") is not None:
         message = f"Thread {thread_id} is live or running; detach it before saving it."
         raise SeedingFailedError(message)
     entries = list(_entries(api, thread_id))
-    bindings = _object(thread["bindings"])
+    bindings = _object(facts["bindings"])
     content_collection = str(bindings["content_version"]).split("@")[0]
     corpus_version = bindings.get("corpus_version")
     corpus_collection = str(corpus_version).split("@")[0] if corpus_version else None
@@ -150,7 +151,7 @@ def export_saved_run(
     heads = recorded_heads(entries)
     recording: dict[str, JsonValue] = {
         "format": RECORDING_FORMAT,
-        "title": str(thread["title"]),
+        "title": str(facts["title"]),
         "recorded": {
             "project_id": str(thread["project_id"]),
             "thread_id": thread_id,
