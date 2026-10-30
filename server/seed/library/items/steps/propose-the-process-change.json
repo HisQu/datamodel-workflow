@@ -1,0 +1,106 @@
+{
+  "context_compaction": {
+    "method": "none",
+    "parameters": {},
+    "version": 1
+  },
+  "description": "Make the change to the team's process that the expert asked for and propose it as one change set for the curators' review.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "request": {
+      "accepts": ["text"],
+      "required": true
+    }
+  },
+  "item_id": "01a18c14-ba5a-7514-9211-fac9a8e62621",
+  "kind": "agent",
+  "limits": {"maximum_tool_rounds": 30, "maximum_tool_runs": 0, "timeout_seconds": 1800},
+  "name": "Propose the process change",
+  "output": {
+    "allowed_item_kinds": [
+      "artifact",
+      "competency_question",
+      "label_list",
+      "prompt",
+      "shapes",
+      "skill",
+      "step",
+      "tool",
+      "workflow"
+    ],
+    "kind": "change_set",
+    "required": true
+  },
+  "placeholders": {
+    "request": {"input": "request", "source": "input"}
+  },
+  "prompt": "01a18c14-ba5b-74ac-8cf6-d8d90fa233c2@d5dd86f87d1301e700eaccc5db98f06b4f78da64",
+  "requirements": [
+    {"capability": "text", "equals": true},
+    {"capability": "reasoning", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 64000, "capability": "context_tokens"}
+  ],
+  "session": {"mode": "thread"},
+  "skills": [
+    {
+      "skill": "01a15806-d722-75c5-a78e-28c3d76da4f4@34701860d5ab27c9008d6646e97ec48a96a34b1c",
+      "use": "requested"
+    },
+    {
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@31b69c3ad4369d2572b354bc26f44b019ce7b00e",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8da8-7573-9e37-cc19761f4d74@2a722e20a64080f7fa6f443c3a478d5f1392b3de",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@1a040f705d59d1c02b1961344d1d941e2325f2c2",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8dab-76e8-9d7e-a89f2acbb14e@6c0b287677f1c81408fb8c19187f54e8578b67f6",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8da9-7427-9015-c3e6025a6631@23cea23bccbb754a1c143188b2ac1f7e3203d816",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8da9-7427-9015-c3e747819458@074745a41e244bb31c357d7977b7deaf1ec826bb",
+      "use": "offered"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "find_term_usage",
+      "list_process_items",
+      "propose_change_set",
+      "read_competency_questions",
+      "read_ontology_slice",
+      "read_process_item",
+      "read_source_text",
+      "read_term_cards",
+      "read_thread_entries",
+      "search_ontology_terms",
+      "search_threads",
+      "validate_definition",
+      "find_process_items",
+      "item_usages",
+      "read_process_graph",
+      "run_checks",
+      "search_reference_vocabularies",
+      "read_reference_concept",
+      "propose_term_candidates"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Nimmt die Änderung am Prozess des Teams vor, um die die Fachperson bittet, und schlägt sie als einen Änderungssatz zur Prüfung vor.",
+      "name": "Die Prozessänderung vorschlagen"
+    }
+  }
+}

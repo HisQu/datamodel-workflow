@@ -464,6 +464,7 @@ lifecycle. No rule lives in both places.
 | PS-12 | Every process item kind in the project has at least one curator (`dmwp:hasCurator`); a library has at least two tool curators (four eyes needs two). | warning |
 | PS-13 | Every use of a step that proposes new terms (`dmwp:OntologyModule`, with a required input) feeds a required input from a step that reads the role `reference_vocabularies` (term candidates; [checks.md TA-5](checks.md#ta-5--term-candidates-are-a-required-input-ps-13)); imports of pinned upstream modules are left out. | violation (touched); warning (untouched) |
 | PS-14 | An item that is a more specific kind of another (`kind_of`, [processes.md P-19](processes.md#p-19--an-item-is-a-more-specific-kind-of-another)) keeps the general item's contract: each required input and each output of the general item's version, by key. An input may become optional. No two items are kinds of each other. Built provisionally, awaiting acceptance (ADR-0038). | violation (either item touched); warning (untouched) |
+| PS-15 | A Workflow has a main step: its view draws the main pipeline, so one whose steps all prepare inputs shows none when it runs on its own; a parent may still place it as an input ([processes.md P-13](processes.md), DR-D-11). | warning |
 
 **Shapes are reviewed items.** The base shapes item lives in the DMW library and changes
 through review there. A project adds its own `graph: process` shapes items (stricter

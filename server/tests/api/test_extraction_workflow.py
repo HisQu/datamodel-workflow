@@ -139,7 +139,6 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
         assert at(finished, "workflow_progress", "review_extraction") == "done"
         # The reviewed result waits in its acceptance step for a curator (ADR-0026 slice 3a).
         assert at(finished, "workflow_progress", "accept") == "in_progress"
-        assert at(finished, "workflow_progress", "assistant") == "not_due"
         assert finished["open_turn"] is None
         _accept_in_its_step(world, finished, revision, curator_headers)
 

@@ -4,7 +4,7 @@
 # inference: owl_2_rl
 # graph: process
 
-# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-14). They
+# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-15). They
 # say what a team wants of its process items: conventions, reuse and lifecycle. What the
 # runner needs to run an item is a definition check in code and refuses a commit, so it is
 # not repeated here: formats, placeholders, interfaces, pins that resolve, no cycles,
@@ -493,6 +493,27 @@ dmwps:PS-14-untouched a sh:NodeShape ;
                     a dmwp:Item .
                 FILTER(?value != ?item)
                 FILTER (!EXISTS { $this dmwp:touchedIn ?head })
+            }
+        """ ;
+    ] .
+
+# PS-15 · A Workflow has a main step. Its view draws the main pipeline, so a Workflow whose
+# steps all prepare inputs shows none when it runs on its own; a parent's placement of it may
+# still be an input (processes.md P-13, DR-D-11).
+dmwps:PS-15 a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-15: this Workflow has no main step; mark the steps of its main pipeline main." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER EXISTS { ?use p-plan:isStepOfPlan $this }
+                FILTER NOT EXISTS {
+                    ?main p-plan:isStepOfPlan $this ;
+                        dmwp:stepRole dmwp:MainStep .
+                }
             }
         """ ;
     ] .

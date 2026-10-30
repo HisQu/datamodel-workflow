@@ -73,4 +73,5 @@ Sie heraus, was nicht dazugehört, wählen Sie, wann jeder Schritt startet, und 
 Um zu ändern, wie Ihr Team arbeitet, starten Sie einen Thread mit „Improve this process“ und
 beschreiben die Änderung: einen Schritt hinzufügen, einen Prompt schärfen, einen neuen
 Workflow aus vorhandenen Schritten. Der Prozessassistent schlägt die Änderungen als
-Änderungssatz zum Review vor.
+Änderungssatz vor; im selben Thread laufen die Prüfungen, und Kuratorinnen und Kuratoren
+prüfen und übernehmen ihn.
