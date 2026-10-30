@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, ChangeSetViewBody
 from dmw.api.routes.content.project_content.ontology_bodies import TermLabelBody
 from dmw.api.routes.content.reviews.merge_block_bodies import MergeBlocksBody
+from dmw.api.routes.content.reviews.review_subject_bodies import ReviewSubjectBody
 from dmw.content.public.project import CheckRunId, ProjectItemKind
 from dmw.content.public.reviews import (
     AcknowledgementRequest,
@@ -38,7 +39,6 @@ if TYPE_CHECKING:
         ReviewDecision,
         ReviewHistory,
         ReviewListEntry,
-        ReviewSubject,
         ReviewView,
     )
     from dmw.kernel.ids import ProjectId
@@ -399,19 +399,6 @@ class ImportedReviewBody(_Body):
                 for decision in history.decisions
             ],
         )
-
-
-class ReviewSubjectBody(_Body):
-    """The Thread step that decides the change set: its review is answered there."""
-
-    thread_id: str
-    step_key: str
-
-    @classmethod
-    def of(cls, subject: ReviewSubject | None) -> Self | None:
-        if subject is None:
-            return None
-        return cls(thread_id=str(subject.thread_id), step_key=subject.step_key)
 
 
 class ReviewViewBody(_Body):
