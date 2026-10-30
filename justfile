@@ -336,6 +336,20 @@ gate *options:
 gate *options:
     python scripts/gate.py "$@"
 
+# Walk the app headless on disposable, seeded DMW stacks as fleet jobs: `just sandbox walk <walk.json>...` submits one job per walk file (`--commit REV`, default HEAD; `--dry-run` prints the jobs), waits, and copies each job's shots, logs and summary into .local/sandbox.results (scripts/sandbox_runner/README.md).
+[windows]
+[positional-arguments]
+sandbox *arguments:
+    #!python
+    # PowerShell would parse the arguments again, so Python forwards each one as given.
+    import subprocess, sys
+    sys.exit(subprocess.call([sys.executable, "scripts/sandbox.py", *sys.argv[1:]]))
+
+[unix]
+[positional-arguments]
+sandbox *arguments:
+    python scripts/sandbox.py "$@"
+
 # List gate runs older than a few hours whose labelled Docker resources outlived them, and remove them after confirmation (--yes to skip it, --older-than HOURS).
 gate-clean *options:
     python scripts/gate_clean.py {{options}}
