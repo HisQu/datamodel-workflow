@@ -2176,3 +2176,7 @@ To the orchestrator, 30 Oct, about 23:30, quoting its answer ("No, there's no ha
 > When i therefore ask for optimization and performance rounds, that kind of abstract thinking is exactly what i am expecting for analyzing the codebase and the pipes and all the processes that run and consume time and resources. We don't want to spend infinite tokens for the same output we could have gotten wit ha small amount. But we also strive for quality!
 >
 > and it seems the rules for taking in the whole queue not one message at a time when you decide to end your turn and take the next subagent has still not managed to penetrate and actually land, make sure to add that proper and also look through the lords command if it didn't already persist, make sure we unify and also apply the principles of good design and aligning with good design patterns to the skills and memories!
+
+To the orchestrator, 30 Oct, about 23:36, with a screenshot of its thread showing a queued message from the quality lead under its own words "Taking the whole queue in one batch this time":
+
+> this seems so ironic, that you say you take the full thing in and there is pending thigns. It seems like your tooling and awareness of the queue is lacking. And that can be build with the lords command system no?
