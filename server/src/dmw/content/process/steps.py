@@ -61,8 +61,9 @@ from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.translations import Translations
 from dmw.content.process.value_kinds import ValueKind
-from dmw.content.process.vocabulary_types import KindOf, ProjectTypes
+from dmw.content.process.vocabulary_types import KindOf, ProjectTypes, StepDerivation
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -203,6 +204,8 @@ class AgentStepDefinition(DefinitionModel):
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
     kind_of: KindOf = None
     """The more general item this one is a kind of (P-19); `None` for none."""
+    derived_from: StepDerivation = None
+    """The exact step versions this one was derived from (P-16); `None` for none."""
     declared_inputs: DeclaredInputs = None
     """What the step takes (ADR-0032 D2); `None` derives it on read."""
     declared_outputs: DeclaredOutputs = None
@@ -271,6 +274,8 @@ class HumanStepDefinition(DefinitionModel):
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
     kind_of: KindOf = None
     """The more general item this one is a kind of (P-19); `None` for none."""
+    derived_from: StepDerivation = None
+    """The exact step versions this one was derived from (P-16); `None` for none."""
     declared_inputs: DeclaredInputs = None
     """What the step takes (ADR-0032 D2); `None` derives it on read."""
     declared_outputs: DeclaredOutputs = None
@@ -391,6 +396,11 @@ class StepContent(DefinitionModel):
     @property
     def translations(self) -> Translations:
         return self.definition.translations
+
+    @property
+    def derived_from_steps(self) -> tuple[VersionRef, ...]:
+        """The exact step versions it was derived from (P-16)."""
+        return tuple(VersionRef.parse(source) for source in self.definition.derived_from or ())
 
 
 def reads_source_version(definition: StepDefinition) -> bool:

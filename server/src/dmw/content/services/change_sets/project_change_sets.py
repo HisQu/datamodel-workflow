@@ -55,7 +55,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetOrigin, ChangeSetRecord
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.domain.project_items import CheckRun
-    from dmw.content.project.edit_operations import ItemEdit
+    from dmw.content.project.edit_operations import ProjectEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.change_sets import ChangeSetService
@@ -115,7 +115,7 @@ class ProjectChangeSetService:
         *,
         project_id: ProjectId,
         title: str,
-        edits: Sequence[ItemEdit],
+        edits: Sequence[ProjectEdit],
         actor: UserId,
         description: str = "",
         origin: ChangeSetOrigin | None = None,
@@ -179,7 +179,7 @@ class ProjectChangeSetService:
         *,
         project_id: ProjectId,
         title: str,
-        edits: Sequence[ItemEdit],
+        edits: Sequence[ProjectEdit],
         actor: UserId,
         description: str = "",
         origin: ChangeSetOrigin | None = None,
@@ -204,7 +204,7 @@ class ProjectChangeSetService:
     async def _resume_proposal(
         self,
         record: ChangeSetRecord,
-        edits: Sequence[ItemEdit],
+        edits: Sequence[ProjectEdit],
         actor: UserId,
         admit_pins: PinAdmission,
     ) -> ChangeSetView:
@@ -236,7 +236,7 @@ class ProjectChangeSetService:
         change_set_id: ChangeSetId,
         *,
         expected_head: GitObjectId,
-        edits: Sequence[ItemEdit],
+        edits: Sequence[ProjectEdit],
         actor: UserId,
         run_checks: bool = True,
         client_key: str | None = None,
@@ -470,7 +470,7 @@ class ProjectChangeSetService:
         self,
         collection_id: CollectionId,
         at_commit: GitObjectId,
-        edits: Sequence[ItemEdit],
+        edits: Sequence[ProjectEdit],
         admit_pins: PinAdmission,
     ) -> PlannedItemEdits:
         return await plan_project_edits(

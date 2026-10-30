@@ -26,6 +26,7 @@ from dmw.content.public.project import (
     CompetencyQuestionContent,
     CompetencyQuestionVersion,
     CreateItem,
+    DeriveItem,
     FewShotExampleContent,
     FewShotExampleVersion,
     ItemContent,
@@ -37,11 +38,16 @@ from dmw.content.public.project import (
 )
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.ids import ItemId
-from dmw.kernel.reference_texts import GitObjectIdText
-from dmw.kernel.refs import GitObjectId
+from dmw.kernel.reference_texts import GitObjectIdText, VersionRefText
+from dmw.kernel.refs import GitObjectId, VersionRef
 
 if TYPE_CHECKING:
-    from dmw.content.public.project import ItemEdit, ProjectItemListing, ProjectItemVersion
+    from dmw.content.public.project import (
+        ItemEdit,
+        ProjectEdit,
+        ProjectItemListing,
+        ProjectItemVersion,
+    )
     from dmw.content.public.versioning import CollectionRecord
     from dmw.kernel.refs import CollectionVersionRef
 
@@ -128,8 +134,37 @@ class RemoveItemBody(_Body):
         )
 
 
+class DeriveItemBody(_Body):
+    """A changed copy of an item version this project runs but does not hold, such as a
+    library's: DMW makes the copy and moves each Workflow on the way to `within` to it, and
+    the project's `workflows` to the new root (ADR-0037 D7)."""
+
+    operation: Literal["derive"]
+    source: VersionRefText = Field(
+        description="The exact version you changed: `<item id>@<blob id>`, as you read it."
+    )
+    content: ItemContent = Field(description="The changed item, of the source's kind.")
+    within: VersionRefText | None = Field(
+        description="The Workflow version whose uses of `source` change: the one the Thread "
+        "runs, or the one you opened. `null` makes only the copy, which no Workflow uses yet."
+    )
+    item_id: str | None = Field(
+        default=None,
+        description="An item ID the caller chose for the copy, so it can read it back; it "
+        "must be new. Omit it to get a generated one.",
+    )
+
+    def to_edit(self) -> ProjectEdit:
+        return DeriveItem(
+            source=VersionRef.parse(self.source),
+            content=self.content,
+            within=VersionRef.parse(self.within) if self.within is not None else None,
+            item_id=ItemId.parse(self.item_id) if self.item_id is not None else None,
+        )
+
+
 type ItemEditBody = Annotated[
-    CreateItemBody | ReplaceItemBody | PatchRdfItemBody | RemoveItemBody,
+    CreateItemBody | ReplaceItemBody | PatchRdfItemBody | RemoveItemBody | DeriveItemBody,
     Field(discriminator="operation"),
 ]
 

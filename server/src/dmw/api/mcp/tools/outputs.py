@@ -21,6 +21,7 @@ from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
 from dmw.api.routes.content.dependencies import pin_admission
 from dmw.api.routes.content.project_content.project_bodies import (
     CreateItemBody,
+    DeriveItemBody,
     ItemEditBody,
     PatchRdfItemBody,
     RemoveItemBody,
@@ -82,10 +83,33 @@ class ProposeOutput(McpToolSchema):
 
 def _kind_of(edit: ItemEditBody) -> str:
     match edit:
-        case CreateItemBody() | ReplaceItemBody():
+        case CreateItemBody() | ReplaceItemBody() | DeriveItemBody():
             return edit.content.kind
         case PatchRdfItemBody() | RemoveItemBody():
             return edit.kind.value
+
+
+_DERIVATION_ALSO_WRITES: Final = frozenset(
+    {ProjectItemKind.WORKFLOW.value, ProjectItemKind.ARTIFACT.value}
+)
+"""What a derivation within a Workflow may write besides its copy: the Workflows on the way
+and the bindings artifact. A turn allowed only the copy's kind may not have them written."""
+
+
+def _kinds_written(edit: ItemEditBody) -> frozenset[str]:
+    if isinstance(edit, DeriveItemBody) and edit.within is not None:
+        return frozenset({edit.content.kind}) | _DERIVATION_ALSO_WRITES
+    return frozenset({_kind_of(edit)})
+
+
+def _references_read(edit: ItemEditBody) -> tuple[str, ...]:
+    match edit:
+        case ReplaceItemBody() | PatchRdfItemBody() | RemoveItemBody() if edit.based_on is not None:
+            return (f"{edit.item_id}@{edit.based_on}",)
+        case DeriveItemBody():
+            return (edit.source,) if edit.within is None else (edit.source, edit.within)
+        case _:
+            return ()
 
 
 class ProposeChangeSet(TypedTool[ProposeInput]):
@@ -140,7 +164,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
     @override
     async def run(self, context: ToolContext, arguments: ProposeInput) -> ToolResult:
         allowed = set(context.active.request.expected_output.allowed_item_kinds)
-        refused = sorted({_kind_of(edit) for edit in arguments.edits} - allowed)
+        refused = sorted(set().union(*map(_kinds_written, arguments.edits)) - allowed)
         if refused:
             raise DmwError(
                 ErrorCode.TOOL_NOT_ALLOWED,
@@ -198,15 +222,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 "client_key": arguments.client_key,
                 "change_set_id": arguments.change_set_id,
                 "expected_head": arguments.expected_head,
-                "edits": [
-                    {
-                        "kind": _kind_of(edit),
-                        "operation": edit.operation,
-                        "item_id": edit.item_id,
-                        "based_on": None if isinstance(edit, CreateItemBody) else edit.based_on,
-                    }
-                    for edit in arguments.edits
-                ],
+                "edits": [_recorded_edit(edit) for edit in arguments.edits],
             },
             result_summary={
                 "outcome": output.outcome,
@@ -215,12 +231,22 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 "items": len(output.items),
             },
             references_read=tuple(
-                f"{edit.item_id}@{edit.based_on}"
-                for edit in arguments.edits
-                if isinstance(edit, ReplaceItemBody | PatchRdfItemBody | RemoveItemBody)
-                and edit.based_on is not None
+                reference for edit in arguments.edits for reference in _references_read(edit)
             ),
         )
+
+
+def _recorded_edit(edit: ItemEditBody) -> dict[str, JsonValue]:
+    """What the Thread records of one edit: its kind and target, not its content."""
+    recorded: dict[str, JsonValue] = {"kind": _kind_of(edit), "operation": edit.operation}
+    match edit:
+        case DeriveItemBody():
+            recorded |= {"item_id": edit.item_id, "source": edit.source, "within": edit.within}
+        case CreateItemBody():
+            recorded |= {"item_id": edit.item_id, "based_on": None}
+        case _:
+            recorded |= {"item_id": edit.item_id, "based_on": edit.based_on}
+    return recorded
 
 
 def _proposed(view: ChangeSetView) -> ProposeOutput:

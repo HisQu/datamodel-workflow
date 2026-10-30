@@ -253,7 +253,7 @@ def _stored_definition(
 def _require_new(
     context: ItemEditContext, plan: _Plan, kind: ProjectItemKind, item_id: ItemId
 ) -> None:
-    if item_id in plan.edited or _stored_item_file(context, kind, item_id) is not None:
+    if item_id in plan.edited or stored_item_file(context, kind, item_id) is not None:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "A created item needs a new item ID.",
@@ -276,7 +276,7 @@ def _existing(
             details={"item_id": str(item_id)},
         )
     plan.edited.add(item_id)
-    stored = _stored_item_file(context, kind, item_id)
+    stored = stored_item_file(context, kind, item_id)
     if stored is None:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
@@ -296,9 +296,10 @@ def _existing(
     return stored
 
 
-def _stored_item_file(
+def stored_item_file(
     context: ItemEditContext, kind: ProjectItemKind, item_id: ItemId
 ) -> StoredFile | None:
+    """The item's file in the tree the edits apply to; `None` if the tree holds no such item."""
     return next(
         (
             stored
@@ -316,7 +317,7 @@ def _item_exists(
     commit removes no longer exists."""
     if kind is ProjectItemKind.ONTOLOGY_MODULE and item_id in plan.modules:
         return plan.modules[item_id] is not None
-    return _stored_item_file(context, kind, item_id) is not None or any(
+    return stored_item_file(context, kind, item_id) is not None or any(
         edited.item_id == item_id and edited.content.item_kind is kind
         for edited in plan.definitions
     )

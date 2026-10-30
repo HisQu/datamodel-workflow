@@ -344,7 +344,14 @@ def _workflow(
         triples.add(source, P_PLAN["isOutputVarOf"], producer)
     for entry in workflow.derived_from_thread_entries:
         triples.add(subject, PROV["wasDerivedFrom"], iris.thread_entry(entry))
-    for reference in workflow.derived_from_workflows:
+    _derived_from(triples, subject, workflow.derived_from_workflows, iris)
+
+
+def _derived_from(
+    triples: VersionTriples, subject: Iri, sources: tuple[VersionRef, ...], iris: InstanceIris
+) -> None:
+    """The exact versions a Workflow or step version was derived from (P-16, FR-WF-7)."""
+    for reference in sources:
         target = iris.item_version(reference)
         triples.add(subject, PROV["wasDerivedFrom"], target)
         triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
@@ -371,6 +378,7 @@ def _parameter(
 
 def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: InstanceIris) -> None:
     definition = step.definition
+    _derived_from(triples, subject, step.derived_from_steps, iris)
     # A tool step's declarations need its tool, so they come with the pins.
     declarations = step_declarations(definition, None)
     if not isinstance(definition, ToolStepDefinition):
