@@ -57,7 +57,7 @@
     "memories": "My memories",
     "preferences": "Personal preferences"
   },
-  "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Thread asks you. See",
+  "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Run asks you. See",
   "signUpEmails": {
     "hint": "An email for each new sign-up, when this installation sends email.",
     "label": "Emails about sign-ups",
@@ -65,7 +65,7 @@
     "on": "Send them"
   },
   "threadView": {
-    "autoSettle": "Settle inactive Threads after",
+    "autoSettle": "Settle inactive Runs after",
     "autoSettleChoices": {
       "off": "Never",
       "one_day": "1 day",
@@ -76,7 +76,7 @@
     "condensed": "Condensed",
     "detailed": "Detailed",
     "hidden": "Hidden",
-    "toolCalls": "Tool calls in Threads"
+    "toolCalls": "Tool calls in Runs"
   },
   "title": "Profile",
   "workflowView": {

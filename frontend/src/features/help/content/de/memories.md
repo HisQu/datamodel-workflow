@@ -1,6 +1,6 @@
 # Erinnerungen
 
-Eine **Erinnerung** ist eine kurze Notiz, die Ihre Agenten in späteren Threads lesen, damit
+Eine **Erinnerung** ist eine kurze Notiz, die Ihre Agenten in späteren Durchläufen lesen, damit
 sie wissen, was Sie gelernt haben: eine Konvention, eine Falle, eine Entscheidung. Jede
 Erinnerung verweist auf die Stellen, aus denen sie stammt.
 
@@ -9,15 +9,15 @@ das ganze Projekt wissen soll, gehört in ein geprüftes Element, einen Skill od
 
 ## Eine Erinnerung behalten {#keep}
 
-Markieren Sie Text in einem Thread und wählen Sie **Als Erinnerung behalten**. Geben Sie einen
+Markieren Sie Text in einem Durchlauf und wählen Sie **Als Erinnerung behalten**. Geben Sie einen
 Titel und eine optionale Notiz an. Die markierten Stellen werden ihre Quellen. Sie gilt
 sofort.
 
-Eine Erinnerung zu behalten ist ein eigener kleiner Thread, des Workflows „Keep a memory“, der
-mit DMW kommt. Er ist in beide Richtungen mit dem Thread verknüpft, aus dem er stammt.
+Eine Erinnerung zu behalten ist ein eigener kleiner Durchlauf, des Workflows „Keep a memory“, der
+mit DMW kommt. Er ist in beide Richtungen mit dem Durchlauf verknüpft, aus dem er stammt.
 
 Auch der Agent kann Erinnerungen für Sie behalten, wenn ein Schritt oder der
-Erinnerungs-Skill ihn darum bittet. Der Thread zeigt dann, dass der Agent eine persönliche
+Erinnerungs-Skill ihn darum bittet. Der Durchlauf zeigt dann, dass der Agent eine persönliche
 Erinnerung behalten oder vorgeschlagen hat.
 
 ## Erinnerungen prüfen {#review}
@@ -31,7 +31,7 @@ Agent für Sie behält:
 | confirm | wartet auf Sie |
 | off | wird abgelehnt |
 
-Eine wartende Erinnerung ist ein Review-Schritt in ihrem kleinen Thread und steht unter
+Eine wartende Erinnerung ist ein Review-Schritt in ihrem kleinen Durchlauf und steht unter
 **Wartet auf Sie**. Nur Sie bestätigen oder verwerfen sie.
 
 ## Erinnerungen finden und entfernen {#manage}

@@ -23,9 +23,9 @@ Eine Korrektur erzeugt eine neue Version; das Original wird nie überschrieben.
 
 ## Mit einem Dokument arbeiten {#start-work}
 
-Starten Sie auf der Dokumentseite einen Thread. Die Thread-Ansicht öffnet sich neben dem
+Starten Sie auf der Dokumentseite einen Durchlauf. Die Durchlauf-Ansicht öffnet sich neben dem
 Dokument und bietet die Workflows an, die davon ausgehen können, etwa „Annotate a document“.
-Erst **Starten** legt etwas an. Den Rest erklärt [Threads](/help/threads#start).
+Erst **Starten** legt etwas an. Den Rest erklärt [Durchläufe](/help/threads#start).
 
 ## Weitere Dokumente hereinholen {#import}
 

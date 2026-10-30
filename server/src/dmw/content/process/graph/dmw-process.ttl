@@ -54,23 +54,25 @@
 # ---------------------------------------------------------------- the ontology
 
 <https://w3id.org/hisqu/dmw/process> a owl:Ontology ;
-    owl:versionInfo "1.2.0-dev" ;
+    owl:versionInfo "1.2.1-dev" ;
     owl:imports <http://www.w3.org/ns/prov-o#> , <http://purl.org/net/p-plan#> ;
     dcterms:title "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
     rdfs:label "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
     dcterms:description "The kinds of DMW process items, their versions, pins, inputs and outputs, and the data types steps pass, aligned with PROV-O, P-Plan, wfdesc, Bioschemas and schema.org."@en ,
         "Die Arten der DMW-Prozesselemente, ihre Versionen, Festlegungen, Ein- und Ausgaben und die Datentypen, die Schritte weitergeben, ausgerichtet an PROV-O, P-Plan, wfdesc, Bioschemas und schema.org."@de ;
     dcterms:created "2026-10-20"^^xsd:date ;
-    dcterms:modified "2026-10-29"^^xsd:date ;
+    dcterms:modified "2026-10-30"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher <https://hisqu.de> ;
     # VR-8 (decided 28 Oct): Johannes alone is the creator; no contributors.
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
     dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> , <http://id.loc.gov/vocabulary/iso639-1/de> ;
-    dcterms:bibliographicCitation "DMW process ontology, development version 1.2.0-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
+    dcterms:bibliographicCitation "DMW process ontology, development version 1.2.1-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
+    skos:changeNote "1.2.1-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041. IRIs and semantics are unchanged."@en ,
+        "1.2.1-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung. IRIs und Semantik bleiben unverändert."@de ,
+        "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
         "1.1.0: Die LLM-Route ist keine Daten mehr; sie ist das, womit ein Lauf eines Agentenschritts läuft (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), und ein Schritt gibt an, was er von ihr braucht (dmwp:CapabilityRequirement, dmwp:requiresCapability). Nach der Versionsregel wäre diese Neudefinition eine Hauptversion; sie erscheint nach Johannes' Entscheidung vom 28. Oktober 2026 als Nebenversion, weil kein Schritt und keine gespeicherten Daten sie als Daten nutzten. Neu: der Gesprächsschritt (dmwp:TalkStepDefinition, dmwp:offersTalk); Sitzungsarten der Agenten (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); ein Element ist die Klasse seiner Versionen und kann eine speziellere Art eines anderen sein (rdfs:subClassOf zwischen Elementen); sechs Klassen für Workflow-Zwecke (Ergebnisse annehmen, Fragen entwerfen, ein Element bearbeiten, eine Erinnerung behalten, Dokumente darstellen, Erinnerungen prüfen); der Stand der an ein Dokument angehängten Daten (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); Vorzugsbezeichnungen für die vier Schrittarten."@de ,
         "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
         "1.0.0, die erste Veröffentlichung: Namen folgen P-Plan und CWL (Schrittdefinition, Workflow-Schritt, verwendet Definition); einfache Werte sind XML-Schema-Datentypen; Beinahe-Synonyme durch PROV- und schema.org-Begriffe ersetzt; Schrittdefinitionen und Werkzeuge folgern nicht mehr p-plan:Step; neue Typen für Inhaltsversion und Erinnerung; jeder Begriff auf Englisch und Deutsch definiert und mit Beispiel; Einschränkungen nach SHACL verschoben."@de ;
@@ -246,8 +248,8 @@ dmwp:AgentStepDefinition a owl:Class ;
 dmwp:HumanStepDefinition a owl:Class ;
     rdfs:subClassOf dmwp:StepDefinition ;
     rdfs:label "human step definition"@en , "Personen-Schrittdefinition"@de ;
-    obo:IAO_0000115 "A step definition a person carries out by answering in the Thread, with the kind of response it asks for (dmwp:responseKind)."@en ,
-        "Eine Schrittdefinition, die eine Person ausführt, indem sie im Thread antwortet, mit der Art von Antwort, nach der sie fragt (dmwp:responseKind)."@de ;
+    obo:IAO_0000115 "A step definition a person carries out by answering in the run, with the kind of response it asks for (dmwp:responseKind)."@en ,
+        "Eine Schrittdefinition, die eine Person ausführt, indem sie im Durchlauf antwortet, mit der Art von Antwort, nach der sie fragt (dmwp:responseKind)."@de ;
     obo:IAO_0000112 "ex:items/step-check/v1 a dmwp:HumanStepDefinition . A person checks the tags."@en ,
         "ex:items/step-check/v1 a dmwp:HumanStepDefinition . Eine Person prüft die Markierungen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -437,8 +439,8 @@ dmwp:ReviewMemoriesWorkflow a owl:Class ;
 dmwp:DraftQuestionsWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "question drafting Workflow"@en , "Workflow zum Entwerfen von Kompetenzfragen"@de ;
-    obo:IAO_0000115 "A Workflow that drafts competency questions from reviewed annotations a Thread was forked at."@en ,
-        "Ein Workflow, der Kompetenzfragen aus geprüften Annotationen entwirft, an denen ein Thread abgezweigt wurde."@de ;
+    obo:IAO_0000115 "A Workflow that drafts competency questions from reviewed annotations a run was forked at."@en ,
+        "Ein Workflow, der Kompetenzfragen aus geprüften Annotationen entwirft, an denen ein Durchlauf abgezweigt wurde."@de ;
     obo:IAO_0000112 "ex:items/wf-draft-questions/v2 a dmwp:DraftQuestionsWorkflow . \"Draft competency questions\"."@en ,
         "ex:items/wf-draft-questions/v2 a dmwp:DraftQuestionsWorkflow . „Kompetenzfragen entwerfen“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -538,8 +540,8 @@ dmwp:Binding a owl:Class ;
         "Wie ein Platzhalter, eine Werkzeugeingabe oder eine Rolle gefüllt wird: durch einen Selektor, der ein Element, eine Elementversion oder eine Rolle liest."@de ;
     obo:IAO_0000112 "ex:items/step-tag/v4/bindings/glossary dmwp:bindsRole ex:roles/place_glossary . {glossary} reads the role."@en ,
         "ex:items/step-tag/v4/bindings/glossary dmwp:bindsRole ex:roles/place_glossary . {glossary} liest die Rolle."@de ;
-    skos:scopeNote "Neither a parameter nor a data link: it says how a parameter is filled from content, not what it is. Not the Thread context either: a Thread's content version, corpus, subject and source versions are what a Thread is bound to, which input sources read, not input sources themselves."@en ,
-        "Weder ein Parameter noch eine Datenverbindung: Sie sagt, wie ein Parameter aus Inhalten gefüllt wird, nicht was er ist. Auch nicht der Thread-Kontext: Inhaltsversion, Korpus, Gegenstand und Quellversionen eines Threads sind das, woran ein Thread gebunden ist und was Eingabequellen lesen, keine Eingabequellen selbst."@de ;
+    skos:scopeNote "Neither a parameter nor a data link: it says how a parameter is filled from content, not what it is. Not the run context either: a run's content version, corpus, subject and source versions are what a run is bound to, which input sources read, not input sources themselves."@en ,
+        "Weder ein Parameter noch eine Datenverbindung: Sie sagt, wie ein Parameter aus Inhalten gefüllt wird, nicht was er ist. Auch nicht der Durchlauf-Kontext: Inhaltsversion, Korpus, Gegenstand und Quellversionen eines Durchlaufs sind das, woran ein Durchlauf gebunden ist und was Eingabequellen lesen, keine Eingabequellen selbst."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Parameter a owl:Class ;
@@ -744,8 +746,8 @@ dmwp:DerivedData a owl:Class , dmwp:BaseType ;
 dmwp:WorkspaceFile a owl:Class , dmwp:BaseType ;
     rdfs:subClassOf dmwp:Data , schema:MediaObject ;
     rdfs:label "workspace file"@en , "Arbeitsbereichsdatei"@de ;
-    obo:IAO_0000115 "A file in a Thread's workspace on the host's PC, named by its path and digest."@en ,
-        "Eine Datei im Arbeitsbereich eines Threads auf dem PC des Hosts, benannt nach Pfad und Prüfsumme."@de ;
+    obo:IAO_0000115 "A file in a run's workspace on the host's PC, named by its path and digest."@en ,
+        "Eine Datei im Arbeitsbereich eines Durchlaufs auf dem PC des Hosts, benannt nach Pfad und Prüfsumme."@de ;
     obo:IAO_0000112 "ex:threads/t6/values/table a dmwp:WorkspaceFile . places.csv."@en ,
         "ex:threads/t6/values/table a dmwp:WorkspaceFile . places.csv."@de ;
     rdfs:comment "RO-Crate's File is schema:MediaObject."@en ;
@@ -785,8 +787,8 @@ dmwp:ChangeSet a owl:Class , dmwp:BaseType ;
 dmwp:CorpusEntry a owl:Class , dmwp:BaseType ;
     rdfs:subClassOf dmwp:Data ;
     rdfs:label "corpus entry"@en , "Korpuseintrag"@de ;
-    obo:IAO_0000115 "A document or a segment of the corpus a Thread is bound to."@en ,
-        "Ein Dokument oder ein Segment des Korpus, an das ein Thread gebunden ist."@de ;
+    obo:IAO_0000115 "A document or a segment of the corpus a run is bound to."@en ,
+        "Ein Dokument oder ein Segment des Korpus, an das ein Durchlauf gebunden ist."@de ;
     obo:IAO_0000112 "ex:corpus/anna/doc-3 a dmwp:CorpusEntry . Letter 3."@en ,
         "ex:corpus/anna/doc-3 a dmwp:CorpusEntry . Brief 3."@de ;
     skos:scopeNote "What a document is belongs to the domain modules (FRBR and FaBiO in FCX); this ontology only says a step can take one."@en ,
@@ -823,12 +825,12 @@ dmwp:Corpus a owl:Class , dmwp:BaseType ;
 dmwp:Memory a owl:Class , dmwp:BaseType ;
     rdfs:subClassOf dmwp:Data , oa:Annotation ;
     rdfs:label "memory"@en , "Erinnerung"@de ;
-    obo:IAO_0000115 "A note with one to five exact Thread passages it rests on, kept for its owner and their agents to read later."@en ,
-        "Eine Notiz mit ein bis fünf genauen Thread-Passagen, auf die sie sich stützt, aufbewahrt, damit ihre Besitzerin oder ihr Besitzer und deren Agenten sie später lesen."@de ;
-    obo:IAO_0000112 "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . \"Anna dates letters by saints' days\", resting on a passage of Thread 5."@en ,
-        "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . „Anna datiert nach Heiligentagen“, gestützt auf eine Passage aus Thread 5."@de ;
-    skos:scopeNote "A memory records the Thread entries it rests on (V7); no export writes memories as RDF yet. Not a skill: a skill says how to do something, a memory records what was found. A note in a prompt quotes no passage and is no memory."@en ,
-        "Eine Erinnerung hält die Thread-Einträge fest, auf die sie sich stützt (V7); noch schreibt kein Export Erinnerungen als RDF. Kein Skill: Ein Skill sagt, wie man etwas tut, eine Erinnerung hält fest, was gefunden wurde. Eine Notiz in einem Prompt zitiert keine Passage und ist keine Erinnerung."@de ;
+    obo:IAO_0000115 "A note with one to five exact run passages it rests on, kept for its owner and their agents to read later."@en ,
+        "Eine Notiz mit ein bis fünf genauen Durchlauf-Passagen, auf die sie sich stützt, aufbewahrt, damit ihre Besitzerin oder ihr Besitzer und deren Agenten sie später lesen."@de ;
+    obo:IAO_0000112 "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . \"Anna dates letters by saints' days\", resting on a passage of run 5."@en ,
+        "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . „Anna datiert nach Heiligentagen“, gestützt auf eine Passage aus Durchlauf 5."@de ;
+    skos:scopeNote "A memory records the run entries it rests on (V7); no export writes memories as RDF yet. Not a skill: a skill says how to do something, a memory records what was found. A note in a prompt quotes no passage and is no memory."@en ,
+        "Eine Erinnerung hält die Durchlauf-Einträge fest, auf die sie sich stützt (V7); noch schreibt kein Export Erinnerungen als RDF. Kein Skill: Ein Skill sagt, wie man etwas tut, eine Erinnerung hält fest, was gefunden wurde. Eine Notiz in einem Prompt zitiert keine Passage und ist keine Erinnerung."@de ;
     rdfs:comment "MEM-1, ADR-0031 D5, F23."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -881,8 +883,8 @@ dmwp:LlmRoute a owl:Class ;
         "Über welchen Agenten-Harness oder welche API-Route und mit welchem LLM ein Lauf eines Agentenschritts läuft."@de ;
     obo:IAO_0000112 "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . A coding agent on a paired PC with its default LLM."@en ,
         "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . Ein Coding-Agent auf einem gekoppelten PC mit seinem Standard-LLM."@de ;
-    skos:scopeNote "Not data: a step never reads it as an input. The Thread's settings choose it, for each step or as the Thread's default. The agent that acted in a run is a prov:SoftwareAgent."@en ,
-        "Keine Daten: Ein Schritt liest sie nie als Eingabe. Die Einstellungen des Threads wählen sie, für jeden Schritt oder als Standard des Threads. Der Agent, der in einem Lauf handelte, ist ein prov:SoftwareAgent."@de ;
+    skos:scopeNote "Not data: a step never reads it as an input. The run's settings choose it, for each step or as the run's default. The agent that acted in a run is a prov:SoftwareAgent."@en ,
+        "Keine Daten: Ein Schritt liest sie nie als Eingabe. Die Einstellungen des Durchlaufs wählen sie, für jeden Schritt oder als Standard des Durchlaufs. Der Agent, der in einem Lauf handelte, ist ein prov:SoftwareAgent."@de ;
     rdfs:comment "F106, Design C."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
@@ -939,8 +941,8 @@ dmwp:runsWith a owl:ObjectProperty ;
     rdfs:label "runs with"@en , "läuft mit"@de ;
     obo:IAO_0000115 "Links a run of an agent step to the LLM route it ran with."@en ,
         "Verknüpft einen Lauf eines Agentenschritts mit der LLM-Route, mit der er lief."@de ;
-    obo:IAO_0000112 "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . The run of \"tag\" ran on the Thread's route for it."@en ,
-        "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . Der Lauf von „tag“ lief auf der Route des Threads dafür."@de ;
+    obo:IAO_0000112 "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . The run of \"tag\" ran on the run's route for it."@en ,
+        "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . Der Lauf von „tag“ lief auf der Route des Durchlaufs dafür."@de ;
     skos:scopeNote "No rdfs:domain: a run is a PROV activity, which this ontology does not narrow (V6). No workflow step or step definition names a route, so the process graph never states it; the provenance of knowledge data states it for each agent turn, with the route typed dmwp:AgentRoute or dmwp:ApiKeyRoute (W-13). An execution slot, not a wfdesc:hasInput or prov:used."@en ,
         "Kein rdfs:domain: Ein Lauf ist eine PROV-Aktivität, die diese Ontologie nicht einengt (V6). Kein Workflow-Schritt und keine Schrittdefinition nennt eine Route, daher sagt der Prozessgraph sie nie aus; die Provenienz der Wissensdaten sagt sie für jeden Agentenzug aus, mit der Route als dmwp:AgentRoute oder dmwp:ApiKeyRoute (W-13). Ein Ausführungsplatz, kein wfdesc:hasInput oder prov:used."@de ;
     rdfs:comment "F106, Design C."@en ;
@@ -1547,8 +1549,8 @@ dmwp:TalkStepDefinition skos:prefLabel "talk step"@en , "Gesprächsschritt"@de .
 
 dmwp:SessionMode a owl:Class ;
     rdfs:label "session mode"@en , "Sitzungsart"@de ;
-    obo:IAO_0000115 "Which agent session an agent step runs in: the Thread's ongoing one, or its own new one."@en ,
-        "In welcher Agentensitzung ein Agentenschritt läuft: in der laufenden des Threads oder in einer eigenen neuen."@de ;
+    obo:IAO_0000115 "Which agent session an agent step runs in: the run's ongoing one, or its own new one."@en ,
+        "In welcher Agentensitzung ein Agentenschritt läuft: in der laufenden des Durchlaufs oder in einer eigenen neuen."@de ;
     obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession . Each document is tagged from the prompt alone."@en ,
         "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession . Jedes Dokument wird allein aus dem Prompt markiert."@de ;
     skos:scopeNote "P-Plan, wfdesc, PROV and CWL do not name it; ACP's session/new, session/load and session/resume are the agents' side of it."@en ,
@@ -1558,9 +1560,9 @@ dmwp:SessionMode a owl:Class ;
     dmwp:abstract true .
 
 dmwp:ThreadSession a owl:NamedIndividual , dmwp:SessionMode ;
-    rdfs:label "Thread session"@en , "Thread-Sitzung"@de ;
-    obo:IAO_0000115 "The step continues the Thread's agent session, so the agent remembers the conversation."@en ,
-        "Der Schritt setzt die Agentensitzung des Threads fort, sodass der Agent sich an das Gespräch erinnert."@de ;
+    rdfs:label "run session"@en , "Durchlauf-Sitzung"@de ;
+    obo:IAO_0000115 "The step continues the run's agent session, so the agent remembers the conversation."@en ,
+        "Der Schritt setzt die Agentensitzung des Durchlaufs fort, sodass der Agent sich an das Gespräch erinnert."@de ;
     obo:IAO_0000112 "ex:items/step-plan/v2 dmwp:sessionMode dmwp:ThreadSession . The planner sees what was said before."@en ,
         "ex:items/step-plan/v2 dmwp:sessionMode dmwp:ThreadSession . Der Planer sieht, was vorher gesagt wurde."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
