@@ -10,7 +10,7 @@ Verbinden Sie GitHub, um die privaten Repositorys Ihrer Wahl zu importieren. Die
   den Inhalt der Repositorys lesen, in denen Sie sie installieren. Sie schreibt nie auf
   GitHub.
 - **Ihre Tokens bleiben verschlüsselt auf dem Server.** DMW nutzt sie nur zum Abrufen. Sie
-  erscheinen nie in Ihrem Browser, in einem Thread, bei einem Agenten oder auf einem
+  erscheinen nie in Ihrem Browser, in einem Durchlauf, bei einem Agenten oder auf einem
   Connector.
 - **Jeder Abruf wird erneut geprüft:** dass Sie noch verbunden sind, im Projekt noch die
   Kuratierung verwalten dürfen und das Repository noch lesen können. Sonst kommt nichts Neues
@@ -36,7 +36,7 @@ nicht eingerichtet. Fragen Sie Ihre Administration.
 3. Bestätigen Sie, dass alle im Projekt lesen dürfen, was DMW kopiert, samt Verlauf. Die
    Kopie folgt den Berechtigungen des Projekts; ob Sie das teilen, entscheiden Sie.
 4. Wählen Sie **Verbinden und Import ausführen**. Jeder neue Commit wird über Ihre Verbindung
-   abgerufen und in einem Thread importiert, wie bei einem öffentlichen Repository; siehe
+   abgerufen und in einem Durchlauf importiert, wie bei einem öffentlichen Repository; siehe
    [Dokumente importieren](/help/import#cloud).
 
 ## Trennen {#disconnect}

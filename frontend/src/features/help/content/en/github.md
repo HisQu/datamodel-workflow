@@ -9,7 +9,7 @@ Connect GitHub to import the private repositories you choose. The connection bel
 - **It uses DMW's GitHub App,** the free way GitHub offers. The App may only read the
   contents of the repositories you install it on. It never writes to GitHub.
 - **Your tokens stay on the server, encrypted.** DMW uses them only to fetch. They never
-  appear in your browser, in a Thread, to an agent or on a connector.
+  appear in your browser, in a Run, to an agent or on a connector.
 - **Every fetch is checked again:** that you are still connected, may still manage curators
   in the project, and can still read the repository. If not, nothing new comes in.
 
@@ -33,7 +33,7 @@ yet. Ask your administrator.
 3. Confirm that everyone in the project may read what DMW copies, with its history. The copy
    follows the project's permissions, so this is your decision to share.
 4. Press **Connect and run the import**. Each new commit is fetched through your connection
-   and imported in a Thread, as for a public repository; see [Import documents](/help/import#cloud).
+   and imported in a Run, as for a public repository; see [Import documents](/help/import#cloud).
 
 ## Disconnect {#disconnect}
 
