@@ -28,6 +28,8 @@ CHECK_RECIPE: Final = "_static-checks"
 # P-I: the main pages headless on a fictional world, with its own disposable MongoDB and the
 # pinned browser (`just check-browser`); a phase after the server tests, not beside them.
 VISIBLE_IDS_RECIPE: Final = "check-visible-ids"
+# NRESE from the pinned OWL-RS commit, on a host whose Docker lacks its image.
+NRESE_BUILD_RECIPE: Final = "nrese-build"
 # The exchange stack's limits; the MongoDB stack's are scripts/mongo_search.py's "full-suite".
 MEMORY_LIMIT: Final = "2g"
 CPU_LIMIT: Final = "2"

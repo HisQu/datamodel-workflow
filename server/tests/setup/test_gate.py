@@ -282,11 +282,11 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     gate_run = sample_run()
     pytest_command = ["uv", "run", "pytest"]
 
-    def steps(*, only_mongo: bool, tests: list[str] | None) -> list[str]:
+    def steps(*, only_mongo: bool, tests: list[str] | None, build_nrese: bool = False) -> list[str]:
         arguments = argparse.Namespace(only_mongo=only_mongo, tests=tests)
         exclusions = dict(gate.OPT_IN_EXCLUSIONS)
         if only_mongo:
-            exclusions[gate.EXCHANGE_TEST] = "host constraint: no NRESE image"
+            exclusions[gate.EXCHANGE_TEST] = "--only-mongo leaves the exchange stack out"
         result: list[str] = gate.plan(
             arguments,
             gate_run,
@@ -296,11 +296,15 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
             pytest_command,
             exclusions,
             with_exchange=not only_mongo,
+            build_nrese=build_nrese,
         )
         return result
 
     full = " | ".join(steps(only_mongo=False, tests=None))
     limited = " | ".join(steps(only_mongo=True, tests=["tests/a.py"]))
+    # Spec: BV-7 step 3, a host without the pinned NRESE builds it in the gate, before the stack.
+    cold = steps(only_mongo=False, tests=None, build_nrese=True)
+    building = next(step for step in cold if step.startswith(f"just {gate.NRESE_BUILD_RECIPE}"))
 
     assert f"just {gate.CHECK_RECIPE}" in full
     # Spec: BV-4 puts visible-ids before static checks and the database stack.
@@ -317,7 +321,10 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     assert "disposable MongoDB" in limited
     for name, reason in gate.OPT_IN_EXCLUSIONS.items():
         assert f"exclude {name}: {reason}" in full
-    assert f"exclude {gate.EXCHANGE_TEST}: host constraint: no NRESE image" in limited
+    assert f"exclude {gate.EXCHANGE_TEST}: --only-mongo leaves the exchange stack out" in limited
+    assert "dmw-nrese:t" in building
+    assert cold.index(building) < next(i for i, step in enumerate(cold) if "exchange stack" in step)
+    assert gate.NRESE_BUILD_RECIPE not in full
 
 
 # Spec: finding 1 requires cleanup after readiness failure and preserves both failures.
