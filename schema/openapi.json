@@ -5533,13 +5533,29 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The DMW project, once this start has installed the library; null while it loads, or if the server ships none.",
+            "description": "The DMW project, once this start has installed the library; null while it loads, if the load failed, or if the server ships none.",
             "title": "Project Id"
+          },
+          "reason": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Why the load failed; null unless it failed.",
+            "title": "Reason"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DmwLibraryState",
+            "description": "This start's library load: loading, installed, or failed. Installed is terminal; later reconciliation failures do not change it."
           }
         },
-        "required": ["project_id"],
+        "required": ["state", "reason", "project_id"],
         "title": "DmwLibraryBody",
         "type": "object"
+      },
+      "DmwLibraryState": {
+        "enum": ["loading", "installed", "failed"],
+        "type": "string"
       },
       "DmwSkillRecord": {
         "properties": {
@@ -32966,7 +32982,7 @@
     },
     "/api/dmw-library": {
       "get": {
-        "description": "The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed waits for it, so it pins the release's version, not one still loading.",
+        "description": "The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `project_id` is null while loading or after failure (ADR-0037). A seed waits while loading and stops with the reason on failure. Installed is terminal, before the reconciliation of other projects.",
         "operationId": "read_dmw_library_api_dmw_library_get",
         "responses": {
           "200": {
@@ -33005,7 +33021,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The DMW library this start installed, once installed",
+        "summary": "This start's DMW library load and its outcome",
         "tags": ["projects"]
       }
     },

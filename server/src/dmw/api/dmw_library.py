@@ -29,7 +29,7 @@ import threading
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, Final, Protocol, final
+from typing import TYPE_CHECKING, Final, Literal, Protocol, final
 
 from dmw.accounts import Action, ProjectResource
 from dmw.api.in_process import InProcessApi
@@ -54,6 +54,8 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 OFFER_TITLE: Final = "Pin the DMW library"
 _UPDATE_KEY_PREFIX: Final = "dmw-library-update:"
+
+type DmwLibraryState = Literal["loading", "installed", "failed"]
 
 
 class DmwLibrarySeed(Protocol):
@@ -90,12 +92,15 @@ class PublishedDmwLibrary:
     """The DMW library new projects pin: set when this start's load has finished, so no
     project pins a version still loading; a project made meanwhile starts in the
     reconciliation that follows, or at a later start's (ADR-0037 D2). Unset while the server
-    ships no library."""
+    ships no library. This start moves from loading to installed or failed; publication
+    is terminal, even if the reconciliation that follows fails."""
 
-    __slots__ = ("project",)
+    __slots__ = ("project", "reason", "state")
 
     def __init__(self) -> None:
+        self.state: DmwLibraryState = "loading"
         self.project: ProjectId | None = None
+        self.reason: str | None = None
 
 
 @asynccontextmanager
@@ -160,9 +165,17 @@ async def install_dmw_library(  # noqa: PLR0913 - the application and the module
             # earns no label, so every new server reads 1.0.0 (ADR-0033 D2, MA-C7).
             await content.project_starts.start_with_own_content(project)
             published.project = project
+            published.state = "installed"
             await upgrade_every_project(accounts, content, project)
             await keep_every_project_pinning(accounts, content, project)
-    except Exception:
+    except Exception as error:
+        if published.state == "loading":
+            published.reason = (
+                error.message
+                if isinstance(error, DmwError)
+                else "The DMW library could not be installed. See the server log for details."
+            )
+            published.state = "failed"
         _logger.exception("The DMW library could not be installed; the next start tries again")
 
 

@@ -195,7 +195,8 @@ def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
             assert started.status_code == 200, started.text
             assert started.json()["started_at"] == _latest(client, administrator, first)
             installed = client.get("/api/dmw-library", headers=administrator)
-            assert installed.json() == {"project_id": library["id"]}
+            expected = {"project_id": library["id"], "state": "installed", "reason": None}
+            assert installed.json() == expected
             # A seed halfway: items, no pin yet. The reconciliation leaves it to its creator.
             _merged(client, administrator, seeded, administrator_id, [_prompt("Fictional half")])
             reconcile = partial(_reconcile, client, str(library["id"]))
@@ -261,7 +262,7 @@ def test_a_project_starts_as_its_creator_asked_after_a_restart(tmp_path: Path) -
             made_empty = _project(client, administrator, "Fictional made empty")
             # No library installed: a seed waits; the server starts what asked for it later.
             installed = client.get("/api/dmw-library", headers=administrator)
-            assert installed.json() == {"project_id": None}
+            assert installed.json() == {"project_id": None, "state": "loading", "reason": None}
             refused = client.post(f"/api/projects/{asked}/start", headers=administrator)
             _assert_problem(refused, 409, "illegal_state_transition")
 
