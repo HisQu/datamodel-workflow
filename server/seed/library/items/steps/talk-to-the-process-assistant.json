@@ -45,7 +45,7 @@
   "session": {"mode": "thread"},
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c3d76da4f4@3d5b015e5d4c228c15828fd0228c5732159a63b6",
+      "skill": "01a15806-d722-75c5-a78e-28c3d76da4f4@bfd1f5d6d45de144d3ee39baaa6d826f2cd17bad",
       "use": "requested"
     },
     {
@@ -53,11 +53,11 @@
       "use": "offered"
     },
     {
-      "skill": "01a15d32-8da8-7573-9e37-cc19761f4d74@2a722e20a64080f7fa6f443c3a478d5f1392b3de",
+      "skill": "01a15d32-8da8-7573-9e37-cc19761f4d74@500eec0158a724da5e526e827bf1a48493cd3370",
       "use": "offered"
     },
     {
-      "skill": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@1a040f705d59d1c02b1961344d1d941e2325f2c2",
+      "skill": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@aaec3fe6e7e5825d000a3a21015ee560763e606f",
       "use": "offered"
     },
     {

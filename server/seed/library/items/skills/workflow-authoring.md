@@ -2,7 +2,7 @@
 <!-- item_id: 01a15d32-8daa-72ad-b0a3-c7717ff9573a -->
 <!-- name: workflow-authoring -->
 <!-- description: Create a Workflow or derive a variant of one that shares the unchanged steps, and propose it with all its pins as one change set. -->
-<!-- file: references/process-formats.md = artifact 01a15806-d722-75c5-a78e-28c59ae9f530@560f2f98ce914122b9a7f37325b9e8ea1dd73a8c -->
+<!-- file: references/process-formats.md = artifact 01a15806-d722-75c5-a78e-28c59ae9f530@e1f5eaead99ad1c29c2794a10beb1089493dd18d -->
 <!-- file: references/process-modelling-conventions.md = artifact 01a158a5-a008-7435-93ec-bfd724a218dd@4b44d5cc032fc94e7cadfd45019a6978d0f060c4 -->
 
 # Workflow authoring
@@ -33,19 +33,19 @@ Read the Workflow and Step sections of `references/process-formats.md` and the s
    4. several steps in a row are shared by both: make them a sub-Workflow, pinned by a new version of the original and by the variant. Do this only when both use it now.
 4. **Map the steps.** List each step use of the original as same, changed, dropped or added, with a reason for each that is not "same". Same steps keep their exact pins and input bindings.
 5. **Write the Workflow:** step keys in `snake_case`; a sentence-case name of at most 60 characters; a one-sentence description of at most 200 characters; each input binding from an earlier step's part of a kind the slot accepts; `start: "on_request"` for agent steps unless the requester asked for automatic starts, because automatic steps may spend money unasked; the `exports` its result needs. For a variant, the description names the Workflow it derives from by name.
-6. **Follow the pins.** For every item you change, call `item_usages` on its bare ID and add new versions of the Workflows that pin it to the same change set, up to the top.
+6. **Follow the pins.** For every item you change, call `item_usages` on its bare ID and add new versions of the Workflows that pin it to the same change set, up to the top. For an item of a pinned library, one `derive` edit within the Workflow the Thread runs does this (the dmw-authoring skill, step 5).
 7. **Validate** every new and changed item; fix the problems and validate again.
 8. **Propose one change set.** Give the change set a title that names the Workflow. Read the process check findings in the result and fix them in a commit to the same change set.
 9. **Answer**, as the change set's record, since this turn is its origin: the purpose, the original's name and item ID, the step map from step 4, what is reused and shared, what curators should check, and that the Workflow runs only after a merge, in a new Thread or a fork.
 
 ## Limits today
 
-- A Workflow records its derivation from another Workflow only in its description and in the shared pins. Write the step map; it is the link reviewers and later agents read.
+- A Workflow, and a step, records the exact version it was derived from in `derived_from`; the step map is still the link reviewers and later agents read, so write it.
 - A Workflow cannot yet be typed with a term from the project's vocabulary. Say in the description which kind of Workflow it is, in the project's words.
 
 ## Rules
 
-- Never copy a step to change it slightly. A changed step is a new version of it, or a parameter.
+- Never copy one of this project's steps to change it slightly. A changed step is a new version of it, or a parameter. A library step is changed by deriving it, which makes the project's copy.
 - A variant that differs only in data is a binding, not a Workflow.
 - Keep unrelated keys, start modes, wording and interfaces as they are.
 - One step is one turn with one output a person could check.
