@@ -339,3 +339,121 @@ def test_a_resumed_retire_finds_the_tree_before_it_finishes(
         worktrees.retire(shared, "pkg", act=True)
 
     assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retiring ")
+
+
+def stopped_purge(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch, *, at: str = ""
+) -> Path:
+    """A purge stopped at the first removal, or at the removal of the file named `at`."""
+    made(worktrees, shared)
+    worktrees.retire(shared, "pkg", act=True)
+    real_remove = worktrees.remove
+
+    def held_open(path: Path) -> None:
+        if not at or path.name == at:
+            message = "a file held open"
+            raise PermissionError(message)
+        real_remove(path)
+
+    monkeypatch.setattr(worktrees, "remove", held_open)
+    worktrees.purge(shared, 0, act=True)
+    monkeypatch.setattr(worktrees, "remove", real_remove)
+    return shared.parent / ".local" / "wt-retired"
+
+
+# Spec: 4b Sol r4 R4-1: a finish scans what sits beside, also when the tree is gone already.
+def test_a_finish_refuses_a_repository_beside_a_tree_that_is_gone(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    retired = stopped_purge(worktrees, shared, monkeypatch, at="pkg.retired")
+    assert not (retired / "pkg").exists()
+    nested = retired / "pkg.logs" / "notes"
+    nested.mkdir(parents=True)
+    git(nested, "init", "--quiet")
+
+    with pytest.raises(worktrees.Refused, match="another repository"):
+        worktrees.finish(shared, "pkg", act=True)
+
+    assert (nested / ".git").is_dir()
+
+
+# Spec: 4b Sol r4 R4-2: the tree's `.git` is exempt only as this repository's registration;
+# another repository's worktree at that path is refused.
+def test_a_finish_refuses_another_repositorys_worktree_at_the_tree(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    retired = stopped_purge(worktrees, shared, monkeypatch)
+    git(shared, "worktree", "move", str(retired / "pkg"), str(shared.parent / "moved-away"))
+    other = shared.parent / "other-repository"
+    other.mkdir()
+    git(other, "init", "--quiet", "--initial-branch", "main")
+    git(other, "config", "user.email", "ada@example.org")
+    git(other, "config", "user.name", "Ada Fictional")
+    commit(other, "theirs.txt", "theirs\n")
+    git(other, "worktree", "add", "--quiet", "-b", "theirs", str(retired / "pkg"))
+    (retired / "pkg" / "uncommitted.txt").write_text("their only copy\n", encoding="utf-8")
+
+    with pytest.raises(worktrees.Refused, match="another repository"):
+        worktrees.finish(shared, "pkg", act=True)
+
+    assert (retired / "pkg" / "uncommitted.txt").is_file()
+
+
+# Spec: 4b Sol r4 R4-3: a finish's dry run names every file it would remove (up to its limit)
+# and the tree's git status, so work added after the stop is seen before anyone says --yes.
+def test_a_finish_dry_run_names_what_it_would_remove(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    retired = stopped_purge(worktrees, shared, monkeypatch)
+    (retired / "pkg" / "new-only-copy.txt").write_text("only here\n", encoding="utf-8")
+    capsys.readouterr()
+
+    worktrees.finish(shared, "pkg", act=False)
+
+    out = capsys.readouterr().out
+    assert "new-only-copy.txt" in out
+    assert "?? new-only-copy.txt" in out
+    assert (retired / "pkg" / "new-only-copy.txt").is_file()
+
+
+# Spec: 4b Sol r4 R4-4: a purge whose mark can't be written removes nothing and says to purge
+# again, not to finish a purge that never began.
+def test_a_mark_that_cant_be_written_stops_the_purge_before_it_removes_anything(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    made(worktrees, shared)
+    worktrees.retire(shared, "pkg", act=True)
+    retired = shared.parent / ".local" / "wt-retired"
+
+    def no_space(*_args: object, **_kwargs: object) -> tuple[int, str]:
+        message = "no space left on the device"
+        raise OSError(message)
+
+    monkeypatch.setattr(worktrees.tempfile, "mkstemp", no_space)
+    worktrees.purge(shared, 0, act=True)
+
+    assert "nothing was removed, so purge again" in capsys.readouterr().out
+    assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retired ")
+    assert (retired / "pkg" / "notes.txt").is_file()
+
+
+# Spec: 4b Sol r4 R4-5: a draft a killed mark write left is named for a person to remove, and
+# nothing removes it by pattern.
+def test_a_leftover_draft_is_reported_not_removed(
+    worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    made(worktrees, shared)
+    worktrees.retire(shared, "pkg", act=True)
+    draft = shared.parent / ".local" / "wt-retired" / ".pkg.retired.k1ll3d"
+    draft.write_text("retiring 2026-10-30\n", encoding="utf-8")
+
+    worktrees.purge(shared, 0, act=True)
+
+    assert ".pkg.retired.k1ll3d: a draft an interrupted mark write left" in capsys.readouterr().out
+    assert draft.is_file()

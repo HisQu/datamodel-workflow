@@ -61,6 +61,8 @@ CONTROL: Final = re.compile(r"[\x00-\x1f\x7f]")
 RETIRED_FOLDER: Final = "wt-retired"
 RETIRED_MARK: Final = ".retired"
 RETENTION_DAYS: Final = 7
+# How many of what is left a `purge --finish` dry run names one by one.
+FINISH_LISTED: Final = 50
 
 
 class Stage(StrEnum):
@@ -270,7 +272,12 @@ def purge_one(repository: Path, retired: Path, package: str, days: int, *, act: 
         tree, beside, size = retirement(repository, retired, package)
         if not act:
             return f"would remove, with branch wt/{package}: {size / 2**30:.2f} GiB"
-        write_mark(mark, Stage.PURGING, stage[1])
+        try:
+            write_mark(mark, Stage.PURGING, stage[1])
+        except OSError as error:
+            return (
+                f"kept: its mark couldn't be written ({error}); nothing was removed, so purge again"
+            )
         remove_all(repository, tree, beside, package)
         remove(mark)  # last, so a stop leaves it at `purging`
     except Refused as refusal:
@@ -292,9 +299,9 @@ def finish(repository: Path, package: str, *, act: bool) -> None:
         raise Refused(message)
     beside = beside_of(retired, package)
     refuse_links(beside)
-    found, size = scan(tree, beside) if tree.is_dir() else ([], 0)
-    if found:
-        message = "what a delete must not touch:\n  " + "\n  ".join(found[:10])
+    contents = scan(repository, tree, beside)
+    if contents.found:
+        message = "what a delete must not touch:\n  " + "\n  ".join(contents.found[:10])
         raise Refused(message)
     branch = f"refs/heads/wt/{package}"
     if succeeds(repository, "rev-parse", "--verify", "--quiet", branch) and not merged(
@@ -304,9 +311,18 @@ def finish(repository: Path, package: str, *, act: bool) -> None:
             f"wt/{package} adds changes {INTEGRATION_REF} lacks: delete it by hand if it may go"
         )
         raise Refused(message)
-    left = ", ".join(str(path) for path in (tree, *beside) if os.path.lexists(path)) or "nothing"
+    size = f"{len(contents.files)} files, {contents.size / 2**30:.2f} GiB"
     if not act:
-        print(f"Would remove {left} and branch wt/{package}: {size / 2**30:.2f} GiB.")  # noqa: T201
+        # Everything a --yes would remove, so a person can see work before they authorize it.
+        print(f"Would remove what is left of {package} ({size}) and branch wt/{package}:")  # noqa: T201
+        for path in contents.files[:FINISH_LISTED]:
+            print(f"  {Path(path).relative_to(retired)}")  # noqa: T201
+        if len(contents.files) > FINISH_LISTED:
+            print(f"  ... and {len(contents.files) - FINISH_LISTED} more files")  # noqa: T201
+        if tree in worktrees(repository):
+            status = git(tree, "status", "--porcelain=v1", "--untracked-files=all")
+            print("git status of the tree (staged, changed and untracked files):")  # noqa: T201
+            print("\n".join(f"  {line}" for line in status.splitlines()) or "  clean")  # noqa: T201
         print(f"Dry run: `just wt purge --finish {package} --yes` acts.")  # noqa: T201
         return
     try:
@@ -315,7 +331,7 @@ def finish(repository: Path, package: str, *, act: bool) -> None:
     except OSError as error:
         message = f"stopped part way through ({error}); run it again"
         raise Refused(message) from error
-    print(f"Removed {left} and branch wt/{package}: {size / 2**30:.2f} GiB.")  # noqa: T201
+    print(f"Removed what was left of {package} ({size}) and branch wt/{package}.")  # noqa: T201
 
 
 def purge(repository: Path, days: int, *, act: bool) -> None:
@@ -326,10 +342,14 @@ def purge(repository: Path, days: int, *, act: bool) -> None:
     refuse_links([root.parent, retired])
     if not retired.is_dir():
         return
-    marks = sorted(path.name for path in retired.iterdir() if path.name.endswith(RETIRED_MARK))
+    names = sorted(path.name for path in retired.iterdir())
+    marks = [name for name in names if name.endswith(RETIRED_MARK)]
     for name in marks:
         package = name.removesuffix(RETIRED_MARK)
         print(f"{package}: {purge_one(repository, retired, package, days, act=act)}")  # noqa: T201
+    # A mark write that was killed leaves its draft (`.<mark>.<random>`); a person removes it.
+    for name in (name for name in names if name.startswith(".") and f"{RETIRED_MARK}." in name):
+        print(f"{name}: a draft an interrupted mark write left; look, then remove it by hand")  # noqa: T201
     if not act and marks:
         print("Dry run: `just wt purge --yes` acts.")  # noqa: T201
 

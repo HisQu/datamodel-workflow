@@ -128,11 +128,41 @@ def beside_of(folder: Path, package: str) -> list[Path]:
     ]
 
 
-def scan(tree: Path, beside: list[Path]) -> tuple[list[str], int]:
+@dataclass(frozen=True, slots=True)
+class Contents:
+    """What a scan saw: what a delete must not touch, the bytes and every file of the rest."""
+
+    found: list[str]
+    size: int
+    files: list[str]
+
+
+def registered_here(repository: Path, tree: Path) -> bool:
+    """True when the tree's `.git` is a file naming this repository's own worktrees folder."""
+    git_file = tree / ".git"
+    try:
+        if is_link(git_file) or not git_file.is_file():
+            return False
+        text = git_file.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return False
+    if not text.startswith("gitdir: "):
+        return False
+    common = git(repository, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    # A relative gitdir counts from the tree; Path compares casefolded on Windows.
+    admin = (tree / text.removeprefix("gitdir: ")).resolve()
+    return admin.parent == (Path(common) / "worktrees").resolve()
+
+
+def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
     """What a delete must not touch (a link it could follow, another repository: a `.git`, or a
-    bare one's HEAD, objects and refs), and the bytes of everything else. The tree's own `.git`
-    file is its registration."""
-    found, size, stack = [], 0, [tree, *(path for path in beside if path.is_dir())]
+    bare one's HEAD, objects and refs), in the tree and beside it, whether or not the tree is
+    there still. The tree's `.git` is exempt only as this repository's registration."""
+    found: list[str] = []
+    files: list[str] = []
+    size = 0
+    own_git = registered_here(repository, tree)
+    stack = [path for path in (tree, *beside) if path.is_dir() and not is_link(path)]
     while stack:
         current = stack.pop()
         names: set[str] = set()
@@ -140,18 +170,20 @@ def scan(tree: Path, beside: list[Path]) -> tuple[list[str], int]:
             for entry in entries:
                 name = entry.name.casefold()
                 names.add(name)
-                own_git = current == tree and name == ".git"
                 if is_link(Path(entry.path)):
                     found.append(f"a link: {entry.path}")
-                elif name == ".git" and not own_git:
+                elif name == ".git" and not (own_git and current == tree):
                     found.append(f"another repository: {entry.path}")
                 elif entry.is_dir(follow_symlinks=False):
                     stack.append(Path(entry.path))
                 else:
                     size += entry.stat(follow_symlinks=False).st_size
+                    files.append(entry.path)
         if names >= BARE_REPOSITORY:
             found.append(f"another repository: {current}")
-    return found, size + sum(path.stat().st_size for path in beside if path.is_file())
+    loose = [path for path in beside if path.is_file()]
+    files += [str(path) for path in loose]
+    return Contents(found, size + sum(path.stat().st_size for path in loose), files)
 
 
 def dropped_work(repository: Path, tree: Path, branch: str) -> list[str]:
@@ -225,8 +257,8 @@ def retirement(repository: Path, root: Path, package: str) -> tuple[Path, list[P
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
         raise Refused(message)
-    found, size = scan(tree, beside)
-    if found:
-        message = "what a delete must not touch:\n  " + "\n  ".join(found[:10])
+    contents = scan(repository, tree, beside)
+    if contents.found:
+        message = "what a delete must not touch:\n  " + "\n  ".join(contents.found[:10])
         raise Refused(message)
-    return tree, beside, size
+    return tree, beside, contents.size
