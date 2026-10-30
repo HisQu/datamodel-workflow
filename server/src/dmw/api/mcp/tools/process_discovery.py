@@ -164,6 +164,10 @@ class ItemUsages(TypedTool[ItemUsagesInput]):
             if "@" in arguments.ref
             else FloatingItemSelector(item=arguments.ref)
         )
+        if isinstance(selector, PinnedItemSelector):
+            await context.content.collection_versions.require_in_project(
+                context.loaded.thread.project_id, selector.reference
+            )
         item = await context.content.process_items.item_value(version, selector)
         return ToolResult(
             output=ItemUsagesOutput(
