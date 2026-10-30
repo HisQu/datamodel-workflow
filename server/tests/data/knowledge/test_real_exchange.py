@@ -167,12 +167,10 @@ async def release_package(tmp_path: Path) -> ExportPackage:
         release_test_database(settings)
 
 
-@pytest.mark.mongo_integration
-@pytest.mark.parametrize("engine", ["qlever", "nrese"])
-async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
-    url = endpoint(engine)
-    package = await release_package(tmp_path)
-    exporter: DatasetExporter = GraphStoreExporter(
+def graph_store_exporter(engine: str, url: str) -> DatasetExporter:
+    """The exporter for `engine` at `url`; built again after a restart, which may publish the
+    engine on another host port (the gate lets Docker pick it)."""
+    return GraphStoreExporter(
         GraphStoreTargetSettings(
             id=engine,
             title=engine,
@@ -182,6 +180,14 @@ async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
         ),
         timeout_seconds=30,
     )
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.parametrize("engine", ["qlever", "nrese"])
+async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
+    url = endpoint(engine)
+    package = await release_package(tmp_path)
+    exporter = graph_store_exporter(engine, url)
     first = await exporter.export(package)
     again = await exporter.export(package)
     assert [(r.graph, r.digest, r.triples) for r in first] == [
@@ -229,6 +235,10 @@ async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
             ["docker", "compose", "-f", str(COMPOSE), "restart", engine],
             check=True,
         )
+        # The restarted container is published again, on a host port Docker may pick anew.
+        [(host, port)] = {(host, port) for host, port in owned_addresses(engine) if port}
+        url = target._replace(netloc=f"{host}:{port}").geturl()
+        exporter = graph_store_exporter(engine, url)
         for _attempt in range(60):
             try:
                 persisted = query(engine, url, provenance_query)

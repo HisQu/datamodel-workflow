@@ -142,8 +142,10 @@ release_folder = "/srv/dmw/connector-releases"
 iri_base = "$origin/id"
 EOF
 docker network create "${label[@]}" "$run" >/dev/null
-# scripts/mongo_search.py MONGO_CONTAINER_LIMITS owns the gate MongoDB's nofile value.
+# As the disposable stacks of scripts/mongo_search.py: its nofile limit (server/tests/setup/
+# test_mongo_search.py pins the two together) and data in tmpfs, so no unlabelled volume is left.
 docker run -d --rm --log-driver local --ulimit nofile=64000:64000 "${label[@]}" \
+    --tmpfs /data/db --tmpfs /data/configdb \
     --name "$run-mongo" --network "$run" --memory 1g --cpus 1 "$mongo_image" \
     mongod --bind_ip_all --replSet rs0 >/dev/null
 wait_for 60 "MongoDB starts" docker exec "$run-mongo" mongosh --quiet --eval 'db.runCommand({ping: 1})'
