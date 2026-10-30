@@ -2,9 +2,10 @@
 
 A package worktree is `.local/wt/<package>` beside the shared checkout (the worktree on branch v2),
 on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` removes one only when
-nothing in it can be lost: its branch adds nothing to origin/v2 (merged by content), its tree has
-no changes or untracked files and nothing ignored but build folders, and nothing in it or beside
-it is a reparse point a delete could follow. It is a dry run unless --yes.
+nothing in it can be lost: its branch and every commit its reflogs keep add nothing to origin/v2
+(merged by content), its tree matches its HEAD (index flags can't hide an edit) with nothing
+ignored but build folders, it holds no other repository, it isn't locked, and nothing on the way
+to it, in it or beside it is a link a delete could follow. It is a dry run unless --yes.
 
   worktrees.py new <package> --owner TEXT --expires YYYY-MM-DD
   worktrees.py retire <package> [--yes]
@@ -22,9 +23,11 @@ import stat
 import subprocess
 import sys
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import tree_guard
 from gate_runner.levels import INTEGRATION_REF
 
 if TYPE_CHECKING:
@@ -32,7 +35,8 @@ if TYPE_CHECKING:
 
 REPOSITORY: Final = Path(__file__).resolve().parents[1]
 SHARED_BRANCH: Final = "refs/heads/v2"
-PACKAGE_NAME: Final = re.compile(r"[a-z0-9][a-z0-9.-]*")
+# No dots: a package can't be named like another's `.logs` or `.scratch` beside it.
+PACKAGE_NAME: Final = re.compile(r"[a-z0-9][a-z0-9-]*")
 ISO_DATE: Final = re.compile(r"\d{4}-\d{2}-\d{2}")
 CONTROL: Final = re.compile(r"[\x00-\x1f\x7f]")
 # Ignored folders a retire may delete: installs and caches the package can make again.
@@ -51,10 +55,18 @@ BUILD_FOLDERS: Final = frozenset(
 )
 # What a package keeps beside its tree, removed with it (cleanup-worktrees.ps1's target list).
 BESIDE: Final = (".scratch", ".logs", ".owner.toml")
+REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
 
 
 class Refused(Exception):  # noqa: N818 - the refusal is the message
     """Why a worktree is not made or retired."""
+
+
+@dataclass(frozen=True, slots=True)
+class Registration:
+    branch: str
+    """The branch ref, "" when detached."""
+    locked: bool
 
 
 def git(repository: Path, *arguments: str) -> str:
@@ -67,32 +79,39 @@ def git(repository: Path, *arguments: str) -> str:
     ).stdout
 
 
-def worktrees(repository: Path) -> dict[Path, str]:
-    """Each registered worktree's path and its branch ref ("" when detached)."""
-    found: dict[Path, str] = {}
+def succeeds(repository: Path, *arguments: str) -> bool:
+    command = ["git", "-C", str(repository), *arguments]
+    return subprocess.run(command, capture_output=True, check=False).returncode == 0  # noqa: S603
+
+
+def worktrees(repository: Path) -> dict[Path, Registration]:
+    """Each registered worktree's path as git records it, its branch and whether it's locked."""
+    found: dict[Path, Registration] = {}
     path: Path | None = None
     for line in git(repository, "worktree", "list", "--porcelain").splitlines():
         if line.startswith("worktree "):
-            path = Path(line.removeprefix("worktree ")).resolve()
-            found[path] = ""
-        elif line.startswith("branch ") and path is not None:
-            found[path] = line.removeprefix("branch ")
+            path = Path(line.removeprefix("worktree "))
+            found[path] = Registration("", locked=False)
+        elif path is not None and line.startswith("branch "):
+            found[path] = Registration(line.removeprefix("branch "), found[path].locked)
+        elif path is not None and (line == "locked" or line.startswith("locked ")):
+            found[path] = Registration(found[path].branch, locked=True)
     return found
 
 
 def worktree_root(repository: Path) -> Path:
     """`.local/wt` beside the shared checkout, the worktree on branch v2."""
-    for path, branch in worktrees(repository).items():
-        if branch == SHARED_BRANCH:
+    for path, registration in worktrees(repository).items():
+        if registration.branch == SHARED_BRANCH:
             return path.parent / ".local" / "wt"
     message = "no worktree is on branch v2, so .local/wt has no place"
     raise Refused(message)
 
 
-def merged(repository: Path, branch: str) -> bool:
-    """True when merging the branch into origin/v2 changes nothing: merged by content."""
+def merged(repository: Path, revision: str) -> bool:
+    """True when merging the revision into origin/v2 changes nothing: merged by content."""
     result = subprocess.run(  # noqa: S603
-        ["git", "-C", str(repository), "merge-tree", "--write-tree", INTEGRATION_REF, branch],  # noqa: S607
+        ["git", "-C", str(repository), "merge-tree", "--write-tree", INTEGRATION_REF, revision],  # noqa: S607
         capture_output=True,
         text=True,
         check=False,
@@ -120,8 +139,8 @@ def expiry(owner_file: Path) -> datetime.date | str | None:
 def new(repository: Path, package: str, owner: str, expires: datetime.date) -> None:
     root = worktree_root(repository)
     tree, branch = root / package, f"wt/{package}"
-    if tree.exists() or (root / f"{package}.owner.toml").exists():
-        message = f"{tree} or its owner file exists already"
+    if any(os.path.lexists(root / f"{package}{suffix}") for suffix in ("", *BESIDE)):
+        message = f"{tree}, or a file or folder beside it, exists already"
         raise Refused(message)
     base = git(repository, "rev-parse", "--short", INTEGRATION_REF).strip()
     git(repository, "worktree", "add", "--quiet", "-b", branch, str(tree), INTEGRATION_REF)
@@ -137,60 +156,114 @@ def new(repository: Path, package: str, owner: str, expires: datetime.date) -> N
     print(f"Made {tree} on {branch} from {INTEGRATION_REF} at {base}; nothing installed.")  # noqa: T201
 
 
-def reparse_points_and_size(paths: list[Path]) -> tuple[list[str], int]:
-    """Every entry a delete could follow out of these paths, and the bytes they hold otherwise."""
-    found, size, stack = [], 0, list(paths)
+def is_link(path: Path) -> bool:
+    """A symlink, junction or other reparse point, looked at without following it."""
+    info = path.lstat()
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & REPARSE_POINT
+    )
+
+
+def scan(tree: Path, beside: list[Path]) -> tuple[list[str], int]:
+    """What a delete must not touch (a link it could follow, another repository's `.git`), and
+    the bytes of everything else. The tree's own `.git` file is its registration."""
+    found, size, stack = [], 0, [tree, *(path for path in beside if path.is_dir())]
     while stack:
         current = stack.pop()
         with os.scandir(current) as entries:
             for entry in entries:
-                info = entry.stat(follow_symlinks=False)
-                attributes = getattr(info, "st_file_attributes", 0)
-                if entry.is_symlink() or attributes & getattr(
-                    stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0
-                ):
-                    found.append(entry.path)
+                own_git = current == tree and entry.name == ".git"
+                if is_link(Path(entry.path)):
+                    found.append(f"a link: {entry.path}")
+                elif entry.name == ".git" and not own_git:
+                    found.append(f"another repository: {entry.path}")
                 elif entry.is_dir(follow_symlinks=False):
                     stack.append(Path(entry.path))
                 else:
-                    size += info.st_size
-    return found, size
+                    size += entry.stat(follow_symlinks=False).st_size
+    return found, size + sum(path.stat().st_size for path in beside if path.is_file())
+
+
+def dropped_work(repository: Path, tree: Path, branch: str) -> list[str]:
+    """Commits only the branch's or the worktree's reflog keeps, with changes origin/v2 lacks."""
+    tip = git(repository, "rev-parse", branch).strip()
+    logged = set(
+        git(repository, "reflog", "show", "--format=%H", f"refs/heads/{branch}", "--").split()
+    )
+    logged |= set(git(tree, "reflog", "show", "--format=%H", "HEAD", "--").split())
+    return sorted(
+        commit
+        for commit in logged
+        if not succeeds(repository, "merge-base", "--is-ancestor", commit, tip)
+        and not merged(repository, commit)
+    )
 
 
 def retirement(repository: Path, package: str) -> tuple[Path, list[Path], int]:
     """The tree, what beside it goes too, and their size, once every guard has passed."""
     root = worktree_root(repository)
-    tree, branch = (root / package).resolve(), f"wt/{package}"
-    if worktrees(repository).get(tree) != f"refs/heads/{branch}":
+    tree, branch = root / package, f"wt/{package}"
+    registered = worktrees(repository)
+    beside = [
+        root / f"{package}{suffix}"
+        for suffix in BESIDE
+        if os.path.lexists(root / f"{package}{suffix}")
+    ]
+    # Nothing is read through a link: the tree, what's beside it and the folders above them.
+    links = [
+        str(path)
+        for path in (root.parent, root, tree, *beside)
+        if os.path.lexists(path) and is_link(path)
+    ]
+    if links:
+        message = "links a delete could follow:\n  " + "\n  ".join(links)
+        raise Refused(message)
+    registration = registered.get(tree)
+    if registration is None or registration.branch != f"refs/heads/{branch}":
         message = f"{tree} is no registered worktree on {branch}"
+        raise Refused(message)
+    if registration.locked:
+        message = f"{tree} is locked (`git worktree unlock` it first if it may go)"
+        raise Refused(message)
+    others = [
+        str(path)
+        for path in registered
+        if path != tree and any(path == target or path.is_relative_to(target) for target in beside)
+    ]
+    if others:
+        message = "other worktrees sit where this one's files would go:\n  " + "\n  ".join(others)
         raise Refused(message)
     if not merged(repository, branch):
         message = (
             f"{branch} adds changes {INTEGRATION_REF} lacks (fetch first if it was just pushed)"
         )
         raise Refused(message)
+    head_tree = git(tree, "rev-parse", "HEAD^{tree}").strip()
+    working_tree = tree_guard.tree_state(tree).tree
+    if working_tree != head_tree:
+        changed = git(tree, "diff-tree", "-r", "--name-only", head_tree, working_tree).split()
+        message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(changed)
+        raise Refused(message)
     status = git(tree, "status", "--porcelain=v1", "--ignored=matching", "--untracked-files=all")
-    kept = [
+    ignored = [
         line
         for line in status.splitlines()
-        if not (line.startswith("!! ") and Path(line[3:].rstrip("/")).name in BUILD_FOLDERS)
+        if line.startswith("!! ") and Path(line[3:].rstrip("/")).name not in BUILD_FOLDERS
     ]
-    if kept:
-        message = "changes, untracked or ignored files outside build folders:\n  " + "\n  ".join(
-            kept
-        )
+    if ignored:
+        message = "ignored files outside build folders:\n  " + "\n  ".join(ignored)
         raise Refused(message)
-    beside = [
-        root / f"{package}{suffix}" for suffix in BESIDE if (root / f"{package}{suffix}").exists()
-    ]
-    if Path.cwd().resolve().is_relative_to(tree):
+    if dropped := dropped_work(repository, tree, branch):
+        message = f"reflogs keep commits {INTEGRATION_REF} lacks:\n  " + "\n  ".join(dropped)
+        raise Refused(message)
+    if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
         raise Refused(message)
-    found, size = reparse_points_and_size([tree, *(path for path in beside if path.is_dir())])
+    found, size = scan(tree, beside)
     if found:
-        message = "reparse points a delete could follow:\n  " + "\n  ".join(found[:10])
+        message = "what a delete must not touch:\n  " + "\n  ".join(found[:10])
         raise Refused(message)
-    return tree, beside, size + sum(path.stat().st_size for path in beside if path.is_file())
+    return tree, beside, size
 
 
 def remove(path: Path) -> None:
@@ -204,28 +277,44 @@ def remove(path: Path) -> None:
     if long.is_dir():
         shutil.rmtree(long, onexc=writable_again)
     else:
-        long.unlink()
+        try:
+            long.unlink()
+        except PermissionError:
+            long.chmod(stat.S_IWRITE)
+            long.unlink()
 
 
 def retire(repository: Path, package: str, *, act: bool) -> None:
     tree, beside, size = retirement(repository, package)
-    targets = [tree, *beside]
-    verb = "Removed" if act else "Would remove"
-    if act:
-        for target in targets:
-            remove(target)
-        git(repository, "worktree", "prune")
-        git(repository, "branch", "-D", f"wt/{package}")
-    print(f"{verb} {', '.join(map(str, targets))} and branch wt/{package}: {size / 2**30:.2f} GiB.")  # noqa: T201
+    targets = ", ".join(map(str, [tree, *beside]))
     if not act:
+        print(f"Would remove {targets} and branch wt/{package}: {size / 2**30:.2f} GiB.")  # noqa: T201
         print("Dry run: `just wt retire <package> --yes` acts.")  # noqa: T201
+        return
+    try:
+        # What sits beside first, so a stop leaves a worktree a second run can retire.
+        for path in beside:
+            remove(path)
+        for entry in tree.iterdir():
+            if entry.name != ".git":
+                remove(entry)
+        # Only this worktree's registration goes; `git worktree prune` would touch others'.
+        git(repository, "worktree", "remove", "--force", str(tree))
+        git(repository, "branch", "-D", f"wt/{package}")
+    except (OSError, subprocess.CalledProcessError) as error:
+        message = (
+            f"stopped part way through ({error}); see what is left of {targets} and wt/{package}"
+        )
+        raise Refused(message) from error
+    print(f"Removed {targets} and branch wt/{package}: {size / 2**30:.2f} GiB.")  # noqa: T201
 
 
 def listing(repository: Path, *, stale_only: bool) -> None:
     root = worktree_root(repository)
     today = datetime.datetime.now(tz=datetime.UTC).date()
-    for tree, branch in sorted(worktrees(repository).items()):
-        if tree.parent != root.resolve() or not branch.startswith("refs/heads/wt/"):
+    for tree, registration in sorted(worktrees(repository).items()):
+        branch = registration.branch
+        if tree.parent != root or not branch.startswith("refs/heads/wt/"):
             continue
         owner_file = root / f"{tree.name}.owner.toml"
         expires = expiry(owner_file) if owner_file.is_file() else "no owner file"
@@ -235,6 +324,7 @@ def listing(repository: Path, *, stale_only: bool) -> None:
                 ("merged", merged(repository, branch.removeprefix("refs/heads/"))),
                 ("expired", isinstance(expires, datetime.date) and expires < today),
                 (str(expires), isinstance(expires, str)),
+                ("locked", registration.locked),
             )
             if applies
         ]
@@ -265,9 +355,7 @@ def main(arguments: list[str] | None = None) -> int:
     if CONTROL.search(getattr(options, "owner", "")):
         parser.error("--owner is one line of text")
     if getattr(options, "package", "") and not PACKAGE_NAME.fullmatch(options.package):
-        parser.error(
-            f"a package name is lower-case letters, digits, dots and dashes: {options.package}"
-        )
+        parser.error(f"a package name is lower-case letters, digits and dashes: {options.package}")
     try:
         if options.command == "new":
             new(REPOSITORY, options.package, options.owner, options.expires)

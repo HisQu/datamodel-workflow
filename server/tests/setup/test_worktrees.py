@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime
 import importlib
+import stat
 import subprocess
 import sys
 from typing import TYPE_CHECKING
@@ -12,6 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
 
@@ -53,6 +55,22 @@ def made(worktrees: ModuleType, shared: Path, package: str = "pkg") -> Path:
     return shared.parent / ".local" / "wt" / package
 
 
+def commit(tree: Path, name: str, text: str) -> None:
+    (tree / name).write_text(text, encoding="utf-8")
+    git(tree, "add", name)
+    git(tree, "commit", "--quiet", "-m", f"fictional {name}")
+
+
+def link(target: Path, at: Path) -> None:
+    """A link to `target`: a junction on Windows (as npm can leave), else a symlink."""
+    if sys.platform == "win32":
+        import _winapi  # noqa: PLC0415 - Windows only
+
+        _winapi.CreateJunction(str(target), str(at))
+    else:
+        at.symlink_to(target)
+
+
 # Spec: BV-11: `new` makes the tree on wt/<package> from origin/v2 with its owner file and
 # refuses a package that exists.
 def test_new_makes_the_tree_from_origin_v2_with_its_owner_file(
@@ -70,77 +88,122 @@ def test_new_makes_the_tree_from_origin_v2_with_its_owner_file(
         made(worktrees, shared)
 
 
-def reparse_point(tree: Path) -> None:
-    """A link out of the tree inside an ignored build folder, where npm leaves its links, so
-    only the reparse-point guard can see it: a junction on Windows, else a symlink."""
-    target, link = tree.parent / "elsewhere", tree / "node_modules" / "linked"
-    target.mkdir()
-    link.parent.mkdir()
-    if sys.platform == "win32":
-        import _winapi  # noqa: PLC0415 - Windows only
-
-        _winapi.CreateJunction(str(target), str(link))
-    else:
-        link.symlink_to(target)
+def unmerged(tree: Path, _shared: Path) -> None:
+    commit(tree, "work.txt", "unpushed\n")
 
 
-# Spec: BV-11's risk: each guard fails closed on a real case and removes nothing, even with --yes.
+def changed(tree: Path, _shared: Path) -> None:
+    (tree / "notes.txt").write_text("edited\n", encoding="utf-8")
+
+
+def untracked(tree: Path, _shared: Path) -> None:
+    (tree / "draft.txt").write_text("draft\n", encoding="utf-8")
+
+
+def hidden_behind_index_flags(tree: Path, _shared: Path) -> None:
+    git(tree, "update-index", "--assume-unchanged", "notes.txt")
+    (tree / "notes.txt").write_text("edited where status can't see it\n", encoding="utf-8")
+
+
+def ignored_outside_build_folders(tree: Path, _shared: Path) -> None:
+    (tree / ".local").mkdir()
+    (tree / ".local" / "result.txt").write_text("evidence\n", encoding="utf-8")
+
+
+def link_in_a_build_folder(tree: Path, _shared: Path) -> None:
+    # Inside an ignored build folder, where npm leaves its links: only the scan can see it.
+    (tree.parent / "elsewhere").mkdir()
+    (tree / "node_modules").mkdir()
+    link(tree.parent / "elsewhere", tree / "node_modules" / "linked")
+
+
+def repository_in_a_build_folder(tree: Path, _shared: Path) -> None:
+    nested = tree / "node_modules" / "localrepo"
+    nested.mkdir(parents=True)
+    git(nested, "init", "--quiet")
+    git(nested, "config", "user.email", "ada@example.org")
+    git(nested, "config", "user.name", "Ada Fictional")
+    commit(nested, "only-here.txt", "its only copy\n")
+
+
+def work_only_a_reflog_keeps(tree: Path, _shared: Path) -> None:
+    commit(tree, "draft.txt", "a draft\n")
+    git(tree, "reset", "--quiet", "--hard", "origin/v2")
+
+
+def locked(tree: Path, shared: Path) -> None:
+    git(shared, "worktree", "lock", str(tree))
+
+
+def another_worktree_beside(tree: Path, shared: Path) -> None:
+    git(shared, "worktree", "add", "--quiet", "-b", "wt/other", f"{tree}.logs", "origin/v2")
+
+
+# Spec: BV-11's risk and Sol round 2: each guard fails closed on a real case and removes
+# nothing, even with --yes.
 @pytest.mark.parametrize(
     ("case", "reason"),
     [
-        ("unmerged", "adds changes"),
-        ("changed", "changes, untracked"),
-        ("untracked", "changes, untracked"),
-        ("ignored outside build folders", "changes, untracked"),
-        ("reparse point", "reparse points"),
+        (unmerged, "adds changes"),
+        (changed, "changes or untracked"),
+        (untracked, "changes or untracked"),
+        (hidden_behind_index_flags, "changes or untracked"),
+        (ignored_outside_build_folders, "ignored files outside build folders"),
+        (link_in_a_build_folder, "a link"),
+        (repository_in_a_build_folder, "another repository"),
+        (work_only_a_reflog_keeps, "reflogs keep commits"),
+        (locked, "is locked"),
+        (another_worktree_beside, "other worktrees sit"),
     ],
 )
 def test_retire_refuses_whatever_could_be_lost_and_removes_nothing(
-    worktrees: ModuleType, shared: Path, case: str, reason: str
+    worktrees: ModuleType, shared: Path, case: Callable[[Path, Path], None], reason: str
 ) -> None:
     tree = made(worktrees, shared)
-    if case == "unmerged":
-        (tree / "work.txt").write_text("unpushed\n", encoding="utf-8")
-        git(tree, "add", "work.txt")
-        git(tree, "commit", "--quiet", "-m", "unpushed work")
-    elif case == "changed":
-        (tree / "notes.txt").write_text("edited\n", encoding="utf-8")
-    elif case == "untracked":
-        (tree / "draft.txt").write_text("draft\n", encoding="utf-8")
-    elif case == "ignored outside build folders":
-        (tree / ".local").mkdir()
-        (tree / ".local" / "result.txt").write_text("evidence\n", encoding="utf-8")
-    else:
-        reparse_point(tree)
+    case(tree, shared)
 
     with pytest.raises(worktrees.Refused, match=reason):
         worktrees.retire(shared, "pkg", act=True)
 
-    assert tree.is_dir()
+    assert (tree / "notes.txt").is_file()
     assert (tree.parent / "pkg.owner.toml").is_file()
     assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
 
 
+# Spec: Sol round 2, R2-4: a tree reached through a link is refused before anything is read or
+# removed through it; the registered tree elsewhere stays.
+def test_retire_refuses_a_tree_reached_through_a_link(worktrees: ModuleType, shared: Path) -> None:
+    elsewhere = shared.parent / "moved" / "pkg"
+    git(shared, "worktree", "add", "--quiet", "-b", "wt/pkg", str(elsewhere), "origin/v2")
+    (shared.parent / ".local" / "wt").mkdir(parents=True)
+    link(elsewhere, shared.parent / ".local" / "wt" / "pkg")
+
+    with pytest.raises(worktrees.Refused, match="links a delete could follow"):
+        worktrees.retire(shared, "pkg", act=True)
+
+    assert (elsewhere / "notes.txt").is_file()
+
+
 # Spec: BV-11: merged by content (a squash on origin/v2 counts, as `git merge-tree` decides);
 # a dry run removes nothing; --yes removes the tree with its build folders and read-only files,
-# what sits beside it, the registration and the branch.
+# what sits beside it (a read-only owner file too), its own registration and its branch, and
+# leaves another worktree's registration alone.
 def test_retire_removes_a_tree_merged_by_content_only_with_yes(
     worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     tree = made(worktrees, shared)
-    (tree / "work.txt").write_text("landed\n", encoding="utf-8")
-    git(tree, "add", "work.txt")
-    git(tree, "commit", "--quiet", "-m", "work")
-    (shared / "work.txt").write_text("landed\n", encoding="utf-8")
-    git(shared, "add", "work.txt")
-    git(shared, "commit", "--quiet", "-m", "the same work, squashed")
+    commit(tree, "work.txt", "landed\n")
+    commit(shared, "work.txt", "landed\n")
     git(shared, "update-ref", "refs/remotes/origin/v2", "HEAD")
     installed = tree / "frontend" / "node_modules" / "left-pad"
     installed.mkdir(parents=True)
     (installed / "index.js").write_text("fictional\n", encoding="utf-8")
-    (installed / "index.js").chmod(0o444)
+    (installed / "index.js").chmod(stat.S_IREAD)
     (tree.parent / "pkg.logs").mkdir()
     (tree.parent / "pkg.logs" / "run.log").write_text("fictional\n", encoding="utf-8")
+    (tree.parent / "pkg.owner.toml").chmod(stat.S_IREAD)
+    other = made(worktrees, shared, "other")
+    other.rename(other.parent / "other-moved")
 
     worktrees.retire(shared, "pkg", act=False)
     assert "Would remove" in capsys.readouterr().out
@@ -151,7 +214,9 @@ def test_retire_removes_a_tree_merged_by_content_only_with_yes(
     assert not (tree.parent / "pkg.logs").exists()
     assert not (tree.parent / "pkg.owner.toml").exists()
     assert git(shared, "branch", "--list", "wt/pkg") == ""
-    assert str(tree) not in git(shared, "worktree", "list")
+    registered = git(shared, "worktree", "list", "--porcelain")
+    assert "wt/pkg" not in registered
+    assert "refs/heads/wt/other" in registered
 
 
 # Spec: BV-11: `list --stale` names what a checkup should retire, and reads another agent's
@@ -161,16 +226,12 @@ def test_list_stale_names_merged_expired_and_unreadable_owner_files(
 ) -> None:
     made(worktrees, shared, "merged-one")
     expired = made(worktrees, shared, "expired-one")
-    (expired / "work.txt").write_text("unpushed\n", encoding="utf-8")
-    git(expired, "add", "work.txt")
-    git(expired, "commit", "--quiet", "-m", "unpushed work")
+    commit(expired, "work.txt", "unpushed\n")
     (expired.parent / "expired-one.owner.toml").write_text(
         'expires = "when it is pushed, or 2026-10-01"\n', encoding="utf-8"
     )
     unreadable = made(worktrees, shared, "unreadable-one")
-    (unreadable / "work.txt").write_text("unpushed\n", encoding="utf-8")
-    git(unreadable, "add", "work.txt")
-    git(unreadable, "commit", "--quiet", "-m", "unpushed work")
+    commit(unreadable, "work.txt", "unpushed\n")
     (unreadable.parent / "unreadable-one.owner.toml").write_text(
         'owner = "C:\\Users"\n', encoding="utf-8"
     )
