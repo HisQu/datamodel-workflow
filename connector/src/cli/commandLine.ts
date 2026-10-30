@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 
 import { SetupChoiceError } from "../agentPrograms/programSetup.js";
+import { connectorVersion } from "../config/connectorVersion.js";
 import { ConfigurationError } from "../config/loadConfiguration.js";
 import { ServerOriginError } from "../config/serverOrigin.js";
 import { runStdioBridge } from "../mcp/stdioBridge.js";
@@ -34,6 +35,7 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector run [--server <url>] [--tray]         serve turns until Ctrl+C; --tray: started by the
                                                       DMW Connector app, status on stdout, requests on stdin
   dmw-connector status                                pairings, agents, routes, journal
+  dmw-connector --version                             print the connector version
   dmw-connector keys set <name> | list | remove <name>
   dmw-connector agents list | enable <agent> | disable <agent>
                                                       the agents this PC offers; Claude Code, Codex
@@ -116,6 +118,10 @@ async function main(argv: readonly string[]): Promise<number> {
       return await capabilitiesCommand(positionals, flags);
     case "forget":
       return await forgetCommand({ ...flags, all: values.all === true, yes: values.yes === true });
+    case "--version":
+    case "-v":
+      printLine(`dmw-connector ${connectorVersion}`);
+      return 0;
     case undefined:
     case "help":
       printLine(help);
