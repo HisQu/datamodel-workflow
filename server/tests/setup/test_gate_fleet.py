@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from tests.setup.worktree_support import commit, git
+
 if TYPE_CHECKING:
     import argparse
     from types import ModuleType
@@ -30,6 +32,50 @@ def fleet(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
 
 def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
     return subprocess.CompletedProcess([], code, stdout, "")
+
+
+# Spec: PI-5 gates the merge tree without refs; current tips stay HEAD, conflicts and stale
+# --purpose merge tips refuse before submission.
+@pytest.mark.parametrize("state", ["behind", "conflict", "contains", "stale-merge"])
+def test_fleet_input_contains_current_integration(
+    fleet: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch, state: str
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    base = git(shared, "rev-parse", "HEAD").strip()
+    commit(shared, "notes.txt", "integration fix\n")
+    integration = git(shared, "rev-parse", "HEAD").strip()
+    git(shared, "update-ref", "refs/remotes/origin/v2", integration)
+    git(shared, "checkout", "-q", "-b", "builder", integration if state == "contains" else base)
+    commit(shared, "notes.txt" if state == "conflict" else "builder.txt", "builder change\n")
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    refs = git(shared, "show-ref")
+    monkeypatch.setattr(cli, "ROOT", shared)
+    monkeypatch.setattr(cli, "head", lambda **_: tip)
+    monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    inputs: list[str] = []
+    monkeypatch.setattr(fleet, "job", lambda _target, rev, *_a, **_kw: inputs.append(rev) or {})
+    purpose = "merge" if state == "stale-merge" else "build"
+    arguments = cli.parser().parse_args(["--dry-run", "--purpose", purpose])
+    if state in {"conflict", "stale-merge"}:
+        with pytest.raises(
+            cli.GateError, match="notes.txt" if state == "conflict" else "merge origin/v2 first"
+        ):
+            cli.fleet_gate(arguments)
+        assert inputs == []
+    else:
+        assert cli.fleet_gate(arguments) == 0
+        (gated,) = inputs
+        if state == "contains":
+            assert gated == tip
+        else:
+            assert git(shared, "show", "-s", "--format=%P", gated).split() == [tip, integration]
+            assert (
+                git(shared, "rev-parse", f"{gated}^{{tree}}").strip()
+                == git(shared, "merge-tree", "--write-tree", "origin/v2", tip).strip()
+            )
+            assert git(shared, "show", f"{gated}:notes.txt") == "integration fix\n"
+    assert git(shared, "rev-parse", "HEAD").strip() == tip
+    assert git(shared, "show-ref") == refs
 
 
 # Spec: tooling-fixes brief: FLEET_OWNER overrides T3CODE_THREAD_ID; without either,

@@ -79,7 +79,7 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
     """The static checks in the background while the body runs.
 
     Their output goes to a log, printed whole when they end, so it never interleaves with the
-    tests'. The gate fails if they failed; a failure of the body is reported first."""
+    tests'. Their failure stops the main branch and is the gate's verdict."""
     log = snapshot / STATIC_CHECKS_LOG
     print(f"\n$ just {CHECK_RECIPE}  (beside the server tests; printed when done)", flush=True)
     finished: list[float] = []
@@ -92,6 +92,9 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
                 recipe for recipe in check_recipes(snapshot) if recipe != SERVER_TESTS_RECIPE
             ]
             run_static_checks(snapshot, phases, stream, environment, recipes=recipes)
+        except BaseException as failure:
+            phases.stop_main(f"static checks failed: {failure}")
+            raise
         finally:
             finished.append(time.monotonic() - started)
 
@@ -99,6 +102,9 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
         future = pool.submit(checks, stream)
         try:
             yield
+        except BaseException:
+            if phases.stopped is None:
+                raise
         finally:
             failure = future.exception()
             stream.flush()

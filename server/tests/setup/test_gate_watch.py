@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, ClassVar, Final
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
+from tests.setup.gate_support import phase_log
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -27,6 +28,36 @@ NO_CONTAINERS: Final = subprocess.CompletedProcess(["docker"], 0, "", "")
 
 def module(name: str) -> ModuleType:
     return importlib.import_module(f"gate_runner.{name}")
+
+
+# Spec: PI-4: stopping main kills a running process and its descendants, and
+# a main phase created afterwards stops its tree as it attaches.
+def test_a_main_stop_kills_running_and_later_trees(tmp_path: Path) -> None:
+    processes = module("process_tree")
+    phases = phase_log()
+    command = [
+        sys.executable,
+        "-c",
+        "import subprocess,sys,time; "
+        "subprocess.Popen([sys.executable,'-c','import time;time.sleep(120)']); "
+        "print('ready',flush=True); time.sleep(120)",
+    ]
+    for late in (False, True):
+        with phases.phase("later" if late else "running") as phase:
+            tree = processes.ProcessTree(command, tmp_path, None)
+            try:
+                if not late:
+                    assert tree.process.stdout.readline().strip() == b"ready"
+                phase.attach(tree)
+                if not late:
+                    phases.stop_main("static checks failed: check-web")
+                tree.process.communicate(timeout=5)  # inherited stdout proves the child ended too
+                assert tree.process.returncode != 0
+            finally:
+                tree.stop()
+                tree.process.communicate(timeout=5)
+                if sys.platform == "win32":
+                    tree.wait()  # close the job handle after communicate reaps the process
 
 
 def test_the_phase_log_records_times_and_cpu_and_keeps_the_junit_report(tmp_path: Path) -> None:

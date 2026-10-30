@@ -101,13 +101,24 @@ class PhaseLog:
         self.started_at = now()
         self.phases: list[Phase] = []
         self.containers: dict[str, object] = {}
+        self.stopped: str | None = None
         self._lock = threading.Lock()
+
+    def stop_main(self, reason: str) -> None:
+        """Stop every running main phase and any that start later."""
+        with self._lock:
+            self.stopped = reason
+            for phase in self.phases:
+                if phase.branch == "main" and phase.status == PhaseStatus.RUNNING:
+                    phase.stop()
 
     @contextlib.contextmanager
     def phase(self, name: str, branch: str = "main") -> Iterator[Phase]:
         phase = Phase(name=name, branch=branch, started_at=now())
         with self._lock:
             self.phases.append(phase)
+            if branch == "main" and self.stopped is not None:
+                phase.stop()
         started = time.monotonic()
         try:
             yield phase

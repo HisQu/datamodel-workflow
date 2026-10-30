@@ -9,7 +9,7 @@ import copy
 import sys
 
 from . import fleet, levels
-from .common import ROOT, GateError, default_workers, head
+from .common import ROOT, GateError, capture, default_workers, head, run, tool
 from .local_run import local_gate
 
 DEFAULT_DEADLINE_MINUTES = 180
@@ -170,6 +170,35 @@ def refuse_unrunnable_options(arguments: argparse.Namespace) -> None:
         raise GateError(message)
 
 
+def gated_commit(purpose: str | None) -> str:
+    """The fleet input: a current merge tip, or the builder's branch merged onto integration."""
+    git = tool("git")
+    tip = head(short=False)
+    base = run([git, "rev-parse", levels.INTEGRATION_REF], ROOT, quiet=True).strip()
+    ancestor = capture([git, "merge-base", "--is-ancestor", base, tip], cwd=ROOT)
+    if ancestor.returncode == 0:
+        print(f"Gating HEAD {tip[:8]} (contains {levels.INTEGRATION_REF} {base[:8]}).")
+        return tip
+    if ancestor.returncode != 1:
+        raise GateError(ancestor.stderr)
+    if purpose == "merge":
+        message = "merge origin/v2 first: a merge gate's tip must fast-forward it"
+        raise GateError(message)
+    # Resolve both parents once: a concurrent fetch must not change the tree's parents.
+    merged = capture([git, "merge-tree", "--write-tree", base, tip], cwd=ROOT)
+    if merged.returncode != 0:
+        message = (
+            f"cannot merge {levels.INTEGRATION_REF} for the gate:\n{merged.stdout}{merged.stderr}"
+        )
+        raise GateError(message)
+    tree = merged.stdout.split("\n", 1)[0]
+    message = f"gate: {tip[:8]} merged onto {levels.INTEGRATION_REF} {base[:8]}"
+    parents = ["-p", tip, "-p", base]
+    commit = run([git, "commit-tree", tree, *parents, "-m", message], ROOT, quiet=True).strip()
+    print(f"Gating {commit[:8]}: {message.removeprefix('gate: ')}.")
+    return commit
+
+
 def fleet_gate(arguments: argparse.Namespace) -> int | None:
     """The gate as a fleet job; None, said aloud, when it runs here instead."""
     if fleet.TARGETS[arguments.on].focused and not arguments.tests:
@@ -180,7 +209,7 @@ def fleet_gate(arguments: argparse.Namespace) -> int | None:
         return None
     spec = fleet.job(
         arguments.on,
-        head(short=False),
+        gated_commit(arguments.purpose),
         ROOT,
         forwarded(arguments),
         arguments.workers,

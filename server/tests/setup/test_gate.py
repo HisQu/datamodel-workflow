@@ -10,13 +10,16 @@ import importlib
 import io
 import os
 import re
+import sys
 import tarfile
+import threading
 from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.setup.gate_support import (
     REPOSITORY,
+    QuietWatch,
     phase_log,
     sample_run,
 )
@@ -261,6 +264,49 @@ def test_full_gate_static_branch_omits_server_tests(
     with gate.static_checks_beside(tmp_path, phase_log()):
         pass
     assert seen == [["just", "check-web"]]
+
+
+# Spec: PI-4: stopping server tests for static failure reports that failure, without rerun.
+@pytest.mark.parametrize("gate", ["static_checks"], indirect=True)
+def test_static_failure_is_the_gate_verdict_without_server_rerun(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    containers = importlib.import_module("gate_runner.containers")
+    phases, running, run = phase_log(), threading.Event(), containers.run
+    reruns: list[bool] = []
+
+    def fail_checks(*_args: object, **_kwargs: object) -> None:
+        assert running.wait(5)
+        message = "check-web"
+        raise gate.GateError(message)
+
+    def server_tests(*_args: object, **_kwargs: object) -> str:
+        running.set()
+        return run(*_args, **_kwargs)
+
+    monkeypatch.setattr(gate, "check_recipes", lambda _: ["check-web"])
+    monkeypatch.setattr(gate, "run_static_checks", fail_checks)
+    monkeypatch.setattr(containers, "tool", lambda name: name)
+    monkeypatch.setattr(containers, "ContainerWatch", QuietWatch)
+    monkeypatch.setattr(containers, "start_databases", lambda *_a, **_kw: None)
+    monkeypatch.setattr(containers, "remove_run", lambda *_a: [])
+    monkeypatch.setattr(containers, "run", server_tests)
+    monkeypatch.setattr(containers, "rerun_failures", lambda *_a: reruns.append(True) or "rerun")
+    with (
+        pytest.raises(gate.GateError, match=r"^static checks failed: check-web$"),
+        gate.static_checks_beside(tmp_path, phases),
+    ):
+        containers.test_against_databases(
+            tmp_path,
+            [sys.executable, "-c", "import time; time.sleep(1); raise SystemExit(1)"],
+            containers.Exchange("Q", "N", "7001", "8080", (), "fictional"),
+            "nrese",
+            sample_run(),
+            phases,
+            rerun=["rerun"],
+            with_exchange=False,
+        )
+    assert reruns == []
 
 
 # Spec: BV-3(c): static-only runs the justfile's server-test leaf with its pytest worker budget.
