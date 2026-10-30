@@ -1920,3 +1920,7 @@ To the orchestrator, 30 Oct, about 14:55, on the app's top bar:
 To the orchestrator, 30 Oct, about 15:00, quoting the video link (https://www.youtube.com/watch?v=uLGxb4F3SyI):
 
 > Would also be niec if a SOL subagent could check what fro mthe features that t3 has we can use better for our own development workflow/process
+
+To the orchestrator, 30 Oct, about 15:40, after its proposals on the T3 review (a read-only Sol investigation of missed results and stuck turns in his T3 fork; pinning long-running threads and turning off their auto-settle now, the Working section after that fix; auto-resume of limited threads on the same model; watching PR #74) and its open top-bar choices (the go, plain "+" opens the new-tab page, a pinned runs inbox):
+
+> I take the recommendations on your questions here
