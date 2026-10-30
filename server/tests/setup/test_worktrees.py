@@ -1,6 +1,7 @@
 """`just wt` (scripts/worktrees.py, BV-11): a package worktree is made from origin/v2 with its
 owner file, and retired only when nothing in it can be lost; every guard fails closed on a real
-case. The retention, marks and stopped runs: test_worktrees_retention.py."""
+case. The retention, marks and stopped retires: test_worktrees_retention.py; stopped purges:
+test_worktrees_finish.py."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import commit, git, link, made, stopped_purge
+from tests.setup.worktree_support import commit, git, link, made
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -190,9 +191,12 @@ def test_new_refuses_the_name_of_a_retired_package(worktrees: ModuleType, shared
 
 
 # Spec: 4b Sol r2 R2-5: while any mark of an earlier package of that name is left, `new`
-# refuses the name; the purge finishes, and then the name is free.
+# refuses the name; the next purge finishes what is left, and then the name is free.
 def test_new_waits_for_an_earlier_purge_of_its_name(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     made(worktrees, shared)
     worktrees.retire(shared, "pkg", act=True)
@@ -211,8 +215,8 @@ def test_new_waits_for_an_earlier_purge_of_its_name(
         made(worktrees, shared)
 
     monkeypatch.setattr(worktrees, "remove", real_remove)
-    # What a person does after `purge --finish pkg` lists it: the mark is all that is left.
-    (shared.parent / ".local" / "wt-retired" / "pkg.retired").unlink()
+    worktrees.purge(shared, worktrees.RETENTION_DAYS, act=True)
+    assert "pkg: finished its stopped purge" in capsys.readouterr().out
     assert made(worktrees, shared).is_dir()
 
 
@@ -239,33 +243,6 @@ def test_list_stale_names_merged_expired_and_unreadable_owner_files(
     assert "merged-one: merged (expires 2026-11-04)" in lines
     assert "expired-one: expired (expires 2026-10-01)" in lines
     assert any(line.startswith("unreadable-one: unreadable owner file") for line in lines)
-
-
-# Spec: 4b Sol r6 R6-1: a finish reads the tree's git status only when its `.git` is safely this
-# worktree's own; through a link it reads nothing, so nothing outside the tree is shown.
-def test_a_finish_reads_no_status_through_a_linked_git(
-    worktrees: ModuleType,
-    shared: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    retired = stopped_purge(worktrees, shared, monkeypatch)
-    outside = shared.parent / "outside-repository"
-    outside.mkdir()
-    git(outside, "init", "--quiet")
-    (outside / "outside-only-filename.txt").write_text("not this tree's\n", encoding="utf-8")
-    git_file = retired / "pkg" / ".git"
-    git_file.chmod(0o644)
-    git_file.unlink()
-    link(outside / ".git", git_file)
-    git(outside, "config", "core.worktree", str(outside))
-    capsys.readouterr()
-
-    worktrees.finish(shared, "pkg")
-
-    out = capsys.readouterr().out
-    assert "git status of the tree: not read" in out
-    assert "outside-only-filename.txt" not in out
 
 
 # Spec: 4b Sol r6 R6-2, R6-3: each printed path is one argument for the shell a person types it

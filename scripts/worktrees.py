@@ -4,13 +4,14 @@ A package worktree is `.local/wt/<package>` beside the shared checkout (the work
 on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` moves one to
 `.local/wt-retired`, keeping its branch, only when nothing in it can be lost (worktree_guards.py);
 `purge` removes what was retired before the retention, after the same guards again, so what they
-can't see stays recoverable until then. A mark beside each retired tree names its stage and date;
-a retire or purge that stops part way leaves its stage for the same command to finish. Both are
-dry runs unless --yes.
+can't see stays recoverable until then. Every `new` and `retire --yes` purges one package that is
+due on its way, so nobody has to run `purge`. A mark beside each retired tree names its stage and
+date; a retire or purge that stops part way leaves its stage for the same command to finish, a
+purge under the same guards. Both are dry runs unless --yes.
 
   worktrees.py new <package> --owner TEXT --expires YYYY-MM-DD
   worktrees.py retire <package> [--yes]
-  worktrees.py purge [--days N] [--yes]
+  worktrees.py purge [--days N] [--finish PACKAGE] [--yes]
   worktrees.py list [--stale]
 """
 
@@ -107,11 +108,12 @@ def new(repository: Path, package: str, owner: str, expires: datetime.date) -> N
     if any(os.path.lexists(root / f"{package}{suffix}") for suffix in ("", *BESIDE)):
         message = f"{tree}, or a file or folder beside it, exists already"
         raise Refused(message)
+    later = "choose another name, or wait for its purge (`just wt purge` says when)"
     if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
-        message = f"{branch} exists already: {package} may be retired (`just wt purge` removes it)"
+        message = f"{branch} exists already: {package} may be retired; {later}"
         raise Refused(message)
     if os.path.lexists(root.parent / RETIRED_FOLDER / f"{package}{RETIRED_MARK}"):
-        message = f"an earlier {package} is still retired: `just wt purge` finishes it first"
+        message = f"an earlier {package} is still retired: {later}"
         raise Refused(message)
     base = git(repository, "rev-parse", "--short", INTEGRATION_REF).strip()
     git(repository, "worktree", "add", "--quiet", "-b", branch, str(tree), INTEGRATION_REF)
@@ -229,69 +231,63 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
 
 def remove_all(repository: Path, tree: Path, beside: list[Path], package: str) -> None:
     """Remove what is left of the tree, what sits beside it, its registration and its branch."""
-    try:
-        # What sits beside first, then the tree's contents, so `.git` keeps it registered to last.
-        for path in beside:
-            remove(path)
-        if tree.is_dir():
-            for entry in tree.iterdir():
-                if entry.name != ".git":
-                    remove(entry)
-        # Only this worktree's registration goes; `git worktree prune` would touch others'.
-        if tree in worktrees(repository):
-            git(repository, "worktree", "remove", "--force", str(tree))
-        if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/wt/{package}"):
-            git(repository, "branch", "-D", f"wt/{package}")
-    except (OSError, subprocess.CalledProcessError) as error:
-        message = f"stopped part way through ({error}); `just wt purge --finish {package}`"
-        raise Refused(message) from error
+    # What sits beside first, then the tree's contents, so `.git` keeps it registered to last.
+    for path in beside:
+        remove(path)
+    if tree.is_dir():
+        for entry in tree.iterdir():
+            if entry.name != ".git":
+                remove(entry)
+    # Only this worktree's registration goes; `git worktree prune` would touch others'.
+    if tree in worktrees(repository):
+        git(repository, "worktree", "remove", "--force", str(tree))
+    if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/wt/{package}"):
+        git(repository, "branch", "-D", f"wt/{package}")
 
 
 def kept_as_it_is(stage: tuple[Stage, datetime.date] | None, package: str, days: int) -> str | None:
-    """A purge's line for a package it leaves as it is without looking at it; None when due."""
+    """A purge's line for a package it leaves as it is without looking at it; None when due, as a
+    purge that stopped part way always is."""
     if stage is None:
         return "kept: its mark is not one `retire` writes"
     if stage[0] is Stage.RETIRING:
         return f"kept: its retire stopped part way; `just wt retire {package} --yes` finishes it"
-    if stage[0] is Stage.PURGING:
-        # What is left of a stopped purge can't show its guards held: a person decides.
-        return (
-            f"kept: its purge stopped part way; `just wt purge --finish {package}` lists what is"
-            " left and how to remove it by hand"
-        )
     due = stage[1] + datetime.timedelta(days=days)
-    return f"kept until {due}" if today() < due else None
+    return f"kept until {due}" if stage[0] is Stage.RETIRED and today() < due else None
 
 
 def purge_one(repository: Path, retired: Path, package: str, days: int, *, act: bool) -> str:
-    """What happens to one retired package, as one line."""
+    """What happens to one retired package, as one line. A purge that stopped part way is
+    finished after the same guards again."""
     mark = retired / f"{package}{RETIRED_MARK}"
     stage = read_mark(mark) if PACKAGE_NAME.fullmatch(package) else None
     kept = kept_as_it_is(stage, package, days)
     if kept is not None or stage is None:
         return kept or ""
+    stopped = stage[0] is Stage.PURGING
     try:
-        tree, beside, size = retirement(repository, retired, package)
-        if not act:
-            return f"would remove, with branch wt/{package}: {size / 2**30:.2f} GiB"
-        try:
-            write_mark(mark, Stage.PURGING, stage[1])
-        except OSError as error:
-            return (
-                f"kept: its mark couldn't be written ({error}); nothing was removed, so purge again"
-            )
+        tree, beside, size = retirement(repository, retired, package, purge_stopped=stopped)
+    except (Refused, OSError, subprocess.CalledProcessError) as error:
+        # A guard that can't be checked keeps the package as a refusal does.
+        return f"kept: {error}" + (f" (`just wt purge --finish {package}`)" if stopped else "")
+    removal = f"with branch wt/{package}: {size / 2**30:.2f} GiB"
+    if not act:
+        return f"would {'finish its stopped purge' if stopped else 'remove'}, {removal}"
+    try:
+        write_mark(mark, Stage.PURGING, stage[1])
+    except OSError as error:
+        return f"kept: its mark couldn't be written ({error}); nothing was removed, so purge again"
+    try:
         remove_all(repository, tree, beside, package)
         remove(mark)  # last, so a stop leaves it at `purging`
-    except Refused as refusal:
-        return f"kept: {refusal}"
-    except OSError as error:
-        return f"kept: stopped part way through ({error}); `just wt purge --finish {package}`"
-    return f"removed, with branch wt/{package}: {size / 2**30:.2f} GiB"
+    except (OSError, subprocess.CalledProcessError) as error:
+        return f"kept: stopped part way through ({error}); the next purge finishes it"
+    return f"{'finished its stopped purge' if stopped else 'removed'}, {removal}"
 
 
-def finish(repository: Path, package: str) -> None:
-    """List what a stopped purge left and the commands that remove it, for a person to run after
-    a look; the tool deletes nothing outside the guarded purge (the orchestrator, 30 Oct)."""
+def finish(repository: Path, package: str, *, act: bool) -> None:
+    """A purge of one package that stopped part way, finished as any purge finishes it; a dry run
+    also lists what is left."""
     retired = worktree_root(repository).parent / RETIRED_FOLDER
     tree, mark = retired / package, retired / f"{package}{RETIRED_MARK}"
     refuse_links([retired.parent, retired, tree, mark])
@@ -299,6 +295,16 @@ def finish(repository: Path, package: str) -> None:
     if stage is None or stage[0] is not Stage.PURGING:
         message = f"{package} has no purge that stopped part way"
         raise Refused(message)
+    verdict = purge_one(repository, retired, package, 0, act=act)
+    print(f"{package}: {verdict}")  # noqa: T201
+    if not act:
+        left_behind(repository, retired, package, kept=verdict.startswith("kept"))
+
+
+def left_behind(repository: Path, retired: Path, package: str, *, kept: bool) -> None:
+    """What a stopped purge left, for a look, and the commands that remove it by hand when the
+    guards keep it."""
+    tree, mark = retired / package, retired / f"{package}{RETIRED_MARK}"
     beside = beside_of(retired, package)
     refuse_links(beside)
     contents = scan(repository, tree, beside)
@@ -326,7 +332,10 @@ def finish(repository: Path, package: str) -> None:
         print(  # noqa: T201
             f"Branch wt/{package}: {'merged into' if landed else 'has changes'} {INTEGRATION_REF}"
         )
-    print("To remove it by hand, after that look:")  # noqa: T201
+    if not kept:
+        print(f"Dry run: `just wt purge --finish {package} --yes` finishes it.")  # noqa: T201
+        return
+    print("The guards keep it; to remove it by hand, after that look:")  # noqa: T201
     for path in (tree, *beside):
         if os.path.lexists(path):
             print(f"  {removal_command(path)}")  # noqa: T201
@@ -356,9 +365,11 @@ def removal_command(path: Path) -> str:
     return command
 
 
-def purge(repository: Path, days: int, *, act: bool) -> None:
+def purge(repository: Path, days: int, *, act: bool, on_the_way: bool = False) -> None:
     """Remove what was retired at least `days` ago, after the same guards again, so nothing a
-    retired worktree gained since is lost; list what stays and why."""
+    retired worktree gained since is lost; list what stays and why. `on_the_way`, as `new` and
+    `retire` run it: one package at most, so the step stays short (about 40 s for a worktree with
+    its installs, the 30 Oct sweep), and nothing named that only waits for its date."""
     root = worktree_root(repository)
     retired = root.parent / RETIRED_FOLDER
     refuse_links([root.parent, retired])
@@ -368,7 +379,11 @@ def purge(repository: Path, days: int, *, act: bool) -> None:
     marks = [name for name in names if name.endswith(RETIRED_MARK)]
     for name in marks:
         package = name.removesuffix(RETIRED_MARK)
-        print(f"{package}: {purge_one(repository, retired, package, days, act=act)}")  # noqa: T201
+        line = purge_one(repository, retired, package, days, act=act)
+        if not (on_the_way and line.startswith("kept until")):
+            print(f"{package}: {line}")  # noqa: T201
+        if on_the_way and line.startswith(("removed", "finished")):
+            break
     # A mark write that was killed leaves its draft (`.<mark>.<random>`); a person removes it.
     for name in (name for name in names if name.startswith(".") and f"{RETIRED_MARK}." in name):
         print(f"{name}: a draft an interrupted mark write left; look, then remove it by hand")  # noqa: T201
@@ -425,7 +440,7 @@ def main(arguments: list[str] | None = None) -> int:
     purged.add_argument(
         "--finish",
         metavar="PACKAGE",
-        help="list what a stopped purge of PACKAGE left, and how to remove it",
+        help="what a stopped purge of PACKAGE left and whether its guards hold; --yes finishes it",
     )
     purged.add_argument("--yes", action="store_true", help="act; without it, a dry run")
     listed = commands.add_parser("list", help="the package worktrees and what retiring needs")
@@ -435,8 +450,6 @@ def main(arguments: list[str] | None = None) -> int:
     options = parser.parse_args(arguments)
     if CONTROL.search(getattr(options, "owner", "")):
         parser.error("--owner is one line of text")
-    if getattr(options, "finish", None) and options.yes:
-        parser.error("--finish only lists what is left; remove it by hand from what it prints")
     named = getattr(options, "package", "") or getattr(options, "finish", "") or ""
     if named and not PACKAGE_NAME.fullmatch(named):
         parser.error(f"a package name is lower-case letters, digits and dashes: {named}")
@@ -446,7 +459,7 @@ def main(arguments: list[str] | None = None) -> int:
         elif options.command == "retire":
             retire(REPOSITORY, options.package, act=options.yes)
         elif options.command == "purge" and options.finish:
-            finish(REPOSITORY, options.finish)
+            finish(REPOSITORY, options.finish, act=options.yes)
         elif options.command == "purge":
             purge(REPOSITORY, options.days, act=options.yes)
         else:
@@ -454,6 +467,13 @@ def main(arguments: list[str] | None = None) -> int:
     except Refused as refusal:
         print(f"Refused: {refusal}", file=sys.stderr)  # noqa: T201
         return 1
+    # The lifecycle's own steps purge, so nobody has to (Johannes, 30 Oct); a purge that can't
+    # run keeps everything and doesn't undo the step.
+    if options.command == "new" or (options.command == "retire" and options.yes):
+        try:
+            purge(REPOSITORY, RETENTION_DAYS, act=True, on_the_way=True)
+        except (Refused, OSError, subprocess.CalledProcessError) as error:
+            print(f"Purge kept everything: {error}", file=sys.stderr)  # noqa: T201
     return 0
 
 

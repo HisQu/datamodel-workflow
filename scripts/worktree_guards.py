@@ -5,6 +5,8 @@ reflogs keep add nothing to origin/v2 (merged by content), its index and its tre
 (index flags can't hide an edit) with nothing ignored but build folders, it holds no other
 repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
 files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
+A purge that stopped part way is finished under the same guards but the working tree's; once its
+tree is gone, `purge_remains` guards what is left.
 """
 
 from __future__ import annotations
@@ -190,13 +192,14 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
     return Contents(found, size + sum(path.stat().st_size for path in loose), files)
 
 
-def dropped_work(repository: Path, tree: Path, branch: str) -> list[str]:
+def dropped_work(repository: Path, tree: Path | None, branch: str) -> list[str]:
     """Commits only the branch's or the worktree's reflog keeps, with changes origin/v2 lacks."""
     tip = git(repository, "rev-parse", branch).strip()
     logged = set(
         git(repository, "reflog", "show", "--format=%H", f"refs/heads/{branch}", "--").split()
     )
-    logged |= set(git(tree, "reflog", "show", "--format=%H", "HEAD", "--").split())
+    if tree is not None:
+        logged |= set(git(tree, "reflog", "show", "--format=%H", "HEAD", "--").split())
     return sorted(
         commit
         for commit in logged
@@ -205,10 +208,44 @@ def dropped_work(repository: Path, tree: Path, branch: str) -> list[str]:
     )
 
 
-def retirement(repository: Path, root: Path, package: str) -> tuple[Path, list[Path], int]:
-    """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
-    before a retire moves it, and again before a purge removes it."""
+def refuse_unlanded(repository: Path, tree: Path | None, branch: str) -> None:
+    """Refuse a branch with changes origin/v2 lacks, also in commits only a reflog keeps."""
+    if not merged(repository, branch):
+        message = (
+            f"{branch} adds changes {INTEGRATION_REF} lacks (fetch first if it was just pushed)"
+        )
+        raise Refused(message)
+    if dropped := dropped_work(repository, tree, branch):
+        message = f"reflogs keep commits {INTEGRATION_REF} lacks:\n  " + "\n  ".join(dropped)
+        raise Refused(message)
+
+
+def purge_remains(repository: Path, root: Path, package: str) -> None:
+    """Refuse unless a purge that stopped after removing the tree left only a merged branch,
+    nothing only its reflog keeps: what sits beside goes first, so anything there came after."""
     tree, branch = root / package, f"wt/{package}"
+    refuse_links([root.parent, root])
+    if tree in worktrees(repository):
+        message = f"{tree} is gone but still registered (`git worktree list`)"
+        raise Refused(message)
+    if beside := beside_of(root, package):
+        message = "put beside after the purge removed the tree:\n  " + "\n  ".join(map(str, beside))
+        raise Refused(message)
+    if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
+        refuse_unlanded(repository, None, branch)
+
+
+def retirement(
+    repository: Path, root: Path, package: str, *, purge_stopped: bool = False
+) -> tuple[Path, list[Path], int]:
+    """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
+    before a retire moves it, and again before a purge removes it. A purge that stopped part way
+    removed files, so then every guard runs again but the working tree's, which it passed when
+    that purge began; what a person puts into the tree after the stop is not seen."""
+    tree, branch = root / package, f"wt/{package}"
+    if purge_stopped and not os.path.lexists(tree):
+        purge_remains(repository, root, package)
+        return tree, [], 0
     registered = worktrees(repository)
     beside = beside_of(root, package)
     # Nothing is read through a link: the tree, what's beside it and the folders above them.
@@ -228,18 +265,20 @@ def retirement(repository: Path, root: Path, package: str) -> tuple[Path, list[P
     if others:
         message = "other worktrees sit where this one's files would go:\n  " + "\n  ".join(others)
         raise Refused(message)
-    if not merged(repository, branch):
-        message = (
-            f"{branch} adds changes {INTEGRATION_REF} lacks (fetch first if it was just pushed)"
-        )
+    # Before any git in the tree: its `.git` must name this registration, which names it back.
+    if not registered_here(repository, tree):
+        message = f"{tree}/.git isn't its own: another repository's or another worktree's"
         raise Refused(message)
+    refuse_unlanded(repository, tree, branch)
     if not succeeds(tree, "diff-index", "--cached", "--quiet", "HEAD", "--"):
         staged = git(tree, "diff-index", "--cached", "--name-only", "HEAD", "--").split()
         message = "staged changes, which only the index holds:\n  " + "\n  ".join(staged)
         raise Refused(message)
-    # The working tree as `git add --all` would take it, index flags cleared (tree_guard).
+    # The working tree as `git add --all` would take it, index flags cleared (tree_guard). Not
+    # once a purge removed files: the tree passed when that purge began, and without the ignore
+    # rules the purge may have removed, `add` would hash build folders into the object store.
     head_tree = git(tree, "rev-parse", "HEAD^{tree}").strip()
-    working_tree = tree_guard.tree_state(tree).tree
+    working_tree = head_tree if purge_stopped else tree_guard.tree_state(tree).tree
     if working_tree != head_tree:
         changed = git(tree, "diff-tree", "-r", "--name-status", head_tree, working_tree)
         message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(
@@ -254,9 +293,6 @@ def retirement(repository: Path, root: Path, package: str) -> tuple[Path, list[P
     ]
     if ignored:
         message = "ignored files outside build folders:\n  " + "\n  ".join(ignored)
-        raise Refused(message)
-    if dropped := dropped_work(repository, tree, branch):
-        message = f"reflogs keep commits {INTEGRATION_REF} lacks:\n  " + "\n  ".join(dropped)
         raise Refused(message)
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
