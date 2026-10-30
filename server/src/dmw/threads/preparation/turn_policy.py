@@ -69,6 +69,15 @@ def effective_dmw_tools(
     return tools
 
 
+def with_saving_requirement(
+    requirements: Sequence[CapabilityRequirement], dmw_tools: Sequence[str]
+) -> tuple[CapabilityRequirement, ...]:
+    """D-4: a turn offered `save_memory` needs tool calls of its LLM, whatever its step declares."""
+    if SAVE_MEMORY_TOOL not in dmw_tools or TOOLS_REQUIREMENT in requirements:
+        return tuple(requirements)
+    return (*requirements, TOOLS_REQUIREMENT)
+
+
 class MemoryIndex(Protocol):
     """The memory index of a turn (memory.md MEM-3), from `dmw.threads.memories`."""
 

@@ -28,10 +28,9 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.capabilities.resolution import offered_routes
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.preparation.turn_policy import (
-    SAVE_MEMORY_TOOL,
-    TOOLS_REQUIREMENT,
     effective_dmw_tools,
     reply_requirements,
+    with_saving_requirement,
 )
 from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 
@@ -235,13 +234,9 @@ class RouteOptions:
             if step_key is None
             else _step_route_requirements(outline, step_key)
         )
-        if SAVE_MEMORY_TOOL in tools:
-            requirements = [
-                (turn, (*required, TOOLS_REQUIREMENT))
-                if turn is not None and TOOLS_REQUIREMENT not in required
-                else (turn, required)
-                for turn, required in requirements
-            ]
+        requirements = [
+            (turn, with_saving_requirement(required, tools)) for turn, required in requirements
+        ]
         only_default_tools = bool(tools) and set(tools) <= set(
             self._context.policy.default_reply_tools
         )
