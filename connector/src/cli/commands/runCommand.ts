@@ -2,12 +2,11 @@ import path from "node:path";
 
 import { defaultConnectorPaths } from "../../config/paths.js";
 import type { ServerOrigin } from "../../config/serverOrigin.js";
-import { readPairingRecord, type PairingRecord } from "../../identity/pairingRecord.js";
+import { readPairingEndReason, readPairingRecord, type PairingRecord } from "../../identity/pairingRecord.js";
 import type { HubStopReason } from "../../hubClient/connectionStates.js";
 import { NoDeviceKeyError, runConnector } from "../../runtime/connectorRuntime.js";
 import { ConnectorAlreadyRunningError } from "../../runtime/processLock.js";
 import { pairingProblemSummary, stoppedStatus, type StatusSummary } from "../../runtime/runtimeStatus.js";
-import { lastConnectorStop } from "../../logging/logger.js";
 import { createCommandContext, selectServer, UsageError, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printError, printLine } from "../terminal.js";
 import { TrayChannel } from "../trayChannel.js";
@@ -74,11 +73,13 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
     throw error;
   });
   if (tray !== null && reason !== "shutdown") {
-    const logFolder = path.join(context.paths.dataDirectory, "logs");
-    const currentPairing = readPairingRecord(server.directory);
-    const lastStop = lastConnectorStop(logFolder, context.configuration.logging.files_kept, server.origin, currentPairing?.connector_id ?? null);
-    const summary = pairingProblemSummary(lastStop) ?? { level: "error" as const, label: "Disconnected", detail: lastStop === reason ? stopExplanations[reason] : null };
-    tray.publish(stoppedStatus(summary, logFolder, server.origin));
+    const currentContext = createCommandContext(flags);
+    const currentServer = selectServer(currentContext, flags);
+    const currentPairing = readPairingRecord(currentServer.directory);
+    const endedReason = readPairingEndReason(currentServer.directory, currentPairing?.connector_id ?? null);
+    const samePairing = currentServer.origin === server.origin && currentPairing?.connector_id === pairing.connector_id;
+    const summary = pairingProblemSummary(endedReason) ?? { level: "error" as const, label: "Disconnected", detail: samePairing ? stopExplanations[reason] : null };
+    tray.publish(stoppedStatus(summary, path.join(currentContext.paths.dataDirectory, "logs"), currentServer.origin));
   }
   (reason === "shutdown" ? say : printError)(stopExplanations[reason]);
   return reason === "shutdown" ? 0 : 1;
@@ -91,7 +92,7 @@ interface PreparedRun {
 }
 
 class NotPairedError extends UsageError {
-  constructor(readonly origin: ServerOrigin, readonly lastStop: string | null) {
+  constructor(readonly origin: ServerOrigin, readonly endedReason: string | null) {
     super(`This PC is not paired with ${origin}. Run: dmw-connector pair ${origin}`);
   }
 }
@@ -100,8 +101,8 @@ function prepareRun(flags: CommonFlags): PreparedRun {
   const context = createCommandContext(flags);
   const server = selectServer(context, flags);
   const pairing = readPairingRecord(server.directory);
-  const lastStop = lastConnectorStop(path.join(context.paths.dataDirectory, "logs"), context.configuration.logging.files_kept, server.origin, pairing?.connector_id ?? null);
-  if (pairing === null || lastStop === "authentication_refused" || lastStop === "revoked") throw new NotPairedError(server.origin, lastStop);
+  const endedReason = readPairingEndReason(server.directory, pairing?.connector_id ?? null);
+  if (pairing === null || endedReason !== null) throw new NotPairedError(server.origin, endedReason);
   return { context, server, pairing };
 }
 
@@ -113,7 +114,7 @@ function startProblemSummary(error: unknown, flags: CommonFlags): StatusSummary 
     detail: "Open DMW in your browser, go to Connectors and choose Connect this PC.",
   };
   // Paired once, but this PC lost its key (or never had it): pairing again is the way back.
-  if (error instanceof NotPairedError) return pairingProblemSummary(error.lastStop) ?? notConnected;
+  if (error instanceof NotPairedError) return pairingProblemSummary(error.endedReason) ?? notConnected;
   if (error instanceof NoDeviceKeyError) return notConnected;
   if (error instanceof UsageError && flags.server === undefined && error.message.startsWith("No server")) return notConnected;
   if (error instanceof ConnectorAlreadyRunningError) return { level: "error", label: "Another DMW connector runs on this PC", detail: error.message };

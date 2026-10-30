@@ -6,9 +6,8 @@ import type { AgentConfiguration, ApiRouteConfiguration } from "../../config/gen
 import { apiKinds } from "../../gta/gtaRoutes.js";
 import { serverDataDirectory } from "../../config/paths.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
-import { readPairingRecord } from "../../identity/pairingRecord.js";
+import { readPairingEndReason, readPairingRecord } from "../../identity/pairingRecord.js";
 import { TurnJournal } from "../../journal/turnJournal.js";
-import { lastConnectorStop } from "../../logging/logger.js";
 import type { ApiRouteReport } from "../../protocol/messages.js";
 import { newMessageId } from "../../protocol/identifiers.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
@@ -36,7 +35,7 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
     const directory = serverDataDirectory(paths.dataDirectory, origin);
     const pairing = readPairingRecord(directory);
     const running = ProcessLock.holder(directory);
-    const stopped = lastConnectorStop(path.join(paths.dataDirectory, "logs"), configuration.logging.files_kept, origin, pairing?.connector_id ?? null);
+    const stopped = readPairingEndReason(directory, pairing?.connector_id ?? null);
     const paired = stopped === "revoked" ? "revoked; pair again"
       : stopped === "authentication_refused" ? "server no longer knows this PC; pair again"
       : pairing === null ? "not paired" : `paired as ${pairing.connector_id}`;

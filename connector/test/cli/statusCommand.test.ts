@@ -15,17 +15,15 @@ vi.mock("../../src/cli/commandContext.js", () => ({ createCommandContext: contex
 vi.mock("../../src/cli/terminal.js", () => ({ printLine: lines }));
 
 // Spec: CW-4 says the connector's recorded revocation is shown as revoked; a new pairing supersedes it.
-it("reads revocation from the existing rotated stop log, scoped to the server and current pairing", async () => {
+it("shows a durable revocation without logs and ignores an old runtime's mark after re-pairing", async () => {
   const dataDirectory = temporaryDirectory("status-revoked");
   const origin = "https://dmw.example.invalid";
   const configuration = parseConfiguration(`[[servers]]\norigin = "${origin}"\n${builtInAgentsOffToml}`, "fictional.toml");
   context.mockReturnValue({ configuration, paths: { dataDirectory, configurationFile: "fictional.toml" } });
-  const logs = path.join(dataDirectory, "logs");
-  fs.mkdirSync(logs);
+  const directory = serverDataDirectory(dataDirectory, origin);
   const oldPairing = { server_origin: origin, connector_id: "fictional-old", public_key: "fictional", paired_at: "2026-10-29T10:00:00Z" };
-  writePairingRecord(serverDataDirectory(dataDirectory, origin), oldPairing);
-  fs.writeFileSync(path.join(logs, "connector.jsonl.1"), JSON.stringify({ event: "connector_stopping", server: origin, reason: "revoked" }) + "\n");
-  fs.writeFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "connector_stopping", server: "https://other.example.invalid", reason: "shutdown" }) + "\npartial");
+  writePairingRecord(directory, oldPairing);
+  fs.writeFileSync(path.join(directory, "pairing-ended-fictional-old.json"), JSON.stringify({ reason: "revoked", at: "2026-10-30T00:00:00Z" }));
   // The stop reason is known before the revoked process finishes closing its agents.
   const lock = ProcessLock.acquire(serverDataDirectory(dataDirectory, origin));
   try {
@@ -37,8 +35,7 @@ it("reads revocation from the existing rotated stop log, scoped to the server an
   lines.mockClear();
   const newPairing = { ...oldPairing, connector_id: "fictional-new" };
   writePairingRecord(serverDataDirectory(dataDirectory, origin), newPairing);
-  fs.writeFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "paired", connector_id: newPairing.connector_id }) + "\n");
-  fs.appendFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "connector_stopping", server: origin, connector_id: oldPairing.connector_id, reason: "revoked" }) + "\n");
+  fs.writeFileSync(path.join(directory, "pairing-ended-fictional-old.json"), JSON.stringify({ reason: "revoked", at: "2026-10-30T00:00:00Z" }));
   await statusCommand({});
   expect(lines.mock.calls.flat().find((line: string) => line.startsWith(`  ${origin}:`))).toContain("paired as fictional-new");
 });

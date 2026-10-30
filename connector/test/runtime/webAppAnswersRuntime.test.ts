@@ -2,13 +2,13 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
 import { readPairingRecord, writePairingRecord } from "../../src/identity/pairingRecord.js";
-import { lastConnectorStop, RotatingFileSink, StructuredLogger } from "../../src/logging/logger.js";
+import { RotatingFileSink, StructuredLogger } from "../../src/logging/logger.js";
 import type { PendingToolApproval, ServerMessageOfType, ToolTurnStart } from "../../src/protocol/messages.js";
 import { runConnector } from "../../src/runtime/connectorRuntime.js";
 import { FakeHubServer } from "../fakes/fakeHubServer.js";
@@ -36,10 +36,11 @@ async function runningConnector() {
   const dataDirectory = temporaryDirectory("web-app-answers-runtime");
   const serverDirectory = path.join(dataDirectory, "server");
   fs.mkdirSync(serverDirectory, { recursive: true });
-  const configuration = parseConfiguration(`[tool_consent.page]\nopen_browser = "never"\n\n${builtInAgentsOffToml}`, "walk.toml");
+  const configuration = parseConfiguration(`[logging]\nmaximum_file_bytes = 65536\nfiles_kept = 1\n\n[tool_consent.page]\nopen_browser = "never"\n\n${builtInAgentsOffToml}`, "walk.toml");
   const said: string[] = [];
   const stop = new AbortController();
   writePairingRecord(serverDirectory, { server_origin: origin, connector_id: connectorId, public_key: identity.publicKeyBase64Url(), paired_at: "2026-10-29T13:00:00.000Z" });
+  const sink = new RotatingFileSink(path.join(dataDirectory, "logs", "connector.jsonl"), configuration.logging.maximum_file_bytes, configuration.logging.files_kept);
   const stopped = runConnector(
     {
       configuration,
@@ -50,7 +51,7 @@ async function runningConnector() {
       serverDirectory,
       apiKeyStore: new InMemorySecretStore(),
       deviceKeyStore: deviceKeys,
-      logger: new StructuredLogger(new RotatingFileSink(path.join(dataDirectory, "logs", "connector.jsonl"), configuration.logging.maximum_file_bytes, configuration.logging.files_kept), { server: origin }),
+      logger: new StructuredLogger(sink, { server: origin }),
       say: (line) => said.push(line),
     },
     stop.signal,
@@ -61,7 +62,7 @@ async function runningConnector() {
     await hub.stop();
   });
   await eventually(() => hub.messagesOfType("connector.hello.ack").length > 0 || hub.messagesOfType("connector.hello").length > 0, 20_000);
-  return { hub, said, serverDirectory, stopped };
+  return { hub, said, serverDirectory, stopped, sink };
 }
 
 type Hub = Awaited<ReturnType<typeof runningConnector>>["hub"];
@@ -98,6 +99,24 @@ function post(url: string, body: unknown, headers: Record<string, string> = {}):
 }
 
 describe("a waiting tool version answered in the web app, through the running connector (connector.md TA-6)", () => {
+  // Spec: R3-S1: cleanup may rotate the log, but refusal still prevents reusing this credential.
+  it("retains the refusal after cleanup rotates the only log", async () => {
+    const { hub, serverDirectory, stopped, sink } = await runningConnector();
+    const write = sink.write.bind(sink);
+    vi.spyOn(sink, "write").mockImplementation((line: string) => {
+      if ((JSON.parse(line) as { event: string }).event === "connector_stopping") {
+        // Put this event one byte before the configured rotation boundary.
+        write(" ".repeat(65536));
+        write(" ".repeat(65536 - Buffer.byteLength(line, "utf8") - 1));
+      }
+      write(line);
+    });
+    const refused = JSON.parse(fs.readFileSync(path.join(protocolExamplesDirectory, "connection.rejected.json"), "utf8")) as ServerMessageOfType<"connection.rejected">;
+    hub.send("connection.rejected", refused.payload);
+    await expect(stopped).resolves.toBe("authentication_refused");
+    expect(JSON.parse(fs.readFileSync(path.join(serverDirectory, `pairing-ended-${connectorId}.json`), "utf8"))).toMatchObject({ reason: "authentication_refused", at: expect.any(String) as unknown });
+  });
+
   // Spec: owner's R1 steer: stop after refusal; successful re-pairing replaces the old record.
   it.each(["authentication_refused", "revoked"] as const)("stops after %s and keeps the pairing until replacement", async (reason) => {
     const { hub, serverDirectory, stopped } = await runningConnector();
@@ -109,6 +128,7 @@ describe("a waiting tool version answered in the web app, through the running co
     }
     await expect(stopped).resolves.toBe(reason);
     expect(readPairingRecord(serverDirectory)).toEqual(pairing);
+    expect(JSON.parse(fs.readFileSync(path.join(serverDirectory, `pairing-ended-${connectorId}.json`), "utf8"))).toMatchObject({ reason, at: expect.any(String) as unknown });
     expect(hub.connections).toBe(1);
   });
 
@@ -120,6 +140,7 @@ describe("a waiting tool version answered in the web app, through the running co
     hub.send("connection.rejected", { problem: { ...refused.payload.problem, code: "protocol_version_unsupported", type: "urn:dmw:error:protocol_version_unsupported", status: 426, title: "Protocol version unsupported" } });
     await expect(stopped).resolves.toBe("protocol_version_unsupported");
     expect(readPairingRecord(serverDirectory)).toEqual(pairing);
+    expect(fs.existsSync(path.join(serverDirectory, `pairing-ended-${connectorId}.json`))).toBe(false);
   });
 
   // Spec: refusal belongs to the running pairing; a newly approved replacement stays (R1-S2).
@@ -130,7 +151,7 @@ describe("a waiting tool version answered in the web app, through the running co
     hub.send("connector.revoked", {});
     await expect(stopped).resolves.toBe("revoked");
     expect(readPairingRecord(serverDirectory)).toEqual(replacement);
-    expect(lastConnectorStop(path.join(path.dirname(serverDirectory), "logs"), 1, replacement.server_origin, replacement.connector_id)).toBeNull();
+    expect(fs.existsSync(path.join(serverDirectory, `pairing-ended-${replacement.connector_id}.json`))).toBe(false);
   });
 
   it("records the owner's approval and runs the step, records a decline, and lets an answer on the PC's page win", async () => {

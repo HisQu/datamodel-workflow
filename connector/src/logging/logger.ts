@@ -77,31 +77,3 @@ export const silentLogger: Logger = {
   log: () => undefined,
   child: () => silentLogger,
 };
-
-/** The last stop for this server, until it paired again. Reads the existing lifecycle log;
- * no second pairing state is stored. Newest file and newest line first, including rotation. */
-export function lastConnectorStop(logDirectory: string, filesKept: number, origin: string, connectorId: string | null): string | null {
-  for (let index = 0; index < filesKept; index += 1) {
-    const file = path.join(logDirectory, index === 0 ? "connector.jsonl" : `connector.jsonl.${String(index)}`);
-    if (!fs.existsSync(file)) continue;
-    for (const line of fs.readFileSync(file, "utf8").split("\n").reverse()) {
-      let value: unknown;
-      try {
-        value = JSON.parse(line) as unknown;
-      } catch {
-        // A process may have stopped while writing its last line.
-        continue;
-      }
-      if (value === null || typeof value !== "object") continue;
-      const record = value as Record<string, unknown>;
-      if (record["event"] === "paired" && connectorId !== null && record["connector_id"] === connectorId) return null;
-      if (record["server"] !== origin) continue;
-      if (record["event"] === "pairing_forgotten" || (record["event"] === "paired" && connectorId === null)) return null;
-      if (record["event"] === "connector_stopping" && typeof record["reason"] === "string") {
-        if (connectorId !== null && typeof record["connector_id"] === "string" && record["connector_id"] !== connectorId) continue;
-        return record["reason"];
-      }
-    }
-  }
-  return null;
-}

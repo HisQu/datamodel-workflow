@@ -11,7 +11,7 @@ import { HubClient } from "../hubClient/hubClient.js";
 import { openWebSocket } from "../hubClient/hubSocket.js";
 import { createConnectorGta } from "../gta/connectorGta.js";
 import { DeviceIdentity } from "../identity/deviceIdentity.js";
-import type { PairingRecord } from "../identity/pairingRecord.js";
+import { recordPairingEnd, type PairingRecord } from "../identity/pairingRecord.js";
 import { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
@@ -358,6 +358,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     stopWatchingFacts();
     stopWatchingPrograms();
     stopWorkspaces();
+    if (reason === "authentication_refused" || reason === "revoked") recordPairingEnd(input.serverDirectory, input.pairing.connector_id, reason);
     logger.log("info", "connector_stopping", { reason, connector_id: input.pairing.connector_id });
     await turnRunner.stopAll();
     await sessions.closeAll();
