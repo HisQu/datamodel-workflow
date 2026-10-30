@@ -54,7 +54,7 @@
       "title": "Hints",
       "unknownLabel": "“{{key}}”: the label “{{label}}” is not in the label list. Keep it as a search term, or propose the label in the same change set."
     },
-    "intro": "Choose a file for steps and skills to read.",
+    "intro": "Write content for steps and skills to read.",
     "json": "Content as JSON",
     "jsonInvalid": "Not valid JSON yet; the last valid content is kept.",
     "labelsFrom": "Labels from",

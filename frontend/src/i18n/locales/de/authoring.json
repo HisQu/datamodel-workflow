@@ -54,7 +54,7 @@
       "title": "Hinweise",
       "unknownLabel": "„{{key}}“: Das Label „{{label}}“ steht nicht in der Labelliste. Als Suchbegriff behalten oder das Label im selben Änderungssatz vorschlagen."
     },
-    "intro": "Wählen Sie eine Datei, die Schritte und Skills lesen sollen.",
+    "intro": "Schreiben Sie Inhalte, die Schritte und Skills lesen sollen.",
     "json": "Inhalt als JSON",
     "jsonInvalid": "Noch kein gültiges JSON; der letzte gültige Inhalt bleibt.",
     "labelsFrom": "Labels aus",
