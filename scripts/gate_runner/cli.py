@@ -146,13 +146,14 @@ def with_target_options(arguments: argparse.Namespace) -> argparse.Namespace:
 
 def refuse_unrunnable_options(arguments: argparse.Namespace) -> None:
     """Refuse options this run cannot honour, before fleet access or local work."""
+    # The host that would build the tray: this one for a local run or a fleet job, else the target.
+    host = "this-pc" if arguments.local or arguments.fleet_job else arguments.on
     if (
-        not (arguments.plan or arguments.local or arguments.fleet_job)
-        and arguments.check_tray == "run"
+        arguments.check_tray == "run"
         and not (arguments.static_only or arguments.tests)
-        and fleet.TARGETS[arguments.on].linux
+        and fleet.TARGETS[host].linux
     ):
-        message = "the tray stage builds the Windows tray: use --on this-pc."
+        message = "the tray stage builds the Windows tray: run this gate on Windows (--on this-pc)."
         raise GateError(message)
     if (
         arguments.plan
