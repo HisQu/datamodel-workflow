@@ -105,6 +105,13 @@ def hidden_behind_index_flags(tree: Path, _shared: Path) -> None:
     (tree / "notes.txt").write_text("edited where status can't see it\n", encoding="utf-8")
 
 
+def staged_only(tree: Path, _shared: Path) -> None:
+    # The edit lives only in the index: the working file is back as HEAD has it.
+    (tree / "notes.txt").write_text("staged, nowhere else\n", encoding="utf-8")
+    git(tree, "add", "notes.txt")
+    (tree / "notes.txt").write_text("fictional\n", encoding="utf-8")
+
+
 def ignored_outside_build_folders(tree: Path, _shared: Path) -> None:
     (tree / ".local").mkdir()
     (tree / ".local" / "result.txt").write_text("evidence\n", encoding="utf-8")
@@ -126,6 +133,12 @@ def repository_in_a_build_folder(tree: Path, _shared: Path) -> None:
     commit(nested, "only-here.txt", "its only copy\n")
 
 
+def bare_repository_in_a_build_folder(tree: Path, _shared: Path) -> None:
+    # A bare repository has no `.git` entry: its HEAD, objects and refs give it away.
+    git(tree, "init", "--quiet", "--bare", str(tree / "node_modules" / "mirror.git"))
+    git(tree, "push", "--quiet", str(tree / "node_modules" / "mirror.git"), "HEAD:refs/heads/only")
+
+
 def work_only_a_reflog_keeps(tree: Path, _shared: Path) -> None:
     commit(tree, "draft.txt", "a draft\n")
     git(tree, "reset", "--quiet", "--hard", "origin/v2")
@@ -139,7 +152,7 @@ def another_worktree_beside(tree: Path, shared: Path) -> None:
     git(shared, "worktree", "add", "--quiet", "-b", "wt/other", f"{tree}.logs", "origin/v2")
 
 
-# Spec: BV-11's risk and Sol round 2: each guard fails closed on a real case and removes
+# Spec: BV-11's risk and Sol rounds 2 and 3: each guard fails closed on a real case and removes
 # nothing, even with --yes.
 @pytest.mark.parametrize(
     ("case", "reason"),
@@ -148,9 +161,11 @@ def another_worktree_beside(tree: Path, shared: Path) -> None:
         (changed, "changes or untracked"),
         (untracked, "changes or untracked"),
         (hidden_behind_index_flags, "changes or untracked"),
+        (staged_only, "staged changes"),
         (ignored_outside_build_folders, "ignored files outside build folders"),
         (link_in_a_build_folder, "a link"),
         (repository_in_a_build_folder, "another repository"),
+        (bare_repository_in_a_build_folder, "another repository"),
         (work_only_a_reflog_keeps, "reflogs keep commits"),
         (locked, "is locked"),
         (another_worktree_beside, "other worktrees sit"),

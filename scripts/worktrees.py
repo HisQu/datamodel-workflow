@@ -3,8 +3,9 @@
 A package worktree is `.local/wt/<package>` beside the shared checkout (the worktree on branch v2),
 on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` removes one only when
 nothing in it can be lost: its branch and every commit its reflogs keep add nothing to origin/v2
-(merged by content), its tree matches its HEAD (index flags can't hide an edit) with nothing
-ignored but build folders, it holds no other repository, it isn't locked, and nothing on the way
+(merged by content), its index and its tree match its HEAD (index flags can't hide an edit) with
+nothing ignored but build folders, it holds no other repository, bare ones included, it isn't
+locked, and nothing on the way
 to it, in it or beside it is a link a delete could follow. It is a dry run unless --yes.
 
   worktrees.py new <package> --owner TEXT --expires YYYY-MM-DD
@@ -56,6 +57,8 @@ BUILD_FOLDERS: Final = frozenset(
 # What a package keeps beside its tree, removed with it (cleanup-worktrees.ps1's target list).
 BESIDE: Final = (".scratch", ".logs", ".owner.toml")
 REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+# A folder holding these is a git repository, a bare one without a working tree too.
+BARE_REPOSITORY: Final = frozenset({"HEAD", "objects", "refs"})
 
 
 class Refused(Exception):  # noqa: N818 - the refusal is the message
@@ -165,13 +168,16 @@ def is_link(path: Path) -> bool:
 
 
 def scan(tree: Path, beside: list[Path]) -> tuple[list[str], int]:
-    """What a delete must not touch (a link it could follow, another repository's `.git`), and
-    the bytes of everything else. The tree's own `.git` file is its registration."""
+    """What a delete must not touch (a link it could follow, another repository: a `.git`, or a
+    bare one's HEAD, objects and refs), and the bytes of everything else. The tree's own `.git`
+    file is its registration."""
     found, size, stack = [], 0, [tree, *(path for path in beside if path.is_dir())]
     while stack:
         current = stack.pop()
+        names: set[str] = set()
         with os.scandir(current) as entries:
             for entry in entries:
+                names.add(entry.name)
                 own_git = current == tree and entry.name == ".git"
                 if is_link(Path(entry.path)):
                     found.append(f"a link: {entry.path}")
@@ -181,6 +187,8 @@ def scan(tree: Path, beside: list[Path]) -> tuple[list[str], int]:
                     stack.append(Path(entry.path))
                 else:
                     size += entry.stat(follow_symlinks=False).st_size
+        if names >= BARE_REPOSITORY:
+            found.append(f"another repository: {current}")
     return found, size + sum(path.stat().st_size for path in beside if path.is_file())
 
 
@@ -238,6 +246,11 @@ def retirement(repository: Path, package: str) -> tuple[Path, list[Path], int]:
             f"{branch} adds changes {INTEGRATION_REF} lacks (fetch first if it was just pushed)"
         )
         raise Refused(message)
+    if not succeeds(tree, "diff-index", "--cached", "--quiet", "HEAD", "--"):
+        staged = git(tree, "diff-index", "--cached", "--name-only", "HEAD", "--").split()
+        message = "staged changes, which only the index holds:\n  " + "\n  ".join(staged)
+        raise Refused(message)
+    # The working tree as `git add --all` would take it, index flags cleared (tree_guard).
     head_tree = git(tree, "rev-parse", "HEAD^{tree}").strip()
     working_tree = tree_guard.tree_state(tree).tree
     if working_tree != head_tree:
