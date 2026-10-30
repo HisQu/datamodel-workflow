@@ -275,7 +275,7 @@ def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     assert not kept.exists()
 
 
-@pytest.mark.parametrize("gate", ["cli"], indirect=True)
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange(
     gate: ModuleType,
 ) -> None:
@@ -431,7 +431,7 @@ def test_full_gate_static_branch_omits_server_tests(
 
 
 # Spec: BV-3(c): static-only runs the justfile's server-test leaf with its pytest worker budget.
-@pytest.mark.parametrize("gate", ["cli"], indirect=True)
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 @pytest.mark.parametrize("workers", [None, 2])
 def test_static_only_keeps_server_tests_and_supplies_workers(
     gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workers: int | None
@@ -448,7 +448,7 @@ def test_static_only_keeps_server_tests_and_supplies_workers(
     seen: dict[str, dict[str, str] | None] = {}
     monkeypatch.setattr(checks, "run", lambda cmd, _cwd, env, **_kw: seen.update({cmd[-1]: env}))
     monkeypatch.delenv("CHECK_WORKERS", raising=False)
-    arguments = gate.parser().parse_args(["--static-only"])
+    arguments = importlib.import_module("gate_runner.cli").parser().parse_args(["--static-only"])
     arguments.workers = workers
     assert gate.gate(arguments, tmp_path, tmp_path, sample_run()) == 0
     environment = seen["check-server-tests"]
@@ -458,7 +458,7 @@ def test_static_only_keeps_server_tests_and_supplies_workers(
 
 # Spec: docs-pass brief: the snapshot syncs its own environments even when the host sets
 # UV_NO_SYNC; the gate runs uv only in the snapshot, so it drops the flag for its whole run.
-@pytest.mark.parametrize("gate", ["cli"], indirect=True)
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 def test_the_gate_runs_without_the_hosts_no_sync_flag(
     gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

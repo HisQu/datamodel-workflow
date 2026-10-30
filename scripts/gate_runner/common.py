@@ -129,3 +129,13 @@ def tool(name: str) -> str:
         message = f"{name} is not installed; the gate needs git, just, uv, node and docker."
         raise GateError(message)
     return found
+
+
+def default_workers() -> int:
+    """Half the CPUs this process may use: the rest serve MongoDB and whoever else is here."""
+    return max(1, (os.process_cpu_count() or 2) // 2)
+
+
+def head(*, short: bool) -> str:
+    argv = [tool("git"), "rev-parse", *(["--short"] if short else []), "HEAD"]
+    return run(argv, ROOT, quiet=True).strip()

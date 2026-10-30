@@ -80,9 +80,9 @@ def test_a_failed_installed_tool_fails_the_gate_phase(
 def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_trap(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: str
 ) -> None:
-    cli = importlib.import_module("gate_runner.cli")
+    local_run = importlib.import_module("gate_runner.local_run")
     monkeypatch.setenv("FLEET_JOB", "fictional-job")
-    gate_run = cli.GateRun.new()
+    gate_run = local_run.GateRun.new()
     commands: list[list[str]] = []
     cleaned: list[str] = []
     image_commands: list[tuple[str, ...]] = []
@@ -99,7 +99,7 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
         image_commands.append(argv)
         return ["owned-image"] if argv[:2] == ("image", "ls") else []
 
-    for module in (cli, packaged_install):
+    for module in (local_run, packaged_install):
         monkeypatch.setattr(module, "run", interrupted)
         monkeypatch.setattr(module, "tool", lambda name: name)
         monkeypatch.setattr(module, "remove_run", cleanup)
@@ -110,7 +110,7 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
             packaged_install.check(tmp_path, phases, gate_run, selected=True)
     else:
         with pytest.raises(KeyboardInterrupt):
-            cli.visible_ids(tmp_path, "docker", gate_run, phases)
+            local_run.visible_ids(tmp_path, "docker", gate_run, phases)
     assert commands[0][1] == (
         f"stack_labels=dmw.owner=gate dmw.gate-run={gate_run.run_id} "
         f"dmw.gate-started={gate_run.started} fleet.job=fictional-job"
@@ -126,17 +126,18 @@ def test_the_builder_static_gate_states_why_it_does_not_run_packaged_runtime_che
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
+    local_run = importlib.import_module("gate_runner.local_run")
     arguments = cli.parser().parse_args(["--static-only", "--packaged-install", "run"])
 
     def unexpected(*_args: object, **_kwargs: object) -> None:
         pytest.fail("The builder's static gate must start no packaged runtime stack")
 
-    monkeypatch.setattr(cli, "prepare_snapshot", lambda *_args: None)
-    monkeypatch.setattr(cli, "run", lambda *_args, **_kwargs: "")
-    monkeypatch.setattr(cli.packaged_install, "check", unexpected)
+    monkeypatch.setattr(local_run, "prepare_snapshot", lambda *_args: None)
+    monkeypatch.setattr(local_run, "run", lambda *_args, **_kwargs: "")
+    monkeypatch.setattr(local_run.packaged_install, "check", unexpected)
     phases = phase_models.PhaseLog("test", "head", phase_models.Scope.STATIC_ONLY)
     assert (
-        cli.run_in_snapshot(
+        local_run.run_in_snapshot(
             arguments,
             tmp_path / "snapshot",
             tmp_path / "results",
@@ -181,8 +182,12 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
     failure: str | None,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    cli = importlib.import_module("gate_runner.cli")
-    arguments = cli.parser().parse_args(["--only-mongo", "--packaged-install", "run"])
+    local_run = importlib.import_module("gate_runner.local_run")
+    arguments = (
+        importlib.import_module("gate_runner.cli")
+        .parser()
+        .parse_args(["--only-mongo", "--packaged-install", "run"])
+    )
     dispatched: list[str] = []
 
     def stage(name: str) -> contextlib.AbstractContextManager[None]:
@@ -191,25 +196,27 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
             raise common.GateError(name)
         return contextlib.nullcontext()
 
-    monkeypatch.setattr(cli, "tool", lambda name: name)
-    monkeypatch.setattr(cli, "nrese_image_tag", lambda: "nrese")
-    monkeypatch.setattr(cli, "head", lambda **_kw: "head")
+    monkeypatch.setattr(local_run, "tool", lambda name: name)
+    monkeypatch.setattr(local_run, "nrese_image_tag", lambda: "nrese")
+    monkeypatch.setattr(local_run, "head", lambda **_kw: "head")
     monkeypatch.setattr(
-        cli, "git_show", lambda _r, name: (common.ROOT / name).read_text(encoding="utf-8")
+        local_run, "git_show", lambda _r, name: (common.ROOT / name).read_text(encoding="utf-8")
     )
-    monkeypatch.setattr(cli, "prepare_snapshot", lambda *_a: None)
-    monkeypatch.setattr(cli, "install_node_packages", lambda *_a: None)
-    monkeypatch.setattr(cli, "run", lambda *_a, **_kw: "")
-    monkeypatch.setattr(cli.packaged_install, "check", lambda *_a, **_kw: stage("packaged"))
-    monkeypatch.setattr(cli, "visible_ids", lambda *_a: stage("visible"))
-    monkeypatch.setattr(cli, "static_checks_beside", lambda *_a: stage("static"))
-    monkeypatch.setattr(cli, "test_against_databases", lambda *_a, **_kw: stage("databases"))
-    monkeypatch.setattr(cli, "forbidden_outcomes", lambda *_a: [])
+    monkeypatch.setattr(local_run, "prepare_snapshot", lambda *_a: None)
+    monkeypatch.setattr(local_run, "install_node_packages", lambda *_a: None)
+    monkeypatch.setattr(local_run, "run", lambda *_a, **_kw: "")
+    monkeypatch.setattr(local_run.packaged_install, "check", lambda *_a, **_kw: stage("packaged"))
+    monkeypatch.setattr(local_run, "visible_ids", lambda *_a: stage("visible"))
+    monkeypatch.setattr(local_run, "static_checks_beside", lambda *_a: stage("static"))
+    monkeypatch.setattr(local_run, "test_against_databases", lambda *_a, **_kw: stage("databases"))
+    monkeypatch.setattr(local_run, "forbidden_outcomes", lambda *_a: [])
     with pytest.raises(common.GateError, match=failure) if failure else contextlib.nullcontext():
-        assert cli.gate(arguments, tmp_path / "snapshot", tmp_path / "results", sample_run) == 0
+        assert (
+            local_run.gate(arguments, tmp_path / "snapshot", tmp_path / "results", sample_run) == 0
+        )
     printed = capsys.readouterr().out
-    assert printed.index(packaged_install.RECIPE) < printed.index(cli.VISIBLE_IDS_RECIPE)
-    assert printed.index(cli.VISIBLE_IDS_RECIPE) < printed.index(cli.CHECK_RECIPE)
+    assert printed.index(packaged_install.RECIPE) < printed.index(local_run.VISIBLE_IDS_RECIPE)
+    assert printed.index(local_run.VISIBLE_IDS_RECIPE) < printed.index(local_run.CHECK_RECIPE)
     assert dispatched == (
         ["packaged"]
         if failure == "packaged"
