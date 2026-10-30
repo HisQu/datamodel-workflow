@@ -26,15 +26,18 @@ from dmw.content.public.process import PromptContent, StepContent
 from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.ids import AgentSessionKey, ChangeSetId, ItemId, TurnId
+from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
+from tests.content.fictional_definitions import REVIEW_STEP
 from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
 from tests.support import FakePins, admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -291,6 +294,34 @@ async def test_proposal_tool_passes_the_client_key_to_content(world: World) -> N
             ),
         )
     assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+async def test_a_derivation_within_a_workflow_needs_every_kind_it_writes(world: World) -> None:
+    """Spec: PK-12 brief item 1, the allowed kinds: a derive edit within a Workflow also writes
+    the Workflows on the way and the bindings, so a turn that may change only steps may not
+    make one; only the copy is a step's to make, which module B then plans."""
+    context = await _context(world, kinds=("step",))
+    source = VersionRef(ItemId.generate(), GitObjectId("1" * 40))
+    within = VersionRef(ItemId.generate(), GitObjectId("2" * 40))
+
+    def derive(root: VersionRef | None) -> ProposeInput:
+        edit: dict[str, JsonValue] = {
+            "operation": "derive",
+            "source": str(source),
+            "content": REVIEW_STEP.model_dump(mode="json"),
+            "within": None if root is None else str(root),
+        }
+        return ProposeInput.model_validate({"title": "Derive a fictional step", "edits": [edit]})
+
+    with pytest.raises(DmwError) as refused:
+        await ProposeChangeSet().run(context, derive(within))
+    with pytest.raises(DmwError) as planned:
+        await ProposeChangeSet().run(context, derive(None))
+
+    assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+    assert refused.value.details["item_kinds"] == "artifact, workflow"
+    assert planned.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert planned.value.details["field"] == "source"
 
 
 async def test_an_agent_pins_a_library_only_as_module_a_admits(world: World) -> None:

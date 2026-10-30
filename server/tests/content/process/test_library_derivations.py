@@ -24,7 +24,7 @@ from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind, 
 from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import LABELS, new_reference
 from tests.content.process.test_project_libraries import ROLE, fictional_library
@@ -409,6 +409,38 @@ async def test_a_project_workflow_pinned_at_an_older_version_is_a_conflict(
         )
 
     assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+
+
+@pytest.mark.asyncio
+async def test_a_derivation_saved_again_is_refused_and_copies_nothing_twice(
+    content_module: ContentModule,
+) -> None:
+    """Spec: brief acceptance "a repeated save": the same derive edit, with the copy's ID the
+    form chose, committed again on the change set's new head is refused before any write, so
+    no second chain of copies appears."""
+    library, version = await _library(content_module)
+    project = await _project(content_module, library, version, runs=(str(library.root.item_id),))
+    edit = DeriveItem(
+        source=library.step,
+        content=await _changed_step(content_module, library.step),
+        within=library.root,
+        item_id=ItemId.generate(),
+    )
+    view = await _proposed(content_module, project, [edit])
+
+    with pytest.raises(DmwError) as refused:
+        await content_module.project_change_sets.commit_item_edits(
+            view.record.change_set_id,
+            expected_head=view.diff.head,
+            edits=[edit],
+            actor=AUTHOR,
+            admit_pins=admit_any_pins,
+        )
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    assert refused.value.details["item_id"] == str(edit.item_id)
+    after = await content_module.project_change_sets.change_set_view(view.record.change_set_id)
+    assert after.diff.head == view.diff.head
 
 
 @pytest.mark.asyncio
