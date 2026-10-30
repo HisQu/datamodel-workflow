@@ -37,5 +37,5 @@ sha256 = "d0a7913214819d92a8edbdae5fff7d3345b71cbbb7bfcef8daef3bba63578c98"
 name = "dmw-rg"
 version = "0.1.0"
 path = "tools/rg"
-sha256 = "07cacf4a01fe43cd518f2df2b7bda55a0ceaa55365f78ad40431a28bd8fb9f33"
+sha256 = "7146b82787668dc2617b1afb4f207c4d903380e1e62f071d24dfcf220b188000"
 # RG's "Update the source" runs convert-rg-source.py, which pins `dmw-rg==0.1.0`.

@@ -62,5 +62,11 @@
     ],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Beurteilt die vorgeschlagene Modelländerung und den Prüfbericht in der Thread-Sitzung des Vorschlags und benennt Entscheidungen für die Kuratoren.",
+      "name": "Das Ergebnis beurteilen"
+    }
   }
 }

@@ -21,6 +21,7 @@ from dmw.content.process.definition_files import (
     parse_definition,
     serialise_definition,
 )
+from dmw.content.process.steps import StepContent
 from dmw.content.process.translations import translated_name
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.competency_question_files import (
@@ -157,7 +158,7 @@ def read_item_file(content: bytes) -> ItemFile:
 
 
 def display_name(kind: ProjectItemKind, content: bytes, language: str | None) -> str:
-    """An item's name for listings, read as cheaply as its format allows; a Workflow's in
+    """An item's name for listings, read as cheaply as its format allows; a Workflow's or step's in
     `language` where it has one (processes.md P-21), `None` for its own words."""
     if kind is ProjectItemKind.COMPETENCY_QUESTION:
         return parse_competency_question(content).content.question
@@ -165,7 +166,7 @@ def display_name(kind: ProjectItemKind, content: bytes, language: str | None) ->
         return parse_few_shot_example(content).content.name
     if kind.is_process_definition:
         definition = parse_definition(content).content
-        if isinstance(definition, WorkflowContent):
+        if isinstance(definition, (WorkflowContent, StepContent)):
             return translated_name(definition.name, definition.translations, language)
         return definition.name
     return read_rdf_item_header(content).name

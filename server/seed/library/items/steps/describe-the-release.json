@@ -11,5 +11,11 @@
   "item_id": "01a17c97-5fc0-75e7-8343-9a4935116ed8",
   "kind": "human",
   "name": "Describe the release",
-  "response": {"input": "release", "kind": "release_part", "part": "metadata"}
+  "response": {"input": "release", "kind": "release_part", "part": "metadata"},
+  "translations": {
+    "de": {
+      "description": "Eine Person gibt Titel, Lizenz und Beschreibung an; die Metadaten der letzten Veröffentlichung sind vorausgefüllt.",
+      "name": "Die Veröffentlichung beschreiben"
+    }
+  }
 }

@@ -736,7 +736,7 @@ orchestrator passed it on.
   is offered (ADR-0037 D3).
 - **Not yet:** a project's own work areas.
 
-### P-21 · A Workflow's name and description in more languages
+### P-21 · A Workflow's or step's name and description in more languages
 
 Decided by the orchestrator on 29 Oct ([F123](../decisions-frontend.md#f123--the-arbeit-starten-chooser-decided-on-27-and-28-oct-still-not-met-29-oct):
 the Workflow names and descriptions were English on the German page): language-tagged names
@@ -745,7 +745,7 @@ provisionally, awaiting acceptance.
 
 | Field | On | Value | Rule |
 |---|---|---|---|
-| `translations` | a Workflow | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the Workflow's own |
+| `translations` | a Workflow or any step kind | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the item's own |
 
 - **Source text:** `name` and `description` stay the item's own words; a translation adds one
   language and never replaces them.
@@ -766,7 +766,12 @@ provisionally, awaiting acceptance.
 - **Format:** an optional field, left out when unset, so older files keep their bytes. The
   DMW library's Workflows each carry German; a project gets them with the DMW library update
   it is offered (ADR-0037 D3).
-- **Not yet:** translations on steps, prompts and other items, and editing them in the app.
+- **Steps (RL-2, 29 Oct):** the same translation field applies to every step kind. Item
+  reads, item listings and step listings pick the requested language; step search includes
+  every translation. The Thread uses the item's display name while the editor keeps the
+  source definition. Every library step carries German; `seed/library/repin.py` updates its
+  dependent pins, and `repin.py --check` checks them.
+- **Not yet:** translations on prompts and other items, and editing them in the app.
 
 ## Provided interface
 

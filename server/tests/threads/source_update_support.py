@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 from typing import TYPE_CHECKING, Final
 
@@ -23,6 +22,7 @@ from tests.support import at
 from tests.threads.process_support import Proposal, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_ingestion_turns import PYTHON_RUNTIME, PYTHON_TOOL_FILE
 from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -218,22 +218,20 @@ async def convert(
         runtime={**PYTHON_RUNTIME},
     )
     thread_id = ThreadId.parse(str(at(start, "thread_id")))
-    async with asyncio.timeout(5):
-        while True:
-            recorded = await world.threads.reads.entries(thread_id, after=0, limit=200)
-            finished = [
-                e.payload for e in recorded if isinstance(e.payload, ToolTurnFinishedPayload)
-            ]
-            if finished:
-                assert finished[0].outcome.value == "completed", finished[0].problem
-            results = [
-                e.payload.output
-                for e in recorded
-                if isinstance(e.payload, StepOutputPayload)
-                and isinstance(e.payload.output, ChangeSetResult)
-            ]
-            if results:
-                break
-            await asyncio.sleep(0.01)
+
+    async def proposed() -> list[ChangeSetResult] | None:
+        recorded = await world.threads.reads.entries(thread_id, after=0, limit=200)
+        finished = [e.payload for e in recorded if isinstance(e.payload, ToolTurnFinishedPayload)]
+        if finished:
+            assert finished[0].outcome.value == "completed", finished[0].problem
+        results = [
+            e.payload.output
+            for e in recorded
+            if isinstance(e.payload, StepOutputPayload)
+            and isinstance(e.payload.output, ChangeSetResult)
+        ]
+        return results or None
+
+    results = await wait_until(proposed, f"source import proposal in Thread {thread_id}")
     await world.threads.source_updates.sweep()
     return await world.content.corpus_change_sets.view(ChangeSetId.parse(results[0].change_set_id))

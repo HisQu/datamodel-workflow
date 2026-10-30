@@ -26,5 +26,11 @@
   "parameters": {"depth": 3, "exclude_exact": true},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@f4cef7ff0209e382711573882b5739ef1b58d8ed"
+  "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@f4cef7ff0209e382711573882b5739ef1b58d8ed",
+  "translations": {
+    "de": {
+      "description": "Ordnet die indexierten Beispiele nach Ähnlichkeit zum ebenso erweiterten bearbeiteten Text und behält die drei ähnlichsten; der eigene Text ist ausgeschlossen.",
+      "name": "Die Beispiele nach Vektorähnlichkeit ordnen"
+    }
+  }
 }

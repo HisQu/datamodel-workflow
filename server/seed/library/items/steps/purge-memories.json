@@ -10,5 +10,11 @@
   "parameters": {"retention_days": 30},
   "propose": null,
   "requirements": [],
-  "tool": "builtin:purge_memories@1"
+  "tool": "builtin:purge_memories@1",
+  "translations": {
+    "de": {
+      "description": "Löscht stillgelegte und verworfene Erinnerungen nach Ablauf der Aufbewahrungsfrist ohne verbleibenden Datensatz.",
+      "name": "Erinnerungen endgültig löschen"
+    }
+  }
 }

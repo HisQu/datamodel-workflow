@@ -184,10 +184,6 @@ def listed_definitions(
         yield VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob), content
 
 
-def _matches(needle: str, name: str, description: str) -> bool:
-    return _matches_any(needle, (name, description))
-
-
 def _matches_any(needle: str, texts: tuple[str, ...]) -> bool:
     """Every word of `needle` is in the texts, ignoring case, as every list's search reads it."""
     joined = "\n".join(texts).casefold()
@@ -224,11 +220,17 @@ def workflow_entries(
     return entries
 
 
-def search_texts(entry: WorkflowListingEntry) -> tuple[str, ...]:
-    """What a person finds a Workflow by, in every list and the listing's own search: its
+def search_texts(entry: WorkflowListingEntry | StepListingEntry) -> tuple[str, ...]:
+    """What a person finds a Workflow or step by, in every list and the listing's own search: its
     name and description in every language it has (P-21), and its inputs' labels (F123)."""
     return (
-        *every_text(entry.name, entry.description, entry.translations),
+        *every_text(
+            entry.name,
+            entry.description,
+            entry.definition.translations
+            if isinstance(entry, StepListingEntry)
+            else entry.translations,
+        ),
         *(declaration.label for declaration in entry.declarations.inputs),
     )
 
@@ -319,8 +321,6 @@ def step_entries(
             if not isinstance(step, StepContent) or isinstance(step.definition, TalkStepDefinition):
                 continue
             definition = step.definition
-            if not _matches(needle, definition.name, definition.description):
-                continue
             entries.append(
                 StepListingEntry(
                     reference=reference,
@@ -331,7 +331,7 @@ def step_entries(
                     library=module.library,
                 )
             )
-    return entries
+    return [entry for entry in entries if _matches_any(needle, search_texts(entry))]
 
 
 def _declarations_of(

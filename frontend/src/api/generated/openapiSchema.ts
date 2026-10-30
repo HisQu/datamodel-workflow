@@ -5177,6 +5177,10 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["SkillUse"][];
             tools: components["schemas"]["ToolPermissions"];
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -9469,6 +9473,10 @@ export interface components {
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             response: components["schemas"]["HumanResponse"];
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -10379,7 +10387,7 @@ export interface components {
             definition: components["schemas"]["ProcessDefinitionBody"] | null;
             /**
              * Description
-             * @description A Workflow's description, in the person's language where it has one (P-21); null for other items.
+             * @description A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.
              */
             description?: string | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
@@ -10389,7 +10397,7 @@ export interface components {
             made_by?: components["schemas"]["ItemMadeByBody"] | null;
             /**
              * Name
-             * @description Its name, a Workflow's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
+             * @description Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
              */
             name: string;
             /** @description Set for ontology modules and shapes. */
@@ -15112,6 +15120,11 @@ export interface components {
             outputs: components["schemas"]["DeclaredOutputBody"][];
             /** Reference */
             reference: string;
+            /**
+             * Search Text
+             * @description Its name and description in every language, and its input labels (P-21).
+             */
+            search_text: string;
             step_kind: components["schemas"]["StepKind"];
         };
         /**
@@ -15450,6 +15463,10 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Prompt */
             prompt: string;
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -16664,6 +16681,10 @@ export interface components {
             requirements: components["schemas"]["CapabilityRequirement"][];
             /** Tool */
             tool: string;
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -32570,7 +32591,9 @@ export interface operations {
                 /** @description Text in the name or description. */
                 query?: string | null;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
