@@ -53,7 +53,12 @@ def test_fleet_input_contains_current_integration(
     monkeypatch.setattr(cli, "head", lambda **_: tip)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
     inputs: list[str] = []
-    monkeypatch.setattr(fleet, "job", lambda _target, rev, *_a, **_kw: inputs.append(rev) or {})
+
+    def job(_target: str, rev: str, *_args: object, **_kwargs: object) -> dict[str, object]:
+        inputs.append(rev)
+        return {}
+
+    monkeypatch.setattr(fleet, "job", job)
     purpose = "merge" if state == "stale-merge" else "build"
     arguments = cli.parser().parse_args(["--dry-run", "--purpose", purpose])
     if state in {"conflict", "stale-merge"}:
@@ -69,10 +74,8 @@ def test_fleet_input_contains_current_integration(
             assert gated == tip
         else:
             assert git(shared, "show", "-s", "--format=%P", gated).split() == [tip, integration]
-            assert (
-                git(shared, "rev-parse", f"{gated}^{{tree}}").strip()
-                == git(shared, "merge-tree", "--write-tree", "origin/v2", tip).strip()
-            )
+            merged_tree = git(shared, "merge-tree", "--write-tree", "origin/v2", tip).strip()
+            assert git(shared, "rev-parse", f"{gated}^{{tree}}").strip() == merged_tree
             assert git(shared, "show", f"{gated}:notes.txt") == "integration fix\n"
     assert git(shared, "rev-parse", "HEAD").strip() == tip
     assert git(shared, "show-ref") == refs

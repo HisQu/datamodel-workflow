@@ -98,13 +98,15 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
         finally:
             finished.append(time.monotonic() - started)
 
+    stopped_body: BaseException | None = None
     with ThreadPoolExecutor(max_workers=1) as pool, log.open("w", encoding="utf-8") as stream:
         future = pool.submit(checks, stream)
         try:
             yield
-        except BaseException:
+        except BaseException as error:
             if phases.stopped is None:
                 raise
+            stopped_body = error
         finally:
             failure = future.exception()
             stream.flush()
@@ -115,4 +117,7 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
             print(f"--- just {CHECK_RECIPE} {verdict} ---", flush=True)
     if failure is not None:
         message = f"static checks failed: {failure}"
-        raise GateError(message)
+        # The stopped body's own failure, a cleanup that failed, stays in the verdict (r1 S1).
+        if stopped_body is not None and not str(stopped_body).endswith(str(phases.stopped)):
+            message += f"\nthen: {stopped_body}"
+        raise GateError(message) from stopped_body

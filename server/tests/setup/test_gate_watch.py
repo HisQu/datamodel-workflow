@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, ClassVar, Final
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
-from tests.setup.gate_support import phase_log
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,8 +32,8 @@ def module(name: str) -> ModuleType:
 # Spec: PI-4: stopping main kills a running process and its descendants, and
 # a main phase created afterwards stops its tree as it attaches.
 def test_a_main_stop_kills_running_and_later_trees(tmp_path: Path) -> None:
-    processes = module("process_tree")
-    phases = phase_log()
+    processes, phase_module = module("process_tree"), module("phases")
+    phases = phase_module.PhaseLog(RUN_ID, "0000abc", phase_module.Scope.FULL)
     command = [
         sys.executable,
         "-c",
