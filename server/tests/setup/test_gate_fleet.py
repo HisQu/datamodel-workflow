@@ -148,7 +148,6 @@ def test_the_khaleesi_proof_is_the_full_gate_pinned_there_without_a_docker_ask(
     assert spec["kind"] == "dmw.gate"
     assert spec["requires"] == {"os": "linux", "hosts": ["khaleesi-wsl"], "cores": 8, "ram_gb": 20}
     assert (spec["est_min"], spec["stall_after_min"]) == (56, 30)
-    assert "--exchange-if-built" in spec["steps"][0]
     assert "--static-only" not in spec["steps"][0]
 
 

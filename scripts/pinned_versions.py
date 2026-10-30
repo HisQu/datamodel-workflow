@@ -15,7 +15,12 @@ from typing import Final
 
 VERSIONS_FILE: Final = "versions.toml"
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
-IMAGE_FILES: Final = ("compose*.y*ml", "*/Dockerfile", ".github/workflows/*.y*ml")
+IMAGE_FILES: Final = (
+    "compose*.y*ml",
+    "*/Dockerfile",
+    "connector/packaging/unix/Dockerfile",
+    ".github/workflows/*.y*ml",
+)
 """Files that run images and cannot read versions.toml: each image line names its entry."""
 DOCUMENT_FILES: Final = (
     "README.md",

@@ -151,6 +151,13 @@ repository = "caddy"
 tag = "2.11.7"
 digest = "sha256:5e5286cb37d44086d651a5363f05f43a692ce4d649d88fb1bd844579f45fa9e8"
 
+# The packaged install test's release builder and ada's PC (connector/packaging/unix/Dockerfile).
+[[image]]
+name = "ubuntu"
+repository = "ubuntu"
+tag = "24.04"
+digest = "sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852"
+
 # GitHub Actions the workflows use. `just check-ci` checks that each ref exists on GitHub.
 
 [[action]]
