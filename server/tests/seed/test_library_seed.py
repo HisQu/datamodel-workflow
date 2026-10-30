@@ -353,3 +353,9 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
     assert violations == []
     assert failed == []
     assert asked == dict.fromkeys(ASKED_ON_DEMAND, CheckStatus.NOT_CHECKED)
+
+
+def test_draft_shapes_offers_the_item_reader_for_its_shapes_and_fixtures() -> None:
+    """Spec: PK-9 / BW-B-02: the drafting step can read the items it must preserve."""
+    step = json.loads((LIBRARY / "items/steps/draft-shapes.json").read_bytes())
+    assert "read_process_item" in step["tools"]["dmw"]

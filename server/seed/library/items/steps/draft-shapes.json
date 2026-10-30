@@ -54,6 +54,7 @@
       "propose_change_set",
       "run_checks",
       "find_process_items",
+      "read_process_item",
       "read_process_graph"
     ],
     "item_tools": [],

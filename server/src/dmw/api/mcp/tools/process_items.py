@@ -3,8 +3,8 @@
 - `list_skills`, `read_skill`, `read_skill_file`: the skills the turn's step offers or
   requests, and nothing else (`tool_not_allowed`); a skill is read as its rendered Agent
   Skills folder, its artifacts resolved at the Thread's model version.
-- `list_process_items`, `read_process_item`: any prompt, label list, step, Workflow, tool,
-  skill or artifact, so a Thread can talk about the process it runs.
+- `list_process_items`: process definitions; `read_process_item`: those definitions,
+  shapes and few-shot examples, so an authoring step can read what it edits.
 - `validate_definition`: every check a commit would run, without committing, so the agent
   fixes problems in the same turn before `propose_change_set`.
 """
@@ -314,7 +314,8 @@ class ReadProcessItemOutput(McpToolSchema):
 class ReadProcessItem(TypedTool[ReadProcessItemInput]):
     name: ClassVar[str] = "read_process_item"
     description: ClassVar[str] = (
-        "Read one process item (prompt, label list, step, Workflow, tool, skill or artifact)."
+        "Read one process definition, shapes item or few-shot example. "
+        "Read ontology and competency questions with their own tools."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -341,7 +342,7 @@ class ReadProcessItem(TypedTool[ReadProcessItemInput]):
             else FloatingItemSelector(item=arguments.item)
         )
         item = await context.content.process_items.item_value(version, selector)
-        if not item.kind.is_process_definition:
+        if item.kind in {ProjectItemKind.ONTOLOGY_MODULE, ProjectItemKind.COMPETENCY_QUESTION}:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "This is no process item; read ontology and questions with their tools.",

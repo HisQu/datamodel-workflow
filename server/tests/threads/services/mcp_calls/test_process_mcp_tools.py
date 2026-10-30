@@ -47,7 +47,7 @@ from dmw.content.public.process import (
     StepContent,
     StepStart,
 )
-from dmw.content.public.project import OntologyModuleContent
+from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent, ShapesContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ItemId, TurnId
 from dmw.kernel.refs import VersionRef
@@ -308,6 +308,46 @@ async def test_process_items_are_listed_read_and_validated_without_a_commit(
     assert fine.output.model_dump() == {"valid": True, "problems": []}
     head = await world.content.project_content.latest_version(world.project_id)
     assert str(head) == context.loaded.view.bindings.content_version, "nothing was committed"
+
+
+async def test_authoring_reads_examples_and_shapes_but_ontology_keeps_its_own_reader(
+    world: World,
+) -> None:
+    """Spec: PK-9 / FR-THREAD-9: read the fixtures a shape proposal must keep passing."""
+    proposal = Proposal(world)
+    ontology = await proposal.add(
+        OntologyModuleContent(kind="ontology_module", name="Own reader", turtle=MODEL)
+    )
+    example = FewShotExampleContent(
+        kind="few_shot_example",
+        name="Fictional monk",
+        input_text="A monk.",
+        source=None,
+        output_turtle=f"<{EX}Immo> a <{EX}Monk> .",
+        notes="Keep passing.",
+        tags=(),
+    )
+    example_ref = await proposal.add(example)
+    shapes_ref = await proposal.add(
+        ShapesContent(kind="shapes", name="Fictional shapes", turtle=MODEL)
+    )
+    await proposal.merge()
+    context, _loaded, _skill = await _context(world)
+    tool = ReadProcessItem()
+    with pytest.raises(DmwError) as refused:
+        await tool.run(context, ReadProcessItemInput(item=ontology))
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert (
+        refused.value.message
+        == "This is no process item; read ontology and questions with their tools."
+    )
+    read = await tool.run(context, ReadProcessItemInput(item=example_ref))
+    assert read.output.model_dump()["content"] == example.model_dump(mode="json")
+    assert read.references_read == (example_ref,)
+    shapes = await tool.run(context, ReadProcessItemInput(item=shapes_ref))
+    content = shapes.output.model_dump()["content"]
+    assert content["kind"] == "shapes"
+    assert f"<{EX}Person>" in content["turtle"]
 
 
 async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: World) -> None:

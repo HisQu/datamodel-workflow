@@ -42,6 +42,7 @@ from dmw.threads.preparation.given_tools import GivenTool, step_item_tools, turn
 from dmw.threads.preparation.preamble import (
     history_preamble,
     pending_messages_block,
+    subject_reference_line,
     thread_reference_line,
 )
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
@@ -57,6 +58,7 @@ from dmw.threads.preparation.turn_inputs import (
 )
 from dmw.threads.preparation.turn_policy import (
     READ_MEMORIES_TOOL,
+    READ_SOURCE_TEXT_TOOL,
     READ_THREAD_ENTRIES_TOOL,
     SAVE_MEMORY_TOOL,
     reply_context_requirement,
@@ -268,11 +270,12 @@ class TurnBuilder:
         body: TurnBody,
         given: Sequence[GivenTool],
     ) -> str:
-        """The tools and skills, the Thread's reference when the turn may read its entries,
-        and the memory index when it may read memories."""
+        """The tools and skills, references the turn may read, and its memory index."""
         note = turn_note(body.tools, body.skills, given)
         if READ_THREAD_ENTRIES_TOOL in body.tools.dmw:
             note = "\n".join((note, thread_reference_line(view.thread_id, path)))
+        if READ_SOURCE_TEXT_TOOL in body.tools.dmw and view.bindings.subject is not None:
+            note = "\n".join((note, subject_reference_line(view.bindings.subject)))
         if self._memories is None or READ_MEMORIES_TOOL not in body.tools.dmw:
             return note
         index = await self._memories.index_for_turn(

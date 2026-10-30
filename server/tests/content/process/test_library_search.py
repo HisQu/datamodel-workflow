@@ -11,12 +11,12 @@ import pytest
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.definition_values import PinnedItemSelector
-from dmw.content.public.project import CreateItem, ProjectItemKind
+from dmw.content.public.project import CreateItem, ProjectItemKind, ShapesContent
 from dmw.content.services.process import project_libraries
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.fictional_definitions import LABELS
 from tests.content.process.test_project_libraries import (
     bindings_artifact,
@@ -31,9 +31,26 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import CollectionId
-    from dmw.kernel.refs import CollectionVersionRef
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+
+async def test_explicit_shapes_kind_finds_shapes_but_the_default_finds_only_process_items(
+    mongo_content: ContentModule,
+) -> None:
+    """Spec: PK-9 / FR-THREAD-9: authoring agents discover the shapes they edit."""
+    project = ProjectId.generate()
+    view = await merged(
+        mongo_content,
+        project,
+        [CreateItem(ShapesContent(kind="shapes", name="Fictional shapes", turtle=""))],
+    )
+    version = CollectionVersionRef(view.record.collection_id, view.diff.head)
+    discovery = mongo_content.process_discovery
+    assert await discovery.find(version, "Fictional shapes") == ()
+    (hit,) = await discovery.find(version, "Fictional shapes", kinds=[ProjectItemKind.SHAPES])
+    assert hit.item.name == "Fictional shapes"
+    assert hit.item.kind is ProjectItemKind.SHAPES
 
 
 def _unavailable(
