@@ -20,7 +20,7 @@ vi.mock("../entries/useApprovalPage", () => ({ useApprovalTarget: () => ({ pc: "
 vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: () => ({ status: "input", unread: false, lastActivityAt: "2026-10-29T12:00:00Z" }) }));
 
 // Spec: F108 / 29 Oct inbox: a tool approval names its execution effect and PC; the expired request disappears without navigation.
-it.each([false, true])("removes an expired approval, but retains one renewed by the relay (renewed: %s)", async (renewed) => {
+it.each([[true, false], [false, false], [false, true]])("keeps pending approvals from the overview (parent waits: %s, renewed: %s)", async (parentWaits, renewed) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-29T12:00:00Z"));
@@ -31,7 +31,7 @@ it.each([false, true])("removes an expired approval, but retains one renewed by 
   const root = createRoot(host);
   const summary: ThreadSummary = {
     threadId: "thread", projectId: "project", title: "Fictional preparation", parent: null, state: "live", host: "person", lastEntryNumber: 4,
-    lastEntryAt: "2026-10-29T12:00:00Z", openTurn: { turnId: "turn", state: "queued", awaitingApproval: true }, openHumanStepEntry: null,
+    lastEntryAt: "2026-10-29T12:00:00Z", openTurn: { turnId: "turn", state: "running", awaitingApproval: parentWaits }, openHumanStepEntry: null,
     lastTurnFailed: false, workflowStepFailed: false, canSettleOrSnooze: false, createdAt: "2026-10-29T12:00:00Z",
     latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
   };
