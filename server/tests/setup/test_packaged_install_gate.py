@@ -165,7 +165,9 @@ def test_linux_full_places_the_packaged_stage_on_a_privileged_docker_host(
         "linux-full", "a" * 40, tmp_path, ["--packaged-install", packaged], None, purpose="build"
     )
     assert spec["requires"]["has"] == (
-        ["docker", "docker-privileged"] if packaged == "run" else ["docker"]
+        ["docker", "docker-privileged", "chromium-deps"]
+        if packaged == "run"
+        else ["docker", "chromium-deps"]
     )
 
 

@@ -119,7 +119,7 @@ def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
     assert "roles" not in spec["requires"]
 
 
-def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docker(
+def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docker_and_chromium(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
@@ -130,25 +130,18 @@ def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docke
         assert spec["steps"][0][:2] == ["sh", "-c"]
         assert "install-toolchain.sh env" in spec["steps"][0][2]
         assert spec["requires"]["os"] == "linux"
-    assert full["requires"] == {"os": "linux", "has": ["docker"], "cores": 8, "ram_gb": 20}
+    # Spec: every full gate runs the browser check, so it needs the host's chromium-deps.
+    assert full["requires"] == {
+        "os": "linux",
+        "has": ["docker", "chromium-deps"],
+        "cores": 8,
+        "ram_gb": 20,
+    }
     assert (full["est_min"], full["stall_after_min"]) == (50, 30)
     assert "has" not in static["requires"]
     assert "--static-only" in static["steps"][0]
     assert static["prefer"] == ["khaleesi-wsl", "gamergrill"]
     assert static["steps"][0][-2:] == ["--workers", "3"]
-
-
-# Spec: F45's proof (the fleet owner, 30 Oct): the full gate pinned to khaleesi-wsl as
-# dmw.gate, asking no `has` (the host declares docker only after the proof), with its asks.
-def test_the_khaleesi_proof_is_the_full_gate_pinned_there_without_a_docker_ask(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
-    spec = fleet.job("khaleesi-proof", COMMIT, Path("/c"), ["--packaged-install", "run"], None)
-    assert spec["kind"] == "dmw.gate"
-    assert spec["requires"] == {"os": "linux", "hosts": ["khaleesi-wsl"], "cores": 8, "ram_gb": 20}
-    assert (spec["est_min"], spec["stall_after_min"]) == (56, 30)
-    assert "--static-only" not in spec["steps"][0]
 
 
 def test_focused_pytest_is_a_docker_job_for_the_named_tests_without_the_exchange_stack(

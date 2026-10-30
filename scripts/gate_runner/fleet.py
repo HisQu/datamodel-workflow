@@ -106,7 +106,9 @@ TARGETS: Final = {
         est_min=25,
         linux=sys.platform != "win32",
     ),
-    # BV-7/F45: first asks for the Linux proof gate; its measurement sets the lasting asks.
+    # BV-7/F45, admitted on khaleesi-wsl on 30 Oct after its proof (8.7 GB host rise without an
+    # NRESE build). 20 GB until the first gate there that builds NRESE measures its peak. The
+    # browser check needs Chromium's system libraries: the host's chromium-deps.
     "linux-full": Target(
         kind="dmw.gate-full",
         merge_kind="dmw.gate-full-merge",
@@ -115,21 +117,8 @@ TARGETS: Final = {
         ram_gb=20,
         est_min=50,
         stall_after_min=30,
-        requires={"has": ["docker"], "os": "linux"},
-        packaged_has=("docker", "docker-privileged"),
-        ships_gta=True,
-    ),
-    # F45's proof gate, before khaleesi-wsl declares docker and the two kinds above take jobs:
-    # the same gate, pinned there as dmw.gate (the fleet owner, 30 Oct). Remove this row once
-    # linux-full is admitted on khaleesi-wsl.
-    "khaleesi-proof": Target(
-        kind="dmw.gate",
-        where="khaleesi-wsl, the Linux full gate's proof",
-        cores=8,
-        ram_gb=20,
-        est_min=50,
-        stall_after_min=30,
-        requires={"os": "linux", "hosts": ["khaleesi-wsl"]},
+        requires={"has": ["docker", "chromium-deps"], "os": "linux"},
+        packaged_has=("docker", "docker-privileged", "chromium-deps"),
         ships_gta=True,
     ),
     # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
