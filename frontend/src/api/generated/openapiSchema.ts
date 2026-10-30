@@ -12633,7 +12633,7 @@ export interface components {
             since?: string | null;
             /**
              * Step Key
-             * @description The step the open turn runs; an agent's tool runs run inside it.
+             * @description The step it belongs to: the open turn's, or the agent turn's that asked for the run.
              */
             step_key: string | null;
             /**

@@ -256,7 +256,8 @@ class Runner:
     async def record(self, loaded: LoadedThread, draft: EntryDraft) -> ThreadEntry:
         """Append a decision on the loaded path; create the turn record of a request. A
         run an agent's `run_tool` call asks for is appended whatever came since: its agent
-        turn goes on writing beside it, and it decides nothing about the path."""
+        turn goes on writing beside it, and it decides nothing about the path; the list line
+        then names its step (W-22), so the projection is written after it."""
         called = isinstance(draft.payload, ToolTurnRequestedPayload) and (
             draft.payload.called_in is not None
         )
@@ -268,6 +269,8 @@ class Runner:
             await create_turn_record(
                 self._parts.storage, loaded, appended.entry.number, payload, now=self._parts.now()
             )
+        if called:
+            await self.refresh(loaded.thread.thread_id)
         return appended.entry
 
     async def tool_run_draft(

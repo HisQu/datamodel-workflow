@@ -1027,7 +1027,7 @@ export type RequestEntry5 = number;
  */
 export type Since = string | null;
 /**
- * The step the open turn runs; an agent's tool runs run inside it.
+ * The step it belongs to: the open turn's, or the agent turn's that asked for the run.
  */
 export type StepKey11 = string | null;
 export type Name6 = string;

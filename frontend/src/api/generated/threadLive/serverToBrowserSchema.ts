@@ -1500,7 +1500,7 @@ export const serverToBrowserSchema: object = {
             {"type": "string"},
             {"type": "null"}
           ],
-          "description": "The step the open turn runs; an agent's tool runs run inside it.",
+          "description": "The step it belongs to: the open turn's, or the agent turn's that asked for the run.",
           "title": "Step Key"
         },
         "tool": {
