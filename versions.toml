@@ -12,6 +12,17 @@
 # The Python minor version of the server, the scripts and the tools.
 python = "3.13"
 
+# npm version requirements (including aliases), installed by npm ci, not the fleet bootstrap.
+[[npm_tool]]
+name = "@typescript/native"
+version = "npm:typescript@7.0.2"
+packages = ["frontend"]
+
+[[npm_tool]]
+name = "typescript"
+version = "~6.0.3"
+packages = ["frontend", "connector"]
+
 # Each [[tool]] carries its Linux x86_64 release for the fleet hosts (scripts/fleet/README.md).
 # Each sha256 is copied from the release's own checksum file, named in `checksum_source`.
 

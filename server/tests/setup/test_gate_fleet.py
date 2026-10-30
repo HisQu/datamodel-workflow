@@ -77,7 +77,7 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
         ("linux-full", "build", "dmw.gate-full"),
         ("linux-full", "merge", "dmw.gate-full-merge"),
         ("linux", None, "dmw.gate"),
-        ("docker-pytest", None, "dmw.gate"),
+        ("docker-pytest", None, "dmw.gate-full"),
     ],
 )
 def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
@@ -144,6 +144,8 @@ def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docke
     assert static["steps"][0][-2:] == ["--workers", "3"]
 
 
+# Spec: fleet owner, 30 Oct 2026: focused MongoDB tests inherit dmw.gate-full's
+# host requirements, without overriding its eligible hosts.
 def test_focused_pytest_is_a_docker_job_for_the_named_tests_without_the_exchange_stack(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -151,8 +153,8 @@ def test_focused_pytest_is_a_docker_job_for_the_named_tests_without_the_exchange
     spec = fleet.job("docker-pytest", COMMIT, Path("/c"), ["--tests", "tests/api/a.py"], None)
     step = spec["steps"][0]
 
-    assert spec["kind"] == "dmw.gate"
-    assert spec["requires"] == {"has": ["docker"], "os": "linux", "cores": 4, "ram_gb": 6}
+    assert spec["kind"] == "dmw.gate-full"
+    assert spec["requires"] == {"cores": 2, "ram_gb": 8}
     assert "--only-mongo" in step
     assert step[step.index("--tests") :][:2] == ["--tests", "tests/api/a.py"]
     assert "--static-only" not in step
