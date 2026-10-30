@@ -148,19 +148,20 @@ TARGETS: Final = {
         prefer=("khaleesi-wsl", "gamergrill"),
         ships_gta=True,
     ),
-    # The server tests a builder names (`--tests`), on a Linux host with Docker: the gate's
+    # The server tests a builder names (`--tests`), on dmw.gate-full's admitted hosts: the gate's
     # disposable MongoDB and mongot stack (scripts/mongo_search.py), no exchange stack, no other
     # check. Same installed-package slots as the gate, so a job doesn't install the server's
-    # packages again. cores and ram_gb: a first ask (pytest workers plus mongod plus mongot),
+    # packages again. The kind owns host requirements and the clean-Docker readiness rule
+    # (fleet owner, 30 Oct 2026). cores and ram_gb: a generous first ask (two pytest workers
+    # plus mongod plus mongot, each capped at 2 GiB),
     # unmeasured until its first proof job prints `Host memory during the gate`; then peak plus
     # a margin replaces it, as for the targets above. est_min: unmeasured too.
     "docker-pytest": Target(
-        kind="dmw.gate",
-        where="a Linux host with Docker, only the server tests named by --tests",
-        cores=4,
-        ram_gb=6,
+        kind="dmw.gate-full",
+        where="an admitted full-gate host, only the server tests named by --tests",
+        cores=2,
+        ram_gb=8,
         est_min=15,
-        requires={"has": ["docker"], "os": "linux"},
         gate_options=("--only-mongo",),
         ships_gta=True,
         focused=True,
