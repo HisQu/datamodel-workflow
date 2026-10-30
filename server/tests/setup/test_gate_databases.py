@@ -167,10 +167,11 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
     assert str(tmp_path / "scripts") in seen[-1]["PYTHONPATH"].split(os.pathsep)
 
 
-# Spec: BV-5 (b): the gate's pytest plugin lists exactly the tests that failed or errored, also
-# when xdist runs them in workers, so the gate can rerun them by node ID.
+# Spec: BV-5 (b): the gate's pytest plugin lists each test's observed outcome by its own node ID,
+# also when xdist runs it in a worker and decorates a grouped test's ID (Sol r1 S1), so the gate
+# can rerun the failed ones by ID.
 @pytest.mark.parametrize("gate", ["outcomes"], indirect=True)
-def test_the_plugin_lists_the_failed_and_errored_tests_under_xdist(
+def test_the_plugin_lists_each_outcome_by_its_own_node_id_under_xdist(
     gate: ModuleType, tmp_path: Path
 ) -> None:
     (tmp_path / "test_fictional.py").write_text(
@@ -179,14 +180,18 @@ def test_the_plugin_lists_the_failed_and_errored_tests_under_xdist(
         "def broken():\n"
         "    raise RuntimeError('a fictional setup error')\n"
         "def test_passes(): pass\n"
+        "def test_skips(): pytest.skip('fictional')\n"
         "def test_fails(): assert False\n"
         "def test_errors(broken): pass\n"
+        "@pytest.mark.xdist_group('fictional')\n"
+        "def test_grouped_fails(): assert False\n"
         "@pytest.mark.parametrize('n', [1, 2])\n"
         "def test_one_case_fails(n): assert n == 1\n",
         encoding="utf-8",
     )
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "gate", "-n", "2", "test_fictional.py"],
+    command = [sys.executable, "-m", "pytest", "-q", "-p", "gate", "-n", "2", "--dist=loadgroup"]
+    result = subprocess.run(  # noqa: S603 - this interpreter's pytest on a fictional test file
+        [*command, "test_fictional.py"],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": str(SCRIPT.parent)},
         capture_output=True,
@@ -194,49 +199,77 @@ def test_the_plugin_lists_the_failed_and_errored_tests_under_xdist(
         check=False,
     )
     assert result.returncode == 1, result.stdout + result.stderr
-    assert gate.failed_tests(tmp_path) == [
-        "test_fictional.py::test_errors",
-        "test_fictional.py::test_fails",
-        "test_fictional.py::test_one_case_fails[2]",
-    ]
+    assert gate.listed_outcomes(tmp_path) == {
+        "test_fictional.py::test_errors": "failed",
+        "test_fictional.py::test_fails": "failed",
+        "test_fictional.py::test_grouped_fails": "failed",
+        "test_fictional.py::test_one_case_fails[1]": "passed",
+        "test_fictional.py::test_one_case_fails[2]": "failed",
+        "test_fictional.py::test_passes": "passed",
+        "test_fictional.py::test_skips": "skipped",
+    }
+
+
+class StoppableTree:
+    """A process tree a phase can stop."""
+
+    def __init__(self) -> None:
+        self.stopped = False
+
+    def stop(self) -> None:
+        self.stopped = True
 
 
 # Spec: BV-5 (b): failed server tests rerun once, by node ID, without xdist, against the
-# databases still up (before the cleanup); each is named failed again or passed on rerun, and
-# the gate stays failed. Past the rerun limit nothing reruns.
+# databases still up (before the cleanup), and the gate stays failed. Only an observed pass is
+# "passed on rerun" (Sol r1 S2); a failing rerun is a failed phase (S3); a database that dies
+# during the rerun stops the rerun and makes it show nothing (S4). Past the limit, no rerun.
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
-@pytest.mark.parametrize("failures", [2, 21])
+@pytest.mark.parametrize("case", ["classified", "limit", "died"])
 def test_failed_server_tests_rerun_once_before_cleanup_and_the_gate_stays_failed(
-    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failures: int
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
-    listing = tmp_path / "server" / gate.FAILED_TESTS
+    listing = tmp_path / "server" / gate.TEST_OUTCOMES
     listing.parent.mkdir()
-    failed = [f"tests/a.py::test_{number}" for number in range(failures)]
+    failed = [f"tests/a.py::test_{number}" for number in range(21 if case == "limit" else 3)]
     calls: list[str] = []
-    monkeypatch.setattr(gate, "tool", lambda name: name)
-    monkeypatch.setattr(gate, "wait_until", lambda *_args: None)
-    monkeypatch.setattr(gate.mongo_search, "start_disposable", lambda *_args: "mongodb://fictional")
-    monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
+    watches: list[QuietWatch] = []
+    tree = StoppableTree()
+
+    class Watch(QuietWatch):
+        def __init__(self, docker: str, gate_run: object) -> None:
+            super().__init__(docker, gate_run)
+            watches.append(self)
 
     def remove_run(*_args: object) -> list[str]:
         calls.append("cleanup")
         return []
 
-    def run(cmd: list[str], *_args: object, **_kw: object) -> str:
+    def run(cmd: list[str], *_args: object, **kw: object) -> str:
         if cmd[0] == "pytest":
             calls.append("tests")
-            listing.write_text("".join(f"{nodeid}\n" for nodeid in failed), encoding="utf-8")
+            listing.write_text("".join(f"failed {nodeid}\n" for nodeid in failed), encoding="utf-8")
         elif cmd[0] == "rerun":
             calls.append("rerun")
             assert cmd == ["rerun", *failed]
-            listing.write_text(f"{failed[0]}\n", encoding="utf-8")
+            if case == "died":
+                kw["phase"].attach(tree)  # type: ignore[attr-defined]
+                watches[0].death = "dmw-gate-0000abcd-mongo: oom"
+                watches[0].on_death(watches[0].death)
+            # test_2 has no outcome: the rerun stopped before it, as `-x` would.
+            listing.write_text(f"failed {failed[0]}\npassed {failed[1]}\n", encoding="utf-8")
         else:
             return ""
         message = "pytest failed"
         raise gate.GateError(message)
 
+    monkeypatch.setattr(gate, "tool", lambda name: name)
+    monkeypatch.setattr(gate, "wait_until", lambda *_args: None)
+    monkeypatch.setattr(gate.mongo_search, "start_disposable", lambda *_args: "mongodb://fictional")
+    monkeypatch.setattr(gate, "ContainerWatch", Watch)
     monkeypatch.setattr(gate, "run", run)
     monkeypatch.setattr(gate, "remove_run", remove_run)
+    phases = phase_log()
     with pytest.raises(gate.GateError) as caught:
         gate.test_against_databases(
             tmp_path,
@@ -244,16 +277,25 @@ def test_failed_server_tests_rerun_once_before_cleanup_and_the_gate_stays_failed
             gate.Exchange.read((REPOSITORY / "compose.exchange.yml").read_text(encoding="utf-8")),
             "nrese",
             sample_run(),
-            phase_log(),
+            phases,
             rerun=["rerun"],
             with_exchange=False,
         )
     verdict = str(caught.value)
+    statuses = {phase.name: phase.status for phase in phases.phases}  # type: ignore[attr-defined]
     assert verdict.startswith("pytest failed")
-    if failures > gate.RERUN_LIMIT:
+    assert statuses["server-tests"] == "failed"
+    if case == "limit":
         assert calls == ["tests", "cleanup"]
-        assert "not rerun" in verdict
+        assert "more than 20: one cause, not rerun" in verdict
+        return
+    assert calls == ["tests", "rerun", "cleanup"]
+    assert statuses["server-tests-rerun"] == "failed"
+    if case == "died":
+        assert tree.stopped
+        assert "The databases died during the rerun" in verdict
+        assert "passed on rerun" not in verdict
     else:
-        assert calls == ["tests", "rerun", "cleanup"]
         assert f"failed again: {failed[0]}" in verdict
         assert f"passed on rerun: {failed[1]}" in verdict
+        assert f"not rerun (no outcome): {failed[2]}" in verdict

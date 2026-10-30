@@ -1,11 +1,11 @@
-"""Required pytest coverage and JUnit outcomes."""
+"""Required pytest coverage and JUnit outcomes, and each test's outcome for the gate's rerun."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 from xml.etree import ElementTree
 
-from .common import EXCHANGE_TEST, FAILED_TESTS, GateError
+from .common import EXCHANGE_TEST, TEST_OUTCOMES, GateError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -14,6 +14,11 @@ if TYPE_CHECKING:
 
 # More failures than this are one cause, not flaky tests: the gate doesn't rerun them.
 RERUN_LIMIT: Final = 20
+PASSED: Final = "passed"
+FAILED: Final = "failed"
+# A grouped test's own node ID: under --dist=loadgroup xdist appends `@<group>` to it, which a
+# rerun without xdist can't select.
+OWN_NODE_ID: Final = "dmw_gate_nodeid"
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -21,6 +26,12 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if item.get_closest_marker("mongo_integration") or item.nodeid.startswith(EXCHANGE_TEST):
             item.user_properties.append(("dmw_gate_required", "true"))
+
+
+def pytest_itemcollected(item: pytest.Item) -> None:
+    """Pytest plugin: keep a grouped test's node ID before xdist's collection hook decorates it."""
+    if item.get_closest_marker("xdist_group"):
+        item.user_properties.append((OWN_NODE_ID, item.nodeid))
 
 
 def forbidden_outcomes(report: Path) -> list[str]:
@@ -39,31 +50,52 @@ def forbidden_outcomes(report: Path) -> list[str]:
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
-    """Pytest plugin: list the tests that failed or errored, for the gate's one rerun. Under
-    xdist the controller sees every worker's reports; the workers list nothing."""
+    """Pytest plugin: each test's observed outcome by its own node ID (an error in any phase
+    counts as failed), for the gate's one rerun. Under xdist only the controller writes: it
+    sees every worker's reports."""
     if hasattr(session.config, "workerinput"):
         return
     reporter = session.config.pluginmanager.get_plugin("terminalreporter")
     stats = reporter.stats if reporter is not None else {}
-    failed = sorted({report.nodeid for key in ("failed", "error") for report in stats.get(key, [])})
-    listing = session.config.invocation_params.dir / FAILED_TESTS
-    listing.write_text("".join(f"{nodeid}\n" for nodeid in failed), encoding="utf-8")
+    outcomes: dict[str, str] = {}
+    # Later kinds win: a teardown error after a pass is a failure.
+    for kind, outcome in (
+        ("skipped", "skipped"),
+        ("passed", PASSED),
+        ("failed", FAILED),
+        ("error", FAILED),
+    ):
+        for report in stats.get(kind, []):
+            own = dict(getattr(report, "user_properties", ())).get(OWN_NODE_ID, report.nodeid)
+            outcomes[own] = outcome
+    listing = session.config.invocation_params.dir / TEST_OUTCOMES
+    lines = (f"{outcome} {nodeid}\n" for nodeid, outcome in sorted(outcomes.items()))
+    listing.write_text("".join(lines), encoding="utf-8")
 
 
-def failed_tests(folder: Path) -> list[str] | None:
-    """The node IDs the last run listed, or None when it ended before listing them."""
+def listed_outcomes(folder: Path) -> dict[str, str] | None:
+    """Each listed test's outcome, or None when the run ended before listing them."""
     try:
-        return (folder / FAILED_TESTS).read_text(encoding="utf-8").splitlines()
+        text = (folder / TEST_OUTCOMES).read_text(encoding="utf-8")
     except OSError:
         return None
+    return {
+        nodeid: outcome for outcome, nodeid in (line.split(" ", 1) for line in text.splitlines())
+    }
 
 
-def rerun_verdict(failed: list[str], again: list[str] | None) -> str:
-    """Each failed test as deterministic or passed on its rerun. It never makes a gate pass."""
+def rerun_verdict(failed: list[str], again: dict[str, str] | None) -> str:
+    """Each failed test by what its rerun showed: only an observed pass is "passed on rerun".
+    It never makes a gate pass."""
     if again is None:
         return "The rerun ended before it listed its outcomes (a timeout or a crash)."
-    lines = [
-        f"  {'failed again' if nodeid in again else 'passed on rerun'}: {nodeid}"
-        for nodeid in failed
-    ]
+
+    def shown(outcome: str | None) -> str:
+        if outcome == PASSED:
+            return "passed on rerun"
+        if outcome == FAILED:
+            return "failed again"
+        return f"not rerun ({outcome or 'no outcome'})"
+
+    lines = [f"  {shown(again.get(nodeid))}: {nodeid}" for nodeid in failed]
     return "Rerun once without xdist against the same databases:\n" + "\n".join(lines)

@@ -17,14 +17,14 @@ from mongo_search import SearchStackError
 
 from .common import (
     CPU_LIMIT,
-    FAILED_TESTS,
     MEMORY_LIMIT,
     READY_TIMEOUT_SECONDS,
+    TEST_OUTCOMES,
     GateError,
     run,
     tool,
 )
-from .outcomes import RERUN_LIMIT, failed_tests, rerun_verdict
+from .outcomes import FAILED, RERUN_LIMIT, listed_outcomes, rerun_verdict
 from .runs import remove_run
 from .watch import ContainerWatch
 
@@ -168,7 +168,7 @@ def test_against_databases(
                 with_exchange=with_exchange,
             )
         watch.observe_server(snapshot)
-        (snapshot / "server" / FAILED_TESTS).unlink(missing_ok=True)
+        (snapshot / "server" / TEST_OUTCOMES).unlink(missing_ok=True)
         try:
             with phases.phase("server-tests") as tests:
                 watch.on_death = lambda _why: tests.stop()
@@ -179,7 +179,8 @@ def test_against_databases(
             if watch.death is not None:
                 message = f"the server tests were stopped: {watch.death}"
                 raise GateError(message) from error
-            message = f"{error}\n{rerun_failures(snapshot, rerun, environment, phases)}"
+            verdict = rerun_failures(snapshot, rerun, environment, phases, watch)
+            message = f"{error}\n{verdict}"
             raise GateError(message) from error
     except BaseException as error:
         failure = error
@@ -198,20 +199,30 @@ def test_against_databases(
 
 
 def rerun_failures(
-    snapshot: Path, rerun: list[str], environment: dict[str, str], phases: PhaseLog
+    snapshot: Path,
+    rerun: list[str],
+    environment: dict[str, str],
+    phases: PhaseLog,
+    watch: ContainerWatch,
 ) -> str:
     """Rerun the failed tests once, alone, against the databases still up: a test that passes
     now is non-deterministic, one that fails again is not (BV-5). The gate stays failed."""
     folder = snapshot / "server"
-    failed = failed_tests(folder)
+    failed = sorted(
+        nodeid for nodeid, outcome in (listed_outcomes(folder) or {}).items() if outcome == FAILED
+    )
     if not failed:
         return "No failed test was listed, so nothing was rerun."
     if len(failed) > RERUN_LIMIT:
         return f"{len(failed)} tests failed, more than {RERUN_LIMIT}: one cause, not rerun."
-    (folder / FAILED_TESTS).unlink()
-    with phases.phase("server-tests-rerun") as phase, contextlib.suppress(GateError):
+    (folder / TEST_OUTCOMES).unlink()
+    # Outside the phase, so a failing rerun still records the phase as failed.
+    with contextlib.suppress(GateError), phases.phase("server-tests-rerun") as phase:
+        watch.on_death = lambda _why: phase.stop()
         run([*rerun, *failed], snapshot, environment, phase=phase)
-    return rerun_verdict(failed, failed_tests(folder))
+    if watch.death is not None:
+        return f"The databases died during the rerun ({watch.death}): it shows nothing."
+    return rerun_verdict(failed, listed_outcomes(folder))
 
 
 def start_databases(
