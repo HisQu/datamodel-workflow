@@ -13,7 +13,7 @@ import type { ApprovalLevel, ToolConsentGate } from "../../src/tools/consent/too
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
-import { eventually, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
+import { eventually, everySlotFree, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
 import { askingCheck, toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
 /** A route that records its runs and finishes when told to. */
@@ -62,7 +62,7 @@ function setUp(
     routes: { agent: route, apiKey: route },
     sessions,
     agentIsReady: () => true,
-    agentProcessCount: () => 0,
+    agentSlots: everySlotFree,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
     tools: new ToolRunner({ dataDirectory: temporaryDirectory("runner-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),

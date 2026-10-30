@@ -54,6 +54,7 @@ def thread_listing(record: ThreadRecord, turns: Mapping[uuid.UUID, TurnRecord]) 
                 turn_id=str(open_turn),
                 state=turn.state if turn else None,
                 awaiting_approval=waits,
+                waiting_for_slot_since=turn.waiting_for_slot_since if turn else None,
             )
             if open_turn is not None
             else None

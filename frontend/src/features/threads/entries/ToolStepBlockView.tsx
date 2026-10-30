@@ -40,8 +40,11 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { run } = block.request.payload;
   // The shared waiting list also includes tool runs called by an agent (TA-6).
   const runApproval = runApprovals.get(block.request.payload.turn_id) ?? null;
-  const openTurnWaits = openTurn !== null && openTurn.turnId === block.request.payload.turn_id && openTurn.awaitingApproval;
+  const isOpenTurn = openTurn !== null && openTurn.turnId === block.request.payload.turn_id;
+  const openTurnWaits = isOpenTurn && openTurn.awaitingApproval;
   const waiting = runApproval !== null || openTurnWaits;
+  // The host's PC has no free slot for the run yet (X-2): it waits, nothing runs.
+  const waitsForSlot = !waiting && isOpenTurn && openTurn.waitingForSlotSince !== null;
   // Live approvals appear once, beside the composer's activity indicator (RL-1, F104).
   const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin);
 
@@ -49,10 +52,10 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
     <li className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">
       <div className="flex items-center gap-2">
         <span className="app-title flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
-          {finished === null && !waiting ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
+          {finished === null && !waiting && !waitsForSlot ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
           {/* A run without a step (an agent's `run_tool` call, a person's run) is named by its tool. */}
           <span className="truncate" title={turnStep.stepKey ?? run.tool}>{turnStep.stepKey === null ? run.tool_name : stepName(turnStep.stepKey, turnStep.step)}</span>
-          {finished === null ? <span className="app-text-muted text-xs font-normal">{t(waiting ? "threads.toolStep.awaitingApproval" : "threads.toolStep.running")}</span> : null}
+          {finished === null ? <span className="app-text-muted text-xs font-normal">{t(waiting ? "threads.toolStep.awaitingApproval" : waitsForSlot ? "threads.toolStep.waitingForSlot" : "threads.toolStep.running")}</span> : null}
         </span>
         <EntryTools entry={latest} />
       </div>

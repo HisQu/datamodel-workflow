@@ -42,7 +42,7 @@ function recordingDelegate(): RecordingDelegate {
 const servers: FakeHubServer[] = [];
 const hubs: HubClient[] = [];
 
-async function setUp(options: { challengeOrigin?: string } = {}) {
+async function setUp(options: { challengeOrigin?: string; features?: readonly string[] } = {}) {
   const identity = DeviceIdentity.generate();
   const server = new FakeHubServer({ connectorId, publicKeyBase64Url: identity.publicKeyBase64Url(), ...options });
   servers.push(server);
@@ -79,6 +79,17 @@ describe("the hub client against a scripted server", () => {
     expect(response?.payload).toMatchObject({ connector_id: connectorId, protocol_versions: [1], connector_version: "0.0.0-test" });
     expect(server.messagesOfType("connector.hello")[0]?.payload["pending_result_turn_ids"]).toEqual(["0192f0d0-2222-7000-8000-000000000002"]);
     expect(delegate.resends).toBe(1);
+  });
+
+  it("knows which listed features the server agreed to, from its welcome", async () => {
+    const { server, hub, delegate } = await setUp({ features: ["agent_session_eviction/1", "keychain"] });
+    expect(hub.agrees("agent_session_eviction/1")).toBe(false);
+    hub.start(delegate);
+    await eventually(() => hub.connectionState === "ready");
+    expect(server.messagesOfType("auth.response")[0]?.payload["features"]).toContain("agent_session_eviction/1");
+    expect(hub.agrees("agent_session_eviction/1")).toBe(true);
+    // Agreed only to what both list: this connector does not speak `keychain`.
+    expect(hub.agrees("keychain")).toBe(false);
   });
 
   it("reconnects after a lost connection, authenticates again and rebuilds state from a new hello", async () => {

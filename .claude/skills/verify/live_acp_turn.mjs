@@ -200,7 +200,7 @@ try {
     connectorVersion: "0.0.0-live",
     mcpBridge: { command: process.execPath, args: [path.join(connectorDirectory, "dist", "cli", "main.js"), "mcp-bridge"] },
     skillServerKeys: new OsKeychainSecretStore("dmw-connector-live-check-unused"),
-    registry: new AcpSessionRegistry(() => undefined),
+    registry: new AcpSessionRegistry(() => undefined, configuration.limits, () => false),
     agentSessions: { agentSessionOf: (key) => journaled.get(key) },
     agentObservations: { ...silentAgentObservations, observeSession: (_agent, options) => { offered = { default_model_id: currentModelIdOf(options), models: offeredModelsOf(options).map((model) => model.model_id), reasoning_efforts: offeredReasoningEffortsOf(options).map((effort) => effort.effort_id) }; } },
     logger: silentLogger,

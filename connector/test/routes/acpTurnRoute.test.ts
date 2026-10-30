@@ -47,7 +47,8 @@ execute = "deny"
 fetch = "deny"
 `, agentToml);
   const lostSessions: string[] = [];
-  const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`));
+  // One turn at a time: no session gives way here.
+  const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`), configuration.limits, () => false);
   const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
     statuses: [],
     versions: [],

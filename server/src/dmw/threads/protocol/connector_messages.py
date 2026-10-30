@@ -7,7 +7,7 @@ feature.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import Field
 
@@ -58,10 +58,20 @@ class CancelAcknowledgement(StrEnum):
     UNKNOWN = "unknown"
 
 
+AGENT_SESSION_EVICTION_FEATURE: Final = "agent_session_eviction/1"
+"""The connector may close an idle agent session to give its agent process slot to a new
+session, and reports it as `evicted` (connector.md CN-14; X-2, built provisionally, awaiting
+acceptance). A connector evicts only where the server agreed to it."""
+
+
 class AgentSessionClosedReason(StrEnum):
     CLOSED_BY_SERVER = "closed_by_server"
     AGENT_EXITED = "agent_exited"
     CONNECTOR_RESTARTED = "connector_restarted"
+    EVICTED = "evicted"
+    """Idle, it gave its agent process slot to another session, the least recently used
+    first (`agent_session_eviction/1`). Its Thread's next turn starts a new session with its
+    preamble (threads.md T-5)."""
 
 
 class AuthResponse(ProtocolModel):

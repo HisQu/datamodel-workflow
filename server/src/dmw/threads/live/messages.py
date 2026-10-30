@@ -101,6 +101,8 @@ class OpenTurnState(LiveModel):
     """When it was requested: what the step's elapsed time counts from."""
     awaiting_approval: bool = False
     """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
+    waiting_for_slot_since: datetime | None = None
+    """The host's connector has had no free slot for it since then (X-2)."""
 
 
 class AwaitingApproval(LiveModel):
@@ -165,6 +167,8 @@ class ListedOpenTurn(LiveModel):
     """`None` while the turn's record is being written."""
     awaiting_approval: bool = False
     """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
+    waiting_for_slot_since: datetime | None = None
+    """The host's connector has had no free slot for it since then (X-2)."""
 
 
 class ThreadListing(LiveModel):

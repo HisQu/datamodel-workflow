@@ -17,6 +17,8 @@ export interface OpenTurnView {
   readonly work: WorkProgress | null;
   /** It waits for an approval, even while its request isn't held to name the tool. */
   readonly awaitingApproval: boolean;
+  /** The host's PC has had no free slot for it since then (X-2); `null` while it doesn't wait for one. */
+  readonly waitingForSlotSince: string | null;
 }
 
 /** Every tool turn waiting for approval, including an agent's `run_tool` calls, by turn ID (TA-6, RL-1). */

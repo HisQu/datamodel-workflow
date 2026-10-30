@@ -48,13 +48,13 @@ export class AcpTurnRoute implements TurnRoute {
     if (prepared.kind === "concluded") return;
     const { session } = prepared;
     execution.events.agentSessionOpened(session.acpSessionId);
-    session.busy = true;
+    this.dependencies.registry.startTurn(session);
     try {
       if (!(await this.selectModelAndMode(execution, session, route))) return;
       await this.prompt(execution, session);
     } finally {
       session.connection.detachSessionHandlers(session.acpSessionId);
-      session.busy = false;
+      this.dependencies.registry.endTurn(session);
       const mode = execution.turn.agent_session.mode;
       if (mode === "isolated" || mode === "resume") await this.dependencies.registry.close(session.key);
     }
@@ -75,6 +75,8 @@ export class AcpTurnRoute implements TurnRoute {
       return { kind: "concluded" };
     }
     try {
+      // In the slot admission claimed for it: free, or once the idle session giving way has ended (CN-14).
+      await this.dependencies.registry.slotReady(turn.agent_session.key);
       const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };

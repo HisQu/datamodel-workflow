@@ -22,6 +22,9 @@ class OpenTurnBody(BaseModel):
     awaiting_approval: bool = False
     """It waits for the host PC's owner to approve its tool version (TR-B1-01); it runs once
     approved, without a retry."""
+    waiting_for_slot_since: datetime | None = None
+    """The host's connector has had no free slot for it since then (X-2); it starts by
+    itself once one is free."""
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self | None:
@@ -38,4 +41,5 @@ class OpenTurnBody(BaseModel):
             request_entry=open_turn.request_entry,
             requested_at=open_turn.requested_at,
             awaiting_approval=record is not None and record.awaiting_approval,
+            waiting_for_slot_since=record.waiting_for_slot_since if record is not None else None,
         )

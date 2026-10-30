@@ -926,7 +926,16 @@ export const serverToBrowserSchema: object = {
           ],
           "description": "`None` while the turn's record is being written."
         },
-        "turn_id": {"title": "Turn Id", "type": "string"}
+        "turn_id": {"title": "Turn Id", "type": "string"},
+        "waiting_for_slot_since": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The host's connector has had no free slot for it since then (X-2).",
+          "title": "Waiting For Slot Since"
+        }
       },
       "required": ["turn_id", "state"],
       "title": "ListedOpenTurn",
@@ -1085,7 +1094,16 @@ export const serverToBrowserSchema: object = {
           "title": "Step Key"
         },
         "turn_id": {"title": "Turn Id", "type": "string"},
-        "turn_kind": {"title": "Turn Kind", "type": "string"}
+        "turn_kind": {"title": "Turn Kind", "type": "string"},
+        "waiting_for_slot_since": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The host's connector has had no free slot for it since then (X-2).",
+          "title": "Waiting For Slot Since"
+        }
       },
       "required": ["turn_id", "state", "turn_kind", "executor", "step_key", "requested_at"],
       "title": "OpenTurnState",

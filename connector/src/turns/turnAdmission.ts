@@ -24,7 +24,8 @@ export interface AdmissionContext {
   readonly sessions: SessionDirectory;
   readonly agentIsReady: (agentId: string) => boolean;
   readonly runningTurnCount: number;
-  readonly agentProcessCount: number;
+  /** A new agent session can have an agent process slot now: one is free, or an idle session gives way (CN-14). */
+  readonly agentSlotAvailable: boolean;
 }
 
 const accept: TurnAdmission = { kind: "accept" };
@@ -83,7 +84,7 @@ export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmis
       return reject("protocol_message_invalid", "The turn's MCP endpoint is not on the paired server's origin.");
     }
     if (live !== undefined) return reject("protocol_message_invalid", "That session key is already live.");
-    if (turn.route.kind === "agent" && context.agentProcessCount >= configuration.limits.maximum_agent_processes) {
+    if (turn.route.kind === "agent" && !context.agentSlotAvailable) {
       return reject("connector_busy", "No free agent process slot.", true);
     }
   }

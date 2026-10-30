@@ -17,7 +17,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
-import type { PageOpening, PageSection, ToolApprovalOutcome } from "../protocol/messages.js";
+import { agentSessionEvictionFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -193,7 +193,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       logger: logger.child({ component: "hub" }),
     });
     let runner: TurnRunner | null = null;
-    const acpSessions = new AcpSessionRegistry((sessionKey, reason) => runner?.reportSessionClosed(sessionKey, reason));
+    const acpSessions = new AcpSessionRegistry((sessionKey, reason) => runner?.reportSessionClosed(sessionKey, reason), configuration.limits, () => hub.agrees(agentSessionEvictionFeature));
     const apiSessions = new ApiSessionStore();
     const sessions = new CombinedSessionDirectory([acpSessions, apiSessions]);
     runner = new TurnRunner({
@@ -209,7 +209,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       journal,
       sessions,
       agentIsReady: (agentId) => reporter.agentIsReady(agentId),
-      agentProcessCount: () => acpSessions.processCount,
+      agentSlots: acpSessions,
       outbound: hub,
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({

@@ -56,6 +56,9 @@ too.
 - New message types are sent only to a peer that listed the matching **feature** in the
   handshake (`keychain` after the MVP, for example). A message of an unknown type gets `error`
   with `message_type_unsupported`; it is not fatal.
+- A new **value** of an existing enum is sent only where both sides agreed to its feature, as
+  a new message type is: the connector reports `agent_session.closed` with `evicted` only
+  where the server agreed to `agent_session_eviction/1` (X-2, 29 Oct).
 
 ## Connection lifecycle
 
@@ -219,7 +222,7 @@ at transport level. State is rebuilt from the hello:
 | `turn.progress` | `turn_id`, `progress_sequence`, `events: [ProgressEvent]` | lossy; coalesced to at most `progress_events_per_second` |
 | `turn.finished` | `TurnFinished` (below) | reliable |
 | `turn.cancel.ack` | `turn_id`, `state`: `cancelling`, `already_finished`, `unknown` | |
-| `agent_session.closed` | `session_key`, `reason`: `closed_by_server`, `agent_exited`, `connector_restarted` | |
+| `agent_session.closed` | `session_key`, `reason`: `closed_by_server`, `agent_exited`, `connector_restarted`; with feature `agent_session_eviction/1`, `evicted` | `evicted`: the session was idle and gave its agent process slot to a new session, the least recently used first ([connector.md CN-14](connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct)); the server closes its record, so the Thread's next turn is `fresh` |
 | `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_browser`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
 | `agent_sign_in.started` | feature `agent_sign_in/1`: `outcome`: `started`, `already_open`, `not_available` | `in_reply_to` the `agent_sign_in.start`; `not_available`: no such agent is on, or the connector is starting or stopping, so the web app opens the page instead; no credential reaches the server |
 | `tool_approval.answered` | feature `tool_approvals/1`: `outcome`: `recorded`, `not_pending`, `expired`, `off`, `not_owner` | `in_reply_to` the `tool_approval.answer`; `recorded` only for the paired account, for that exact waiting request, once, before it expires, and while the PC's owner allows answers from the web app |
@@ -293,7 +296,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 | `connector_revoked` | 403 | server | the device was revoked |
 | `connector_offline` | 409 | server (HTTP) | attaching a Thread to an offline connector |
 | `connector_lost` | 503 | server | a running turn's connector did not return |
-| `connector_busy` | 503 | connector | no free turn slot (retriable) |
+| `connector_busy` | 503 | connector | no free turn, tool run or agent process slot, or the connector is stopping for an update (retriable); the server keeps the turn queued and shows it as waiting for a free slot (CN-14) |
 | `agent_unavailable` | 503 | connector | agent not installed, not logged in or failed |
 | `model_unavailable` | 422 | connector | the agent or route does not offer the LLM |
 | `permission_profile_unknown` | 422 | connector | no such profile |

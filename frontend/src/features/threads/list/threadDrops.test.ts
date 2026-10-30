@@ -37,7 +37,7 @@ const sections = threadSections(
     thread("pin-2"),
     thread("pin-3"),
     thread("idle"),
-    thread("busy", { openTurn: { turnId: "t", state: "running", awaitingApproval: false }, canSettleOrSnooze: false }),
+    thread("busy", { openTurn: { turnId: "t", state: "running", awaitingApproval: false, waitingForSlotSince: null }, canSettleOrSnooze: false }),
     thread("settled"),
     thread("snoozed-pin"),
   ],

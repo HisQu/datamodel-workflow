@@ -34,6 +34,8 @@ export const pagesFeature = "pages/1";
 export const agentSignInFeature = "agent_sign_in/1";
 /** Answering a waiting tool version in the web app, relayed by the server (connector.md TA-6). */
 export const toolApprovalsFeature = "tool_approvals/1";
+/** An idle agent session gives its process slot to a new one and is reported `evicted` (connector.md CN-14). */
+export const agentSessionEvictionFeature = "agent_session_eviction/1";
 
 /** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
 export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {

@@ -15,6 +15,7 @@ import { silentLogger } from "../../src/logging/logger.js";
 import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
 import { UvProgram } from "../../src/tools/python/uvProgram.js";
 import type { InputBlock, ServerMessageOfType, TurnStart } from "../../src/protocol/messages.js";
+import type { AgentSlots } from "../../src/routes/sessionDirectory.js";
 
 /** A `turn.start` of an agent turn. */
 export type AgentTurnStartMessage = Omit<ServerMessageOfType<"turn.start">, "payload"> & { payload: TurnStart };
@@ -29,6 +30,9 @@ export const fakeModelCatalogueScript = fileURLToPath(new URL("../fakes/fakeMode
 export function fakeToolSource(): string {
   return fs.readFileSync(fakeToolScript, "utf8");
 }
+
+/** Agent process slots that are never full, for tests about something else. */
+export const everySlotFree: AgentSlots = { available: () => true, claim: () => undefined, release: () => undefined };
 
 /** The paired server of the test fixtures: their MCP and upload URLs are on it. */
 export const testServerOrigin = parseServerOrigin("https://dmw.example.invalid");
