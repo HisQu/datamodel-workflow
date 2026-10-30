@@ -260,6 +260,25 @@ async def test_competency_question_that_cannot_run_says_why(
     assert (result.status, result.cannot_run_reason) == (CheckStatus.CANNOT_RUN, reason)
 
 
+async def test_one_bad_expected_term_stops_only_its_question_and_says_how_to_write_it() -> None:
+    # TB1-02: a bare IRI in one question's expected rows; the other question still passes.
+    bare = GEROLD.removeprefix("<").removesuffix(">")
+    report = await _run(
+        questions=(
+            _question(PERSONS_QUERY, ExactSolutions(("person",), ((bare,),)), "bare"),
+            _question(PERSONS_QUERY, ExactSolutions(("person",), ((GEROLD,),)), "written"),
+        )
+    )
+    bad, good = report.results
+
+    assert (bad.status, bad.cannot_run_reason) == (
+        CheckStatus.CANNOT_RUN,
+        CannotRunReason.INVALID_EXPECTED_RESULT,
+    )
+    assert "angle brackets" in bad.summary
+    assert good.status is CheckStatus.PASSED
+
+
 async def test_disjointness_violation_is_reported_with_the_axioms_involved() -> None:
     contradiction = RdfGraphSource("contradiction", CONTRADICTING_EXAMPLES_TURTLE.encode())
 

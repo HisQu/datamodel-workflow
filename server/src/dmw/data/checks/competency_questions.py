@@ -217,7 +217,8 @@ def _normalised_term(text: str) -> str:
     except (SyntaxError, ValueError) as error:
         raise CheckCannotRun(
             CannotRunReason.INVALID_EXPECTED_RESULT,
-            f"The expected term {text!r} is not an N-Triples IRI or literal.",
+            f"The expected term {text!r} is not an N-Triples IRI or literal: write an IRI in "
+            "angle brackets (<https://…>), a literal in quotes.",
         ) from error
     if isinstance(quad.object, pyoxigraph.BlankNode):
         raise CheckCannotRun(

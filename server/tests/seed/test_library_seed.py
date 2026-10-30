@@ -359,3 +359,9 @@ def test_draft_shapes_offers_the_item_reader_for_its_shapes_and_fixtures() -> No
     """Spec: PK-9 / BW-B-02: the drafting step can read the items it must preserve."""
     step = json.loads((LIBRARY / "items/steps/draft-shapes.json").read_bytes())
     assert "read_process_item" in step["tools"]["dmw"]
+
+
+def test_draft_competency_questions_can_find_its_entries_in_the_corpus() -> None:
+    """Spec: B3: a fresh draft, with no reviewed annotations bound, finds its documents."""
+    step = json.loads((LIBRARY / "items/steps/draft-competency-questions.json").read_bytes())
+    assert {"search_corpus", "read_source_text"} <= set(step["tools"]["dmw"])
