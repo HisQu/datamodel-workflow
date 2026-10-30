@@ -32,6 +32,7 @@ IGNORE = re.compile(r"#\s*(?:type|pyright)\s*:\s*ignore\b", re.IGNORECASE)
 SKIPPED = {"node_modules", ".venv", "dist", "hosted-sources", "__pycache__", "generated"}
 # server/pyproject.toml:133-141 and justfile check-tool-* own Any elsewhere via strict mypy.
 ANY_SCOPE = "connector/tool-sdk/python/"
+MISSING_TYPESCRIPT = "needs the frontend's packages: run `npm --prefix frontend ci`"
 
 
 def product(path: str) -> bool:
@@ -189,8 +190,11 @@ def measure(root: Path) -> Counter[Key]:
             input=json.dumps(ts_files),
             capture_output=True,
             text=True,
-            check=True,
+            check=False,
         )
+        if result.returncode == 2:
+            raise SystemExit(MISSING_TYPESCRIPT)
+        result.check_returncode()
         escapes: list[dict[str, str]] = json.loads(result.stdout)
         counts.update(("typescript", e["path"], e["symbol"], e["kind"]) for e in escapes)
     return counts
