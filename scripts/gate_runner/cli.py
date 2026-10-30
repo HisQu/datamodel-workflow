@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             on_fleet = not (arguments.local or arguments.fleet_job)
             # Every run passes here, a fleet job's own included: refused before anything is
             # queued or claimed, with the options the run would have.
-            refuse_unrunnable_tests(with_target_options(arguments) if on_fleet else arguments)
+            refuse_unrunnable_options(with_target_options(arguments) if on_fleet else arguments)
             if on_fleet:
                 if (code := fleet_gate(arguments)) is not None:
                     return code
@@ -126,7 +126,7 @@ def planned(arguments: argparse.Namespace) -> levels.Classification:
     if not arguments.plan or (arguments.reason and not arguments.raise_to):
         message = "--raise and --reason go with --plan, and --reason only with --raise."
         raise GateError(message)
-    refuse_unrunnable_tests(arguments)
+    refuse_unrunnable_options(arguments)
     if (found := levels.classified()) is None:
         message = f"no {levels.INTEGRATION_REF} to compare HEAD with: `git fetch origin`."
         raise GateError(message)
@@ -141,7 +141,7 @@ def with_target_options(arguments: argparse.Namespace) -> argparse.Namespace:
     return parser().parse_args(options, namespace=copy.copy(arguments))
 
 
-def refuse_unrunnable_tests(arguments: argparse.Namespace) -> None:
+def refuse_unrunnable_options(arguments: argparse.Namespace) -> None:
     """Refuse options this run cannot honour, before fleet access or local work."""
     if (
         arguments.plan

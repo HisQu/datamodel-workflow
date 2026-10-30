@@ -61,6 +61,8 @@ class Target:
     cores: int
     ram_gb: int
     est_min: int
+    # Minutes without progress after which the fleet calls the job stalled; None: its default.
+    stall_after_min: int | None = None
     # Full gates choose between the builder kind above and the merge kind here.
     merge_kind: str | None = None
     packaged_has: tuple[str, ...] = ()
@@ -112,6 +114,7 @@ TARGETS: Final = {
         cores=8,
         ram_gb=20,
         est_min=50,
+        stall_after_min=30,
         requires={"has": ["docker"], "os": "linux"},
         packaged_has=("docker", "docker-privileged"),
         ships_gta=True,
@@ -198,8 +201,8 @@ def job(  # noqa: PLR0913 - the existing job inputs plus the explicit gate purpo
         "requires": requirements,
         "inputs": inputs,
     }
-    if target_name == "linux-full":
-        spec["stall_after_min"] = 30
+    if target.stall_after_min is not None:
+        spec["stall_after_min"] = target.stall_after_min
     if (
         "--packaged-install" in gate_options
         and gate_options[gate_options.index("--packaged-install") + 1] == "run"
