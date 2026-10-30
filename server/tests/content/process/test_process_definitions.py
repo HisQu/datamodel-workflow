@@ -153,6 +153,37 @@ async def test_step_pinning_the_wrong_kind_or_mismatching_its_prompt_is_refused(
 
 
 @pytest.mark.asyncio
+async def test_a_tool_only_selector_is_refused_in_an_agent_prompt_placeholder(
+    content_module: ContentModule,
+) -> None:
+    """Spec: S2 eligibility design rejects the live accepted_instance_data@1 witness."""
+    view = await _definitions(content_module)
+    step = annotation_step(
+        new_reference(view, ProjectItemKind.PROMPT, ANNOTATION_PROMPT.name),
+        new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name).split("@")[0],
+    ).model_dump(mode="json")
+    step["definition"]["placeholders"]["document"]["selector"] = {
+        "kind": "accepted_instance_data",
+        "version": 1,
+    }
+    with pytest.raises(DmwError) as refused:
+        await content_module.project_change_sets.commit_item_edits(
+            view.record.change_set_id,
+            expected_head=view.diff.head,
+            edits=[CreateItem(StepContent.model_validate(step))],
+            actor=AUTHOR,
+            admit_pins=admit_any_pins,
+        )
+    assert refused.value.code is ErrorCode.DEFINITION_INVALID
+    assert refused.value.details["problems"] == [
+        {
+            "path": "edits.0.content.definition.placeholders.document.selector",
+            "message": "'accepted_instance_data' is a tool input, not an agent prompt placeholder.",
+        }
+    ]
+
+
+@pytest.mark.asyncio
 async def test_unknown_selector_version_and_mistyped_binding_are_refused(
     content_module: ContentModule,
 ) -> None:
