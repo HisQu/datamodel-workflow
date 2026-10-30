@@ -26,6 +26,18 @@ from dmw.content.rdf.terms import Iri as SyntaxIri
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import SCHEMA
 
+
+def test_omitted_type_facets_are_optional_in_generated_clients() -> None:
+    """Spec: SHACL follow-up: an omitted TypeRef facet stays optional in its generated type;
+    default metadata would make openapi-typescript require it despite the wire omission."""
+    reference = TypeRef.of_base(BaseType.STRING)
+    assert reference.model_dump(mode="json") == {"type": BaseType.STRING.value}
+    schema = TypeRef.model_json_schema(mode="serialization")
+    assert schema["required"] == ["type"]
+    assert "default" not in schema["properties"]["many"]
+    assert "default" not in schema["properties"]["holds"]
+
+
 if TYPE_CHECKING:
     from pydantic import JsonValue
 

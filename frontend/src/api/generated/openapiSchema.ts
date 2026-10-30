@@ -8988,16 +8988,10 @@ export interface components {
         };
         /** GivenType */
         GivenType: {
-            /**
-             * Holds
-             * @default []
-             */
-            holds: string[];
-            /**
-             * Many
-             * @default false
-             */
-            many: boolean;
+            /** Holds */
+            holds?: string[];
+            /** Many */
+            many?: boolean;
             /** Segment Type */
             segment_type?: string | null;
             /** Types */
@@ -17149,16 +17143,10 @@ export interface components {
         };
         /** TypeRef */
         TypeRef: {
-            /**
-             * Holds
-             * @default []
-             */
-            holds: string[];
-            /**
-             * Many
-             * @default false
-             */
-            many: boolean;
+            /** Holds */
+            holds?: string[];
+            /** Many */
+            many?: boolean;
             /** Segment Type */
             segment_type?: string | null;
             /** Type */

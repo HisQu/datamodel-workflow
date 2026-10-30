@@ -51,9 +51,8 @@ describe("the connector's setup offers the bundled agents, as an opt-out (Johann
     expect(offer.agents.map((agent) => [agent.agent_id, agent.proposed])).toEqual([["claude-code", "bundled"], ["codex", "own"]]);
     const [claude, codex] = offer.agents;
     expect(claude).toMatchObject({ name: "Claude Code", version: "1.0.0", size_bytes: 260_000_000, own_path: null });
-    expect(claude?.question).toContain("Claude Code is Anthropic's AI agent.");
-    expect(claude?.question).toContain("Download Claude Code with the connector (260 MB)?");
-    expect(claude?.question).toContain("change this later");
+    // Spec: papercuts 5: the tray asks only the download question, in the PC's language.
+    expect(["Download Claude Code (260 MB)?", "Claude Code (260 MB) herunterladen?"]).toContain(claude?.question);
     expect(codex).toMatchObject({ own_path: ownCodex, question: null });
   });
 

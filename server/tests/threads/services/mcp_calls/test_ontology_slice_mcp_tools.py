@@ -9,12 +9,15 @@ import pytest
 
 from dmw.api.mcp.tools.model import (
     ReadOntologySlice,
+    SearchOntologyTerms,
+    SearchTermsInput,
     SelectOntologySlice,
     SelectSliceInput,
     SliceInput,
 )
 from dmw.content.public.project import Direction, Relation
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
 from tests.threads.services.mcp_calls.test_process_mcp_tools import EX, _context, world
 
 if TYPE_CHECKING:
@@ -40,6 +43,14 @@ async def test_a_passage_selects_its_terms_parents_and_properties(world: World) 
     assert output["status"] == "complete"
     assert "## Anchors" in output["slice"]
     assert result.references_read[0] == version
+    # Spec: PK-1 follow-up: read tools expose a bare blob version for based_on.
+    (module,) = output["modules"]
+    assert module == {
+        "reference": result.references_read[1],
+        "version": str(VersionRef.parse(result.references_read[1]).version),
+    }
+    searched = await SearchOntologyTerms().run(context, SearchTermsInput(query="Monk"))
+    assert searched.output.model_dump()["terms"][0]["module"] == module
 
     with pytest.raises(DmwError) as refused:
         await SelectOntologySlice().run(context, SelectSliceInput())
@@ -60,6 +71,9 @@ async def test_a_walk_follows_relations_and_connects_terms(world: World) -> None
     )
     terms = {card["iri"] for card in by_domain.output.model_dump()["terms"]}
     assert terms == {f"{EX}Person", f"{EX}livesIn"}
+    (module,) = by_domain.output.model_dump()["modules"]
+    assert module["version"] == str(VersionRef.parse(by_domain.references_read[1]).version)
+    assert all(card["module"] == module for card in by_domain.output.model_dump()["terms"])
 
     connected = await ReadOntologySlice().run(
         context, SliceInput(iris=[f"{EX}Monk", f"{EX}Monastery"], depth=0, connect=True)

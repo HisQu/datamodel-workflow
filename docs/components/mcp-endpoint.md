@@ -304,8 +304,9 @@ pinned closure has it, for an agent that reuses or extends types (types-tooling 
   for labels and definitions (`read_dmw_term`'s own read for a core term). The tool only
   carries it.
 - **Pins.** The Thread's `content_version`, with the library versions it pins; every
-  ontology module read is named by its exact `VersionRef`, and the core by its vocabulary
-  version. A library's later version changes nothing for a Thread pinned to an earlier
+  ontology module read carries its exact `reference` and a separate `version` (the bare
+  blob ID for an edit's `based_on`), as do the module entries in ontology search, slices
+  and term cards. The core keeps its vocabulary version. A library's later version changes nothing for a Thread pinned to an earlier
   one.
 - **Bounded.** At most `limit` filled inputs and giving outputs, with their totals. Each
   port keeps its whole list of alternatives, each with its cardinality and facets.

@@ -72,7 +72,7 @@ export function selectServer(context: Pick<CommandContext, "paths" | "configurat
   if (configured.length === 1) return only;
   const paired = configured.filter((server) => readPairingRecord(server.directory) !== null);
   const active = readActiveServer(context.paths.dataDirectory);
-  const recorded = paired.find((server) => server.origin === active);
+  const recorded = configured.find((server) => server.origin === active);
   if (recorded !== undefined) return recorded;
   const latest = paired
     .map((server) => ({ server, pairedAt: Date.parse(readPairingRecord(server.directory)?.paired_at ?? "") }))

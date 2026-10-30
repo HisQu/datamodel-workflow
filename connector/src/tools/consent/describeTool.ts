@@ -1,4 +1,5 @@
 import type { ToolConsentRequest } from "./consentStore.js";
+import type { ConnectorLanguage } from "../../locales/language.js";
 import type { ToolDetails } from "./toolDetails.js";
 
 /** One labelled line of what the owner sees, the same in the terminal and on the page. */
@@ -60,7 +61,7 @@ const phrases = {
 } as const;
 
 /** The languages a tool can be described in. */
-export type DescriptionLanguage = keyof typeof phrases;
+export type DescriptionLanguage = ConnectorLanguage;
 
 /** How many people other than the author approved the version's review. */
 export function independentReviewerCount(tool: ToolDetails): number {

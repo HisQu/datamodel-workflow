@@ -2,11 +2,11 @@ import path from "node:path";
 
 import { defaultConnectorPaths } from "../../config/paths.js";
 import type { ServerOrigin } from "../../config/serverOrigin.js";
-import { readPairingRecord, type PairingRecord } from "../../identity/pairingRecord.js";
+import { readPairingEndReason, readPairingRecord, type PairingEndReason, type PairingRecord } from "../../identity/pairingRecord.js";
 import type { HubStopReason } from "../../hubClient/connectionStates.js";
 import { NoDeviceKeyError, runConnector } from "../../runtime/connectorRuntime.js";
 import { ConnectorAlreadyRunningError } from "../../runtime/processLock.js";
-import { stoppedStatus, type StatusSummary } from "../../runtime/runtimeStatus.js";
+import { pairingProblemSummary, stoppedStatus, type StatusSummary } from "../../runtime/runtimeStatus.js";
 import { createCommandContext, selectServer, UsageError, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printError, printLine } from "../terminal.js";
 import { TrayChannel } from "../trayChannel.js";
@@ -39,7 +39,7 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
   try {
     prepared = prepareRun(flags);
   } catch (error) {
-    tray?.publish(stoppedStatus(startProblemSummary(error, flags), path.join(defaultConnectorPaths().dataDirectory, "logs")));
+    tray?.publish(stoppedStatus(startProblemSummary(error, flags), path.join(defaultConnectorPaths().dataDirectory, "logs"), error instanceof NotPairedError ? error.origin : null));
     throw error;
   }
   const { context, server, pairing } = prepared;
@@ -60,8 +60,8 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
       deviceKeyStore: context.deviceKeys,
       logger: context.logger.child({ server: server.origin }),
       onToolConsentRequest: (request) => {
-        say(`The tool ${request.tool_name} (${request.tool_ref}) asks to run on this PC for the first time; its step failed.`);
-        say(`Approve it on the approval page below, or with \`dmw-connector tools approve --server ${server.origin}\` in another terminal; then run the step again.`);
+        say(`${request.tool_name} is waiting for your approval on this PC.`);
+        say(`Approve it on the approval page below, or with \`dmw-connector tools approve --server ${server.origin}\` in another terminal. The step continues automatically after approval.`);
       },
       say,
       ...(tray === null ? {} : { tray }),
@@ -73,7 +73,13 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
     throw error;
   });
   if (tray !== null && reason !== "shutdown") {
-    tray.publish(stoppedStatus({ level: "error", label: "Disconnected", detail: stopExplanations[reason] }, path.join(context.paths.dataDirectory, "logs"), server.origin));
+    const currentContext = createCommandContext(flags);
+    const currentServer = selectServer(currentContext, flags);
+    const currentPairing = readPairingRecord(currentServer.directory);
+    const endedReason = readPairingEndReason(currentServer.directory, currentPairing?.connector_id ?? null);
+    const samePairing = currentServer.origin === server.origin && currentPairing?.connector_id === pairing.connector_id;
+    const summary = pairingProblemSummary(endedReason) ?? { level: "error" as const, label: "Disconnected", detail: samePairing ? stopExplanations[reason] : null };
+    tray.publish(stoppedStatus(summary, path.join(currentContext.paths.dataDirectory, "logs"), currentServer.origin));
   }
   (reason === "shutdown" ? say : printError)(stopExplanations[reason]);
   return reason === "shutdown" ? 0 : 1;
@@ -85,13 +91,18 @@ interface PreparedRun {
   readonly pairing: PairingRecord;
 }
 
-class NotPairedError extends UsageError {}
+class NotPairedError extends UsageError {
+  constructor(readonly origin: ServerOrigin, readonly endedReason: PairingEndReason | null) {
+    super(`This PC is not paired with ${origin}. Run: dmw-connector pair ${origin}`);
+  }
+}
 
 function prepareRun(flags: CommonFlags): PreparedRun {
   const context = createCommandContext(flags);
   const server = selectServer(context, flags);
   const pairing = readPairingRecord(server.directory);
-  if (pairing === null) throw new NotPairedError(`This PC is not paired with ${server.origin}. Run: dmw-connector pair ${server.origin}`);
+  const endedReason = readPairingEndReason(server.directory, pairing?.connector_id ?? null);
+  if (pairing === null || endedReason !== null) throw new NotPairedError(server.origin, endedReason);
   return { context, server, pairing };
 }
 
@@ -103,7 +114,8 @@ function startProblemSummary(error: unknown, flags: CommonFlags): StatusSummary 
     detail: "Open DMW in your browser, go to Connectors and choose Connect this PC.",
   };
   // Paired once, but this PC lost its key (or never had it): pairing again is the way back.
-  if (error instanceof NotPairedError || error instanceof NoDeviceKeyError) return notConnected;
+  if (error instanceof NotPairedError) return pairingProblemSummary(error.endedReason) ?? notConnected;
+  if (error instanceof NoDeviceKeyError) return notConnected;
   if (error instanceof UsageError && flags.server === undefined && error.message.startsWith("No server")) return notConnected;
   if (error instanceof ConnectorAlreadyRunningError) return { level: "error", label: "Another DMW connector runs on this PC", detail: error.message };
   return { level: "needs_you", label: "The connector's settings need a change", detail: error instanceof Error ? error.message : null };

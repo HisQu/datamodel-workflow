@@ -6,7 +6,7 @@ import type { AgentConfiguration, ApiRouteConfiguration } from "../../config/gen
 import { apiKinds } from "../../gta/gtaRoutes.js";
 import { serverDataDirectory } from "../../config/paths.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
-import { readPairingRecord } from "../../identity/pairingRecord.js";
+import { readPairingEndReason, readPairingRecord } from "../../identity/pairingRecord.js";
 import { TurnJournal } from "../../journal/turnJournal.js";
 import type { ApiRouteReport } from "../../protocol/messages.js";
 import { newMessageId } from "../../protocol/identifiers.js";
@@ -35,8 +35,12 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
     const directory = serverDataDirectory(paths.dataDirectory, origin);
     const pairing = readPairingRecord(directory);
     const running = ProcessLock.holder(directory);
+    const stopped = readPairingEndReason(directory, pairing?.connector_id ?? null);
+    const paired = stopped === "revoked" ? "revoked; pair again"
+      : stopped === "authentication_refused" ? "server no longer knows this PC; pair again"
+      : pairing === null ? "not paired" : `paired as ${pairing.connector_id}`;
     const journal = TurnJournal.open(path.join(directory, "journal.json"));
-    printLine(`  ${origin}: ${pairing === null ? "not paired" : `paired as ${pairing.connector_id}`}` +
+    printLine(`  ${origin}: ${paired}` +
       `; ${running === null ? "not running" : `running (process ${running})`}` +
       `; ${journal.pendingResults().length} undelivered result(s), ${journal.unfinishedTurns().length} unfinished turn(s)`);
   }

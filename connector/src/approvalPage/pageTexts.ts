@@ -1,4 +1,5 @@
-import type { DescriptionLanguage } from "../tools/consent/describeTool.js";
+import type { ConnectorLanguage } from "../locales/language.js";
+export { connectorLanguageOf as pageLanguageOf } from "../locales/language.js";
 
 /**
  * The words of the PC's own page, in English and German (DMW is bilingual). The page picks German
@@ -6,8 +7,8 @@ import type { DescriptionLanguage } from "../tools/consent/describeTool.js";
  * `{placeholders}` (checked by test/approvalPage/pageTexts.test.ts). Text from the connector or
  * the server, such as a tool's name, is filled in as text, never as HTML.
  */
-/** The page's languages are the ones a tool can be described in: one list, kept by describeTool. */
-export type PageLanguage = DescriptionLanguage;
+/** The connector's locale owner chooses the page's language from Accept-Language. */
+export type PageLanguage = ConnectorLanguage;
 
 const en = {
   linkUsed: "That sign-in link no longer works.",
@@ -244,12 +245,3 @@ const de: PageTexts = {
 };
 
 export const pageTexts: Readonly<Record<PageLanguage, PageTexts>> = { en, de };
-
-/**
- * The page's language from a request's `Accept-Language`, which the browser sends with the page and
- * every call: German when its first choice is German, else English. The server decides; the page
- * reads the result from its `<html lang>`.
- */
-export function pageLanguageOf(acceptLanguage: string | undefined): PageLanguage {
-  return acceptLanguage !== undefined && /^\s*de\b/i.test(acceptLanguage) ? "de" : "en";
-}

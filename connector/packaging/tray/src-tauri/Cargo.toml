@@ -25,6 +25,7 @@ serde = { version = "1", features = ["derive"] }
 # tauri::generate_context! expands plugin configuration into serde_json values.
 serde_json = "1"
 url = "2"
+sys-locale = "0.3"
 
 [dev-dependencies]
 # The updater's own signature check, for the release-signing test (updates.rs).

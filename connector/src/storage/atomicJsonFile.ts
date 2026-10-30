@@ -23,6 +23,10 @@ export function writeTextFileAtomically(filePath: string, text: string): void {
 }
 
 export function readJsonFile(filePath: string): unknown {
-  if (!fs.existsSync(filePath)) return undefined;
-  return JSON.parse(fs.readFileSync(filePath, "utf8")) as unknown;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8")) as unknown;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
 }

@@ -19,7 +19,30 @@ export function readPairingRecord(serverDirectory: string): PairingRecord | null
 }
 
 export function writePairingRecord(serverDirectory: string, record: PairingRecord): void {
+  fs.mkdirSync(serverDirectory, { recursive: true });
+  const currentEnd = `pairing-ended-${encodeURIComponent(record.connector_id)}.json`;
+  // Capture before publishing: a newer pairing may finish while this cleanup waits.
+  const earlierEnds = fs.readdirSync(serverDirectory, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.startsWith("pairing-ended-") && entry.name.endsWith(".json") && entry.name !== currentEnd)
+    .map((entry) => entry.name);
   writeJsonFileAtomically(path.join(serverDirectory, pairingFileName), record);
+  for (const name of earlierEnds) fs.rmSync(path.join(serverDirectory, name), { force: true });
+}
+
+export type PairingEndReason = "authentication_refused" | "revoked";
+
+/** A refused identity stays ended even if another process has already paired its replacement. */
+export function recordPairingEnd(serverDirectory: string, connectorId: string, reason: PairingEndReason): void {
+  writeJsonFileAtomically(path.join(serverDirectory, `pairing-ended-${encodeURIComponent(connectorId)}.json`), { reason, at: new Date().toISOString() });
+}
+
+/** The current pairing's terminal fact, independent of diagnostic log retention. */
+export function readPairingEndReason(serverDirectory: string, connectorId: string | null): PairingEndReason | null {
+  if (connectorId === null) return null;
+  const raw = readJsonFile(path.join(serverDirectory, `pairing-ended-${encodeURIComponent(connectorId)}.json`));
+  if (raw === null || typeof raw !== "object") return null;
+  const { reason, at } = raw as Record<string, unknown>;
+  return (reason === "authentication_refused" || reason === "revoked") && typeof at === "string" ? reason : null;
 }
 
 export function removePairingRecord(serverDirectory: string): void {

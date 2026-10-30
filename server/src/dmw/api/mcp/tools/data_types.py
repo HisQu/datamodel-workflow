@@ -16,6 +16,7 @@ from dmw.api.mcp.tool_framework import (
     TypedTool,
     found_call_line,
 )
+from dmw.api.mcp.tools.model import OntologyModuleVersion
 from dmw.content.public.process import TypeRef
 from dmw.kernel.refs import CollectionVersionRef
 
@@ -86,10 +87,10 @@ class ReadDataTypeOutput(McpToolSchema):
     content_version: str
     """The pinned closure read: this content version and the library versions it pins."""
     core_vocabularies: list[str]
-    ontology_modules: list[str]
+    ontology_modules: list[OntologyModuleVersion]
     iri: str
     status: Literal["usable", "no_single_base", "not_a_data_type", "unknown"]
-    defined_in: str | None
+    defined_in: str | OntologyModuleVersion | None
     term: JsonValue | None
     """Labels, definitions and neighbourhood, or null. Never invent a type that is null."""
     base: str | None
@@ -107,13 +108,18 @@ class ReadDataTypeOutput(McpToolSchema):
 
 def _output(contract: TypeContract) -> ReadDataTypeOutput:
     held = contract.representation
+    declaring_module = next(
+        (module for module in contract.modules if str(module) == contract.defined_in), None
+    )
     return ReadDataTypeOutput(
         content_version=str(contract.version),
         core_vocabularies=list(contract.core),
-        ontology_modules=[str(module) for module in contract.modules],
+        ontology_modules=[OntologyModuleVersion.of(module) for module in contract.modules],
         iri=contract.iri,
         status=contract.status.value,
-        defined_in=contract.defined_in,
+        defined_in=contract.defined_in
+        if declaring_module is None
+        else OntologyModuleVersion.of(declaring_module),
         term=contract.term,
         base=None if contract.lineage.base is None else contract.lineage.base.value,
         lineage=[
@@ -192,7 +198,7 @@ class ReadDataType(TypedTool[ReadDataTypeInput]):
             references_read=(
                 str(version),
                 *contract.core,
-                *output.ontology_modules,
+                *(module.reference for module in output.ontology_modules),
                 *(use.reference for use in output.filled_inputs),
                 *(use.reference for use in output.giving_outputs),
             ),
