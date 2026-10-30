@@ -35,3 +35,115 @@ their own sign-up, email verification and installation approval; project adminis
 cannot activate accounts. See [accounts, As built](components/accounts.md#as-built-installation-account-approval-m-7-2026-10-20).
 No commit names L-8. The residual risks are not yet
 recorded; take them from the series' reports when they are filed here.
+
+## AGENTS.md rule evidence (moved 2026-10-30)
+
+These comments moved from AGENTS.md without changes. The rules stay in AGENTS.md.
+Each heading uses the rule's stable slug. A section without a comment means
+the source rule had no inline DMW evidence comment.
+
+### engineering-bar
+
+No inline DMW evidence comment in the source.
+
+### code-organisation
+
+No inline DMW evidence comment in the source.
+
+### ontology-moves-with-dmw
+
+  <!-- DMW: "Make sure the ontology model for the DMW is ALWAYS updated also with the rest of the DMW itself to stay consistant and adequate to build this upon" (docs/sources/johannes-intent-2026-10-26.md, 28 Oct evening). -->
+
+### ratchet-baselines
+
+No inline DMW evidence comment in the source.
+
+### reuse-components
+
+  <!-- DMW: GTA's provider work was ported into the connector without asking (2026-10-20). -->
+
+  <!-- DMW: context. 2026-10-20, after that silent port: "you haven't ever presented me with the decision and benefits/concerns or downsides" (docs/sources/johannes-intent-2026-10-20.md:159). Later he gave the criteria himself, 2026-10-26 JD-1: "reuse them if they are small can sometimes mean incoporate them … if they are large and have use on their own elsewhere … we can maybe pin them" (johannes-intent-2026-10-26.md:522-525); for the night of 2026-10-28 only: "take decisions where you think you got a good recommendation … if they can still be 'reversed'" (:1075). Rule-context audit R3, 2026-10-28. -->
+
+### discover-provider-facts
+
+No inline DMW evidence comment in the source.
+
+### native-low-memory
+
+  <!-- DMW: context. 2026-10-19: "We don'T want Java if possible, anythign thats RAM hogging is not possible for us" (docs/sources/johannes-intent-2026-10-19.md:123). Later: mongot, "if thats mongot then yes" (johannes-intent-2026-10-20.md:269); ROBOT, "i asked for ROBOT to be a tool we can use … Did we assess its better to just redo the parts we need ourselves?" (2026-10-27, johannes-intent-2026-10-26.md:873). Rule-context audit R7, 2026-10-28. -->
+
+### johannes-designs
+
+  <!-- DMW: context. "Ask instead of filling gaps" belonged to the design phase of 2026-10-18 and -19; he has never written in docs/notes/. Later: "i am trusting you to also come up with some good solutions throughout the app design whiel implementing!" (johannes-intent-2026-10-19.md:276); "i think you can figure out the correct way to model my intent" (2026-10-26, johannes-intent-2026-10-26.md:228); "take decisions where you think you got a good recommendation … if they can still be 'reversed'" (for the night of 2026-10-28 only, :1075); balanced by "please ask if thigns become unclear" (johannes-intent-2026-10-20.md:528). Rule-context audit R11, 2026-10-28. -->
+
+### top-down-order
+
+No inline DMW evidence comment in the source.
+
+### v1-is-evidence
+
+No inline DMW evidence comment in the source.
+
+### provisional-builds
+
+  <!-- DMW: seven proposed ADRs and the creator_curates self-merge default were built before acceptance (audit AUD-49, §6.5). -->
+
+  <!-- DMW: context. On defaults he asked for settings: D3, "This is a permission system and setting question rather than a specific one" (2026-10-26, johannes-intent-2026-10-26.md:85-87); D24, "i accept the defaults as defaults but i asked for this to be configurable in the permission system" (:201-202); MA-C1, "Yes accepted as default and configurable in permissions" (2026-10-28, :1105). Rule-context audit R12, 2026-10-28. -->
+
+### owner-and-level-first
+
+No inline DMW evidence comment in the source.
+
+### writing
+
+No inline DMW evidence comment in the source.
+
+### legacy-read-only
+
+No inline DMW evidence comment in the source.
+
+### one-checkout
+
+  <!-- DMW: in the shared checkout, three commits swept up another agent's uncommitted files in one week, one of them the orchestrator's (2026-10-25). -->
+
+### push-gated
+
+No inline DMW evidence comment in the source.
+
+### reference-branches
+
+No inline DMW evidence comment in the source.
+
+### shared-checkout
+
+  <!-- DMW: d1675063 swept up another agent's staged files; ad0d306c dropped a section 4f4ff6f6 had just added; temporary-index commits left the shared index stale; a `uv run` sync deleted launchers of running servers (2026-10-20). -->
+
+  <!-- DMW: 91b3de4c's index was read before a long verify run, so it silently reverted 4bd03d1e (2026-10-20); 62717ef7 took another process's index and reverted two commits (2026-10-21). -->
+
+### pre-commit-checks
+
+  <!-- DMW: helpers skipped /verify as "not available to me"; commits said "full just check pending: other agents' WIP" (audit AUD-54). -->
+
+### ci-on-demand
+
+No inline DMW evidence comment in the source.
+
+### resources-cleanup
+
+  <!-- DMW: 186 dangling anonymous Docker volumes (≈7.6 GB) and 130+ `dmw-*` temp folders had piled up by 2026-10-25. -->
+
+### privacy
+
+No inline DMW evidence comment in the source.
+
+### v1-server-transition
+
+No inline DMW evidence comment in the source.
+
+### delegation
+
+<!-- DMW: helpers can't run slash skills, so /verify and the reuse check of /blast-radius were skipped (2026-10-20). -->
+
+### one-owner-per-file
+
+No inline DMW evidence comment in the source.

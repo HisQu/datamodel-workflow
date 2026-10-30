@@ -1992,3 +1992,119 @@ To the orchestrator, 30 Oct, about 20:20, answering its list item by item (the i
 
 [The orchestrator's own slips]
 > DidnÄ'T
+
+To the orchestrator, 30 Oct, between 20:30 and 21:30 (clock not read at the time), answering its follow-up (the item each answer follows is named in brackets):
+
+[Agent slots: keep a limit as a visible connector setting whose default follows the PC's memory]
+> Should be a settings where you can set limited or unlimited and have a medium default limited like 5 or so by default
+
+[The graph fix: accept]
+> Yes and can we also check up on the DMW packages that we need the OWL-RS Agent to care for for getting NRESE up and running as a new backbone, check on the requirements, what is done, what still needs doing to get a mroe solid, and performant overall backbone to repalce all the other servvice componetns we are using there, including QLever and all the other things, figure it out. We don'T do that now, ofc, but just make sure we set this as a good goal step to be achievable in the next month somewhere
+
+[Signing the fleet notices]
+> signing now if you handle it to me (i am on Khaleesi)
+
+[Claude Code login for DMW's test profile]
+> Can you handle it with terra subagents and computeruse?
+
+[The virus-scanner exclusion]
+> Also handle that with Terra subagent i give permission to do that yourself
+
+[RE-1, the connector's update signing key]
+> we can do this right after
+
+[A Windows test account]
+> On which PC shoudl i do that can it be GamerGrill?
+
+[Windows Sandbox]
+> Also on GamerGrill? Or where shoudl i do this, also should GamerGrill be restarted, it has nothign open but RAM is half full
+
+[GitHub billing for the macOS and Linux ARM builds]
+> Oh is there no feature on T3 code to emulate the mac stuff safely on one of the linux machines, whats going on there i would have hoped we can do that local and without interactions with Github itself
+> -> and even then we can maybe even do that on our organization account without me having to pay anything right?
+
+[PR #74 to Daniel, https://github.com/HisQu/Ontology-Development/pull/74]
+> Das ist nicht akkurat genug um zu verstehen was gemeint ist, und ich würde nur @ Daniel machen nicht Hi und komma
+>
+> die andere PR habe ich schon mit Max persönlich besprochen
+> -> kannst aber weiterhin auf den branch gepinnt bleiben
+
+[The still-open list]
+> The last line doesnt matter we discuss it now i just wanted to ask what i was missing
+
+To the orchestrator, 30 Oct, between 20:30 and 21:30 (clock not read at the time):
+
+> please use your ability to take the whole Queue at once, i thought we set that up to make thigns mroe efficient?!
+
+[PK-11: the sidebar's approval row loses its expiry time, which stays inside the Thread]
+> Yes
+
+[W-03 vs H-12: the modelling step may add competency questions, shown as "not checked"]
+> Yes
+
+[A shorter AGENTS.md; HisQu's GitHub billing]
+> Yes and second thigns are you sure its about paying, we don'T want to pay we have educational orga access i mean we don't really use the CI if everythign is set up right, so  it should be goo enough to have enough minutes left per month
+>
+> -> but if someone wastes the CI because running things continuously thats not used by anyone then it will use up that budget, not sure, whats the case now
+>
+> Also sometimes i can'T send messages as Krari's GPTler is freezign t3, any idea why that happens, can set a sol 6.1 subagent to monitor
+
+To the orchestrator, 30 Oct, before 21:26 (the key's GitHub secrets are stamped 21:26): "go" for RE-1. Then, on the approved T3 fix:
+
+> Make sure we can stop having these freezes all the time and we don't want our own T3 version to much diverged we want official version of t3 we want to only proposse changes to the official one and get them merged for good, we can do the other thigns all based on tooling on top rather than changeing the official route ai dont want a t3 that does not update to the upsteream and is unmaintainable for me
+
+To the orchestrator, 30 Oct, about 21:40, on `persodb` using about 75% of HisQu's October CI minutes:
+
+> Report that properly and politely in an issue and fix that issue with a PR for good, making sure only CI runs that actually needs to run in the cloud and let the PR have local processes set up that it can run locally on Markus mashine. And tell him very directly but polite, that he shoudlstop wasting resources!
+
+And on Defender as a likely contributor to the T3 freezes:
+
+> I thought i agreed on turning off the windows defender
+
+To the orchestrator, 30 Oct, about 21:45, on the Codex instruction size and Lords:
+
+> make sure that we don't have conflicitng or inconsistant infroamtion, and we need to make sure Lrods Commands idea works out for DMW Opus and us
+
+To the orchestrator, 30 Oct, about 21:50, with screenshots of the overseer, benchmon and khaleesi's task manager (three PowerShell processes at 13–17 GB each):
+
+> WTF is going on her on khaleesi nothign showing up on the overseer
+> and it seems like there is also Sol Coders that is against the Lords command rules. I think something is massively out of sync, did we like loose the Codexs and Claude memories or sth, somethign is SERIOUSLY off the fleet is not used correctly, Lords Command seems to be ignored. Can you PELASE STOP NOW and ASSESS what actually changed
+> i canceled the powershells on khaleesi not sure where theyy came from
+> there is somethign seriously off any you are suposed to analyze it now and give me feedback i need to understand whats going on here
+
+Then:
+
+> Stop now. Take a step back. And tell me exactly what you are doing now. And give me explanations for everything that i observed here, then we discuss whats going on and what rules you have in the Lords Command
+> Especially as Fleet and the whole toolign setup has been compeltely ignored
+
+> no just only do fleet jobs if you actualyl work on the other machiens its fleet jobs that can be seen that actually know what they take in resources
+
+> You can stop that resource hogging now right? What is so expensive here
+
+On whose the three khaleesi processes were:
+
+> Then check it can only be one of the agents no? If not we need to udnerstand where its coming from
+
+Correcting the orchestrator's "no direct connections to other machines, diagnostics included":
+
+> Thats wrong, its only for heavy jobs, anythign that could take like 16 gb ram is serious overreach if its not registered
+
+On Sol coders:
+
+> Why we have Sol Coders now? Didnt we say that was only a temporary fix and we had set up that temporary rules autoamtically get deleted in lords command, whats not workign there, we had Sol coders not active at all, we had only Opus doing implementation, sol for reviews and so on, cany you checkthe actual rule and mirror it backto me
+
+> Give me the ruels that are set up around this, give me their exact wording, i want you to find them, not put up new ones. Thats the point! if you can't then we kn ow soemthign was lost
+
+To the orchestrator, 30 Oct, about 22:20, answering its finding that no rule says "Sol doesn't code" for DMW, that his stricter 29 Oct words and the token-shortage rule were never recorded properly, and that it worked against both:
+
+> exactly. So can we keep it that way and maybe also condense the overall rules without making things super absolute but making sure we are doing good jobs.
+>
+> And make sure that we can'T just have acting uup happen again, make sure the native codex and claude adapter have the lords command being in command proper. Also try to see if there is more to learn from this inceident and cooperate with OWL-RS opus, she often has good smart ideas for Process perfection
+
+To the orchestrator, 30 Oct, about 22:25, with a screenshot of T3's lineage panel ("Previous agents · 6 failed · 593"):
+
+> Lineage is empty so what i see is nothign is running, please pick up the DMW work afterwars again and move forward at decent pace as discussed very much prior in our own conversations, make sure to check for the alignment on the goals and that all is done on the correct ownership and abstraction elvels where it needs to be done, let me know if anythign is unclear ahead of time!
+
+To the orchestrator, 30 Oct, about 22:25, quoting the incident-lessons question "You noticed the problem from benchmon screenshots before we did: could benchmon alert an orchestrator?":
+
+> Sure! but its probably hard to have all the orchestrators rambeling all over the palce, it still needs to be just a safeguard, and awareness: the orchestrator can check on themselves with the introspection rule, i would have assumed they just cehcked benchmon stats anyways if in doubt of what is going on and what capacities are free
