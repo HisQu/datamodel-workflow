@@ -102,21 +102,19 @@ if [ -z "$release_folder" ]; then
     release_folder=$work/releases
     mkdir "$release_folder"
     build_stage builder "$run-builder"
+    # The checkout goes in on stdin and the release comes out on stdout as a tar, which this
+    # script unpacks: the release belongs to whoever runs it, even when the build is killed (no
+    # mount a root container could leave root-owned files in). The build's own output goes to stderr.
     committed_tar | docker run -i --rm --log-driver local "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
-        -v "$(host_path "$release_folder"):/release" \
         "$run-builder" bash -ec '
-            # On a native Linux host the folder belongs to whoever runs this script: the release
-            # goes back to them on every exit, so the cleanup can remove it. Docker Desktop shows root.
-            give_back() { [ "$(stat -c %u /release)" = 0 ] || chown -R --reference=/release /release; }
-            trap give_back EXIT
-            mkdir /build
+            mkdir /build /release
             tar -C /build -xf -
             cd /build
             eval "$(sh scripts/fleet/install-toolchain.sh env)"
-            just connector-release-unsigned /release
-            printf "METRIC release-build peak_memory_bytes="
-            cat /sys/fs/cgroup/memory.peak
-        '
+            just connector-release-unsigned /release >&2
+            printf "METRIC release-build peak_memory_bytes=%s\n" "$(cat /sys/fs/cgroup/memory.peak)" >&2
+            tar -C /release -cf - .
+        ' | tar -C "$release_folder" -xf -
 fi
 
 step "Images from this checkout"
