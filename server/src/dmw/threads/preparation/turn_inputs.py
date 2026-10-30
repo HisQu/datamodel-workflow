@@ -388,7 +388,7 @@ def human_step_request(
         step_key=outline_step.key,
         step=str(outline_step.step),
         instructions=step.instructions,
-        translations=_request_translations(step),
+        translations=request_translations(step),
         inputs=_human_step_inputs(step, outline_step, view, values),
         response=step.response.model_dump(mode="json"),
         placement=outline_step.placement,
@@ -445,7 +445,7 @@ def _human_step_inputs(
     return tuple(inputs)
 
 
-def _request_translations(step: HumanStepDefinition) -> dict[str, RequestTranslation] | None:
+def request_translations(step: HumanStepDefinition) -> dict[str, RequestTranslation] | None:
     """What a human step's request shows in the definition's other languages (P-21, W-22
     T-1b), so the web app reads no item for it; `None` when it has no such translation."""
     found = {

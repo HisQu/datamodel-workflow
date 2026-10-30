@@ -22,6 +22,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
 from dmw.threads.services.thread_reads.listings import listings_of
+from dmw.threads.services.thread_reads.request_translations import RequestTranslationFill
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -126,10 +127,11 @@ class ThreadStepPlan:
 
 @final
 class ThreadReads:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "_translations")
 
     def __init__(self, context: ServiceContext) -> None:
         self._context = context
+        self._translations = RequestTranslationFill(context.content)
 
     async def overview(self, thread_id: ThreadId) -> ThreadOverview:
         loaded = await self._context.runner.load(thread_id)
@@ -216,8 +218,10 @@ class ThreadReads:
     async def entries(self, thread_id: ThreadId, *, after: int, limit: int) -> list[ThreadEntry]:
         """A page of the path after entry `after`."""
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        return await self._context.log.read_path(
-            await self.record(thread_id), after=max(after, 0), limit=page
+        return await self._translations.filled(
+            await self._context.log.read_path(
+                await self.record(thread_id), after=max(after, 0), limit=page
+            )
         )
 
     async def list_threads(self, project_id: ProjectId, *, limit: int) -> list[ThreadListing]:
