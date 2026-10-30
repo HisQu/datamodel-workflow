@@ -22,6 +22,26 @@ REFUSALS = {
 }
 
 
+# Spec: F2 refuses Linux fleet gates for tray changes before submission; others stay allowed.
+@pytest.mark.parametrize("target", ["linux", "linux-full"])
+@pytest.mark.parametrize("tray", [True, False])
+def test_linux_preflight_refuses_tray_changes(
+    monkeypatch: pytest.MonkeyPatch, target: str, *, tray: bool
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: tray, raising=False)
+    monkeypatch.setattr(cli, "integration_behind", lambda _: None)
+    argv = ["--on", target]
+    if target == "linux-full":
+        argv += ["--purpose", "merge", "--decides", "fictional batch"]
+    arguments = cli.with_target_options(cli.parser().parse_args(argv))
+    if tray:
+        with pytest.raises(cli.GateError, match="--on this-pc"):
+            cli.refuse_unrunnable_options(arguments)
+    else:
+        cli.refuse_unrunnable_options(arguments)
+
+
 # Spec: PI-5 gates the merge tree without refs; a HEAD containing origin/v2 is gated as it is;
 # a conflict refuses; a stale --purpose merge HEAD refuses before submission, and also without a
 # fleet CLI, before the local fallback (PI-4/5 Sol r3 R3-1).
