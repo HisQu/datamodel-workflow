@@ -121,6 +121,7 @@ def test_a_mongodb_that_dies_stops_the_server_tests_and_the_gate_names_it(
             "nrese",
             runs.GateRun(RUN_ID, 1),
             phases,
+            rerun=["rerun"],
             with_exchange=False,
         )
 
