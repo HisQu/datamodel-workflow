@@ -16,9 +16,6 @@ if TYPE_CHECKING:
 RERUN_LIMIT: Final = 20
 PASSED: Final = "passed"
 FAILED: Final = "failed"
-# A grouped test's own node ID: under --dist=loadgroup xdist appends `@<group>` to it, which a
-# rerun without xdist can't select.
-OWN_NODE_ID: Final = "dmw_gate_nodeid"
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -28,10 +25,15 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.user_properties.append(("dmw_gate_required", "true"))
 
 
-def pytest_itemcollected(item: pytest.Item) -> None:
-    """Pytest plugin: keep a grouped test's node ID before xdist's collection hook decorates it."""
-    if item.get_closest_marker("xdist_group"):
-        item.user_properties.append((OWN_NODE_ID, item.nodeid))
+def own_node_id(nodeid: str) -> str:
+    """The node ID a rerun without xdist can select. Under --dist=loadgroup xdist appends
+    `@<group>` to a grouped test's ID, groups a conftest adds late and a crashed worker's tests
+    included; it follows the test's name and parameters, where a node ID has no other `@`."""
+    head, separator, name = nodeid.rpartition("::")
+    at = name.rfind("@")
+    if separator and at > name.rfind("]"):
+        return f"{head}::{name[:at]}"
+    return nodeid
 
 
 def forbidden_outcomes(report: Path) -> list[str]:
@@ -66,8 +68,7 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
         ("error", FAILED),
     ):
         for report in stats.get(kind, []):
-            own = dict(getattr(report, "user_properties", ())).get(OWN_NODE_ID, report.nodeid)
-            outcomes[own] = outcome
+            outcomes[own_node_id(report.nodeid)] = outcome
     listing = session.config.invocation_params.dir / TEST_OUTCOMES
     lines = (f"{outcome} {nodeid}\n" for nodeid, outcome in sorted(outcomes.items()))
     listing.write_text("".join(lines), encoding="utf-8")

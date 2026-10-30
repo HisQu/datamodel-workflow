@@ -219,6 +219,8 @@ def rerun_failures(
     # Outside the phase, so a failing rerun still records the phase as failed.
     with contextlib.suppress(GateError), phases.phase("server-tests-rerun") as phase:
         watch.on_death = lambda _why: phase.stop()
+        if watch.death is not None:
+            phase.stop()  # it died since the tests stopped: the rerun stops as it starts
         run([*rerun, *failed], snapshot, environment, phase=phase)
     if watch.death is not None:
         return f"The databases died during the rerun ({watch.death}): it shows nothing."

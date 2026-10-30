@@ -168,12 +168,22 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
 
 
 # Spec: BV-5 (b): the gate's pytest plugin lists each test's observed outcome by its own node ID,
-# also when xdist runs it in a worker and decorates a grouped test's ID (Sol r1 S1), so the gate
-# can rerun the failed ones by ID.
+# also when xdist runs it in a worker and decorates a grouped test's ID, a group a conftest adds
+# late included, as tests/conftest.py adds library_seed (Sol r1 S1, r2), so the gate can rerun
+# the failed ones by ID.
 @pytest.mark.parametrize("gate", ["outcomes"], indirect=True)
 def test_the_plugin_lists_each_outcome_by_its_own_node_id_under_xdist(
     gate: ModuleType, tmp_path: Path
 ) -> None:
+    (tmp_path / "conftest.py").write_text(
+        "import pytest\n"
+        "@pytest.hookimpl(tryfirst=True)\n"
+        "def pytest_collection_modifyitems(items):\n"
+        "    for item in items:\n"
+        "        if item.name == 'test_grouped_late_fails':\n"
+        "            item.add_marker(pytest.mark.xdist_group('late'))\n",
+        encoding="utf-8",
+    )
     (tmp_path / "test_fictional.py").write_text(
         "import pytest\n"
         "@pytest.fixture\n"
@@ -185,6 +195,7 @@ def test_the_plugin_lists_each_outcome_by_its_own_node_id_under_xdist(
         "def test_errors(broken): pass\n"
         "@pytest.mark.xdist_group('fictional')\n"
         "def test_grouped_fails(): assert False\n"
+        "def test_grouped_late_fails(): assert False\n"
         "@pytest.mark.parametrize('n', [1, 2])\n"
         "def test_one_case_fails(n): assert n == 1\n",
         encoding="utf-8",
@@ -203,11 +214,33 @@ def test_the_plugin_lists_each_outcome_by_its_own_node_id_under_xdist(
         "test_fictional.py::test_errors": "failed",
         "test_fictional.py::test_fails": "failed",
         "test_fictional.py::test_grouped_fails": "failed",
+        "test_fictional.py::test_grouped_late_fails": "failed",
         "test_fictional.py::test_one_case_fails[1]": "passed",
         "test_fictional.py::test_one_case_fails[2]": "failed",
         "test_fictional.py::test_passes": "passed",
         "test_fictional.py::test_skips": "skipped",
     }
+
+
+# Spec: Sol r2 S1: xdist's `@<group>` comes off every node ID form it can be on (a crashed
+# worker's synthetic report too), and an `@` that belongs to the ID stays.
+@pytest.mark.parametrize("gate", ["outcomes"], indirect=True)
+@pytest.mark.parametrize(
+    ("decorated", "own"),
+    [
+        ("tests/a.py::test_x@library_seed", "tests/a.py::test_x"),
+        ("tests/a.py::Case::test_x[1]@shipped_library", "tests/a.py::Case::test_x[1]"),
+        ("tests/a.py::test_x[ada@example.org]", "tests/a.py::test_x[ada@example.org]"),
+        ("tests/a.py::test_x[ada@example.org]@g", "tests/a.py::test_x[ada@example.org]"),
+        ("tests/a.py::test_x[a::b@c]", "tests/a.py::test_x[a::b@c]"),
+        ("tests/at@folder/a.py::test_x", "tests/at@folder/a.py::test_x"),
+        ("tests/a.py", "tests/a.py"),
+    ],
+)
+def test_xdist_groups_come_off_node_ids_and_nothing_else(
+    gate: ModuleType, decorated: str, own: str
+) -> None:
+    assert gate.own_node_id(decorated) == own
 
 
 class StoppableTree:
@@ -299,3 +332,28 @@ def test_failed_server_tests_rerun_once_before_cleanup_and_the_gate_stays_failed
         assert f"failed again: {failed[0]}" in verdict
         assert f"passed on rerun: {failed[1]}" in verdict
         assert f"not rerun (no outcome): {failed[2]}" in verdict
+
+
+# Spec: Sol r2 S4: a database that died after the server tests stopped, before the rerun began,
+# stops the rerun as it starts, and the rerun shows nothing.
+@pytest.mark.parametrize("gate", ["containers"], indirect=True)
+def test_a_death_before_the_rerun_stops_it_as_it_starts(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "server"
+    folder.mkdir()
+    (folder / gate.TEST_OUTCOMES).write_text("failed tests/a.py::test_0\n", encoding="utf-8")
+    watch = QuietWatch("docker", sample_run())
+    watch.death = "dmw-gate-0000abcd-mongo: oom"
+    tree = StoppableTree()
+
+    def run(_cmd: list[str], *_args: object, **kw: object) -> str:
+        kw["phase"].attach(tree)  # type: ignore[attr-defined]
+        message = "pytest was stopped"
+        raise gate.GateError(message)
+
+    monkeypatch.setattr(gate, "run", run)
+    verdict = gate.rerun_failures(tmp_path, ["rerun"], {}, phase_log(), watch)
+
+    assert tree.stopped
+    assert "The databases died during the rerun" in verdict
