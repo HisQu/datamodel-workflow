@@ -31,7 +31,8 @@ describe("the connector's status for the tray (F50, CI-4.4)", () => {
     expect(pairingProblemSummary("authentication_refused")).toMatchObject({ level: "needs_you", action: "pair_again", detail: null });
     expect(["The server no longer knows this PC", "Der Server kennt diesen PC nicht mehr"]).toContain(pairingProblemSummary("authentication_refused")?.label);
     expect(pairingProblemSummary("revoked")).toMatchObject({ action: "pair_again" });
-    expect(pairingProblemSummary("shutdown")).toBeNull();
+    // A network stop has no pairing end; the parameter type admits only the two ending reasons.
+    expect(pairingProblemSummary(null)).toBeNull();
   });
   it("is ready when connected with an agent ready, and says when it works", () => {
     expect(runningStatus(facts({})).summary).toEqual({ level: "ready", label: "Connected to dmw.example.invalid", detail: null });

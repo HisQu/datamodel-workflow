@@ -1,6 +1,7 @@
 import { programLineOf } from "../agentPrograms/agentPrograms.js";
 import type { AgentPageEntry } from "../approvalPage/agentControl.js";
 import type { HubConnectionState } from "../hubClient/connectionStates.js";
+import type { PairingEndReason } from "../identity/pairingRecord.js";
 import { connectorLanguageOf } from "../locales/language.js";
 import trayTexts from "../locales/tray.json" with { type: "json" };
 
@@ -70,8 +71,8 @@ export function stoppedStatus(summary: StatusSummary, logFolder: string, server:
 }
 
 /** A refused pairing needs the person, both at the stop and after the tray starts again. */
-export function pairingProblemSummary(reason: string | null): StatusSummary | null {
-  if (reason !== "authentication_refused" && reason !== "revoked") return null;
+export function pairingProblemSummary(reason: PairingEndReason | null): StatusSummary | null {
+  if (reason === null) return null;
   const words = trayTexts[connectorLanguageOf(new Intl.DateTimeFormat().resolvedOptions().locale)];
   return { level: "needs_you", label: reason === "revoked" ? words.revoked : words.serverForgotPc, detail: null, action: "pair_again" };
 }

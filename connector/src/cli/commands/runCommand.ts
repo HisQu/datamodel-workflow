@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { defaultConnectorPaths } from "../../config/paths.js";
 import type { ServerOrigin } from "../../config/serverOrigin.js";
-import { readPairingEndReason, readPairingRecord, type PairingRecord } from "../../identity/pairingRecord.js";
+import { readPairingEndReason, readPairingRecord, type PairingEndReason, type PairingRecord } from "../../identity/pairingRecord.js";
 import type { HubStopReason } from "../../hubClient/connectionStates.js";
 import { NoDeviceKeyError, runConnector } from "../../runtime/connectorRuntime.js";
 import { ConnectorAlreadyRunningError } from "../../runtime/processLock.js";
@@ -92,7 +92,7 @@ interface PreparedRun {
 }
 
 class NotPairedError extends UsageError {
-  constructor(readonly origin: ServerOrigin, readonly endedReason: string | null) {
+  constructor(readonly origin: ServerOrigin, readonly endedReason: PairingEndReason | null) {
     super(`This PC is not paired with ${origin}. Run: dmw-connector pair ${origin}`);
   }
 }
