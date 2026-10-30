@@ -2092,3 +2092,11 @@ Correcting the orchestrator's "no direct connections to other machines, diagnost
 On Sol coders:
 
 > Why we have Sol Coders now? Didnt we say that was only a temporary fix and we had set up that temporary rules autoamtically get deleted in lords command, whats not workign there, we had Sol coders not active at all, we had only Opus doing implementation, sol for reviews and so on, cany you checkthe actual rule and mirror it backto me
+
+> Give me the ruels that are set up around this, give me their exact wording, i want you to find them, not put up new ones. Thats the point! if you can't then we kn ow soemthign was lost
+
+To the orchestrator, 30 Oct, about 22:20, answering its finding that no rule says "Sol doesn't code" for DMW, that his stricter 29 Oct words and the token-shortage rule were never recorded properly, and that it worked against both:
+
+> exactly. So can we keep it that way and maybe also condense the overall rules without making things super absolute but making sure we are doing good jobs.
+>
+> And make sure that we can'T just have acting uup happen again, make sure the native codex and claude adapter have the lords command being in command proper. Also try to see if there is more to learn from this inceident and cooperate with OWL-RS opus, she often has good smart ideas for Process perfection
