@@ -57,8 +57,9 @@ BUILD_FOLDERS: Final = frozenset(
 # What a package keeps beside its tree, removed with it (cleanup-worktrees.ps1's target list).
 BESIDE: Final = (".scratch", ".logs", ".owner.toml")
 REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
-# A folder holding these is a git repository, a bare one without a working tree too.
-BARE_REPOSITORY: Final = frozenset({"HEAD", "objects", "refs"})
+# A folder holding these is a git repository, a bare one without a working tree too. Compared
+# casefolded: on Windows `head` is a repository's HEAD; elsewhere the match only refuses more.
+BARE_REPOSITORY: Final = frozenset({"head", "objects", "refs"})
 
 
 class Refused(Exception):  # noqa: N818 - the refusal is the message
@@ -177,11 +178,12 @@ def scan(tree: Path, beside: list[Path]) -> tuple[list[str], int]:
         names: set[str] = set()
         with os.scandir(current) as entries:
             for entry in entries:
-                names.add(entry.name)
-                own_git = current == tree and entry.name == ".git"
+                name = entry.name.casefold()
+                names.add(name)
+                own_git = current == tree and name == ".git"
                 if is_link(Path(entry.path)):
                     found.append(f"a link: {entry.path}")
-                elif entry.name == ".git" and not own_git:
+                elif name == ".git" and not own_git:
                     found.append(f"another repository: {entry.path}")
                 elif entry.is_dir(follow_symlinks=False):
                     stack.append(Path(entry.path))

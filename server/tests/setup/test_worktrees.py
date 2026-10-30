@@ -139,6 +139,22 @@ def bare_repository_in_a_build_folder(tree: Path, _shared: Path) -> None:
     git(tree, "push", "--quiet", str(tree / "node_modules" / "mirror.git"), "HEAD:refs/heads/only")
 
 
+def renamed_through(path: Path, name: str) -> None:
+    """A case-only rename, through another name, as Windows needs it."""
+    path.rename(path.with_name("renaming")).rename(path.with_name(name))
+
+
+def bare_repository_with_a_lower_case_head(tree: Path, shared: Path) -> None:
+    # On Windows git still finds `head` as the repository's HEAD (Sol round 4).
+    bare_repository_in_a_build_folder(tree, shared)
+    renamed_through(tree / "node_modules" / "mirror.git" / "HEAD", "head")
+
+
+def repository_with_an_upper_case_git(tree: Path, shared: Path) -> None:
+    repository_in_a_build_folder(tree, shared)
+    renamed_through(tree / "node_modules" / "localrepo" / ".git", ".GIT")
+
+
 def work_only_a_reflog_keeps(tree: Path, _shared: Path) -> None:
     commit(tree, "draft.txt", "a draft\n")
     git(tree, "reset", "--quiet", "--hard", "origin/v2")
@@ -152,7 +168,7 @@ def another_worktree_beside(tree: Path, shared: Path) -> None:
     git(shared, "worktree", "add", "--quiet", "-b", "wt/other", f"{tree}.logs", "origin/v2")
 
 
-# Spec: BV-11's risk and Sol rounds 2 and 3: each guard fails closed on a real case and removes
+# Spec: BV-11's risk and Sol rounds 2 to 4: each guard fails closed on a real case and removes
 # nothing, even with --yes.
 @pytest.mark.parametrize(
     ("case", "reason"),
@@ -166,6 +182,8 @@ def another_worktree_beside(tree: Path, shared: Path) -> None:
         (link_in_a_build_folder, "a link"),
         (repository_in_a_build_folder, "another repository"),
         (bare_repository_in_a_build_folder, "another repository"),
+        (bare_repository_with_a_lower_case_head, "another repository"),
+        (repository_with_an_upper_case_git, "another repository"),
         (work_only_a_reflog_keeps, "reflogs keep commits"),
         (locked, "is locked"),
         (another_worktree_beside, "other worktrees sit"),
