@@ -31,6 +31,9 @@ ein:
    Beschreibung. Die erste Veröffentlichung beginnt die Reihe; spätere übernehmen sie von der
    letzten.
 
+Prüfen Sie die Auswahl und Metadaten vor dem Erstellen der Veröffentlichung. In ResearchSpace
+erscheint sie in den Graphen und Seiten des Projekts, mit Suche.
+
 DMW prüft die Veröffentlichung und friert sie ein. Jede Veröffentlichung lässt sich mit der
 Provenienz jeder Aussage herunterladen, als N-Quads oder TriG, jedes Mal byte-gleich. Wo
 ResearchSpace eingerichtet ist, öffnet **In ResearchSpace öffnen** die veröffentlichten Daten

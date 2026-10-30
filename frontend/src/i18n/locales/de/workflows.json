@@ -339,7 +339,7 @@
     "zoomOut": "Verkleinern"
   },
   "index": {
-    "intro": "Wählen Sie in der Seitenleiste einen Workflow. Seine Ansicht zeigt die Schritte, die er ausführt; „Ressourcen und Kontext“ zeigt dort, was jeder Schritt liest, mit Links zu Prompts, Labellisten und Artefakten.",
+    "intro": "Wählen Sie einen Workflow in der Seitenleiste.",
     "new": "Etwas Neues anlegen"
   },
   "inputCard": {

@@ -6,7 +6,7 @@
     "unchanged": "unchanged"
   },
   "impact": {
-    "absent": "Auf den geänderten Dokumenten wurden keine Belege akzeptierter gespeicherter Durchläufe gefunden. Dies bestätigt nicht, dass erwartete Durchläufe vorhanden sind; ein leerer Bericht ist kein Beispiel für eine Übernahme.",
+    "absent": "Keine Belege aus akzeptierten gespeicherten Durchläufen auf den geänderten Dokumenten. Erwartete Durchläufe prüfen.",
     "acknowledge": "Ich habe die geänderten und entfernten Anker geprüft und bestätige ihre Auswirkungen.",
     "acknowledgementNote": "Bestätigung der Auswirkungen: Was muss als Nächstes geprüft werden?",
     "carried": "Übernahme abgeschlossen: {{count}} Entscheidungen angewendet. Übernommene Revisionen sind Vorschläge zur Prüfung.",
@@ -23,7 +23,7 @@
     "mergeConfirmed": "Der Server bestätigt, dass dieser Import übernommen wurde.",
     "merged": "Import übernommen.",
     "needsAttention": "Benötigt eine einzelne Prüfung; dieser Anker kann nicht gesammelt übernommen werden.",
-    "notResubmitted": "Die Anfrage wurde einmal gesendet und nicht wiederholt. Der Server arbeitet möglicherweise noch; prüfen Sie unten seinen Status.",
+    "notResubmitted": "Einmal gesendet. Der Server arbeitet möglicherweise noch; Status unten prüfen.",
     "outcomes": {
       "changed": "geändert",
       "moved": "verschoben",
@@ -32,7 +32,7 @@
     },
     "recorded": "{{count}} Übernahmeentscheidungen erfasst; {{remaining}} geeignete Anker verbleiben.",
     "stale": "Der Auswirkungsbericht gehört zu einem anderen Vorschlagsstand. Laden Sie diese Prüfung vor der Übernahme neu.",
-    "stillOpen": "Laut letzter Abfrage ist der Änderungssatz noch offen. Dies bestätigt nicht, dass eine laufende Anfrage beendet wurde.",
+    "stillOpen": "Bei der letzten Abfrage war der Änderungssatz noch offen. Die Anfrage läuft möglicherweise noch.",
     "summary": "{{documents}} geänderte oder entfernte Dokumente. Beleganker gespeicherter Durchläufe: {{changed}} geändert, {{unchanged}} unverändert, {{moved}} verschoben, {{removed}} entfernt.",
     "title": "Auswirkungen auf gespeicherte Durchläufe und andere Abhängigkeiten",
     "working": "In Bearbeitung ({{seconds}} s vergangen). Lassen Sie diese Prüfung geöffnet."

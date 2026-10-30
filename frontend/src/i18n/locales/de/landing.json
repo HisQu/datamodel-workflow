@@ -1,9 +1,5 @@
 {
-  "cta": {
-    "action": "Anmelden",
-    "desc": "Machen Sie gemeinsam mit Ihren Kolleginnen und Kollegen aus Ihren Quellen strukturiertes, wiederverwendbares Wissen.",
-    "title": "Bereit?"
-  },
+  "cta": {"action": "Anmelden"},
   "features": {
     "items": [
       {
@@ -22,20 +18,13 @@
         "desc": "Teilen Sie Threads mit Kolleginnen und Kollegen, prüfen Sie Änderungen vor der Übernahme und behalten Sie jede Version.",
         "title": "Zusammenarbeiten"
       }
-    ],
-    "title": "Das können Sie tun"
+    ]
   },
-  "footer": {"project": "Eine Plattform für kollaborative Digital Humanities"},
-  "header": {
-    "subtitle": "Wissen aus Ihren Quellen modellieren, gemeinsam und Schritt für Schritt",
-    "title": "DMW"
-  },
+  "header": {"title": "DMW"},
   "hero": {
-    "line1": "Arbeiten Sie mit Ihrem Korpus in einer gemeinsamen, versionierten Umgebung.",
-    "line2": "Annotieren Sie Dokumente, bauen Sie eine Ontologie auf und prüfen Sie sie an den Quellen, unterstützt von Agenten bei jedem Schritt.",
-    "more": "Mehr erfahren",
-    "start": "Jetzt starten",
-    "title": "Aus Dokumenten strukturiertes Wissen machen"
+    "more": "Schritte ansehen",
+    "start": "Anmelden",
+    "title": "Dokumente annotieren und ein Datenmodell aufbauen"
   },
   "heroCard": {
     "annotatedDesc": "Personen, Orte, Daten …",
@@ -46,19 +35,9 @@
   },
   "workflow": {
     "steps": [
-      {
-        "desc": "Holen Sie ein Korpus herein und teilen Sie es in die Abschnitte, mit denen Sie arbeiten. Jedes Dokument behält seine Versionen.",
-        "title": "Dokumente importieren"
-      },
-      {
-        "desc": "Markieren Sie Personen, Orte, Daten und Ereignisse, von Hand oder mit einem Agenten, nach gemeinsamen Richtlinien.",
-        "title": "Entitäten annotieren"
-      },
-      {
-        "desc": "Modellieren Sie Klassen und Relationen, prüfen Sie sie mit Kompetenzfragen und begutachten Sie jede Änderung gemeinsam.",
-        "title": "Ontologie aufbauen"
-      }
-    ],
-    "title": "So funktioniert es"
+      {"title": "Dokumente importieren"},
+      {"title": "Entitäten annotieren"},
+      {"title": "Ontologie aufbauen"}
+    ]
   }
 }

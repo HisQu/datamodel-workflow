@@ -338,10 +338,7 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },
-  "index": {
-    "intro": "Choose a Workflow in the sidebar. Its view shows the steps it runs; Resources and context there shows what each step reads, with links to the prompts, label lists and artifacts.",
-    "new": "Make something new"
-  },
+  "index": {"intro": "Choose a Workflow in the sidebar.", "new": "Make something new"},
   "inputCard": {
     "edit": "Edit",
     "shownAs": "Shown as {{view}}; only {{type}} fits",

@@ -14,7 +14,7 @@
     "title_other": "{{count}} memories kept from this Thread"
   },
   "keep": {
-    "explanation": "The memory quotes these passages from the Thread. It copies nothing out of it, so agents always read the exact words.",
+    "explanation": "The memory links to these Thread passages so agents can read their exact wording.",
     "fromEntry": "Entry #{{number}}",
     "note": "Note (optional)",
     "noteHelp": "In your own words, if the passage alone does not say why it matters.",
@@ -26,7 +26,7 @@
   "lastUsed": "used {{at}}",
   "mine": {
     "explanation": "Memories only you and your agents can read. Choose a project to see its personal memories.",
-    "explanationInProject": "Memories only you and your agents can read in {{project}}.",
+    "explanationInProject": "Your personal memories for {{project}}. Only you and your agents can read them.",
     "title": "My memories"
   },
   "neverUsed": "never used",

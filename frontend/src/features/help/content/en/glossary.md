@@ -93,7 +93,7 @@ The labels annotators may use, each with a description and guidelines.
 
 ## Memory {#memory}
 
-A short note agents read in later Threads, kept for the project or for one person, with the
+A personal note only you and your agents can read in later Threads, with links to the
 passages it comes from.
 
 ## Project {#project}

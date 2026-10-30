@@ -1,9 +1,8 @@
 # Your profile and preferences
 
-Your avatar at the right of the top bar opens the account menu: whose account it is, then
-your own pages, **Account**, **Personal preferences**, **Connect this PC** and **My memories**,
-then **Administration** for administrators, and **Sign out**. The menu opens on a click and
-closes with Escape or a click outside. It is in the help's top bar too.
+Open your avatar menu at the top right to reach **Account**, **Personal preferences**,
+**Connect this PC** or **My memories**, or to **Sign out**. Administrators also see
+**Administration**.
 
 ## Your account {#account}
 

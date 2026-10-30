@@ -24,7 +24,7 @@
     "editorHints": {
       "annotations": "Annotations of a document: edited on its text, in the span view.",
       "checklist": "Known schema: edited as a table, stored as canonical JSON.",
-      "glossary": "Known schema: edited as a table, stored as canonical JSON. Made by hand, so it has no derived_from.",
+      "glossary": "Edit glossary entries.",
       "json": "Edited as JSON; the server checks the artifact format.",
       "markdown": "Markdown, stored as written."
     },
@@ -54,7 +54,7 @@
       "title": "Hints",
       "unknownLabel": "“{{key}}”: the label “{{label}}” is not in the label list. Keep it as a search term, or propose the label in the same change set."
     },
-    "intro": "An artifact is a curated, versioned file that steps and skills read: a glossary, a checklist, a guideline. Each merge makes a new fixed version; Threads record the version they used.",
+    "intro": "Write content for steps and skills to read.",
     "json": "Content as JSON",
     "jsonInvalid": "Not valid JSON yet; the last valid content is kept.",
     "labelsFrom": "Labels from",
@@ -148,7 +148,7 @@
     "entries": "Assertions",
     "entriesHint": "Each matches agents by their own name, or APIs by their host, and LLMs by ID; * matches anything, and an agent's default LLM only with *.",
     "hostMatch": "API host (glob)",
-    "intro": "What your team asserts about LLMs: capabilities their providers do not report, or judgements such as \"not good enough for reasoning steps here\". Overrides come first when DMW matches a step to an LLM, and every Thread records the override version it relied on.",
+    "intro": "Record your team’s assessment of LLM capabilities.",
     "key": "Capability",
     "loadingVocabulary": "Loading the capability vocabulary…",
     "modelMatch": "LLM ID (glob)",
@@ -195,7 +195,6 @@
     "changes_one": "{{count}} change",
     "changes_other": "{{count}} changes",
     "file": "Stored file",
-    "fileHint": "What the draft is stored as, live. The stored file adds its format and item ID.",
     "label": "The stored definition",
     "title": "Definition",
     "views": "Definition views"
@@ -329,7 +328,7 @@
     "filePath": "Path of file {{position}}",
     "files": "Bundled files",
     "filesHelp": "Optional. A tool is bundled at its reviewed version; an artifact is read as of each Thread's content version.",
-    "intro": "A skill is a reviewed set of instructions an agent loads when its description fits the task, with files it may read: reviewed tools and artifacts. Steps offer skills to their agent; curators of skills review the text before agents use it.",
+    "intro": "Describe when the agent should use these instructions.",
     "name": "Name",
     "nameHelp": "Lowercase words joined by hyphens, as the agent sees it: document-navigation.",
     "newNotice": "Curators of skills review it. After merge it is version 1; steps can then offer it to their agent.",
@@ -434,7 +433,7 @@
       "reviewedInput": "Reviewed input",
       "yes": "Yes"
     },
-    "intro": "A step is a versioned definition. Nothing is saved until you add it to a change set; curators review it like any other change.",
+    "intro": "Add the step to a change set to save it for review.",
     "keyNameHint": "Lower case letters, digits and _, starting with a letter.",
     "kind": "Kind of step",
     "kindHints": {

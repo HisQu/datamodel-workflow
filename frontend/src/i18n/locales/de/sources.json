@@ -85,7 +85,7 @@
       "installApp": "Installieren Sie zuerst DMWs App im Repository.",
       "nameCorpus": "Geben Sie dem Korpus zuerst einen Namen.",
       "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher keinen Import-Workflow. DMW gibt jedem Projekt die DMW-Bibliothek mit „Ingest text documents“; der Server fügt sie beim nächsten Start hinzu.",
-      "noImportWorkflow": "Dieses Projekt führt keinen Import-Workflow aus. Jedes Projekt heftet die DMW-Bibliothek an, die „Ingest text documents“ mitbringt; ein Projekt, das ihn ersetzt hat, führt seinen eigenen aus. Eine JSON-Lines-Datei braucht keinen.",
+      "noImportWorkflow": "Wählen Sie eine JSON-Lines-Datei oder bitten Sie die Projektadministration, einen Import-Workflow einzurichten.",
       "workflowsFailed": "Die Import-Workflows ließen sich nicht lesen; siehe die Meldung oben.",
       "workflowsLoading": "Der Import-Workflow wird gesucht …"
     },

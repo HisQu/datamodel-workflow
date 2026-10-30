@@ -99,7 +99,7 @@ export function WhereStep({ draft, onChange, available, canPublish }: { draft: R
           />
           <span>
             <span className="block font-semibold">{t("data.release.toResearchSpace")}</span>
-            <span className="app-text-muted block text-xs">{reason ?? t("data.release.toResearchSpaceHint")}</span>
+            {reason === null ? null : <span className="app-text-muted block text-xs">{reason}</span>}
           </span>
         </OptionLabel>
       </div>
