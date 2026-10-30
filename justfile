@@ -286,11 +286,11 @@ nrese-down:
     docker volume rm dmw-exchange_nrese-data
 
 # Run every test and check, as CI does.
-check: check-leaves check-server-tests
+check: check-leaves
 
-# The static checks: every check of `just check` but the server tests, the one list of them. `just gate` runs each on its snapshot (scripts/gate_runner, CHECK_RECIPE); everything else runs them through `just check-leaves`.
+# The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. `just gate` leaves the server-test leaf to its full suite; everything else runs them through `just check-leaves`.
 [private]
-_static-checks: check-core-boundary check-agents-size check-python-size check-fleet-scripts check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+_static-checks: check-core-boundary check-agents-size check-python-size check-fleet-scripts check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-generated check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -316,7 +316,7 @@ _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
     node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
-# The gate before a push: on a clean snapshot of HEAD, every static check (`_static-checks`, none reused) beside the whole server suite, then `just check-visible-ids` (P-I), run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
+# The gate before a push: on a clean snapshot of HEAD, first `just test-connector-install-linux` (when the change touches packaging) and `just check-visible-ids` (P-I), so they fail early; then every static check (`_static-checks`, none reused) beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
 # It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) `linux` (the database-free checks) or `docker-pytest` (a Linux host with Docker; only the server tests named by `--tests PATH ...`, as `just gate --on docker-pytest --tests tests/api/test_health.py`; `linux` refuses `--tests` rather than drop it); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
 # Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.

@@ -43,6 +43,8 @@ CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX: Final = "DMW_CONNECTOR_"
 """The connector's own variables, such as `DMW_CONNECTOR_DATA_DIRECTORY`: the `DMW_` namespace
 has two owners, and a shell that runs both passes them to the server, which ignores them. No
 server section is named `connector`, so none of them is a server setting."""
+TEST_ENVIRONMENT_VARIABLE_PREFIX: Final = "DMW_TEST_"
+"""Test inputs belong to the test suite, not to server settings."""
 DEFAULTS_FILE_NAME: Final = "configuration_defaults.toml"
 _DEFAULTS_FILE_PACKAGE: Final = "dmw.kernel"
 
@@ -183,7 +185,9 @@ def _reject_unknown_environment_variables(environment: Mapping[str, str]) -> Non
         name
         for name in environment
         if name.upper().startswith(ENVIRONMENT_VARIABLE_PREFIX)
-        and not name.upper().startswith(CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX)
+        and not name.upper().startswith(
+            (CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX, TEST_ENVIRONMENT_VARIABLE_PREFIX)
+        )
         and name.upper() not in known_names
     )
     if not unknown_names:

@@ -151,13 +151,16 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config", "-ra"]
+# --no-loadscope-reorder: xdist hands out scopes in collection order, not largest group first,
+# so the library installs tests/conftest.py sorts to the front start at once (BV-1).
+addopts = ["--strict-markers", "--strict-config", "-ra", "--no-loadscope-reorder"]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
 markers = [
-    "mongo_integration: needs a real MongoDB at DMW_TEST_MONGO_URL; skipped when it is not set",
-    "library_seed: seeds the fictional library; under xdist these tests share one worker (tests/conftest.py)",
+    "mongo_integration: needs the gate's service stage (a real MongoDB at DMW_TEST_MONGO_URL, or the Docker CLI); skipped when DMW_TEST_MONGO_URL is not set, required in the gate",
+    "library_seed: uses the session's seeded library; under xdist these tests share one worker (tests/conftest.py)",
+    "library_install: installs the shipped library, for minutes; these tests run first, on separate workers (tests/conftest.py)",
 ]
 
 # ---------------------------------------------------------------- import-linter

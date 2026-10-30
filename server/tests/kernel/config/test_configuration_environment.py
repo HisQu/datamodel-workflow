@@ -66,6 +66,16 @@ def test_the_connectors_variables_are_its_own_and_a_misspelt_server_key_still_st
     }
 
 
+# Spec: BV-3(b): every DMW_TEST_ input belongs to tests, never to server settings.
+@pytest.mark.parametrize("variable", ["DMW_TEST_QLEVER_URL", "dmw_test_future_input"])
+def test_test_inputs_are_ignored_by_settings(
+    monkeypatch: pytest.MonkeyPatch, variable: str
+) -> None:
+    expected = load_settings(local_configuration_file=None)
+    monkeypatch.setenv(variable, "fictional-test-input")
+    assert load_settings(local_configuration_file=None) == expected
+
+
 def test_known_variables_are_accepted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     local_file = tmp_path / "local.toml"
     monkeypatch.setenv(LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, str(local_file))

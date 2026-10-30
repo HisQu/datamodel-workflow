@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from tests.api.threads_setup import ApiWorld
 
-pytestmark = [pytest.mark.mongo_integration, pytest.mark.library_seed]
+pytestmark = pytest.mark.mongo_integration
 __all__ = ["api_world"]
 
 MODELLING_MODE: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
