@@ -1,6 +1,7 @@
-# What `just code-map` (scripts/code_map.py) lists, and the owner of each area. These are the
-# only inputs of the code map that no other file holds yet; the architecture manifest the Harness
-# team is designing will replace this file. Every owner is a building block of
+# What `just code-map` (scripts/code_map.py) lists, and the owner of each area; `[risks]` at the
+# end is read by the gate (scripts/gate_runner/levels.py). These are the only inputs of the code
+# map that no other file holds yet; the architecture manifest the Harness team is designing will
+# replace this file. Every owner is a building block of
 # docs/architecture.md §4 (a bold name in its tables), and the check fails if one is not.
 #
 # Each section of the map lists the folders below `root` and where each states its purpose:
@@ -48,3 +49,70 @@ packages = "init-files"
 "connector/src" = "Connector"
 # Reviewed tools are versioned project content (§4.2 B); the architecture does not place tools/.
 "tools" = "B Project content"
+
+# Which paths carry which risk (scripts/gate_runner/levels.py, `just gate --plan`): each tag lists
+# paths or globs (`*` within a name, `**` across folders), matched in lower case, each covering
+# what is below it. Risk tags from this table at the integration tip and at a change's tip
+# combine; docs, test and generated, which lower a level, count only from the integration tip's.
+[risks]
+# L0 when nothing else changed; never a trigger, floor or stage.
+docs = ["docs", "**/*.md"]
+# Not counted as hand-written lines.
+generated = [
+  "schema", "connector/schema", "frontend/src/api/generated",
+  "frontend/src/i18n/translation-sources.de.json", "**/uv.lock", "**/package-lock.json",
+  "**/cargo.lock",
+]
+# No trigger but gate runtime.
+test = ["server/tests", "connector/test", "tools/*/tests", "**/*.test.*"]
+# At least L2.
+dependency = [
+  "**/package.json", "**/package-lock.json", "**/pyproject.toml", "**/uv.lock", "**/cargo.toml",
+  "**/cargo.lock", "versions.toml",
+]
+# L3: what runs the gate, verify or the static checks, and this table. A check rule
+# (scripts/check_*.py, its baseline) is not: the static stage proves it.
+gate-runtime = [
+  "scripts/gate_runner", "scripts/gate.py", "scripts/mongo_search.py", "scripts/check_leaves.py",
+  "scripts/static_passes.py", "scripts/tree_guard.py", "scripts/fleet", "scripts/code_map.toml",
+  ".github", ".claude", "server/tests/conftest.py", "server/tests/support.py",
+  "server/tests/mongo_databases.py", "frontend/vite.config.ts", "connector/vitest.config.ts",
+  "connector/packaging/unix/test-install-linux.sh",
+]
+# Gate runtime where a changed line or its recipe names the gate, verify or the static checks.
+gate-recipes = ["justfile"]
+# L3.
+stored-data = [
+  "server/src/dmw/**/persistence", "server/src/dmw/seeding/manifest_upgrades.py",
+  "server/src/dmw/content/domain/canonical_json.py",
+]
+# L3: compatibility stays each owner's decision; the diff never grants it.
+contract = [
+  "connector/src/protocol", "server/src/dmw/threads/protocol", "schema/connector*",
+  "server/src/dmw/api/mcp", "connector/schema/gta",
+  "server/src/dmw/content/process/graph/dmw-process.ttl", "server/src/dmw/kernel/dmw-terms.ttl",
+  "server/seed/dmw-process-ontology",
+]
+# L3: the enforcement surfaces, and paths naming them.
+security = [
+  "server/src/dmw/accounts", "server/src/dmw/api/routes/accounts", "frontend/src/session",
+  "frontend/nginx.conf",
+  "deploy", "compose.production.yml", "compose.caddy.yml", "connector/tool-sdk",
+  "server/src/dmw/api/security_headers.py", "**/*permission*", "**/*sandbox*", "**/*sign_in*",
+  "**/*signin*", "**/*sign-in*", "**/*pairing*", "**/*credential*", "**/*password*",
+  "**/*secret*", "**/*server_keys*", "**/*oauth*",
+]
+# Stages at a builder's tip (§4.3), and the packaged stage's broad scope in a full gate.
+exchange = [
+  "server/seed", "server/src/**/*.ttl", "compose.exchange.yml",
+  "server/tests/data/knowledge/test_real_exchange.py",
+]
+packaged-narrow = [
+  "connector/packaging", "connector/src/packaged", "connector/package.json",
+  "connector/package-lock.json", "tools/*/pyproject.toml", "tools/*/uv.lock",
+  "scripts/tool_wheels.*", "versions.toml",
+]
+packaged-broad = [
+  "connector", "tools", "server/seed", "scripts/gate_runner", "scripts/tool_wheels.*",
+  "versions.toml", "justfile", ".github/workflows/connector-release.yml",
+]

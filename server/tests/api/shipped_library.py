@@ -1,0 +1,157 @@
+"""The shipped DMW library's two starts, run once per session (ADR-0037 D1): the first installs
+it and replays its history, the second loads it again over its own state. Each start is
+recorded and its server stopped, so the tests that only read what a start left share one
+install. A test that changes the library's server installs its own. tests/conftest.py loads
+this as a plugin; its tests join `SHIPPED_LIBRARY_GROUP`, so under `--dist=loadgroup` one
+worker installs it once. They keep `library_install`: xdist hands out a group where its first
+test sits, so the install starts in the first wave beside the others (tests/conftest.py).
+MongoDB; the shipped library and a fictional administrator."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import partial
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.kernel.ids import ProjectId
+from tests.api.library_extraction import LIBRARY
+from tests.api.test_dmw_library import (
+    _content_versions,
+    _installing,
+    _latest,
+    _log_in_headers,
+    _wait_for,
+)
+from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.content.versioning.test_change_set_routes import _project_with_reader
+from tests.support import at, clear_dmw_environment, each
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
+    from dmw.content.services.process.project_starts import ProjectStartService
+    from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
+    from dmw.kernel.refs import CollectionVersionRef
+
+SHIPPED_INSTALLED_WITHIN_SECONDS: Final = 300.0
+"""The shipped library replays its history at its first start."""
+SHIPPED_LIBRARY_GROUP: Final = "shipped_library"
+_PAGE: Final = 100
+"""Items listed, and their versions labelled, per request."""
+
+
+@dataclass(frozen=True, slots=True)
+class LibraryStart:
+    """What one start left of the library it published, read before its server stopped."""
+
+    library: str
+    started: CollectionVersionRef | None
+    latest: str
+    content_versions: list[str]
+    item_versions: set[str]
+    open_change_sets: list[str]
+    merged_change_sets: list[str]
+    process_ontology: UpgradeState | None
+
+
+@dataclass(frozen=True, slots=True)
+class ShippedLibraryStarts:
+    first: LibraryStart
+    second: LibraryStart
+
+
+@pytest.fixture(scope="session")
+def shipped_library_starts(tmp_path_factory: pytest.TempPathFactory) -> ShippedLibraryStarts:
+    directory = tmp_path_factory.mktemp("shipped-library")
+    with pytest.MonkeyPatch.context() as patch:
+        # Session fixtures start before the autouse `isolated_environment`.
+        clear_dmw_environment(patch)
+        settings = mongo_test_settings(directory)
+        try:
+            with _installing(settings, directory, LIBRARY) as client:
+                _, administrator, _, _ = _project_with_reader(client)
+                first = _recorded(client, administrator)
+            with _installing(settings, directory, LIBRARY) as client:
+                second = _recorded(client, _log_in_headers(client))
+        finally:
+            release_test_database(settings)
+    return ShippedLibraryStarts(first, second)
+
+
+def published_library(client: TestClient, headers: dict[str, str]) -> str | None:
+    """The DMW library this start published, once its load has finished."""
+    installed = client.get("/api/dmw-library", headers=headers).json()
+    project_id = at(installed, "project_id")
+    return None if project_id is None else str(project_id)
+
+
+def started_at(client: TestClient, project_id: str) -> CollectionVersionRef | None:
+    """The project's start, as its start owner records it."""
+    assert client.portal is not None
+    return client.portal.call(project_starts(client).started_at, ProjectId.parse(project_id))
+
+
+def project_starts(client: TestClient) -> ProjectStartService:
+    resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
+    assert isinstance(resources, ApplicationResources)
+    return resources.content.project_starts
+
+
+def _recorded(client: TestClient, headers: dict[str, str]) -> LibraryStart:
+    published = partial(_wait_for, within=SHIPPED_INSTALLED_WITHIN_SECONDS)
+    library = published(partial(published_library, client, headers))
+    resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    preflight = client.portal.call(
+        resources.content.process_ontology.preflight, ProjectId.parse(library)
+    )
+    return LibraryStart(
+        library=library,
+        started=started_at(client, library),
+        latest=_latest(client, headers, library),
+        content_versions=_content_versions(client, headers, library),
+        item_versions=_item_versions(client, headers, library),
+        open_change_sets=_change_sets(client, headers, library, "open"),
+        merged_change_sets=_change_sets(client, headers, library, "merged"),
+        process_ontology=None if preflight is None else preflight.state,
+    )
+
+
+def _item_versions(client: TestClient, headers: dict[str, str], project_id: str) -> set[str]:
+    """The labels of every item at the project's latest version."""
+    versions: set[str] = set()
+    offset = 0
+    while True:
+        listing = client.get(
+            f"/api/projects/{project_id}/content/items",
+            params={"offset": offset, "limit": _PAGE},
+            headers=headers,
+        )
+        assert listing.status_code == 200, listing.text
+        references = [str(at(item, "reference")) for item in each(listing.json(), "items")]
+        labelled = client.get(
+            f"/api/projects/{project_id}/version-labels",
+            params={"item_version": references},
+            headers=headers,
+        )
+        assert labelled.status_code == 200, labelled.text
+        versions.update(str(at(entry, "label", "version")) for entry in labelled.json())
+        offset += len(references)
+        if offset >= int(str(at(listing.json(), "total_item_count"))):
+            return versions
+
+
+def _change_sets(
+    client: TestClient, headers: dict[str, str], project_id: str, state: str
+) -> list[str]:
+    listed = client.get(
+        f"/api/projects/{project_id}/content/change-sets",
+        params={"state": state},
+        headers=headers,
+    )
+    assert listed.status_code == 200, listed.text
+    return [str(entry["change_set_id"]) for entry in listed.json()]

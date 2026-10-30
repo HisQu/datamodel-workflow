@@ -1,0 +1,341 @@
+"""A change's level (L0-L3), its L3 triggers, the stages its paths select and its focused server
+tests, from its diff against the integration tip (design BV-2). Path risks are the code map's
+`[risks]` table; `DEPTHS` and `EXTRAS` are the one copy of what each level asks (§4.1, §4.2)."""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from dataclasses import dataclass, replace
+from enum import IntEnum, StrEnum
+from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING, Final
+
+from code_map import INPUT_FILE
+
+from . import packaged_install
+from .common import CHECK_RECIPE, EXCHANGE_TEST, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+SMALL_CHANGE_LINES: Final = 100  # D2: a code change under this many hand-written lines is L1
+INTEGRATION_REF: Final = "origin/v2"
+SERVER_SOURCE: Final = PurePosixPath("server/src/dmw")
+# A justfile line or recipe naming the gate, verify (`_verify` too), the static checks or workers.
+GATE_WORDS: Final = re.compile(
+    rf"(?<![\w-])_?(gate|verify|check[-_]leaves|CHECK_WORKERS|stack_labels|{CHECK_RECIPE}|"
+    rf"{VISIBLE_IDS_RECIPE}|{packaged_install.RECIPE})(?![\w-])"
+)
+# Added lines that lock (as DMW spells it), start or gather tasks, append conditionally, run a
+# transaction or count atomically (§4.2).
+CONCURRENCY_WORDS: Final = re.compile(
+    r"asyncio\.Lock|\bR?Lock\(|Semaphore\(|create_task\(|asyncio\.gather|TaskGroup|"
+    r"expected_last|with_transaction|start_session|find_one_and_update|\$inc|retry_limit"
+)
+
+
+class Level(IntEnum):
+    """Ordered: a raise takes the higher level; nothing lowers one."""
+
+    L0 = 0
+    L1 = 1
+    L2 = 2
+    L3 = 3
+
+
+class Tag(StrEnum):
+    """A `[risks]` tag. The first five are the L3 triggers; concurrency comes from added lines."""
+
+    GATE_RUNTIME = "gate-runtime"
+    STORED_DATA = "stored-data"
+    CONTRACT = "contract"
+    SECURITY = "security"
+    CONCURRENCY = "concurrency"
+    DOCS = "docs"
+    TEST = "test"
+    GENERATED = "generated"
+    DEPENDENCY = "dependency"
+    GATE_RECIPES = "gate-recipes"
+    EXCHANGE = "exchange"
+    PACKAGED_BROAD = "packaged-broad"
+    PACKAGED_NARROW = "packaged-narrow"
+
+
+TRIGGERS: Final = frozenset(list(Tag)[:5])
+# These lower a level, so only the integration tip's table grants them (Sol r1 S1).
+EXEMPTIONS: Final = frozenset({Tag.DOCS, Tag.TEST, Tag.GENERATED})
+# The stages a builder runs at the merged tip, by the gate's existing routes.
+STAGE_COMMANDS: Final = {
+    Tag.EXCHANGE: f"`just gate --on this-pc --purpose build --tests {EXCHANGE_TEST}`",
+    Tag.PACKAGED_NARROW: (
+        "`just gate --on this-pc --purpose build`, a full gate; its packaged stage runs first"
+    ),
+}
+type Table = Mapping[Tag, tuple[str, ...]]
+
+
+def read_table(text: str | None) -> Table | None:
+    """A `[risks]` table: empty when the file has none (before BV-2); None when it is present
+    but empty or doesn't read, including a value that is not a list of path strings (Sol r2: a
+    scalar would become one-character globs)."""
+    try:
+        parsed = tomllib.loads(text or "")
+        if "risks" not in parsed:
+            return {}
+        table = parsed["risks"]
+        if not all(
+            isinstance(globs, list) and all(isinstance(glob, str) for glob in globs)
+            for globs in table.values()
+        ):
+            return None
+        return {Tag(name): tuple(globs) for name, globs in table.items()} or None
+    except (tomllib.TOMLDecodeError, ValueError, AttributeError, TypeError):
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class PathRules:
+    """The table at the integration tip and at the change's tip. Risks combine from both, so a
+    change can tag its own paths, never untag them; without a table at the change's tip, every
+    path carries every tag but the exemptions (Sol r1 S2: fail closed)."""
+
+    base: Table
+    head: Table | None
+
+    def tags(self, path: str) -> frozenset[Tag]:
+        if self.head is None:
+            return frozenset(Tag) - EXEMPTIONS
+        return _matching(self.base, path) | (_matching(self.head, path) - EXEMPTIONS)
+
+
+def _matching(table: Table, path: str) -> frozenset[Tag]:
+    """The tags one of whose paths or globs matches the path or a folder above it."""
+    lowered = PurePosixPath(path.lower())
+    return frozenset(
+        tag
+        for tag, globs in table.items()
+        if any(lowered.full_match(glob) or lowered.full_match(f"{glob}/**") for glob in globs)
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ChangedFile:
+    path: str
+    lines: int  # added plus removed, as numstat counts them; 0 for a binary file
+    diff: tuple[str, ...] = ()  # its `git diff -U0` hunk headers and signed changed lines
+
+
+@dataclass(frozen=True, slots=True)
+class Change:
+    base: str
+    head: str
+    files: tuple[ChangedFile, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Classification:
+    change: Change
+    computed: Level
+    hand_written_lines: int
+    triggers: Mapping[Tag, tuple[str, ...]]  # each trigger with the paths that set it
+    floor: tuple[str, ...]  # dependency changes, at least L2
+    stages_at_tip: frozenset[Tag]
+    packaged_in_full_gate: bool  # the broad scope, Markdown included as before
+    focused_tests: tuple[str, ...]
+    level: Level
+    table_read: bool = True
+    raised_because: str | None = None
+
+
+def classify(
+    change: Change, rules: PathRules, server_tests: frozenset[str] = frozenset()
+) -> Classification:
+    """A docs path sets no trigger, floor or tip stage; a test path no trigger but gate runtime.
+    `server_tests`: the tracked files under server/tests at the tip, relative to server/."""
+    tags = {file.path: rules.tags(file.path) for file in change.files}
+    code = [file for file in change.files if Tag.DOCS not in tags[file.path]]
+    triggers: dict[Tag, list[str]] = {}
+    for file in code:
+        own = tags[file.path]
+        found = set(own & TRIGGERS) & ({Tag.GATE_RUNTIME} if Tag.TEST in own else TRIGGERS)
+        if Tag.GATE_RECIPES in own and any(map(_names_the_gate, file.diff)):
+            found.add(Tag.GATE_RUNTIME)
+        if not own & EXEMPTIONS and any(
+            line.startswith("+") and CONCURRENCY_WORDS.search(line) for line in file.diff
+        ):
+            found.add(Tag.CONCURRENCY)
+        for trigger in found:
+            triggers.setdefault(trigger, []).append(file.path)
+    floor = tuple(file.path for file in code if Tag.DEPENDENCY in tags[file.path])
+    lines = sum(file.lines for file in code if Tag.GENERATED not in tags[file.path])
+    small = not floor and lines < SMALL_CHANGE_LINES
+    level = Level.L0 if not code else Level.L3 if triggers else Level.L1 if small else Level.L2
+    code_tags = frozenset().union(*(tags[file.path] for file in code))
+    return Classification(
+        change=change,
+        computed=level,
+        hand_written_lines=lines,
+        triggers={trigger: tuple(paths) for trigger, paths in sorted(triggers.items())},
+        floor=floor,
+        stages_at_tip=code_tags & STAGE_COMMANDS.keys(),
+        packaged_in_full_gate=any(Tag.PACKAGED_BROAD in found for found in tags.values()),
+        focused_tests=_focused_tests([file.path for file in code], server_tests),
+        level=level,
+        table_read=rules.head is not None,
+    )
+
+
+def _names_the_gate(line: str) -> bool:
+    """A changed justfile line, or a hunk's recipe, that names the gate; comments don't."""
+    text = line.rpartition("@@")[2] if line.startswith("@@") else line[1:].strip()
+    return not text.startswith("#") and bool(GATE_WORDS.search(text))
+
+
+def _focused_tests(paths: list[str], server_tests: frozenset[str]) -> tuple[str, ...]:
+    """Changed test modules, and the test folders that mirror changed server modules."""
+    folders = {str(PurePosixPath(test).parent) for test in server_tests}
+    mirrored = folders & {
+        f"tests/{PurePosixPath(path).parent.relative_to(SERVER_SOURCE)}"
+        for path in paths
+        if PurePosixPath(path).is_relative_to(SERVER_SOURCE) and path.endswith(".py")
+    }
+    modules = {
+        test
+        for path in paths
+        if (test := path.removeprefix("server/")) in server_tests
+        and PurePosixPath(test).name.startswith("test_")
+        and not any(test.startswith(f"{folder}/") for folder in mirrored)
+    }
+    return tuple(sorted(mirrored | modules))
+
+
+def raised(classification: Classification, to: Level, reason: str) -> Classification:
+    """The level a builder raises to, with the reason; never below the computed one."""
+    if not reason.strip():
+        message = "--raise needs --reason: say why the change asks more than its paths show."
+        raise GateError(message)
+    if to < classification.computed:
+        message = f"the computed level {classification.computed.name} stands: --raise never lowers."
+        raise GateError(message)
+    return replace(classification, level=to, raised_because=reason)
+
+
+def _git(repository: Path, *args: str) -> str | None:
+    answer = capture([tool("git"), "-c", "core.quotePath=false", *args], cwd=repository)
+    return answer.stdout if answer.returncode == 0 else None
+
+
+def integration_base(repository: Path) -> str | None:
+    """HEAD's merge base with the integration tip; at that tip itself, the first parent of its
+    last merge. None when neither can be read."""
+    base = _git(repository, "merge-base", INTEGRATION_REF, "HEAD")
+    head = _git(repository, "rev-parse", "HEAD")
+    if base is None or head is None:
+        return None
+    if base.strip() == head.strip():
+        parent = _git(repository, "rev-parse", "HEAD^")
+        return None if parent is None else parent.strip()
+    return base.strip()
+
+
+def read_change(base: str, repository: Path) -> Change:
+    """HEAD's committed change against `base`, file by file, from one `git diff -U0`."""
+    git_diff = ("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", base, "HEAD")
+    patch, head = _git(repository, *git_diff), _git(repository, "rev-parse", "HEAD")
+    if patch is None or head is None:
+        message = f"git could not diff HEAD against {base}"
+        raise GateError(message)
+    found: dict[str, list[str]] = {}
+    current: list[str] = []
+    in_hunk = False
+    for line in patch.splitlines():
+        if line.startswith("diff --git a/"):
+            # Without renames both sides name one path: `a/<path> b/<path>`.
+            both, in_hunk = line.removeprefix("diff --git a/"), False
+            current = found.setdefault(both[: (len(both) - 3) // 2], [])
+        elif line.startswith("@@") or (in_hunk and line.startswith(("+", "-"))):
+            in_hunk = True
+            current.append(line)
+    files = (
+        ChangedFile(path, sum(not line.startswith("@@") for line in diff), tuple(diff))
+        for path, diff in found.items()
+    )
+    return Change(base, head.strip(), tuple(files))
+
+
+def classified(repository: Path = ROOT) -> Classification | None:
+    """HEAD's change against the integration tip; None without one. A base without the table
+    (before BV-2) is fine; a malformed one at the base, or none readable at HEAD, fails closed
+    (Sol r3: a malformed base table must not lose its protections)."""
+    if (base := integration_base(repository)) is None:
+        return None
+    table = INPUT_FILE.as_posix()
+    base_table = read_table(_git(repository, "show", f"{base}:{table}"))
+    head_table = read_table(_git(repository, "show", f"HEAD:{table}")) or None
+    rules = PathRules(base_table or {}, head_table if base_table is not None else None)
+    listing = _git(repository, "ls-tree", "-r", "--name-only", "HEAD", "server/tests") or ""
+    tests = frozenset(path.removeprefix("server/") for path in listing.splitlines())
+    return classify(read_change(base, repository), rules, tests)
+
+
+def packaged_in_full_gate() -> bool:
+    """Whether a full gate runs the packaged stage; without a base, it does (fail closed)."""
+    found = classified()
+    return found is None or found.packaged_in_full_gate
+
+
+_CHECKS: Final = "static stage, focused tests, selected stages"
+_MERGE: Final = "the batch's merge gate"
+# What each level asks (§4.1): per aspect, the phrase for L0, L1, L2 and L3.
+DEPTHS: Final[Mapping[str, tuple[str, str, str, str]]] = {
+    "Sol rounds": (
+        "none",
+        "one, all three jobs; a finding above a nit gets its fix and one narrow round",
+        "three",
+        "three; five while a blocker or should is open",
+    ),
+    "Checks at the merged tip": ("the doc leaves", _CHECKS, _CHECKS, f"{_CHECKS}, the extras"),
+    "Gate": ("rides the next gated push", _MERGE, _MERGE, f"{_MERGE}, or an extra's"),
+    "Walk": ("none", "none", "targeted (web app, Workflows)", "targeted; full before a deploy"),
+    "Ships": ("with the next push", "next batch", "next batch", "next batch; gate runtime first"),
+}
+# What each L3 trigger adds (§4.2).
+EXTRAS: Final[Mapping[Tag, str]] = {
+    Tag.GATE_RUNTIME: "a full gate at the tip where it merges",
+    Tag.STORED_DATA: "the upgrade proven on a disposable database",
+    Tag.CONTRACT: "its consumers' tests; their owners told before the merge",
+    Tag.SECURITY: "the 5-round budget",
+    Tag.CONCURRENCY: "the focused tests three times at 2 workers",
+}
+
+
+def plan_text(found: Classification) -> str:
+    """What `just gate --plan` prints."""
+    change, tests = found.change, " ".join(found.focused_tests)
+    raised_from = f", raised from {found.computed.name}: {found.raised_because}"
+    lines = [
+        f"HEAD {change.head[:9]} against {change.base[:9]}: {len(change.files)} paths, "
+        f"{found.hand_written_lines} hand-written lines.",
+        f"Level {found.level.name}{raised_from if found.raised_because else ''}.",
+        *(f"  {trigger}: {_listed(paths)}" for trigger, paths in found.triggers.items()),
+    ]
+    if not found.table_read:
+        lines.append(f"  No readable [risks] in {INPUT_FILE} at HEAD: every path is every risk.")
+    if Tag.CONTRACT in found.triggers:
+        lines.append("  An editorial-only ontology change is not told apart yet.")
+    if found.floor:
+        lines.append(f"  At least L2, a dependency change: {_listed(found.floor)}")
+    lines += [
+        *(f"At your tip, {tag}: {STAGE_COMMANDS[tag]}" for tag in sorted(found.stages_at_tip)),
+        f"Focused server tests: `just gate --on docker-pytest --tests {tests}`" if tests else "",
+        f"The merge gate {'runs' if found.packaged_in_full_gate else 'skips'} the packaged stage.",
+        f"What {found.level.name} asks:",
+        *(f"  {aspect}: {phrases[found.level]}." for aspect, phrases in DEPTHS.items()),
+        *(f"  Extra for {trigger}: {EXTRAS[trigger]}." for trigger in found.triggers),
+    ]
+    return "\n".join(line for line in lines if line)
+
+
+def _listed(paths: tuple[str, ...]) -> str:
+    return ", ".join(paths[:5]) + (f" and {len(paths) - 5} more" if len(paths) > 5 else "")
