@@ -53,6 +53,32 @@ def test_a_linux_host_never_runs_the_tray_stage(
         cli.refuse_unrunnable_options(arguments)
 
 
+# Spec: F2: the submitting checkout selects the tray stage (cli.main) and the fleet job's step
+# carries the choice; the job's own gate, on a Linux host whose snapshot has no origin/v2, uses
+# it and never selects again, so a fleet gate without tray changes is not refused there.
+def test_a_fleet_job_keeps_the_tray_choice_it_was_given(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    fleet = importlib.import_module("gate_runner.fleet")
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda: {"name": "gta"})
+    submitted = cli.parser().parse_args(["--on", "linux-full", "--purpose", "build"])
+    submitted.packaged_install, submitted.check_tray = "skip", "skip"
+    spec = fleet.job("linux-full", "0" * 40, tmp_path, cli.forwarded(submitted), None)
+    steps = spec["steps"]
+    assert isinstance(steps, list)
+    (step,) = steps
+    on_the_worker = step[step.index("scripts/gate.py") + 1 :]
+    linux = dataclasses.replace(fleet.TARGETS["this-pc"], linux=True)
+    monkeypatch.setitem(fleet.TARGETS, "this-pc", linux)
+    monkeypatch.setattr(cli.levels, "classified", lambda: None)  # would select the tray stage
+    monkeypatch.setenv("FLEET_OUT", str(tmp_path))
+    gated: list[str] = []
+    monkeypatch.setattr(cli, "local_gate", lambda arguments: gated.append(arguments.check_tray))
+    cli.main(on_the_worker)
+    assert gated == ["skip"]
+
+
 # Spec: PI-5 gates the merge tree without refs; a HEAD containing origin/v2 is gated as it is;
 # a conflict refuses; a stale --purpose merge HEAD refuses before submission, and also without a
 # fleet CLI, before the local fallback (PI-4/5 Sol r3 R3-1).
