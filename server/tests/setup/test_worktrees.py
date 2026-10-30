@@ -71,15 +71,17 @@ def test_new_makes_the_tree_from_origin_v2_with_its_owner_file(
 
 
 def reparse_point(tree: Path) -> None:
-    """A link out of the tree: a junction on Windows (as npm can leave), else a symlink."""
-    target = tree.parent / "elsewhere"
+    """A link out of the tree inside an ignored build folder, where npm leaves its links, so
+    only the reparse-point guard can see it: a junction on Windows, else a symlink."""
+    target, link = tree.parent / "elsewhere", tree / "node_modules" / "linked"
     target.mkdir()
+    link.parent.mkdir()
     if sys.platform == "win32":
         import _winapi  # noqa: PLC0415 - Windows only
 
-        _winapi.CreateJunction(str(target), str(tree / "node_modules"))
+        _winapi.CreateJunction(str(target), str(link))
     else:
-        (tree / "node_modules").symlink_to(target)
+        link.symlink_to(target)
 
 
 # Spec: BV-11's risk: each guard fails closed on a real case and removes nothing, even with --yes.
