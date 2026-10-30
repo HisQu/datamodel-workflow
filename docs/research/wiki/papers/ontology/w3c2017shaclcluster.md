@@ -117,3 +117,11 @@ Extra identifier and target-coverage checks need explicit contracts. The report-
 What evidence would close the following source-specific gap for the intended DMW workflow? Extra identifier and target-coverage checks need explicit contracts.
 
 Related source identities: [[w3c2012directsemantics|LIT-026]], [[gem189-knowledge-graph-navigator-shacl-guide|LIT-189]], [[gem226-capability-ontology-generation|LIT-226]], [[gem238-pyshacl|LIT-238]], [[gem250-connected-data-promotion|LIT-250]], [[gem251-owl-2-profiles|LIT-251]].
+
+## R10 check (2026-10-29)
+
+Specification defines graph validation and shapes. It does not ensure historical truth, RL compatibility or CQ completeness.
+
+Reading scope: Specification abstract and validation overview.
+
+[Claim audit](../../../literature/2026-10-29-r10-citation-audit.md#s38). Earlier report attributions remain historical.

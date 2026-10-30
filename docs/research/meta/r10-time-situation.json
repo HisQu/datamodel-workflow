@@ -1,0 +1,47 @@
+{
+  "key": "r10-time-situation",
+  "area": "ontology-patterns",
+  "title": "TimeIndexedSituation",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1078"
+  ],
+  "authors": [
+    "Ontology Design Patterns community"
+  ],
+  "venue": "ODPA pattern repository",
+  "source_urls": [
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedSituation/TimeIndexedSituation.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedSituation/TimeIndexedSituation.md"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedSituation/TimeIndexedSituation.md",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Pattern description/CQ fields and inventory of accompanying OWL files."
+  ],
+  "evidence_scope": "Pattern description/CQ fields and inventory of accompanying OWL files.",
+  "relevance": "core",
+  "fullcitation": "Ontology Design Patterns community. undated. TimeIndexedSituation. ODPA pattern repository. https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedSituation/TimeIndexedSituation.md. Accessed 2026-10-29.",
+  "summary": "Description attaches a time interval to a situation and supplies temporal CQs.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S20",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1078",
+      "claim": "ODPA contains this named temporal pattern as a candidate for qualified historical relations.",
+      "verdict": "yes",
+      "finding": "Description attaches a time interval to a situation and supplies temporal CQs.",
+      "body_scope": "Pattern description/CQ fields and inventory of accompanying OWL files.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

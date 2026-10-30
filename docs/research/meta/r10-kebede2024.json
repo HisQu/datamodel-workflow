@@ -1,0 +1,64 @@
+{
+  "key": "r10-kebede2024",
+  "area": "ontology-patterns",
+  "title": "A modular ontology modeling approach to developing digital product passports to promote circular economy in the built environment",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1067"
+  ],
+  "authors": [
+    "Rahel Kebede",
+    "Annika Moscati",
+    "He Tan",
+    "Peter Johansson"
+  ],
+  "venue": "Sustainable Production and Consumption 48, 248-268",
+  "source_urls": [
+    "https://doi.org/10.1016/J.SPC.2024.05.007",
+    "https://api.crossref.org/works/10.1016/j.spc.2024.05.007"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1016/J.SPC.2024.05.007",
+    "https://api.crossref.org/works/10.1016/j.spc.2024.05.007"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://doi.org/10.1016/J.SPC.2024.05.007",
+  "year": 2024,
+  "doi": "10.1016/j.spc.2024.05.007",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Publisher indexed full-text section 4.3 and Crossref metadata; direct ScienceDirect route returned 403."
+  ],
+  "evidence_scope": "Publisher indexed full-text section 4.3 and Crossref metadata; direct ScienceDirect route returned 403.",
+  "relevance": "core",
+  "fullcitation": "Rahel Kebede; Annika Moscati; He Tan; Peter Johansson. 2024. A modular ontology modeling approach to developing digital product passports to promote circular economy in the built environment. Sustainable Production and Consumption 48, 248-268. 10.1016/j.spc.2024.05.007. Accessed 2026-10-29.",
+  "summary": "Publisher section 4.3 explicitly follows MOMo and names reused patterns. This establishes one application, not comparative superiority.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S08",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1067",
+      "claim": "An independent DPP application uses interviews/literature, CQs, key notions and patterns before OWL.",
+      "verdict": "yes",
+      "finding": "Publisher section 4.3 explicitly follows MOMo and names reused patterns. This establishes one application, not comparative superiority.",
+      "body_scope": "Publisher indexed full-text section 4.3 and Crossref metadata; direct ScienceDirect route returned 403.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1016/j.spc.2024.05.007",
+      "title": "A modular ontology modeling approach to developing digital product passports to promote circular economy in the built environment",
+      "urls": [
+        "https://doi.org/10.1016/J.SPC.2024.05.007"
+      ],
+      "scope": "Publisher indexed full-text section 4.3 and Crossref metadata; direct ScienceDirect route returned 403."
+    }
+  ]
+}

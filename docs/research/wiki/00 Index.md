@@ -1,5 +1,20 @@
 # DMW research wiki
 
+## R10 ontology design patterns intake (2026-10-29)
+
+39 named sources, 39 found, 25 yes / 14 partly / 0 no / 0 not found. 35 new records (LIT-1060–LIT-1094); merges LIT-016, LIT-251, LIT-957 and LIT-969.
+
+Current inventory: **942 canonical records; 946 allocated LIT IDs,
+highest LIT-1094; 878 verified identities and 64 unresolved/provisional;
+869 skimmed and 73 unread; 204 distinct primary-paper metadata keys**. New entries are bounded skims.
+Earlier counts below remain historical. LIT-957's repaired portal route is now verified
+and skimmed; its old inaccessible registry route remains recorded.
+
+See [[Ontology design patterns R10]], the [audit](../literature/2026-10-29-r10-citation-audit.md),
+[synthesis](../2026-10-29-r10-ontology-design-patterns/synthesis.md), and IMP-210–IMP-216.
+No design, product code or ontology files changed.
+
+
 ## R9 workflow tools intake (2026-10-27)
 
 **911 allocated LIT IDs, highest LIT-1059; 907 canonical catalog/metadata/source-note records; 842 verified identities and 65 unresolved/provisional; 833 skimmed and 74 unread, zero read/studied; 191 distinct primary-paper component keys**. Separately recorded theses are unchanged.

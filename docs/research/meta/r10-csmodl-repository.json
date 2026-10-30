@@ -1,0 +1,49 @@
+{
+  "key": "r10-csmodl-repository",
+  "area": "ontology-patterns",
+  "title": "CS-MODL commonsense micropattern artefacts",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1075"
+  ],
+  "authors": [
+    "KASTLE Lab"
+  ],
+  "venue": "GitHub, kastle-lab/commonsense-micropatterns",
+  "source_urls": [
+    "https://github.com/kastle-lab/commonsense-micropatterns",
+    "https://api.github.com/repos/kastle-lab/commonsense-micropatterns"
+  ],
+  "verified_urls": [
+    "https://github.com/kastle-lab/commonsense-micropatterns",
+    "https://api.github.com/repos/kastle-lab/commonsense-micropatterns"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/kastle-lab/commonsense-micropatterns",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Licence API, recursive tree and paired paper licence section."
+  ],
+  "evidence_scope": "Licence API, recursive tree and paired paper licence section.",
+  "relevance": "core",
+  "fullcitation": "KASTLE Lab. undated. CS-MODL commonsense micropattern artefacts. GitHub, kastle-lab/commonsense-micropatterns. https://github.com/kastle-lab/commonsense-micropatterns. Accessed 2026-10-29.",
+  "summary": "Repository licence is LGPL-2.1, matching the paper. Tree contains data/scripts/patterns and no SHACL-named files; no systematic CQ suite was verified. Latest push is 6 February 2025.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S17",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1075",
+      "claim": "CS-MODL is programmatically usable, with uncertain licence and no established bundled SHACL.",
+      "verdict": "partly",
+      "finding": "Repository licence is LGPL-2.1, matching the paper. Tree contains data/scripts/patterns and no SHACL-named files; no systematic CQ suite was verified. Latest push is 6 February 2025.",
+      "body_scope": "Licence API, recursive tree and paired paper licence section.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

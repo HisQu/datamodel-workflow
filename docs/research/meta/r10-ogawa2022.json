@@ -1,0 +1,61 @@
+{
+  "key": "r10-ogawa2022",
+  "area": "ontology-patterns",
+  "title": "Modelling and Structuring Narrative Historical Sources with Temporal Context",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1087"
+  ],
+  "authors": [
+    "Jun Ogawa",
+    "Kiyonori Nagasaki",
+    "Ikki Ohmukai"
+  ],
+  "venue": "International Journal of Humanities and Arts Computing 16(1), 17-32",
+  "source_urls": [
+    "https://keio.elsevierpure.com/en/publications/modelling-and-structuring-narrative-historical-sources-with-tempo/"
+  ],
+  "verified_urls": [
+    "https://keio.elsevierpure.com/en/publications/modelling-and-structuring-narrative-historical-sources-with-tempo/"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://keio.elsevierpure.com/en/publications/modelling-and-structuring-narrative-historical-sources-with-tempo/",
+  "year": 2022,
+  "doi": "10.3366/ijhac.2022.0274",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Institutional abstract/metadata only; publisher DOI route returned 403."
+  ],
+  "evidence_scope": "Institutional abstract/metadata only; publisher DOI route returned 403.",
+  "relevance": "core",
+  "fullcitation": "Jun Ogawa; Kiyonori Nagasaki; Ikki Ohmukai. 2022. Modelling and Structuring Narrative Historical Sources with Temporal Context. International Journal of Humanities and Arts Computing 16(1), 17-32. 10.3366/ijhac.2022.0274. Accessed 2026-10-29.",
+  "summary": "Institutional abstract explicitly supports the account. Full paper and SPARQL results were not accessible; no independent validation or papal-register suitability was established.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S30",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1087",
+      "claim": "FPO absolute-date limits motivate relative sequencing and EntityInContext, demonstrated on Bellum Gallicum.",
+      "verdict": "partly",
+      "finding": "Institutional abstract explicitly supports the account. Full paper and SPARQL results were not accessible; no independent validation or papal-register suitability was established.",
+      "body_scope": "Institutional abstract/metadata only; publisher DOI route returned 403.",
+      "checked_date": "2026-10-29"
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.3366/ijhac.2022.0274",
+      "title": "Modelling and Structuring Narrative Historical Sources with Temporal Context",
+      "urls": [
+        "https://keio.elsevierpure.com/en/publications/modelling-and-structuring-narrative-historical-sources-with-tempo/"
+      ],
+      "scope": "Institutional abstract/metadata only; publisher DOI route returned 403."
+    }
+  ]
+}

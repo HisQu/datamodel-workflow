@@ -1,0 +1,52 @@
+{
+  "key": "r10-digikar-patterns",
+  "area": "ontology-patterns",
+  "title": "DigiKAR Ontology Design Patterns",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1076"
+  ],
+  "authors": [
+    "DigiKAR project"
+  ],
+  "venue": "Project documentation and repository",
+  "source_urls": [
+    "https://ieg-dhr.github.io/DigiKAR-Ontology-Design/odp/",
+    "https://github.com/ieg-dhr/DigiKAR-Ontology-Design",
+    "https://raw.githubusercontent.com/ieg-dhr/DigiKAR-Ontology-Design/main/dmlo.shacl.ttl"
+  ],
+  "verified_urls": [
+    "https://ieg-dhr.github.io/DigiKAR-Ontology-Design/odp/",
+    "https://github.com/ieg-dhr/DigiKAR-Ontology-Design",
+    "https://raw.githubusercontent.com/ieg-dhr/DigiKAR-Ontology-Design/main/dmlo.shacl.ttl"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://ieg-dhr.github.io/DigiKAR-Ontology-Design/odp/",
+  "year": 2023,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Catalogue workflow/SHACL sections, licence, repository inventory and SHACL file prefixes."
+  ],
+  "evidence_scope": "Catalogue workflow/SHACL sections, licence, repository inventory and SHACL file prefixes.",
+  "relevance": "core",
+  "fullcitation": "DigiKAR project. 2023. DigiKAR Ontology Design Patterns. Project documentation and repository. https://ieg-dhr.github.io/DigiKAR-Ontology-Design/odp/. Accessed 2026-10-29.",
+  "summary": "Documentation explicitly describes workflow and licence, published 22 March 2023. dmlo.shacl.ttl exists. Repository latest commit is 10 January 2024; availability does not establish continuous 2026 maintenance.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S18",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1076",
+      "claim": "Historical-geography patterns derive from CQs and form a CRM/CRMgeo/FRBRoo SHACL application profile under CC BY 4.0.",
+      "verdict": "yes",
+      "finding": "Documentation explicitly describes workflow and licence, published 22 March 2023. dmlo.shacl.ttl exists. Repository latest commit is 10 January 2024; availability does not establish continuous 2026 maintenance.",
+      "body_scope": "Catalogue workflow/SHACL sections, licence, repository inventory and SHACL file prefixes.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}
