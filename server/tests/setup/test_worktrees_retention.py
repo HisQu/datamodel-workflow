@@ -124,11 +124,10 @@ def test_a_malformed_mark_is_reported_and_the_others_are_purged(
     assert "pkg: removed" in out
 
 
-# Spec: 4b Sol r1 S2 and r3: a purge that stops part way keeps its mark at `purging`; later
-# purges keep it and say how to finish it, deleting nothing on their own (what is left can't
-# show its guards held, Sol r3 R2-1, R3-2); `purge --finish` lists what is left, and with
-# --yes removes it, build folders whose .gitignore went already included.
-def test_a_purge_that_stops_part_way_waits_for_a_finish(
+# Spec: 4b Sol r1 S2, r3 and the orchestrator (30 Oct): a purge that stops part way keeps its
+# mark at `purging`; later purges keep it, deleting nothing on their own; `purge --finish`
+# lists what is left and the commands that remove it, and removes nothing itself.
+def test_a_purge_that_stops_part_way_waits_for_a_person(
     worktrees: ModuleType,
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -160,14 +159,21 @@ def test_a_purge_that_stops_part_way_waits_for_a_finish(
     assert "`just wt purge --finish pkg` lists what is left" in capsys.readouterr().out
     assert (retired / "pkg").is_dir()
 
-    worktrees.finish(shared, "pkg", act=False)
-    assert "Would remove" in capsys.readouterr().out
+    worktrees.finish(shared, "pkg")
+    out = capsys.readouterr().out
+    assert "What is left of pkg" in out
+    assert "To remove it by hand" in out
+    assert f"worktree remove --force {retired / 'pkg'}" in out
+    assert "branch -D wt/pkg" in out
     assert (retired / "pkg").is_dir()
+    assert (retired / "pkg.retired").is_file()
+    assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
 
-    worktrees.finish(shared, "pkg", act=True)
-    assert not os.path.lexists(retired / "pkg")
-    assert not (retired / "pkg.retired").exists()
-    assert git(shared, "branch", "--list", "wt/pkg") == ""
+
+# Spec: the orchestrator (30 Oct): `--finish` never deletes, so `--yes` with it is refused.
+def test_finish_refuses_yes(worktrees: ModuleType) -> None:
+    with pytest.raises(SystemExit):
+        worktrees.main(["purge", "--finish", "pkg", "--yes"])
 
 
 # Spec: 4b Sol r1 S3: a retire that stops part way keeps its mark at `retiring`; a purge keeps
@@ -231,9 +237,8 @@ def test_an_unreadable_mark_is_reported_and_the_others_are_purged(
     assert "pkg: removed" in out
 
 
-# Spec: 4b Sol r2 R2-1 and r3: after a purge stopped, no purge deletes on its own, and a finish
-# leaves a branch with work origin/v2 lacks: a commit made after the stop keeps its tree and
-# its branch.
+# Spec: 4b Sol r2 R2-1 and r3: after a purge stopped, nothing removes the tree on its own, and
+# a finish says the branch has changes origin/v2 lacks: a commit made after the stop stays.
 def test_work_added_after_a_purge_stopped_is_never_removed_on_its_own(
     worktrees: ModuleType,
     shared: Path,
@@ -256,8 +261,8 @@ def test_work_added_after_a_purge_stopped_is_never_removed_on_its_own(
 
     worktrees.purge(shared, 0, act=True)
     assert "stopped part way" in capsys.readouterr().out
-    with pytest.raises(worktrees.Refused, match="adds changes"):
-        worktrees.finish(shared, "pkg", act=True)
+    worktrees.finish(shared, "pkg")
+    assert "Branch wt/pkg: has changes" in capsys.readouterr().out
 
     assert (retired_tree / "later.txt").is_file()
     assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
@@ -361,9 +366,13 @@ def stopped_purge(
     return shared.parent / ".local" / "wt-retired"
 
 
-# Spec: 4b Sol r4 R4-1: a finish scans what sits beside, also when the tree is gone already.
-def test_a_finish_refuses_a_repository_beside_a_tree_that_is_gone(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+# Spec: 4b Sol r4 R4-1: a finish scans what sits beside, also when the tree is gone already,
+# and names a repository there for a look; it removes nothing.
+def test_a_finish_names_a_repository_beside_a_tree_that_is_gone(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     retired = stopped_purge(worktrees, shared, monkeypatch, at="pkg.retired")
     assert not (retired / "pkg").exists()
@@ -371,16 +380,19 @@ def test_a_finish_refuses_a_repository_beside_a_tree_that_is_gone(
     nested.mkdir(parents=True)
     git(nested, "init", "--quiet")
 
-    with pytest.raises(worktrees.Refused, match="another repository"):
-        worktrees.finish(shared, "pkg", act=True)
+    worktrees.finish(shared, "pkg")
 
+    assert "Look before deleting, another repository" in capsys.readouterr().out
     assert (nested / ".git").is_dir()
 
 
 # Spec: 4b Sol r4 R4-2: the tree's `.git` is exempt only as this repository's registration;
-# another repository's worktree at that path is refused.
-def test_a_finish_refuses_another_repositorys_worktree_at_the_tree(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+# another repository's worktree at that path is named for a look, and stays.
+def test_a_finish_names_another_repositorys_worktree_at_the_tree(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     retired = stopped_purge(worktrees, shared, monkeypatch)
     git(shared, "worktree", "move", str(retired / "pkg"), str(shared.parent / "moved-away"))
@@ -393,14 +405,14 @@ def test_a_finish_refuses_another_repositorys_worktree_at_the_tree(
     git(other, "worktree", "add", "--quiet", "-b", "theirs", str(retired / "pkg"))
     (retired / "pkg" / "uncommitted.txt").write_text("their only copy\n", encoding="utf-8")
 
-    with pytest.raises(worktrees.Refused, match="another repository"):
-        worktrees.finish(shared, "pkg", act=True)
+    worktrees.finish(shared, "pkg")
 
+    assert "Look before deleting, another repository" in capsys.readouterr().out
     assert (retired / "pkg" / "uncommitted.txt").is_file()
 
 
-# Spec: 4b Sol r4 R4-3: a finish's dry run names every file it would remove (up to its limit)
-# and the tree's git status, so work added after the stop is seen before anyone says --yes.
+# Spec: 4b Sol r4 R4-3: a finish names every file left (up to its limit) and the tree's git
+# status, so work added after the stop is seen before anyone removes it by hand.
 def test_a_finish_dry_run_names_what_it_would_remove(
     worktrees: ModuleType,
     shared: Path,
@@ -411,7 +423,7 @@ def test_a_finish_dry_run_names_what_it_would_remove(
     (retired / "pkg" / "new-only-copy.txt").write_text("only here\n", encoding="utf-8")
     capsys.readouterr()
 
-    worktrees.finish(shared, "pkg", act=False)
+    worktrees.finish(shared, "pkg")
 
     out = capsys.readouterr().out
     assert "new-only-copy.txt" in out

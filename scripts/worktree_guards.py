@@ -138,20 +138,24 @@ class Contents:
 
 
 def registered_here(repository: Path, tree: Path) -> bool:
-    """True when the tree's `.git` is a file naming this repository's own worktrees folder."""
+    """True when the tree's `.git` is a file naming an entry in this repository's own worktrees
+    folder whose `gitdir` names this tree's `.git` back: this exact worktree, not another's."""
     git_file = tree / ".git"
     try:
         if is_link(git_file) or not git_file.is_file():
             return False
         text = git_file.read_text(encoding="utf-8", errors="replace").strip()
+        if not text.startswith("gitdir: "):
+            return False
+        common = git(repository, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+        # A relative path counts from the file's folder; Path compares casefolded on Windows.
+        admin = (tree / text.removeprefix("gitdir: ")).resolve()
+        if admin.parent != (Path(common) / "worktrees").resolve():
+            return False
+        backlink = (admin / "gitdir").read_text(encoding="utf-8", errors="replace").strip()
     except OSError:
         return False
-    if not text.startswith("gitdir: "):
-        return False
-    common = git(repository, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
-    # A relative gitdir counts from the tree; Path compares casefolded on Windows.
-    admin = (tree / text.removeprefix("gitdir: ")).resolve()
-    return admin.parent == (Path(common) / "worktrees").resolve()
+    return (admin / backlink).resolve() == git_file.resolve()
 
 
 def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:

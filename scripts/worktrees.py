@@ -255,7 +255,7 @@ def kept_as_it_is(stage: tuple[Stage, datetime.date] | None, package: str, days:
         # What is left of a stopped purge can't show its guards held: a person decides.
         return (
             f"kept: its purge stopped part way; `just wt purge --finish {package}` lists what is"
-            " left, and with --yes removes it"
+            " left and how to remove it by hand"
         )
     due = stage[1] + datetime.timedelta(days=days)
     return f"kept until {due}" if today() < due else None
@@ -287,9 +287,9 @@ def purge_one(repository: Path, retired: Path, package: str, days: int, *, act: 
     return f"removed, with branch wt/{package}: {size / 2**30:.2f} GiB"
 
 
-def finish(repository: Path, package: str, *, act: bool) -> None:
-    """Remove what a stopped purge left, once a person has looked: the dry run lists it. Links
-    and other repositories are refused still, and a branch with changes origin/v2 lacks stays."""
+def finish(repository: Path, package: str) -> None:
+    """List what a stopped purge left and the commands that remove it, for a person to run after
+    a look; the tool deletes nothing outside the guarded purge (the orchestrator, 30 Oct)."""
     retired = worktree_root(repository).parent / RETIRED_FOLDER
     tree, mark = retired / package, retired / f"{package}{RETIRED_MARK}"
     refuse_links([retired.parent, retired, tree, mark])
@@ -300,38 +300,43 @@ def finish(repository: Path, package: str, *, act: bool) -> None:
     beside = beside_of(retired, package)
     refuse_links(beside)
     contents = scan(repository, tree, beside)
-    if contents.found:
-        message = "what a delete must not touch:\n  " + "\n  ".join(contents.found[:10])
-        raise Refused(message)
+    print(  # noqa: T201
+        f"What is left of {package}: {len(contents.files)} files, {contents.size / 2**30:.2f} GiB."
+    )
+    for file in contents.files[:FINISH_LISTED]:
+        print(f"  {Path(file).relative_to(retired)}")  # noqa: T201
+    if len(contents.files) > FINISH_LISTED:
+        print(f"  ... and {len(contents.files) - FINISH_LISTED} more files")  # noqa: T201
+    for hazard in contents.found:
+        print(f"Look before deleting, {hazard}")  # noqa: T201
+    registered = tree in worktrees(repository)
+    if registered:
+        status = git(tree, "status", "--porcelain=v1", "--untracked-files=all")
+        print("git status of the tree (staged, changed and untracked files):")  # noqa: T201
+        print("\n".join(f"  {line}" for line in status.splitlines()) or "  clean")  # noqa: T201
     branch = f"refs/heads/wt/{package}"
-    if succeeds(repository, "rev-parse", "--verify", "--quiet", branch) and not merged(
-        repository, branch
-    ):
-        message = (
-            f"wt/{package} adds changes {INTEGRATION_REF} lacks: delete it by hand if it may go"
+    has_branch = succeeds(repository, "rev-parse", "--verify", "--quiet", branch)
+    if has_branch:
+        landed = merged(repository, branch)
+        print(  # noqa: T201
+            f"Branch wt/{package}: {'merged into' if landed else 'has changes'} {INTEGRATION_REF}"
         )
-        raise Refused(message)
-    size = f"{len(contents.files)} files, {contents.size / 2**30:.2f} GiB"
-    if not act:
-        # Everything a --yes would remove, so a person can see work before they authorize it.
-        print(f"Would remove what is left of {package} ({size}) and branch wt/{package}:")  # noqa: T201
-        for path in contents.files[:FINISH_LISTED]:
-            print(f"  {Path(path).relative_to(retired)}")  # noqa: T201
-        if len(contents.files) > FINISH_LISTED:
-            print(f"  ... and {len(contents.files) - FINISH_LISTED} more files")  # noqa: T201
-        if tree in worktrees(repository):
-            status = git(tree, "status", "--porcelain=v1", "--untracked-files=all")
-            print("git status of the tree (staged, changed and untracked files):")  # noqa: T201
-            print("\n".join(f"  {line}" for line in status.splitlines()) or "  clean")  # noqa: T201
-        print(f"Dry run: `just wt purge --finish {package} --yes` acts.")  # noqa: T201
-        return
-    try:
-        remove_all(repository, tree, beside, package)
-        remove(mark)
-    except OSError as error:
-        message = f"stopped part way through ({error}); run it again"
-        raise Refused(message) from error
-    print(f"Removed what was left of {package} ({size}) and branch wt/{package}.")  # noqa: T201
+    print("To remove it by hand, after that look:")  # noqa: T201
+    for path in (tree, *beside):
+        if os.path.lexists(path):
+            print(f"  {removal_command(path)}")  # noqa: T201
+    if registered:
+        print(f"  git -C {repository} worktree remove --force {tree}")  # noqa: T201
+    if has_branch:
+        print(f"  git -C {repository} branch -D wt/{package}")  # noqa: T201
+    print(f"  {removal_command(mark)}")  # noqa: T201
+
+
+def removal_command(path: Path) -> str:
+    """The command a person runs to remove one path, long paths included on Windows."""
+    if sys.platform == "win32":
+        return f"Remove-Item -LiteralPath '\\\\?\\{path}' -Recurse -Force"
+    return f"rm -rf -- '{path}'"
 
 
 def purge(repository: Path, days: int, *, act: bool) -> None:
@@ -401,7 +406,9 @@ def main(arguments: list[str] | None = None) -> int:
         help="the retention in days (default %(default)s)",
     )
     purged.add_argument(
-        "--finish", metavar="PACKAGE", help="remove what a stopped purge of PACKAGE left"
+        "--finish",
+        metavar="PACKAGE",
+        help="list what a stopped purge of PACKAGE left, and how to remove it",
     )
     purged.add_argument("--yes", action="store_true", help="act; without it, a dry run")
     listed = commands.add_parser("list", help="the package worktrees and what retiring needs")
@@ -411,6 +418,8 @@ def main(arguments: list[str] | None = None) -> int:
     options = parser.parse_args(arguments)
     if CONTROL.search(getattr(options, "owner", "")):
         parser.error("--owner is one line of text")
+    if getattr(options, "finish", None) and options.yes:
+        parser.error("--finish only lists what is left; remove it by hand from what it prints")
     named = getattr(options, "package", "") or getattr(options, "finish", "") or ""
     if named and not PACKAGE_NAME.fullmatch(named):
         parser.error(f"a package name is lower-case letters, digits and dashes: {named}")
@@ -420,7 +429,7 @@ def main(arguments: list[str] | None = None) -> int:
         elif options.command == "retire":
             retire(REPOSITORY, options.package, act=options.yes)
         elif options.command == "purge" and options.finish:
-            finish(REPOSITORY, options.finish, act=options.yes)
+            finish(REPOSITORY, options.finish)
         elif options.command == "purge":
             purge(REPOSITORY, options.days, act=options.yes)
         else:

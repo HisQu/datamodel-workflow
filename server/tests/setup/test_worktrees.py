@@ -103,6 +103,17 @@ def git_file_with_an_upper_case_name(tree: Path, shared: Path) -> None:
     (checkout / ".GIT").write_text(f"gitdir: {shared / '.git'}\n", encoding="utf-8")
 
 
+def git_file_copied_from_another_worktree(tree: Path, shared: Path) -> None:
+    # This repository's own, but another worktree's entry: its gitdir doesn't name this tree back
+    # (4b Sol r5 R5-1).
+    other = shared.parent / "other-worktree"
+    git(shared, "worktree", "add", "--quiet", "-b", "wt/other", str(other), "origin/v2")
+    # Opened in place: git hides `.git` on Windows, and a hidden file can't be created over.
+    with (tree / ".git").open("r+b") as git_file:
+        git_file.write((other / ".git").read_bytes())
+        git_file.truncate()
+
+
 def work_only_a_reflog_keeps(tree: Path, _shared: Path) -> None:
     commit(tree, "draft.txt", "a draft\n")
     git(tree, "reset", "--quiet", "--hard", "origin/v2")
@@ -132,6 +143,7 @@ def another_worktree_beside(tree: Path, shared: Path) -> None:
         (bare_repository_in_a_build_folder, "another repository"),
         (bare_repository_with_a_lower_case_head, "another repository"),
         (git_file_with_an_upper_case_name, "another repository"),
+        (git_file_copied_from_another_worktree, "another repository"),
         (work_only_a_reflog_keeps, "reflogs keep commits"),
         (locked, "is locked"),
         (another_worktree_beside, "other worktrees sit"),
@@ -197,7 +209,8 @@ def test_new_waits_for_an_earlier_purge_of_its_name(
         made(worktrees, shared)
 
     monkeypatch.setattr(worktrees, "remove", real_remove)
-    worktrees.finish(shared, "pkg", act=True)
+    # What a person does after `purge --finish pkg` lists it: the mark is all that is left.
+    (shared.parent / ".local" / "wt-retired" / "pkg.retired").unlink()
     assert made(worktrees, shared).is_dir()
 
 
