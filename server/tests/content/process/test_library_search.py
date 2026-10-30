@@ -11,19 +11,21 @@ import pytest
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.definition_values import PinnedItemSelector
-from dmw.content.public.project import CreateItem, ProjectItemKind, ShapesContent
+from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem, ShapesContent
 from dmw.content.services.process import project_libraries
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from tests.content.fictional_definitions import LABELS
+from tests.content.fictional_definitions import LABELS, REVIEW_STEP
 from tests.content.process.test_project_libraries import (
+    AUTHOR,
     bindings_artifact,
     fictional_library,
     merged,
     pinning_project,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -51,6 +53,33 @@ async def test_explicit_shapes_kind_finds_shapes_but_the_default_finds_only_proc
     (hit,) = await discovery.find(version, "Fictional shapes", kinds=[ProjectItemKind.SHAPES])
     assert hit.item.name == "Fictional shapes"
     assert hit.item.kind is ProjectItemKind.SHAPES
+
+
+async def test_a_library_step_shows_its_library_consumers_and_is_derived_not_replaced(
+    mongo_content: ContentModule,
+) -> None:
+    """Spec: B5 / TB1-03, ADR-0037 D7: a project sees which Workflows of a library it pins use
+    a library step, and an edit that would replace that step in the project names the
+    library's project and says to derive it."""
+    library, version, step, flow = await fictional_library(mongo_content)
+    project, _labels = await pinning_project(mongo_content, library, version)
+    latest = await mongo_content.project_content.latest_version(project)
+    step_id = VersionRef.parse(step).item_id
+
+    usages = await mongo_content.process_discovery.usages(latest, str(step_id))
+    with pytest.raises(DmwError) as refused:
+        await mongo_content.project_change_sets.propose_change_set(
+            project_id=project,
+            title="Fictional edit of a library step",
+            edits=[ReplaceItem(item_id=step_id, content=REVIEW_STEP)],
+            actor=AUTHOR,
+            admit_pins=admit_any_pins,
+        )
+
+    assert [(str(usage.item.reference), usage.library) for usage in usages] == [(flow, library)]
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert refused.value.details["owning_project_id"] == str(library)
+    assert "Derive it" in refused.value.message
 
 
 def _unavailable(

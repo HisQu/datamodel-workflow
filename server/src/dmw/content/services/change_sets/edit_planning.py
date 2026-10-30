@@ -93,9 +93,37 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
         )
         return plan_item_edits(edits, edit_context)
 
-    plan = await in_worker_thread(plan_edits)
+    try:
+        plan = await in_worker_thread(plan_edits)
+    except DmwError as error:
+        raise await _held_elsewhere(context, collection_id, error) from error
     await _refuse_ids_of_other_collections(context, collection_id, plan.created_item_ids)
     return plan
+
+
+async def _held_elsewhere(
+    context: ContentContext, collection_id: CollectionId, error: DmwError
+) -> DmwError:
+    """An edit of an item this project doesn't hold, said with the project that holds it:
+    a project changes another's item, such as a library's, only by deriving it into its own
+    namespace (ADR-0037 D7, B5). Any other refusal stays as it is."""
+    item_id, kind = error.details.get("item_id"), error.details.get("item_kind")
+    if error.code is not ErrorCode.RESOURCE_NOT_FOUND or not isinstance(item_id, str):
+        return error
+    owner = await context.records.item_locations.collection_of(ItemId.parse(item_id))
+    if owner is None or owner == collection_id:
+        return error
+    holder = (await context.collection(owner)).project_id
+    named = str(kind).replace("_", " ")
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        f"This {named} belongs to another project, {holder}, such as a library this project "
+        f"pins, so this project can't replace it. Derive it: create a new {named} in this "
+        "project from its content, change this project's items that pin it to the new one, "
+        "and derive each of that project's Workflows that uses it the same way, up to the "
+        "Workflow this project runs (ADR-0037 D7).",
+        details={**error.details, "owning_project_id": str(holder)},
+    )
 
 
 async def _refuse_ids_of_other_collections(

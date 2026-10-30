@@ -114,6 +114,8 @@ class ProcessUsageBody(McpToolSchema):
     reference: str
     target: str
     path: str
+    library: str | None = None
+    """The pinned library project the consumer belongs to: derive it, don't replace it."""
 
     @classmethod
     def of(cls, usage: ProcessUsage) -> Self:
@@ -123,6 +125,7 @@ class ProcessUsageBody(McpToolSchema):
             reference=str(usage.item.reference),
             target=usage.target,
             path=usage.path,
+            library=None if usage.library is None else str(usage.library),
         )
 
 
@@ -135,9 +138,11 @@ class ItemUsages(TypedTool[ItemUsagesInput]):
     name: ClassVar[str] = "item_usages"
     description: ClassVar[str] = (
         "Before extending or replacing an item, see which steps, Workflows, skills and "
-        "other process definitions pin or bind it at the Thread's model version. Pass "
-        "a bare item ID for all pinned versions, or an exact item@blob for one version. "
-        "Each usage names the consuming item's version, the bound target version and field."
+        "other process definitions pin or bind it at the Thread's model version, the "
+        "project's own and its pinned libraries'. Pass a bare item ID for all pinned "
+        "versions, or an exact item@blob for one version. Each usage names the consuming "
+        "item's version, the bound target version and field, and the library it belongs "
+        "to, if any: a library's consumer is derived, not replaced."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(

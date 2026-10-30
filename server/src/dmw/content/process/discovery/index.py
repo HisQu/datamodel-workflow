@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
 
 MAXIMUM_INDEXED_VERSIONS: Final = 16
@@ -44,6 +45,9 @@ class ProcessUsage:
     item: DiscoverableItem
     target: str
     path: str
+    library: ProjectId | None = None
+    """The pinned library project the consuming item belongs to; `None` for the project's
+    own: a library's consumer is derived, not replaced (ADR-0037 D7)."""
 
 
 @dataclass(frozen=True, slots=True)

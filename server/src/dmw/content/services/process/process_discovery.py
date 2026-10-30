@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
@@ -76,10 +77,20 @@ class ProcessDiscoveryService:
         return search_items(parsed, query, items, limit=limit)
 
     async def usages(self, version: CollectionVersionRef, ref: str) -> tuple[ProcessUsage, ...]:
-        """A bare ID matches all pins; an exact version matches only that version."""
+        """A bare ID matches all pins; an exact version matches only that version. The
+        project's own consumers first, then those of the library versions it pins, nearest
+        first, as `_usable_items` lists them: a library item a project derives has consumers
+        in the library too (B5)."""
         key = str(VersionRef.parse(ref)) if "@" in ref else str(ItemId.parse(ref))
-        index = await self.index_at(version)
-        return index.usages.get(key, ())
+        context = self._context
+        libraries = await in_worker_thread(lambda: library_closure(context, version))
+        found = list((await self.index_at(version)).usages.get(key, ()))
+        for library in libraries:
+            found.extend(
+                replace(usage, library=library.project_id)
+                for usage in (await self.index_at(library.version)).usages.get(key, ())
+            )
+        return tuple(found)
 
     async def _usable_items(self, version: CollectionVersionRef) -> list[DiscoverableItem]:
         """The items a project can use at a content version: its own, then those of the
