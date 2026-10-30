@@ -11,6 +11,8 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from rdflib import Graph, URIRef
+from rdflib.namespace import OWL, RDF
 
 from dmw.accounts import AccountRole, Principal
 from dmw.api.mcp.tool_framework import ToolContext
@@ -347,7 +349,8 @@ async def test_authoring_reads_examples_and_shapes_but_ontology_keeps_its_own_re
     shapes = await tool.run(context, ReadProcessItemInput(item=shapes_ref))
     content = shapes.output.model_dump()["content"]
     assert content["kind"] == "shapes"
-    assert f"<{EX}Person>" in content["turtle"]
+    graph = Graph().parse(data=content["turtle"], format="turtle")
+    assert (URIRef(f"{EX}Person"), RDF.type, OWL.Class) in graph
 
 
 async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: World) -> None:
