@@ -1016,10 +1016,15 @@
     "ModelDownloadEvent": {
       "description": "The bytes of the local model a tool names received so far, fetched once per PC before the\ntool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent\nonly where both sides list `tool_model_provisioning/1`.",
       "properties": {
+        "finished": {
+          "description": "The model is on the PC and the tool starts: the step no longer says it downloads.",
+          "title": "Finished",
+          "type": "boolean"
+        },
         "kind": {"const": "model_download", "title": "Kind", "type": "string"},
         "received_bytes": {"minimum": 0, "title": "Received Bytes", "type": "integer"}
       },
-      "required": ["kind", "received_bytes"],
+      "required": ["kind", "received_bytes", "finished"],
       "title": "ModelDownloadEvent",
       "type": "object"
     },

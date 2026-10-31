@@ -14,7 +14,7 @@ export interface WorkProgress {
  */
 export type ToolRunProgress =
   | ({ readonly kind: "work" } & WorkProgress)
-  | { readonly kind: "model_download"; readonly model: ToolModelIdentity; readonly receivedBytes: number };
+  | { readonly kind: "model_download"; readonly model: ToolModelIdentity; readonly receivedBytes: number; readonly finished: boolean };
 
 /**
  * Reads the count a tool reports through its SDK (`report_progress`, `reportProgress`) from

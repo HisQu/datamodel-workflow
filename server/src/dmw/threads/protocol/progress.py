@@ -89,6 +89,8 @@ class ModelDownloadEvent(ProtocolModel):
 
     kind: Literal["model_download"]
     received_bytes: Annotated[int, Field(ge=0)]
+    finished: bool
+    """The model is on the PC and the tool starts: the step no longer says it downloads."""
 
 
 ProgressEvent = Annotated[

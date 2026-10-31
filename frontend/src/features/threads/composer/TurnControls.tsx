@@ -63,7 +63,7 @@ export default function TurnControls() {
           {t(turnActivityKey(openTurn), { pc: hostPc })}
           {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
         </span>
-        {openTurn.modelBytes === null || openTurn.work !== null ? null : (
+        {openTurn.modelBytes === null ? null : (
           <span className="app-text-muted tabular-nums">{t("threads.turnActivity.modelReceived", { megabytes: Math.round(openTurn.modelBytes / 1_000_000) })}</span>
         )}
         {openTurn.work === null ? null : (

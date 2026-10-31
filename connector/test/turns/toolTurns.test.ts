@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -12,12 +11,11 @@ import { CombinedSessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnRoute } from "../../src/routes/turnRoute.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/consentStore.js";
 import { toolConsentGate, type ToolConsentGate } from "../../src/tools/consent/toolConsent.js";
-import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, everySlotFree, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
-import { fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
+import { fictionalLocalModel, modelFetchedEarlier, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
 
@@ -30,8 +28,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const consentRequests: ToolConsentRequest[] = [];
   const journal = TurnJournal.open(journalFile);
   const dataDirectory = temporaryDirectory("tool-data");
-  // The fictional model's checkpoint, as the model fetch leaves it.
-  fs.mkdirSync(localModelSnapshot(toolLocalData(dataDirectory), fictionalLocalModel), { recursive: true });
+  modelFetchedEarlier(dataDirectory, fictionalLocalModel);
   const tools = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,

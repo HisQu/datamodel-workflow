@@ -9,6 +9,7 @@ import type { ConnectorToServerMessage, ServerMessageOfType } from "../../src/pr
 import { checkOutbound } from "../../src/protocol/validation.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
+import type { TurnRoute } from "../../src/routes/turnRoute.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { TurnRunner } from "../../src/turns/turnRunner.js";
@@ -28,7 +29,7 @@ const noObservations: AgentObservations = {
  * The fake agent answers no prompt until the turn is cancelled, so a session is busy until then.
  * `evictionAgreed`: the server agreed to `agent_session_eviction/1`.
  */
-function setUp({ evictionAgreed = true, agentsAtOnce = "2" } = {}) {
+function setUp({ evictionAgreed = true, agentsAtOnce = "2", apiKeyRoute = null as TurnRoute | null } = {}) {
   useFakeAgent("honour_cancel");
   const directory = temporaryDirectory("agent-slots");
   const configuration = testConfiguration(`agents_at_once = ${agentsAtOnce}`);
@@ -52,7 +53,7 @@ function setUp({ evictionAgreed = true, agentsAtOnce = "2" } = {}) {
     serverOrigin: testServerOrigin,
     toolConsent: { check: () => ({ decision: "run" }) },
     journal,
-    routes: { agent: route, apiKey: route },
+    routes: { agent: route, apiKey: apiKeyRoute ?? route },
     sessions: registry,
     agentIsReady: () => true,
     agentSlots: registry,
@@ -198,6 +199,28 @@ describe("agent process slots (X-2)", () => {
     expect(test.registry.processCount).toBe(3);
     expect(test.registry.free()).toBeNull();
     expect(test.ofType("agent_session.closed")).toEqual([]);
+  });
+
+  it("starts an API-key turn only once the idle session that gave way to it has ended (Sol r1 S2)", async () => {
+    const adaptersWhenItStarted: number[] = [];
+    let registry: AcpSessionRegistry | null = null;
+    const apiKeyRoute: TurnRoute = {
+      run: (execution) => {
+        adaptersWhenItStarted.push(registry?.processCount ?? -1);
+        execution.result.conclude({ outcome: "completed", stopReason: "end_turn" });
+        return Promise.resolve();
+      },
+    };
+    const test = setUp({ agentsAtOnce: "1", apiKeyRoute });
+    registry = test.registry;
+    cleanUp = test.stop;
+    await test.runToIdle(test.freshTurn(1));
+    const apiKeyTurn = turnStartMessage({ route: { kind: "api_key", route_id: "local", model_id: "fake-model" } });
+    test.runner.handleTurnStart(apiKeyTurn);
+    expect(test.answerTo(apiKeyTurn)?.type).toBe("turn.accepted");
+    await eventually(() => test.finished(apiKeyTurn) !== undefined);
+    expect(adaptersWhenItStarted).toEqual([0]);
+    expect(test.ofType("agent_session.closed").map((message) => message.payload.reason)).toEqual(["evicted"]);
   });
 
   it("never gives up a busy session: with every slot busy the turn waits, and runs once one is idle", async () => {

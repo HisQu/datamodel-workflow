@@ -28,22 +28,36 @@ const maximumModelBytes = 8 * 1024 ** 3;
 const defaultProgressCheckMilliseconds = 1000;
 const noFailureMarkers = { memoryExhausted: [], accessDenied: [] } as const;
 
+/** Where a finished fetch of a model's revision is recorded, beside the cache the fetch writes. */
+export function fetchedModelRecord(localData: ToolLocalData, model: ToolModelIdentity): string {
+  return path.join(localData.modelDirectory, ".dmw-fetched", `${model.id.replaceAll("/", "--")}@${model.revision}`);
+}
+
+/** One fetch under way and the runs that wait for it, each with its own progress. */
+interface SharedFetch {
+  readonly result: Promise<ModelProvisioning>;
+  readonly stop: AbortController;
+  readonly waiting: Set<(receivedBytes: number) => void>;
+}
+
 /**
  * The one owner of fetching into this PC's model folder (vector-search.md V-4: "provisioned
  * once per PC"). A local model a tool names is fetched on the first run that needs it, which
  * comes only after the PC owner consented to that tool version (connector.md "Local data").
  * The fetch is the one the tool's runtime offers (`PreparedRuntime.modelFetch`), outside the
- * tool's confinement; the model is ready once the exact revision's snapshot is in the folder,
- * whose name is the commit the fetch resolved. One fetch per model at a time; a run that needs
- * a model being fetched waits for that fetch.
+ * tool's confinement. A model is ready once a fetch of its exact revision finished with its
+ * snapshot in place, which this owner records: a snapshot folder alone may be a fetch cut
+ * short, and the next fetch resumes it. One fetch per model at a time: every run that needs it
+ * waits for that fetch with its own progress and its own cancel, and the fetch stops only
+ * when no run waits for it any more.
  */
 export class ModelProvisioner {
-  private readonly fetching = new Map<string, Promise<ModelProvisioning>>();
+  private readonly fetching = new Map<string, SharedFetch>();
 
   constructor(private readonly options: ModelProvisionerOptions) {}
 
   has(model: ToolModelIdentity): boolean {
-    return fs.existsSync(localModelSnapshot(this.options.localData, model));
+    return fs.existsSync(fetchedModelRecord(this.options.localData, model));
   }
 
   /** `fetch`: the runtime's process for it, or `null` where the runtime has none. */
@@ -51,12 +65,23 @@ export class ModelProvisioner {
     if (this.has(model)) return { kind: "ready" };
     if (fetch === null) return { kind: "failed", problem: `${describe(model)} isn't on this PC, and this tool's runtime can't fetch it.` };
     const key = `${model.id}@${model.revision}`;
-    let pending = this.fetching.get(key);
-    if (pending === undefined) {
-      pending = this.fetch(model, fetch, stopSignal, onBytes).finally(() => this.fetching.delete(key));
-      this.fetching.set(key, pending);
+    let shared = this.fetching.get(key);
+    if (shared === undefined) {
+      const stop = new AbortController();
+      const waiting = new Set<(receivedBytes: number) => void>();
+      const result = this.fetch(model, fetch, stop.signal, (receivedBytes) => { for (const report of waiting) report(receivedBytes); })
+        .finally(() => this.fetching.delete(key));
+      shared = { result, stop, waiting };
+      this.fetching.set(key, shared);
     }
-    return pending;
+    const { waiting, stop } = shared;
+    waiting.add(onBytes);
+    try {
+      return await untilStopped(shared.result, stopSignal);
+    } finally {
+      waiting.delete(onBytes);
+      if (waiting.size === 0) stop.abort();
+    }
   }
 
   private async fetch(model: ToolModelIdentity, fetch: ProcessLaunch, stopSignal: AbortSignal, onBytes: (receivedBytes: number) => void): Promise<ModelProvisioning> {
@@ -81,7 +106,13 @@ export class ModelProvisioner {
     } finally {
       progress.close();
     }
-    const ready = this.has(model);
+    // Finished, and the revision's snapshot in place: only then is it recorded as ready.
+    const ready = exit.exitCode === 0 && exit.stoppedBy === null && fs.existsSync(localModelSnapshot(localData, model));
+    if (ready) {
+      const record = fetchedModelRecord(localData, model);
+      fs.mkdirSync(path.dirname(record), { recursive: true });
+      fs.writeFileSync(record, new Date().toISOString(), "utf8");
+    }
     logger.log(ready ? "info" : "warn", "model_fetch_finished", {
       model: model.id,
       revision: model.revision,
@@ -134,4 +165,14 @@ function watchBytes(folder: string, checkMilliseconds: number, report: (bytes: n
       .finally(() => { checking = false; });
   }, checkMilliseconds);
   return { close: () => { clearInterval(interval); } };
+}
+
+/** The shared fetch's result, or `stopped` as soon as this run is stopped, without waiting for the fetch. */
+function untilStopped(result: Promise<ModelProvisioning>, stopSignal: AbortSignal): Promise<ModelProvisioning> {
+  if (stopSignal.aborted) return Promise.resolve({ kind: "stopped" });
+  return new Promise((resolve, reject) => {
+    const onStop = (): void => { resolve({ kind: "stopped" }); };
+    stopSignal.addEventListener("abort", onStop, { once: true });
+    result.then(resolve, reject).finally(() => { stopSignal.removeEventListener("abort", onStop); });
+  });
 }

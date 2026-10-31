@@ -8,12 +8,13 @@ import { spawnProcessTree, waitForExit, type ProcessLaunch } from "../../src/chi
 import { NodeToolRuntime, nodeToolSdkVersion } from "../../src/tools/node/nodeToolRuntime.js";
 import { prepareRunFolder, runFoldersDirectory, writeRunRequest } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
-import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js";
+import { toolLocalData } from "../../src/tools/localData.js";
 import { buildToolRequest } from "../../src/tools/toolIoFormat.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { JsonValue, ToolModelIdentity, ToolRunOutcome, ToolRunSpecification, ToolWorkspaceGrant } from "../../src/tools/toolRunTypes.js";
 import type { ToolRunProgress } from "../../src/tools/workProgress.js";
-import { fakeToolSource, temporaryDirectory } from "../support/fixtures.js";
+import { eventually, fakeToolSource, temporaryDirectory } from "../support/fixtures.js";
+import { modelFetchedEarlier } from "../support/toolTurnFixtures.js";
 
 let runCounter = 0;
 const fakeToolReference = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@0123456789abcdef0123456789abcdef01234567";
@@ -56,15 +57,16 @@ function outputsOf(outcome: ToolRunOutcome): Readonly<Record<string, JsonValue>>
 const fictionalModel: ToolModelIdentity = { location: "local", id: "example-org/fictional-embedder", revision: "0123456789abcdef0123456789abcdef01234567", dimension: 8 };
 
 /**
- * The Node runtime with a fictional model fetch, standing in for the Python runtime's: it
- * writes the revision's snapshot as the Hugging Face cache does and takes `seconds`, or it
- * fails the way an offline PC does, printing the model folder's path. Each fetch that runs
- * adds a line to `fetchLog`.
+ * The Node runtime with a fictional model fetch, standing in for the Python runtime's. Its next
+ * fetch (`fetch`) writes the revision's snapshot as the Hugging Face cache does and takes
+ * `seconds`; or is cut short after its snapshot folder and part of a file are written, as a
+ * dropped connection leaves it; or fails at once, as on an offline PC. A failure prints the
+ * model folder's path. Each fetch that runs adds a line to `fetchLog`.
  */
 class FetchingNodeRuntime extends NodeToolRuntime {
   readonly fetchLog = path.join(temporaryDirectory("fetch-log"), "fetches.txt");
 
-  constructor(private readonly fetch: { readonly kind: "writes"; readonly seconds: number } | { readonly kind: "offline" }) {
+  constructor(public fetch: { readonly kind: "writes"; readonly seconds: number } | { readonly kind: "cut_short" } | { readonly kind: "offline" }) {
     super();
   }
 
@@ -74,9 +76,10 @@ class FetchingNodeRuntime extends NodeToolRuntime {
 
   override modelFetch(model: ToolModelIdentity, modelDirectory: string): ProcessLaunch {
     const snapshot = path.join(modelDirectory, `models--${model.id.replaceAll("/", "--")}`, "snapshots", model.revision);
-    const script = this.fetch.kind === "writes"
-      ? `const fs = require("node:fs"); fs.appendFileSync(${JSON.stringify(this.fetchLog)}, "fetch\\n"); fs.mkdirSync(${JSON.stringify(snapshot)}, { recursive: true }); fs.writeFileSync(${JSON.stringify(path.join(snapshot, "weights.bin"))}, Buffer.alloc(65536)); setTimeout(() => {}, ${String(this.fetch.seconds * 1000)});`
-      : `process.stderr.write("requests.exceptions.ConnectionError: cannot reach huggingface.co for " + ${JSON.stringify(modelDirectory)}); process.exit(1);`;
+    const write = `fs.mkdirSync(${JSON.stringify(snapshot)}, { recursive: true }); fs.writeFileSync(${JSON.stringify(path.join(snapshot, "weights.bin"))}, Buffer.alloc(65536));`;
+    const offline = `process.stderr.write("requests.exceptions.ConnectionError: cannot reach huggingface.co for " + ${JSON.stringify(modelDirectory)}); process.exit(1);`;
+    const body = this.fetch.kind === "writes" ? `${write} setTimeout(() => {}, ${String(this.fetch.seconds * 1000)});` : this.fetch.kind === "cut_short" ? `${write} ${offline}` : offline;
+    const script = `const fs = require("node:fs"); fs.appendFileSync(${JSON.stringify(this.fetchLog)}, "fetch\\n"); ${body}`;
     return { command: process.execPath, args: ["-e", script], cwd: modelDirectory, environment: { ...process.env } };
   }
 }
@@ -120,7 +123,7 @@ describe("the tool runner with the Node runtime", () => {
 
   it("hands an embedding tool its local model in request.json", async () => {
     const test = setUp();
-    fs.mkdirSync(localModelSnapshot(toolLocalData(test.dataDirectory), fictionalModel), { recursive: true });
+    modelFetchedEarlier(test.dataDirectory, fictionalModel);
     const outputs = outputsOf(await test.run({ ...specification("echo"), model: fictionalModel }));
     expect(outputs["model"]).toEqual(fictionalModel);
   });
@@ -132,7 +135,9 @@ describe("the tool runner with the Node runtime", () => {
     // The fetch takes longer than the tool may run: it counts against neither.
     const first = await runner.run({ ...specification("echo", { timeoutMilliseconds: 500 }), model: fictionalModel }, new AbortController().signal, null, null, (progress) => { reported.push(progress); });
     expect(outputsOf(first.outcome)["model"]).toEqual(fictionalModel);
-    expect(reported).toContainEqual({ kind: "model_download", model: fictionalModel, receivedBytes: 65536 });
+    expect(reported).toContainEqual({ kind: "model_download", model: fictionalModel, receivedBytes: 65536, finished: false });
+    // The download ends where the tool starts, whether or not the tool counts its work (Sol r1 S4).
+    expect(reported.at(-1)).toEqual({ kind: "model_download", model: fictionalModel, receivedBytes: 65536, finished: true });
     const second = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
     expect(second.outcome.kind).toBe("completed");
     expect(runtime.fetches).toBe(1);
@@ -146,6 +151,31 @@ describe("the tool runner with the Node runtime", () => {
     const detail = outcome.kind === "failed" ? outcome.detail ?? "" : "";
     expect(detail).toContain("could not reach huggingface.co");
     expect(detail).not.toContain(dataDirectory);
+  });
+
+  it("fetches again after a fetch cut short, though its snapshot folder is there (Sol r1 S1)", async () => {
+    const runtime = new FetchingNodeRuntime({ kind: "cut_short" });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger });
+    const first = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    expect(first.outcome).toMatchObject({ kind: "failed", reason: "model_unavailable" });
+    runtime.fetch = { kind: "writes", seconds: 0 };
+    const second = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    expect(second.outcome.kind).toBe("completed");
+    expect(runtime.fetches).toBe(2);
+  });
+
+  it("gives every run waiting for one fetch its own progress and its own stop (Sol r1 S3)", async () => {
+    const runtime = new FetchingNodeRuntime({ kind: "writes", seconds: 1 });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
+    const stopFirst = new AbortController();
+    const seen = { first: [] as ToolRunProgress[], second: [] as ToolRunProgress[] };
+    const first = runner.run({ ...specification("echo"), model: fictionalModel }, stopFirst.signal, null, null, (progress) => { seen.first.push(progress); });
+    const second = runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal, null, null, (progress) => { seen.second.push(progress); });
+    await eventually(() => seen.first.length > 0 && seen.second.length > 0);
+    stopFirst.abort();
+    expect((await first).outcome.kind).toBe("stopped");
+    expect((await second).outcome.kind).toBe("completed");
+    expect(runtime.fetches).toBe(1);
   });
 
   it("gives the tool an empty environment: no key, token or path of the connector's", async () => {

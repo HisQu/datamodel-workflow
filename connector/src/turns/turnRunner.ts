@@ -269,7 +269,7 @@ export class TurnRunner {
       const reader = turn.source_read == null ? null : httpSourceInputReader(turn.source_read, turn.tool.limits.timeout_seconds * 1000);
       result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader, (reported) => {
         if (reported.kind === "work") progress.add({ kind: "work_progress", done: reported.done, total: reported.total });
-        else if (this.dependencies.reportsModelDownload()) progress.add({ kind: "model_download", received_bytes: reported.receivedBytes });
+        else if (this.dependencies.reportsModelDownload()) progress.add({ kind: "model_download", received_bytes: reported.receivedBytes, finished: reported.finished });
       });
     } catch (error) {
       logger.log("error", "tool_runner_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
@@ -307,6 +307,9 @@ export class TurnRunner {
     const route = turn.route.kind === "agent" ? this.dependencies.routes.agent : this.dependencies.routes.apiKey;
     logger.log("info", "turn_started", { turn_id: turn.turn_id, route_kind: turn.route.kind, session_mode: turn.agent_session.mode });
     try {
+      // In the slot admission claimed for it: once the idle session giving way has ended (CN-14).
+      const givingWay = takesAgentSlot(turn) ? this.dependencies.agentSlots.givingWay(turn.agent_session.key) : null;
+      if (givingWay !== null) await givingWay;
       await route.run({
         turn,
         startMessageId,

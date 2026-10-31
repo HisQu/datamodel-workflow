@@ -897,8 +897,11 @@ and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
   per PC on first use, after consent: the first run that needs it fetches it after the PC
   owner consented to that tool version, before the tool's time starts, at exactly that
   revision, with the Embedding component's own fetch run from the tool's environment outside
-  its confinement (`tools/modelProvisioning.ts`, PK-2). Its bytes show on the step; a failed
-  fetch fails the run `tool_model_unavailable`, saying why. The tool run itself needs no network.
+  its confinement (`tools/modelProvisioning.ts`, PK-2). A finished fetch is recorded in
+  `models/.dmw-fetched/`: a snapshot folder alone may be a fetch cut short, which the next run
+  resumes. Runs that need the same model wait for one fetch, each with its own progress and
+  cancel. Its bytes show on the step until the tool starts; a failed fetch fails the run
+  `tool_model_unavailable`, saying why. The tool run itself needs no network.
 
 `request.json` names both (`derived_data_folder`, `model_folder`, in place of the reserved
 `model_endpoint`); the SDKs offer `derived_data(digest)`, `derived_work_folder(name)` and

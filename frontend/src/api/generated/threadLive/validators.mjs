@@ -25617,7 +25617,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                         if (errors === _errs27) {
                           if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
                             let missing3;
-                            if (data1.kind === void 0 && (missing3 = "kind") || data1.received_bytes === void 0 && (missing3 = "received_bytes")) {
+                            if (data1.kind === void 0 && (missing3 = "kind") || data1.received_bytes === void 0 && (missing3 = "received_bytes") || data1.finished === void 0 && (missing3 = "finished")) {
                               const err15 = { instancePath: instancePath + "/events/" + i0, schemaPath: "#/$defs/ModelDownloadEvent/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" };
                               if (vErrors === null) {
                                 vErrors = [err15];
@@ -25626,24 +25626,14 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                               }
                               errors++;
                             } else {
-                              if (data1.kind !== void 0) {
-                                let data8 = data1.kind;
+                              if (data1.finished !== void 0) {
                                 const _errs29 = errors;
-                                if (typeof data8 !== "string") {
-                                  const err16 = { instancePath: instancePath + "/events/" + i0 + "/kind", schemaPath: "#/$defs/ModelDownloadEvent/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (typeof data1.finished !== "boolean") {
+                                  const err16 = { instancePath: instancePath + "/events/" + i0 + "/finished", schemaPath: "#/$defs/ModelDownloadEvent/properties/finished/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                                   if (vErrors === null) {
                                     vErrors = [err16];
                                   } else {
                                     vErrors.push(err16);
-                                  }
-                                  errors++;
-                                }
-                                if ("model_download" !== data8) {
-                                  const err17 = { instancePath: instancePath + "/events/" + i0 + "/kind", schemaPath: "#/$defs/ModelDownloadEvent/properties/kind/const", keyword: "const", params: { allowedValue: "model_download" }, message: "must be equal to constant" };
-                                  if (vErrors === null) {
-                                    vErrors = [err17];
-                                  } else {
-                                    vErrors.push(err17);
                                   }
                                   errors++;
                                 }
@@ -25652,11 +25642,20 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                                 var valid8 = true;
                               }
                               if (valid8) {
-                                if (data1.received_bytes !== void 0) {
-                                  let data9 = data1.received_bytes;
+                                if (data1.kind !== void 0) {
+                                  let data9 = data1.kind;
                                   const _errs31 = errors;
-                                  if (!(typeof data9 == "number" && (!(data9 % 1) && !isNaN(data9)))) {
-                                    const err18 = { instancePath: instancePath + "/events/" + i0 + "/received_bytes", schemaPath: "#/$defs/ModelDownloadEvent/properties/received_bytes/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                                  if (typeof data9 !== "string") {
+                                    const err17 = { instancePath: instancePath + "/events/" + i0 + "/kind", schemaPath: "#/$defs/ModelDownloadEvent/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                    if (vErrors === null) {
+                                      vErrors = [err17];
+                                    } else {
+                                      vErrors.push(err17);
+                                    }
+                                    errors++;
+                                  }
+                                  if ("model_download" !== data9) {
+                                    const err18 = { instancePath: instancePath + "/events/" + i0 + "/kind", schemaPath: "#/$defs/ModelDownloadEvent/properties/kind/const", keyword: "const", params: { allowedValue: "model_download" }, message: "must be equal to constant" };
                                     if (vErrors === null) {
                                       vErrors = [err18];
                                     } else {
@@ -25664,31 +25663,49 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                                     }
                                     errors++;
                                   }
-                                  if (errors === _errs31) {
-                                    if (typeof data9 == "number") {
-                                      if (data9 < 0 || isNaN(data9)) {
-                                        const err19 = { instancePath: instancePath + "/events/" + i0 + "/received_bytes", schemaPath: "#/$defs/ModelDownloadEvent/properties/received_bytes/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
-                                        if (vErrors === null) {
-                                          vErrors = [err19];
-                                        } else {
-                                          vErrors.push(err19);
-                                        }
-                                        errors++;
-                                      }
-                                    }
-                                  }
                                   var valid8 = _errs31 === errors;
                                 } else {
                                   var valid8 = true;
                                 }
+                                if (valid8) {
+                                  if (data1.received_bytes !== void 0) {
+                                    let data10 = data1.received_bytes;
+                                    const _errs33 = errors;
+                                    if (!(typeof data10 == "number" && (!(data10 % 1) && !isNaN(data10)))) {
+                                      const err19 = { instancePath: instancePath + "/events/" + i0 + "/received_bytes", schemaPath: "#/$defs/ModelDownloadEvent/properties/received_bytes/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                                      if (vErrors === null) {
+                                        vErrors = [err19];
+                                      } else {
+                                        vErrors.push(err19);
+                                      }
+                                      errors++;
+                                    }
+                                    if (errors === _errs33) {
+                                      if (typeof data10 == "number") {
+                                        if (data10 < 0 || isNaN(data10)) {
+                                          const err20 = { instancePath: instancePath + "/events/" + i0 + "/received_bytes", schemaPath: "#/$defs/ModelDownloadEvent/properties/received_bytes/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                                          if (vErrors === null) {
+                                            vErrors = [err20];
+                                          } else {
+                                            vErrors.push(err20);
+                                          }
+                                          errors++;
+                                        }
+                                      }
+                                    }
+                                    var valid8 = _errs33 === errors;
+                                  } else {
+                                    var valid8 = true;
+                                  }
+                                }
                               }
                             }
                           } else {
-                            const err20 = { instancePath: instancePath + "/events/" + i0, schemaPath: "#/$defs/ModelDownloadEvent/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                            const err21 = { instancePath: instancePath + "/events/" + i0, schemaPath: "#/$defs/ModelDownloadEvent/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                             if (vErrors === null) {
-                              vErrors = [err20];
+                              vErrors = [err21];
                             } else {
-                              vErrors.push(err20);
+                              vErrors.push(err21);
                             }
                             errors++;
                           }
@@ -25703,6 +25720,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                             passing0 = 4;
                             if (props0 !== true) {
                               props0 = props0 || {};
+                              props0.finished = true;
                               props0.kind = true;
                               props0.received_bytes = true;
                             }
@@ -25712,11 +25730,11 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                     }
                   }
                   if (!valid2) {
-                    const err21 = { instancePath: instancePath + "/events/" + i0, schemaPath: "#/properties/events/items/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+                    const err22 = { instancePath: instancePath + "/events/" + i0, schemaPath: "#/properties/events/items/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
                     if (vErrors === null) {
-                      vErrors = [err21];
+                      vErrors = [err22];
                     } else {
-                      vErrors.push(err21);
+                      vErrors.push(err22);
                     }
                     errors++;
                     validate172.errors = vErrors;
@@ -25747,51 +25765,51 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
           }
           if (valid0) {
             if (data.progress_sequence !== void 0) {
-              let data10 = data.progress_sequence;
-              const _errs33 = errors;
-              if (!(typeof data10 == "number" && (!(data10 % 1) && !isNaN(data10)))) {
+              let data11 = data.progress_sequence;
+              const _errs35 = errors;
+              if (!(typeof data11 == "number" && (!(data11 % 1) && !isNaN(data11)))) {
                 validate172.errors = [{ instancePath: instancePath + "/progress_sequence", schemaPath: "#/properties/progress_sequence/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                 return false;
               }
-              var valid0 = _errs33 === errors;
+              var valid0 = _errs35 === errors;
             } else {
               var valid0 = true;
             }
             if (valid0) {
               if (data.thread_id !== void 0) {
-                const _errs35 = errors;
+                const _errs37 = errors;
                 if (typeof data.thread_id !== "string") {
                   validate172.errors = [{ instancePath: instancePath + "/thread_id", schemaPath: "#/properties/thread_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                   return false;
                 }
-                var valid0 = _errs35 === errors;
+                var valid0 = _errs37 === errors;
               } else {
                 var valid0 = true;
               }
               if (valid0) {
                 if (data.turn_id !== void 0) {
-                  const _errs37 = errors;
+                  const _errs39 = errors;
                   if (typeof data.turn_id !== "string") {
                     validate172.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
-                  var valid0 = _errs37 === errors;
+                  var valid0 = _errs39 === errors;
                 } else {
                   var valid0 = true;
                 }
                 if (valid0) {
                   if (data.type !== void 0) {
-                    let data13 = data.type;
-                    const _errs39 = errors;
-                    if (typeof data13 !== "string") {
+                    let data14 = data.type;
+                    const _errs41 = errors;
+                    if (typeof data14 !== "string") {
                       validate172.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
-                    if ("turn_progress" !== data13) {
+                    if ("turn_progress" !== data14) {
                       validate172.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/const", keyword: "const", params: { allowedValue: "turn_progress" }, message: "must be equal to constant" }];
                       return false;
                     }
-                    var valid0 = _errs39 === errors;
+                    var valid0 = _errs41 === errors;
                   } else {
                     var valid0 = true;
                   }
@@ -25967,7 +25985,7 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
               if (errors === _errs9) {
                 if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
                   let missing1;
-                  if (data2.kind === void 0 && (missing1 = "kind") || data2.received_bytes === void 0 && (missing1 = "received_bytes")) {
+                  if (data2.kind === void 0 && (missing1 = "kind") || data2.received_bytes === void 0 && (missing1 = "received_bytes") || data2.finished === void 0 && (missing1 = "finished")) {
                     const err0 = { instancePath: instancePath + "/model_download", schemaPath: "#/$defs/ModelDownloadEvent/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
                     if (vErrors === null) {
                       vErrors = [err0];
@@ -25976,24 +25994,14 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
                     }
                     errors++;
                   } else {
-                    if (data2.kind !== void 0) {
-                      let data3 = data2.kind;
+                    if (data2.finished !== void 0) {
                       const _errs11 = errors;
-                      if (typeof data3 !== "string") {
-                        const err1 = { instancePath: instancePath + "/model_download/kind", schemaPath: "#/$defs/ModelDownloadEvent/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (typeof data2.finished !== "boolean") {
+                        const err1 = { instancePath: instancePath + "/model_download/finished", schemaPath: "#/$defs/ModelDownloadEvent/properties/finished/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                         if (vErrors === null) {
                           vErrors = [err1];
                         } else {
                           vErrors.push(err1);
-                        }
-                        errors++;
-                      }
-                      if ("model_download" !== data3) {
-                        const err2 = { instancePath: instancePath + "/model_download/kind", schemaPath: "#/$defs/ModelDownloadEvent/properties/kind/const", keyword: "const", params: { allowedValue: "model_download" }, message: "must be equal to constant" };
-                        if (vErrors === null) {
-                          vErrors = [err2];
-                        } else {
-                          vErrors.push(err2);
                         }
                         errors++;
                       }
@@ -26002,11 +26010,20 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
                       var valid4 = true;
                     }
                     if (valid4) {
-                      if (data2.received_bytes !== void 0) {
-                        let data4 = data2.received_bytes;
+                      if (data2.kind !== void 0) {
+                        let data4 = data2.kind;
                         const _errs13 = errors;
-                        if (!(typeof data4 == "number" && (!(data4 % 1) && !isNaN(data4)))) {
-                          const err3 = { instancePath: instancePath + "/model_download/received_bytes", schemaPath: "#/$defs/ModelDownloadEvent/properties/received_bytes/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                        if (typeof data4 !== "string") {
+                          const err2 = { instancePath: instancePath + "/model_download/kind", schemaPath: "#/$defs/ModelDownloadEvent/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                          if (vErrors === null) {
+                            vErrors = [err2];
+                          } else {
+                            vErrors.push(err2);
+                          }
+                          errors++;
+                        }
+                        if ("model_download" !== data4) {
+                          const err3 = { instancePath: instancePath + "/model_download/kind", schemaPath: "#/$defs/ModelDownloadEvent/properties/kind/const", keyword: "const", params: { allowedValue: "model_download" }, message: "must be equal to constant" };
                           if (vErrors === null) {
                             vErrors = [err3];
                           } else {
@@ -26014,31 +26031,49 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
                           }
                           errors++;
                         }
-                        if (errors === _errs13) {
-                          if (typeof data4 == "number") {
-                            if (data4 < 0 || isNaN(data4)) {
-                              const err4 = { instancePath: instancePath + "/model_download/received_bytes", schemaPath: "#/$defs/ModelDownloadEvent/properties/received_bytes/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
-                              if (vErrors === null) {
-                                vErrors = [err4];
-                              } else {
-                                vErrors.push(err4);
-                              }
-                              errors++;
-                            }
-                          }
-                        }
                         var valid4 = _errs13 === errors;
                       } else {
                         var valid4 = true;
                       }
+                      if (valid4) {
+                        if (data2.received_bytes !== void 0) {
+                          let data5 = data2.received_bytes;
+                          const _errs15 = errors;
+                          if (!(typeof data5 == "number" && (!(data5 % 1) && !isNaN(data5)))) {
+                            const err4 = { instancePath: instancePath + "/model_download/received_bytes", schemaPath: "#/$defs/ModelDownloadEvent/properties/received_bytes/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                            if (vErrors === null) {
+                              vErrors = [err4];
+                            } else {
+                              vErrors.push(err4);
+                            }
+                            errors++;
+                          }
+                          if (errors === _errs15) {
+                            if (typeof data5 == "number") {
+                              if (data5 < 0 || isNaN(data5)) {
+                                const err5 = { instancePath: instancePath + "/model_download/received_bytes", schemaPath: "#/$defs/ModelDownloadEvent/properties/received_bytes/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                                if (vErrors === null) {
+                                  vErrors = [err5];
+                                } else {
+                                  vErrors.push(err5);
+                                }
+                                errors++;
+                              }
+                            }
+                          }
+                          var valid4 = _errs15 === errors;
+                        } else {
+                          var valid4 = true;
+                        }
+                      }
                     }
                   }
                 } else {
-                  const err5 = { instancePath: instancePath + "/model_download", schemaPath: "#/$defs/ModelDownloadEvent/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                  const err6 = { instancePath: instancePath + "/model_download", schemaPath: "#/$defs/ModelDownloadEvent/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                   if (vErrors === null) {
-                    vErrors = [err5];
+                    vErrors = [err6];
                   } else {
-                    vErrors.push(err5);
+                    vErrors.push(err6);
                   }
                   errors++;
                 }
@@ -26047,27 +26082,28 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
               valid2 = valid2 || _valid0;
               if (_valid0) {
                 var props0 = {};
+                props0.finished = true;
                 props0.kind = true;
                 props0.received_bytes = true;
               }
-              const _errs15 = errors;
+              const _errs17 = errors;
               if (data2 !== null) {
-                const err6 = { instancePath: instancePath + "/model_download", schemaPath: "#/properties/model_download/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                if (vErrors === null) {
-                  vErrors = [err6];
-                } else {
-                  vErrors.push(err6);
-                }
-                errors++;
-              }
-              var _valid0 = _errs15 === errors;
-              valid2 = valid2 || _valid0;
-              if (!valid2) {
-                const err7 = { instancePath: instancePath + "/model_download", schemaPath: "#/properties/model_download/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                const err7 = { instancePath: instancePath + "/model_download", schemaPath: "#/properties/model_download/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                 if (vErrors === null) {
                   vErrors = [err7];
                 } else {
                   vErrors.push(err7);
+                }
+                errors++;
+              }
+              var _valid0 = _errs17 === errors;
+              valid2 = valid2 || _valid0;
+              if (!valid2) {
+                const err8 = { instancePath: instancePath + "/model_download", schemaPath: "#/properties/model_download/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                if (vErrors === null) {
+                  vErrors = [err8];
+                } else {
+                  vErrors.push(err8);
                 }
                 errors++;
                 validate180.errors = vErrors;
@@ -26088,42 +26124,42 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
             }
             if (valid0) {
               if (data.progress_sequence !== void 0) {
-                let data5 = data.progress_sequence;
-                const _errs17 = errors;
-                if (!(typeof data5 == "number" && (!(data5 % 1) && !isNaN(data5)))) {
+                let data6 = data.progress_sequence;
+                const _errs19 = errors;
+                if (!(typeof data6 == "number" && (!(data6 % 1) && !isNaN(data6)))) {
                   validate180.errors = [{ instancePath: instancePath + "/progress_sequence", schemaPath: "#/properties/progress_sequence/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                   return false;
                 }
-                var valid0 = _errs17 === errors;
+                var valid0 = _errs19 === errors;
               } else {
                 var valid0 = true;
               }
               if (valid0) {
                 if (data.thread_id !== void 0) {
-                  const _errs19 = errors;
+                  const _errs21 = errors;
                   if (typeof data.thread_id !== "string") {
                     validate180.errors = [{ instancePath: instancePath + "/thread_id", schemaPath: "#/properties/thread_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
-                  var valid0 = _errs19 === errors;
+                  var valid0 = _errs21 === errors;
                 } else {
                   var valid0 = true;
                 }
                 if (valid0) {
                   if (data.tool_calls !== void 0) {
-                    let data7 = data.tool_calls;
-                    const _errs21 = errors;
-                    if (errors === _errs21) {
-                      if (Array.isArray(data7)) {
+                    let data8 = data.tool_calls;
+                    const _errs23 = errors;
+                    if (errors === _errs23) {
+                      if (Array.isArray(data8)) {
                         var valid5 = true;
-                        const len1 = data7.length;
+                        const len1 = data8.length;
                         for (let i1 = 0; i1 < len1; i1++) {
-                          const _errs23 = errors;
-                          if (!validate181(data7[i1], { instancePath: instancePath + "/tool_calls/" + i1, parentData: data7, parentDataProperty: i1, rootData, dynamicAnchors })) {
+                          const _errs25 = errors;
+                          if (!validate181(data8[i1], { instancePath: instancePath + "/tool_calls/" + i1, parentData: data8, parentDataProperty: i1, rootData, dynamicAnchors })) {
                             vErrors = vErrors === null ? validate181.errors : vErrors.concat(validate181.errors);
                             errors = vErrors.length;
                           }
-                          var valid5 = _errs23 === errors;
+                          var valid5 = _errs25 === errors;
                           if (!valid5) {
                             break;
                           }
@@ -26133,101 +26169,92 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
                         return false;
                       }
                     }
-                    var valid0 = _errs21 === errors;
+                    var valid0 = _errs23 === errors;
                   } else {
                     var valid0 = true;
                   }
                   if (valid0) {
                     if (data.turn_id !== void 0) {
-                      const _errs24 = errors;
+                      const _errs26 = errors;
                       if (typeof data.turn_id !== "string") {
                         validate180.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                         return false;
                       }
-                      var valid0 = _errs24 === errors;
+                      var valid0 = _errs26 === errors;
                     } else {
                       var valid0 = true;
                     }
                     if (valid0) {
                       if (data.type !== void 0) {
-                        let data10 = data.type;
-                        const _errs26 = errors;
-                        if (typeof data10 !== "string") {
+                        let data11 = data.type;
+                        const _errs28 = errors;
+                        if (typeof data11 !== "string") {
                           validate180.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                           return false;
                         }
-                        if ("turn_snapshot" !== data10) {
+                        if ("turn_snapshot" !== data11) {
                           validate180.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/const", keyword: "const", params: { allowedValue: "turn_snapshot" }, message: "must be equal to constant" }];
                           return false;
                         }
-                        var valid0 = _errs26 === errors;
+                        var valid0 = _errs28 === errors;
                       } else {
                         var valid0 = true;
                       }
                       if (valid0) {
                         if (data.work !== void 0) {
-                          let data11 = data.work;
-                          const _errs28 = errors;
-                          const _errs29 = errors;
-                          let valid6 = false;
+                          let data12 = data.work;
                           const _errs30 = errors;
                           const _errs31 = errors;
-                          if (errors === _errs31) {
-                            if (data11 && typeof data11 == "object" && !Array.isArray(data11)) {
+                          let valid6 = false;
+                          const _errs32 = errors;
+                          const _errs33 = errors;
+                          if (errors === _errs33) {
+                            if (data12 && typeof data12 == "object" && !Array.isArray(data12)) {
                               let missing2;
-                              if (data11.kind === void 0 && (missing2 = "kind") || data11.done === void 0 && (missing2 = "done") || data11.total === void 0 && (missing2 = "total")) {
-                                const err8 = { instancePath: instancePath + "/work", schemaPath: "#/$defs/WorkProgressEvent/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" };
+                              if (data12.kind === void 0 && (missing2 = "kind") || data12.done === void 0 && (missing2 = "done") || data12.total === void 0 && (missing2 = "total")) {
+                                const err9 = { instancePath: instancePath + "/work", schemaPath: "#/$defs/WorkProgressEvent/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" };
                                 if (vErrors === null) {
-                                  vErrors = [err8];
+                                  vErrors = [err9];
                                 } else {
-                                  vErrors.push(err8);
+                                  vErrors.push(err9);
                                 }
                                 errors++;
                               } else {
-                                if (data11.done !== void 0) {
-                                  let data12 = data11.done;
-                                  const _errs33 = errors;
-                                  if (!(typeof data12 == "number" && (!(data12 % 1) && !isNaN(data12)))) {
-                                    const err9 = { instancePath: instancePath + "/work/done", schemaPath: "#/$defs/WorkProgressEvent/properties/done/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                                if (data12.done !== void 0) {
+                                  let data13 = data12.done;
+                                  const _errs35 = errors;
+                                  if (!(typeof data13 == "number" && (!(data13 % 1) && !isNaN(data13)))) {
+                                    const err10 = { instancePath: instancePath + "/work/done", schemaPath: "#/$defs/WorkProgressEvent/properties/done/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
                                     if (vErrors === null) {
-                                      vErrors = [err9];
+                                      vErrors = [err10];
                                     } else {
-                                      vErrors.push(err9);
+                                      vErrors.push(err10);
                                     }
                                     errors++;
                                   }
-                                  if (errors === _errs33) {
-                                    if (typeof data12 == "number") {
-                                      if (data12 < 0 || isNaN(data12)) {
-                                        const err10 = { instancePath: instancePath + "/work/done", schemaPath: "#/$defs/WorkProgressEvent/properties/done/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                                  if (errors === _errs35) {
+                                    if (typeof data13 == "number") {
+                                      if (data13 < 0 || isNaN(data13)) {
+                                        const err11 = { instancePath: instancePath + "/work/done", schemaPath: "#/$defs/WorkProgressEvent/properties/done/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
                                         if (vErrors === null) {
-                                          vErrors = [err10];
+                                          vErrors = [err11];
                                         } else {
-                                          vErrors.push(err10);
+                                          vErrors.push(err11);
                                         }
                                         errors++;
                                       }
                                     }
                                   }
-                                  var valid8 = _errs33 === errors;
+                                  var valid8 = _errs35 === errors;
                                 } else {
                                   var valid8 = true;
                                 }
                                 if (valid8) {
-                                  if (data11.kind !== void 0) {
-                                    let data13 = data11.kind;
-                                    const _errs35 = errors;
-                                    if (typeof data13 !== "string") {
-                                      const err11 = { instancePath: instancePath + "/work/kind", schemaPath: "#/$defs/WorkProgressEvent/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                      if (vErrors === null) {
-                                        vErrors = [err11];
-                                      } else {
-                                        vErrors.push(err11);
-                                      }
-                                      errors++;
-                                    }
-                                    if ("work_progress" !== data13) {
-                                      const err12 = { instancePath: instancePath + "/work/kind", schemaPath: "#/$defs/WorkProgressEvent/properties/kind/const", keyword: "const", params: { allowedValue: "work_progress" }, message: "must be equal to constant" };
+                                  if (data12.kind !== void 0) {
+                                    let data14 = data12.kind;
+                                    const _errs37 = errors;
+                                    if (typeof data14 !== "string") {
+                                      const err12 = { instancePath: instancePath + "/work/kind", schemaPath: "#/$defs/WorkProgressEvent/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                                       if (vErrors === null) {
                                         vErrors = [err12];
                                       } else {
@@ -26235,37 +26262,46 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
                                       }
                                       errors++;
                                     }
-                                    var valid8 = _errs35 === errors;
+                                    if ("work_progress" !== data14) {
+                                      const err13 = { instancePath: instancePath + "/work/kind", schemaPath: "#/$defs/WorkProgressEvent/properties/kind/const", keyword: "const", params: { allowedValue: "work_progress" }, message: "must be equal to constant" };
+                                      if (vErrors === null) {
+                                        vErrors = [err13];
+                                      } else {
+                                        vErrors.push(err13);
+                                      }
+                                      errors++;
+                                    }
+                                    var valid8 = _errs37 === errors;
                                   } else {
                                     var valid8 = true;
                                   }
                                   if (valid8) {
-                                    if (data11.total !== void 0) {
-                                      let data14 = data11.total;
-                                      const _errs37 = errors;
-                                      if (!(typeof data14 == "number" && (!(data14 % 1) && !isNaN(data14)))) {
-                                        const err13 = { instancePath: instancePath + "/work/total", schemaPath: "#/$defs/WorkProgressEvent/properties/total/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                                    if (data12.total !== void 0) {
+                                      let data15 = data12.total;
+                                      const _errs39 = errors;
+                                      if (!(typeof data15 == "number" && (!(data15 % 1) && !isNaN(data15)))) {
+                                        const err14 = { instancePath: instancePath + "/work/total", schemaPath: "#/$defs/WorkProgressEvent/properties/total/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
                                         if (vErrors === null) {
-                                          vErrors = [err13];
+                                          vErrors = [err14];
                                         } else {
-                                          vErrors.push(err13);
+                                          vErrors.push(err14);
                                         }
                                         errors++;
                                       }
-                                      if (errors === _errs37) {
-                                        if (typeof data14 == "number") {
-                                          if (data14 < 1 || isNaN(data14)) {
-                                            const err14 = { instancePath: instancePath + "/work/total", schemaPath: "#/$defs/WorkProgressEvent/properties/total/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
+                                      if (errors === _errs39) {
+                                        if (typeof data15 == "number") {
+                                          if (data15 < 1 || isNaN(data15)) {
+                                            const err15 = { instancePath: instancePath + "/work/total", schemaPath: "#/$defs/WorkProgressEvent/properties/total/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
                                             if (vErrors === null) {
-                                              vErrors = [err14];
+                                              vErrors = [err15];
                                             } else {
-                                              vErrors.push(err14);
+                                              vErrors.push(err15);
                                             }
                                             errors++;
                                           }
                                         }
                                       }
-                                      var valid8 = _errs37 === errors;
+                                      var valid8 = _errs39 === errors;
                                     } else {
                                       var valid8 = true;
                                     }
@@ -26273,16 +26309,16 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
                                 }
                               }
                             } else {
-                              const err15 = { instancePath: instancePath + "/work", schemaPath: "#/$defs/WorkProgressEvent/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                              const err16 = { instancePath: instancePath + "/work", schemaPath: "#/$defs/WorkProgressEvent/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                               if (vErrors === null) {
-                                vErrors = [err15];
+                                vErrors = [err16];
                               } else {
-                                vErrors.push(err15);
+                                vErrors.push(err16);
                               }
                               errors++;
                             }
                           }
-                          var _valid1 = _errs30 === errors;
+                          var _valid1 = _errs32 === errors;
                           valid6 = valid6 || _valid1;
                           if (_valid1) {
                             var props1 = {};
@@ -26290,39 +26326,39 @@ function validate180(data, { instancePath = "", parentData, parentDataProperty, 
                             props1.kind = true;
                             props1.total = true;
                           }
-                          const _errs39 = errors;
-                          if (data11 !== null) {
-                            const err16 = { instancePath: instancePath + "/work", schemaPath: "#/properties/work/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                            if (vErrors === null) {
-                              vErrors = [err16];
-                            } else {
-                              vErrors.push(err16);
-                            }
-                            errors++;
-                          }
-                          var _valid1 = _errs39 === errors;
-                          valid6 = valid6 || _valid1;
-                          if (!valid6) {
-                            const err17 = { instancePath: instancePath + "/work", schemaPath: "#/properties/work/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                          const _errs41 = errors;
+                          if (data12 !== null) {
+                            const err17 = { instancePath: instancePath + "/work", schemaPath: "#/properties/work/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                             if (vErrors === null) {
                               vErrors = [err17];
                             } else {
                               vErrors.push(err17);
                             }
                             errors++;
+                          }
+                          var _valid1 = _errs41 === errors;
+                          valid6 = valid6 || _valid1;
+                          if (!valid6) {
+                            const err18 = { instancePath: instancePath + "/work", schemaPath: "#/properties/work/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                            if (vErrors === null) {
+                              vErrors = [err18];
+                            } else {
+                              vErrors.push(err18);
+                            }
+                            errors++;
                             validate180.errors = vErrors;
                             return false;
                           } else {
-                            errors = _errs29;
+                            errors = _errs31;
                             if (vErrors !== null) {
-                              if (_errs29) {
-                                vErrors.length = _errs29;
+                              if (_errs31) {
+                                vErrors.length = _errs31;
                               } else {
                                 vErrors = null;
                               }
                             }
                           }
-                          var valid0 = _errs28 === errors;
+                          var valid0 = _errs30 === errors;
                         } else {
                           var valid0 = true;
                         }

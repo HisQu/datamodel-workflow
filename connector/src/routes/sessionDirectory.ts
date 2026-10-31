@@ -35,6 +35,8 @@ export interface AgentSlots {
   claim(sessionKey: string, inUse: ReadonlySet<string>): void;
   /** Gives back a slot claimed for this key that no session took; does nothing once one did. */
   release(sessionKey: string): void;
+  /** While an idle session gives way to the slot claimed for this key: its end; `null` when the slot is free now. */
+  givingWay(sessionKey: string): Promise<void> | null;
 }
 
 export interface SessionDirectory {

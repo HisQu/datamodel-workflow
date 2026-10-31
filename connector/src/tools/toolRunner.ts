@@ -101,11 +101,16 @@ export class ToolRunner {
     // Before the tool's own time starts, as its environment is: a model it names comes once per PC (V-4).
     if (specification.model !== null) {
       const { model } = specification;
+      // Changed from the callback, so kept in an object the compiler does not narrow.
+      const download = { received: null as number | null };
       const provisioning = await this.models.ensure(model, prepared.modelFetch(model, this.localData.modelDirectory), stopSignal, (receivedBytes) => {
-        onProgress?.({ kind: "model_download", model, receivedBytes });
+        download.received = receivedBytes;
+        onProgress?.({ kind: "model_download", model, receivedBytes, finished: false });
       });
       if (provisioning.kind === "stopped") return { outcome: { kind: "stopped" }, runtime: prepared.identity, inputFiles: noInputFiles };
       if (provisioning.kind === "failed") return { outcome: failed("model_unavailable", null, provisioning.problem), runtime: prepared.identity, inputFiles: noInputFiles };
+      // The download is over where the tool starts; whether the tool then counts its work is its own.
+      if (download.received !== null) onProgress?.({ kind: "model_download", model, receivedBytes: download.received, finished: true });
     }
     const runSignal = AbortSignal.any([stopSignal, AbortSignal.timeout(specification.limits.timeoutMilliseconds)]);
     const folder = prepareRunFolder(this.options.dataDirectory, specification.runId, {

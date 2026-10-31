@@ -497,6 +497,10 @@ export type Kind2 = "plan";
 export type Done = number;
 export type Kind3 = "work_progress";
 export type Total = number;
+/**
+ * The model is on the PC and the tool starts: the step no longer says it downloads.
+ */
+export type Finished = boolean;
 export type Kind4 = "model_download";
 export type ReceivedBytes = number;
 export type Events = (
@@ -1189,6 +1193,7 @@ export interface WorkProgressEvent {
  * only where both sides list `tool_model_provisioning/1`.
  */
 export interface ModelDownloadEvent {
+  finished: Finished;
   kind: Kind4;
   received_bytes: ReceivedBytes;
 }

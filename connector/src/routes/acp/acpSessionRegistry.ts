@@ -142,9 +142,9 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
     this.claims.delete(sessionKey);
   }
 
-  /** Resolves once the slot claimed for this key is free: the session that gave way to it has ended. */
-  slotReady(sessionKey: string): Promise<void> {
-    return this.claims.get(sessionKey)?.ready ?? Promise.resolve();
+  givingWay(sessionKey: string): Promise<void> | null {
+    const claim = this.claims.get(sessionKey);
+    return claim?.givingWay == null ? null : claim.ready;
   }
 
   /** Closes a session the connector or server no longer needs; no notification is sent. */

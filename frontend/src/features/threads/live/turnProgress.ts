@@ -14,7 +14,7 @@ export interface TurnProgressView {
   readonly plan: readonly PlanEntry[];
   /** A tool's latest count of its work, such as documents converted of all. */
   readonly work: WorkProgress | null;
-  /** The bytes of the local model fetched for a tool's run so far, before its work starts (V-4). */
+  /** The bytes of the local model being fetched for a tool's run, before it starts (V-4); `null` once it is there. */
   readonly modelBytes: number | null;
 }
 
@@ -34,7 +34,7 @@ export function applyTurnSnapshot(current: TurnProgressView | null, snapshot: Tu
     toolCalls: snapshot.tool_calls,
     plan: current?.turnId === snapshot.turn_id ? current.plan : [],
     work: snapshot.work === undefined || snapshot.work === null ? null : { done: snapshot.work.done, total: snapshot.work.total },
-    modelBytes: snapshot.model_download?.received_bytes ?? null,
+    modelBytes: snapshot.model_download == null || snapshot.model_download.finished ? null : snapshot.model_download.received_bytes,
   };
 }
 
@@ -76,7 +76,7 @@ export function applyTurnProgress(current: TurnProgressView | null, progress: Tu
         work = { done: event.done, total: event.total };
         break;
       case "model_download":
-        modelBytes = event.received_bytes;
+        modelBytes = event.finished ? null : event.received_bytes;
         break;
     }
   }
