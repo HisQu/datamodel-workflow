@@ -13,7 +13,7 @@ import pytest
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ItemId, ProjectId
 from tests.content.fictional_definitions import new_reference, note_step
 from tests.content.process.library_derivation_support import (
     AUTHOR,
@@ -85,6 +85,27 @@ async def test_a_default_that_could_name_a_library_draft_is_refused_whatever_its
 
     with pytest.raises(DmwError) as refused:
         await proposed(content_module, project, [CreateItem(note_step("Note it", "text", draft))])
+
+    assert refused.value.code is ErrorCode.DEFINITION_INVALID
+
+
+@pytest.mark.asyncio
+async def test_a_default_naming_a_version_no_collection_holds_yet_is_refused(
+    content_module: ContentModule,
+) -> None:
+    """Spec: C1-01 item 4 (Sol r4 S7): a run reads an item default where it is found, and a
+    library could later propose an item with exactly that version as a draft, so a default
+    naming a version no collection holds yet, other than an item the write creates, is
+    refused."""
+    library = ProjectId.generate()
+    await merged(content_module, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY))])
+    project = await pinning(
+        content_module, library, await content_module.project_content.latest_version(library)
+    )
+    unheld = f"{ItemId.generate()}@{'a' * 40}"
+
+    with pytest.raises(DmwError) as refused:
+        await proposed(content_module, project, [CreateItem(note_step("Read it", "item", unheld))])
 
     assert refused.value.code is ErrorCode.DEFINITION_INVALID
 

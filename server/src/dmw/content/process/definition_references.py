@@ -100,12 +100,12 @@ def repinned[Content: BaseModel](
     return type(content).model_validate(fields)
 
 
-def possible_pins(content: BaseModel) -> Iterator[tuple[str, str]]:
-    """Each `(path, <id>@<version>)` the item could make a run read, whatever data types it is
-    read with: its exact references for `EVERY`, and in each declared default every value a
-    type could make an item reference (C1-01 item 4). A type can change after the item is
-    written, so a write is admitted by this reading, never by today's types."""
-    for path, reference in _references(content, {}, purpose=ReferencePurpose.EVERY, types=None):
+def possible_pins(content: BaseModel, *, purpose: ReferencePurpose) -> Iterator[tuple[str, str]]:
+    """Each `(path, <id>@<version>)` the item could name for `purpose`, whatever data types it
+    is read with: its exact references, and in each declared default every value a type could
+    make an item reference (C1-01 item 4). A type can change after the item is written, so a
+    write is admitted by this reading, never by today's types."""
+    for path, reference in _references(content, {}, purpose=purpose, types=None):
         yield _path_text(path), reference
 
 

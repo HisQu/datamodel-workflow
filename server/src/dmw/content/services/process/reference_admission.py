@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.definition_context import UNRESOLVED_REFERENCE, DefinitionProblem
-from dmw.content.process.definition_references import possible_pins
+from dmw.content.process.definition_references import ReferencePurpose, possible_pins
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.process_repository import (
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import LibraryVersion
-    from dmw.kernel.ids import CollectionId, ProjectId
+    from dmw.kernel.ids import CollectionId, ItemId, ProjectId
 
 
 async def may_reference_in(
@@ -55,33 +55,56 @@ async def unadmitted_pins(
     definitions: Iterable[tuple[str, BaseModel]],
     *,
     libraries: Sequence[LibraryVersion],
+    created: frozenset[ItemId] = frozenset(),
 ) -> list[DefinitionProblem]:
     """Each pin of `definitions` (each under the path its problems name) the project may not
-    name: every version they could make a run read, whatever data types they are read with
-    (`possible_pins`), since a type can change after they are written. Only a version in
-    project content is judged, the one place a run reads a pin from through the libraries;
-    a version in a corpus, or in no collection yet (an item the write itself creates), is
-    left to the checks that own it. To the project a version it may not name is not there,
-    so the problem says no more than that."""
+    name, read whatever data types read them (`possible_pins`), since a type can change after
+    they are written. A version in project content, where a run reads pins through the
+    libraries, is judged by the rule; one in a corpus by the checks that own it. A version no
+    collection holds yet may be named only where no run reads it, as lineage, since a library
+    could later propose exactly that version as a draft; an item the write itself creates
+    (`created`) is the project's. To the project a version it may not name is not there, so the
+    problem says no more than that."""
 
     async def pinned() -> Sequence[LibraryVersion]:
         return libraries
 
-    admitted: dict[str, bool] = {}
+    admitted: dict[tuple[str, bool], bool] = {}
     problems: list[DefinitionProblem] = []
     for at, content in definitions:
-        for path, text in possible_pins(content):
-            if text not in admitted:
+        read = {path for path, _ in possible_pins(content, purpose=ReferencePurpose.RUN)}
+        for path, text in possible_pins(content, purpose=ReferencePurpose.EVERY):
+            key = (text, path in read)
+            if key not in admitted:
                 reference = VersionRef.parse(text)
-                record = await _collection_of(context, reference)
-                admitted[text] = (
-                    record is None
-                    or record.kind is not CollectionKind.PROJECT_CONTENT
-                    or await _record_admits(context, project_id, reference, record, pinned)
+                admitted[key] = await _admits(
+                    context,
+                    project_id,
+                    reference,
+                    pinned,
+                    unheld=not key[1] or reference.item_id in created,
                 )
-            if not admitted[text]:
+            if not admitted[key]:
                 problems.append(DefinitionProblem(f"{at}.{path}", UNRESOLVED_REFERENCE))
     return problems
+
+
+async def _admits(
+    context: ContentContext,
+    project_id: ProjectId,
+    reference: VersionRef,
+    libraries: Callable[[], Awaitable[Sequence[LibraryVersion]]],
+    *,
+    unheld: bool,
+) -> bool:
+    """Whether the project may name `reference`; `unheld` answers for a version no collection
+    holds yet."""
+    record = await _collection_of(context, reference)
+    if record is None:
+        return unheld
+    return record.kind is not CollectionKind.PROJECT_CONTENT or await _record_admits(
+        context, project_id, reference, record, libraries
+    )
 
 
 async def _record_admits(

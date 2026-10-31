@@ -100,8 +100,9 @@ class ProcessGraphInput:
 
 def unheld_pins(graph_input: ProcessGraphInput) -> tuple[VersionRef, ...]:
     """Pins not yet resolved in the tree closure or its pinned dependency definitions, a
-    declared default read with the input's `types`. Every pin, lineage included: the graph
-    describes where an item comes from too."""
+    declared default read with the input's `types`: what runs read (`RUN`). Where an item
+    comes from is stated from the item itself (`item_triples.py`), so no version only lineage
+    names is read through the libraries (C1-01 item 4)."""
     contents = (
         *(version.content for version in graph_input.closure),
         *(content for content in graph_input.pinned_items.values() if content is not None),
@@ -110,7 +111,7 @@ def unheld_pins(graph_input: ProcessGraphInput) -> tuple[VersionRef, ...]:
         VersionRef.parse(text)
         for content in contents
         for _path, text in structured_references(
-            content, {}, purpose=ReferencePurpose.EVERY, types=graph_input.types
+            content, {}, purpose=ReferencePurpose.RUN, types=graph_input.types
         )
     }
     held = {version.reference for version in graph_input.closure} | graph_input.pinned_items.keys()
