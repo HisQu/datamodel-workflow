@@ -1,7 +1,7 @@
-"""`just wt retire` (scripts/worktrees.py, WT-L): what a retire lets pass, each named, and what
-it still refuses. Lords Command's own copies are set aside in the package's scratch, a commit the
-owner file records as a proof passes the reflog guard, and a link from another worktree into the
-tree refuses it. Every other guard: test_worktrees.py."""
+"""`just wt retire` (scripts/worktrees.py, WT-L): what a retire refuses and lets pass that it
+didn't before. A link from another worktree into the tree refuses it, a commit the owner file
+records as a proof passes the reflog guard, and Lords Command's copies still refuse, with the
+command that removes them named. Every other guard: test_worktrees.py."""
 
 from __future__ import annotations
 
@@ -14,124 +14,30 @@ import pytest
 from tests.setup.worktree_support import commit, git, link, made
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from types import ModuleType
 
-LORDS_BLOCK = "<!-- lords-command:begin -->\n@AGENTS.md\n<!-- lords-command:end -->\n"
 
-
-def lords_copies(tree: Path, shared: Path) -> list[str]:
-    """What Lords Command renders into a checkout, here and in the shared one: its role files and
-    a stack skill's copy, each folder hidden by its own `.gitignore` of `*`, and the tree's
-    instructions file, which the repository's `info/exclude` hides (lords-core sync.rs)."""
+# Spec: the orchestrator's (a) on WT-L, 31 Oct 2026, after two Sol rounds: only Lords knows which
+# copies are its own, so a retire never moves them. Lords' role files, a stack skill's copy and
+# its instructions file still refuse the retire, and the refusal names Lords' own command.
+def test_lords_copies_still_refuse_and_the_refusal_names_lords_uninstall(
+    worktrees: ModuleType, shared: Path
+) -> None:
+    tree = made(worktrees, shared)
     common = Path(git(shared, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
     (common / "info").mkdir(exist_ok=True)
-    with (common / "info" / "exclude").open("a", encoding="utf-8") as exclude:
-        exclude.write("/CLAUDE.local.md\n/AGENTS.override.md\n")
-    for checkout in (tree, shared):
-        for folder, name in (
-            (".lords", "role-coder.md"),
-            (".claude/skills/spec-tests", "SKILL.md"),
-        ):
-            (checkout / folder).mkdir(parents=True, exist_ok=True)
-            (checkout / folder / ".gitignore").write_bytes(b"*\n")
-            (checkout / folder / name).write_text("fictional\n", encoding="utf-8")
-    (tree / "CLAUDE.local.md").write_text(LORDS_BLOCK, encoding="utf-8")
-    return [
-        ".claude/skills/spec-tests/.gitignore",
-        ".claude/skills/spec-tests/SKILL.md",
-        ".lords/.gitignore",
-        ".lords/role-coder.md",
-        "CLAUDE.local.md",
-    ]
+    (common / "info" / "exclude").write_text("/CLAUDE.local.md\n", encoding="utf-8")
+    for folder, name in ((".lords", "role-coder.md"), (".claude/skills/spec-tests", "SKILL.md")):
+        (tree / folder).mkdir(parents=True)
+        (tree / folder / ".gitignore").write_bytes(b"*\n")
+        (tree / folder / name).write_text("fictional\n", encoding="utf-8")
+    (tree / "CLAUDE.local.md").write_text("<!-- lords-command:begin -->\n", encoding="utf-8")
 
-
-# Spec: the orchestrator's WT-L (31 Oct 2026): a retire refused trees for Lords' rendered copies
-# (integrate-tooling-night, batch-8, c101-pin-reading); it now sets them aside in
-# `<package>.scratch/lords-copies/`, which goes with the package. It is deletion tooling, so the
-# dry run lists each copy and where it goes first, and moves nothing.
-def test_retire_sets_lords_copies_aside_and_its_dry_run_lists_each(
-    worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    tree = made(worktrees, shared)
-    copies = lords_copies(tree, shared)
-
-    worktrees.retire(shared, "pkg", act=False)
-    said = capsys.readouterr().out
-    assert str(tree.parent / "pkg.scratch" / "lords-copies") in said
-    assert [path for path in copies if f"\n  {path}" not in said] == []
-    assert [path for path in copies if not (tree / path).is_file()] == []
-
-    worktrees.retire(shared, "pkg", act=True)
-    retired = shared.parent / ".local" / "wt-retired"
-    aside = retired / "pkg.scratch" / "lords-copies"
-    assert (
-        sorted(p.relative_to(aside).as_posix() for p in aside.rglob("*") if p.is_file()) == copies
-    )
-    assert not (retired / "pkg" / ".lords").exists()
-    assert not (retired / "pkg" / "CLAUDE.local.md").exists()
-
-
-def notes_beside_lords_block(tree: Path, shared: Path) -> None:
-    lords_copies(tree, shared)
-    (tree / "CLAUDE.local.md").write_text(LORDS_BLOCK + "my own notes\n", encoding="utf-8")
-
-
-def a_persons_file_in_lords_folder(tree: Path, shared: Path) -> None:
-    lords_copies(tree, shared)
-    (tree / ".lords" / "notes.md").write_text("my own notes\n", encoding="utf-8")
-
-
-def an_edited_copy(tree: Path, shared: Path) -> None:
-    lords_copies(tree, shared)
-    (tree / ".claude/skills/spec-tests/SKILL.md").write_text("edited\n", encoding="utf-8")
-
-
-# Spec: WT-L and Sol r1 on it: a file is set aside only as the copy Lords rendered, the same
-# bytes as the shared checkout's, so nothing is lost when the purge removes it. A person's notes
-# beside Lords' block, a person's file in Lords' folder, or an edited copy still refuse the
-# retire, and nothing moves.
-@pytest.mark.parametrize(
-    "case", [notes_beside_lords_block, a_persons_file_in_lords_folder, an_edited_copy]
-)
-def test_what_lords_did_not_render_still_refuses(
-    worktrees: ModuleType, shared: Path, case: Callable[[Path, Path], None]
-) -> None:
-    tree = made(worktrees, shared)
-    case(tree, shared)
-
-    with pytest.raises(worktrees.Refused, match="ignored files outside build folders"):
+    with pytest.raises(worktrees.Refused, match="ignored files outside build folders") as refused:
         worktrees.retire(shared, "pkg", act=True)
-    assert (tree / "CLAUDE.local.md").is_file()
+    assert "lords uninstall --place" in str(refused.value)
     assert (tree / ".lords" / "role-coder.md").is_file()
-    assert not (tree.parent / "pkg.scratch").exists()
-
-
-# Spec: Sol r1 on WT-L: setting copies aside moves each folder's marker last, so a move that
-# stops part way leaves the rest ignored, and the same command finishes it; nothing is lost.
-def test_a_set_aside_that_stops_part_way_is_finished_by_the_next_retire(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    tree = made(worktrees, shared)
-    copies = lords_copies(tree, shared)
-    real_replace = Path.replace
-
-    def stops_at_the_role_file(source: Path, target: Path) -> Path:
-        if source.name == "role-coder.md":
-            message = "a file held open"
-            raise PermissionError(message)
-        return real_replace(source, target)
-
-    monkeypatch.setattr(Path, "replace", stops_at_the_role_file)
-    with pytest.raises(worktrees.Refused, match="finishes it"):
-        worktrees.retire(shared, "pkg", act=True)
-    monkeypatch.setattr(Path, "replace", real_replace)
-
-    worktrees.retire(shared, "pkg", act=True)
-    aside = shared.parent / ".local" / "wt-retired" / "pkg.scratch" / "lords-copies"
-    assert (
-        sorted(p.relative_to(aside).as_posix() for p in aside.rglob("*") if p.is_file()) == copies
-    )
+    assert (tree / "CLAUDE.local.md").is_file()
 
 
 # Spec: WT-L, from the orchestrator's note of 31 Oct 2026: PK-4+5's `frontend/node_modules` is a

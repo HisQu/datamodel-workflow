@@ -5,9 +5,9 @@ reflogs keep add nothing to origin/v2 (merged by content), its index and its tre
 (index flags can't hide an edit) with nothing ignored but build folders, it holds no other
 repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
 files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
-Three things it lets pass, each named (WT-L): the copies Lords Command rendered in the tree, which
-the retire sets aside (worktree_lords.py); the commits the owner file records as proofs; and none
-of it while a link in another worktree leads into the tree.
+It lets pass the commits the owner file records as proofs, and refuses while a link in another
+worktree leads into the tree (WT-L). Lords Command's copies still refuse: only Lords knows
+which are its own, so they go with its `uninstall --place`, asked of its owner (PI-13).
 A purge that stopped part way is finished under the same guards, with only removed tracked files
 let pass; once its tree is gone, `purge_remains` guards what is left.
 """
@@ -27,7 +27,6 @@ import tree_guard
 from gate_runner.levels import INTEGRATION_REF
 from gate_runner.snapshot import CHECK_ENVIRONMENTS
 from static_passes import RECORD
-from worktree_lords import lords_copy
 
 SHARED_BRANCH: Final = "refs/heads/v2"
 # Ignored folders a retire may move and a purge remove: installs and caches a package makes again.
@@ -58,6 +57,9 @@ BARE_REPOSITORY: Final = frozenset({"head", "objects", "refs"})
 # for links into a retiring tree looks there and no deeper.
 SCOPED_PACKAGE: Final = "@"
 COMMIT_ID: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+# Where Lords Command renders into a checkout, named in a refusal only (lords_hint).
+LORDS_PATHS: Final = (".lords/", ".claude/skills/")
+LORDS_FILES: Final = frozenset({"CLAUDE.local.md", "AGENTS.override.md"})
 
 
 class Refused(Exception):  # noqa: N818 - the refusal is the message
@@ -285,6 +287,16 @@ def scratch_hint(package: str) -> str:
     )
 
 
+def lords_hint(paths: list[str]) -> str:
+    """Where Lords Command's copies go, when some of `paths` look like them: only Lords knows
+    which are its own (WT-L, two Sol rounds), so this names its command and moves nothing."""
+    if not any(path.startswith(LORDS_PATHS) or path in LORDS_FILES for path in paths):
+        return ""
+    return (
+        "\n(Lords' copies go with `lords uninstall --place <tree>`, asked of Lords' owner as PI-13)"
+    )
+
+
 def ignored(tree: Path) -> list[str]:
     """What git ignores in the tree, as paths relative to it; an ignored folder is one path."""
     status = git(
@@ -344,27 +356,16 @@ def purge_remains(repository: Path, root: Path, package: str) -> None:
         refuse_unlanded(repository, None, branch, root / f"{package}.owner.toml")
 
 
-@dataclass(frozen=True, slots=True)
-class Retiring:
-    """A worktree every guard let pass, what beside it goes too, and their size."""
-
-    tree: Path
-    beside: list[Path]
-    size: int
-    lords_copies: list[str]
-    """Ignored paths in the tree that Lords Command rendered, which a retire sets aside."""
-
-
 def retirement(
     repository: Path, root: Path, package: str, *, purge_stopped: bool = False
-) -> Retiring:
-    """The tree in `root` once every guard has passed: before a retire moves it, and again before
-    a purge removes it. A purge that stopped part way removed tracked files, so then those may be
-    missing, and nothing else may differ."""
+) -> tuple[Path, list[Path], int]:
+    """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
+    before a retire moves it, and again before a purge removes it. A purge that stopped part way
+    removed tracked files, so then those may be missing, and nothing else may differ."""
     tree, branch = root / package, f"wt/{package}"
     if purge_stopped and not os.path.lexists(tree):
         purge_remains(repository, root, package)
-        return Retiring(tree, [], 0, [])
+        return tree, [], 0
     registered = worktrees(repository)
     beside = beside_of(root, package)
     # Nothing is read through a link: the tree, what's beside it and the folders above them.
@@ -407,14 +408,9 @@ def retirement(
                 unexpected
             )
             raise Refused(message + scratch_hint(package))
-    outside = outside_build_folders(tree)
-    shared = next(
-        (path for path, entry in registered.items() if entry.branch == SHARED_BRANCH), None
-    )
-    copies = [path for path in outside if shared is not None and lords_copy(tree, shared, path)]
-    if rest := [path for path in outside if path not in copies]:
-        message = "ignored files outside build folders:\n  " + "\n  ".join(rest)
-        raise Refused(message + scratch_hint(package))
+    if outside := outside_build_folders(tree):
+        message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
+        raise Refused(message + lords_hint(outside) + scratch_hint(package))
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
         raise Refused(message)
@@ -427,4 +423,4 @@ def retirement(
     if borrowed := links_into(registered, tree):
         message = "links in other worktrees lead into it (remove them first):\n  "
         raise Refused(message + "\n  ".join(borrowed))
-    return Retiring(tree, beside, contents.size, copies)
+    return tree, beside, contents.size
