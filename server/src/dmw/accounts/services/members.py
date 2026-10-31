@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.groups import with_inner_groups
 from dmw.accounts.domain.member_suggestions import (
     MAXIMUM_SUGGESTIONS,
     AccountSuggestion,
@@ -20,14 +19,15 @@ from dmw.accounts.domain.member_suggestions import (
     email_hint,
 )
 from dmw.accounts.domain.permissions import Action, Principal, ProjectResource
-from dmw.accounts.domain.project_access import PersonAccess, project_holdings
+from dmw.accounts.domain.project_access import PersonAccess
 from dmw.accounts.domain.projects import (
     Membership,
     ProjectMember,
     ProjectRole,
     is_last_project_administrator,
 )
-from dmw.accounts.domain.users import AccountKind
+from dmw.accounts.domain.users import AccountKind, AccountState
+from dmw.accounts.services.holdings import holdings_in
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -93,30 +93,13 @@ class MemberService:
         self, principal: Principal, project_id: ProjectId
     ) -> list[PersonAccess]:
         """Everyone with a role in the project, by their own membership or a group's, where
-        each role and curation comes from, and what each may do there now (F133), by name.
+        each role and curation comes from, and what each may do there now (F133), by name. An
+        account that isn't active keeps its holdings and may do nothing: it can't sign in.
         Needs `read_project`."""
         await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
         await existing_project(self._storage.projects, project_id)
-        storage = self._storage
-        grants = await storage.group_grants.list_for_project(project_id)
-        curations = await storage.group_curations.list_for_project(project_id)
-        groups = {
-            group.id: group
-            for group in (
-                *await storage.groups.list_installation_groups(),
-                *await storage.groups.list_project_groups(project_id),
-            )
-        }
-        giving = [grant.group_id for grant in grants] + [cur.group_id for cur in curations]
-        holdings = project_holdings(
-            memberships=await storage.memberships.list_for_project(project_id),
-            grants=grants,
-            curations=curations,
-            groups=groups,
-            group_members=await storage.group_members.list_for(with_inner_groups(giving, groups)),
-            assignments=await storage.curator_assignments.list_for(project_id),
-        )
-        users = await storage.users.find_by_ids(holding.user_id for holding in holdings)
+        holdings = await holdings_in(self._storage, project_id)
+        users = await self._storage.users.find_by_ids(holding.user_id for holding in holdings)
         people = [
             PersonAccess(
                 user=user,
@@ -124,7 +107,9 @@ class MemberService:
                 actions=await self._access.permitted_actions(
                     Principal(user_id=user.id, account_role=user.account_role),
                     ProjectResource(project_id),
-                ),
+                )
+                if user.state is AccountState.ACTIVE
+                else frozenset(),
             )
             for holding in holdings
             if (user := users.get(holding.user_id)) is not None

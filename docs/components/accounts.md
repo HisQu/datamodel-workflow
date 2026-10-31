@@ -651,12 +651,16 @@ were rejected: a second record that drifts from what people hold.
   reaches the same people as the group's role, and grants no access by itself.
   `AccessControl` adds the group's kinds to a member's curation scopes, so `can` is
   unchanged. `covering_grants` returns own assignment IDs and `group:<group id>:<kind>`;
-  module B stores them as before. History: `group_curation_changed` with the group's name and
+  module B stores them as before. `curators.kind_curators` (the process graph's curators and
+  the source push's maintainers) reads the same holdings (`holdings_in`), so every reader of
+  "who curates this kind" agrees with `can`. History: `group_curation_changed` with the group's name and
   its kinds afterwards; deleting a group records an empty set; a purge erases them.
 - **GP-2 · People with access.** `members.people_with_access` (`GET /api/projects/{p}/access`,
   `read_project`): everyone with a role, own or through a group, with the strongest role,
   their own role, the groups that give a role or curation, the kinds they curate, and their
-  project actions now, from `permitted_actions` per person. The web app shows it as it is.
+  project actions now, from `permitted_actions` per person; an account that isn't active keeps
+  its holdings, shows its state and has no actions. The web app shows it as it is, and the
+  settings page reads it again after every change of roles, groups, curation or rules.
   `GET …/members` stays for the other readers.
 - **GP-3 · Default groups.** The installation setting `new_account_groups` (installation
   groups only, `installation_group`; none at the first start and in older records).
@@ -666,7 +670,8 @@ were rejected: a second record that drifts from what people hold.
   account doesn't; existing accounts keep their groups (PP-D3).
 - **GP-4 · Invitations carry groups.** `InvitationTerms.groups`: installation groups from an
   account administrator, the invited project's own groups from whoever manages its members
-  (`invitation_group`). `POST /api/accounts/invitations/preview` shows the token's holder who
+  (`invitation_group`); `GET /api/accounts/invitations/groups?project_id=` lists exactly the
+  groups the caller may name, for both invitation forms. `POST /api/accounts/invitations/preview` shows the token's holder who
   invited them and what they get; the listing and the pending accounts carry the same offer,
   by name.
 - **GP-5 · Invitations that approve** (PP-D1, PP-D2). An account administrator's invitation

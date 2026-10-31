@@ -1,3 +1,4 @@
+import { ACCOUNT_STATES, type AccountState } from "./accountsApi";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
 import { readStringList } from "./content/contentDecoders";
@@ -130,6 +131,8 @@ export interface PersonAccess {
   readonly curatedKinds: readonly string[];
   readonly singleItemCurations: number;
   readonly lastProjectAdministrator: boolean;
+  /** Anything but active: they keep their access and may do nothing (no actions). */
+  readonly accountState: AccountState;
   readonly actions: ReadonlySet<PermittedAction>;
 }
 
@@ -163,6 +166,7 @@ function decodePersonAccess(person: JsonObject): PersonAccess {
     curatedKinds: readStringList(person, "curated_kinds"),
     singleItemCurations: readInteger(person, "single_item_curations"),
     lastProjectAdministrator: readBoolean(person, "last_project_administrator"),
+    accountState: readOneOf(person, "account_state", ACCOUNT_STATES),
     actions: readPermittedActions(person["actions"]),
   };
 }

@@ -14,6 +14,7 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
+from dmw.api.routes.accounts.groups import GroupBody
 from dmw.api.routes.accounts.requests import (
     InvitationAcceptanceBody,
     InvitationBody,
@@ -64,6 +65,20 @@ async def list_invitations(
     )
     now = accounts.clock.now()
     return [InvitationOfferBody.of_offer(offer, now=now) for offer in offers]
+
+
+@invitations_router.get(
+    "/groups",
+    summary="The groups the caller may name in an invitation, into a project or none (F133)",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def list_invitation_groups(
+    principal: CurrentPrincipal, accounts: Accounts, project_id: str | None = None
+) -> list[GroupBody]:
+    groups = await accounts.invitations.offerable_groups(
+        principal, ProjectId.parse(project_id) if project_id is not None else None
+    )
+    return [GroupBody.of(group) for group in groups]
 
 
 @invitations_router.post(

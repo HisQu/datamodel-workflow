@@ -1,15 +1,18 @@
-import { useEffect, useId, useState, type KeyboardEvent, type SubmitEvent } from "react";
+import { useCallback, useEffect, useId, useState, type KeyboardEvent, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { listInvitationGroups } from "../../../api/groupsApi";
 import { invite, type IssuedInvitation } from "../../../api/invitationsApi";
 import { addProjectMember, PROJECT_ROLE_CHOICES, suggestMembers, type AccountSuggestion, type ProjectRole } from "../../../api/projectsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { loadAfterTypingPause, type PausedLoadState } from "../../../shared/loading/afterTypingPause";
+import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
 import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import GroupChoiceField from "../groups/GroupChoiceField";
 import InvitationLink from "./InvitationLink";
 
 interface AddMemberFieldProps {
@@ -48,6 +51,11 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
   }
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const { state, submit } = useSubmission();
+  // An invitation may name the groups the server offers for this project (F133).
+  const loadGroups = useCallback((signal: AbortSignal) => listInvitationGroups(projectId, signal), [projectId]);
+  const { state: offeredGroups } = useLoad(loadGroups);
+  const groupsOffered = offeredGroups.status === "loaded" ? offeredGroups.value : [];
+  const [groups, setGroups] = useState<readonly string[]>([]);
 
   const query = text.trim();
   useEffect(() => {
@@ -87,7 +95,8 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
         await addProjectMember(projectId, chosen.userId, role);
         onAdded();
       } else if (nothingMatches) {
-        setIssued(await invite({ email: query, accountRole: "member", membership: { projectId, role }, groups: [] }));
+        setIssued(await invite({ email: query, accountRole: "member", membership: { projectId, role }, groups }));
+        setGroups([]);
       } else {
         return;
       }
@@ -161,6 +170,9 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
       <p id={`${fieldId}-help`} className={FORM_HELP_TEXT_CLASS} aria-live="polite">
         {chosen === null ? t("projects.members.add.help") : t("projects.members.add.chosen", { name: chosen.displayName, emailHint: chosen.emailHint })}
       </p>
+      {nothingMatches && groupsOffered.length > 0 ? (
+        <GroupChoiceField legend={t("projects.invitation.groups")} none="" groupIds={groups} groups={groupsOffered} offered={null} onChange={setGroups} />
+      ) : null}
       {current?.status === "failed" ? <ErrorNotice error={current.error} /> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {issued !== null ? <InvitationLink issued={issued} /> : null}

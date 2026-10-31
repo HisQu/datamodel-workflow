@@ -13,7 +13,8 @@ interface CurationEditorProps {
   curatableKinds: readonly string[];
   /** The kinds curated every item of, as saved now. */
   initial: readonly string[];
-  /** Kinds curated through a group, by the group's name: shown ticked, changed at the group. */
+  /** Kinds curated through a group, by the group's name: said beside the kind, changed at the
+   * group. The box stays the person's own grant, so it can be removed while the group's stays. */
   throughGroups?: ReadonlyMap<string, string>;
   /** Single items curated besides; they stay as they are. */
   singleItems?: number;
@@ -60,7 +61,7 @@ export default function CurationEditor({ title, curatableKinds, initial, through
           const group = throughGroups?.get(kind);
           return (
             <OptionLabel key={kind}>
-              <input type="checkbox" checked={group !== undefined || wanted.has(kind)} disabled={pending || group !== undefined} onChange={() => { toggle(kind); }} />
+              <input type="checkbox" checked={wanted.has(kind)} disabled={pending} onChange={() => { toggle(kind); }} />
               {itemKindText(kind, t)}
               {group !== undefined ? <span className="app-text-muted text-xs">{t("projects.settings.curation.throughGroup", { group })}</span> : null}
             </OptionLabel>

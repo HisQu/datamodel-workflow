@@ -221,6 +221,16 @@ def check_approved(named: frozenset[GroupId], approved: frozenset[GroupId]) -> N
         )
 
 
+def may_name_in_invitation(
+    group: Group, *, project_id: ProjectId | None, by_account_administrator: bool
+) -> bool:
+    """An invitation names installation groups only when an account administrator sends it,
+    and a project's own groups only when it invites into that project (F133)."""
+    if group.project_id is None:
+        return by_account_administrator
+    return group.project_id == project_id
+
+
 def check_invitation_groups(
     group_ids: Iterable[GroupId],
     found: Mapping[GroupId, Group],
@@ -228,14 +238,12 @@ def check_invitation_groups(
     project_id: ProjectId | None,
     by_account_administrator: bool,
 ) -> None:
-    """An invitation names installation groups only when an account administrator sends it,
-    and a project's own groups only when it invites into that project (F133)."""
+    """Refuse a group an invitation may not name (`may_name_in_invitation`)."""
     for group_id in group_ids:
         group = found.get(group_id)
-        allowed = group is not None and (
-            by_account_administrator if group.project_id is None else group.project_id == project_id
-        )
-        if not allowed:
+        if group is None or not may_name_in_invitation(
+            group, project_id=project_id, by_account_administrator=by_account_administrator
+        ):
             raise invalid_value(
                 field="groups",
                 rule="invitation_group",

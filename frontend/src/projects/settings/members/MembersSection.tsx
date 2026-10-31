@@ -2,10 +2,10 @@ import { Fragment, useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PermittedAction } from "../../../api/permittedActions";
 import { assignKindCurator, listCuratorAssignments, removeCuratorAssignment, type CuratorAssignment } from "../../../api/curatorsApi";
-import { changeMemberRole, listPeopleWithAccess, PROJECT_ROLE_CHOICES, removeProjectMember, type PersonAccess, type ProjectRole } from "../../../api/projectsApi";
+import { changeMemberRole, PROJECT_ROLE_CHOICES, removeProjectMember, type PersonAccess, type ProjectRole } from "../../../api/projectsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSession } from "../../../session/sessionContext";
-import { useLoad } from "../../../shared/loading/useLoad";
+import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
@@ -21,10 +21,14 @@ import { curationChanges, curationSummary, ownKindWide } from "./curationSummary
 
 interface MembersSectionProps {
   projectId: string;
+  /** Everyone with access; the settings page reads it again on every permission change. */
+  people: LoadHandle<readonly PersonAccess[]>;
   /** Preselected in the field that adds and invites (ST-1). */
   newMemberRole: ProjectRole;
   curatableKinds: readonly string[];
   permitted: ReadonlySet<PermittedAction>;
+  /** A role, membership or curation changed here: what everyone may do changed. */
+  onChanged: () => void;
 }
 
 /** Above this many people, a field narrows the table. */
@@ -41,16 +45,15 @@ const RULED_ACTIONS: readonly PermittedAction[] = ["make_release", "use_server_k
  * (F15); the last project administrator can neither leave nor step down (F12). Who may manage
  * curators sets what a member curates. Everyone else sees their own access and whom to ask.
  */
-export default function MembersSection({ projectId, newMemberRole, curatableKinds, permitted }: MembersSectionProps) {
+export default function MembersSection({ projectId, people: peopleRead, newMemberRole, curatableKinds, permitted, onChanged }: MembersSectionProps) {
   const { t } = useTranslation();
-  const loadPeople = useCallback((signal: AbortSignal) => listPeopleWithAccess(projectId, signal), [projectId]);
-  const { state: people, reload: reloadPeople, refresh: refreshPeople } = useLoad(loadPeople);
+  const { state: people, reload: reloadPeople } = peopleRead;
   const loadAssignments = useCallback((signal: AbortSignal) => listCuratorAssignments(projectId, signal), [projectId]);
   const { state: assignments, reload: reloadAssignments, refresh: refreshAssignments } = useLoad(loadAssignments);
   const [filter, setFilter] = useState("");
   const mayManageMembers = permitted.has("manage_members");
   // Refreshing keeps the table, and any open curation editor, in place.
-  const refresh = () => { refreshPeople(); refreshAssignments(); };
+  const refresh = () => { refreshAssignments(); onChanged(); };
 
   return (
     <Section title={t("projects.settings.members.title")}>
@@ -142,6 +145,7 @@ function PersonRow({ projectId, person, assignments, curatableKinds, permitted, 
         <td className="py-2 pr-3">
           <p className="font-semibold">{person.displayName}</p>
           <p className="app-text-muted break-all text-xs">{person.email}</p>
+          {person.accountState === "active" ? null : <Chip>{t(`administration.accounts.states.${person.accountState}`)}</Chip>}
         </td>
         <td className="py-2 pr-3">
           {member && permitted.has("manage_members") ? (

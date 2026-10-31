@@ -1,6 +1,6 @@
 import type { ApiSchema } from "./apiSchema";
 import { readStringList } from "./content/contentDecoders";
-import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
+import { jsonBody, requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { PROJECT_ROLE_CHOICES, type ProjectRole } from "./projectsApi";
 
@@ -111,6 +111,17 @@ export function giveGroupRole(projectId: string, groupId: string, role: ProjectR
 
 export function takeGroupRole(projectId: string, groupId: string): Promise<void> {
   return requestWithoutContent({ method: "DELETE", path: rolePath(projectId, groupId) });
+}
+
+/** The groups the user may name in an invitation, into a project or none, as the server's
+ * rule says (F133): installation groups for administrators, a project's own groups. */
+export function listInvitationGroups(projectId: string | null, signal?: AbortSignal): Promise<readonly Group[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery("/accounts/invitations/groups", { project_id: projectId }),
+    signal,
+    decodeResponse: (body) => readArray(body, "invitation groups", (item) => decodeGroup(readObject(item, "group"))),
+  });
 }
 
 /** Sets every item kind the group curates in the project; none takes its curation (F133). */

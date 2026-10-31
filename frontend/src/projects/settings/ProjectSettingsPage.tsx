@@ -1,7 +1,7 @@
 import { Fragment, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
-import { readProject } from "../../api/projectsApi";
+import { listPeopleWithAccess, readProject } from "../../api/projectsApi";
 import { readProjectSettings } from "../../api/settingsApi";
 import { useProjects } from "../projectContext";
 import { useOpenedProject } from "../useOpenedProject";
@@ -30,12 +30,15 @@ export default function ProjectSettingsPage() {
   const { refreshSelectedProject } = useProjects();
   const loadSettings = useCallback((signal: AbortSignal) => readProjectSettings(projectId, signal), [projectId]);
   const { state: settings, reload: reloadSettings, refresh: refreshSettings } = useLoad(loadSettings);
+  const loadPeople = useCallback((signal: AbortSignal) => listPeopleWithAccess(projectId, signal), [projectId]);
+  const people = useLoad(loadPeople);
 
   // Only a project the user may see, so a mistyped address doesn't replace the choice.
   useOpenedProject(project.status === "loaded" ? project.value.project.projectId : null);
 
-  // Roles, groups and rules decide what the user may do here and in the chosen project (F17, F18).
-  const permissionsChanged = () => { refreshProject(); refreshSelectedProject(); };
+  // Roles, groups, curation and rules decide what everyone may do here (F17, F18, F133): each
+  // change reads again what the user may do and who holds what.
+  const permissionsChanged = () => { refreshProject(); refreshSelectedProject(); people.refresh(); };
 
   if (project.status !== "loaded") return <LoadStatus state={project} loadingLabel={t("common.loading")} onRetry={reloadProject} />;
   if (settings.status !== "loaded") return <LoadStatus state={settings} loadingLabel={t("common.loading")} onRetry={reloadSettings} />;
@@ -47,7 +50,7 @@ export default function ProjectSettingsPage() {
       </header>
       {/* One key for every section: another project starts them all afresh. */}
       <Fragment key={summary.projectId}>
-        <MembersSection projectId={summary.projectId} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
+        <MembersSection projectId={summary.projectId} people={people} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} onChanged={permissionsChanged} />
         <GroupsSection projectId={summary.projectId} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} onChanged={permissionsChanged} />
         <RulesSections projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={() => { refreshSettings(); permissionsChanged(); }} />
         <ExportSection projectId={summary.projectId} canRelease={permittedActions.has(RELEASE_ACTION)} />

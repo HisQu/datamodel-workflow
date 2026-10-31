@@ -202,6 +202,14 @@ async def test_a_project_administrators_invitation_still_waits_for_an_administra
         admin, GroupName("Fictional staff"), project_id=None, parent_id=None
     )
     membership = InvitedMembership(project.id, ProjectRole.CONTRIBUTOR)
+    # The forms offer what each may name, as the server's own rule says.
+    offered = accounts.invitations.offerable_groups
+    assert [group.id for group in await offered(principal_of(lead), project.id)] == [reviewers.id]
+    assert {group.id for group in await offered(admin, project.id)} == {reviewers.id, staff.id}
+    assert [group.id for group in await offered(admin, None)] == [staff.id]
+    with pytest.raises(DmwError) as without_project:
+        await offered(principal_of(lead), None)
+    assert without_project.value.code is ErrorCode.PERMISSION_DENIED
 
     with pytest.raises(DmwError) as installation_group:
         await _invite(

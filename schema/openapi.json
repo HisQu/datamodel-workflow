@@ -11679,6 +11679,10 @@
         "additionalProperties": false,
         "description": "A person with access to the project: what they hold, from where, and what they may do\nthere now (F133). The web app shows these as they come.",
         "properties": {
+          "account_state": {
+            "$ref": "#/components/schemas/AccountState",
+            "description": "Anything but active: they hold their access and may do nothing until active."
+          },
           "actions": {
             "description": "What they may do in the project now.",
             "items": {"$ref": "#/components/schemas/Action"},
@@ -11720,6 +11724,7 @@
           "curated_kinds",
           "single_item_curations",
           "last_project_administrator",
+          "account_state",
           "actions"
         ],
         "title": "PersonAccessBody",
@@ -23956,6 +23961,76 @@
           }
         },
         "summary": "Accept an invitation: create the account, and join its project",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/invitations/groups": {
+      "get": {
+        "operationId": "list_invitation_groups_api_accounts_invitations_groups_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/GroupBody"},
+                  "title": "Response List Invitation Groups Api Accounts Invitations Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The groups the caller may name in an invitation, into a project or none (F133)",
         "tags": ["accounts"]
       }
     },

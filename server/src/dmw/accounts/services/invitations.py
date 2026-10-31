@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
-from dmw.accounts.domain.groups import check_invitation_groups
+from dmw.accounts.domain.groups import check_invitation_groups, may_name_in_invitation
 from dmw.accounts.domain.identifiers import InvitationId
 from dmw.accounts.domain.invitations import (
     INVITATION_STATE_MACHINE,
@@ -55,6 +55,7 @@ if TYPE_CHECKING:
     from datetime import datetime, timedelta
 
     from dmw.accounts.domain.credentials import Password, PasswordHash, PasswordPolicy
+    from dmw.accounts.domain.groups import Group
     from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import DisplayName, EmailAddress
@@ -178,6 +179,35 @@ class InvitationService:
                 principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
             )
         return await self._offers(await self._storage.invitations.list_for(project_id))
+
+    async def offerable_groups(
+        self, principal: Principal, project_id: ProjectId | None
+    ) -> list[Group]:
+        """The groups `principal` may name in an invitation, into `project_id` or into no
+        project: what the invitation forms offer (`may_name_in_invitation`)."""
+        if project_id is None:
+            await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
+        else:
+            await self._access.require(
+                principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
+            )
+        by_account_administrator = await self._access.can(
+            principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+        )
+        candidates = (
+            await self._storage.groups.list_installation_groups()
+            if by_account_administrator
+            else []
+        )
+        if project_id is not None:
+            candidates += await self._storage.groups.list_project_groups(project_id)
+        return [
+            group
+            for group in candidates
+            if may_name_in_invitation(
+                group, project_id=project_id, by_account_administrator=by_account_administrator
+            )
+        ]
 
     async def preview(self, acceptance_token: SecretToken) -> InvitationOffer:
         """What the invitation with this token offers, for its holder before accepting: the

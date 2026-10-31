@@ -1,7 +1,7 @@
 import { useCallback, useId, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccountRole } from "../../../api/accountsApi";
-import { listInstallationGroups } from "../../../api/groupsApi";
+import { listInvitationGroups } from "../../../api/groupsApi";
 import { invite, type IssuedInvitation } from "../../../api/invitationsApi";
 import { listProjects, PROJECT_ROLE_CHOICES, type ProjectRole } from "../../../api/projectsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -30,8 +30,12 @@ export default function InvitationForm({ onInvited }: { onInvited: () => void })
   const [projectRole, setProjectRole] = useState<ProjectRole>("contributor");
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const { state, submit } = useSubmission();
-  const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
-  const { state: installationGroups } = useLoad(loadGroups);
+  // The groups this invitation may name, as the server says, for the project chosen or none.
+  const loadGroups = useCallback((signal: AbortSignal) => listInvitationGroups(projectId === "" ? null : projectId, signal), [projectId]);
+  const { state: offeredGroups } = useLoad(loadGroups);
+  const groupsOffered = offeredGroups.status === "loaded" ? offeredGroups.value : [];
+  // A group chosen for another project falls away when the project changes.
+  const chosenGroups = groups.filter((id) => groupsOffered.some((group) => group.groupId === id));
   const loadProjects = useCallback((signal: AbortSignal) => listProjects(signal), []);
   const { state: projects } = useLoad(loadProjects);
   // The installation's own project changes only through releases (F62).
@@ -44,7 +48,7 @@ export default function InvitationForm({ onInvited }: { onInvited: () => void })
         email: email.trim(),
         accountRole,
         membership: projectId === "" ? null : { projectId, role: projectRole },
-        groups,
+        groups: chosenGroups,
       }));
       setEmail("");
       onInvited();
@@ -86,7 +90,7 @@ export default function InvitationForm({ onInvited }: { onInvited: () => void })
         )}
       </div>
       <GroupChoiceField legend={t("projects.invitation.groups")} none={t("administration.installation.serverKeyGroupsNone")}
-        groupIds={groups} groups={installationGroups.status === "loaded" ? installationGroups.value : []} offered={null}
+        groupIds={chosenGroups} groups={groupsOffered} offered={null}
         onChange={setGroups} />
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <AppButton type="submit" variant="primary" size="sm" disabled={state.status === "submitting" || email.trim() === ""}>

@@ -381,6 +381,9 @@ class PersonAccessBody(ResponseBody):
     curated_kinds: list[str] = Field(description="The kinds they curate, their own and groups'.")
     single_item_curations: int
     last_project_administrator: bool
+    account_state: AccountState = Field(
+        description="Anything but active: they hold their access and may do nothing until active."
+    )
     actions: list[Action] = Field(description="What they may do in the project now.")
 
     @classmethod
@@ -398,6 +401,7 @@ class PersonAccessBody(ResponseBody):
             curated_kinds=sorted(kind.name for kind in holding.curated_kinds),
             single_item_curations=holding.single_item_curations,
             last_project_administrator=holding.last_project_administrator,
+            account_state=person.user.state,
             actions=sorted(person.actions),
         )
 

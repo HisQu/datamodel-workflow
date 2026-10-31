@@ -19,6 +19,10 @@ vi.mock("../../../api/projectsApi", async (importOriginal) => ({
   suggestMembers: vi.fn(),
   addProjectMember: vi.fn(() => Promise.resolve()),
 }));
+// The groups the server lets this invitation name: the project's own (F133).
+vi.mock("../../../api/groupsApi", () => ({
+  listInvitationGroups: vi.fn(() => Promise.resolve([{ groupId: "fictional-reviewers", name: "Reviewers", projectId: "project", parentId: null }])),
+}));
 
 const LEA = { userId: "fictional-lea", displayName: "Lea Reader", emailHint: "l…@example.org" };
 let container: HTMLDivElement;
@@ -104,5 +108,18 @@ describe("AddMemberField", () => {
 
     expect(link()).toContain("fictional-token");
     expect(container.querySelector("select")?.value).toBe("reader");
+  });
+
+  it("offers the groups the server allows only while it would invite, and the invitation carries those chosen", async () => {
+    vi.mocked(suggestMembers).mockResolvedValue([]);
+    await render("contributor");
+    expect(container.textContent).not.toContain("Reviewers");
+
+    await typeAndPause("pia@example.org");
+    const reviewers = [...container.querySelectorAll("label")].find((label) => label.textContent.includes("Reviewers"));
+    await act(async () => { reviewers?.querySelector("input")?.click(); await Promise.resolve(); });
+    await submit();
+
+    expect(invite).toHaveBeenCalledWith({ email: "pia@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" }, groups: ["fictional-reviewers"] });
   });
 });

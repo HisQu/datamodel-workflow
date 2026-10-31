@@ -54,6 +54,8 @@ async def test_a_groups_curation_reaches_everyone_in_it_and_in_the_groups_inside
 
     assert await accounts.access.can(principal_of(eda), Action.REVIEW_CHANGE, tool)
     assert not await accounts.access.can(principal_of(eda), Action.REVIEW_CHANGE, step)
+    # Every reader of kind curators (the process graph, source pushes) agrees with `can`.
+    assert eda.id in (await accounts.curators.kind_curators(project.id))["tool"]
     grants = await accounts.access.covering_grants(principal_of(eda), tool)
     assert grants == (GroupCurationReference(group_id=staff.id, item_kind=TOOL),)
     assert str(grants[0]) == f"group:{staff.id}:tool"
@@ -64,6 +66,7 @@ async def test_a_groups_curation_reaches_everyone_in_it_and_in_the_groups_inside
     await accounts.groups.set_curation(admin, project.id, staff.id, frozenset())
 
     assert not await accounts.access.can(principal_of(eda), Action.REVIEW_CHANGE, tool)
+    assert eda.id not in (await accounts.curators.kind_curators(project.id)).get("tool", ())
     recorded = [
         event.group_curation
         for event in await accounts.permission_history.history(admin, project.id, limit=50)
@@ -93,6 +96,7 @@ async def test_curation_without_a_role_lets_nobody_in(accounts: AccountsModule) 
     assert not await accounts.access.can(principal_of(olaf), Action.REVIEW_CHANGE, tool)
     people = await accounts.members.people_with_access(admin, project.id)
     assert olaf.id not in {person.user.id for person in people}
+    assert olaf.id not in (await accounts.curators.kind_curators(project.id)).get("tool", ())
     shown = await accounts.groups.project_groups(admin, project.id)
     entry = next(entry for entry in shown if entry.group.id == readers.id)
     assert (entry.role, entry.curated_kinds) == (None, frozenset({TOOL}))
@@ -139,6 +143,16 @@ async def test_the_people_list_says_who_holds_what_and_through_which_group(
     assert creator.holding.last_project_administrator
     assert Action.MAKE_RELEASE in creator.actions
     assert not by_group.holding.last_project_administrator
+
+    # A disabled account keeps what it holds and may do nothing: it can't sign in.
+    await accounts.users.disable(admin, emil.id)
+    (disabled,) = [
+        person
+        for person in await accounts.members.people_with_access(principal_of(lea), project.id)
+        if person.user.id == emil.id
+    ]
+    assert disabled.holding.role is ProjectRole.CONTRIBUTOR
+    assert disabled.actions == frozenset()
 
 
 @pytest.mark.mongo_integration
