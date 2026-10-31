@@ -35,6 +35,7 @@ import pinned_versions
 
 from . import SandboxError
 from .accounts import add_member, create
+from .stack import SERVER_TEMPLATE, own_environment
 
 if TYPE_CHECKING:
     from .stack import Stack
@@ -54,8 +55,12 @@ MANIFEST_FILE: Final = "manifest.json"
 ACCOUNTS_FILE: Final = "accounts.json"
 PAGES_FILE: Final = "pages.json"
 SEED_FILES: Final = (ACCOUNTS_FILE, PAGES_FILE)
-# The tool's own code that writes a snapshot, at the tool's commit; each recipe adds the app's.
-TOOL_PATH: Final = "scripts/sandbox_runner"
+# The tool's own code that decides what a snapshot holds, at the tool's commit: the recipes and
+# people, and the stack's configuration. Nothing else of the tool's (its commands, the walk
+# driver, the README) changes a seed, so changing it rebuilds none. Each recipe adds the app's.
+SEED_WRITERS: Final = tuple(
+    f"scripts/sandbox_runner/{name}" for name in ("seeds.py", "accounts.py", "stack.py")
+)
 RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
 # A staged seed's command writes the seed files into this folder.
 SEED_OUT_VARIABLE: Final = "SANDBOX_SEED_OUT"
@@ -79,7 +84,8 @@ class ApiSeed:
     projects: tuple[SeededProject, ...]
     # The RG seed's descriptor, which names the RG_data commit the job brings along.
     rg_source: str | None
-    keyed_paths: tuple[str, ...] = ("server/src", "server/seed", "tools/rg")
+    # The justfile holds the seed recipes and what they read (`rg_per_volume`, for one).
+    keyed_paths: tuple[str, ...] = ("server/src", "server/seed", "tools/rg", "justfile")
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,7 +100,8 @@ class StagedSeed:
     name: str
     module: str
     over_api: bool
-    keyed_paths: tuple[str, ...] = ("server/src", "server/tests")
+    # server/seed: the server installs its library from there as it starts, and a stage may read it.
+    keyed_paths: tuple[str, ...] = ("server/src", "server/seed", "server/tests")
     rg_source: None = None
 
     @property
@@ -162,9 +169,11 @@ def rg_data_commit(descriptor: str) -> str:
 
 
 def snapshot_key(recipe: SeedRecipe, checkout: Path, app_commit: str, files: Path) -> str:
-    """The recipe; the tree ids of its keyed paths at the app's commit and of the tool's own
-    code at the checkout's HEAD; the RG_data commit; the pinned MongoDB image."""
-    trees = [f"{app_commit}:{path}" for path in recipe.keyed_paths] + [f"HEAD:{TOOL_PATH}"]
+    """The recipe; the git ids of its keyed paths and the server template at the app's commit,
+    and of the tool's SEED_WRITERS at the checkout's HEAD; the RG_data commit; the pinned
+    MongoDB image."""
+    app = [f"{app_commit}:{path}" for path in (*recipe.keyed_paths, SERVER_TEMPLATE)]
+    trees = app + [f"HEAD:{path}" for path in SEED_WRITERS]
     git = shutil.which("git") or "git"
     listed = subprocess.run(  # noqa: S603 - fixed git arguments
         [git, "rev-parse", *trees], cwd=checkout, capture_output=True, text=True, check=False
@@ -212,7 +221,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
         case StagedSeed(over_api=True):
             stack.start_app()
             environment = {
-                **os.environ,
+                **own_environment(),
                 "SANDBOX_ORIGIN": stack.origin,
                 "SANDBOX_SETUP_TOKEN": stack.setup_token,
                 SEED_OUT_VARIABLE: str(seed_files),
@@ -224,7 +233,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
             accounts = create(stack.origin, stack.setup_token)
             (seed_files / ACCOUNTS_FILE).write_text(accounts.to_json(), encoding="utf-8")
             environment = {
-                **os.environ,
+                **own_environment(),
                 "LOCAL_ORIGIN": stack.origin,
                 "RG_DATA_DIRECTORY": str(rg_data),
             }

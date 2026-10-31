@@ -38,6 +38,9 @@ const FULL_HEIGHT_CAP = 8000;
 // How long a click waits for its target, and a screenshot for its capture.
 const CLICK_TIMEOUT = 10000;
 const SHOT_TIMEOUT = 60000;
+// Software rendering only. A fleet host's WSL hands Chromium its GPU (/dev/dxg), and there the
+// first capture after a window resize stalled for a minute (D2b: five hangs, all on that host).
+const BROWSER_ARGS = ["--disable-gpu"];
 
 /** Where a fill types: the field by its label, or a CSS selector. */
 type Field =
@@ -255,9 +258,21 @@ async function controls(page: Page): Promise<void> {
   say(`CONTROLS: ${JSON.stringify([...new Set(found)])}`);
 }
 
+/** How the browser composites, by Chromium's own report: the log shows a walk's rendering path. */
+async function compositing(browser: Browser): Promise<string> {
+  try {
+    const session = await browser.newBrowserCDPSession();
+    const { gpu } = await session.send("SystemInfo.getInfo");
+    await session.detach();
+    return gpu.featureStatus?.["gpu_compositing"] ?? "not reported";
+  } catch (error) {
+    return `not read (${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)})`;
+  }
+}
+
 /** One capture of the window, still: animations stopped and the caret hidden, so a page that
- * keeps animating can't hold it open. Never `fullPage`: its path hung on a walk's first full
- * shot after "fonts loaded", while a capture of the same window worked (D2b). */
+ * keeps animating can't hold it open. A full shot has grown the window to the whole page, so
+ * the window is all there is to capture. */
 async function capture(page: Page, file: string): Promise<void> {
   await page.screenshot({ path: file, animations: "disabled", caret: "hide", timeout: SHOT_TIMEOUT });
 }
@@ -332,7 +347,8 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
   if (unseeded?.person !== undefined) throw new Error(`the seed made no ${unseeded.person}, and this walk signs in as one`);
   const shots = path.join(given.out, "shots");
   fs.mkdirSync(shots, { recursive: true });
-  const browser = await chromium.launch({ headless: true, ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}) });
+  const browser = await chromium.launch({ headless: true, args: BROWSER_ARGS, ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}) });
+  say(`GPU COMPOSITING: ${await compositing(browser)}`);
   const opened = new Map<string, Page>();
   const results: SegmentResult[] = [];
   try {
