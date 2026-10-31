@@ -193,3 +193,36 @@ it("retires a picked fallback when the LLMs are read again", async () => {
 
   expect(button("Add")?.disabled).toBe(true);
 });
+
+// Spec: W-22 slice 4 (Sol r1 S1): a live Run moves to another PC only with no turn open (module C's `move_hosting`); its
+// settings on the PC it runs on still change.
+it("offers only the PC a busy Run runs on, and says why it can't move", async () => {
+  const pcA = { ...pcB, connectorId: "pc-a", device: { label: "Fictional PC A" } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([pcA, pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-a" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Change", submitting: false, moveRefused: "The agent is working.", onSubmit: () => undefined, onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  const pcs = container.querySelector("select");
+  const choices = [...(pcs?.querySelectorAll("option") ?? [])].map((option) => option.value);
+  expect(choices).toEqual(["pc-a"]);
+  expect(container.textContent).toContain("The agent is working.");
+});
+
+// Spec: W-22 slice 4 (Sol r2 S3): the form's Accept says why while module C refuses accepting, as the offer's Accept does.
+it("keeps the choice's button, unavailable, while what it sends is refused", async () => {
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const submitted: HostingChoice[] = [];
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: null };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Accept", submitting: false, submitRefused: "The agent is working.", onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  const accept = [...container.querySelectorAll("button")].find((button) => button.textContent === "Accept");
+  expect(accept?.getAttribute("aria-disabled")).toBe("true");
+  await act(async () => { accept?.click(); await Promise.resolve(); });
+  expect(submitted).toEqual([]);
+});

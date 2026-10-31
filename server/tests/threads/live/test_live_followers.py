@@ -241,6 +241,12 @@ class _OnlyHostComments:
         del project_id
         return frozenset(person for person in people if person == self._host)
 
+    async def may_propose(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        del project_id
+        return frozenset(people)
+
     async def curating(
         self, project_id: ProjectId, people: Collection[UserId], items: object
     ) -> frozenset[UserId]:

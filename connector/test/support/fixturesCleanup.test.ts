@@ -1,23 +1,36 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import { temporaryDirectory } from "./fixtures.js";
 
-// Spec: the cleanup brief requires each test's temp folders to be gone after that test,
-// including when the test body exits by throwing.
-describe("test-owned temporary folders", () => {
-  let previous: string;
-
-  it("allocates a fictional folder before an exceptional exit", () => {
-    expect(() => {
-      previous = temporaryDirectory("cleanup-probe");
-      fs.writeFileSync(`${previous}/fictional.txt`, "fictional");
-      throw new Error("fictional failure");
-    }).toThrow("fictional failure");
+// Spec: the cleanup brief requires each test's existing folders removed after its body,
+// including when the runner reports that body as failed.
+const probe = process.env["DMW_CLEANUP_PROBE"];
+if (probe) {
+  it("cleanup child", ({ onTestFinished }) => {
+    const directory = temporaryDirectory("cleanup-child");
+    fs.writeFileSync(probe, `${directory}\n${String(fs.existsSync(directory))}\n`);
+    onTestFinished(() => { fs.appendFileSync(probe, String(fs.existsSync(directory))); });
+    if (process.env["DMW_CLEANUP_FAIL"] === "yes") throw new Error("intentional cleanup failure");
   });
-
-  it("has removed the previous test's folder before the next test starts", () => {
-    expect(fs.existsSync(previous)).toBe(false);
-  });
-});
+} else {
+  it.each(["normal", "failed"])("removes folders after a %s test body", (outcome) => {
+    const record = `${temporaryDirectory("cleanup-parent")}/probe.txt`;
+    const child = spawnSync(process.execPath, [
+      fileURLToPath(new URL("../../node_modules/vitest/vitest.mjs", import.meta.url)),
+      "run", fileURLToPath(import.meta.url), "--project", "unit", "--maxWorkers", "1", "--pool", "threads",
+    ], {
+      env: { ...process.env, DMW_CLEANUP_PROBE: record, DMW_CLEANUP_FAIL: outcome === "failed" ? "yes" : "no" },
+      encoding: "utf8", windowsHide: true, timeout: 30_000,
+    });
+    expect(child.error).toBeUndefined();
+    expect(child.status, child.stdout + child.stderr).toBe(outcome === "failed" ? 1 : 0);
+    if (outcome === "failed") expect(child.stdout + child.stderr).toContain("intentional cleanup failure");
+    const [directory, existed, remains] = fs.readFileSync(record, "utf8").split("\n");
+    expect([existed, remains]).toEqual(["true", "false"]);
+    expect(fs.existsSync(directory ?? "")).toBe(false);
+  }, 40_000);
+}

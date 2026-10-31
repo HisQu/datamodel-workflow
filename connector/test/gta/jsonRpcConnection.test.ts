@@ -25,23 +25,23 @@ it.each([
   '{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"fictional-secret","data":{"gta_code":42}}}',
 ])("rejects malformed protocol input without throwing or logging its payload: %s", async (line) => {
   const { rpc, input, logs } = connection();
+  const event = vi.fn();
+  rpc.onNotification("completion.event", event);
   const pending = expect(rpc.request("echo", {}).result).rejects.toBeInstanceOf(JsonRpcProtocolError);
   expect(() => input.write(`${line}\n`)).not.toThrow();
   await pending;
+  expect(event).not.toHaveBeenCalled();
   expect(logs).toHaveLength(1);
   expect(logs[0]).toContain("gta_protocol_invalid");
   expect(logs[0]).not.toContain("fictional-secret");
   input.end();
 });
 
-it("validates method results and never delivers malformed completion events", async () => {
+it("rejects invalid method results", async () => {
   const { rpc, input } = connection();
-  const event = vi.fn();
-  rpc.onNotification("completion.event", event);
   const pending = expect(rpc.request("completion.stream", {}).result).rejects.toBeInstanceOf(JsonRpcProtocolError);
   input.write('{"jsonrpc":"2.0","id":1,"result":{"response":null}}\n');
   await pending;
-  expect(event).not.toHaveBeenCalled();
   input.end();
 });
 

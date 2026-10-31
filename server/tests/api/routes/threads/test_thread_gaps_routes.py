@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
-from dmw.api.threads_ports import AccountsPersonStepAudience
+from dmw.api.threads_ports import AccountsPeoplePermissions
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from tests.api.account_signup import verify_and_approve
@@ -329,15 +329,15 @@ def test_a_review_step_asks_the_curators_of_its_items(api_world: ApiWorld) -> No
     )
     resources = world.client.app_state["application_resources"]
     assert isinstance(resources, ApplicationResources)
-    audience = AccountsPersonStepAudience(resources.accounts, resources.content)
+    permissions = AccountsPeoplePermissions(resources.accounts, resources.content)
     item = ItemLocation(kind=ProjectItemKind.PROMPT, item_id=ItemId.generate())
     people = [UserId.parse(administrator), UserId.parse(recipient)]
     assert world.client.portal is not None
     asked = world.client.portal.call(
-        audience.curating, ProjectId.parse(world.project_id), people, [item]
+        permissions.curating, ProjectId.parse(world.project_id), people, [item]
     )
     assert asked == frozenset({UserId.parse(administrator)})
     commenters = world.client.portal.call(
-        audience.may_comment, ProjectId.parse(world.project_id), people
+        permissions.may_comment, ProjectId.parse(world.project_id), people
     )
     assert commenters == frozenset(people)

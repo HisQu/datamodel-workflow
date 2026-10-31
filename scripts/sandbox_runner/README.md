@@ -12,7 +12,15 @@ just sandbox walk scripts/sandbox_runner/walks/smoke.json   # one walk
 just sandbox walk a.json b.json --commit 4010b984b           # the app at any commit (default HEAD)
 just sandbox walk a.json --results DIR                       # results there instead of a new run folder
 just sandbox walk a.json --dry-run                           # print the jobs, submit nothing
+just sandbox walk a.json --decides "deploy batch 8 (ec645b9f5): F133 taste round"
 ```
+
+`--decides TEXT` is for a walk that a pushed batch's deploy waits on, that batch's taste-round
+walks included; TEXT names the deploy, as `just gate --purpose merge --decides` names a merge.
+Its job is a deploy check: it ranks with merge gates under the fleet's grant (class
+`deploy-check`), one per host (kind `dmw.sandbox-deploy`), so it can't crowd out other work. A
+builder's own walks before hand-over, critique rounds on an unpushed branch and exploratory walks
+run without it, as `dmw.sandbox` at DMW's own priority.
 
 The walks that share a seed run as one job: one stack, one seed restore, the walks one after
 another in the order given, each seeing what the ones before it did. Walks of several seeds make
@@ -63,7 +71,10 @@ with Playwright's call log, `server.log`,
 the server does (`DMW_LOCAL_CONFIGURATION_FILE`); `staged-over-api:` against the started app,
 given `SANDBOX_ORIGIN` (the API is at `<origin>/api`) and `SANDBOX_SETUP_TOKEN`. It writes into
 `SANDBOX_SEED_OUT` `accounts.json` (`{"<person>": {"email", "name", "password"}}`) and
-`pages.json` (`{"<name>": "<path>"}`). A new world needs no change to this tool.
+`pages.json` (`{"<name>": "<path>"}`). A new world needs no change to this tool: it gives only its
+stage to [`server/tests/e2e/sandbox_seed.py`](../../server/tests/e2e/sandbox_seed.py)
+(`staged_in_process` or `staged_over_api`), which makes its people (`first_administrator`,
+`approved_member`) and writes both files.
 
 ## A held stack, for walks driven from this PC
 

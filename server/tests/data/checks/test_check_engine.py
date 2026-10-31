@@ -8,6 +8,7 @@ import itertools
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from rdflib import OWL, RDF, Graph, Namespace
 
 from dmw.data import CheckLimits, EmbeddedCheckEngine
 from dmw.kernel.checks import (
@@ -470,10 +471,9 @@ async def test_the_full_artefact_holds_the_closure_as_ordinary_triples() -> None
     finally:
         await engine.stop()
 
-    turtle = full.turtle.decode()
+    closure = Graph().parse(data=full.turtle, format="turtle")
+    ex = Namespace(FICTIONAL_NAMESPACE)
     assert full.inferred_triple_count > full.asserted_triple_count
-    assert "@prefix ex: <http://example.invalid/fictional#>" in turtle
-    gerold = turtle[turtle.index("ex:gerold a ") :].split(" .\n", 1)[0]
-    assert "ex:Person" in gerold
-    assert "owl:Thing" not in turtle
+    assert (ex.gerold, RDF.type, ex.Person) in closure
+    assert (None, RDF.type, OWL.Thing) not in closure
     assert "reasonable" in full.engine
