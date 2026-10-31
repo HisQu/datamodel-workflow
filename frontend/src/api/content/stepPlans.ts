@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { jsonBody, requestJson } from "../http/httpClient";
+import { requestJson, withQuery } from "../http/httpClient";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readTypeLineage, type TypeLineage } from "./typeLineage";
 import { readTypeRef, type DataTypeRef } from "./workflowsApi";
@@ -136,22 +136,19 @@ export interface PreparedWorkflow {
 }
 
 /**
- * Each step's plan of one Workflow version before anything ran, by flat step key, as module B's `prepare` gives it at
- * the project's content version (`commit`; the latest with `null`): what the graph shows each placement's axes from
- * (WD-1+3). Writes nothing. A Workflow the project can't use at that version is an error, never an empty plan.
+ * Each step's plan of one Workflow version before anything ran, by flat step key, as module B plans a run's steps,
+ * pins resolved at the project's content version (`commit`; the latest with `null`): what the graph shows each
+ * placement's axes from (WD-1+3). Any version the project can read, an earlier one too, unlike `prepare`, which
+ * starts only Workflows the project lists. Writes nothing.
  */
 export function readWorkflowPlans(projectId: string, workflow: string, commit: string | null, signal?: AbortSignal): Promise<ReadonlyMap<string, StepPlan>> {
   return requestJson({
-    method: "POST",
-    path: `/projects/${encodeURIComponent(projectId)}/content/prepare`,
-    body: jsonBody({ version: commit, workflow } satisfies ApiSchema<"PrepareBody">),
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows/${encodeURIComponent(workflow)}/step-plans`, { version: commit }),
     signal,
     decodeResponse: (body) => {
-      // Asked for one Workflow, `prepare` answers with that one only, eligible or not.
-      const prepared = readArray(readObject(body, "preparation")["workflows"], "prepared workflows", (item) => readPreparedWorkflow(readObject(item, "prepared workflow")));
-      const [picked, ...others] = prepared;
-      if (picked === undefined || others.length > 0) throw new JsonContractError("Expected the preparation to hold exactly the Workflow it was asked for.");
-      return new Map(picked.steps.map((plan) => [plan.stepKey, plan]));
+      const steps = readArray(readObject(body, "Workflow step plans")["steps"], "step plans", readStepPlan);
+      return new Map(steps.map((plan) => [plan.stepKey, plan]));
     },
   });
 }

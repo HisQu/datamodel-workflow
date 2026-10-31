@@ -22285,6 +22285,25 @@
           {"$ref": "#/components/schemas/SubWorkflowUse"}
         ]
       },
+      "WorkflowStepPlansBody": {
+        "additionalProperties": false,
+        "properties": {
+          "steps": {
+            "description": "Each step's plan before anything ran: what a person gives, what an earlier step fills, and the step's two axes (WD-1+3).",
+            "items": {"$ref": "#/components/schemas/StepPlanBody"},
+            "title": "Steps",
+            "type": "array"
+          },
+          "version": {
+            "description": "The model version the Workflow's pins resolved at.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": ["version", "steps"],
+        "title": "WorkflowStepPlansBody",
+        "type": "object"
+      },
       "WorkflowSwitchBody": {
         "additionalProperties": false,
         "description": "What the switch options are asked for: every compatible Workflow, or the one named\nwith the person's choices so far.",
@@ -37627,6 +37646,105 @@
           }
         },
         "summary": "The Workflows of a model version (the latest if none is named): the library",
+        "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
+      "get": {
+        "description": "Any Workflow version the project's modules hold, an earlier one too, as module B plans a\nrun's steps (`step_plans`), not only one the project lists (`prepare`).",
+        "operationId": "read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "workflow",
+            "required": true,
+            "schema": {"title": "Workflow", "type": "string"}
+          },
+          {
+            "description": "Commit ID of the model version.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/WorkflowStepPlansBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One exact Workflow version's step plans before anything ran, pins resolved at a model version (the latest if none is named): what its graph shows; writes nothing",
         "tags": ["project content"]
       }
     },

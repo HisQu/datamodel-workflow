@@ -2974,6 +2974,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One exact Workflow version's step plans before anything ran, pins resolved at a model version (the latest if none is named): what its graph shows; writes nothing
+         * @description Any Workflow version the project's modules hold, an earlier one too, as module B plans a
+         *     run's steps (`step_plans`), not only one the project lists (`prepare`).
+         */
+        get: operations["read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/corpora": {
         parameters: {
             query?: never;
@@ -18239,6 +18260,19 @@ export interface components {
             steps: components["schemas"]["WorkflowPickBody"][];
         };
         WorkflowStep: components["schemas"]["StepUse"] | components["schemas"]["SubWorkflowUse"];
+        /** WorkflowStepPlansBody */
+        WorkflowStepPlansBody: {
+            /**
+             * Steps
+             * @description Each step's plan before anything ran: what a person gives, what an earlier step fills, and the step's two axes (WD-1+3).
+             */
+            steps: components["schemas"]["StepPlanBody"][];
+            /**
+             * Version
+             * @description The model version the Workflow's pins resolved at.
+             */
+            version: string;
+        };
         /**
          * WorkflowSwitchBody
          * @description What the switch options are asked for: every compatible Workflow, or the one named
@@ -33106,6 +33140,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkflowListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workflow: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowStepPlansBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

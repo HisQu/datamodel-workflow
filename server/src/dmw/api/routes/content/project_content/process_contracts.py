@@ -6,7 +6,9 @@ Each reads the project's own items and those of the libraries it pins, at a mode
 (the latest if none is named). An input lists the data types it accepts, one or more, so
 a union reads "Text or Annotations" (R-10); a type is a class IRI with its cardinality and
 facets (ADR-0032 D1). `prepare` answers what can start from what is at hand, with
-the start form; its reasons are codes the web app words in each language.
+the start form; its reasons are codes the web app words in each language. A Workflow
+version's step plans before anything ran are what its graph shows, for any version the
+project can read, not only one it lists (WD-1+3).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -41,6 +43,7 @@ from dmw.content.public.process import (
     StepKind,
     TypeRef,
     ValueSource,
+    WiringFacts,
     WorkflowPurpose,
     translated,
     translated_name,
@@ -425,3 +428,33 @@ async def prepare(project_id: str, body: PrepareBody, caller: Caller) -> Prepara
         )
     )
     return PreparationBody.of(preparation)
+
+
+class WorkflowStepPlansBody(Body):
+    version: str = Field(description="The model version the Workflow's pins resolved at.")
+    steps: list[StepPlanBody] = Field(
+        description="Each step's plan before anything ran: what a person gives, what an earlier "
+        "step fills, and the step's two axes (WD-1+3)."
+    )
+
+
+@process_contracts_router.get(
+    "/projects/{project_id}/content/workflows/{workflow}/step-plans",
+    summary="One exact Workflow version's step plans before anything ran, pins resolved at a "
+    "model version (the latest if none is named): what its graph shows; writes nothing",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_workflow_step_plans(
+    project_id: str, workflow: str, caller: Caller, version: VersionQuery = None
+) -> WorkflowStepPlansBody:
+    """Any Workflow version the project's modules hold, an earlier one too, as module B plans a
+    run's steps (`step_plans`), not only one the project lists (`prepare`)."""
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    plans = await caller.content.process_contracts.step_plans(
+        model_version, VersionRef.parse(workflow), WiringFacts()
+    )
+    return WorkflowStepPlansBody(
+        version=str(model_version), steps=[StepPlanBody.of(plan) for plan in plans]
+    )

@@ -141,3 +141,84 @@ def _list_steps(client: TestClient) -> None:
         headers=reader,
     )
     assert refused.status_code == 422, refused.text
+
+
+def _workflow(step: str, description: str) -> dict[str, JsonValue]:
+    return {
+        "kind": "workflow",
+        "name": "Check a fictional draft",
+        "description": description,
+        "structure": {"kind": "sequence"},
+        "steps": [
+            {
+                "key": "check",
+                "step": step,
+                "role": "main",
+                "start": "automatic",
+                "input_bindings": {},
+            }
+        ],
+        "exports": {},
+        "derived_from": None,
+    }
+
+
+def test_an_earlier_workflow_version_is_planned_for_its_graph(tmp_path: Path) -> None:
+    """WD-1+3, Sol round 1 S1: a Workflow page shows any version the project can read, such as
+    the one an artifact names as its maker; its step plans, and so its cards' axes, come with
+    it, also after a newer version replaced it in the listing that `prepare` starts from."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            project_id, administrator, administrator_id, reader = _project_with_reader(client)
+            made = _merged(
+                client,
+                administrator,
+                project_id,
+                administrator_id,
+                [_human_step("Check our draft", ["text"])],
+            )
+            (step,) = [str(at(item, "new")) for item in each(made, "items")]
+            first = _merged(
+                client,
+                administrator,
+                project_id,
+                administrator_id,
+                [{"operation": "create", "content": _workflow(step, "The first version.")}],
+            )
+            (earlier,) = [str(at(item, "new")) for item in each(first, "items")]
+            _merged(
+                client,
+                administrator,
+                project_id,
+                administrator_id,
+                [
+                    {
+                        "operation": "replace",
+                        "item_id": earlier.split("@")[0],
+                        "content": _workflow(step, "The second version."),
+                    }
+                ],
+            )
+
+            # `prepare` starts only Workflows the project lists, which no longer holds this one.
+            started = client.post(
+                f"/api/projects/{project_id}/content/prepare",
+                json={"workflow": earlier},
+                headers=reader,
+            )
+            assert started.status_code == 404, started.text
+            planned = client.get(
+                f"/api/projects/{project_id}/content/workflows/{earlier}/step-plans", headers=reader
+            )
+
+            assert planned.status_code == 200, planned.text
+            (check,) = each(planned.json(), "steps")
+            assert (at(check, "step_key"), at(check, "needs_person"), at(check, "uses_llm")) == (
+                "check",
+                True,
+                False,
+            )
+            assert [at(item, "asks_person") for item in each(check, "inputs")] == [True]
+    finally:
+        release_test_database(settings)
