@@ -11,7 +11,7 @@ import type { ApiSchema } from "../../api/apiSchema";
 import i18n from "../../i18n";
 import AccountsPage from "./AccountsPage";
 
-type User = ApiSchema<"UserBody"> & { waits_for: ApiSchema<"AccountWait"> | null };
+type User = ApiSchema<"AccountBody">;
 type Pending = ApiSchema<"PendingAccountBody">;
 type Offer = ApiSchema<"InvitationOfferBody">;
 

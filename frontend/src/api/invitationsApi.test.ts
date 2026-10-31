@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApiSchema } from "./apiSchema";
-import { decodeInvitationOffer, decodeIssuedInvitation, invitationLink } from "./invitationsApi";
+import { decodeInvitationLink, decodeInvitationOffer, decodeIssuedInvitation, invitationLink } from "./invitationsApi";
 
 /** An issued invitation in the server's contract (fictional); the compiler checks it. */
 const ISSUED = {
@@ -54,6 +54,28 @@ describe("an invitation (F-11)", () => {
       groupNames: ["Reviewers"],
       needsApproval: true,
     });
+  });
+
+  it("reads what a pending link gets, the role through the groups that give it, and nothing for a finished one", () => {
+    const pending = {
+      state: "pending",
+      preview: {
+        ...OFFER,
+        holding: {
+          role: "contributor",
+          sources: [
+            { group_id: "fictional-historians", name: "Historians", role: "contributor", curated_kinds: ["tool"] },
+            { group_id: "fictional-reviewers", name: "Reviewers", role: null, curated_kinds: ["step"] },
+          ],
+          curated_kinds: ["step", "tool"],
+        },
+        joins: ["Everyone", "Historians"],
+      },
+    } satisfies ApiSchema<"InvitationLinkBody">;
+    const decoded = decodeInvitationLink(pending);
+    expect(decoded.preview?.holding).toEqual({ role: "contributor", roleThrough: ["Historians"], curatedKinds: ["step", "tool"] });
+    expect(decoded.preview?.joins).toEqual(["Everyone", "Historians"]);
+    expect(decodeInvitationLink({ state: "revoked", preview: null } satisfies ApiSchema<"InvitationLinkBody">)).toEqual({ state: "revoked", preview: null });
   });
 
   it("puts the token in the acceptance page's fragment, where the page reads it back unchanged", () => {

@@ -113,15 +113,16 @@ export function previewInvitation(acceptanceToken: string, signal?: AbortSignal)
     path: "/accounts/invitations/preview",
     body: jsonBody(body),
     signal,
-    decodeResponse: (response) => {
-      const link = readObject(response, "invitation link");
-      const preview = link["preview"];
-      return {
-        state: readOneOf(link, "state", INVITATION_STATES),
-        preview: preview === null ? null : decodeInvitationPreview(readObject(preview, "invitation preview")),
-      };
-    },
+    decodeResponse: (response) => decodeInvitationLink(readObject(response, "invitation link")),
   });
+}
+
+export function decodeInvitationLink(link: JsonObject): InvitationLink {
+  const preview = link["preview"];
+  return {
+    state: readOneOf(link, "state", INVITATION_STATES),
+    preview: preview === null ? null : decodeInvitationPreview(readObject(preview, "invitation preview")),
+  };
 }
 
 function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {

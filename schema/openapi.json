@@ -195,6 +195,37 @@
         "title": "AccessSourceBody",
         "type": "object"
       },
+      "AccountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "account_role": {"$ref": "#/components/schemas/AccountRole"},
+          "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "display_name": {"title": "Display Name", "type": "string"},
+          "email": {"title": "Email", "type": "string"},
+          "id": {"title": "Id", "type": "string"},
+          "invited": {"title": "Invited", "type": "boolean"},
+          "state": {"$ref": "#/components/schemas/AccountState"},
+          "waits_for": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AccountWait"},
+              {"type": "null"}
+            ],
+            "description": "What a pending account waits for now (F133); None for the others."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "account_role",
+          "state",
+          "created_at",
+          "invited",
+          "waits_for"
+        ],
+        "title": "AccountBody",
+        "type": "object"
+      },
       "AccountPermissionEvent": {
         "additionalProperties": false,
         "description": "An installation permission transition in the same append-only history.",
@@ -9007,6 +9038,23 @@
         "title": "InvitationBody",
         "type": "object"
       },
+      "InvitationLinkBody": {
+        "additionalProperties": false,
+        "description": "What an invitation's link says to whoever holds it: its state, and while it is pending,\nwhat they get (F133). A finished invitation shows nothing it offered.",
+        "properties": {
+          "preview": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PreviewedInvitationBody"},
+              {"type": "null"}
+            ],
+            "description": "None once it is finished."
+          },
+          "state": {"$ref": "#/components/schemas/InvitationState"}
+        },
+        "required": ["state", "preview"],
+        "title": "InvitationLinkBody",
+        "type": "object"
+      },
       "InvitationOfferBody": {
         "additionalProperties": false,
         "description": "An invitation with the names of what it offers (F133).",
@@ -11101,6 +11149,30 @@
         "title": "OfferedEffort",
         "type": "object"
       },
+      "OfferedHoldingBody": {
+        "additionalProperties": false,
+        "description": "What an invitation's account will hold in the invited project (F133).",
+        "properties": {
+          "curated_kinds": {
+            "items": {"type": "string"},
+            "title": "Curated Kinds",
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ProjectRole",
+            "description": "The strongest of the invitation's role and its groups'."
+          },
+          "sources": {
+            "description": "The groups that give a role or curation.",
+            "items": {"$ref": "#/components/schemas/AccessSourceBody"},
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": ["role", "sources", "curated_kinds"],
+        "title": "OfferedHoldingBody",
+        "type": "object"
+      },
       "OfferedModel": {
         "properties": {
           "display_name": {
@@ -12516,6 +12588,99 @@
         },
         "required": ["user_id", "unit_key", "since"],
         "title": "PresentPersonBody",
+        "type": "object"
+      },
+      "PreviewedInvitationBody": {
+        "additionalProperties": false,
+        "description": "A pending invitation as its link's holder sees it before accepting: what they get once\nactive.",
+        "properties": {
+          "account_role": {"$ref": "#/components/schemas/AccountRole"},
+          "approves_account": {
+            "description": "An account administrator's invitation: the person waits for no approval.",
+            "title": "Approves Account",
+            "type": "boolean"
+          },
+          "email": {"title": "Email", "type": "string"},
+          "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "finished_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Finished At"
+          },
+          "group_ids": {
+            "description": "The groups the person joins once active (F133).",
+            "items": {"type": "string"},
+            "title": "Group Ids",
+            "type": "array"
+          },
+          "group_names": {
+            "items": {"type": "string"},
+            "title": "Group Names",
+            "type": "array"
+          },
+          "holding": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/OfferedHoldingBody"},
+              {"type": "null"}
+            ],
+            "description": "None: the invitation names no project."
+          },
+          "id": {"title": "Id", "type": "string"},
+          "invited_at": {"format": "date-time", "title": "Invited At", "type": "string"},
+          "invited_by": {"title": "Invited By", "type": "string"},
+          "invited_by_name": {
+            "description": "Empty if the inviter's account is gone.",
+            "title": "Invited By Name",
+            "type": "string"
+          },
+          "joins": {
+            "description": "Every group they join, the default ones included.",
+            "items": {"type": "string"},
+            "title": "Joins",
+            "type": "array"
+          },
+          "membership": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/InvitedMembershipResponseBody"},
+              {"type": "null"}
+            ]
+          },
+          "needs_approval": {
+            "description": "The account it makes waits for an administrator (installation policy and who issued it).",
+            "title": "Needs Approval",
+            "type": "boolean"
+          },
+          "project_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Project Name"
+          },
+          "state": {"$ref": "#/components/schemas/InvitationState"}
+        },
+        "required": [
+          "id",
+          "email",
+          "account_role",
+          "membership",
+          "state",
+          "invited_by",
+          "invited_at",
+          "expires_at",
+          "finished_at",
+          "group_ids",
+          "approves_account",
+          "invited_by_name",
+          "project_name",
+          "group_names",
+          "needs_approval",
+          "holding",
+          "joins"
+        ],
+        "title": "PreviewedInvitationBody",
         "type": "object"
       },
       "Problem": {
@@ -24372,7 +24537,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/InvitationOfferBody"}
+                "schema": {"$ref": "#/components/schemas/InvitationLinkBody"}
               }
             },
             "description": "Successful Response"
@@ -24826,7 +24991,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {"$ref": "#/components/schemas/UserBody"},
+                  "items": {"$ref": "#/components/schemas/AccountBody"},
                   "title": "Response List Users Api Accounts Users Get",
                   "type": "array"
                 }
