@@ -69,7 +69,7 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
         </button>
       ) : null}
       {threadLink === null ? null : (
-        <WorkspaceLink route={threadLink} placement="beside" className={linkClass} title={t("workflows.node.showInThreadNamed", { name: title })}>
+        <WorkspaceLink route={threadLink} placement="beside" className={linkClass} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
           {t("workflows.node.showInThread")}
         </WorkspaceLink>
       )}
@@ -175,7 +175,7 @@ export function StepStateChip({ state, link = null, title = "" }: { state: StepD
     return <span className={className}>{stepStateText(state, t)}</span>;
   }
   return (
-    <WorkspaceLink route={link} placement="beside" className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} title={t("workflows.node.showInThreadNamed", { name: title })}>
+    <WorkspaceLink route={link} placement="beside" className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
       {stepStateText(state, t)}
     </WorkspaceLink>
   );

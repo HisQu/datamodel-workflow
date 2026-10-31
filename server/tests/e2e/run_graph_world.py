@@ -6,8 +6,9 @@ Stages, into the database `DMW_LOCAL_CONFIGURATION_FILE` names, through every re
 a fake connector, with no LLM:
 - `run1`: "Check a register entry", its first person step answered, the second waiting;
 - `run2`: the one-step annotation Workflow, its agent turn finished with an answer;
-- `run3`: "Check and sign off", whose sub-workflow stopped part way: its first step answered,
-  its second one starting only on request.
+- `run3`: "Check and sign off", whose sub-workflow stopped part way: its person step answered,
+  its agent step starting only on request.
+Staging checks each Run's projection before it writes the files.
 Then writes who signs in (`accounts.json`) and the Runs' pages (`pages.json`) into
 `SANDBOX_SEED_OUT`, and prints the Run ids. Fictional people and texts only.
 """
@@ -104,8 +105,27 @@ def _commit(
     )
 
 
+def _annotation_step(client: TestClient, world: ApiWorld) -> str:
+    """The world's agent step, as its Workflow's change set made it."""
+    change_sets = client.get(
+        f"/api/projects/{world.project_id}/content/change-sets", headers=world.headers
+    )
+    assert change_sets.status_code == 200, change_sets.text
+    listed: list[JsonValue] = change_sets.json()
+    made = next(
+        item for item in listed if at(item, "title") == "Add the fictional annotation Workflow"
+    )
+    detail = _ok(
+        client.get(f"/api/content/change-sets/{at(made, 'change_set_id')}", headers=world.headers)
+    )
+    return next(str(at(item, "new")) for item in _items(detail, "step"))
+
+
 def _publish(client: TestClient, world: ApiWorld) -> tuple[str, str, str]:
-    """The two Workflows the person-step Runs follow, and the content version holding them."""
+    """The two Workflows the person-step Runs follow, and the content version holding them. A
+    due person step is asked whatever its start (`runner.py`), so the sub-workflow that stops
+    part way ends on the world's agent step, which starts only on request."""
+    annotate = _annotation_step(client, world)
     view = _ok(
         client.post(
             f"/api/projects/{world.project_id}/content/change-sets",
@@ -140,14 +160,14 @@ def _publish(client: TestClient, world: ApiWorld) -> tuple[str, str, str]:
         change_set,
         view,
         _workflow(
-            "Read and confirm on request",
-            [_step("read", read, "automatic"), _step("confirm", confirm, "on_request")],
+            "Read, then annotate on request",
+            [_step("read", read, "automatic"), _step("annotate", annotate, "on_request")],
         ),
     )
     part = next(
         str(at(item, "new"))
         for item in _items(view, "workflow")
-        if at(item, "name") == "Read and confirm on request"
+        if at(item, "name") == "Read, then annotate on request"
     )
     view = _commit(
         client,
@@ -239,6 +259,27 @@ def _answer_waiting(client: TestClient, world: ApiWorld, thread_id: str, comment
     )
 
 
+def _check_staged(client: TestClient, world: ApiWorld, run1: str, run2: str, run3: str) -> None:
+    """Each Run reads as the screenshots need it, from module C's own projection (Sol c2, C2-02)."""
+
+    def facts(thread_id: str) -> dict[str, JsonValue]:
+        found = at(_ok(client.get(f"/api/threads/{thread_id}", headers=world.headers)), "facts")
+        assert isinstance(found, dict)
+        return found
+
+    assert at(facts(run1), "projection", "open_human_step", "step_key") == "confirm"
+    assert at(facts(run2), "projection", "workflow", "completed") is True
+    stopped = facts(run3)
+    projection = at(stopped, "projection")
+    assert isinstance(projection, dict)
+    assert projection.get("open_human_step") is None
+    groups = at(stopped, "detail", "groups")
+    assert isinstance(groups, list)
+    (check,) = (group for group in groups if at(group, "group_key") == "check")
+    assert (at(check, "settled_steps"), at(check, "steps")) == (1, 2)
+    assert at(check, "display_state") != "running"
+
+
 def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
     world = build_api_world(client)
     check, sign_off, content_version = _publish(client, world)
@@ -259,6 +300,7 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
         run3 = _started(client, world, "Check and sign off entry 1/1", sign_off, content_version)
         _answer_waiting(client, world, run3, "Read; the dispensation is still to check.")
     run2 = world.thread_id
+    _check_staged(client, world, run1, run2, run3)
     return world, {
         "run1-graph": f"/threads/{run1}/graph",
         "run1": f"/threads/{run1}",
