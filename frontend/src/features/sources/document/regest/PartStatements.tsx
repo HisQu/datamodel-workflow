@@ -46,7 +46,7 @@ export default function PartStatements({ items, individuals, focus, askInProject
             onMouseEnter={() => { focus.onPoint(keys); }}
             onMouseLeave={() => { focus.onPoint(null); }}
             onClick={keepOnClick}
-            className={classNames("group flex cursor-pointer items-start gap-2 rounded px-2 py-1", highlighted && "app-evidence-focused")}
+            className={classNames("flex cursor-pointer items-start gap-2 rounded px-2 py-1", highlighted && "app-evidence-focused")}
           >
             <div className="min-w-0 flex-1 space-y-1">
               {askInProject === undefined ? summary : <SelectionToChat projectId={askInProject} subject={subject}>{summary}</SelectionToChat>}
@@ -59,7 +59,7 @@ export default function PartStatements({ items, individuals, focus, askInProject
               onClick={() => { focus.onSelect(keys); }}
               onFocus={() => { focus.onPoint(keys); }}
               onBlur={() => { focus.onPoint(null); }}
-              className={classNames("h-7 w-7 shrink-0", !kept && "opacity-50 group-hover:opacity-100 focus-visible:opacity-100")}
+              className="h-7 w-7 shrink-0"
             >
               <EyeIcon className="h-4 w-4" aria-hidden="true" />
             </IconButton>
