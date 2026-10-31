@@ -8,6 +8,11 @@ import type { ProblemDetails } from "../api/http/problemDetails";
 import { ProjectContext, type ProjectContextValue } from "../projects/projectContext";
 import ErrorNotice from "./ErrorNotice";
 
+const CONNECTOR_ID = "01a18ef4-0000-7000-8000-0000000000c1";
+/** The reader's own connectors, offline here, by the names their PCs report; a PC not listed is another person's (TA-4). */
+const ownConnectors: { connectorId: string; name: string; status: { online: boolean } }[] = [];
+vi.mock("../api/connectorsApi", () => ({ listConnectors: () => Promise.resolve(ownConnectors) }));
+
 /**
  * Spec: NFR-5 with J2-09: the one error presenter says a library's refusal in the reader's
  * language, naming the library by the name the projects list gives it, never its ID or the
@@ -80,4 +85,35 @@ it("says another project's library where the projects list is not at hand, with 
   const shown = await show("de", notice());
   expect(shown).toContain("Gehört zur Bibliothek eines anderen Projekts");
   expect(shown).toContain("fictional-request");
+});
+
+const OUTDATED: ProblemDetails = {
+  type: "urn:dmw:error:tool_runtime_unavailable", title: "", status: 422, instance: "", code: "tool_runtime_unavailable", requestId: "",
+  detail: "This connector is older than the tool needs: once updated, it fetches the tool's embedding model by itself.",
+  details: { reason: "connector_outdated", feature: "tool_model_provisioning/1", connector_id: CONNECTOR_ID },
+};
+const outdated = () => createElement(ErrorNotice, { error: { kind: "problem", problem: OUTDATED } });
+
+/** The notice once the reader's connectors have loaded. */
+async function shownLoaded(language: string, element: ReactElement): Promise<string> {
+  await show(language, element);
+  await act(async () => { await Promise.resolve(); });
+  return container.textContent;
+}
+
+// Spec: PK2-T1 with TA-4: a connector older than the tool needs says the one remedy, naming the PC where it is the reader's own, online or not.
+it("tells the reader to update the connector on their own PC, by its name, in German and English", async () => {
+  ownConnectors.splice(0, ownConnectors.length, { connectorId: CONNECTOR_ID, name: "Fictional laptop", status: { online: false } });
+  const german = await shownLoaded("de", outdated());
+  expect(german).toContain("DMW Connector aktualisieren");
+  expect(german).toContain("Aktualisieren Sie den Connector auf Fictional laptop und führen Sie den Schritt erneut aus.");
+  expect(german).not.toContain("Laufzeit des Werkzeugs");
+  const english = await shownLoaded("en", outdated());
+  expect(english).toContain("Update DMW Connector");
+  expect(english).toContain("Update the connector on Fictional laptop, then run the step again.");
+});
+
+it("says the host's PC where the connector isn't the reader's own", async () => {
+  ownConnectors.splice(0, ownConnectors.length);
+  expect(await shownLoaded("en", outdated())).toContain("Update the connector on the host's PC, then run the step again.");
 });

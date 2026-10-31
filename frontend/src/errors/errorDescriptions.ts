@@ -160,6 +160,8 @@ export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "
 export const REASONS_WITH_OWN_TEXT = {
   // A library's item, which the project derives instead of replacing (ADR-0037 D7, J2-09).
   resource_not_found: ["held_by_library"],
+  // A connector older than the tool needs: the one remedy is an update on that PC (PK2-T1).
+  tool_runtime_unavailable: ["connector_outdated"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
@@ -242,6 +244,8 @@ export interface UiErrorDescription {
   readonly technicalDetailFolded?: boolean;
   /** A project the text names as `{{project}}`, by its ID: shown by its name (J2-09). */
   readonly namedProject?: string;
+  /** The PC the text names as `{{pc}}`, by its connector's ID: shown by its name where it is the reader's own (TA-4). */
+  readonly namedPc?: string;
 }
 
 /** What the user is told about an error, as i18n keys. */
@@ -252,6 +256,7 @@ export function describeUiError(error: UiError): UiErrorDescription {
       const described = isDescribedProblemCode(code);
       const reason = ownReason(error.problem);
       const project = details["owning_project_id"];
+      const connector = details["connector_id"];
       return {
         titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
         messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
@@ -262,6 +267,7 @@ export function describeUiError(error: UiError): UiErrorDescription {
         technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? detail : null,
         technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
+        ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
       };
     }
     case "serverUnreachable":

@@ -55,6 +55,19 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: other })).not.toHaveProperty("namedProject");
   });
 
+  // Spec: PK2-T1: a connector older than the tool needs gets the one remedy, an update on its PC; any other cause keeps the code's text.
+  it("reads a connector that is too old as an update on its PC, and other runtime refusals by their code", () => {
+    const outdated = { ...problem("tool_runtime_unavailable", 422), details: { reason: "connector_outdated", feature: "tool_model_provisioning/1", connector_id: "fictional-connector" } };
+    expect(describeUiError({ kind: "problem", problem: outdated })).toMatchObject({
+      titleKey: "errors.problem.tool_runtime_unavailable.reasons.connector_outdated.title",
+      messageKey: "errors.problem.tool_runtime_unavailable.reasons.connector_outdated.message",
+      namedPc: "fictional-connector",
+    });
+    const noRuntime = { ...problem("tool_runtime_unavailable", 422), detail: "This PC does not offer the tool's runtime." };
+    expect(describeUiError({ kind: "problem", problem: noRuntime })).toMatchObject({ titleKey: "errors.problem.tool_runtime_unavailable.title", messageKey: "errors.problem.tool_runtime_unavailable.message" });
+    expect(describeUiError({ kind: "problem", problem: noRuntime })).not.toHaveProperty("namedPc");
+  });
+
   it("shows the connector's reason when an agent is unavailable, such as a missing login (F-2)", () => {
     const notLoggedIn = { ...problem("agent_unavailable", 503), detail: "The agent is not logged in on the host's PC." };
     expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");

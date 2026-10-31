@@ -372,6 +372,12 @@
     },
     "tool_runtime_unavailable": {
       "message": "It needs a newer DMW Connector or the tool's runtime.",
+      "reasons": {
+        "connector_outdated": {
+          "message": "Update the connector on {{pc}}, then run the step again.",
+          "title": "Update DMW Connector"
+        }
+      },
       "title": "That PC can't run this kind of tool"
     },
     "tool_timed_out": {
