@@ -69,17 +69,19 @@ export function CheckSummary({ check }: { check: DefinitionCheck }) {
       {check.status === "failed" ? <ErrorNotice error={check.error} compact={true} /> : null}
       {check.status === "checked" && check.problems.length === 0 ? <ShapesVerdict check={check.shapes} /> : null}
       {check.status === "checked" && check.problems.length > 0 ? (
-        <StatusMessage tone="error" className="px-2 py-1 text-sm">
-          <ul className="space-y-1">
-            {check.problems.map((problem) => (
-              <li key={`${problem.path} ${problem.message}`}>
-                <span className="font-mono text-xs">{problem.path}</span> {problem.message}
-              </li>
-            ))}
-          </ul>
+        // The fields show their own problems; here the count and what it means, the words on request (PK-4+5 I2, I3).
+        <StatusMessage tone="error" className="space-y-1 px-2 py-1 text-sm">
+          <p>{t("authoring.check.problems", { count: check.problems.length })}</p>
+          <details className="text-xs">
+            <summary>{t("authoring.check.showProblems")}</summary>
+            <ul className="mt-1 space-y-1">
+              {check.problems.map((problem) => (
+                <li key={`${problem.path} ${problem.message}`}>{problem.message}</li>
+              ))}
+            </ul>
+          </details>
         </StatusMessage>
       ) : null}
-      <p className="app-help-text text-xs">{t("authoring.check.hint")}</p>
     </section>
   );
 }
