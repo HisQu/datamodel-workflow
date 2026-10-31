@@ -1,5 +1,7 @@
 import { defineConfig } from "vitest/config";
 
+const realGta = ["test/gta/gtaContract.test.ts", "test/gta/gtaSidecar.test.ts", "test/routes/apiTurnRoute.test.ts"];
+
 export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
@@ -15,8 +17,11 @@ export default defineConfig({
     testTimeout: 15_000,
     restoreMocks: true,
     setupFiles: ["test/support/setup.ts"],
-    // The pinned GTA, installed once for the API-route tests (ADR-0020).
-    globalSetup: ["test/support/gtaGlobalSetup.ts"],
+    globalSetup: ["test/support/tempGlobalSetup.ts"],
+    projects: [
+      { extends: true, test: { name: "unit", exclude: realGta } },
+      { extends: true, test: { name: "gta", include: realGta, globalSetup: ["test/support/gtaGlobalSetup.ts"] } },
+    ],
     hookTimeout: 600_000,
   },
 });
