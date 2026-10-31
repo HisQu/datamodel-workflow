@@ -40,6 +40,10 @@ IRI_BASE: Final = "http://dmw.sandbox.invalid/id"
 # helpers that stage worlds read that name (D1, 31 Oct: a name of the sandbox's own broke them).
 SERVER_DEFAULTS: Final = "server/src/dmw/kernel/configuration_defaults.toml"
 SERVER_TEMPLATE: Final = "scripts/templates/server.toml"
+# What would set DMW or its seed up from outside the stack: the server's settings and the
+# justfile's RG sample size. The stack's processes and seed commands never inherit them, so a
+# seed holds only what its key covers (seeds.snapshot_key); the stack sets what it needs itself.
+OUTSIDE_SETTINGS: Final = ("DMW_", "RG_SAMPLE_PER_VOLUME")
 OWNER_LABEL: Final = "sandbox"
 READY_SECONDS: Final = 240
 # Each service's stop, then its kill: a fleet stop sends SIGTERM and kills the step's slice after
@@ -53,6 +57,14 @@ def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return int(probe.getsockname()[1])
+
+
+def own_environment() -> dict[str, str]:
+    """The job's environment for the stack's processes and its seed commands, without
+    OUTSIDE_SETTINGS."""
+    return {
+        name: value for name, value in os.environ.items() if not name.startswith(OUTSIDE_SETTINGS)
+    }
 
 
 class Service:
@@ -185,7 +197,7 @@ class Stack:
     def server_environment(self) -> dict[str, str]:
         """What the server, and a seed staged before it, read their configuration from."""
         return {
-            **os.environ,
+            **own_environment(),
             "DMW_LOCAL_CONFIGURATION_FILE": str(self.configuration),
             IRI_BASE_VARIABLE: IRI_BASE,
         }
@@ -193,7 +205,7 @@ class Stack:
     def start_app(self) -> None:
         """The server and the web app on the databases, until both answer through the web app.
         Each is registered as it starts, so a start stopped part way still stops it."""
-        web = {**os.environ, "DMW_DEV_SERVER_URL": f"http://127.0.0.1:{self.server_port}"}
+        web = {**own_environment(), "DMW_DEV_SERVER_URL": f"http://127.0.0.1:{self.server_port}"}
         server = [tool("uv"), "run", "--no-sync", "--directory", "server", "dmw-server"]
         vite = [
             tool("node"), "node_modules/vite/bin/vite.js",
