@@ -5,6 +5,7 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import EmptyState from "../../../../ui/feedback/EmptyState";
 import { classNames } from "../../../../ui/styles/classNames";
+import type { AnnotationLabelOption } from "../../../annotation/annotationLabels";
 import AnnotationTextEditor from "../../../annotation/AnnotationTextEditor";
 import type { EvidenceLayer, EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
@@ -15,10 +16,11 @@ import { pageMapOf, SOURCE_URL_METADATA_KEY } from "../pageMap";
 import SegmentPages from "../SegmentPages";
 import AskAboutSegment from "./AskAboutSegment";
 
-/** An annotation set drawn on the text: its annotations, and the names of their labels. */
+/** An annotation set drawn on the text: its annotations, and the names and colours of their labels. */
 export interface DrawnAnnotations {
   readonly annotations: readonly IndexedAnnotation[];
   readonly labelNames: ReadonlyMap<string, string>;
+  readonly labelOptions: AnnotationLabelOption[];
 }
 
 interface DocumentPartsProps {
@@ -83,6 +85,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
                   evidence={evidence === null ? undefined : { ...evidence, marks: evidenceByPart.get(part.segmentPath) ?? NO_MARKS }}
                   framed={false}
                   labelNames={annotations?.labelNames ?? NO_LABEL_NAMES}
+                  labelOptions={annotations?.labelOptions}
                   selectLabel={t("threads.output.annotationLabel")}
                   addLabel={t("threads.output.annotationAdd")}
                   deleteLabel={t("threads.output.annotationDelete")}

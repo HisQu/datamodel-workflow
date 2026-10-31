@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { getAnnotationLabelOption, type AnnotationLabelOption } from "./annotationLabels";
+import { getAnnotationLabelOption, labelOptionIn, type AnnotationLabelOption } from "./annotationLabels";
 import {
   assignAnnotationSpanLanes,
   buildAnnotationTextSegments,
@@ -262,7 +262,7 @@ export default function AnnotationTextEditor({
     lane: number,
     anchorPercent: number
   ) => {
-    const labelOption = getAnnotationLabelOption(annotation.type);
+    const labelOption = labelOptionIn(labelOptions, annotation.type);
     const displayName = getAnnotationLabelDisplayName(
       nameOf(annotation.type),
       annotation.value,
@@ -348,7 +348,7 @@ export default function AnnotationTextEditor({
               (annotation) => annotation.id === selectedId
             );
             const selectedLabelOption = selectedAnnotation
-              ? getAnnotationLabelOption(selectedAnnotation.type)
+              ? labelOptionIn(labelOptions, selectedAnnotation.type)
               : undefined;
 
             if (!segmentCanShowBars) {
@@ -390,7 +390,7 @@ export default function AnnotationTextEditor({
                 </span>
                 {segment.annotations.map((annotation) => {
                   const lane = laneByAnnotation.get(annotation) || 0;
-                  const labelOption = getAnnotationLabelOption(annotation.type);
+                  const labelOption = labelOptionIn(labelOptions, annotation.type);
                   const startsRange = annotation.start === segment.start;
                   const endsRange = annotation.end === segment.end;
                   const selected = annotation.id === selectedId;
@@ -439,7 +439,7 @@ export default function AnnotationTextEditor({
           <span className="app-text-muted text-sm">{emptyText}</span>
         )}
       </div>
-      <AnnotationSpanList entities={entities} nameOf={nameOf} label={annotationListLabel} noteIdOf={noteIdOf} />
+      <AnnotationSpanList entities={entities} nameOf={nameOf} optionOf={(type) => labelOptionIn(labelOptions, type)} label={annotationListLabel} noteIdOf={noteIdOf} />
       {tooltip.shown === null ? null : (
         <AnchoredTooltip anchor={tooltip.shown.anchor}>
           <AnnotationTooltipText spans={tooltip.shown.content} nameOf={nameOf} />

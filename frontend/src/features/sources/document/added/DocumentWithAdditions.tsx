@@ -16,6 +16,7 @@ import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
 import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
+import type { AnnotationLabelOption } from "../../../annotation/annotationLabels";
 import { groupByDocument } from "../../../annotation/annotationPlacement";
 import { useLabelListNames } from "../../../annotation/useLabelListNames";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
@@ -85,7 +86,11 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   }, [annotations, shown, showAll, chosenSet]);
   const labels = useLabelListNames(chosen?.set.label_list ?? null);
   const drawn = useMemo(
-    () => (chosen === null ? null : { annotations: groupByDocument(chosen.set).get(shown) ?? [], labelNames: labels?.labels ?? NO_LABEL_NAMES }),
+    () => (chosen === null ? null : {
+      annotations: groupByDocument(chosen.set).get(shown) ?? [],
+      labelNames: labels?.labels ?? NO_LABEL_NAMES,
+      labelOptions: labels?.options ?? NO_LABEL_OPTIONS,
+    }),
     [chosen, shown, labels],
   );
   const accepted = loaded?.accepted ?? NO_ACCEPTED;
@@ -172,6 +177,7 @@ const NO_ANNOTATIONS: readonly AddedAnnotations[] = [];
 const NO_STATEMENTS: readonly AddedStatements[] = [];
 const NO_ACCEPTED: readonly AcceptedResult[] = [];
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
+const NO_LABEL_OPTIONS: AnnotationLabelOption[] = [];
 
 /** A set in the chooser: its name, and its state unless it is accepted. */
 function setName(item: AddedAnnotations, t: (key: string) => string): string {
