@@ -16,7 +16,7 @@ export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_wi
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
 export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, server_key_groups: true, installation_merges_system_changes: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
-const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true });
+const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true });
 const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
 
 /** The kind of change a merge rule is for; the server names the kinds (ADR-0028-D2). */
@@ -58,6 +58,8 @@ export interface InstallationSettings {
   readonly serverKeyGroups: readonly string[];
   /** F121: how many days administrators can restore a deleted project before it may be purged. */
   readonly deletedProjectRestoreDays: number;
+  /** F133: the installation groups every new account joins once active. */
+  readonly newAccountGroups: readonly string[];
 }
 
 export interface SettingsChange {
@@ -149,6 +151,7 @@ function decodeInstallation(settings: JsonObject): InstallationSettings {
     newProjects: decodeRules(readObject(settings["new_projects"], "new project rules")),
     serverKeyGroups: readArray(settings["server_key_groups"], "approved server key groups", (group) => readString({ group }, "group")),
     deletedProjectRestoreDays: readInteger(settings, "deleted_project_restore_days"),
+    newAccountGroups: readArray(settings["new_account_groups"], "groups new accounts join", (group) => readString({ group }, "group")),
   };
 }
 
@@ -198,5 +201,6 @@ function encodeInstallation(settings: InstallationSettings): ApiSchema<"Installa
     new_projects: encodeRules(settings.newProjects),
     server_key_groups: [...settings.serverKeyGroups],
     deleted_project_restore_days: settings.deletedProjectRestoreDays,
+    new_account_groups: [...settings.newAccountGroups],
   };
 }

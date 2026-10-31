@@ -12,6 +12,11 @@ import {
   type ThreadListing,
   type ThreadProjection,
   type ThreadSettings,
+  type ThreadViewer,
+  type ViewerAction,
+  type ActionRefusal,
+  type RefusalConcern,
+  type ViewerActionName,
 } from "./liveMessages";
 
 /**
@@ -38,6 +43,52 @@ export const TURN_STATES = enumMembers<TurnState>({
   cancelled: true,
 });
 export const TURN_EXECUTORS = enumMembers<TurnExecutor>({ agent: true, tool: true });
+export const STEP_PROGRESS_STATES = enumMembers<StepProgressState>({
+  not_due: true,
+  due: true,
+  in_progress: true,
+  done: true,
+  failed: true,
+  skipped: true,
+});
+const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
+  post_message: true,
+  request_reply: true,
+  cancel_turn: true,
+  answer_request: true,
+  run_step: true,
+  skip_step: true,
+  run_to: true,
+  stop_run_to: true,
+  reopen: true,
+  offer_hosting: true,
+  request_hosting: true,
+  attach: true,
+  move_hosting: true,
+  accept_hosting: true,
+  approve_hosting: true,
+  rename: true,
+  change_settings: true,
+  leave_workflow: true,
+  resume_workflow: true,
+  switch_workflow: true,
+  run_on_many: true,
+});
+const ACTION_REFUSALS = enumMembers<ActionRefusal>({
+  closed: true,
+  saved_not_host: true,
+  not_host: true,
+  not_own_route: true,
+  turn_open: true,
+  request_waiting: true,
+  no_comment_permission: true,
+  no_propose_permission: true,
+  already_host: true,
+  no_active_workflow: true,
+  step_not_skippable: true,
+  step_already_ran: true,
+});
+const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, run: true });
 const HOST_OFFER_STATES = enumMembers<HostOfferState>({
   pending: true,
   requested: true,
@@ -92,6 +143,8 @@ export interface ThreadOverview {
   readonly projection: ThreadProjection;
   /** Its open turn, tool runs and steps, from the same projection. */
   readonly detail: ThreadDetail;
+  /** What the viewer may do now, as module C decides it for them (W-22 slice 2); from the same read as the facts. */
+  readonly viewer: ThreadViewer;
 }
 
 /** Each step's progress by step key, in the Workflow's order, as module C folds it (T-7). */
@@ -213,11 +266,26 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     firstOwnNumber: readInteger(thread, "first_own_number"),
     importedExample: decodeImportedExample(thread["imported_example"]),
   };
-  return withFacts(identity, readThreadFacts(thread["facts"]));
+  return withFacts(identity, readThreadFacts(thread["facts"]), readThreadViewer(thread["viewer"]));
 }
 
-/** The overview with these facts, from the overview read or the live state. */
-export function withFacts(identity: ThreadIdentity, facts: ThreadFacts): ThreadOverview {
+function readThreadViewer(value: unknown): ThreadViewer {
+  const viewer = readObject(value, "viewer");
+  return {
+    actions: readArray(viewer["actions"] ?? [], "viewer actions", (item): ViewerAction => {
+      const action = readObject(item, "viewer action");
+      return {
+        action: readOneOf(action, "action", VIEWER_ACTIONS),
+        target: action["target"] === undefined ? null : readNullableString(action, "target"),
+        refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", ACTION_REFUSALS),
+        concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
+      };
+    }),
+  };
+}
+
+/** The overview with these facts and the viewer's section of the same read: the overview read's or the live state's. */
+export function withFacts(identity: ThreadIdentity, facts: ThreadFacts, viewer: ThreadViewer): ThreadOverview {
   return {
     threadId: identity.threadId,
     projectId: identity.projectId,
@@ -239,6 +307,7 @@ export function withFacts(identity: ThreadIdentity, facts: ThreadFacts): ThreadO
     lastEntryNumber: facts.projection.through_entry,
     projection: facts.projection,
     detail: facts.detail,
+    viewer,
   };
 }
 

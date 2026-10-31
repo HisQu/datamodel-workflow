@@ -51,6 +51,9 @@ CADDY_ROOT: Final = "/data/caddy/pki/authorities/local/root.crt"
 # builds and a margin; the containers' limits add up to 6.5 GB.
 ASK_RAM_GB: Final = 9
 ASK_CORES: Final = 4
+# What a rehearsal is expected to hold the host: 1.5 x the longest of seven measured holds
+# (2.4 to 5.9 min, fleet attempts of 30-31 Oct). `--hours` stays the hold's deadline only.
+EXPECTED_MINUTES: Final = 9
 PRIORITY: Final = 500
 _MEMORY: Final = re.compile(r"^\s*([0-9.]+)\s*([KMG]i?B)")
 _UNITS: Final = {"KiB": 1 / 1024, "KB": 1 / 1024, "MiB": 1, "MB": 1, "GiB": 1024, "GB": 1024}
@@ -105,7 +108,7 @@ def submit(arguments: argparse.Namespace) -> int:
         "priority": PRIORITY,
         "priority_reason": f"holds a production rehearsal of {commit[:12]} "
         "(`just deploy-rehearse`); creates its own labelled containers and removes them at the end",
-        "est_min": round(arguments.hours * 60),
+        "est_min": EXPECTED_MINUTES,
         "steps": [step],
         "requires": {"has": ["dmw-local-stack"], "cores": ASK_CORES, "ram_gb": ASK_RAM_GB},
         "inputs": [

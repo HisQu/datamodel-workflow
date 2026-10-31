@@ -23,6 +23,9 @@ export interface MenuItem {
   readonly action: MenuItemAction;
   readonly icon?: ReactNode;
   readonly disabled?: boolean;
+  /** Why it can't be chosen here and now (P-B), shown under its label: it stays in the keyboard order, says why, and
+   * choosing it does nothing, as an unavailable `AppButton` does. */
+  readonly unavailable?: string;
   readonly rowAction?: MenuRowAction;
   /** Extra classes for the entry, such as a highlight that shows where something lives. */
   readonly className?: string;
@@ -203,7 +206,7 @@ export default function MenuButton({ sections, renderTrigger, align = "left", wi
   );
 }
 
-const ITEM_CLASS = "app-nav-item flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40";
+const ITEM_CLASS = "app-nav-item flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed";
 
 interface MenuRowProps {
   item: MenuItem;
@@ -217,7 +220,14 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
   const content = (
     <>
       {item.icon === undefined ? null : <span className="shrink-0" aria-hidden="true">{item.icon}</span>}
-      <span className="truncate">{item.label}</span>
+      {item.unavailable === undefined ? (
+        <span className="truncate">{item.label}</span>
+      ) : (
+        <span className="flex min-w-0 flex-col">
+          <span className="app-text-muted truncate">{item.label}</span>
+          <span className="app-text-muted text-xs">{item.unavailable}</span>
+        </span>
+      )}
     </>
   );
   return (
@@ -227,7 +237,14 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
           {content}
         </a>
       ) : (
-        <button {...stopProps(item.id)} type="button" disabled={item.disabled} className={classNames(ITEM_CLASS, item.className)} onClick={() => { choose(action.onSelect); }}>
+        <button
+          {...stopProps(item.id)}
+          type="button"
+          disabled={item.unavailable === undefined ? item.disabled : undefined}
+          aria-disabled={item.unavailable === undefined ? undefined : "true"}
+          className={classNames(ITEM_CLASS, item.className)}
+          onClick={item.unavailable === undefined ? () => { choose(action.onSelect); } : undefined}
+        >
           {content}
         </button>
       )}
@@ -251,7 +268,7 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
 function focusStops(sections: readonly MenuSection[]): FocusStop[] {
   return sections.flatMap((section) =>
     section.items.flatMap((item) => {
-      const own: FocusStop = { key: item.id, disabled: item.disabled === true };
+      const own: FocusStop = { key: item.id, disabled: item.disabled === true && item.unavailable === undefined };
       return item.rowAction === undefined ? [own] : [own, { key: item.rowAction.id, disabled: false }];
     }),
   );

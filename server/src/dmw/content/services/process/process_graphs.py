@@ -21,6 +21,7 @@ from dmw.content.process.graph.process_graph import (
 )
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.project_libraries import library_closure, searched_modules
 from dmw.content.services.process.run_versions import definition_reader
 from dmw.content.versioning.blob_reads import required_blob
@@ -128,6 +129,7 @@ def process_graph_at(
             content_version=reference,
             project_id=project_id,
             versions=versions_at(reference),
+            types=version_types(context, reference),
             curators=curators.get(project_id, {}),
             libraries=tuple(
                 LibraryGraphInput(

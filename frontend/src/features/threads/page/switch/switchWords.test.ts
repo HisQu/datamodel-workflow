@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import { expect, it } from "vitest";
 import type { DisabledReason, ExposedInput, PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
 import type { MadeOutput, SwitchWorkflow } from "../../../../api/threads/workflowSwitchApi";
-import { inputLabel, madeChoiceText, stepOfDestination, switchBlocker, switchSummary, switchSummaryLines } from "./switchWords";
+import { inputLabel, stepOfDestination, switchBlocker, switchSummary, switchSummaryLines } from "./switchWords";
 
 // Spec: decisions-frontend.md F126, ADR-0040 D5. Each Workflow the Thread can switch to says
 // what it uses of the outputs made so far, what its first step still misses (given before
@@ -17,7 +17,7 @@ const made: MadeOutput[] = [
 ];
 
 function planned(name: string, label: string): PlannedInput {
-  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
+  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false };
 }
 
 function exposed(name: string, destination: string, label: string): ExposedInput {
@@ -29,7 +29,7 @@ function missing(name: string): DisabledReason {
 }
 
 function plan(stepKey: string, inputs: PlannedInput[], reasons: DisabledReason[]): StepPlan {
-  return { stepKey, name: stepKey, stepKind: "human", ready: reasons.length === 0, waitsFor: [], reasons, inputs, asked: [], prompt: null, llmRequirements: null };
+  return { stepKey, name: stepKey, stepKind: "human", ready: reasons.length === 0, waitsFor: [], reasons, inputs, asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: false };
 }
 
 /** "Review notes": its first step takes notes and a guideline, its second labels. */
@@ -44,14 +44,6 @@ function workflow(first: DisabledReason[], later: DisabledReason[], other: Disab
     carried: [{ destination: "review.notes", output: 0, candidates: [0] }],
   };
 }
-
-// Spec: WD-4 L-1b: a choice between outputs says what each gave as module C sums it up, the run graph's words.
-it("names a choice between outputs by how a text begins or how many a set holds, never a rendering", () => {
-  const [notes, places] = made;
-  if (notes === undefined || places === undefined) throw new Error("two outputs");
-  expect(madeChoiceText(notes, t)).toContain("Three fictional notes");
-  expect(madeChoiceText(places, t)).toContain("threads.runGraph.count.annotations(2)");
-});
 
 it("says which outputs a Workflow uses, by kind and the step that made them", () => {
   const summary = switchSummary(workflow([], []), made, t);

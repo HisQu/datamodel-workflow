@@ -64,9 +64,10 @@ async def test_accepting_creates_the_account_and_the_membership(accounts: Accoun
     assert {member.user.id: member.role for member in members}[accepted.user.id] is (
         ProjectRole.READER
     )
-    (stored,) = await accounts.invitations.list_invitations(principal_of(administrator), project.id)
-    assert stored.stored_state is InvitationState.ACCEPTED
-    assert stored.accepted_user_id == accepted.user.id
+    (offer,) = await accounts.invitations.list_invitations(principal_of(administrator), project.id)
+    assert offer.invitation.stored_state is InvitationState.ACCEPTED
+    assert offer.invitation.accepted_user_id == accepted.user.id
+    assert offer.project_name == "Fictional letters corpus"
 
 
 async def test_two_concurrent_acceptances_create_exactly_one_account(

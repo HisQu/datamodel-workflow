@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 from pydantic import Field
 
 from dmw.content.public.process import KEY_SEPARATOR, ValueKind
+from dmw.threads.domain.answering import RequestAudience, request_audience
 from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.path_types import TurnExecutor
@@ -71,6 +72,11 @@ class ProjectedHumanStep(ThreadsModel):
 
     request_entry: int
     step_key: str
+    response_kind: str
+    audience: RequestAudience
+    """Who may answer it (W-22 slice 1)."""
+    workflow_left: bool = False
+    """The Run left its Workflow while it waits; the request stays open."""
 
 
 class ProjectedWorkflow(ThreadsModel):
@@ -90,6 +96,8 @@ class ProjectedStep(ThreadsModel):
     step_key: str
     progress: StepProgressState
     display_state: StepDisplayState
+    missing_inputs: list[str] = Field(default_factory=list)
+    """The inputs a person gives first, while it needs input."""
 
 
 VALUE_TEXT_CHARACTERS: Final = 160
@@ -265,7 +273,13 @@ def thread_projection(
             for wait in waits
         ],
         open_human_step=(
-            ProjectedHumanStep(request_entry=human.request_entry, step_key=human.step_key)
+            ProjectedHumanStep(
+                request_entry=human.request_entry,
+                step_key=human.step_key,
+                response_kind=human.response_kind,
+                audience=request_audience(human.response_kind, folded.state),
+                workflow_left=workflow is not None and not workflow.active,
+            )
             if human is not None
             else None
         ),
@@ -298,6 +312,7 @@ def projected_step(
     return ProjectedStep(
         step_key=step.step_key,
         progress=step.progress,
+        missing_inputs=list(step.missing_inputs),
         display_state=step_display_state(
             step, folded, open_turn_state=open_turn_state, waits=waits
         ),
@@ -331,14 +346,7 @@ def step_details(
                 outputs=[projected_value(part, output) for part, output in kept],
                 outputs_omitted=len(outputs) - len(kept),
             )
-        details.append(
-            StepDetail(
-                step_key=shown.step_key,
-                progress=shown.progress,
-                display_state=shown.display_state,
-                attempt=attempt,
-            )
-        )
+        details.append(StepDetail(**dict(shown), attempt=attempt))
     return details
 
 

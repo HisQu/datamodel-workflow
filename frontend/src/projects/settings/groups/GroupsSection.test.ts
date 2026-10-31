@@ -15,6 +15,7 @@ vi.mock("../../../api/groupsApi", () => ({
   listGrantableGroups: vi.fn().mockResolvedValue([]),
   createProjectGroup: vi.fn(),
   giveGroupRole: vi.fn(),
+  setGroupCuration: vi.fn(),
 }));
 
 let host: HTMLDivElement;
@@ -34,7 +35,7 @@ afterEach(() => {
 
 async function show(permitted: readonly PermittedAction[]) {
   await act(async () => {
-    root.render(createElement(GroupsSection, { projectId: "project", permitted: new Set(permitted), onChanged: vi.fn() }));
+    root.render(createElement(GroupsSection, { projectId: "project", curatableKinds: [], permitted: new Set(permitted), onChanged: vi.fn() }));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });

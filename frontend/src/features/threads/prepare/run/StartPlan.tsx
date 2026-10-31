@@ -50,7 +50,7 @@ export default function StartPlan({ state, values, onValuesChange, disabled }: S
             <li key={plan.stepKey} className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span>{index + 1}. {plan.name}</span>
-                <StepKindMark kind={plan.stepKind} />
+                <StepKindMark kind={plan.stepKind} needsPerson={plan.needsPerson} />
               </div>
               <StartStepRoute plan={plan} />
             </li>

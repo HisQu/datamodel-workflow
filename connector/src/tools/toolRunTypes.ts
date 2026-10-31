@@ -81,6 +81,7 @@ export interface ToolRunSpecification {
 export type ToolFailureReason =
   | "runtime_unavailable"
   | "environment_failed"
+  | "model_unavailable"
   | "input_unavailable"
   | "upload_failed"
   | "start_failed"

@@ -20,6 +20,7 @@ vi.mock("../../profile/preferences/userPreferences", async () => {
 vi.mock("../data/useProcess", () => ({
   useProcess: () => ({ state: { status: "loaded", value: { workflow: { name: "Fictional Workflow", description: "" }, catalogue: {} } }, reload: () => undefined }),
 }));
+vi.mock("../data/useWorkflowPlans", () => ({ useWorkflowPlans: () => new Map() }));
 vi.mock("./WorkflowActions", () => ({ default: () => null }));
 vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined, usePaneRedirect: () => (route: string) => { shown.replaced.push(route); } }));
 vi.mock("../view/ProcessView", () => ({

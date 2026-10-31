@@ -1,4 +1,10 @@
 {
+  "axes": {
+    "inputsCovered": "Eingaben abgedeckt",
+    "needsPerson": "Personeneingabe nötig",
+    "withLlm": "Mit LLM",
+    "withoutLlm": "Ohne LLM"
+  },
   "changes": {
     "bindingAdded": "Verbindung {{target}} ← {{source}}",
     "bindingChanged": "Verbindung {{target}}: {{before}} → {{after}}",
@@ -210,6 +216,7 @@
       "from": "Aus",
       "gives": "Gibt",
       "holds": "Enthält",
+      "kind": "Art",
       "madeBy": "Erstellt von",
       "mayCall": "Darf aufrufen",
       "prompt": "Prompt",
@@ -362,6 +369,7 @@
     "meanings": {
       "inputNeed": "Durchgezogener Rand: Ein Wert muss vorliegen, bevor der Schritt läuft; ein Standardwert kann ihn liefern. Gepunktet: Der Schritt läuft auch ohne.",
       "passesResult": "Die Ausgabe eines früheren Schritts füllt diese Eingabe. Die Linie trägt einen Wert.",
+      "personInput": "Eine Person gibt eine der Eingaben dieses Schritts, bevor er läuft: Kein früherer Schritt, kein Standardwert und keine Daten des Durchlaufs decken sie ab.",
       "portLabel": "Wofür der Anschluss da ist, dann in Worten, was er nimmt oder gibt, etwa Text oder Annotationen. „Typ nicht deklariert“: Die Definition des Schritts nennt keinen.",
       "readsSaved": "Eine gespeicherte oder vorbereitete Eingabe aus der Reihe darüber füllt diese Eingabe. Auch das sind Daten.",
       "then": "Dieser Schritt folgt auf jenen. Die Linie übergibt keinen Wert.",

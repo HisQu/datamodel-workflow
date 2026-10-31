@@ -17,7 +17,6 @@ from dmw.kernel.structured_logging import JsonLogFormatter
 from tests.mongo_databases import TEST_MONGO_URL, drop_leased_databases
 from tests.support import (
     LIBRARY_INSTALL_MARKER,
-    LIBRARY_SEED_MARKER,
     MONGO_INTEGRATION_MARKER,
     JsonLogCapture,
     clear_dmw_environment,
@@ -34,6 +33,8 @@ pytest_plugins = ("tests.api.shipped_library",)
 """Session fixtures that tests in several folders share. Only the root conftest may load them."""
 
 XDIST_GROUP_MARKER: Final = "xdist_group"
+SEEDED_LIBRARY_FIXTURE: Final = "seeded_library"
+"""The session's seeded library (`tests/api/conftest.py`)."""
 LIBRARY_SEED_GROUP: Final = "library_seed"
 _SHORT_TEMPORARY_ROOT: Final = pytest.StashKey[Path]()
 
@@ -60,7 +61,7 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
-        if item.get_closest_marker(LIBRARY_SEED_MARKER) is not None:
+        if SEEDED_LIBRARY_FIXTURE in getattr(item, "fixturenames", ()):
             _join_library_seed_group(item)
     _library_installs_first(items)
     if TEST_MONGO_URL is not None:
@@ -80,9 +81,10 @@ def pytest_sessionfinish() -> None:
 
 
 def _join_library_seed_group(item: pytest.Item) -> None:
-    """Under `--dist=loadgroup`, the tests of the session's seeded library run on one worker,
-    which seeds it once. Before xdist reads the groups (tryfirst): it joins a test's group
-    names into a new group, so a library test in a second group would leave this one."""
+    """Under `--dist=loadgroup`, the tests that use the session's seeded library, directly or
+    through other fixtures, run on one worker, which seeds it once. Before xdist reads the
+    groups (tryfirst): it joins a test's group names into a new group, so a library test in a
+    second group would leave this one."""
     if item.get_closest_marker(XDIST_GROUP_MARKER) is not None:
         message = f"{item.nodeid} uses the seeded library and is in another xdist group as well."
         raise pytest.UsageError(message)

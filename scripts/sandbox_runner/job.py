@@ -1,0 +1,136 @@
+"""The sandbox's fleet job: its kind, its asks and its git inputs; nothing about where it runs.
+
+Its step starts its own containers, so the kind sends it only where the fleet sweeps Docker
+(the fleet owner's config). The job runs this tool from the tool's commit, its first input and
+checkout, and tests the app at the walk's commit, staged beside it as a second input when it
+differs; RG_data's commit comes along when the seed needs it. The walk travels in the step's own
+arguments."""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from gate_runner import fleet
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from .walks import Walk
+
+KIND: Final = "dmw.sandbox"
+PRIORITY_REASON: Final = (
+    "a DMW walk on a disposable stack (`just sandbox walk`); DMW stays at or below 550"
+)
+# A walk that decides a deploy ranks with merge gates under the fleet's grant (its deploy-check
+# class), in a kind of the same needs that runs one per host; the fleet folds the kind back into
+# KIND once a slot can name a class (the fleet owner, 31 Oct 2026).
+DEPLOY_KIND: Final = "dmw.sandbox-deploy"
+DEPLOY_CHECK_CLASS: Final = "deploy-check"
+# ram_gb, measured 31 Oct 2026 (`Host memory during the gate`): 2.1 GB peak rise with the rg-texts
+# seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
+# (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
+# fifth, rounded up: 3. A batch adds no memory: its walks run one after another on one stack and
+# one browser. cores: still the first guess.
+CORES: Final = 4
+RAM_GB: Final = 3
+# Measured: 279 s for a seed built and a 4-shot walk; 7 s to restore the seed. EST_MIN covers a
+# seed built and one walk, WALK_MIN each further walk (unmeasured).
+EST_MIN: Final = 15
+WALK_MIN: Final = 10
+# A walk job's own deadline on its host for its first walk, and a held job's up step's; each
+# further walk of a batch adds WALK_MIN; past it, the job tears down.
+JOB_DEADLINE_MINUTES: Final = 60
+# A held stack's longest hold: the fleet's checkpoint policy allows two hours between pauses.
+MOST_HELD_MINUTES: Final = 120
+APP_INPUT: Final = "app"
+RG_DATA_INPUT: Final = "rg_data"
+
+
+@dataclass(frozen=True, slots=True)
+class Sources:
+    """Where a job's code and data come from: the tool's and the app's commits, both in the
+    checkout's repository, and a repository holding the RG_data commit the seed needs."""
+
+    checkout: Path
+    tool_commit: str
+    app_commit: str
+    rg_data: tuple[Path, str] | None
+
+
+def spec(walks: Sequence[Walk], sources: Sources, decides: str | None) -> dict[str, object]:
+    """One job for walks that share a seed: one stack, one seed, the walks one after another;
+    a deploy check when it `decides` something (common)."""
+    further = len(walks) - 1
+    deadline = min(JOB_DEADLINE_MINUTES + WALK_MIN * further, MOST_HELD_MINUTES)
+    argv = [
+        "scripts/sandbox.py", "job",
+        "--seed", walks[0].seed,
+        "--app-commit", sources.app_commit,
+        "--deadline", str(deadline),
+    ]  # fmt: skip
+    for walk in walks:
+        argv += ["--walk", walk.name, walk.text]
+    name = walks[0].name if not further else f"{walks[0].name}-and-{further}"
+    return {
+        "id": f"dmw-sandbox-{name}-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
+        **common(sources, decides),
+        "est_min": EST_MIN + WALK_MIN * further,
+        "steps": [step(argv)],
+    }
+
+
+def held_spec(seed: str, sources: Sources, port: int, minutes: int) -> dict[str, object]:
+    """A held stack's job (held.py): `up`, then `hold` for `minutes` on the forwarded `port`.
+    The job keeps its host between the two, so nothing takes the slot its databases hold."""
+    shared = ["--seed", seed, "--app-commit", sources.app_commit, "--port", str(port)]
+    up = ["scripts/sandbox.py", "job-up", *shared, "--deadline", str(JOB_DEADLINE_MINUTES)]
+    hold = ["scripts/sandbox.py", "job-hold", *shared, "--deadline", str(minutes)]
+    return {
+        "id": f"dmw-sandbox-held-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
+        **common(sources, decides=None),
+        "est_min": EST_MIN + minutes,
+        "hold_between_steps": True,
+        "steps": [step(up), step(hold)],
+    }
+
+
+def step(argv: list[str]) -> list[str]:
+    return ["sh", "-c", fleet.LINUX_STEP, "sandbox", *argv]
+
+
+def common(sources: Sources, decides: str | None) -> dict[str, object]:
+    """What every sandbox job declares: its kind, priority, asks and git inputs. A job that
+    `decides` a deploy is a deploy check (DEPLOY_KIND, DEPLOY_CHECK_CLASS), and says what it
+    decides as its priority reason."""
+    inputs: list[dict[str, object]] = [
+        {
+            "name": "checkout",
+            "source": {"git": sources.checkout.as_posix(), "rev": sources.tool_commit},
+        }
+    ]
+    if sources.app_commit != sources.tool_commit:
+        source = {"git": sources.checkout.as_posix(), "rev": sources.app_commit}
+        inputs.append({"name": APP_INPUT, "source": source})
+    if sources.rg_data is not None:
+        repository, rg_commit = sources.rg_data
+        source = {"git": repository.as_posix(), "rev": rg_commit}
+        inputs.append({"name": RG_DATA_INPUT, "source": source})
+    priority: dict[str, object] = (
+        {"kind": KIND, "priority_reason": PRIORITY_REASON}
+        if decides is None
+        else {
+            "kind": DEPLOY_KIND,
+            "priority_class": DEPLOY_CHECK_CLASS,
+            "priority_reason": decides,
+        }
+    )
+    return {
+        "group": fleet.GROUP,
+        **priority,
+        "priority": fleet.PRIORITY,
+        "requires": {"os": "linux", "cores": CORES, "ram_gb": RAM_GB},
+        "inputs": inputs,
+    }

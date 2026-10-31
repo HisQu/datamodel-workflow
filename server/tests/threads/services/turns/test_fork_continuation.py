@@ -18,7 +18,7 @@ from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.domain.entries import RetainedStep
 from dmw.threads.domain.fork_continuation import ForkContinuation, plan_continuation
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.domain.path_types import StepProgress, WorkflowOutline
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS, StepProgress, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import COMPLETE_WORKFLOW, NoDecision, decide
 from tests.threads.log_builder import BINDINGS, OUTLINE, LogBuilder
@@ -146,7 +146,7 @@ def test_a_kept_prefix_lets_the_forks_own_run_complete() -> None:
 
     assert set(_states(view).values()) == {DONE}
     assert not view.workflow_completed, "the parent's run is not the fork's"
-    assert decide(view, changed, serves_participants=False) == COMPLETE_WORKFLOW
+    assert decide(view, changed, NO_PERSON_INPUTS, serves_participants=False) == COMPLETE_WORKFLOW
 
 
 def test_an_explicit_step_keeps_every_step_before_it_and_the_suffix_completes() -> None:
@@ -161,7 +161,7 @@ def test_an_explicit_step_keeps_every_step_before_it_and_the_suffix_completes() 
     turn = TurnId.generate()
     fork.finished(turn, fork.requested(turn, step_key="propose"))
     assert (
-        decide(_view(parent, fork, changed), changed, serves_participants=False)
+        decide(_view(parent, fork, changed), changed, NO_PERSON_INPUTS, serves_participants=False)
         == COMPLETE_WORKFLOW
     )
 
@@ -280,7 +280,7 @@ def test_every_step_kept_completes_without_running_anything() -> None:
     assert continuation.continue_with is None
     view = _view(parent, _fork(parent, newer, continuation), newer)
     assert not view.workflow_completed, "the ancestor's completed event stays the ancestor's"
-    assert decide(view, newer, serves_participants=False) == COMPLETE_WORKFLOW
+    assert decide(view, newer, NO_PERSON_INPUTS, serves_participants=False) == COMPLETE_WORKFLOW
 
 
 def test_a_fork_recorded_before_continuations_folds_as_before() -> None:
@@ -290,7 +290,7 @@ def test_a_fork_recorded_before_continuations_folds_as_before() -> None:
     view = _view(parent, _fork(parent, newer, None), newer)
 
     assert _states(view) == {"annotate": NOT_DUE, "review": DUE, "propose": NOT_DUE}
-    assert isinstance(decide(view, newer, serves_participants=False), NoDecision)
+    assert isinstance(decide(view, newer, NO_PERSON_INPUTS, serves_participants=False), NoDecision)
 
 
 def _fork_of_fork(*, renamed: bool) -> tuple[list[ThreadEntry], WorkflowOutline, int]:

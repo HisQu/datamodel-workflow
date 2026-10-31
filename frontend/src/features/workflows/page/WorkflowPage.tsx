@@ -7,6 +7,7 @@ import { parseDocumentVersionRef } from "../../../shared/references/contentRefer
 import { useProjects } from "../../../projects/projectContext";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProcess } from "../data/useProcess";
+import { useWorkflowPlans } from "../data/useWorkflowPlans";
 import EditAddressRedirect from "../../threads/prepare/author/EditAddressRedirect";
 import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../view/processDisplay";
 import ProcessView from "../view/ProcessView";
@@ -53,6 +54,7 @@ function WorkflowViewOf({ reference }: { reference: string }) {
   const choices = useProcessViewChoices();
   const projectId = useProjects().selectedProjectId;
   const { state, reload } = useProcess(reference, null);
+  const plans = useWorkflowPlans(reference, null);
   useTabTitle(state.status === "loaded" ? { kind: "workflow", name: state.value.workflow.name } : null);
 
   return (
@@ -73,6 +75,7 @@ function WorkflowViewOf({ reference }: { reference: string }) {
           </header>
           <ProcessView
             process={state.value}
+            plans={plans}
             display={choices.display}
             onDisplayChange={choices.setDisplay}
             density={choices.density}

@@ -13,6 +13,7 @@ import pytest
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.datatypes.type_model import core_types
+from dmw.content.process.graph.process_graph import ProcessGraphInput, unheld_pins
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.steps import StepContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -20,6 +21,7 @@ from dmw.kernel.checks import CompetencyQuestionCheck, InferenceMode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from tests.content.process.graph.process_graph_inputs import (
+    CONTENT_VERSION,
     DERIVED_TYPE,
     IRIS,
     LIBRARY,
@@ -100,6 +102,29 @@ def test_a_derived_step_names_its_exact_source_version() -> None:
     derived, origin = IRIS.item_version(copy.reference), IRIS.item_version(source.reference)
     statement = f"<{derived.value}> <http://www.w3.org/ns/prov#wasDerivedFrom> <{origin.value}> ."
     assert statement in text
+
+
+def test_the_graph_reads_no_version_that_only_lineage_names() -> None:
+    """Spec: C1-01 item 4 (Sol r4 S7): the graph states where an item comes from out of the
+    item itself, so it reads through the project's libraries only the versions a run reads;
+    a version named only as a source, which a library may hold as a draft by then, is never
+    read."""
+    source = next(v for v in seed_versions() if isinstance(v.content, StepContent))
+    assert isinstance(source.content, StepContent)
+    elsewhere = VersionRef(ItemId.generate(), GitObjectId("e" * 40))
+    definition = source.content.definition.model_copy(update={"derived_from": (str(elsewhere),)})
+    copy = ProcessItemVersion(
+        reference=VersionRef(ItemId.generate(), GitObjectId("c" * 40)),
+        content=source.content.model_copy(update={"definition": definition}),
+    )
+    graph_input = ProcessGraphInput(
+        content_version=CONTENT_VERSION,
+        project_id=PROJECT,
+        versions=(*seed_versions(), copy),
+        types=core_types(),
+    )
+
+    assert elsewhere not in unheld_pins(graph_input)
 
 
 def test_a_runs_reviewed_annotations_are_an_annotation_set() -> None:

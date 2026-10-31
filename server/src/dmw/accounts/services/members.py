@@ -18,14 +18,16 @@ from dmw.accounts.domain.member_suggestions import (
     SuggestionQuery,
     email_hint,
 )
-from dmw.accounts.domain.permissions import Action, ProjectResource
+from dmw.accounts.domain.permissions import Action, Principal, ProjectResource
+from dmw.accounts.domain.project_access import PersonAccess
 from dmw.accounts.domain.projects import (
     Membership,
     ProjectMember,
     ProjectRole,
     is_last_project_administrator,
 )
-from dmw.accounts.domain.users import AccountKind
+from dmw.accounts.domain.users import AccountKind, AccountState
+from dmw.accounts.services.holdings import holdings_in
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -35,7 +37,6 @@ from dmw.accounts.services.shared_lookups import (
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
@@ -87,6 +88,33 @@ class MemberService:
             _member(users[membership.user_id], membership.role, project_administrators)
             for membership in memberships
         ]
+
+    async def people_with_access(
+        self, principal: Principal, project_id: ProjectId
+    ) -> list[PersonAccess]:
+        """Everyone with a role in the project, by their own membership or a group's, where
+        each role and curation comes from, and what each may do there now (F133), by name. An
+        account that isn't active keeps its holdings and may do nothing: it can't sign in.
+        Needs `read_project`."""
+        await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
+        holdings = await holdings_in(self._storage, project_id)
+        users = await self._storage.users.find_by_ids(holding.user_id for holding in holdings)
+        people = [
+            PersonAccess(
+                user=user,
+                holding=holding,
+                actions=await self._access.permitted_actions(
+                    Principal(user_id=user.id, account_role=user.account_role),
+                    ProjectResource(project_id),
+                )
+                if user.state is AccountState.ACTIVE
+                else frozenset(),
+            )
+            for holding in holdings
+            if (user := users.get(holding.user_id)) is not None
+        ]
+        return sorted(people, key=lambda person: str(person.user.display_name).casefold())
 
     async def suggest(
         self, principal: Principal, project_id: ProjectId, typed: str, address: ClientAddress

@@ -21,18 +21,18 @@ function facts(revision: number, through: number, state: ThreadFacts["state"], s
 }
 
 function liveState(stated: ThreadFacts): ThreadStateMessage {
-  return { type: "thread_state", thread_id: IDENTITY.threadId, facts: stated };
+  return { type: "thread_state", thread_id: IDENTITY.threadId, facts: stated, viewer: { actions: [] } };
 }
 
 describe("the Thread's current facts (W-22)", () => {
   it("keeps a newer overview over an older live state the socket still holds (X16)", () => {
-    const overview = withFacts(IDENTITY, facts(20, 20, "saved", "saved"));
+    const overview = withFacts(IDENTITY, facts(20, 20, "saved", "saved"), { actions: [] });
     const current = currentOverview(overview, liveState(facts(10, 10, "live", "working")));
     expect([current.state, current.projection.display_status, current.lastEntryNumber]).toEqual(["saved", "saved", 20]);
   });
 
   it("takes the live state once it is as new or newer, also for a change with no entry (X15)", () => {
-    const overview = withFacts(IDENTITY, facts(20, 20, "live", "working"));
+    const overview = withFacts(IDENTITY, facts(20, 20, "live", "working"), { actions: [] });
     const approval = currentOverview(overview, liveState(facts(21, 20, "live", "approval")));
     expect([approval.projection.display_status, approval.lastEntryNumber]).toEqual(["approval", 20]);
     expect(currentOverview(overview, liveState(facts(20, 20, "live", "input"))).projection.display_status).toBe("input");

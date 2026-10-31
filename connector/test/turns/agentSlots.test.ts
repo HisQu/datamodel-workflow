@@ -9,11 +9,12 @@ import type { ConnectorToServerMessage, ServerMessageOfType } from "../../src/pr
 import { checkOutbound } from "../../src/protocol/validation.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
+import type { TurnRoute } from "../../src/routes/turnRoute.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { TurnRunner } from "../../src/turns/turnRunner.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
-import { eventually, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage, useFakeAgent, type AgentTurnStartMessage } from "../support/fixtures.js";
+import { eventually, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage, useFakeAgent, type AgentTurnStartMessage } from "../support/fixtures.js";
 
 const noObservations: AgentObservations = {
   observeSession: () => undefined,
@@ -23,15 +24,15 @@ const noObservations: AgentObservations = {
 };
 
 /**
- * One connector with the scripted fake agent, at most two agent processes, and room for more
- * turns than that (X-2): as the runtime wires it, with the real ACP route and session registry.
+ * One connector with the scripted fake agent and two agents at once unless `agentsAtOnce` says
+ * otherwise (X-2, CN-14): as the runtime wires it, with the real ACP route and session registry.
  * The fake agent answers no prompt until the turn is cancelled, so a session is busy until then.
  * `evictionAgreed`: the server agreed to `agent_session_eviction/1`.
  */
-function setUp({ evictionAgreed = true } = {}) {
+function setUp({ evictionAgreed = true, agentsAtOnce = "2", apiKeyRoute = null as TurnRoute | null } = {}) {
   useFakeAgent("honour_cancel");
   const directory = temporaryDirectory("agent-slots");
-  const configuration = testConfiguration("maximum_agent_processes = 2\nmaximum_concurrent_turns = 4");
+  const configuration = testConfiguration(`agents_at_once = ${agentsAtOnce}`);
   const sent: ConnectorToServerMessage[] = [];
   let runner: TurnRunner | null = null;
   const registry = new AcpSessionRegistry((key, reason) => runner?.reportSessionClosed(key, reason), configuration.limits, () => evictionAgreed);
@@ -52,13 +53,14 @@ function setUp({ evictionAgreed = true } = {}) {
     serverOrigin: testServerOrigin,
     toolConsent: { check: () => ({ decision: "run" }) },
     journal,
-    routes: { agent: route, apiKey: route },
+    routes: { agent: route, apiKey: apiKeyRoute ?? route },
     sessions: registry,
     agentIsReady: () => true,
     agentSlots: registry,
+    reportsModelDownload: () => true,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
-    tools: new ToolRunner({ dataDirectory: path.join(directory, "tools"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
+    tools: new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: path.join(directory, "tools"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
   });
   const turnRunner = runner;
   const ofType = <T extends ConnectorToServerMessage["type"]>(type: T) =>
@@ -88,7 +90,7 @@ function setUp({ evictionAgreed = true } = {}) {
     await turnRunner.stopAll();
     await registry.closeAll();
   };
-  return { runner: turnRunner, registry, sent, ofType, answerTo, freshTurn, cancel, finished, runToIdle, stop };
+  return { runner: turnRunner, registry, limits: configuration.limits, sent, ofType, answerTo, freshTurn, cancel, finished, runToIdle, stop };
 }
 
 let cleanUp: (() => Promise<void>) | null = null;
@@ -188,6 +190,81 @@ describe("agent process slots (X-2)", () => {
     expect(test.answerTo(third)).toMatchObject({ type: "turn.rejected", payload: { retriable: true, problem: { code: "connector_busy" } } });
     expect(test.ofType("agent_session.closed")).toEqual([]);
     expect(test.registry.processCount).toBe(2);
+  });
+
+  it("gives every new Thread its own session where the PC owner set agents at once unlimited: none gives way", async () => {
+    const test = setUp({ agentsAtOnce: '"unlimited"' });
+    cleanUp = test.stop;
+    for (const thread of [1, 2, 3]) await test.runToIdle(test.freshTurn(thread));
+    expect(test.registry.processCount).toBe(3);
+    expect(test.registry.free()).toBeNull();
+    expect(test.ofType("agent_session.closed")).toEqual([]);
+  });
+
+  /** An API-key turn on a route that notes how many adapters still run when it starts, after `idle` Threads left theirs idle. */
+  async function apiKeyTurnAfterIdleSessions(agentsAtOnce: string, idle: number, lowerTo: number | null) {
+    const adaptersWhenItStarted: number[] = [];
+    const holder: { registry: AcpSessionRegistry | null } = { registry: null };
+    const apiKeyRoute: TurnRoute = {
+      run: (execution) => {
+        adaptersWhenItStarted.push(holder.registry?.processCount ?? -1);
+        execution.result.conclude({ outcome: "completed", stopReason: "end_turn" });
+        return Promise.resolve();
+      },
+    };
+    const test = setUp({ agentsAtOnce, apiKeyRoute });
+    holder.registry = test.registry;
+    cleanUp = test.stop;
+    for (let thread = 1; thread <= idle; thread += 1) await test.runToIdle(test.freshTurn(thread));
+    if (lowerTo !== null) test.limits.agents_at_once = lowerTo;
+    const apiKeyTurn = turnStartMessage({ route: { kind: "api_key", route_id: "local", model_id: "fake-model" } });
+    test.runner.handleTurnStart(apiKeyTurn);
+    expect(test.answerTo(apiKeyTurn)?.type).toBe("turn.accepted");
+    await eventually(() => test.finished(apiKeyTurn) !== undefined);
+    return { adaptersWhenItStarted, evicted: test.ofType("agent_session.closed").map((message) => message.payload.reason) };
+  }
+
+  it("starts an API-key turn only once the idle session that gave way to it has ended (Sol r1 S2)", async () => {
+    expect(await apiKeyTurnAfterIdleSessions("1", 1, null)).toEqual({ adaptersWhenItStarted: [0], evicted: ["evicted"] });
+  });
+
+  it("fits a lowered limit again: as many idle sessions give way as it takes, before the turn starts (Sol r2 R2-1)", async () => {
+    expect(await apiKeyTurnAfterIdleSessions("3", 3, 1)).toEqual({ adaptersWhenItStarted: [0], evicted: ["evicted", "evicted", "evicted"] });
+  });
+
+  it("fits a lowered limit before a Thread continues its open session: the idle ones used longest ago give way (Sol r3 R2-1)", async () => {
+    const test = setUp({ agentsAtOnce: "3" });
+    cleanUp = test.stop;
+    const first = test.freshTurn(1);
+    const second = test.freshTurn(2);
+    const third = test.freshTurn(3);
+    for (const start of [first, second, third]) await test.runToIdle(start);
+    test.limits.agents_at_once = 1;
+    const continued = turnStartMessage({ thread_id: third.payload.thread_id, agent_session: { mode: "continue", key: third.payload.agent_session.key }, mcp: null });
+    test.runner.handleTurnStart(continued);
+    expect(test.ofType("agent_session.closed").map((message) => message.payload)).toEqual([
+      { session_key: first.payload.agent_session.key, reason: "evicted" },
+      { session_key: second.payload.agent_session.key, reason: "evicted" },
+    ]);
+    expect(test.answerTo(continued)?.type).toBe("turn.accepted");
+    await eventually(() => test.registry.processCount === 1);
+  });
+
+  it("counts a session already giving way as gone when it fits the limit again: no other session gives way for it (Sol r4 R4-1)", async () => {
+    const test = setUp({ agentsAtOnce: "3" });
+    cleanUp = test.stop;
+    const sessions = [test.freshTurn(1), test.freshTurn(2), test.freshTurn(3)];
+    for (const start of sessions) await test.runToIdle(start);
+    test.limits.agents_at_once = 2;
+    const continueThread = (start: AgentTurnStartMessage) =>
+      turnStartMessage({ thread_id: start.payload.thread_id, agent_session: { mode: "continue", key: start.payload.agent_session.key }, mcp: null });
+    // Back to back: the first session is still closing when the second continue arrives.
+    const third = continueThread(required(sessions[2], "third"));
+    const second = continueThread(required(sessions[1], "second"));
+    test.runner.handleTurnStart(third);
+    test.runner.handleTurnStart(second);
+    expect([test.answerTo(third)?.type, test.answerTo(second)?.type]).toEqual(["turn.accepted", "turn.accepted"]);
+    expect(test.ofType("agent_session.closed").map((message) => message.payload.session_key)).toEqual([required(sessions[0], "first").payload.agent_session.key]);
   });
 
   it("never gives up a busy session: with every slot busy the turn waits, and runs once one is idle", async () => {

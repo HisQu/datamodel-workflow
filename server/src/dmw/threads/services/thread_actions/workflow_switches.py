@@ -34,7 +34,11 @@ from dmw.threads.domain.workflow_event_entries import (
 )
 from dmw.threads.domain.workflow_switch import furthest_settled, made_so_far
 from dmw.threads.preparation.wiring_facts import available_types, entry_types
-from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
+from dmw.threads.services.thread_log.guards import (
+    require_host,
+    require_no_open_turn,
+    require_writer,
+)
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
@@ -154,6 +158,7 @@ class WorkflowSwitches:
         loaded = await self._context.runner.load(thread_id)
         view = loaded.view
         require_host(view, actor)
+        require_writer(view, actor)  # a closed Run is read-only
         if await self._refusal(thread_id) is SwitchRefusal.BATCH_ITEM:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,

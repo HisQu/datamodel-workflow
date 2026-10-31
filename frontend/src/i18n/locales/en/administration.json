@@ -1,7 +1,11 @@
 {
   "accounts": {
+    "addToGroup": "Add to group…",
     "empty": "No accounts.",
+    "filter": "Find an account",
     "historyOnly": "History only",
+    "putIn": "Put {{name}} into a group",
+    "state": "State",
     "states": {
       "active": "Active",
       "disabled": "Disabled",
@@ -9,6 +13,7 @@
       "pending_verification": "Email not confirmed",
       "rejected": "Rejected"
     },
+    "takeOut": "Take out of {{group}}",
     "title": "All accounts"
   },
   "deletedProjects": {
@@ -33,12 +38,12 @@
     "delete": "Delete",
     "deleteExplained": "Its members lose the roles projects gave it. Groups inside it must be moved or deleted first. The permission history keeps what it held.",
     "deleteTitle": "Delete the group {{name}}?",
-    "hint": "Set up groups once and give them roles in projects, so permissions are not given person by person. A group may sit inside another; its members then count as members of the outer group too.",
     "inside": "Inside",
     "memberCount_one": "{{count}} member",
     "memberCount_other": "{{count}} members",
     "members": "Members",
     "name": "Name",
+    "newAccountsJoin": "New accounts join",
     "newGroup": "New group",
     "none": "No groups yet.",
     "save": "Save",
@@ -60,9 +65,12 @@
       "deleted_project_restore_days": "restore period for deleted projects",
       "member_project_limit": "project limit",
       "members_create_projects": "members create projects",
+      "new_account_groups": "groups new accounts join",
       "new_projects": "rules for new projects",
       "server_key_groups": "groups for the server's keys"
     },
+    "newAccountGroups": "Groups new accounts join",
+    "newAccountGroupsHint": "From now on, everyone whose account becomes active joins these groups.",
     "newProjects": "New projects start with",
     "newProjectsHint": "Each project can change its own rules afterwards. Changing these leaves existing projects as they are.",
     "none": "The installation has no settings yet.",
@@ -70,6 +78,16 @@
     "serverKeyGroupsHint": "Projects may name only these groups for the server's keys, and only their members run there. Withdrawing a group takes effect at once.",
     "serverKeyGroupsNone": "No installation groups yet. Create one under Groups first.",
     "title": "Installation settings"
+  },
+  "invitations": {
+    "administrator": "with administrator rights",
+    "by": "Invited by {{name}}",
+    "expires": "Valid until {{time}}",
+    "into": "to {{project}} as {{role}}",
+    "joins": "joins {{groups}}",
+    "needsApproval": "needs an administrator's approval",
+    "revoke": "Revoke",
+    "title": "Open invitations"
   },
   "onlyAdministrators": "Only administrators administer the installation.",
   "pages": {

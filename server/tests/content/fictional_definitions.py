@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.public.process import (
     Label,
     LabelListContent,
@@ -208,6 +209,31 @@ REVIEW_STEP: Final = StepContent.model_validate(
         },
     }
 )
+
+
+def note_step(name: str, accepts: str, default: JsonValue) -> StepContent:
+    """A person step with one optional input `note` of `accepts`, declared with `default`
+    (ADR-0032 D4)."""
+    step = StepContent.model_validate(
+        {
+            "kind": "step",
+            "definition": {
+                "kind": "human",
+                "name": name,
+                "description": "A participant reads the note.",
+                "instructions": "Read the note.",
+                "inputs": {"note": {"accepts": [accepts], "required": False}},
+                "response": {"kind": "text"},
+            },
+        }
+    )
+    declared = tuple(
+        declaration.model_copy(update={"default": default})
+        for declaration in step_declarations(step.definition, None).inputs
+    )
+    return step.model_copy(
+        update={"definition": step.definition.model_copy(update={"declared_inputs": declared})}
+    )
 
 
 def workflow(annotate: str, review: str, propose: str) -> WorkflowContent:

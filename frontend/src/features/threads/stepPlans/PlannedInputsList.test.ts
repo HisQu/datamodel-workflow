@@ -26,7 +26,7 @@ describe("an item input an earlier step filled", () => {
     const wired: PlannedInput = {
       name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "wired_output",
       value: null, default: DEFAULT_GUIDE, wiredFrom: { stepKey: "draft", part: "result" }, made: { name: "result", kind: "item", entry: 7 },
-      takesValue: true, takesItem: true, lineages: [], itemKinds: [],
+      takesValue: true, takesItem: true, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false,
     };
     const markup = renderToStaticMarkup(createElement(PlannedInputsList, { inputs: [wired], stepName: (key: string) => key, values: null, onChange: () => undefined, pickItemsIn: "fictional-project" }));
     expect(markup).toContain("threads.toolTurn.valueKinds.item");

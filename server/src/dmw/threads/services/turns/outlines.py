@@ -2,11 +2,12 @@
 version never changes (workflows.md W-5). Sub-workflows are flattened at this point, so
 the runner sees one sequence with keys `<outer>.<inner>` (processes.md P-13). Its pins
 resolve at the Thread's bound content version, as its selectors do (PG-5), so an outline
-is kept per Workflow and content version."""
+is kept per Workflow and content version, with what module B plans its steps from."""
 
 from __future__ import annotations
 
 from collections import OrderedDict
+from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
@@ -16,7 +17,6 @@ from dmw.content.public.process import (
     HumanStepDefinition,
     ReviewOutputResponse,
     ToolStepDefinition,
-    ValueSource,
     WiringFacts,
     WorkspaceFileResponse,
 )
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import FlatStep, StepPlan
+    from dmw.content.public.process import FlatStep, StepPlan, WorkflowPlanner
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import StepKind
 
@@ -65,23 +65,41 @@ def current_content_version(entries: Sequence[ThreadEntry]) -> str | None:
     return version
 
 
+@dataclass(frozen=True, slots=True)
+class PlannedOutline:
+    """A Workflow version as a path follows it: the runner's outline, and what module B
+    plans its steps from with what has run (`wiring_facts.person_inputs`)."""
+
+    outline: WorkflowOutline
+    planner: WorkflowPlanner
+
+
 @final
 class OutlineReader:
     __slots__ = ("_cache", "_content")
 
     def __init__(self, content: ContentModule) -> None:
         self._content = content
-        self._cache: OrderedDict[tuple[str, str], WorkflowOutline] = OrderedDict()
+        self._cache: OrderedDict[tuple[str, str], PlannedOutline] = OrderedDict()
 
-    async def path_outline(self, entries: Sequence[ThreadEntry]) -> WorkflowOutline | None:
-        """The outline of the Workflow the path follows, at the content version it is
-        bound to."""
+    async def path_planned(self, entries: Sequence[ThreadEntry]) -> PlannedOutline | None:
+        """The Workflow the path follows, at the content version it is bound to."""
         workflow = current_workflow(entries)
         version = current_content_version(entries)
-        return None if version is None else await self.outline(workflow, version)
+        return None if version is None else await self.planned(workflow, version)
+
+    async def path_outline(self, entries: Sequence[ThreadEntry]) -> WorkflowOutline | None:
+        """The outline of the Workflow the path follows (`path_planned`)."""
+        planned = await self.path_planned(entries)
+        return None if planned is None else planned.outline
 
     async def outline(self, workflow: str | None, content_version: str) -> WorkflowOutline | None:
         """The Workflow's outline, its pins resolved at `content_version`."""
+        planned = await self.planned(workflow, content_version)
+        return None if planned is None else planned.outline
+
+    async def planned(self, workflow: str | None, content_version: str) -> PlannedOutline | None:
+        """The Workflow's outline and planner, its pins resolved at `content_version`."""
         if workflow is None:
             return None
         key = (workflow, content_version)
@@ -90,34 +108,25 @@ class OutlineReader:
             self._cache.move_to_end(key)
             return cached
         reference = VersionRef.parse(workflow)
-        flat = await self._content.process_items.flatten_workflow(
-            reference, CollectionVersionRef.parse(content_version)
-        )
-        plans = await self._content.process_contracts.step_plans(
-            CollectionVersionRef.parse(content_version), reference, WiringFacts()
-        )
-        by_key = {plan.key: plan for plan in plans}
-        outline = WorkflowOutline(
-            workflow=reference,
-            steps=tuple(
-                _outline_step(step, by_key.get(step.key), flat.placement(step))
-                for step in flat.steps
+        version = CollectionVersionRef.parse(content_version)
+        flat = await self._content.process_items.flatten_workflow(reference, version)
+        planner = await self._content.process_contracts.workflow_planner(version, reference)
+        by_key = {plan.key: plan for plan in planner.plans(WiringFacts())}
+        planned = PlannedOutline(
+            outline=WorkflowOutline(
+                workflow=reference,
+                steps=tuple(
+                    _outline_step(step, by_key.get(step.key), flat.placement(step))
+                    for step in flat.steps
+                ),
+                outcome_conditions=flat.outcome_conditions,
             ),
-            outcome_conditions=flat.outcome_conditions,
+            planner=planner,
         )
-        self._cache[key] = outline
+        self._cache[key] = planned
         while len(self._cache) > CACHED_OUTLINES:
             self._cache.popitem(last=False)
-        return outline
-
-
-def _asks_person(plan: StepPlan) -> frozenset[str]:
-    """The required inputs a person gives: before anything ran, nothing fills them."""
-    return frozenset(
-        item.declaration.name
-        for item in plan.inputs
-        if item.source is ValueSource.MISSING and item.takes_value and item.declaration.required
-    )
+        return planned
 
 
 def _outline_step(
@@ -125,9 +134,8 @@ def _outline_step(
     plan: StepPlan | None = None,
     placement: tuple[VersionRef, str] | None = None,
 ) -> OutlineStep:
-    """`plan`: module B's plan of the step before anything ran, which says what a person gives
-    and what an agent step needs of its LLM; `placement`, where module B's flattening places
-    it."""
+    """`plan`: module B's plan of the step before anything ran, which says what an agent
+    step needs of its LLM; `placement`, where module B's flattening places it."""
     definition = step.definition
     kind: StepKind
     match definition:
@@ -159,7 +167,6 @@ def _outline_step(
             and isinstance(definition.response, ReviewOutputResponse)
             else None
         ),
-        asks_person=frozenset() if plan is None else _asks_person(plan),
         placement=(
             None
             if placement is None

@@ -96,6 +96,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "workspace_access_denied",
   "tool_input_unavailable",
   "tool_environment_failed",
+  "tool_model_unavailable",
   "tool_output_upload_failed",
 ] as const satisfies readonly ServerProblemCode[];
 
@@ -186,6 +187,7 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   // What the connector or tool says went wrong: named in the text, folded behind Details.
   "tool_environment_failed",
   "tool_input_unavailable",
+  "tool_model_unavailable",
   "tool_output_too_large",
   "tool_output_upload_failed",
   "tool_runtime_unavailable",
@@ -196,6 +198,7 @@ const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<Describ
   "tool_failed",
   "tool_environment_failed",
   "tool_input_unavailable",
+  "tool_model_unavailable",
   "tool_output_too_large",
   "tool_output_upload_failed",
   "tool_runtime_unavailable",

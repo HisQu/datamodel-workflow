@@ -154,6 +154,14 @@ class PlannedInputBody(DeclaredInputBody):
         description="With `takes_item`: the item kinds whose versions may fill it. A "
         "version of a project subtype is checked on the version when the step runs.",
     )
+    asks_person: bool = Field(
+        description="With what has run and this run's values, a person gives it: it is "
+        "required, a value fills it, and nothing else does."
+    )
+    asks_entry: bool = Field(
+        description="With what has run, a person picks the entry it reads: it takes a corpus "
+        "entry, not a value, and nothing fills it, as the Thread works on none."
+    )
 
     @classmethod
     def of_planned(cls, planned: PlannedInput) -> Self:
@@ -168,6 +176,8 @@ class PlannedInputBody(DeclaredInputBody):
             takes_item=planned.takes_item,
             lineages=[TypeLineageBody.of(lineage) for lineage in planned.lineages],
             item_kinds=list(planned.item_kinds),
+            asks_person=planned.asks_person,
+            asks_entry=planned.asks_entry,
         )
 
 
@@ -222,6 +232,16 @@ class StepPlanBody(Body):
         default=None,
         description="What an agent step needs of its LLM; `null` for other steps.",
     )
+    needs_person: bool = Field(
+        description="By its placement alone, before anything ran: a person gives one of its "
+        "inputs, or answers it (a person step's response, a talk step's request). Whatever "
+        "has run, so a step keeps it while a run fills its inputs."
+    )
+    uses_llm: bool | None = Field(
+        description="An LLM carries out part of it: an agent or talk step, or a tool step "
+        "whose tool's contract says so; an embedding model is no LLM. `null` while its tool "
+        "doesn't resolve."
+    )
 
     @classmethod
     def of(cls, plan: StepPlan) -> Self:
@@ -238,4 +258,6 @@ class StepPlanBody(Body):
             llm_requirements=None
             if plan.llm_requirements is None
             else LlmRequirementsBody.of(plan.llm_requirements),
+            needs_person=plan.needs_person,
+            uses_llm=plan.uses_llm,
         )

@@ -8,6 +8,9 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { useTabTitle } from "../../../shell/workspace";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import type { LoadedProcess } from "../../workflows/data/processCatalogue";
+import type { ProcessScope } from "../../workflows/data/useProcess";
+import { useWorkflowPlans } from "../../workflows/data/useWorkflowPlans";
 import ProcessView from "../../workflows/view/ProcessView";
 import { useProcessViewChoices } from "../../workflows/view/useProcessViewChoices";
 import { useThreadOverview } from "../data/useThreadOverview";
@@ -49,13 +52,9 @@ function LoadedRunGraph({ overview }: { overview: ThreadOverview }) {
   const { t } = useTranslation();
   useOpenedProject(overview.projectId);
   useTabTitle({ kind: "thread", name: t("threads.runGraph.tabTitle", { title: overview.title }) });
-  const choices = useProcessViewChoices();
   // The run reads its project items at the Run's bound content version (F103).
   const commit = parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null;
   const { state: process, reload } = useThreadProcess(overview.workflow, overview.projectId, commit);
-  const { threadId } = overview;
-  // A step's state opens the Run view beside, where its entries are (WD-4).
-  const stepLink = useCallback(() => appPaths.thread(threadId), [threadId]);
   return (
     <div className="space-y-4 py-4">
       <RunGraphHeader overview={overview} workflowName={process.status === "loaded" ? (process.value?.workflow.name ?? null) : null} />
@@ -66,21 +65,34 @@ function LoadedRunGraph({ overview }: { overview: ThreadOverview }) {
           <LoadStatus state={process} loadingLabel={t("workflows.view.loading")} loadingClassName="py-10" onRetry={reload} />
           {/* The states are of the Workflow C names now: shown only on that Workflow's graph (X09). */}
           {process.status === "loaded" && process.value !== null && process.value.workflow.reference === overview.workflow ? (
-            <ProcessView
-              process={process.value}
-              display={choices.display}
-              onDisplayChange={choices.setDisplay}
-              density={choices.density}
-              onDensityChange={choices.setDensity}
-              layout={choices.layout}
-              onLayoutChange={choices.setLayout}
-              run={overview.detail}
-              stepLinkInThread={stepLink}
-              canvas="page"
-            />
+            <RunProcessView process={process.value} overview={overview} scope={{ projectId: overview.projectId, commit }} />
           ) : null}
         </>
       )}
     </div>
+  );
+}
+
+/** The graph of the Workflow the Run follows, with its cards' axes from that Workflow's plans at the Run's scope, as on the Workflow graph (WD-1+3). */
+function RunProcessView({ process, overview, scope }: { process: LoadedProcess; overview: ThreadOverview; scope: ProcessScope }) {
+  const choices = useProcessViewChoices();
+  const plans = useWorkflowPlans(process.workflow.reference, scope);
+  const { threadId } = overview;
+  // A step's state opens the Run view beside, where its entries are (WD-4).
+  const stepLink = useCallback(() => appPaths.thread(threadId), [threadId]);
+  return (
+    <ProcessView
+      process={process}
+      plans={plans}
+      display={choices.display}
+      onDisplayChange={choices.setDisplay}
+      density={choices.density}
+      onDensityChange={choices.setDensity}
+      layout={choices.layout}
+      onLayoutChange={choices.setLayout}
+      run={overview.detail}
+      stepLinkInThread={stepLink}
+      canvas="page"
+    />
   );
 }

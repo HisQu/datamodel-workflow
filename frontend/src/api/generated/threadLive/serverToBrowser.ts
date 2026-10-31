@@ -979,6 +979,10 @@ export type OutputsOmitted = number;
  * Where it starts.
  */
 export type RequestEntry4 = number;
+/**
+ * The inputs a person gives first, while it needs input.
+ */
+export type MissingInputs = string[];
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
 export type StepKey9 = string;
 /**
@@ -995,14 +999,28 @@ export type Host1 = string;
  * again: a quiet note on the kept result.
  */
 export type KeptInputChanges1 = KeptInputChange[];
+/**
+ * The inputs a person gives first, while it needs input.
+ */
+export type MissingInputs1 = string[];
 export type StepKey10 = string;
 /**
  * The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).
  */
 export type ThreadDisplayStatus =
   "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
+/**
+ * Who may answer it (W-22 slice 1).
+ */
+export type RequestAudience =
+  "host" | "participants" | "change_set_curators" | "result_curators" | "memory_owner";
 export type RequestEntry5 = number;
+export type ResponseKind = string;
 export type StepKey11 = string;
+/**
+ * The Run left its Workflow while it waits; the request stays open.
+ */
+export type WorkflowLeft = boolean;
 /**
  * The server's order of what is said about the Thread (see the module).
  */
@@ -1129,6 +1147,53 @@ export type Title5 = string;
 export type WaitingForSender = number[];
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
+export type ViewerActionName =
+  | "post_message"
+  | "request_reply"
+  | "cancel_turn"
+  | "answer_request"
+  | "run_step"
+  | "skip_step"
+  | "run_to"
+  | "stop_run_to"
+  | "reopen"
+  | "offer_hosting"
+  | "request_hosting"
+  | "attach"
+  | "move_hosting"
+  | "accept_hosting"
+  | "approve_hosting"
+  | "rename"
+  | "change_settings"
+  | "leave_workflow"
+  | "resume_workflow"
+  | "switch_workflow"
+  | "run_on_many";
+/**
+ * What a refusal is about, so the web knows whether to offer the action at all.
+ */
+export type RefusalConcern = "viewer" | "run";
+/**
+ * Why an action is not open to a person now; the web says it, and where it can be done.
+ */
+export type ActionRefusal =
+  | "closed"
+  | "saved_not_host"
+  | "not_host"
+  | "not_own_route"
+  | "turn_open"
+  | "request_waiting"
+  | "no_comment_permission"
+  | "no_propose_permission"
+  | "already_host"
+  | "no_active_workflow"
+  | "step_not_skippable"
+  | "step_already_ran";
+/**
+ * The open turn's ID, the waiting request's entry number, or a step key.
+ */
+export type Target = string | null;
+export type Actions = ViewerAction[];
 export type Kind31 = "message_delta";
 export type MessageIndex = number;
 export type Text4 = string;
@@ -1143,7 +1208,15 @@ export type Kind33 = "plan";
 export type Done = number;
 export type Kind34 = "work_progress";
 export type Total = number;
-export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
+/**
+ * The model is on the PC and the tool starts: the step no longer says it downloads.
+ */
+export type Finished = boolean;
+export type Kind35 = "model_download";
+export type ReceivedBytes = number;
+export type Events = (
+  MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent | ModelDownloadEvent
+)[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
 export type TurnId10 = string;
@@ -2308,6 +2381,7 @@ export interface ThreadStateMessage {
   facts: ThreadFacts;
   thread_id: ThreadId4;
   type: Type2;
+  viewer: ThreadViewer;
 }
 /**
  * What a Thread's overview and its live state both say of it now. The newer of the two
@@ -2395,6 +2469,7 @@ export interface StepDetail {
    */
   attempt?: StepAttempt | null;
   display_state: StepDisplayState;
+  missing_inputs?: MissingInputs;
   progress: StepProgressState;
   step_key: StepKey9;
 }
@@ -2435,6 +2510,7 @@ export interface ThreadProjection {
 }
 export interface ProjectedStep {
   display_state: StepDisplayState;
+  missing_inputs?: MissingInputs1;
   progress: StepProgressState;
   step_key: StepKey10;
 }
@@ -2443,8 +2519,11 @@ export interface ProjectedStep {
  * Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
  */
 export interface ProjectedHumanStep {
+  audience: RequestAudience;
   request_entry: RequestEntry5;
+  response_kind: ResponseKind;
   step_key: StepKey11;
+  workflow_left?: WorkflowLeft;
 }
 /**
  * An open turn that waits: the open turn, or a tool run its agent asked for.
@@ -2554,6 +2633,24 @@ export interface ChoiceMade {
   step: Step7;
 }
 /**
+ * What this follower may do now (W-22 slice 2); built for each connection, never shared.
+ */
+export interface ThreadViewer {
+  actions?: Actions;
+}
+export interface ViewerAction {
+  action: ViewerActionName;
+  /**
+   * What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own.
+   */
+  concern?: RefusalConcern | null;
+  /**
+   * Why it is not open to this person now; `None` when it is.
+   */
+  refusal?: ActionRefusal | null;
+  target?: Target;
+}
+/**
  * Ephemeral: kept in memory only; the result is the entry.
  */
 export interface TurnProgressMessage {
@@ -2594,10 +2691,24 @@ export interface WorkProgressEvent {
   total: Total;
 }
 /**
+ * The bytes of the local model a tool names received so far, fetched once per PC before the
+ * tool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent
+ * only where both sides list `tool_model_provisioning/1`.
+ */
+export interface ModelDownloadEvent {
+  finished: Finished;
+  kind: Kind35;
+  received_bytes: ReceivedBytes;
+}
+/**
  * The running turn so far, for a browser that subscribes mid-turn.
  */
 export interface TurnSnapshotMessage {
   messages: Messages;
+  /**
+   * The bytes of the local model fetched for a tool run before its work starts (V-4).
+   */
+  model_download?: ModelDownloadEvent | null;
   progress_sequence: ProgressSequence1;
   thread_id: ThreadId6;
   tool_calls: ToolCalls;

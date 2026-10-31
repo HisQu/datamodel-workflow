@@ -24,7 +24,7 @@ from dmw.content.ontology.term_cards import TermRelations, term_card_values, ter
 from dmw.content.ontology.term_details import term_details
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import ClosureView, model_closure
+from dmw.content.services.process.model_closure import ClosureView, model_closure, version_types
 from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -321,10 +321,12 @@ class OntologyService:
         context = self._context
 
         def read_usage() -> list[ItemUsage]:
+            store = context.open_store(content_version.collection_id)
             return connected_item_usages(
-                context.open_store(content_version.collection_id),
+                store,
                 content_version.commit,
                 codec=context.item_files,
+                types=version_types(context, content_version, store),
                 changed_terms=frozenset({iri}),
                 own_changes={},
             )

@@ -3,6 +3,7 @@ import type { CardGeometry, Point } from "../model/cardGeometry";
 import type { NodeRun } from "../model/graphRun";
 import { absoluteOrigins, type EdgeRoute } from "../model/edgeRoutes";
 import type { NodeBox } from "../model/graphLayout";
+import type { PlacementAxes } from "../model/placementAxes";
 import { isExpandable, type GraphEdge, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
 import type { CardInteraction } from "./cardInteraction";
 import type { DetailContext } from "./detailLines";
@@ -20,6 +21,8 @@ import type { NodeText } from "./nodeText";
 export interface NodeDescription {
   /** What it shows of the Run on the run graph; `null` on the Workflow graph, or before C names it. */
   readonly run: NodeRun | null;
+  /** A step card's placement axes as module B's plan says them (WD-1+3); `null` without a plan, as in the editor. */
+  readonly axes: PlacementAxes | null;
   readonly text: NodeText;
   /** A card's geometry; `null` for an open frame, which holds other nodes. */
   readonly geometry: CardGeometry | null;

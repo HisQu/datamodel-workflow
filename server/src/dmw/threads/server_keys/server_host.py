@@ -264,5 +264,6 @@ class ServerHost:
         self._reported = self._report().model_dump(mode="json", by_alias=True)
         return self._reported
 
-    def _free_slots(self) -> int:
-        return max(0, self._report().maximum_concurrent_turns - len(self._turns))
+    def _free_slots(self) -> int | None:
+        limit = self._report().maximum_concurrent_turns
+        return None if limit is None else max(0, limit - len(self._turns))

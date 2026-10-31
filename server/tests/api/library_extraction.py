@@ -1,5 +1,5 @@
 """The pinned library extraction world: a fake connector, the seeded fictional library bound
-to a project, and its extraction thread. Used by the extraction and capture-world tests."""
+to a project, and its extraction thread. Used by the API tests of the seeded library."""
 
 from __future__ import annotations
 
@@ -123,8 +123,25 @@ def prepare(socket: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
     receive_until(socket, "turn.finished.ack")
 
 
-def library_thread(world: ApiWorld) -> None:
-    bind_library(world, seed_library(world))
+def library_thread(world: ApiWorld, library_project_id: str) -> None:
+    """Bind the project to the seeded library and start the library extraction thread."""
+    bindings = bind_library(world, library_project_id)
+    api = DmwApiClient(TestClientTransport(world.client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    world.thread_body = _ok(
+        world.client.post(
+            f"/api/projects/{world.project_id}/threads",
+            headers=world.headers,
+            json={
+                "title": "Extract the fictional entry",
+                "workflow": api.item_reference(library_project_id, WORKFLOW),
+                "bindings": bindings,
+                "settings": facts_of(world.thread_body)["settings"],
+                "client_request_id": "library-extraction",
+            },
+        ),
+        201,
+    )
 
 
 def seed_library(world: ApiWorld) -> str:
@@ -157,8 +174,8 @@ def _may_start(item: SeedItem) -> bool:
     return lifecycle_transition_problem(None, lifecycle_field(content)) is None
 
 
-def bind_library(world: ApiWorld, library_project_id: str) -> None:
-    """Bind the project to the seeded library and start the library extraction thread."""
+def bind_library(world: ApiWorld, library_project_id: str) -> dict[str, JsonValue]:
+    """Bind the project to the seeded library; the world's Thread bindings at the bound content."""
     client = world.client
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
@@ -245,23 +262,7 @@ def bind_library(world: ApiWorld, library_project_id: str) -> None:
     content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
     bindings = facts_of(world.thread_body)["bindings"]
     assert isinstance(bindings, dict)
-    world.thread_body = _ok(
-        client.post(
-            f"/api/projects/{world.project_id}/threads",
-            headers=world.headers,
-            json={
-                "title": "Extract the fictional entry",
-                "workflow": api.item_reference(library_project_id, WORKFLOW),
-                "bindings": {
-                    **bindings,
-                    "content_version": f"{content['collection_id']}@{view['head']}",
-                },
-                "settings": facts_of(world.thread_body)["settings"],
-                "client_request_id": "library-extraction",
-            },
-        ),
-        201,
-    )
+    return {**bindings, "content_version": f"{content['collection_id']}@{view['head']}"}
 
 
 def extractions(world: ApiWorld) -> list[dict[str, JsonValue]]:

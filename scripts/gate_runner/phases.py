@@ -9,7 +9,6 @@ import contextlib
 import json
 import platform
 import shutil
-import threading
 import time
 from dataclasses import dataclass, field, fields
 from datetime import UTC, datetime
@@ -24,21 +23,27 @@ if TYPE_CHECKING:
 
 PHASES_FILE: Final = "gate-phases.json"
 OUTCOMES_FILE: Final = "gate-outcomes.xml"
-LOG_FORMAT: Final = "dmw-gate-phases/1"
+LOG_FORMAT: Final = "dmw-gate-phases/2"
+"""2: one lane a run, so a phase no longer names the branch it ran on."""
 
 
 class Scope(StrEnum):
-    """What a passed gate ran."""
+    """What a passed gate job ran: one lane of the gate (plan.py)."""
 
     FULL = "full"
-    """The server suite against the databases and the exchange stack, and every static check
-    beside it."""
-    WITHOUT_EXCHANGE = "without-exchange"
-    """As `full`, but without the exchange test (`--only-mongo`)."""
+    """The whole server suite but the exchange test, in one job: a server unit without a shard."""
+    SHARD = "shard"
+    """One declared shard of the server suite (plan.SHARDS)."""
     SELECTED_SERVER = "selected-server"
-    """Only the named server test paths (`--tests`)."""
+    """Only the named or mirrored server test paths."""
     STATIC_ONLY = "static-only"
-    """Only the database-free checks (`--static-only`)."""
+    """Only the database-free checks (the static lane)."""
+    PACKAGED = "packaged"
+    """The installed connector, built, paired and running a library tool."""
+    VISIBLE_IDS = "visible-ids"
+    """The main pages, headless, without raw IDs beyond their baseline."""
+    TRAY = "tray"
+    """The connector's tray, its Rust tests and lints."""
 
 
 class PhaseStatus(StrEnum):
@@ -50,8 +55,6 @@ class PhaseStatus(StrEnum):
 @dataclass(slots=True)
 class Phase:
     name: str
-    branch: str
-    """`main`, or `static` for the checks that run beside the server tests."""
     started_at: str
     status: PhaseStatus = PhaseStatus.RUNNING
     ended_at: str | None = None
@@ -94,31 +97,18 @@ def now() -> str:
 
 
 class PhaseLog:
-    """The phases of one gate run, from the main thread and the static checks' thread."""
+    """The phases of one gate run, one after another."""
 
     def __init__(self, run_id: str, commit: str, scope: Scope) -> None:
         self.run_id, self.commit, self.scope = run_id, commit, scope
         self.started_at = now()
         self.phases: list[Phase] = []
         self.containers: dict[str, object] = {}
-        self.stopped: str | None = None
-        self._lock = threading.Lock()
-
-    def stop_main(self, reason: str) -> None:
-        """Stop every running main phase and any that start later."""
-        with self._lock:
-            self.stopped = reason
-            for phase in self.phases:
-                if phase.branch == "main" and phase.status == PhaseStatus.RUNNING:
-                    phase.stop()
 
     @contextlib.contextmanager
-    def phase(self, name: str, branch: str = "main") -> Iterator[Phase]:
-        phase = Phase(name=name, branch=branch, started_at=now())
-        with self._lock:
-            self.phases.append(phase)
-            if branch == "main" and self.stopped is not None:
-                phase.stop()
+    def phase(self, name: str) -> Iterator[Phase]:
+        phase = Phase(name=name, started_at=now())
+        self.phases.append(phase)
         started = time.monotonic()
         try:
             yield phase

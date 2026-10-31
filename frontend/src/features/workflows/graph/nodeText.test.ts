@@ -39,7 +39,7 @@ describe("nodeText", () => {
     const original = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set()).nodes.find((node) => node.kind === "step");
     if (original?.kind !== "step") throw new Error("fixture has a step");
     const node = { ...original, step: decoded.step };
-    const asks = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null }, i18n.getFixedT("de")).find((line) => line.key === "asks")?.values[0]?.text;
+    const asks = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null, axes: null }, i18n.getFixedT("de")).find((line) => line.key === "asks")?.values[0]?.text;
     expect(asks).toContain(translated ? "Prüfen Sie, ob alle vorgesehenen Dateien" : "Check that every intended file");
     if (translated) expect(asks).not.toContain("Check that every intended file");
   });
@@ -59,7 +59,7 @@ describe("nodeText", () => {
     const node = { ...original, step: decoded.step };
     const german = i18n.getFixedT("de");
     const fact = nodeText(node, null, german).fact;
-    const details = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null }, german).find((line) => line.key === "answer")?.values[0]?.text;
+    const details = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null, axes: null }, german).find((line) => line.key === "answer")?.values[0]?.text;
     expect(fact).toContain("Fertig");
     expect(details).toContain("Fertig");
     expect(fact).not.toContain("Done");
@@ -69,6 +69,22 @@ describe("nodeText", () => {
       expect(details).toContain("Create, Fertig");
     }
     expect(decoded.step.definition).toMatchObject({ response: { kind: "choice", options } });
+  });
+
+  it.each([
+    { axes: { needsPerson: true, usesLlm: true }, words: ["workflows.axes.needsPerson", "workflows.axes.withLlm"] },
+    { axes: { needsPerson: false, usesLlm: false }, words: ["workflows.axes.inputsCovered", "workflows.axes.withoutLlm"] },
+    // A tool that doesn't resolve: no LLM word, never a guessed "without".
+    { axes: { needsPerson: false, usesLlm: null }, words: ["workflows.axes.inputsCovered"] },
+    // Without a plan, as in the editor's draft: no line at all.
+    { axes: null, words: null },
+  ])("names both of a step's axes on its open card, as the plan says them: $words", ({ axes, words }) => {
+    // Spec: WD-1+3 (Johannes, 30 Oct 11:35): a person's input or covered inputs; with or without an LLM.
+    const catalogue = fixtureCatalogue();
+    const node = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set()).nodes.find((candidate) => candidate.kind === "step" && candidate.step !== null);
+    if (node === undefined) throw new Error("fixture has a step");
+    const kind = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null, axes }, t).find((line) => line.key === "kind");
+    expect(kind?.values.map((value) => value.text) ?? null).toEqual(words);
   });
 
   it("names a source's read setting when every step that reads it shares it", () => {

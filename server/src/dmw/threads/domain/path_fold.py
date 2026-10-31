@@ -347,7 +347,9 @@ class _Fold:
     def _human_step_requested(self, entry: ThreadEntry, payload: HumanStepRequestedPayload) -> None:
         self.blocked.clear()
         self.header.open_human_step = OpenHumanStep(
-            request_entry=entry.number, step_key=payload.step_key
+            request_entry=entry.number,
+            step_key=payload.step_key,
+            response_kind=str(payload.response.get("kind")),
         )
         self.made.requested(entry.number, payload.step, key=payload.step_key, entry=entry.number)
         self.progress.requested(payload.step_key, StepProgressEvent.HUMAN_STEP_REQUESTED)

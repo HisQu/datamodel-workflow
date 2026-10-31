@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { UiErrorException } from "../../errors/uiError";
 import { previewFork, readForkPoint } from "./threadsApi";
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -42,4 +43,13 @@ it("previews a fork with the same request the fork sends, and reads what it keep
   expect(preview.continueWithStep).toBe("confirm");
   expect(preview.steps.map((step) => step.kept)).toEqual([true, false]);
   expect(preview.notes).toEqual([{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222" }]);
+});
+
+it("refuses a step state the API doesn't know instead of previewing it as later (C2-08)", async () => {
+  // Spec: audit C2-08: a preview step's state is one of StepProgressState; anything else breaks the contract and
+  // shows as a load error, never as a step that runs later.
+  const answer = { at_entry: 4, workflow: null, continue_with_step: "confirm", steps: [{ step_key: "describe", step: "describe-step@v1", state: "future_state", kept: false }], kept_input_changes: [] };
+  vi.stubGlobal("fetch", vi.fn<typeof globalThis.fetch>().mockImplementation(() => Promise.resolve(Response.json(answer))));
+
+  await expect(previewFork("0192f0e2-ffff-7000-8000-000000000001", { atEntry: 4 })).rejects.toBeInstanceOf(UiErrorException);
 });

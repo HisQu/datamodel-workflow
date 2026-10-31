@@ -8,6 +8,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
+import { actionDecision } from "../page/viewerActions";
 import { takeOver, takeOverAutomatically } from "./automaticHosting";
 import { hostOfferDecided } from "./incomingHostOffers";
 import HostingChoiceForm from "./HostingChoiceForm";
@@ -43,6 +44,10 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, onClose }: Ho
   if (overview.host === currentUserId) {
     return null;
   }
+  // Module C's decision (W-22 slice 4): accepting runs it on your PC, which needs permission to propose changes, and
+  // waits for an open turn; both Accepts say why.
+  const accepting = actionDecision(overview.viewer, "accept_hosting");
+  const acceptRefused = accepting.refusal === null ? undefined : t(`threads.refusals.${accepting.refusal}`);
 
   const takeOverNow = () => {
     submit(async () => {
@@ -70,13 +75,14 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, onClose }: Ho
             threadId={threadId}
             current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null }}
             submitLabel={t("threads.hostOffer.accept")}
+            submitRefused={acceptRefused}
             submitting={state.status === "submitting"}
             onSubmit={takeOverWith}
             onCancel={() => { setChoosing(false); }}
           />
         ) : (
           <div className="flex gap-2">
-            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} onClick={takeOverNow}>{t("threads.hostOffer.accept")}</AppButton>
+            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} unavailable={acceptRefused} onClick={takeOverNow}>{t("threads.hostOffer.accept")}</AppButton>
             <AppButton
               variant="secondary"
               size="sm"

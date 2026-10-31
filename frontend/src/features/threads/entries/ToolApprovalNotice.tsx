@@ -1,3 +1,5 @@
+import { useThreadContext } from "../page/threadPageContext";
+import { approvalName } from "./toolApproval";
 import { useTranslation } from "react-i18next";
 import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
@@ -36,13 +38,15 @@ function Command({ text }: { text: string }) {
  */
 export default function ToolApprovalNotice({ approval, waiting, hostConnectorId }: ToolApprovalNoticeProps) {
   const { t } = useTranslation();
+  const { stepName } = useThreadContext();
   const target = useApprovalTarget(hostConnectorId);
+  const tool = approvalName(approval, stepName, t("threads.toolApproval.agentsTool"));
   const pc = target?.pc ?? t("threads.toolApproval.hostPc");
   const pending = waiting && target !== null ? approval.answerable : null;
   const answerable = pending !== null && pending.pending.web_app_answers === "accepted" ? pending : null;
   return (
     <div role="alert">
-      <StatusMessage tone="warning" title={answerable === null ? t("threads.toolApproval.title", { tool: approval.toolName }) : t("threads.toolApproval.wantsToRun", { tool: approval.toolName, pc })}>
+      <StatusMessage tone="warning" title={answerable === null ? t("threads.toolApproval.title", { tool }) : t("threads.toolApproval.wantsToRun", { tool, pc })}>
         {target?.elsewhere === true ? <p className="font-semibold">{t("threads.toolApproval.notThisPc", { pc })}</p> : null}
         {answerable !== null ? (
           <>

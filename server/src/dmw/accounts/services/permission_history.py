@@ -20,6 +20,7 @@ from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.permission_history import (
     AccountStateChange,
     CurationGrant,
+    GroupCurationRecord,
     GroupRoleRecord,
     MembershipGrant,
     PermissionChange,
@@ -156,6 +157,18 @@ class PermissionHistoryService:
         """A project gave a group a role, changed it or took it away (F18)."""
         await self._record(project_id, change, None, group=group, actor=actor)
 
+    async def group_curation_recorded(
+        self, project_id: ProjectId, curation: GroupCurationRecord, *, actor: UserId
+    ) -> None:
+        """The kinds a group curates in a project changed (F133); none once taken."""
+        await self._record(
+            project_id,
+            PermissionChange.GROUP_CURATION_CHANGED,
+            None,
+            group_curation=curation,
+            actor=actor,
+        )
+
     async def project_lifecycle_recorded(
         self, project_id: ProjectId, transition: ProjectTransition
     ) -> None:
@@ -265,6 +278,7 @@ class PermissionHistoryService:
         curation: CurationGrant | None = None,
         settings: ProjectSettingsChange | None = None,
         group: GroupRoleRecord | None = None,
+        group_curation: GroupCurationRecord | None = None,
         at: datetime | None = None,
     ) -> None:
         event = PermissionEvent(
@@ -279,6 +293,7 @@ class PermissionHistoryService:
             at=self._clock.now() if at is None else at,
             reconstructed=actor is None,
             group=group,
+            group_curation=group_curation,
         )
         try:
             await self._storage.permission_events.insert(event)

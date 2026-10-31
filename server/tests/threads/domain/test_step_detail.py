@@ -16,7 +16,7 @@ from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain import status_projection
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.domain.path_types import PartOutput, WorkflowOutline
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS, PartOutput, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.status_projection import (
     ProjectedStep,
@@ -102,7 +102,7 @@ def test_the_detail_carries_at_most_its_budget_of_values_and_counts_the_rest(
     log.finished(turn, log.requested(turn, step_key="annotate"))
     log.answered(log.human_step("review"))
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
-    steps = folded_steps(view, OUTLINE)
+    steps = folded_steps(view, OUTLINE, NO_PERSON_INPUTS)
     made = sum(len(parts) for parts in view.attempts_outputs().values())
     monkeypatch.setattr(status_projection, "DETAIL_VALUES", 1)
 
@@ -186,7 +186,7 @@ def test_a_finished_runs_part_done_group_shows_its_remainder_as_its_steps_show_i
     log.finished(turn, log.requested(turn, step_key="model.annotate"))
     log.closed()
     view = fold_path(log.entries, GROUPED, first_own_number=1)
-    steps = folded_steps(view, GROUPED)
+    steps = folded_steps(view, GROUPED, NO_PERSON_INPUTS)
     details = step_details(
         steps, folded_status(view, steps, GROUPED), view, open_turn_state=None, waits=()
     )

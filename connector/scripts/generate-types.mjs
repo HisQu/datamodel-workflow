@@ -19,6 +19,7 @@ const targets = {
     sources: [
       ["../schema/connector-protocol/server-to-connector.schema.json", "serverToConnector"],
       ["../schema/connector-protocol/connector-to-server.schema.json", "connectorToServer"],
+      ["../schema/connector-protocol/frozen-source-scope.schema.json", "frozenSourceScope"],
     ],
     outputDirectory: "src/protocol/generated",
   },

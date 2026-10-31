@@ -62,6 +62,7 @@ def _merge(store: VersionStore, change_set_id: ChangeSetId, head: GitObjectId) -
         change_set_id=change_set_id,
         target_branch=MAIN,
         expected_change_set_head=head,
+        expected_target_head=store.read_reference(MAIN),
         description=DESCRIPTION,
     ).merge_commit
 
@@ -129,6 +130,31 @@ def test_merge_takes_only_the_reviewed_head(tmp_path: Path) -> None:
 
     assert raised.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
     assert store.read_reference(MAIN) == main_head
+
+
+def test_merge_lands_only_on_the_target_head_it_was_checked_against(tmp_path: Path) -> None:
+    """Spec: C1-01 item 4 (Sol r2 S5): a merge is checked against the target's head, its pins
+    admitted with the bindings there; if the target moved since, nothing merges, even where
+    no item conflicts, so nothing unchecked lands."""
+    store = _store_with_main(tmp_path)
+    change_set_id = ChangeSetId.generate()
+    start_change_set_branch(store, change_set_id=change_set_id, target_branch=MAIN)
+    head = _commit(store, change_set_branch_reference(change_set_id), WriteFile(EXAMPLE, b"e\n"))
+    checked = store.read_reference(MAIN)
+    moved = _commit(store, MAIN, WriteFile(LABELS, b"labels v2\n"))
+
+    with pytest.raises(DmwError) as raised:
+        merge_change_set_branch(
+            store,
+            change_set_id=change_set_id,
+            target_branch=MAIN,
+            expected_change_set_head=head,
+            expected_target_head=checked,
+            description=DESCRIPTION,
+        )
+
+    assert raised.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+    assert store.read_reference(MAIN) == moved
 
 
 def test_merged_version_never_changes(tmp_path: Path) -> None:

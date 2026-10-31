@@ -5,19 +5,48 @@ from __future__ import annotations
 
 import importlib
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
 REPOSITORY: Final = Path(__file__).resolve().parents[3]
 SCRIPT: Final = REPOSITORY / "scripts" / "gate.py"
 SAMPLE_RUN_ID: Final = "dmw-gate-0000abcd"
+FICTIONAL_COMMIT: Final = "0123456789abcdef0123456789abcdef01234567"
 
 
 def sample_run() -> object:
     """A fixed gate run for asserting names and labels."""
     return importlib.import_module("gate_runner.runs").GateRun(SAMPLE_RUN_ID, 1)
+
+
+class Unit(Protocol):
+    """What these tests read of gate_runner/plan.py's GateUnit: the gate runs on bare Python,
+    outside the server's types, so its classes reach the tests only at run time."""
+
+    revision: str
+    lane: str
+    stages: frozenset[str]
+    tests: tuple[str, ...]
+    workers: int | None
+    shard: str
+    ignores: tuple[str, ...]
+
+    @property
+    def label(self) -> str: ...
+
+    def to_json(self) -> str: ...
+
+
+def gate_unit(lane: str = "server", stages: Iterable[str] | None = None, **options: object) -> Unit:
+    """A unit (gate_runner/plan.py) at a fictional commit: the lane's stages unless named."""
+    plan = importlib.import_module("gate_runner.plan")
+    chosen = plan.LANES[lane].stages if stages is None else {plan.Stage(name) for name in stages}
+    if isinstance(purpose := options.get("purpose"), str):
+        options["purpose"] = plan.Purpose(purpose)
+    unit: Unit = plan.GateUnit(FICTIONAL_COMMIT, lane, frozenset(chosen), **options)
+    return unit
 
 
 def phase_log() -> object:
