@@ -9,7 +9,6 @@ fictional content only."""
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -39,6 +38,7 @@ from tests.threads.batch_support import (
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, annotation_step
 from tests.threads.hub_support import connected, server_host_features
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
@@ -141,11 +141,11 @@ async def test_a_connector_without_the_feature_is_sent_no_turn_with_step_instruc
 
     async with connected(world) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
-        await asyncio.sleep(0.5)
-        assert socket.of_type("turn.start") == []
+        finished = await wait_until(
+            lambda: _finished_turn(world, thread_id), "the refused turn's end in the Thread's log"
+        )
+        assert socket.of_type("turn.start") == [], "refused before anything is sent"
 
-    entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
-    finished = next(e.payload for e in entries if isinstance(e.payload, TurnFinishedPayload))
     assert finished.outcome.value == "failed"
     assert finished.problem is not None
     assert finished.problem.code == "agent_unavailable"
@@ -205,6 +205,12 @@ async def _talk(world: World, thread_id: ThreadId, client_key: str) -> TurnReque
     )
     assert isinstance(entry.payload, TurnRequestedPayload)
     return entry.payload
+
+
+async def _finished_turn(world: World, thread_id: ThreadId) -> TurnFinishedPayload | None:
+    """The Thread's first turn end, once its log holds one."""
+    entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
+    return next((e.payload for e in entries if isinstance(e.payload, TurnFinishedPayload)), None)
 
 
 def _blocks(start: dict[str, object]) -> list[tuple[str, str]]:
