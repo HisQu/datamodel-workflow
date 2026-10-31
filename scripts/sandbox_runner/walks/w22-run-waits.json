@@ -101,30 +101,6 @@
       "as": "contributor",
       "locale": "en-GB",
       "width": 700
-    },
-    {
-      "actions": [
-        {
-          "dump": true,
-          "full": true,
-          "goto": "@ready",
-          "shot": "ready-contributor-de-wide",
-          "wait": 3000
-        },
-        {"hover": "/^Ausführen$/", "shot": "run-refused-contributor-de", "wait": 600},
-        {"click": "Schritt ändern", "shot": "skip-refused-contributor-de", "wait": 600}
-      ],
-      "as": "contributor",
-      "locale": "de-DE"
-    },
-    {
-      "actions": [
-        {"full": true, "goto": "@ready", "shot": "ready-contributor-en-wide", "wait": 3000},
-        {"hover": "/^Run$/", "shot": "run-refused-contributor-en", "wait": 600},
-        {"click": "Change step", "shot": "skip-refused-contributor-en", "wait": 600}
-      ],
-      "as": "contributor",
-      "locale": "en-GB"
     }
   ]
 }
