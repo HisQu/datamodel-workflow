@@ -44,7 +44,7 @@ from .plan import LANES, GateUnit, Stage
 from .runs import GateRun, leftover_runs, remove_run
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
 from .stale import DEFAULT_AGE_HOURS, stale_runs
-from .static_checks import SERVER_TESTS_RECIPE, check_recipes, run_static_checks
+from .static_checks import SERVER_TESTS_RECIPE, check_recipes, leaf_table, run_static_checks
 from .watch import SAMPLE_SECONDS
 
 if TYPE_CHECKING:
@@ -130,14 +130,25 @@ def gate(
             if not with_tests:
                 # The server lane runs these tests against the databases.
                 leaves = [leaf for leaf in leaves if leaf != SERVER_TESTS_RECIPE]
-            run_static_checks(checkout, phases, environment=environment, recipes=leaves)
+            # Every leaf runs past a failure, so one round names every failing check (PK-2: six
+            # fleet rounds for six findings, 31 Oct 2026); a merge gate's too, whose failures
+            # are fixed together. The rest cost minutes within this one job.
+            try:
+                run_static_checks(
+                    checkout, phases, environment=environment, keep_going=True, recipes=leaves
+                )
+            finally:
+                print(f"\nThe static checks, leaf by leaf:\n{leaf_table(leaves, phases)}")
 
         tests = (
             "including"
             if with_tests
             else f"without {SERVER_TESTS_RECIPE}, which the server lane runs:"
         )
-        steps = [f"just {CHECK_RECIPE} on the snapshot, {tests} database-free server tests"]
+        steps = [
+            f"just {CHECK_RECIPE} on the snapshot, {tests} database-free server tests; every "
+            "leaf runs past a failure, then a table of each leaf's exit code"
+        ]
         verdict = f"database-free checks (just {CHECK_RECIPE})"
         return run_in_snapshot(
             unit, snapshot, results, phases, steps, verdict, static, node=node, dry_run=dry_run

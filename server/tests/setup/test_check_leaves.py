@@ -7,7 +7,6 @@ at the first failure, as just does, and never skips. The scripts are loaded from
 from __future__ import annotations
 
 import importlib
-import io
 import shutil
 import subprocess
 import sys
@@ -157,14 +156,15 @@ def test_a_pass_counts_only_in_the_same_check_context(
     assert static_passes.passes(checkout, state) == {}
 
 
-# Spec: gate_runner/static_checks.py: the gate's static checks end at the first failure, as in just.
-def test_the_gate_stops_at_the_first_failing_leaf(checkout: Path) -> None:
+# Spec: gate_runner/static_checks.py: without keep_going (`just verify`'s
+# --stop-at-first-failure), the static checks end at the first failure, as in just.
+def test_without_keep_going_the_checks_stop_at_the_first_failing_leaf(checkout: Path) -> None:
     static_checks: ModuleType = importlib.import_module("gate_runner.static_checks")
     phases: ModuleType = importlib.import_module("gate_runner.phases")
     log = phases.PhaseLog("dmw-gate-0000abcd", "0000abc", phases.Scope.STATIC_ONLY)
 
     with pytest.raises(static_checks.GateError, match="exit 3"):
-        static_checks.run_static_checks(checkout, log, io.StringIO())
+        static_checks.run_static_checks(checkout, log)
 
     assert [(phase.name, phase.exit_code) for phase in log.phases] == [
         ("check-first", 0),
@@ -184,7 +184,8 @@ def test_the_gate_runs_every_leaf_whatever_the_record_says(checkout: Path) -> No
     assert list(static_passes.passes(checkout, state)) == leaves
     log = phases.PhaseLog("dmw-gate-0000abcd", "0000abc", phases.Scope.STATIC_ONLY)
 
-    with pytest.raises(static_checks.GateError, match="exit 3"):
-        static_checks.run_static_checks(checkout, log, io.StringIO())
+    # As the gate's static lane runs them: every leaf, past a failure.
+    with pytest.raises(static_checks.GateError, match="1 of 3 recipes failed: check-broken"):
+        static_checks.run_static_checks(checkout, log, keep_going=True)
 
-    assert [phase.name for phase in log.phases] == ["check-first", "check-broken"]
+    assert [phase.name for phase in log.phases] == leaves

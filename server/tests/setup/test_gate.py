@@ -303,6 +303,47 @@ def test_the_static_lane_runs_the_server_test_leaf_only_in_a_builders_gate(
     }
 
 
+# Spec: the orchestrator, 31 Oct 2026 (PK-2: six fleet rounds for six static findings): the
+# static lane runs every leaf past a failure, fails naming each failed leaf, and ends with the
+# table of each leaf's exit code, as `just check-leaves` does.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+def test_the_static_lane_names_every_failing_leaf_in_one_round(
+    gate: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    checks = importlib.import_module("gate_runner.static_checks")
+    leaves = ["check-file-size", "check-web", "check-json-layout"]
+    monkeypatch.setattr(gate, "check_recipes", lambda _root: leaves)
+    monkeypatch.setattr(
+        gate, "run_in_snapshot", lambda *args, **_kw: args[6](tmp_path, args[3]) or 0
+    )
+    ran: list[str] = []
+
+    def run(command: list[str], *_args: object, **_kwargs: object) -> str:
+        ran.append(command[-1])
+        if command[-1] != "check-web":
+            message = f"`just {command[-1]}` failed (exit 1)."
+            raise checks.GateError(message)
+        return ""
+
+    monkeypatch.setattr(checks, "run", run)
+
+    with pytest.raises(
+        checks.GateError, match=r"^2 of 3 recipes failed: check-file-size, check-json-layout$"
+    ):
+        gate.gate(gate_unit("static", ["static-checks"]), tmp_path, tmp_path, sample_run())
+
+    assert ran == leaves
+    table = capsys.readouterr().out.split("leaf by leaf:\n", 1)[1]
+    assert [line.endswith("FAILED") for line in table.strip().splitlines()[1:]] == [
+        True,
+        False,
+        True,
+    ]
+
+
 # Spec: docs-pass brief: the snapshot syncs its own environments even when the host sets
 # UV_NO_SYNC; the gate runs uv only in the snapshot, so it drops the flag for its whole run.
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
