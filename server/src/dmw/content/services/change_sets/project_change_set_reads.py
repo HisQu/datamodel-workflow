@@ -1,0 +1,163 @@
+"""What a change set of a project's content shows (D-11 to D-13): its view with the
+triple-level diff and the checks of its head, the versions it compares, the items it touches,
+its executable skills and its authors, and the project's change sets. Read only; proposing,
+committing and checking are `ProjectChangeSetService`'s, which builds on this."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView
+from dmw.content.project.item_diffs import diff_items
+from dmw.content.services.change_sets.change_set_heads import (
+    ComparedVersions,
+    displayed_head_of,
+    touched_items,
+)
+from dmw.content.services.change_sets.change_set_reads import (
+    authors_until,
+    diff_base,
+    executable_skills_between,
+)
+from dmw.content.services.context import in_worker_thread
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
+    from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.services.change_sets.change_sets import ChangeSetService
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.project.project_content import ProjectContentService
+    from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+
+class ProjectChangeSetReads:
+    __slots__ = ("_change_sets", "_context", "_project_content")
+
+    def __init__(
+        self,
+        context: ContentContext,
+        *,
+        change_sets: ChangeSetService,
+        project_content: ProjectContentService,
+    ) -> None:
+        self._context = context
+        self._change_sets = change_sets
+        self._project_content = project_content
+
+    async def displayed_head(
+        self, record: ChangeSetRecord, collection: CollectionRecord
+    ) -> GitObjectId:
+        """The head the change set shows: its branch, or the archive ref it closed under."""
+        return await in_worker_thread(
+            lambda: displayed_head_of(self._context.open_store(collection.collection_id), record)
+        )
+
+    async def change_set_view(self, change_set_id: ChangeSetId) -> ChangeSetView:
+        record, collection = await self.project_change_set(change_set_id)
+
+        def compute_diff() -> ChangeSetDiff:
+            store = self._context.open_store(collection.collection_id)
+            head = displayed_head_of(store, record)
+            base = diff_base(store, record, head, self._context.main_branch)
+            return ChangeSetDiff(
+                base=base,
+                head=head,
+                items=diff_items(
+                    store,
+                    base=base,
+                    head=head,
+                    codec=self._context.item_files.rdf,
+                    maximum_listed_triples=self._context.maximum_listed_diff_triples,
+                ),
+            )
+
+        diff = await in_worker_thread(compute_diff)
+        check_run = await self._context.records.check_runs.latest_for(change_set_id, diff.head)
+        return ChangeSetView(
+            record=record, project_id=collection.project_id, diff=diff, check_run=check_run
+        )
+
+    async def list_change_sets(
+        self, project_id: ProjectId, *, state: ChangeSetState | None, limit: int
+    ) -> list[ChangeSetRecord]:
+        """The project's change sets, newest first; none before its content exists."""
+        collection = await self._project_content.find_project_content(project_id)
+        if collection is None:
+            return []
+        return await self._context.records.change_sets.list_for_collection(
+            collection.collection_id, state, self._context.checked_page_size(limit)
+        )
+
+    async def compared_versions(self, change_set_id: ChangeSetId) -> ComparedVersions:
+        """The head the change set shows and the base it is compared with."""
+        return await self._read_diff(
+            change_set_id,
+            lambda _, record, base, head: ComparedVersions(
+                collection_id=record.collection_id, base=base, head=head
+            ),
+        )
+
+    async def touched_items(self, change_set_id: ChangeSetId) -> tuple[ItemLocation, ...]:
+        """The items the change set changes, for checking who may review it."""
+        return await self._read_diff(
+            change_set_id, lambda store, _, base, head: touched_items(store, base, head)
+        )
+
+    async def executable_skills(self, change_set_id: ChangeSetId) -> frozenset[ItemLocation]:
+        """Skills with any non-Markdown bundle, at either side of the reviewed diff.
+
+        Checking the base too covers removal of script files and deletion of a skill.
+        """
+        return await self._read_diff(
+            change_set_id, lambda store, _, base, head: executable_skills_between(store, base, head)
+        )
+
+    async def authors(self, change_set_id: ChangeSetId) -> frozenset[UserId]:
+        """Who opened the change set or committed to it: whoever wrote what it proposes
+        (reviews.md R-2, four eyes; `authors_until`)."""
+        return await self._read_diff(
+            change_set_id,
+            lambda store, record, base, head: authors_until(
+                store, record, head, {base, record.base_commit}
+            ),
+        )
+
+    async def _read_diff[T](
+        self,
+        change_set_id: ChangeSetId,
+        read: Callable[[VersionStore, ChangeSetRecord, GitObjectId, GitObjectId], T],
+    ) -> T:
+        """`read(store, record, base, head)` over the diff the change set shows, in a worker
+        thread."""
+        record, collection = await self.project_change_set(change_set_id)
+
+        def read_in_store() -> T:
+            store = self._context.open_store(collection.collection_id)
+            head = displayed_head_of(store, record)
+            return read(
+                store, record, diff_base(store, record, head, self._context.main_branch), head
+            )
+
+        return await in_worker_thread(read_in_store)
+
+    async def project_change_set(
+        self, change_set_id: ChangeSetId
+    ) -> tuple[ChangeSetRecord, CollectionRecord]:
+        """The change set and its project content; `RESOURCE_NOT_FOUND` for a change set of
+        another kind of collection."""
+        record = await self._change_sets.change_set(change_set_id)
+        collection = await self._context.records.collections.find(record.collection_id)
+        if collection is None or collection.kind is not CollectionKind.PROJECT_CONTENT:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No change set of a project's content has this ID.",
+                details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
+            )
+        return record, collection

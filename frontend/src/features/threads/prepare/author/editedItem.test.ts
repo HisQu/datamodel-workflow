@@ -1,16 +1,28 @@
+import fs from "node:fs";
 import { expect, it } from "vitest";
-import { formatEditedItem, parseEditedItem } from "./editedItem";
+import { formatEditedItem, parseEditedItem, type EditedItem } from "./editedItem";
 
-const TERM = "https://example.invalid/fictional#Letter";
+interface GoldenCase {
+  readonly text: string;
+  readonly parsed: { readonly item: string; readonly within: string | null; readonly term: string | null } | null;
+}
 
-it("names an item at its version, or a term in the module version its edits go into, and reads both back", () => {
-  expect(formatEditedItem({ kind: "item", reference: "step-1@a" })).toBe("step-1@a");
-  expect(formatEditedItem({ kind: "term", module: "module-1@b", iri: TERM })).toBe(`module-1@b#${TERM}`);
-  expect(parseEditedItem("step-1@a")).toEqual({ kind: "item", reference: "step-1@a" });
-  expect(parseEditedItem(`module-1@b#${TERM}`)).toEqual({ kind: "term", module: "module-1@b", iri: TERM });
+const goldenFile = new URL("../../../../../../schema/edited-items/golden.json", import.meta.url);
+const golden = JSON.parse(fs.readFileSync(goldenFile, "utf8")) as { readonly cases: readonly GoldenCase[] };
+
+/** The edited item in the golden file's shape, which the server's test reads too. */
+function goldenShape(edited: EditedItem | null): GoldenCase["parsed"] {
+  if (edited === null) return null;
+  return edited.kind === "term" ? { item: edited.module, within: null, term: edited.iri } : { item: edited.reference, within: edited.within ?? null, term: null };
+}
+
+// Spec: Sol R3-5: the web app reads every golden case as the server does (schema/edited-items/golden.json).
+it.each(golden.cases.map((testCase) => [testCase.text.slice(-24), testCase] as const))("reads the golden edited item …%s as the server does", (_name, testCase) => {
+  expect(goldenShape(parseEditedItem(testCase.text))).toEqual(testCase.parsed);
 });
 
-it("names nothing without an exact version or with a fragment that is no IRI", () => {
-  expect(parseEditedItem("step-1")).toBeNull();
-  expect(parseEditedItem("module-1@b#body/1")).toBeNull();
+// Spec: what an edit names is written back exactly as it was read, so the Thread's input stays the text it was given.
+it.each(golden.cases.filter((testCase) => testCase.parsed !== null).map((testCase) => [testCase.text.slice(-24), testCase.text] as const))("writes the golden edited item …%s back as it reads it", (_name, text) => {
+  const edited = parseEditedItem(text);
+  expect(edited === null ? null : formatEditedItem(edited)).toBe(text);
 });

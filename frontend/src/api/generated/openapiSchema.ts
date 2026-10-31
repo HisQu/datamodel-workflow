@@ -5148,6 +5148,8 @@ export interface components {
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
             /** Declared Outputs */
             declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Derived From */
+            derived_from?: string[] | null;
             /** Description */
             description: string;
             /** Inputs */
@@ -7931,6 +7933,36 @@ export interface components {
              */
             workflow: string;
         };
+        /**
+         * DeriveItemBody
+         * @description A changed copy of an item version this project runs but does not hold, such as a
+         *     library's: DMW makes the copy and moves each Workflow on the way to `within` to it, and
+         *     the project's `workflows` to the new root (ADR-0037 D7).
+         */
+        DeriveItemBody: {
+            /** @description The changed item, of the source's kind. */
+            content: components["schemas"]["ItemContent"];
+            /**
+             * Item Id
+             * @description An item ID the caller chose for the copy, so it can read it back; it must be new. Omit it to get a generated one.
+             */
+            item_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "derive";
+            /**
+             * Source
+             * @description The exact version you changed: `<item id>@<blob id>`, as you read it.
+             */
+            source: string;
+            /**
+             * Within
+             * @description The Workflow version whose uses of `source` change: the one the request is about, as the person names it or opened it, never the Workflow of the Thread that changes the process. It must run `source`. `null` makes only the copy, which no Workflow uses yet.
+             */
+            within: string | null;
+        };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
             /**
@@ -9512,6 +9544,8 @@ export interface components {
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
             /** Declared Outputs */
             declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Derived From */
+            derived_from?: string[] | null;
             /** Description */
             description: string;
             /** Inputs */
@@ -10329,7 +10363,7 @@ export interface components {
             /** @description Set for ontology modules and shapes. */
             triples: components["schemas"]["TripleDiffBody"] | null;
         };
-        ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"];
+        ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"] | components["schemas"]["DeriveItemBody"];
         /**
          * ItemLifecycle
          * @description `{"state": "deprecated", "reason": "…", "replaced_by": "<item id>" | "none"}`.
@@ -15710,6 +15744,8 @@ export interface components {
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
             /** Declared Outputs */
             declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Derived From */
+            derived_from?: string[] | null;
             /** Description */
             description: string;
             /**
@@ -16981,6 +17017,8 @@ export interface components {
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
             /** Declared Outputs */
             declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Derived From */
+            derived_from?: string[] | null;
             /** Description */
             description: string;
             /** Input Slots */

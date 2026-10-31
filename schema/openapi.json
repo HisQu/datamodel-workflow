@@ -773,6 +773,18 @@
             ],
             "title": "Declared Outputs"
           },
+          "derived_from": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Derived From"
+          },
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "inputs": {
             "maxProperties": 20,
@@ -5331,6 +5343,41 @@
         "title": "Departure",
         "type": "object"
       },
+      "DeriveItemBody": {
+        "additionalProperties": false,
+        "description": "A changed copy of an item version this project runs but does not hold, such as a\nlibrary's: DMW makes the copy and moves each Workflow on the way to `within` to it, and\nthe project's `workflows` to the new root (ADR-0037 D7).",
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ItemContent",
+            "description": "The changed item, of the source's kind."
+          },
+          "item_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "An item ID the caller chose for the copy, so it can read it back; it must be new. Omit it to get a generated one.",
+            "title": "Item Id"
+          },
+          "operation": {"const": "derive", "title": "Operation", "type": "string"},
+          "source": {
+            "description": "The exact version you changed: `<item id>@<blob id>`, as you read it.",
+            "title": "Source",
+            "type": "string"
+          },
+          "within": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Workflow version whose uses of `source` change: the one the request is about, as the person names it or opened it, never the Workflow of the Thread that changes the process. It must run `source`. `null` makes only the copy, which no Workflow uses yet.",
+            "title": "Within"
+          }
+        },
+        "required": ["operation", "source", "content", "within"],
+        "title": "DeriveItemBody",
+        "type": "object"
+      },
       "DeviceAuthorizationBody": {
         "additionalProperties": false,
         "properties": {
@@ -7889,6 +7936,18 @@
             ],
             "title": "Declared Outputs"
           },
+          "derived_from": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Derived From"
+          },
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "inputs": {
             "maxProperties": 20,
@@ -9201,6 +9260,7 @@
         "discriminator": {
           "mapping": {
             "create": "#/components/schemas/CreateItemBody",
+            "derive": "#/components/schemas/DeriveItemBody",
             "patch_rdf": "#/components/schemas/PatchRdfItemBody",
             "remove": "#/components/schemas/RemoveItemBody",
             "replace": "#/components/schemas/ReplaceItemBody"
@@ -9211,7 +9271,8 @@
           {"$ref": "#/components/schemas/CreateItemBody"},
           {"$ref": "#/components/schemas/ReplaceItemBody"},
           {"$ref": "#/components/schemas/PatchRdfItemBody"},
-          {"$ref": "#/components/schemas/RemoveItemBody"}
+          {"$ref": "#/components/schemas/RemoveItemBody"},
+          {"$ref": "#/components/schemas/DeriveItemBody"}
         ]
       },
       "ItemLifecycle": {
@@ -17722,6 +17783,18 @@
             ],
             "title": "Declared Outputs"
           },
+          "derived_from": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Derived From"
+          },
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "kind": {"const": "talk", "title": "Kind", "type": "string"},
           "kind_of": {
@@ -19887,6 +19960,18 @@
               {"type": "null"}
             ],
             "title": "Declared Outputs"
+          },
+          "derived_from": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Derived From"
           },
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "input_slots": {

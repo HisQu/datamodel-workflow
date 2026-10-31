@@ -11,7 +11,7 @@ import AddToChangeSet from "../draft/AddToChangeSet";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
-import { itemEditAt, referenceInChangeSet, type ItemTarget } from "../draft/itemEdits";
+import { derivationOf, itemEditAt, savedReference, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
 import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
@@ -50,7 +50,8 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
   const { t } = useTranslation();
   const [step, setStep] = useState<StepDefinition>(() => base?.definition ?? newStepDefinition("tool"));
   const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
-  const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
+  const chosenWithin = useDerivationRoot();
+  const [target] = useState<ItemTarget>(() => (base === null ? { itemId: newItemId(), base: null } : { itemId: base.itemId, base: base.reference, derivation: derivationOf(chosenWithin, null) }));
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const content = useMemo(() => stepContentOf(step), [step]);
@@ -84,7 +85,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
 
   const added = async (changeSetId: string) => {
     if (onAdded !== undefined) {
-      await referenceInChangeSet(projectId, changeSetId, target.itemId).then(
+      await savedReference(projectId, changeSetId, target).then(
         (reference) => onAdded(changeSetId, reference),
         () => onAdded(changeSetId, null),
       );

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.process.definition_references import structured_references
+from dmw.content.process.definition_references import ReferencePurpose, structured_references
 from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
 from dmw.content.project.item_files import read_item_file
 from dmw.content.project.project_repository import list_item_files
@@ -95,12 +95,14 @@ def _answer(
 
 
 def exact_pins(item: AnyItemContent) -> list[str]:
-    """The exact versions the item depends on (`structured_references`); a library pin of
-    a bindings artifact is a collection version, which the library closure follows."""
+    """The exact versions the item depends on (`structured_references`), as a run does: not
+    the versions it records it comes from (FR-WF-7). A library pin of a bindings artifact is a
+    collection version, which the library closure follows."""
     if isinstance(item, OntologyModuleContent | ShapesContent):
         return []
     fields = item.model_dump(mode="json", by_alias=True)
-    return sorted({pin for _path, pin in structured_references(fields, {})})
+    references = structured_references(fields, {}, purpose=ReferencePurpose.RUN)
+    return sorted({pin for _path, pin in references})
 
 
 def pinned_version(pin: str) -> GitObjectId:

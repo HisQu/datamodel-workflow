@@ -239,3 +239,19 @@ def test_a_workflow_source_is_another_workflows_exact_version() -> None:
         "content.derived_from.2": UNRESOLVED_REFERENCE,
         "content.derived_from.3": "A Workflow is not derived from itself.",
     }
+
+
+def test_a_step_source_is_another_steps_exact_version_and_unset_keeps_the_file() -> None:
+    """Spec: FR-WF-7, PK-12 brief item 3: a step records the exact step versions it was
+    derived from, checked like a Workflow's; a step without it keeps its bytes."""
+    own = ItemId.generate()
+    sources = (str(STEP), str(PROMPT), f"{own}@{'5' * 40}")
+    definition = REVIEW_STEP.definition.model_copy(update={"derived_from": sources})
+    derived = REVIEW_STEP.model_copy(update={"definition": definition})
+    assert _problems(derived, item_id=own) == {
+        "content.definition.derived_from.1": "The reference names a prompt, not a step.",
+        "content.definition.derived_from.2": "A step is not derived from itself.",
+    }
+    plain = serialise_definition(own, REVIEW_STEP, LIMITS)
+    assert b"derived_from" not in plain
+    assert parse_definition(plain).content == REVIEW_STEP

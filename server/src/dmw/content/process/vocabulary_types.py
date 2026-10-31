@@ -1,12 +1,12 @@
-"""Workflows and steps typed with the project's own terms, and Workflow ancestry
+"""Workflows and steps typed with the project's own terms, and their ancestry
 (processes.md P-18, P-16; core-skills.md CSK-3, CSK-4). Pure.
 
 A `types` IRI is a class of the project's data model, in the project's namespace, whose
 `rdfs:subClassOf` chain reaches the DMW class of the item: `dmwp:Workflow` for a Workflow,
 `dmwp:StepDefinition` or the step's own kind class for a step. A Workflow's `derived_from` may list
-exact Workflow versions it varies, besides the Thread entry "save as Workflow" records.
-Both fields are optional and left out of the file when unset, so older files keep their
-bytes.
+exact Workflow versions it varies, besides the Thread entry "save as Workflow" records; a
+step's lists the exact step versions it was derived from. These fields are optional and left
+out of the file when unset, so older files keep their bytes.
 """
 
 from __future__ import annotations
@@ -80,6 +80,19 @@ DerivationSources = Annotated[
     AfterValidator(_distinct),
 ]
 """A Workflow's `derived_from` as a list: exact Workflow versions and Thread entries."""
+
+StepDerivation = Annotated[
+    Annotated[
+        tuple[VersionRefText, ...],
+        Field(min_length=1, max_length=MAXIMUM_DERIVATION_SOURCES),
+        AfterValidator(_distinct),
+    ]
+    | None,
+    Field(exclude_if=is_unset),
+]
+"""A step definition's `derived_from`: the exact step versions it was derived from (P-16),
+as a project's copy of a library step records its source (PK-12). `None` is left out of the
+file, so steps written before it keep their bytes."""
 
 KIND_OF_FIELD: Final = "kind_of"
 """The field, and the header key of Markdown items and tools."""
