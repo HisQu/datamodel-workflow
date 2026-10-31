@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.groups import strongest_role
+from dmw.accounts.domain.groups import GroupCurationReference, strongest_role
 from dmw.accounts.domain.permissions import (
     GROUP_RULED_ACTIONS,
     RULED_ACTIONS,
@@ -25,11 +25,12 @@ from dmw.accounts.domain.permissions import (
     resource_kind_of,
 )
 from dmw.accounts.domain.project_lifecycle import ProjectState
+from dmw.accounts.domain.projects import CurationScope
 from dmw.accounts.services.shared_lookups import ResourceKindName, not_found
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from dmw.accounts.domain.identifiers import CuratorAssignmentId
+    from dmw.accounts.domain.groups import CoveringGrant
     from dmw.accounts.domain.permissions import Principal, Resource
     from dmw.accounts.domain.projects import Project
     from dmw.accounts.persistence.ports.identity import UserRecords
@@ -41,7 +42,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.rules_in_force import RulesInForce
-    from dmw.kernel.ids import UserId
+    from dmw.kernel.ids import ProjectId, UserId
 
 
 @final
@@ -118,21 +119,29 @@ class AccessControl:
             await self._member_permissions(resource),
         )
 
-    async def covering_assignments(
+    async def covering_grants(
         self, principal: Principal, item: ItemResource
-    ) -> tuple[CuratorAssignmentId, ...]:
-        """The principal's curator assignments that let them review `item` now; empty if
-        they may not. A review decision stores these, so it keeps saying what its reviewer
-        held when deciding after an assignment is removed (Q-67)."""
+    ) -> tuple[CoveringGrant, ...]:
+        """What lets the principal review `item` now: their curator assignments and their
+        groups' curation (F133); empty if they may not. A review decision stores these, so it
+        keeps saying what its reviewer held when deciding after a grant is taken (Q-67)."""
         if not await self.can(principal, Action.REVIEW_CHANGE, item):
             return ()
         assignments = await self._curator_assignments.list_for(
             item.project_id, user_id=principal.user_id
         )
-        return tuple(
-            assignment.id
-            for assignment in assignments
-            if assignment.scope.covers(item.item_kind, item.item_id)
+        curations = await self._groups.curations_reaching(item.project_id, principal.user_id)
+        return (
+            *(
+                assignment.id
+                for assignment in assignments
+                if assignment.scope.covers(item.item_kind, item.item_id)
+            ),
+            *(
+                GroupCurationReference(group_id=curation.group_id, item_kind=item.item_kind)
+                for curation in curations
+                if item.item_kind in curation.kinds
+            ),
         )
 
     async def _member_permissions(self, resource: Resource) -> MemberPermissions | None:
@@ -157,11 +166,11 @@ class AccessControl:
                 *await self._groups.roles_in(project_id, principal.user_id),
             ]
         )
-        # Curation scopes matter only for items; project questions skip that lookup.
-        assignments = (
-            await self._curator_assignments.list_for(project_id, user_id=principal.user_id)
+        # Curation scopes matter only for items; project questions skip those lookups.
+        scopes = (
+            await self._curation_scopes(project_id, principal.user_id)
             if isinstance(resource, ItemResource)
-            else []
+            else frozenset[CurationScope]()
         )
         rules = (
             await self._rules.of(project_id)
@@ -172,7 +181,7 @@ class AccessControl:
             project_id=project_id,
             user_id=principal.user_id,
             role=role,
-            curation_scopes=frozenset(assignment.scope for assignment in assignments),
+            curation_scopes=scopes,
             rule_roles=rules.rule_roles() if rules is not None else None,
             group_ids=await self._groups.group_ids_of(principal.user_id)
             if rules is not None
@@ -183,6 +192,23 @@ class AccessControl:
             release_only=await self._release_only(principal, project),
             project_state=ProjectState.ACTIVE if project is None else project.state,
             deletable=project is None or project.deletable,
+        )
+
+    async def _curation_scopes(
+        self, project_id: ProjectId, user_id: UserId
+    ) -> frozenset[CurationScope]:
+        """The person's own curation scopes and the kind-wide ones of their groups (F133)."""
+        assignments = await self._curator_assignments.list_for(project_id, user_id=user_id)
+        curations = await self._groups.curations_reaching(project_id, user_id)
+        return frozenset(
+            (
+                *(assignment.scope for assignment in assignments),
+                *(
+                    CurationScope(item_kind=kind, item_id=None)
+                    for curation in curations
+                    for kind in curation.kinds
+                ),
+            )
         )
 
     async def _release_only(self, principal: Principal, project: Project | None) -> bool:

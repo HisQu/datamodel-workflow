@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ParticipantDirectory, RemovedProjects
     from dmw.threads.preparation.tool_turns import ToolTurnBuilder

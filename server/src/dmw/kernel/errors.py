@@ -339,6 +339,9 @@ class ErrorCode(Enum):
     TOOL_ENVIRONMENT_FAILED = ErrorCodeSpecification(
         "tool_environment_failed", HTTPStatus.BAD_GATEWAY, "Tool environment failed"
     )
+    TOOL_MODEL_UNAVAILABLE = ErrorCodeSpecification(
+        "tool_model_unavailable", HTTPStatus.BAD_GATEWAY, "Embedding model not on the PC yet"
+    )
     TOOL_OUTPUT_UPLOAD_FAILED = ErrorCodeSpecification(
         "tool_output_upload_failed", HTTPStatus.BAD_GATEWAY, "Tool output upload failed"
     )

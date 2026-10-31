@@ -83,7 +83,9 @@ def create(origin: str, setup_token: str) -> Accounts:
         },
     )
     historian_id = text_at(accepted, "user", "id")
-    api(origin, "POST", f"/accounts/users/{historian_id}/approve", {}, token)
+    # An administrator's invitation needs no approval (F133, PP-D1): only others wait here.
+    if text_at(accepted, "user", "state") != "active":
+        api(origin, "POST", f"/accounts/users/{historian_id}/approve", {}, token)
     return Accounts(administrator=administrator, historian=historian, historian_id=historian_id)
 
 

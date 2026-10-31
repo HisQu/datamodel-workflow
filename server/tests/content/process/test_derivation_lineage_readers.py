@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.public.process import PromptContent, StepContent
 from dmw.content.public.project import (
@@ -159,7 +160,7 @@ def test_currentness_follows_what_an_item_runs_not_where_it_comes_from() -> None
     step = annotation_step(pinned, "019a1111-0000-7000-8000-000000000004")
     lineage = step.definition.model_copy(update={"derived_from": (source,), "kind_of": general})
 
-    pins = exact_pins(step.model_copy(update={"definition": lineage}))
+    pins = exact_pins(step.model_copy(update={"definition": lineage}), core_types())
 
     assert pinned in pins
     assert source not in pins

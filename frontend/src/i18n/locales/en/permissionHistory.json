@@ -5,6 +5,7 @@
   "changes": {
     "curation_granted": "became curator of {{scope}}",
     "curation_revoked": "stopped being curator of {{scope}}",
+    "group_curation_changed": "The group {{group}} now curates {{kinds}}",
     "group_role_changed": "The group {{group}} now has the role {{role}}",
     "group_role_granted": "The group {{group}} was given the role {{role}}",
     "group_role_revoked": "The group {{group}} no longer has a role here",
@@ -18,6 +19,7 @@
   },
   "empty": "No permission has changed yet.",
   "everyItemOf": "every item of the kind {{kind}}",
+  "groupCurationTaken": "The group {{group}} no longer curates anything here",
   "oneItemOf": "one item of the kind {{kind}}",
   "reason": "Reason: {{reason}}",
   "reconstructed": "from records older than the history",

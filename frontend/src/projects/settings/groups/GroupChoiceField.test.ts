@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Group } from "../../../api/groupsApi";
 import i18n from "../../../i18n";
-import ServerKeyGroupsField from "./ServerKeyGroupsField";
+import GroupChoiceField from "./GroupChoiceField";
 
 const KEY_USERS: Group = { groupId: "g-approved", name: "Fictional key users", projectId: null, parentId: null };
 const FORMER: Group = { groupId: "g-withdrawn", name: "Fictional former key users", projectId: null, parentId: null };
@@ -25,11 +25,11 @@ afterEach(async () => {
   container.remove();
 });
 
-describe("ServerKeyGroupsField (Q-SK-1)", () => {
+describe("GroupChoiceField for the server's keys (Q-SK-1)", () => {
   it("offers only approved groups, and shows a named group whose approval was withdrawn as without effect, to remove", async () => {
     const onChange = vi.fn();
     await act(async () => {
-      root.render(createElement(ServerKeyGroupsField, {
+      root.render(createElement(GroupChoiceField, {
         legend: "Who may use the server's API keys",
         hint: "",
         none: "",

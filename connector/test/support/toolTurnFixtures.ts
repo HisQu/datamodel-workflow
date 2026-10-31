@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import type { ToolConsentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { newMessageId } from "../../src/protocol/identifiers.js";
@@ -5,6 +8,8 @@ import type { ServerMessageOfType, ToolModelIdentity, ToolRunRequest, ToolTurnSt
 import { consentRequestOf, type ToolConsentCheck } from "../../src/tools/consent/toolConsent.js";
 import { askedAgain, pendingApprovalOf } from "../../src/tools/consent/webAppAnswers.js";
 import { gitBlobIdOf } from "../../src/tools/gitBlobId.js";
+import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js";
+import { fetchedModelRecord } from "../../src/tools/modelProvisioning.js";
 import { fakeToolSource } from "./fixtures.js";
 
 /** A `turn.start` of a tool turn. */
@@ -44,6 +49,15 @@ let toolTurnCounter = 0;
  * blob ID, each input's digest and the turn's input digest. One declared output,
  * `expanded` (`text_units`), as the seed's `expand_abbreviations`.
  */
+/** A model a fetch put on this PC earlier: its snapshot folder and the record of the finished fetch. */
+export function modelFetchedEarlier(dataDirectory: string, model: ToolModelIdentity): void {
+  const localData = toolLocalData(dataDirectory);
+  fs.mkdirSync(localModelSnapshot(localData, model), { recursive: true });
+  const record = fetchedModelRecord(localData, model);
+  fs.mkdirSync(path.dirname(record), { recursive: true });
+  fs.writeFileSync(record, "");
+}
+
 /** A fictional local embedding model, as an embedding tool's header names it. */
 export const fictionalLocalModel: ToolModelIdentity = {
   location: "local",

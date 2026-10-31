@@ -1,6 +1,6 @@
 import i18n, { type TFunction } from "i18next";
 import { requestJson } from "../http/httpClient";
-import { readArray, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
+import { readArray, readBoolean, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
 
 /**
  * The words of the DMW process ontology's terms, as the server serves them from
@@ -27,13 +27,25 @@ export interface ProcessTerms {
   readonly terms: readonly ProcessTermWords[];
   readonly itemKinds: Readonly<Record<string, string>>;
   readonly stepKinds: Readonly<Record<string, string>>;
+  /** What each step kind alone implies on the two step axes, as module B's table says it (WD-1+3). */
+  readonly stepKindAxes: Readonly<Record<string, KindAxes>>;
+}
+
+/**
+ * What a step's kind alone says on Johannes's two axes (30 Oct): a person answers every step of
+ * the kind, or its placement decides (`null`); an LLM carries out part of every step of the kind.
+ * A kind's mark and the legend say it; a card marks only what its kind doesn't.
+ */
+export interface KindAxes {
+  readonly needsPerson: boolean | null;
+  readonly usesLlm: boolean;
 }
 
 const LABELS = "processTermLabels";
 const DEFINITIONS = "processTermDefinitions";
 const BY_IRI = { keySeparator: false, nsSeparator: false } as const;
 
-let kindClasses: Pick<ProcessTerms, "itemKinds" | "stepKinds"> = { itemKinds: {}, stepKinds: {} };
+let kindClasses: Pick<ProcessTerms, "itemKinds" | "stepKinds" | "stepKindAxes"> = { itemKinds: {}, stepKinds: {}, stepKindAxes: {} };
 let loading: Promise<void> | null = null;
 
 export function readProcessTerms(value: unknown): ProcessTerms {
@@ -54,12 +66,18 @@ export function readProcessTerms(value: unknown): ProcessTerms {
     }),
     itemKinds: readStringRecord(body, "item_kinds"),
     stepKinds: readStringRecord(body, "step_kinds"),
+    stepKindAxes: Object.fromEntries(
+      Object.entries(readObject(body["step_kind_axes"], "step kind axes")).map(([kind, value]) => {
+        const axes = readObject(value, "step kind axes");
+        return [kind, { needsPerson: axes["needs_person"] === null ? null : readBoolean(axes, "needs_person"), usesLlm: readBoolean(axes, "uses_llm") }];
+      }),
+    ),
   };
 }
 
 /** Holds the served words; a language-less text counts as English. */
 export function holdProcessTerms(terms: ProcessTerms): void {
-  kindClasses = { itemKinds: terms.itemKinds, stepKinds: terms.stepKinds };
+  kindClasses = { itemKinds: terms.itemKinds, stepKinds: terms.stepKinds, stepKindAxes: terms.stepKindAxes };
   for (const [namespace, texts] of [
     [LABELS, (term: ProcessTermWords) => term.labels],
     [DEFINITIONS, (term: ProcessTermWords) => term.definitions],
@@ -104,6 +122,11 @@ export function itemKindClass(kind: string): string | null {
 /** The class of a step definition kind (`human` → `dmwp:HumanStepDefinition`); `null` as for `itemKindClass`. */
 export function stepKindClass(kind: string): string | null {
   return kindClasses.stepKinds[kind] ?? null;
+}
+
+/** What a step kind alone implies on the two step axes; `null` before the words arrive. */
+export function stepKindAxes(kind: string): KindAxes | null {
+  return kindClasses.stepKindAxes[kind] ?? null;
 }
 
 function lookup(iri: string, namespace: string, t: TFunction): string | null {

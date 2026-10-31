@@ -57,6 +57,7 @@
     "revoking": "Revoking…",
     "saveName": "Save name",
     "startOn": "Start it from the DMW Connector icon in {{pc}}'s taskbar; its menu says why it isn't connected.",
+    "startService": "Start it on {{pc}} with systemctl --user start dmw-connector; dmw-connector status there says why it isn't connected.",
     "thisPc": "This PC",
     "title": "Connect this PC",
     "useComputerName": "Use the computer's name ({{name}})",

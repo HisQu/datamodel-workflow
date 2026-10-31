@@ -191,14 +191,14 @@ class ContentCaller:
     async def curation_grants_for(
         self, project_id: ProjectId, items: Sequence[ItemLocation]
     ) -> tuple[str, ...]:
-        """The IDs of the caller's curator assignments that cover any of `items` now, for
-        a review decision to keep (Q-67)."""
+        """What covers any of `items` for the caller now, for a review decision to keep
+        (Q-67): their curator assignments' IDs and their groups' curation."""
         grants: set[str] = set()
         for item in items:
-            assignments = await self.accounts.access.covering_assignments(
+            covering = await self.accounts.access.covering_grants(
                 self.principal, _item_resource(project_id, item)
             )
-            grants.update(str(assignment) for assignment in assignments)
+            grants.update(str(grant) for grant in covering)
         return tuple(sorted(grants))
 
 

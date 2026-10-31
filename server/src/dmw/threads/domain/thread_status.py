@@ -15,7 +15,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
-from dmw.threads.domain.runner import asks_person_first
+from dmw.threads.domain.runner import inputs_a_person_gives
 from dmw.threads.domain.workflow_outcome import workflow_outcome
 from dmw.threads.protocol.turns import TurnOutcome
 
@@ -76,8 +76,12 @@ class WaitKind(StrEnum):
 class FoldedStep:
     step_key: str
     progress: StepProgressState
-    lacks_input: bool
-    """Due, and the runner waits for a person to give an input (`asks_person_first`)."""
+    missing_inputs: tuple[str, ...]
+    """Due, and the runner waits for a person to give these inputs (`inputs_a_person_gives`)."""
+
+    @property
+    def lacks_input(self) -> bool:
+        return bool(self.missing_inputs)
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,7 +144,9 @@ def folded_steps(view: PathView, outline: WorkflowOutline | None) -> tuple[Folde
         FoldedStep(
             step_key=step.key,
             progress=progress.state,
-            lacks_input=progress.state is StepProgressState.DUE and asks_person_first(view, step),
+            missing_inputs=tuple(sorted(inputs_a_person_gives(view, step)))
+            if progress.state is StepProgressState.DUE
+            else (),
         )
         for step in outline.steps
         if (progress := view.step_progress.get(step.key)) is not None

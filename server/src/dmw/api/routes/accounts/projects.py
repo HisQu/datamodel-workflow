@@ -32,6 +32,7 @@ from dmw.api.routes.accounts.requests import (
 from dmw.api.routes.accounts.responses import (
     AccountSuggestionBody,
     DmwLibraryBody,
+    PersonAccessBody,
     ProjectBody,
     ProjectMemberBody,
     ProjectOverviewBody,
@@ -240,6 +241,18 @@ async def remove_member(
     project_id: str, user_id: str, principal: CurrentPrincipal, accounts: Accounts
 ) -> None:
     await accounts.members.remove(principal, ProjectId.parse(project_id), UserId.parse(user_id))
+
+
+@projects_router.get(
+    "/{project_id}/access",
+    summary="Everyone with a role here, where it comes from, and what each may do (F133)",
+    responses=_PROJECT_RESPONSES,
+)
+async def list_people_with_access(
+    project_id: str, principal: CurrentPrincipal, accounts: Accounts
+) -> list[PersonAccessBody]:
+    people = await accounts.members.people_with_access(principal, ProjectId.parse(project_id))
+    return [PersonAccessBody.of(person) for person in people]
 
 
 @projects_router.get(

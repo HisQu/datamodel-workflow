@@ -68,8 +68,12 @@ STATEMENT_UNITS_FEATURE: Final = "statement_units/1"
 """Frozen scope units of kind `statement`: module D's accepted instance data, one K-9
 statement each, which the connector reads like any source unit (connector.md)."""
 TOOL_RUNS_IN_TURN_FEATURE: Final = "tool_runs_in_turn/1"
-"""`ToolTurnStart.called_in`: the connector runs an agent's `run_tool` run in its agent turn's
-slot, so agent turns that hold every slot do not starve the runs they wait on (W2-6)."""
+"""`ToolTurnStart.called_in`: the agent turn whose `run_tool` call asked for the run (W2-6), whose
+permission mode the run's approval follows (connector.md TA-3)."""
+TOOL_MODEL_PROVISIONING_FEATURE: Final = "tool_model_provisioning/1"
+"""The connector fetches a local model a tool names on the first run that needs it, after the PC
+owner's consent, and reports its bytes as `model_download` progress (vector-search.md V-4). A
+connector without it refuses such a run while the model is missing from its PC."""
 AD_HOC_TOOL_RUN_KEY: Final = "ad_hoc"
 """The step key a `turn.start` names for a run of a tool without a step (W2-6)."""
 

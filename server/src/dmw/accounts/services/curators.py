@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.identifiers import CuratorAssignmentId
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.projects import CuratorAssignment
+from dmw.accounts.services.holdings import holdings_in
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -49,13 +50,14 @@ class CuratorService:
         return await self._storage.curator_assignments.list_for(project_id)
 
     async def kind_curators(self, project_id: ProjectId) -> dict[str, frozenset[UserId]]:
-        """Each item kind's kind-wide curators, by kind name. For derived data the content
-        module builds (the process graph, process-governance.md PG-2), which names curators
-        by user ID only; whoever reads that graph has passed `read_project` there."""
+        """Each item kind's kind-wide curators, by kind name: their own assignments and their
+        groups' curation, for those with a role there, as `can` counts them (F133). For derived
+        data the content module builds (the process graph, process-governance.md PG-2), which
+        names curators by user ID only; whoever reads that graph has passed `read_project`."""
         curators: dict[str, set[UserId]] = {}
-        for assignment in await self._storage.curator_assignments.list_for(project_id):
-            if assignment.scope.item_id is None:
-                curators.setdefault(str(assignment.scope.item_kind), set()).add(assignment.user_id)
+        for holding in await holdings_in(self._storage, project_id):
+            for kind in holding.curated_kinds:
+                curators.setdefault(str(kind), set()).add(holding.user_id)
         return {kind: frozenset(users) for kind, users in curators.items()}
 
     async def assign(

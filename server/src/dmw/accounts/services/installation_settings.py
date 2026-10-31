@@ -117,6 +117,9 @@ class InstallationSettingsService:
                 f"{DELETED_PROJECT_RESTORE_DAYS_RANGE.stop - 1} days.",
             )
         await self._group_access.require_approvable(settings.server_key_groups)
+        await self._group_access.require_installation_groups(
+            settings.new_account_groups, field="new_account_groups"
+        )
         check_approved(settings.new_projects.server_key_groups, settings.server_key_groups)
         await self._installed.record(
             settings, changed=changed, reason=reason, actor=principal.user_id

@@ -1,12 +1,21 @@
-"""Module C's own rules about who may write when (threads.md T-8). Project permissions
-are module A's and checked by the API before a service is called."""
+"""Module C's own rules about who may write when (threads.md T-8), raised as problems. The
+decisions are `domain/action_rules.py`'s, which the viewer section offers actions by (W-22 slice
+2), so a command and its offer never disagree. Project permissions are module A's and checked by
+the API before a service is called."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.domain.answering import runs_for
+from dmw.threads.domain.action_rules import (
+    ActionRefusal,
+    host_refusal,
+    request_refusal,
+    route_refusal,
+    turn_refusal,
+    write_refusal,
+)
 from dmw.threads.domain.lifecycles import ThreadState
 
 if TYPE_CHECKING:
@@ -16,26 +25,27 @@ if TYPE_CHECKING:
 
 def may_write(view: PathView, actor: UserId) -> bool:
     """While saved, only the host appends; others read and fork. Closed is read-only."""
-    if view.state is ThreadState.CLOSED:
-        return False
-    return view.state is not ThreadState.SAVED or str(actor) == view.host
+    return write_refusal(view, str(actor)) is None
 
 
 def require_writer(view: PathView, actor: UserId) -> None:
     """While saved, only the host appends; others read and fork. Closed is read-only."""
-    if view.state is ThreadState.CLOSED:
-        raise DmwError(
-            ErrorCode.THREAD_NOT_LIVE,
-            "The Thread is closed; fork it to go on.",
-            details={"state": view.state.value},
-        )
-    if view.state is ThreadState.SAVED and str(actor) != view.host:
-        raise DmwError(
-            ErrorCode.THREAD_NOT_LIVE,
-            "The Thread is saved: only its host may write until it is live again. Fork it "
-            "to go on now.",
-            details={"state": view.state.value},
-        )
+    match write_refusal(view, str(actor)):
+        case ActionRefusal.CLOSED:
+            raise DmwError(
+                ErrorCode.THREAD_NOT_LIVE,
+                "The Thread is closed; fork it to go on.",
+                details={"state": view.state.value},
+            )
+        case ActionRefusal.SAVED_NOT_HOST:
+            raise DmwError(
+                ErrorCode.THREAD_NOT_LIVE,
+                "The Thread is saved: only its host may write until it is live again. Fork it "
+                "to go on now.",
+                details={"state": view.state.value},
+            )
+        case _:
+            return
 
 
 def require_not_closed(view: PathView) -> None:
@@ -51,7 +61,7 @@ def require_not_closed(view: PathView) -> None:
 
 
 def require_host(view: PathView, actor: UserId) -> None:
-    if str(actor) != view.host:
+    if host_refusal(view, str(actor)) is not None:
         raise DmwError(
             ErrorCode.PERMISSION_DENIED,
             "Only the Thread's host may do this.",
@@ -63,7 +73,7 @@ def require_own_route(view: PathView, actor: UserId, *, serves_participants: boo
     """An agent turn runs on its requester's own route (FR-THREAD-4 as amended by R2;
     Q-101): the host's connector runs another participant's turn only when it serves
     participants (a server host)."""
-    if not runs_for(str(actor), host=view.host, serves_participants=serves_participants):
+    if route_refusal(view, str(actor), serves_participants=serves_participants) is not None:
         raise DmwError(
             ErrorCode.PERMISSION_DENIED,
             "Your turns run on your own agent: take over the Thread to run this.",
@@ -72,7 +82,7 @@ def require_own_route(view: PathView, actor: UserId, *, serves_participants: boo
 
 
 def require_no_open_turn(view: PathView) -> None:
-    if view.open_turn is not None:
+    if turn_refusal(view) is not None and view.open_turn is not None:
         raise DmwError(
             ErrorCode.THREAD_BUSY,
             "An agent turn is open in this Thread; wait for it or cancel it.",
@@ -82,7 +92,7 @@ def require_no_open_turn(view: PathView) -> None:
 
 def require_no_open_human_step(view: PathView) -> None:
     """One human step waits at a time; a second request would leave the first unanswerable."""
-    if view.open_human_step is not None:
+    if request_refusal(view) is not None and view.open_human_step is not None:
         raise DmwError(
             ErrorCode.THREAD_BUSY,
             "A human step is waiting for an answer; answer it first.",

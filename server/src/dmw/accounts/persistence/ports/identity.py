@@ -190,6 +190,10 @@ class InvitationRecords(Protocol):
 
     async def find_by_id(self, invitation_id: InvitationId) -> Invitation | None: ...
 
+    async def find_accepted_by(self, user_id: UserId) -> Invitation | None:
+        """The invitation whose acceptance made this account, if one did."""
+        ...
+
     async def find_stored_pending_for(self, email: EmailAddress) -> Invitation | None: ...
 
     async def list_for(self, project_id: ProjectId | None) -> list[Invitation]:

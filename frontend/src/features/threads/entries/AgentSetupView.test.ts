@@ -9,9 +9,12 @@ import { AgentSetupSummary } from "./AgentSetupView";
 import { entry, NO_USAGE } from "./logFixtures";
 import { TurnFinishedBody } from "./TurnEntries";
 
-const context = vi.hoisted(() => ({ mayWrite: true }));
+const context = vi.hoisted(() => ({ mayReply: true }));
 vi.mock("../page/threadPageContext", () => ({
-  useThreadContext: () => ({ threadId: "fictional-thread", mayWrite: context.mayWrite, openTurn: null }),
+  useThreadContext: () => ({
+    threadId: "fictional-thread",
+    overview: { viewer: { actions: [{ action: "request_reply", target: null, refusal: context.mayReply ? null : "saved_not_host" }] } },
+  }),
 }));
 
 const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -66,7 +69,7 @@ const renderTurn = (payload: TurnFinishedPayload) =>
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
-  context.mayWrite = true;
+  context.mayReply = true;
 });
 
 describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
@@ -84,7 +87,7 @@ describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
     expect(renderTurn(finished("completed", extended))).not.toContain("Try with DMW only");
     expect(renderTurn(finished("failed", { ...extended, setup: "dmw_only", personal_layer: null }))).not.toContain("Try with DMW only");
     expect(renderTurn(finished("failed", null))).not.toContain("Try with DMW only");
-    context.mayWrite = false;
+    context.mayReply = false;
     expect(renderTurn(finished("failed", extended))).not.toContain("Try with DMW only");
   });
 });

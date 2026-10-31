@@ -76,8 +76,14 @@ export function setUpFirstAdministrator(setup: FirstAdministratorSetup): Promise
   });
 }
 
-/** Accept an invitation: creates the account (and its project membership). */
-export function acceptInvitation(acceptance: InvitationAcceptance): Promise<SignedInAccount> {
+/** What an account that isn't active yet waits for, as the server says (F133). */
+export type AccountWait = ApiSchema<"AccountWait">;
+
+export const ACCOUNT_WAITS = enumMembers<AccountWait>({ confirm_email: true, confirm_email_then_approval: true, approval: true });
+
+/** Accept an invitation: creates the account (and its project membership), and says what it
+ * waits for; `null`: it is active, its owner signs in. */
+export function acceptInvitation(acceptance: InvitationAcceptance): Promise<AccountWait | null> {
   const body = {
     acceptance_token: acceptance.acceptanceToken,
     display_name: acceptance.displayName,
@@ -87,7 +93,10 @@ export function acceptInvitation(acceptance: InvitationAcceptance): Promise<Sign
     method: "POST",
     path: "/accounts/invitations/acceptance",
     body: jsonBody(body),
-    decodeResponse: (response) => decodeUser(readObject(readObject(response, "accepted invitation")["user"], "user")),
+    decodeResponse: (response) => {
+      const accepted = readObject(response, "accepted invitation");
+      return accepted["waits_for"] === null ? null : readOneOf(accepted, "waits_for", ACCOUNT_WAITS);
+    },
   });
 }
 

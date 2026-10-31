@@ -116,6 +116,7 @@ export const problemCodeSpecifications = {
   "tool_environment_failed": {"status": 502, "title": "Tool environment failed"},
   "tool_failed": {"status": 502, "title": "Tool failed"},
   "tool_input_unavailable": {"status": 422, "title": "Tool input unavailable"},
+  "tool_model_unavailable": {"status": 502, "title": "Embedding model not on the PC yet"},
   "tool_not_allowed": {"status": 403, "title": "Tool not allowed"},
   "tool_not_reviewed": {"status": 422, "title": "Tool not reviewed"},
   "tool_output_too_large": {"status": 422, "title": "Tool output too large"},

@@ -111,11 +111,11 @@ async def test_administrator_decisions_refuse_unclaimed_seed_actors(
             accepted = await accounts.invitations.accept(
                 issued.acceptance_token, password=PASSWORD, display_name=actor.display_name
             )
-            assert accepted.user in await accounts.users.list_pending(admin)
-            decided = await decide(admin, accepted.user.id)
-            assert decided.state is (
-                AccountState.ACTIVE if decision == "approve" else AccountState.REJECTED
-            )
+            # The claim path stays: an administrator's invitation claims the actor's account
+            # and, where no mail is sent, is its approval (F133, PP-D1, PP-D2).
+            assert accepted.user.id == actor.id
+            assert accepted.user.state is AccountState.ACTIVE
+            assert await accounts.users.list_pending(admin) == []
 
 
 async def test_seed_actors_match_verified_accounts_and_invite_unknown_people(
@@ -274,7 +274,9 @@ async def test_invitation_acceptance_claims_the_seed_account_without_creating_an
         )
         assert accepted.user.id == actor.id
         assert not accepted.user.invited
-        assert await accounts.users.list_pending(admin) == [accepted.user]
+        # An administrator's invitation where no mail is sent: active at once (F133).
+        assert accepted.user.state is AccountState.ACTIVE
+        assert await accounts.users.list_pending(admin) == []
         assert len(await accounts.users.list_users(admin)) == 2
 
 

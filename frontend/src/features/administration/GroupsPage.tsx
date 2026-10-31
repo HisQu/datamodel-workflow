@@ -2,11 +2,13 @@ import { useCallback, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { listAccounts } from "../../api/accountAdministrationApi";
 import { changeGroup, createInstallationGroup, deleteGroup, listInstallationGroups, type GroupPerson, type GroupWithMembers } from "../../api/groupsApi";
+import { readInstallationSettings } from "../../api/settingsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
 import GroupMembersEditor from "../../projects/settings/groups/GroupMembersEditor";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
+import Chip from "../../ui/feedback/Chip";
 import EmptyState from "../../ui/feedback/EmptyState";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import Field from "../../ui/forms/Field";
@@ -27,18 +29,21 @@ export default function GroupsPage() {
   const { state: groups, reload, refresh } = useLoad(loadGroups);
   const loadAccounts = useCallback((signal: AbortSignal) => listAccounts(signal), []);
   const { state: accounts } = useLoad(loadAccounts);
+  const loadSettings = useCallback((signal: AbortSignal) => readInstallationSettings(signal), []);
+  const { state: settings } = useLoad(loadSettings);
   const people: readonly GroupPerson[] = accounts.status === "loaded"
     ? accounts.value.filter((account) => account.state === "active").map((account) => ({ userId: account.userId, displayName: account.displayName }))
     : [];
 
   if (groups.status !== "loaded") return <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reload} />;
   const placed = groupTree(groups.value);
+  const defaults = new Set(settings.status === "loaded" ? settings.value.at(-1)?.settings.newAccountGroups : []);
   return (
     <div className="max-w-4xl space-y-6">
-      <Section title={t("administration.groups.title")} hint={t("administration.groups.hint")}>
+      <Section title={t("administration.groups.title")}>
         {placed.length === 0 ? <EmptyState>{t("administration.groups.none")}</EmptyState> : (
           <ul className="app-divide-y text-sm">
-            {placed.map((entry) => <GroupLine key={entry.group.groupId} entry={entry} all={groups.value} people={people} onChanged={refresh} />)}
+            {placed.map((entry) => <GroupLine key={entry.group.groupId} entry={entry} all={groups.value} people={people} newAccountsJoin={defaults.has(entry.group.groupId)} onChanged={refresh} />)}
           </ul>
         )}
         <NewGroupForm groups={groups.value} onCreated={refresh} />
@@ -47,7 +52,7 @@ export default function GroupsPage() {
   );
 }
 
-function GroupLine({ entry, all, people, onChanged }: { entry: PlacedGroup<GroupWithMembers>; all: readonly GroupWithMembers[]; people: readonly GroupPerson[]; onChanged: () => void }) {
+function GroupLine({ entry, all, people, newAccountsJoin, onChanged }: { entry: PlacedGroup<GroupWithMembers>; all: readonly GroupWithMembers[]; people: readonly GroupPerson[]; newAccountsJoin: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
   const { group, depth } = entry;
   const [open, setOpen] = useState<"members" | "change" | "delete" | null>(null);
@@ -55,9 +60,10 @@ function GroupLine({ entry, all, people, onChanged }: { entry: PlacedGroup<Group
   return (
     <li className="space-y-2 py-2" style={{ paddingInlineStart: `${depth * 1.5}rem` }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p>
-          <span className="font-semibold">{group.name}</span>{" "}
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">{group.name}</span>
           <span className="app-text-muted text-xs">{t("administration.groups.memberCount", { count: group.members.length })}</span>
+          {newAccountsJoin ? <Chip tone="info">{t("administration.groups.newAccountsJoin")}</Chip> : null}
         </p>
         <div className="flex gap-1">
           <AppButton variant="ghost" size="sm" aria-expanded={open === "members"} onClick={() => { toggle("members"); }}>{t("administration.groups.members")}</AppButton>

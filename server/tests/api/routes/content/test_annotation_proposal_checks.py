@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.public.process import ArtifactContent
@@ -52,6 +53,7 @@ def test_generated_annotation_proposal_passes_process_shapes(
             content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40)),
             project_id=ProjectId.parse(world.project_id),
             versions=(ProcessItemVersion(VersionRef.parse(reference), artifact),),
+            types=core_types(),
             curators={ProjectItemKind.ARTIFACT: frozenset({UserId.generate()})},
         ),
         InstanceIris("https://example.invalid/id"),

@@ -6,6 +6,7 @@ import { builtInToolName, targetKey } from "../../../api/content/processDefiniti
 import { selectorTargets } from "../../../api/content/processItemsApi";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
+import type { PlacementAxes } from "../model/placementAxes";
 import type { GraphNode, SelectionGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
 import { humanResponseFact, labelListReadNote, nodeText, propertyName, sparqlNote, toolFact } from "./nodeText";
 import { itemKindText } from "../inputCards/typeWords";
@@ -46,6 +47,7 @@ export type DetailKey =
   | "starts"
   | "madeBy"
   | "holds"
+  | "kind"
   | "from"
   | "with"
   | "version";
@@ -58,6 +60,8 @@ export interface DetailContext {
   readonly previousStep: string | null;
   /** The prompt's sections, once read; `null` until then. */
   readonly promptSections: number | null;
+  /** The step's placement axes as module B's plan says them (WD-1+3); `null` without a plan. */
+  readonly axes: PlacementAxes | null;
 }
 
 export function cardDetails(node: GraphNode, context: DetailContext, t: TFunction): DetailLine[] {
@@ -95,7 +99,7 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
     return [line("version", node.reference)];
   }
   const definition = step.definition;
-  const head = [line("does", step.description)];
+  const head = [line("does", step.description), axesLine(context.axes, t)];
   const starts = startsLine(node, context, t);
   switch (definition.kind) {
     case "agent":
@@ -270,6 +274,14 @@ function termsLines(node: TermsGraphNode, t: TFunction): DetailLine[] {
 
 function line(key: DetailKey, text: string): DetailLine {
   return { key, values: text === "" ? [] : [{ text }] };
+}
+
+/** Both of Johannes's axes in words (WD-1+3), as the plan gives them: none without a plan, no LLM word while its tool doesn't resolve. */
+function axesLine(axes: PlacementAxes | null, t: TFunction): DetailLine {
+  if (axes === null) return { key: "kind", values: [] };
+  const person = { text: t(axes.needsPerson ? "workflows.axes.needsPerson" : "workflows.axes.inputsCovered") };
+  const llm = axes.usesLlm === null ? [] : [{ text: t(axes.usesLlm ? "workflows.axes.withLlm" : "workflows.axes.withoutLlm") }];
+  return { key: "kind", values: [person, ...llm] };
 }
 
 /** "text, tools and a 32,000-token context". */

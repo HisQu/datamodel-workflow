@@ -32,7 +32,7 @@ const CardDetails = lazy(() => import("./CardDetails"));
 /** Number, kind, chips, Edit and chevron; when they don't fit the card (`headerLines`), the chips go on a second line. */
 function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 | 2 }) {
   const { t } = useTranslation();
-  const { node, state, text, open, interaction } = data;
+  const { node, state, axes, text, open, interaction } = data;
   const { marks } = interaction;
   const definitionKind = node.kind === "step" && node.step !== null ? node.step.definition.kind : null;
   const kind = (
@@ -41,7 +41,7 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
       {definitionKind === null ? (
         <CardTypeLabel type={text.kind} className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" />
       ) : (
-        <StepKindMark kind={definitionKind} className="app-flow-card-kind min-w-0 flex-1" />
+        <StepKindMark kind={definitionKind} needsPerson={axes?.needsPerson === true} className="app-flow-card-kind min-w-0 flex-1" />
       )}
     </>
   );

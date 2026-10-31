@@ -38,9 +38,11 @@ from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
     STATEMENT_UNITS_FEATURE,
+    TOOL_MODEL_PROVISIONING_FEATURE,
     TOOL_RUNS_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
     ToolFile,
+    ToolModelLocation,
     ToolOutputDeclaration,
     ToolOutputUpload,
     ToolOutputUploadDeclaration,
@@ -316,6 +318,24 @@ class TurnSender:
                     ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
                     f"Update the connector to one that supports {STATEMENT_UNITS_FEATURE} "
                     "to read accepted instance data.",
+                ),
+                provider_contact=ProviderContact.NONE,
+            )
+            return
+        # An older connector can't fetch the tool's model, so it is told apart from a fetch
+        # that failed (`tool_model_unavailable`, vector-search.md V-4).
+        if (
+            run.model is not None
+            and run.model.location is ToolModelLocation.LOCAL
+            and TOOL_MODEL_PROVISIONING_FEATURE not in connection.features
+        ):
+            await self._results.fail(
+                turn,
+                DmwError(
+                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
+                    "This connector is older than the tool needs: once updated, it fetches "
+                    "the tool's embedding model by itself.",
+                    details={"feature": TOOL_MODEL_PROVISIONING_FEATURE},
                 ),
                 provider_contact=ProviderContact.NONE,
             )
