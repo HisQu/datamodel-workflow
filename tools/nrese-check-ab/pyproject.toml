@@ -79,6 +79,8 @@ protected_modules = [
 allowed_importers = ["dmw"]
 ignore_imports = [
     "dmw_check_ab.cases -> dmw.content.public.project",
+    # The process graph types its step inputs by the core's type model (WD-1+3).
+    "dmw_check_ab.cases -> dmw.content.public.process",
     # The A/B harness benchmarks DMW's own check engine and process graph against NRESE
     # and GraphDB, so it drives their internals directly (README).
     "dmw_check_ab.** -> dmw.data.checks.**",
