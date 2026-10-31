@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import secrets
 import sys
@@ -48,7 +49,10 @@ SUMMARY_FILE: Final = "summary.json"
 # the move to the fleet's sandbox hosts the job asked 9 GB for the containers' 6.5 GB of limits
 # and the builds (dry run of 28 Oct, D-11); the declared caps are 6.75 GB.
 OWN_RAM_GB: Final = 3
-CORES: Final = 4
+# The step's own core beside its declared containers' CPUs, which the fleet places within the
+# job's cores (the fleet refused 8 declared CPUs under 4 cores, 31 Oct). The builds run while no
+# container of the job does.
+OWN_CORES: Final = 1
 # What the job is expected to hold its host, its hold apart: 1.5 x the longest of seven measured
 # rehearsals on one stack (2.4 to 5.9 min, 30-31 Oct). With `--from` it builds and starts two
 # stacks and stages a world: unmeasured, about twice that.
@@ -112,7 +116,7 @@ def submit(arguments: argparse.Namespace) -> int:
         "requires": {
             "os": "linux",
             "has": ["docker-build"],
-            "cores": CORES,
+            "cores": OWN_CORES + math.ceil(sum(float(each["cpus"]) for each in containers)),
             "ram_gb": fleet.holding(OWN_RAM_GB, containers),
         },
         "inputs": inputs,

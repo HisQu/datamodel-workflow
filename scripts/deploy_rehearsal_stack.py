@@ -48,15 +48,16 @@ class Caps:
 
 # Each service's caps, which the job declares and its overrides set. The memory is the
 # production files' mem_limit (mongot's is compose.yaml's), checked against the rehearsed
-# commit's (_overrides); the CPUs and mongo-setup's caps are the rehearsal's own: the fleet's
-# watch matches every container it sees, a one-shot too, by both (the fleet owner, 31 Oct).
+# commit's (_overrides), as are mongot's CPUs. The other CPUs and mongo-setup's memory are the
+# rehearsal's own: the fleet's watch matches every container it sees, a one-shot too, by both
+# (the fleet owner, 31 Oct), and the declared CPUs must fit within the job's cores.
 REHEARSAL_CAPS: Final[Mapping[str, Caps]] = {
-    "web": Caps(256, 1),
-    "server": Caps(2048, 2),
-    "mongo": Caps(3072, 2),
-    "mongo-setup": Caps(256, 0.5),
+    "web": Caps(256, 0.5),
+    "server": Caps(2048, 1),
+    "mongo": Caps(3072, 1),
+    "mongo-setup": Caps(256, 0.25),
     "mongot": Caps(1024, 2),
-    "caddy": Caps(256, 0.5),
+    "caddy": Caps(256, 0.25),
 }
 
 
