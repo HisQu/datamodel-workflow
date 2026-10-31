@@ -32,7 +32,7 @@ const CardDetails = lazy(() => import("./CardDetails"));
 /** Number, kind, chips, Edit and chevron; when they don't fit the card (`headerLines`), the chips go on a second line. */
 function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 | 2 }) {
   const { t } = useTranslation();
-  const { node, state, axes, text, open, interaction } = data;
+  const { node, run, axes, text, open, interaction } = data;
   const { marks } = interaction;
   const definitionKind = node.kind === "step" && node.step !== null ? node.step.definition.kind : null;
   const kind = (
@@ -48,7 +48,7 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
   const chips = (
     <>
       {text.optional === null ? null : <OptionalChip text={text.optional} />}
-      {state === null ? null : <StepStateChip state={state} link={interaction.stateLink} title={text.title} />}
+      {run === null ? null : <StepStateChip state={run.state} link={interaction.stateLink} title={text.title} />}
       {marks?.changed === true ? <Chip size="compact" className="shrink-0">{t("workflows.edit.changedChip")}</Chip> : null}
       {marks !== null && marks.problemCount > 0 ? <span className="app-error-text shrink-0 text-[11px] font-semibold">{t("workflows.edit.problemChip", { count: marks.problemCount })}</span> : null}
     </>
@@ -109,7 +109,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
   if (geometry === null) {
     return null;
   }
-  const factLines = Math.min(geometry.factLines, 2);
+  const factLines = geometry.factShown;
   const stepKind = stepKindOf(node);
   const doesLines = geometry.factLines - factLines;
   return (
@@ -120,7 +120,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           node.band === "input" ? "app-flow-input" : "",
           stepKind === null ? "" : `app-flow-step-${stepKind}`,
           text.optional === null ? "" : "app-flow-optional",
-          data.state === "in_progress" ? "app-flow-running" : "",
+          data.run?.state === "running" ? "app-flow-running" : "",
           open ? "app-flow-open" : "",
           data.interaction.marks?.selected === true ? "app-flow-selected" : "",
           data.interaction.marks !== null && data.interaction.marks.problemCount > 0 ? "app-flow-problem" : "",
@@ -151,7 +151,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
 }
 
 export function ProcessFrame({ data, width }: NodeProps<ProcessFlowNode>) {
-  const { node, text, state, frameAnchors } = data;
+  const { node, text, run, frameAnchors } = data;
   return (
     <>
       <div className={classNames("app-flow-frame flex h-full flex-col gap-0.5 px-3 py-2", node.band === "input" ? "app-flow-input" : "")}>
@@ -161,7 +161,7 @@ export function ProcessFrame({ data, width }: NodeProps<ProcessFlowNode>) {
           <CardTypeLabel type={text.kind} className="app-text-muted min-w-0 flex-1 truncate text-xs" />
           {node.kind === "artifact" ? <ArtifactLinksOf node={node} title={text.title} /> : null}
           {data.interaction.edit === null ? null : <EditButton item={data.interaction.edit} title={text.title} />}
-          {state === null ? null : <StepStateChip state={state} />}
+          {run === null ? null : <StepStateChip state={run.state} />}
           <CardChevron node={node} title={text.title} open={true} />
         </span>
         <NodeTitle node={node} title={text.title} className="line-clamp-2 text-sm leading-snug" />

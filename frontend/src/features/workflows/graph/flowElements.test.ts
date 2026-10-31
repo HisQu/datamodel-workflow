@@ -34,7 +34,7 @@ function elements(graph: WorkflowGraph, editing: boolean) {
     boxes,
     routes,
     (node) => ({
-      state: null,
+      run: null,
       axes: null,
       text: nodeText(node, null, t),
       geometry: geometry.get(node.id) ?? null,

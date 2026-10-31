@@ -115,6 +115,18 @@
 }
 
 /*
+ * The run graph (WD-4, F131): a tinted canvas without the dot grid and a framed edge, so it
+ * never reads as the Workflow graph, whose canvas is plain with its grid.
+ */
+.app-flow-run {
+  border-color: color-mix(in srgb, var(--app-info) 45%, var(--app-border));
+}
+
+.app-flow-run .app-flow {
+  --xy-background-color: color-mix(in srgb, var(--app-info) 6%, var(--app-bg));
+}
+
+/*
  * Edges (processes.md P-14, design D14; F40, R-10). Solid: passes a result. Dashed: reads
  * a saved input. Thin: then, nothing passed; dotted when the next step waits for Run. Each
  * edge is an `EdgeLine`, its arrowhead the line's own marker in the line's colour; the

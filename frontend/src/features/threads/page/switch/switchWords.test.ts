@@ -12,12 +12,12 @@ import { inputLabel, stepOfDestination, switchBlocker, switchSummary, switchSumm
 const t = ((key: string, values?: Record<string, unknown>) => (values === undefined ? key : `${key}(${Object.values(values).map(String).join("|")})`)) as unknown as TFunction;
 
 const made: MadeOutput[] = [
-  { entry: 4, part: "comment", stepKey: "write", stepName: "Write notes", workflow: "draft@1", kind: "text", preview: "Three fictional notes" },
-  { entry: 7, part: "result", stepKey: "annotate", stepName: "Annotate", workflow: "draft@1", kind: "annotations", preview: "Two places" },
+  { entry: 4, part: "comment", stepKey: "write", stepName: "Write notes", workflow: "draft@1", kind: "text", value: { name: "comment", kind: "text", entry: 4, text: "Three fictional notes" } },
+  { entry: 7, part: "result", stepKey: "annotate", stepName: "Annotate", workflow: "draft@1", kind: "annotations", value: { name: "result", kind: "annotations", entry: 7, count: 2 } },
 ];
 
 function planned(name: string, label: string): PlannedInput {
-  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false };
+  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false };
 }
 
 function exposed(name: string, destination: string, label: string): ExposedInput {

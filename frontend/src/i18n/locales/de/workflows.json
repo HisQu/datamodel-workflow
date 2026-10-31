@@ -537,7 +537,6 @@
     "display": "Ansicht",
     "displays": {"graph": "Graph", "list": "Liste"},
     "expandAll": "Alle Eingaben aufklappen",
-    "inThread": "Im Durchlauf „{{title}}“",
     "loading": "Workflow wird geladen …",
     "run": "Diesen Workflow ausführen…"
   }

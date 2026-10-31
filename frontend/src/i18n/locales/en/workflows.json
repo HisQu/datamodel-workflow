@@ -531,7 +531,6 @@
     "display": "Display",
     "displays": {"graph": "Graph", "list": "List"},
     "expandAll": "Expand all inputs",
-    "inThread": "In the Run “{{title}}”",
     "loading": "Loading the Workflow…",
     "run": "Run this Workflow…"
   }

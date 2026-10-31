@@ -3,11 +3,11 @@ import "@xyflow/react/dist/base.css";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
-import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { classNames } from "../../../ui/styles/classNames";
 import { cardGeometry, frameAnchors, THEN_Y, type CardGeometry, type GraphDensity } from "../model/cardGeometry";
 import { absoluteOrigins, edgeRoutes } from "../model/edgeRoutes";
 import { layoutWorkflowGraph, type GraphOrientation, type NodeBox } from "../model/graphLayout";
+import type { GraphRun } from "../model/graphRun";
 import { bindingOfConnection, type DrawnConnection } from "../model/graphPorts";
 import type { PlacementAxes } from "../model/placementAxes";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
@@ -32,7 +32,8 @@ export type CanvasSizing = "page" | "content";
 interface WorkflowCanvasProps {
   graph: WorkflowGraph;
   catalogue: ProcessCatalogue;
-  states: ReadonlyMap<string, StepProgressState>;
+  /** The Run the run graph shows (WD-4); `null` on the Workflow graph, which shows none. */
+  run: GraphRun | null;
   className?: string;
   sizing: CanvasSizing;
   /** How much a collapsed card shows (the user's setting). */
@@ -71,14 +72,15 @@ export default function WorkflowCanvas(props: WorkflowCanvasProps) {
   );
 }
 
-function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, orientation = "horizontal", opened, cardLines, editing, stepLinkInThread = null, axes = NO_AXES }: WorkflowCanvasProps) {
+function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosenDensity, orientation = "horizontal", opened, cardLines, editing, stepLinkInThread = null, axes = NO_AXES }: WorkflowCanvasProps) {
   // The context map's line on each card is its information: compact cards keep one line for it.
   const density = cardLines !== undefined && chosenDensity === "compact" ? "standard" : chosenDensity;
   const { t } = useTranslation();
   const { setViewport, getViewport, screenToFlowPosition } = useReactFlow();
   const canvasWidth = useStore((store) => store.width);
   const canvasHeight = useStore((store) => store.height);
-  const texts = useMemo(() => new Map(graph.nodes.map((node) => [node.id, nodeText(node, states.get(node.id) ?? null, t)])), [graph, states, t]);
+  const runOf = useCallback((nodeId: string) => run?.get(nodeId) ?? null, [run]);
+  const texts = useMemo(() => new Map(graph.nodes.map((node) => [node.id, nodeText(node, runOf(node.id)?.state ?? null, t)])), [graph, runOf, t]);
   // What each card offers, decided here at the boundary: the card only renders it. The read view's actions say whether cards edit.
   const edits = (useContext(GraphActionsContext)?.edit ?? null) !== null;
   const interactions = useMemo(
@@ -91,13 +93,14 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
       const text = texts.get(node.id);
       const interaction = interactions.get(node.id);
       if (!(isExpandable(node) && node.expanded) && text !== undefined && interaction !== undefined) {
-        // Each card is wide enough for its kind, chips and port names (R4).
-        const words = cardWords(node, text, states.get(node.id) ?? null, interaction, t);
-        byNode.set(node.id, cardGeometry(node, { density, open: opened.has(node.id), words }));
+        // Each card is wide enough for its kind, chips and port names (R4); on the run graph it is tall enough for its line (taste r2, T1-1).
+        const words = cardWords(node, text, runOf(node.id)?.state ?? null, interaction, axes.get(node.id)?.needsPerson === true, t);
+        const runLine = run === null ? undefined : cardLines?.get(node.id);
+        byNode.set(node.id, cardGeometry(node, { density, open: opened.has(node.id), words: runLine === undefined ? words : { ...words, line: runLine.length } }));
       }
     }
     return byNode;
-  }, [graph, texts, interactions, states, density, opened, t]);
+  }, [graph, texts, interactions, runOf, run, cardLines, axes, density, opened, t]);
   const boxes = useMemo(() => layoutWorkflowGraph(graph, (node) => geometries.get(node.id) ?? { width: 0, height: 0 }, orientation), [graph, geometries, orientation]);
   const routes = useMemo(
     () =>
@@ -112,13 +115,13 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   const { nodes, edges } = useMemo(
     () =>
       flowElements(graph, boxes, routes, (node) => {
-        const text = texts.get(node.id) ?? nodeText(node, states.get(node.id) ?? null, t);
+        const text = texts.get(node.id) ?? nodeText(node, runOf(node.id)?.state ?? null, t);
         const line = cardLines?.get(node.id);
         const box = boxes.get(node.id);
         const geometry = geometries.get(node.id) ?? null;
         return {
           text: line === undefined ? text : { ...text, fact: line, label: `${text.label}. ${line}` },
-          state: states.get(node.id) ?? null,
+          run: runOf(node.id),
           axes: axes.get(node.id) ?? null,
           geometry,
           frameAnchors: geometry === null && box !== undefined ? frameAnchors(node, box.width, box.height) : null,
@@ -127,7 +130,7 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
           interaction: interactions.get(node.id) ?? cardInteraction(node, text.title, editing, { stepLinkInThread, edits }),
         };
       }),
-    [graph, boxes, routes, geometries, texts, interactions, states, axes, t, cardLines, opened, detailContexts, editing, stepLinkInThread, edits],
+    [graph, boxes, routes, geometries, texts, interactions, runOf, axes, t, cardLines, opened, detailContexts, editing, stepLinkInThread, edits],
   );
   // In the editor React Flow moves a dragged card in its own state. A new layout replaces
   // it before the next paint, never during a drag; the read view draws the layout as it is.
@@ -222,10 +225,10 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   return (
     <div
       ref={setCanvas}
-      className={classNames("flex", editing === undefined ? "" : "app-flow-editing", className)}
+      className={classNames("flex", editing === undefined ? "" : "app-flow-editing", run === null ? "" : "app-flow-run", className)}
       style={style}
       role="region"
-      aria-label={t(editing === undefined ? "workflows.graph.label" : "workflows.edit.graphLabel")}
+      aria-label={t(editing !== undefined ? "workflows.edit.graphLabel" : run === null ? "workflows.graph.label" : "threads.runGraph.label")}
       onDragOver={gestures?.dragOver}
       onDrop={gestures?.drop}
     >
@@ -251,7 +254,8 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
           ariaLabelConfig={ariaLabelConfig}
           className="app-flow"
         >
-          <Background gap={24} size={1} />
+          {/* The run graph's tinted canvas has no grid, so it never reads as the Workflow graph (F131). */}
+          {run === null ? <Background gap={24} size={1} /> : null}
         </ReactFlow>
       </div>
       <GraphZoomControls
