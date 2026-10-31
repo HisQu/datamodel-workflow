@@ -11815,7 +11815,14 @@
             "title": "Sources",
             "type": "array"
           },
-          "user": {"$ref": "#/components/schemas/MemberUserBody"}
+          "user": {"$ref": "#/components/schemas/MemberUserBody"},
+          "waits_for": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AccountWait"},
+              {"type": "null"}
+            ],
+            "description": "What a pending account waits for."
+          }
         },
         "required": [
           "user",
@@ -11826,6 +11833,7 @@
           "single_item_curations",
           "last_project_administrator",
           "account_state",
+          "waits_for",
           "actions"
         ],
         "title": "PersonAccessBody",

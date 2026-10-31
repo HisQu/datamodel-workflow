@@ -12124,6 +12124,8 @@ export interface components {
              */
             sources: components["schemas"]["AccessSourceBody"][];
             user: components["schemas"]["MemberUserBody"];
+            /** @description What a pending account waits for. */
+            waits_for: components["schemas"]["AccountWait"] | null;
         };
         /** PersonBody */
         PersonBody: {
