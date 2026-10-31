@@ -1,0 +1,122 @@
+"""Spec: WD-1+3 VA-05 and D-2 (Johannes, 30 and 31 Oct): an agent step's own agent instructions
+reach the agent as a block of their own in that step's turn, never as the session's system
+message, so a later step in the same session doesn't inherit them. The turn records the pin it
+sent. A connector that hasn't agreed `step_instructions/1` is sent no such turn: it fails
+before any contact. Through the real path over a disposable MongoDB with a fake connector;
+fictional content only."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.public.process import PromptContent
+from dmw.kernel.refs import VersionRef
+from dmw.threads.domain.turn_entries import TurnFinishedPayload
+from dmw.threads.protocol.turns import STEP_INSTRUCTIONS_FEATURE, InputPurpose
+from tests.support import at
+from tests.threads.batch_support import annotate_and_finish, settle, started_turns, turn_requests
+from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, annotation_step
+from tests.threads.hub_support import connected
+from tests.threads.process_support import Proposal, use, workflow
+
+if TYPE_CHECKING:
+    from dmw.threads import LoadedThread
+    from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+CAREFUL: Final = PromptContent(
+    kind="prompt",
+    name="Careful marking",
+    text="Mark only the place names you are sure of. Leave the others unmarked.",
+)
+
+
+async def test_a_steps_own_instructions_go_in_its_turn_and_a_later_step_gets_none(
+    world: World,
+) -> None:
+    loaded, careful = await _started(world, ("careful", "plain"))
+    thread_id = loaded.thread.thread_id
+
+    async with connected(world, features=[STEP_INSTRUCTIONS_FEATURE]) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        first = started_turns(socket)[0]
+        await annotate_and_finish(world, socket, first)
+        await settle(world, socket)
+        await socket.wait_for("turn.start", count=2)
+        second = started_turns(socket)[1]
+
+    first_blocks = _blocks(first)
+    assert [purpose for purpose, _text in first_blocks] == [
+        InputPurpose.HISTORY_PREAMBLE,
+        InputPurpose.STEP_INSTRUCTIONS,
+        InputPurpose.STEP_PROMPT,
+        InputPurpose.TURN_NOTE,
+    ], "the step's own instructions are their own block, before its task"
+    assert first_blocks[1][1] == CAREFUL.text
+    assert InputPurpose.STEP_INSTRUCTIONS not in [purpose for purpose, _ in _blocks(second)], (
+        "the next step in the session doesn't inherit them"
+    )
+    path = (await world.threads.runner.load(thread_id)).path
+    careful_turn, plain_turn = turn_requests(list(path))
+    assert careful_turn.versions_used.step_instructions == str(careful)
+    assert plain_turn.versions_used.step_instructions is None
+    assert "step_instructions" not in plain_turn.versions_used.model_dump(mode="json")
+
+
+async def test_a_connector_without_the_feature_is_sent_no_turn_with_step_instructions(
+    world: World,
+) -> None:
+    loaded, _careful = await _started(world, ("careful",))
+    thread_id = loaded.thread.thread_id
+
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await asyncio.sleep(0.5)
+        assert socket.of_type("turn.start") == []
+
+    entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
+    finished = next(e.payload for e in entries if isinstance(e.payload, TurnFinishedPayload))
+    assert finished.outcome.value == "failed"
+    assert finished.problem is not None
+    assert finished.problem.code == "agent_unavailable"
+    assert finished.provider_contact.value == "none"
+
+
+def _blocks(start: dict[str, object]) -> list[tuple[str, str]]:
+    """A `turn.start`'s input blocks: purpose and text."""
+    blocks = start["input"]
+    assert isinstance(blocks, list)
+    return [(str(at(block, "purpose")), str(at(block, "text"))) for block in blocks]
+
+
+async def _started(world: World, keys: tuple[str, ...]) -> tuple[LoadedThread, VersionRef]:
+    """A Thread running the annotation step under each key, with its own instructions on the
+    first only; the Thread and those instructions' version."""
+    proposal = Proposal(world)
+    prompt = await proposal.add(ANNOTATION_PROMPT)
+    labels = (await proposal.add(LABELS)).split("@")[0]
+    careful = await proposal.add(CAREFUL)
+    plain = annotation_step(prompt, labels, required=True, destination="content_change_set")
+    definition = plain.definition.model_copy(
+        update={"name": "Annotate carefully", "agent_instructions": careful}
+    )
+    instructed = await proposal.add(plain.model_copy(update={"definition": definition}))
+    uninstructed = await proposal.add(plain) if len(keys) > 1 else instructed
+    steps = [use(key, instructed if index == 0 else uninstructed) for index, key in enumerate(keys)]
+    pipeline = await proposal.add(workflow(steps))
+    version = await proposal.merge()
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Annotate a fictional entry carefully",
+        workflow=VersionRef.parse(pipeline),
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="start",
+    )
+    return loaded, VersionRef.parse(careful)

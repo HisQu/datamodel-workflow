@@ -25,6 +25,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ProjectId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
+from dmw.threads.connector_hub.input_features import unagreed_input
 from dmw.threads.connector_hub.tool_offers import ToolOffers
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -216,6 +217,11 @@ class TurnSender:
         now = self._now()
         if isinstance(request, ToolTurnRequestedPayload):
             await self._send_tool_turn(connection, turn, request, first=first)
+            return
+        unagreed = unagreed_input(request, connection.features)
+        if unagreed is not None:
+            await self._results.fail(turn, unagreed, provider_contact=ProviderContact.NONE)
+            await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
             return
         if first:
             moved = await self._storage.turns.transition(

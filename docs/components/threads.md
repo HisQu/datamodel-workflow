@@ -142,9 +142,9 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 | `turn_id`, `kind`, `step_key`, `step` | what runs |
 | `covers` | message entries this turn hands over |
 | `based_on_entry` | the last entry the input reflects |
-| `input` | blocks `{purpose, text}`; purposes `agent_instructions`, `history_preamble`, `pending_messages`, `step_prompt`, `turn_note` |
+| `input` | blocks `{purpose, text}`; purposes `agent_instructions` (the run's, opening a fresh session), `history_preamble`, `pending_messages`, `step_instructions` (a step's own agent instructions, in its turn only: WD-1+3 D-2), `step_prompt`, `turn_note` |
 | `input_digest` | `sha256-jcs:` of `input` (content D-4) |
-| `versions_used` | Workflow, step, prompt; content, corpus and subject versions; per placeholder the selector kind, version and the `VersionRef`s it read; input entries; compaction method, version and report; DMW server version |
+| `versions_used` | Workflow, step, prompt; the run's agent instructions that opened a fresh session, and the step's own this turn sent (left out when none); content, corpus and subject versions; per placeholder the selector kind, version and the `VersionRef`s it read; input entries; compaction method, version and report; DMW server version |
 | `route` | `{agent: agent id, model id}` or `{api_key: route id, model id}`, chosen by the host (per Thread, or per step key: FR-CONN-2) |
 | `permission_profile` | the profile name on the host's PC ([connector.md CN-8](connector.md#cn-8--permissions-and-isolation-on-the-pc)) |
 | `tools` | DMW tools allowed in this turn; skill servers; agent skills |

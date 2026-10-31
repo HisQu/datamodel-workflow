@@ -34,8 +34,8 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.few_shot_examples import ranking_for
 from dmw.threads.preparation.given_tools import GivenTool, step_item_tools, turn_item_tools
+from dmw.threads.preparation.instruction_blocks import session_opening_blocks, step_instructions
 from dmw.threads.preparation.preamble import (
-    history_preamble,
     pending_messages_block,
     subject_reference_line,
     thread_reference_line,
@@ -196,9 +196,16 @@ class TurnBuilder:
         fresh = session.mode is AgentSessionMode.FRESH
         blocks: list[InputBlock] = []
         if fresh:
-            blocks.extend(await self._fresh_session_blocks(view, path, plan, names))
+            excluded = frozenset(message.number for message in plan.covers)
+            blocks.extend(
+                await session_opening_blocks(
+                    self._content, view.settings, path, excluded=excluded, names=names
+                )
+            )
         if body.history is not None:
             blocks.append(body.history)
+        if body.instructions is not None:
+            blocks.append(body.instructions.block)
         if body.prompt_block is not None:
             blocks.append(body.prompt_block)
         # A curator's send-back comment is input to the step it sent back to (ADR-0026 Q6).
@@ -237,6 +244,9 @@ class TurnBuilder:
                 placeholders=body.placeholder_uses,
                 input_entries=body.input_entries,
                 agent_instructions=settings.agent_instructions if fresh else None,
+                step_instructions=(
+                    str(body.instructions.reference) if body.instructions is not None else None
+                ),
                 history_preamble=(
                     settings.history_preamble
                     if fresh
@@ -360,29 +370,8 @@ class TurnBuilder:
             requirements=tuple(step.requirements),
             isolated=step.session.mode is SessionMode.ISOLATED,
             input_values=values,
+            instructions=await step_instructions(self._content, step),
         )
-
-    async def _fresh_session_blocks(
-        self,
-        view: PathView,
-        path: Sequence[ThreadEntry],
-        plan: TurnPlan,
-        names: Mapping[str, str],
-    ) -> list[InputBlock]:
-        blocks: list[InputBlock] = []
-        if view.settings.agent_instructions is not None:
-            prompt = await self._content.process_items.open_prompt(
-                VersionRef.parse(view.settings.agent_instructions)
-            )
-            blocks.append(InputBlock(purpose=InputPurpose.AGENT_INSTRUCTIONS, text=prompt.text))
-        preamble = history_preamble(
-            view.settings.history_preamble,
-            path,
-            excluded=frozenset(message.number for message in plan.covers),
-            names=names,
-        )
-        blocks.append(InputBlock(purpose=InputPurpose.HISTORY_PREAMBLE, text=preamble))
-        return blocks
 
     async def _skills(self, step: AgentStepDefinition) -> tuple[TurnSkill, ...]:
         skills: list[TurnSkill] = []

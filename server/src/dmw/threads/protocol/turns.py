@@ -67,8 +67,15 @@ class InputPurpose(StrEnum):
     AGENT_INSTRUCTIONS = "agent_instructions"
     HISTORY_PREAMBLE = "history_preamble"
     PENDING_MESSAGES = "pending_messages"
+    STEP_INSTRUCTIONS = "step_instructions"
+    """A step's own agent instructions, in its turn only; never a system message (D-2). Sent
+    only to a connector that agreed `STEP_INSTRUCTIONS_FEATURE`."""
     STEP_PROMPT = "step_prompt"
     TURN_NOTE = "turn_note"
+
+
+STEP_INSTRUCTIONS_FEATURE: Final = "step_instructions/1"
+"""The connector takes `InputPurpose.STEP_INSTRUCTIONS` blocks (WD-1+3 D-2)."""
 
 
 class AgentRoute(ProtocolModel):

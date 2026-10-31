@@ -696,6 +696,7 @@ export const serverToConnectorSchema: object = {
         "agent_instructions",
         "history_preamble",
         "pending_messages",
+        "step_instructions",
         "step_prompt",
         "turn_note"
       ],

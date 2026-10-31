@@ -882,6 +882,7 @@
       "agent_instructions": "Anweisungen an den Agenten",
       "history_preamble": "Bisheriger Verlauf",
       "pending_messages": "Übergebene Nachrichten",
+      "step_instructions": "Agentenanweisungen des Schritts",
       "step_prompt": "Prompt des Schritts",
       "turn_note": "Hinweis"
     },

@@ -162,6 +162,12 @@ class VersionsUsed(ThreadsModel):
     placeholders: tuple[PlaceholderUse, ...]
     input_entries: tuple[EntryNumber, ...]
     agent_instructions: VersionRefText | None
+    """The run's agent instructions that opened the session: set for a fresh session only."""
+    step_instructions: VersionRefText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """The step's own agent instructions this turn sent as their own block (WD-1+3 D-2); left
+    out when none, as in every turn recorded before them."""
     history_preamble: str | None
     """The preamble method, for fresh sessions."""
     compaction: CompactionReport | None

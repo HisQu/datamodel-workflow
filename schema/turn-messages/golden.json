@@ -1,0 +1,52 @@
+{
+  "about": "The messages an API route makes of a turn's input blocks (connector.md CN-6): in a new session, the run's agent instructions (agent_instructions) are the system message; every other block, a step's own agent instructions (step_instructions, WD-1+3 D-2) included, is one user message, the blocks in order and joined by a blank line. A continued session sends no system message. Module C owns the rule; the server's server-key adapter (threads/server_keys/turns.py) and the connector (routes/apiKey/apiTurnRoute.ts) both reproduce these cases. Fictional texts only.",
+  "cases": [
+    {
+      "name": "a fresh session with the run's and the step's own instructions",
+      "mode": "fresh",
+      "input": [
+        {"purpose": "agent_instructions", "text": "Answer in short sentences."},
+        {"purpose": "history_preamble", "text": "No earlier messages."},
+        {"purpose": "step_instructions", "text": "Mark only the place names you are sure of."},
+        {"purpose": "step_prompt", "text": "Annotate the fictional entry."},
+        {"purpose": "turn_note", "text": "DMW tools in this step: submit_annotations."}
+      ],
+      "messages": [
+        {"role": "system", "content": "Answer in short sentences."},
+        {
+          "role": "user",
+          "content": "No earlier messages.\n\nMark only the place names you are sure of.\n\nAnnotate the fictional entry.\n\nDMW tools in this step: submit_annotations."
+        }
+      ]
+    },
+    {
+      "name": "a continued session with the step's own instructions",
+      "mode": "continue",
+      "input": [
+        {"purpose": "step_instructions", "text": "Mark only the place names you are sure of."},
+        {"purpose": "step_prompt", "text": "Annotate the next fictional entry."},
+        {"purpose": "turn_note", "text": "DMW tools in this step: submit_annotations."}
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Mark only the place names you are sure of.\n\nAnnotate the next fictional entry.\n\nDMW tools in this step: submit_annotations."
+        }
+      ]
+    },
+    {
+      "name": "an isolated session with only the step's own instructions",
+      "mode": "isolated",
+      "input": [
+        {"purpose": "step_instructions", "text": "Mark only the place names you are sure of."},
+        {"purpose": "step_prompt", "text": "Annotate the fictional entry."}
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Mark only the place names you are sure of.\n\nAnnotate the fictional entry."
+        }
+      ]
+    }
+  ]
+}

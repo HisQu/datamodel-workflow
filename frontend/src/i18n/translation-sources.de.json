@@ -3219,6 +3219,7 @@
   "threads.turn.inputPurposes.agent_instructions": "dc390e1824d45589",
   "threads.turn.inputPurposes.history_preamble": "59dbb7a73f2f2027",
   "threads.turn.inputPurposes.pending_messages": "f81c4067af632c88",
+  "threads.turn.inputPurposes.step_instructions": "ac5b8529c80b751b",
   "threads.turn.inputPurposes.step_prompt": "7f9418175e5b4813",
   "threads.turn.inputPurposes.turn_note": "d8da2c49df39d91d",
   "threads.turn.localToolCall": "2cf1f061b700b7a2",

@@ -10105,7 +10105,7 @@ export interface components {
          * @description Why a block is in the frozen input (threads.md T-4).
          * @enum {string}
          */
-        InputPurpose: "agent_instructions" | "history_preamble" | "pending_messages" | "step_prompt" | "turn_note";
+        InputPurpose: "agent_instructions" | "history_preamble" | "pending_messages" | "step_instructions" | "step_prompt" | "turn_note";
         /**
          * InputSegment
          * @description One segment of an imported document's own tree, with its children in text order.
@@ -18262,7 +18262,10 @@ export interface components {
          * @description Every exact version a turn's input was built from (invariant 6, NFR-16).
          */
         VersionsUsed: {
-            /** Agent Instructions */
+            /**
+             * Agent Instructions
+             * @description The run's agent instructions that opened the session: set for a fresh session only.
+             */
             agent_instructions: string | null;
             compaction: components["schemas"]["CompactionReport"] | null;
             /** Content Version */
@@ -18294,6 +18297,12 @@ export interface components {
             server_version: string;
             /** Step */
             step: string | null;
+            /**
+             * Step Instructions
+             * @description The step's own agent instructions this turn sent as their own block (WD-1+3 D-2); left
+             *     out when none, as in every turn recorded before them.
+             */
+            step_instructions?: string | null;
             /** Subject */
             subject: string | null;
             /** Workflow */

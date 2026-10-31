@@ -1,0 +1,68 @@
+"""The blocks that instruct a turn's agent (threads.md T-4; WD-1+3 VA-05, D-2).
+
+A fresh session opens with the run's agent instructions and the history preamble; on an API
+route the run's instructions become the session's system message. A step's own agent
+instructions go in that step's turn as a block of their own, in every session mode, so they
+never become the shared session's: a later step without its own doesn't inherit them. A talk
+sends none: the reviewed turn's block is in the session's history, or in the earlier exchange a
+rebuilt talk carries.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.kernel.refs import VersionRef
+from dmw.threads.preparation.preamble import history_preamble
+from dmw.threads.protocol.turns import InputBlock, InputPurpose
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from dmw.content import ContentModule
+    from dmw.content.public.process import AgentStepDefinition
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.settings import ThreadSettings
+
+
+@dataclass(frozen=True, slots=True)
+class StepInstructions:
+    """A step's own agent instructions: the prompt version and the block that sends it."""
+
+    reference: VersionRef
+    block: InputBlock
+
+
+async def step_instructions(
+    content: ContentModule, step: AgentStepDefinition
+) -> StepInstructions | None:
+    """The step's own instructions as written, or `None` where it has none."""
+    if step.agent_instructions is None:
+        return None
+    reference = VersionRef.parse(step.agent_instructions)
+    prompt = await content.process_items.open_prompt(reference)
+    return StepInstructions(
+        reference, InputBlock(purpose=InputPurpose.STEP_INSTRUCTIONS, text=prompt.text)
+    )
+
+
+async def session_opening_blocks(
+    content: ContentModule,
+    settings: ThreadSettings,
+    path: Sequence[ThreadEntry],
+    *,
+    excluded: frozenset[int],
+    names: Mapping[str, str],
+) -> list[InputBlock]:
+    """What opens a fresh session: the run's instructions, then the history so far without the
+    messages this turn answers (`excluded`)."""
+    blocks: list[InputBlock] = []
+    if settings.agent_instructions is not None:
+        prompt = await content.process_items.open_prompt(
+            VersionRef.parse(settings.agent_instructions)
+        )
+        blocks.append(InputBlock(purpose=InputPurpose.AGENT_INSTRUCTIONS, text=prompt.text))
+    preamble = history_preamble(settings.history_preamble, path, excluded=excluded, names=names)
+    blocks.append(InputBlock(purpose=InputPurpose.HISTORY_PREAMBLE, text=preamble))
+    return blocks

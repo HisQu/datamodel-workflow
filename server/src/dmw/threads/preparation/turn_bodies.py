@@ -25,6 +25,7 @@ if TYPE_CHECKING:
         TalkUse,
         TurnSkill,
     )
+    from dmw.threads.preparation.instruction_blocks import StepInstructions
     from dmw.threads.preparation.turn_policy import PreparationPolicy
     from dmw.threads.protocol.turns import (
         AgentSessionRequest,
@@ -62,6 +63,9 @@ class TurnBody:
     """A talk's agent setup: its earlier turn's, which a resumed session was made with;
     `None` follows the Thread's settings and the request."""
     talk: TalkUse | None = None
+    instructions: StepInstructions | None = None
+    """The step's own agent instructions, a block in its turn (D-2); `None` for a reply, a talk
+    and a step without its own."""
 
 
 def reply_turn_body(view: PathView, policy: PreparationPolicy) -> TurnBody:
