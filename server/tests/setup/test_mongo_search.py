@@ -275,7 +275,7 @@ def test_run_removes_its_stack_on_every_exit(
 def test_a_stack_carries_its_owner_or_the_gate_runs_labels(
     monkeypatch: pytest.MonkeyPatch, exported: str, expected: dict[str, str]
 ) -> None:
-    monkeypatch.setenv("DMW_DOCKER_LABELS", exported)
+    monkeypatch.setenv("DMW_TEST_DOCKER_LABELS", exported)
     labels: list[dict[str, str]] = []
 
     def started(_docker: str, _stack: object, given: dict[str, str], _profile: object) -> str:

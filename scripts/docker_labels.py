@@ -1,9 +1,9 @@
 """The labels on every Docker resource DMW's scripts and tests create.
 
 Each creator names itself as the resource's `dmw.owner`. A gate run exports its own labels once,
-in DMW_DOCKER_LABELS, to everything it runs, and they take the place of the creator's: what a
-test makes through product code then carries them too, so the gate's cleanup finds it by the run
-and the fleet's container watch by `fleet.job` (F61). Outside a gate run the variable is unset
+in DMW_TEST_DOCKER_LABELS, to everything it runs, and they take the place of the creator's: what
+a test makes through product code then carries them too, so the gate's cleanup finds it by the
+run and the fleet's container watch by `fleet.job` (F61). Outside a gate run the variable is unset
 and the creator's owner label stands alone. Standard library only.
 """
 
@@ -16,8 +16,9 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
-ENVIRONMENT_VARIABLE: Final = "DMW_DOCKER_LABELS"
-"""Space-separated KEY=VALUE pairs; `exported` writes it, `owned` reads it."""
+ENVIRONMENT_VARIABLE: Final = "DMW_TEST_DOCKER_LABELS"
+"""Space-separated KEY=VALUE pairs; `exported` writes it, `owned` reads it. DMW_TEST_, since the
+server refuses any other DMW_ variable that names no setting (dmw.kernel.config.loader)."""
 
 
 def owned(owner: str) -> dict[str, str]:

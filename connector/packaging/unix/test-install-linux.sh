@@ -18,7 +18,7 @@ set -euo pipefail
 
 # The gate run's labels let it clean up even when its process supervisor terminates Bash
 # before EXIT traps can run.
-read -ra gate_labels <<<"${DMW_DOCKER_LABELS:-}"
+read -ra gate_labels <<<"${DMW_TEST_DOCKER_LABELS:-}"
 extra_labels=()
 for gate_label in "${gate_labels[@]}"; do
     extra_labels+=(--label "$gate_label")
