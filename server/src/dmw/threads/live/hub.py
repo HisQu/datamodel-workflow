@@ -49,7 +49,7 @@ if TYPE_CHECKING:
         TurnProgressed,
     )
     from dmw.threads.live.messages import LiveModel, ThreadListing
-    from dmw.threads.ports import PersonStepAudience
+    from dmw.threads.ports import PeoplePermissions
     from dmw.threads.services.thread_reads.reads import ThreadOverview, ThreadReads
 
 _logger: Final = logging.getLogger(__name__)
@@ -110,9 +110,9 @@ class LivePolicy:
 @final
 class LiveHub:
     __slots__ = (
-        "_audience",
         "_connections",
         "_feed",
+        "_permissions",
         "_policy",
         "_reads",
         "_snapshots",
@@ -120,12 +120,12 @@ class LiveHub:
     )
 
     def __init__(
-        self, reads: ThreadReads, policy: LivePolicy, audience: PersonStepAudience | None = None
+        self, reads: ThreadReads, policy: LivePolicy, permissions: PeoplePermissions | None = None
     ) -> None:
-        """`audience`: module A's COMMENT, which each follower's viewer section needs; without
-        it every follower counts as one who may comment, as placements count them."""
+        """`permissions`: module A's COMMENT and PROPOSE_CHANGE, which each follower's viewer
+        section needs; without it every follower counts as one who may, as placements count them."""
         self._reads = reads
-        self._audience = audience
+        self._permissions = permissions
         self._policy = policy
         self._connections: set[LiveConnection] = set()
         self._snapshots: dict[str, _TurnSnapshot] = {}
@@ -341,12 +341,12 @@ class LiveHub:
         """The followers module A lets comment, and those it lets propose changes; without its
         port, everyone, as placements count them."""
         people = frozenset(connection.user_id for connection in followers)
-        if self._audience is None:
+        if self._permissions is None:
             return people, people
         project_id = overview.loaded.thread.project_id
         return (
-            await self._audience.may_comment(project_id, people),
-            await self._audience.may_propose(project_id, people),
+            await self._permissions.may_comment(project_id, people),
+            await self._permissions.may_propose(project_id, people),
         )
 
     async def _thread_state(self, thread_id: ThreadId) -> ThreadOverview | None:

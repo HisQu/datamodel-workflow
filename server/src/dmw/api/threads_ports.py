@@ -251,7 +251,7 @@ class AccountsRemovedProjects:
 
 
 @final
-class AccountsPersonStepAudience:
+class AccountsPeoplePermissions:
     """Module A's facts about people in a project's Runs, as the routes ask them: comment and
     proposal rights, and curating a change set review's items (ADR-0026-D7)."""
 

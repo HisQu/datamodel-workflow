@@ -169,7 +169,7 @@ class AutoSettlePolicies(Protocol):
     async def auto_settling(self) -> Sequence[AutoSettlePolicy]: ...
 
 
-class PersonStepAudience(Protocol):
+class PeoplePermissions(Protocol):
     """Module A's facts about people in a project's Runs: who may answer a person step (F44:
     only their snoozes wake), and what each follower's viewer section offers (W-22). Module C
     applies its own rules around them: the Thread's writer rule, and a memory review's own
