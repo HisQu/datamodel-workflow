@@ -21,7 +21,7 @@ function facts(revision: number, through: number, state: ThreadFacts["state"], s
 }
 
 function liveState(stated: ThreadFacts): ThreadStateMessage {
-  return { type: "thread_state", thread_id: IDENTITY.threadId, facts: stated };
+  return { type: "thread_state", thread_id: IDENTITY.threadId, facts: stated, viewer: { actions: [] } };
 }
 
 describe("the Thread's current facts (W-22)", () => {
