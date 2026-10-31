@@ -7,7 +7,7 @@
       "default": null,
       "description": "The result to decide.",
       "destination": "accept.result",
-      "label": "Result",
+      "label": "Proposed result",
       "name": "result",
       "required": true
     }
@@ -38,6 +38,7 @@
   "translations": {
     "de": {
       "description": "Prüfen Sie als Kurator ein vorgeschlagenes Wissensdaten-Ergebnis und nehmen Sie es an oder lehnen Sie es ab.",
+      "input_labels": {"result": "Vorgeschlagenes Ergebnis"},
       "name": "Die Wissensdaten annehmen"
     }
   }

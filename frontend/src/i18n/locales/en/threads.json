@@ -64,8 +64,9 @@
       "required": "required",
       "reset": "Reset",
       "results": {
+        "choose": "Select a result.",
         "loading": "Loading results to decide…",
-        "none": "No result waits for you to decide it."
+        "none": "No results are awaiting your decision."
       }
     },
     "label": "Current step",

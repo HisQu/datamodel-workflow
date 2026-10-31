@@ -80,6 +80,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         // Where items are picked, an item input takes the picker; one that also takes another type keeps its field.
         const pickIn = editable && input.takesItem ? pickItemsIn : undefined;
         const pickResultIn = editable && pickViewsOf(input.accepts, input.lineages).has("result") ? pickResultsIn : undefined;
+        // An input its kind's own picker edits states its need there; the list adds no second one.
+        const ownEditor = pickIn !== undefined || pickResultIn !== undefined;
         const note = given === undefined ? sourceNote(input, t, stepName) : null;
         const prefilled = prefilledOf(input);
         const reference = itemReferenceOf(input);
@@ -108,7 +110,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
               />
             ) : null}
             {pickResultIn !== undefined ? (
-              <ResultPicker projectId={pickResultIn} label={input.label} value={given ?? prefilled} onPick={(picked) => { onChange({ ...values, [key]: picked }); }} />
+              <ResultPicker projectId={pickResultIn} label={input.label} value={given ?? prefilled} required={input.required} onPick={(picked) => { onChange({ ...values, [key]: picked }); }} />
             ) : editable && !(pickIn !== undefined && input.accepts.length === 1) ? (
               <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={given ?? prefilled} onChange={(value) => { onChange({ ...values, [key]: value }); }} />
             ) : editable ? null : prefilled === null ? null : typeof prefilled === "boolean" ? (
@@ -118,7 +120,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             )}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {given === undefined ? (
-                <SourceLabel input={input} stepName={stepName} />
+                ownEditor && input.source === "missing" ? null : <SourceLabel input={input} stepName={stepName} />
               ) : (
                 <>
                   <Chip tone="info" size="compact">{t("threads.current.inputs.changed")}</Chip>

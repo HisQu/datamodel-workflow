@@ -2,15 +2,55 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Final
+import re
+from functools import cache
+from types import UnionType
+from typing import Annotated, Final, TypeAliasType, Union, get_args, get_origin
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 
 class ContentModel(BaseModel):
     """Base of item content models: immutable, and unknown fields are errors."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _empty_is_absent(cls, data: object) -> object:
+        """An empty value is never checked against a pattern (the product lead, 31 Oct): in a
+        field whose pattern refuses it, it counts as not given, so a required field is
+        `missing` and an optional one takes its default."""
+        if not isinstance(data, dict):
+            return data
+        empty = {key for key in _pattern_keys(cls) if data.get(key) == ""}
+        return {key: value for key, value in data.items() if key not in empty} if empty else data
+
+
+@cache
+def _pattern_keys(model: type[BaseModel]) -> frozenset[str]:
+    """The input keys of `model`'s fields whose pattern refuses an empty string."""
+    return frozenset(
+        field.alias or name
+        for name, field in model.model_fields.items()
+        if _refuses_empty((field.annotation, *field.metadata))
+    )
+
+
+def _refuses_empty(parts: tuple[object, ...]) -> bool:
+    """Whether a type, through aliases, `Annotated` and unions, carries a pattern that refuses
+    an empty string."""
+    return any(_part_refuses_empty(part) for part in parts)
+
+
+def _part_refuses_empty(part: object) -> bool:
+    if isinstance(part, StringConstraints):
+        return part.pattern is not None and re.fullmatch(part.pattern, "") is None
+    if isinstance(part, TypeAliasType):
+        return _refuses_empty((part.__value__,))
+    if get_origin(part) is Annotated or get_origin(part) in (Union, UnionType):
+        return _refuses_empty(get_args(part))
+    return False
 
 
 type ItemName = Annotated[
