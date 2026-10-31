@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
+
+import mongo_search
 
 from .common import EXCHANGE_TEST, GateError
 from .phases import Scope
@@ -177,6 +180,40 @@ SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
     "threads": ("tests/threads",),  # 838 s
     "rest": (),  # 1,030 s: content, data, setup, accounts, source_control, kernel, the top level
 }
+# Server tests that start containers of their own beside the MongoDB stack (deploy, local setup,
+# gate tooling): a unit whose selection reaches into them declares none (fleet F61).
+OWN_CONTAINER_TESTS: Final = ("tests/setup",)
+
+
+def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
+    """The containers a unit's job declares to the fleet (its F61), only where all of them are
+    known: its lane needs Docker alone, it runs the server tests without the exchange stack, and
+    its selection reaches no folder whose tests start containers of their own. Then its MongoDB
+    stack's two, capped as the lane's profile says (mongo_search). Elsewhere none, and the fleet's
+    rule for launches it can read stands. Ported from the fleet's F61 coder (4aec883c8..4f90b017d).
+
+    A unit's selection is its named tests, or, naming none, the whole suite less its ignores: the
+    rest shard reaches tests/setup, so it declares none."""
+    lane = LANES[unit.lane]
+    if lane.needs != {Need.DOCKER} or unit.stages != {Stage.SERVER_TESTS}:
+        return None
+    if unit.tests:
+        reached = any(reaches(test, area) for test in unit.tests for area in OWN_CONTAINER_TESTS)
+    else:
+        reached = any(
+            not any(reaches(ignored, area) for ignored in unit.ignores)
+            for area in OWN_CONTAINER_TESTS
+        )
+    return None if reached else mongo_search.PROFILES[lane.profile].declared()
+
+
+def reaches(test: str, area: str) -> bool:
+    """Whether a named test (a path under server/, `path::name` too) may lie in `area` or hold it,
+    its path normalized first; so does one leaving server/ or absolute, which this can't place."""
+    path = posixpath.normpath(test.split("::", 1)[0].replace("\\", "/"))
+    if path in {".", ".."} or path.startswith(("/", "../")) or ":" in path:
+        return True
+    return path == area or path.startswith(f"{area}/") or area.startswith(f"{path}/")
 
 
 @dataclass(frozen=True, slots=True)
