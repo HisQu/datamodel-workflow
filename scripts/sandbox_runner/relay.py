@@ -13,6 +13,7 @@ stay as they are.
 from __future__ import annotations
 
 import contextlib
+import secrets
 import shutil
 import socket
 import subprocess
@@ -30,34 +31,88 @@ if TYPE_CHECKING:
 
 CHUNK_BYTES: Final = 65536
 BACKLOG: Final = 256
+# How often the accepting thread looks whether it should stop, and how long a stop waits for it.
+ACCEPT_POLL_SECONDS: Final = 0.5
+STOP_SECONDS: Final = 5
 SANDBOX_PY: Final = ROOT / "scripts" / "sandbox.py"
 # Inside the namespace: loopback up, then the relay's inside half, which runs the driver.
 INSIDE: Final = 'ip link set lo up && exec "$@"'
 NAMESPACE: Final = ("--user", "--map-root-user", "--net")
 
 
-def _pipe(source: socket.socket, target: socket.socket) -> None:
-    """One direction of a relayed connection, until either side closes."""
-    with contextlib.suppress(OSError):
-        while data := source.recv(CHUNK_BYTES):
-            target.sendall(data)
-    for each in (source, target):
-        with contextlib.suppress(OSError):
-            each.shutdown(socket.SHUT_RDWR)
+class _Relay:
+    """Each connection a listener accepts, joined to a new one `connect` opens, both ways, until
+    `stop`. One side's end of input half-closes the other side only (an HTTP client may close
+    its sending half and still read); a pair closes once both directions have ended, and an
+    error tears it down."""
 
+    def __init__(self, listener: socket.socket, connect: Callable[[], socket.socket]) -> None:
+        self._listener = listener
+        self._connect = connect
+        self._stopped = threading.Event()
+        self._lock = threading.Lock()
+        self._open: set[socket.socket] = set()
+        listener.settimeout(ACCEPT_POLL_SECONDS)
+        self._thread = threading.Thread(target=self._serve, daemon=True)
+        self._thread.start()
 
-def _serve(listener: socket.socket, connect: Callable[[], socket.socket]) -> None:
-    """Each connection the listener accepts, joined to a new one `connect` opens, both ways."""
-    with contextlib.suppress(OSError):
-        while True:
-            accepted, _ = listener.accept()
+    def _serve(self) -> None:
+        while not self._stopped.is_set():
             try:
-                other = connect()
+                accepted, _ = self._listener.accept()
+            except TimeoutError:
+                continue
+            except OSError:
+                return
+            accepted.settimeout(None)
+            try:
+                other = self._connect()
             except OSError:
                 accepted.close()
                 continue
-            for source, target in ((accepted, other), (other, accepted)):
-                threading.Thread(target=_pipe, args=(source, target), daemon=True).start()
+            self._join(accepted, other)
+
+    def _join(self, one: socket.socket, other: socket.socket) -> None:
+        with self._lock:
+            self._open.update((one, other))
+        directions = [2]
+
+        def ended() -> None:
+            with self._lock:
+                directions[0] -= 1
+                if directions[0]:
+                    return
+                self._open.difference_update((one, other))
+            for each in (one, other):
+                each.close()
+
+        for source, target in ((one, other), (other, one)):
+            threading.Thread(target=self._pipe, args=(source, target, ended), daemon=True).start()
+
+    @staticmethod
+    def _pipe(source: socket.socket, target: socket.socket, ended: Callable[[], None]) -> None:
+        try:
+            while data := source.recv(CHUNK_BYTES):
+                target.sendall(data)
+            with contextlib.suppress(OSError):
+                target.shutdown(socket.SHUT_WR)
+        except OSError:
+            for each in (source, target):
+                with contextlib.suppress(OSError):
+                    each.shutdown(socket.SHUT_RDWR)
+        finally:
+            ended()
+
+    def stop(self) -> None:
+        """No new connections, and every open one shut down, which wakes its threads."""
+        self._stopped.set()
+        self._thread.join(STOP_SECONDS)
+        self._listener.close()
+        with self._lock:
+            still_open = list(self._open)
+        for each in still_open:
+            with contextlib.suppress(OSError):
+                each.shutdown(socket.SHUT_RDWR)
 
 
 def _unix_socket() -> socket.socket:
@@ -91,17 +146,17 @@ def _refused() -> str | None:
 def isolated(argv: Sequence[str], port: int, folder: Path) -> Iterator[tuple[list[str], str]]:
     """The command that runs `argv` (the walk's driver) with its browser in a namespace of its
     own, and how its browser reaches the network, for the walk's record. Its 127.0.0.1:`port`
-    reaches the host's through `folder`/relay.sock while the block runs. Where the host can't make
-    the namespace, `argv` as it is, and the reason: the driver's NETWORK CHANGED check stays."""
+    reaches the host's through a socket of its own in `folder` while the block runs, removed after
+    (a batch's walks share the folder). Where the host can't make the namespace, `argv` as it is,
+    and the reason: the driver's NETWORK CHANGED check stays."""
     if (reason := _refused()) is not None:
         yield list(argv), f"the host's (no namespace: {reason})"
         return
-    path = folder / "relay.sock"
+    path = folder / f"relay-{secrets.token_hex(4)}.sock"
     listener = _unix_socket()
     listener.bind(str(path))
     listener.listen(BACKLOG)
-    to_web = lambda: socket.create_connection(("127.0.0.1", port))  # noqa: E731
-    threading.Thread(target=_serve, args=(listener, to_web), daemon=True).start()
+    host = _Relay(listener, lambda: socket.create_connection(("127.0.0.1", port)))
     inside = [
         sys.executable,
         str(SANDBOX_PY),
@@ -117,7 +172,8 @@ def isolated(argv: Sequence[str], port: int, folder: Path) -> Iterator[tuple[lis
             "its own namespace",
         )
     finally:
-        listener.close()
+        host.stop()
+        path.unlink(missing_ok=True)
 
 
 def run_inside(path: str, port: int, command: Sequence[str]) -> int:
@@ -130,5 +186,8 @@ def run_inside(path: str, port: int, command: Sequence[str]) -> int:
         other.connect(path)
         return other
 
-    threading.Thread(target=_serve, args=(listener, to_host), daemon=True).start()
-    return subprocess.run(list(command), check=False).returncode  # noqa: S603 - the walk's driver
+    inside = _Relay(listener, to_host)
+    try:
+        return subprocess.run(list(command), check=False).returncode  # noqa: S603 - the driver
+    finally:
+        inside.stop()
