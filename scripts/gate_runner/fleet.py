@@ -154,9 +154,11 @@ TARGETS: Final = {
     # job doesn't install the server's packages again. dmw.gate-docker owns the host requirements
     # and the sweep (the fleet owner, 31 Oct 2026); dmw.gate-full also asked for chromium-deps,
     # which only one host has, so focused jobs queued there one at a time. ram_gb: 1.2 GB host
-    # peak in the proof dmw-gate-docker-pytest-8d147236-39c5 (khaleesi-wsl, 30 Oct 2026, two
-    # workers), and the focused containers' caps, 2 GiB together, are what they may grow to,
-    # which the ask must cover: 3. est_min: unmeasured; the proof ran 2 min on a few tests.
+    # peak in the proof dmw-gate-docker-pytest-8d147236-39c5 (30 Oct 2026, two workers, the
+    # full-suite profile) and 1.6 GB on the focused profile in dmw-gate-docker-pytest-fbc8a0ce-
+    # b745 (31 Oct 2026, 294 tests: mongod 0.96 GB of its 1 GiB, mongot 0.55 GB); the containers'
+    # caps, 2 GiB together, are what they may grow to, which the ask must cover: 3. est_min:
+    # unmeasured for larger selections; that proof ran 1.3 min.
     "docker-pytest": Target(
         kind="dmw.gate-docker",
         where="a Linux host with Docker, only the server tests named by --tests",

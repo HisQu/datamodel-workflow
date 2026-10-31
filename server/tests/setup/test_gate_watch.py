@@ -153,6 +153,7 @@ def test_a_mongodb_that_dies_stops_the_server_tests_and_the_gate_names_it(
             phases,
             rerun=["rerun"],
             with_exchange=False,
+            profile=containers.mongo_search.PROFILES["full-suite"],
         )
 
     assert str(caught.value).startswith(f"the server tests were stopped: {RUN_ID}-mongo: oom")
