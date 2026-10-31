@@ -109,3 +109,13 @@ describe("outbound messages", () => {
     expect(rejected.payload.problem).toMatchObject({ status: 503, code: "connector_busy", request_id: aboutId });
   });
 });
+
+// Spec: connector.md CN-14. A heartbeat counts the agent slots free now, and says `null` where the PC owner set no limit.
+describe("a heartbeat's free agent slots", () => {
+  it("is a count, or null for no limit, and never below zero", () => {
+    const heartbeat = (free: number | null) => buildConnectorMessage("heartbeat", { running_turn_ids: [], free_turn_slots: free });
+    expect(checkOutbound(heartbeat(null))).toEqual([]);
+    expect(checkOutbound(heartbeat(0))).toEqual([]);
+    expect(checkOutbound(heartbeat(-1))).not.toEqual([]);
+  });
+});
