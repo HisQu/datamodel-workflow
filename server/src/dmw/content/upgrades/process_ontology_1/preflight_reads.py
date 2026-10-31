@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import model_closure, types_at
 from dmw.content.services.process.project_libraries import library_closure
-from dmw.content.upgrades.process_ontology_1.currentness import is_current
+from dmw.content.upgrades.process_ontology_1.currentness import KnownAnswers, is_current
 from dmw.content.upgrades.process_ontology_1.preflight import (
     PinnedLibrary,
     ProjectPreflight,
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+    from dmw.kernel.refs import CollectionVersionRef
 
 _CACHED_PREFLIGHTS: Final = 256
 _KNOWN_BLOBS: Final = 100_000
@@ -49,8 +49,9 @@ class PreflightReads:
         self._context = context
         self._project_content = project_content
         self._libraries = libraries
-        self._known: dict[GitObjectId, bool] = {}
-        """Whether each item file, by blob, needs a next version (`is_current`)."""
+        self._known = KnownAnswers()
+        """Whether each item file, by blob and data types, needs a next version
+        (`is_current`)."""
         self._preflights: BoundedCache[tuple[str, ...], ProjectPreflight] = BoundedCache(
             _CACHED_PREFLIGHTS
         )

@@ -6,7 +6,8 @@ worker thread."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import hashlib
+from typing import TYPE_CHECKING, final
 
 from dmw.content.process.definition_references import ReferencePurpose, structured_references
 from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
@@ -26,22 +27,49 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import VersionStore
 
 
+@final
+class KnownAnswers:
+    """`reaches_old_terms`'s answers by blob, kept for each type model they were read with:
+    a declared default names a version by the data types it is read against (C1-01), so an
+    answer is one of the blob and the types. Models with the same classes share answers."""
+
+    __slots__ = ("_by_model",)
+
+    def __init__(self) -> None:
+        self._by_model: dict[str, dict[GitObjectId, bool]] = {}
+
+    def __len__(self) -> int:
+        return sum(len(answers) for answers in self._by_model.values())
+
+    def clear(self) -> None:
+        self._by_model.clear()
+
+    def of(self, types: TypeModel) -> MutableMapping[GitObjectId, bool]:
+        """The answers read with `types`, or with a model of the same classes."""
+        digest = hashlib.sha256()
+        for iri, parents in sorted(types.parents.items()):
+            digest.update("\t".join((iri, *parents)).encode() + b"\n")
+        return self._by_model.setdefault(digest.hexdigest(), {})
+
+
 def is_current(  # noqa: PLR0913 - the version, how it is read, and the cache
     store: VersionStore,
     commit: GitObjectId,
     codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
+    known: KnownAnswers,
     others: Sequence[VersionStore] = (),
     *,
     types: TypeModel,
 ) -> bool:
     """Whether a content version names only terms the running ontology declares, and no
     process item says `inference: none`, in its items and in every version they pin,
-    looked up in `store` and `others` (`reaches_old_terms`). `known` holds each answer by
-    blob, which no commit changes, so only files new since an earlier answer are read."""
+    looked up in `store` and `others` (`reaches_old_terms`), read with the version's data
+    `types`. `known` holds each answer by blob and types, which no commit changes, so only
+    files new since an earlier answer with alike types are read."""
     stores = (store, *others)
+    answers = known.of(types)
     return not any(
-        reaches_old_terms(stored.file.blob, stores, codec, known, types)
+        reaches_old_terms(stored.file.blob, stores, codec, answers, types)
         for stored in list_item_files(store, commit)
     )
 
@@ -55,10 +83,9 @@ def reaches_old_terms(
 ) -> bool:
     """Whether an item version needs a next version, or a version it pins does, however far
     down: what a run of it reads (AR-01's reachable references). A version none of `stores`
-    holds, or that does not read as an item, counts as current; `known` caches by blob,
-    only answers that do not rest on such a version, since a wider set of stores may hold
-    it. A version's pins read alike in every closure that reaches it, since that closure
-    holds the data types the version's inputs name, so an answer is one of the blob."""
+    holds, or that does not read as an item, counts as current; `known` caches by blob the
+    answers read with these `types` (`KnownAnswers.of`), only answers that do not rest on
+    such a version, since a wider set of stores may hold it."""
     return _reaches(blob, stores, codec, known, types) is True
 
 
