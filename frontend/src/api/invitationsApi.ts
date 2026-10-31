@@ -1,4 +1,5 @@
 import { ACCOUNT_ROLES, type AccountRole } from "./accountsApi";
+import { addProcessTerms, readProcessTerms, type ProcessTerms } from "./content/processTermWords";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { readStringList } from "./content/contentDecoders";
 import { jsonBody, requestJson } from "./http/httpClient";
@@ -63,6 +64,8 @@ export interface InvitationPreview extends InvitationOffer {
   } | null;
   /** Every group they join, the default ones included. */
   readonly joins: readonly string[];
+  /** The ontology's words for the kinds they will curate: the holder isn't signed in yet. */
+  readonly kindWords: ProcessTerms;
 }
 
 export function invite(request: InvitationRequest): Promise<IssuedInvitation> {
@@ -114,6 +117,10 @@ export function previewInvitation(acceptanceToken: string, signal?: AbortSignal)
     body: jsonBody(body),
     signal,
     decodeResponse: (response) => decodeInvitationLink(readObject(response, "invitation link")),
+  }).then((link) => {
+    // Its kinds by the ontology's names, as everywhere else, before the app reads all of them.
+    if (link.preview !== null) addProcessTerms(link.preview.kindWords);
+    return link;
   });
 }
 
@@ -131,6 +138,7 @@ function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {
     ...decodeInvitationOffer(invitation),
     holding: holding === null ? null : decodeOfferedHolding(readObject(holding, "offered holding")),
     joins: readStringList(invitation, "joins"),
+    kindWords: readProcessTerms(invitation["kind_words"]),
   };
 }
 

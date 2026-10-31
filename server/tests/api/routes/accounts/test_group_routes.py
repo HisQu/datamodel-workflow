@@ -89,6 +89,7 @@ def _groups(client: TestClient) -> None:
     assert [(at(item, "name"), at(item, "role")) for item in groups] == [("Editors", "contributor")]
     reached = {at(person, "user_id") for person in each(groups[0], "people_reached")}
     assert reached == {outsider_id, reader_id}
+    _invitation_preview(client, administrator, project_id, editors)
 
     # A project's own group is given roles in that project only.
     own = _group_id(
@@ -121,6 +122,47 @@ def _groups(client: TestClient) -> None:
         ("group_role_granted", "Editors", "contributor"),
         ("group_role_revoked", "Editors", None),
     ]
+
+
+def _invitation_preview(
+    client: TestClient, administrator: dict[str, str], project_id: object, editors: object
+) -> None:
+    """F133: an invitation's link says what its holder will hold, with the ontology's words for
+    the kinds they will curate and no others; once withdrawn, only that."""
+    curation = client.put(
+        f"/api/projects/{project_id}/groups/{editors}/curation",
+        headers=administrator,
+        json={"kinds": ["tool"]},
+    )
+    assert curation.status_code == 204, curation.text
+    invitation = client.post(
+        "/api/accounts/invitations",
+        headers=administrator,
+        json={
+            "email": "dee.fictional@example.invalid",
+            "account_role": "member",
+            "membership": {"project_id": project_id, "role": "reader"},
+            "groups": [editors],
+        },
+    )
+    link = {"acceptance_token": at(_ok(invitation, 201), "acceptance_token")}
+
+    preview = at(_ok(client.post("/api/accounts/invitations/preview", json=link)), "preview")
+    assert at(preview, "holding", "role") == "contributor"
+    words = at(preview, "kind_words")
+    tool = at(words, "item_kinds", "tool")
+    assert at(words, "item_kinds") == {"tool": tool}
+    (term,) = each(words, "terms")
+    assert at(term, "iri") == tool
+    assert "de" in {at(label, "language") for label in each(term, "labels")}
+
+    revoked = client.post(
+        f"/api/accounts/invitations/{at(_ok(invitation, 201), 'invitation', 'id')}/revoke",
+        headers=administrator,
+    )
+    assert revoked.status_code == 200, revoked.text
+    finished = _ok(client.post("/api/accounts/invitations/preview", json=link))
+    assert finished == {"state": "revoked", "preview": None}
 
 
 def _account_without_project(

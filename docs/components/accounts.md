@@ -680,8 +680,10 @@ were rejected: a second record that drifts from what people hold.
   invited project, by the people list's fold (`holding_offered`: the role, the groups it comes
   through, the kinds curated), and every group they join, the default ones included
   (`AccountOnboarding.groups_to_join`, which `join_groups` also uses; F133-T1, built
-  provisionally). A finished invitation (accepted, revoked, expired) tells its holder only its
-  state, nothing it offered. The listing and the pending accounts carry the invitation's terms by
+  provisionally). Its holder isn't signed in, so the route adds the process ontology's words for
+  the kinds they will curate, and no others (`kind_words`, from the packaged ontology), and the
+  page names those kinds as everywhere else. A finished invitation (accepted, revoked, expired)
+  tells its holder only its state, nothing it offered. The listing and the pending accounts carry the invitation's terms by
   name, with `needs_approval` from `AccountOnboarding`.
 - **GP-5 · Invitations that approve** (PP-D1, PP-D2). An account administrator's invitation
   stores `approves_account`. Where mail is delivered, confirming the email activates the

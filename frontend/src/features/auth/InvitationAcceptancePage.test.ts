@@ -26,7 +26,8 @@ const offer = (email: string, overrides: Partial<InvitationPreview> = {}): Invit
   state: "pending",
   preview: {
     invitationId: `fictional-${email}`, email, accountRole: "member", state: "pending", expiresAt: "2026-11-07T10:00:00Z",
-    invitedBy: "Ada Fiktiva", projectName: null, projectRole: null, groupNames: [], needsApproval: false, holding: null, joins: [], ...overrides,
+    invitedBy: "Ada Fiktiva", projectName: null, projectRole: null, groupNames: [], needsApproval: false, holding: null, joins: [],
+    kindWords: { core: "dmw-process 1.0.0", terms: [], itemKinds: {}, stepKinds: {}, stepKindAxes: {} }, ...overrides,
   },
 });
 

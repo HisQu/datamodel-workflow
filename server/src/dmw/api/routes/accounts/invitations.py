@@ -3,6 +3,7 @@
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from dataclasses import replace
 from datetime import datetime
 from http import HTTPStatus
 
@@ -40,6 +41,8 @@ from dmw.api.routes.accounts.responses import (
     IssuedInvitationBody,
     ResponseBody,
 )
+from dmw.api.routes.content.process_terms import ProcessTermsBody
+from dmw.content.public.process import packaged_term_words
 from dmw.kernel.ids import ProjectId
 
 invitations_router = APIRouter(prefix="/accounts/invitations", tags=["accounts"])
@@ -67,15 +70,38 @@ class PreviewedInvitationBody(InvitationOfferBody):
 
     holding: OfferedHoldingBody | None = Field(description="None: the invitation names no project.")
     joins: list[str] = Field(description="Every group they join, the default ones included.")
+    kind_words: ProcessTermsBody = Field(
+        description="The process ontology's words for the kinds they will curate, and only those: "
+        "the holder isn't signed in, so their app has no words yet (F133)."
+    )
 
     @classmethod
     def of_preview(cls, preview: InvitationPreview, *, now: datetime) -> "PreviewedInvitationBody":
         offer = InvitationOfferBody.of_offer(preview.offer, now=now)
+        holding = preview.holding
         return cls(
             **offer.model_dump(),
-            holding=None if preview.holding is None else OfferedHoldingBody.of(preview.holding),
+            holding=None if holding is None else OfferedHoldingBody.of(holding),
             joins=list(preview.joins),
+            kind_words=_words_for(
+                frozenset() if holding is None else frozenset(k.name for k in holding.curated_kinds)
+            ),
         )
+
+
+def _words_for(kinds: frozenset[str]) -> ProcessTermsBody:
+    """The packaged ontology's words for these item kinds' classes, nothing else of it."""
+    words = packaged_term_words()
+    item_kinds = {kind: iri for kind, iri in words.item_kinds.items() if kind in kinds}
+    classes = set(item_kinds.values())
+    return ProcessTermsBody.of(
+        replace(
+            words,
+            terms=tuple(term for term in words.terms if term.iri in classes),
+            item_kinds=item_kinds,
+            step_kinds={},
+        )
+    )
 
 
 class InvitationLinkBody(ResponseBody):
