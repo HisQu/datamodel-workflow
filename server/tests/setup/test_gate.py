@@ -5,6 +5,7 @@ tests against the databases: test_gate_databases.py."""
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import io
 import os
@@ -19,6 +20,7 @@ from tests.setup.gate_support import REPOSITORY, gate_unit, phase_log, sample_ru
 from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
     from types import ModuleType
 
@@ -348,7 +350,13 @@ def test_a_gate_on_windows_removes_old_leftovers_after_naming_them(
         removed.append(run_id)
         return []
 
+    @contextlib.contextmanager
+    def unlocked_slot(snapshots: Path) -> Iterator[Path]:
+        # Not the real slot: its lock takes the platform's own path, Windows' msvcrt here.
+        yield snapshots / "gate"
+
     monkeypatch.setattr(gate.sys, "platform", "win32")
+    monkeypatch.setattr(gate, "claimed_snapshot", unlocked_slot)
     monkeypatch.setattr(gate.shutil, "which", lambda _name: "docker")
     monkeypatch.setattr(gate, "leftover_runs", lambda _docker: left)
     monkeypatch.setattr(gate, "remove_run", remove_run)

@@ -94,6 +94,8 @@ def test_a_gate_that_runs_here_runs_its_units_in_turn_until_one_fails(
     monkeypatch.setattr(cli, "head", lambda **_: FICTIONAL_COMMIT)
     monkeypatch.setattr(cli.levels, "resolved", lambda *_args: None)
     monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: None)
+    # The full set holds the tray, which runs here only on Windows (test_gate_merge_input.py).
+    monkeypatch.setattr(cli.sys, "platform", "win32")
 
     def local_gate(unit: Unit, **_kwargs: object) -> int:
         ran.append(unit)
