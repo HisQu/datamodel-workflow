@@ -366,6 +366,15 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+id = "api-initializer-route-boundary"
+name = "The API package initializer never imports routes"
+type = "forbidden"
+source_modules = ["dmw.api"]
+forbidden_modules = ["dmw.api.routes", "dmw.api.routes.**"]
+as_packages = false
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 id = "api-support-route-boundary"
 name = "API support modules never import routes; application composes routers"
 type = "forbidden"
