@@ -8,18 +8,18 @@ The chain and the merge also run on a disposable MongoDB. Fictional content only
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import StepUse, SubWorkflowUse
+from dmw.content.public.process import StepContent, StepUse, SubWorkflowUse
 from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind, ReplaceItem
 from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
-from tests.content.fictional_definitions import REVIEW_STEP, new_reference
+from tests.content.fictional_definitions import new_reference
 from tests.content.process.library_derivation_support import (
     AUTHOR,
     CHANGED,
@@ -36,6 +36,21 @@ from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+
+ASK_FOR_THE_CHANGE: Final = StepContent.model_validate(
+    {
+        "kind": "step",
+        "definition": {
+            "kind": "human",
+            "name": "Ask for the change",
+            "description": "A person says which process step to change and how.",
+            "instructions": "Name the step and the change.",
+            "inputs": {},
+            "response": {"kind": "text"},
+        },
+    }
+)
+"""The authoring Workflow's own step: it runs none of the library's (VF0-J2-02)."""
 
 
 @pytest.mark.asyncio
@@ -363,8 +378,8 @@ async def test_a_step_is_derived_within_the_workflow_the_request_is_about_and_me
     project = await pinning_project(
         content_module, library, version, runs=(str(library.root.item_id),)
     )
-    view = await merged(content_module, project, [CreateItem(REVIEW_STEP)])
-    own_step = new_reference(view, ProjectItemKind.STEP, REVIEW_STEP.name)
+    view = await merged(content_module, project, [CreateItem(ASK_FOR_THE_CHANGE)])
+    own_step = new_reference(view, ProjectItemKind.STEP, ASK_FOR_THE_CHANGE.name)
     authoring_content = sequence("Improve this process", {"key": "ask", "step": own_step})
     view = await merged(content_module, project, [CreateItem(authoring_content)])
     authoring = VersionRef.parse(

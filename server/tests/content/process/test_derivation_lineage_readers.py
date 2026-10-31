@@ -67,25 +67,26 @@ async def test_a_retired_source_does_not_stop_the_workflow_that_runs_its_copy(
         for _change, new in by_kind(view, ProjectItemKind.WORKFLOW)
         if (await content_module.process_items.open_workflow(new)).name == "Fictional root"
     ]
-    stored = await content_module.process_items.open_step(library.step)
-    retired = ItemLifecycle(
-        state=LifecycleState.RETIRED, reason="Fictional: superseded.", replaced_by="none"
-    )
-    await merged(
-        content_module,
-        library.project,
-        [
-            ReplaceItem(
-                library.step.item_id,
-                stored.model_copy(
-                    update={
-                        "definition": stored.definition.model_copy(update={"lifecycle": retired})
-                    }
-                ),
-                based_on=library.step.version,
-            )
-        ],
-    )
+    current = library.step
+    for state in (LifecycleState.DEPRECATED, LifecycleState.RETIRED):
+        # PG-6: an active step is deprecated before it is retired.
+        stored = await content_module.process_items.open_step(current)
+        lifecycle = ItemLifecycle(state=state, reason="Fictional: superseded.", replaced_by="none")
+        definition = stored.definition.model_copy(update={"lifecycle": lifecycle})
+        view = await merged(
+            content_module,
+            library.project,
+            [
+                ReplaceItem(
+                    current.item_id,
+                    stored.model_copy(update={"definition": definition}),
+                    based_on=current.version,
+                )
+            ],
+        )
+        (moved,) = (item.new for item in view.diff.items if item.item_id == current.item_id)
+        assert moved is not None
+        current = moved
     latest = await content_module.project_content.latest_version(project)
 
     states = await content_module.process_lifecycles.require_workflow_startable(
@@ -110,9 +111,19 @@ async def test_a_copy_does_not_use_the_terms_its_sources_prompt_used(
             CreateItem(LABELS),
             CreateItem(OntologyModuleContent(kind="ontology_module", name="Places", turtle=PLACES)),
             CreateItem(
-                PromptContent(kind="prompt", name="Mark places", text=f"Mark each {PLACE}.")
+                PromptContent(
+                    kind="prompt",
+                    name="Mark places",
+                    text=f"Mark each {PLACE} with these labels:\n{{labels}}\n\n{{document}}\n",
+                )
             ),
-            CreateItem(PromptContent(kind="prompt", name="Mark names", text="Mark each name.")),
+            CreateItem(
+                PromptContent(
+                    kind="prompt",
+                    name="Mark names",
+                    text="Mark each name with these labels:\n{labels}\n\n{document}\n",
+                )
+            ),
         ],
     )
     labels = new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name).split("@", maxsplit=1)[0]
