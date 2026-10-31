@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import time
 from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -19,11 +18,11 @@ from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResour
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.seeding import DmwApiClient
+from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryWorld
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
     PASSWORD,
     TestClientTransport,
-    running_application,
 )
 from tests.support import at, each
 
@@ -32,9 +31,8 @@ if TYPE_CHECKING:
     from httpx2 import Response
     from pydantic import JsonValue
 
-LIBRARY_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "library"
-LIBRARY_INSTALLED_WITHIN_SECONDS: Final = 300.0
-"""The shipped library replays its history at the first start."""
+pytestmark = pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP)
+
 PINNED_WITHIN_SECONDS: Final = 60.0
 SHAPES_ITEM_ID: Final = "01a158ff-b22c-7065-9593-fedc1bdcf4b9"
 UNDESCRIBED_PROMPT: Final[dict[str, JsonValue]] = {
@@ -46,29 +44,30 @@ UNDESCRIBED_PROMPT: Final[dict[str, JsonValue]] = {
 
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
-def test_a_process_violation_is_an_open_finding_in_the_same_check_run(tmp_path: Path) -> None:
-    with running_application(tmp_path, dmw_library=LIBRARY_SEED) as client:
-        api = DmwApiClient(TestClientTransport(client))
-        api.log_in(CURATOR_EMAIL, PASSWORD)
-        api.wait_for_dmw_library(seconds=LIBRARY_INSTALLED_WITHIN_SECONDS)
-        session = client.post(
-            "/api/accounts/sessions",
-            json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
-        ).json()
-        headers = {"Authorization": f"Bearer {session['session_token']}"}
-        created = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
-        assert created.status_code == 201, created.text
-        project_id = str(created.json()["id"])
-        _wait_until_pinned(client, headers, project_id)
-        proposed = api.propose_change_set(
-            project_id,
-            "Add a prompt without a description",
-            [{"operation": "create", "content": UNDESCRIBED_PROMPT}],
-        )
-        change_set_id = proposed.change_set.change_set_id
+def test_a_process_violation_is_an_open_finding_in_the_same_check_run(
+    shipped_library_world: ShippedLibraryWorld,
+) -> None:
+    client = shipped_library_world.client
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    session = client.post(
+        "/api/accounts/sessions",
+        json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
+    ).json()
+    headers = {"Authorization": f"Bearer {session['session_token']}"}
+    created = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
+    assert created.status_code == 201, created.text
+    project_id = str(created.json()["id"])
+    _wait_until_pinned(client, headers, project_id)
+    proposed = api.propose_change_set(
+        project_id,
+        "Add a prompt without a description",
+        [{"operation": "create", "content": UNDESCRIBED_PROMPT}],
+    )
+    change_set_id = proposed.change_set.change_set_id
 
-        view = client.get(f"/api/content/change-sets/{change_set_id}", headers=headers).json()
-        review = api.review(change_set_id)
+    view = client.get(f"/api/content/change-sets/{change_set_id}", headers=headers).json()
+    review = api.review(change_set_id)
 
     checks = view["checks"]
     assert checks["status"] == "fail"
@@ -107,80 +106,79 @@ def _wait_until_pinned(client: TestClient, headers: dict[str, str], project_id: 
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
 def test_old_violations_never_block_a_clean_change_and_a_new_one_goes_back(
-    tmp_path: Path,
+    shipped_library_world: ShippedLibraryWorld,
 ) -> None:
     """As on the live server after this change: a project already holds a prompt without a
     description, merged before violations blocked. A clean change still merges, with the
     acknowledgement as before; a change that brings a violation is refused whatever is
     acknowledged and is sent back; the editor's check says the same before saving."""
-    with running_application(tmp_path, dmw_library=LIBRARY_SEED) as client:
-        api = DmwApiClient(TestClientTransport(client))
-        api.log_in(CURATOR_EMAIL, PASSWORD)
-        api.wait_for_dmw_library(seconds=LIBRARY_INSTALLED_WITHIN_SECONDS)
-        session = client.post(
-            "/api/accounts/sessions",
-            json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
-        ).json()
-        headers = {"Authorization": f"Bearer {session['session_token']}"}
-        created = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
-        project_id = str(created.json()["id"])
-        _wait_until_pinned(client, headers, project_id)
-        old = api.propose_change_set(
-            project_id, "Before the rule", [{"operation": "create", "content": UNDESCRIBED_PROMPT}]
-        )
-        _merge_as_before_the_rule(client, old.change_set.change_set_id, old.head)
+    client = shipped_library_world.client
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    session = client.post(
+        "/api/accounts/sessions",
+        json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
+    ).json()
+    headers = {"Authorization": f"Bearer {session['session_token']}"}
+    created = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
+    project_id = str(created.json()["id"])
+    _wait_until_pinned(client, headers, project_id)
+    old = api.propose_change_set(
+        project_id, "Before the rule", [{"operation": "create", "content": UNDESCRIBED_PROMPT}]
+    )
+    _merge_as_before_the_rule(client, old.change_set.change_set_id, old.head)
 
-        clean = api.propose_change_set(
-            project_id, "A described prompt", [{"operation": "create", "content": DESCRIBED_PROMPT}]
-        )
-        clean_review = _review(client, headers, clean.change_set.change_set_id)
-        assert at(clean_review, "merge_blocks", "blocked") is False
-        assert _rules(clean_review, "pre_existing") == ["PS-1"]
-        merged = _merge(client, headers, clean_review)
-        assert merged.status_code == 200, merged.text
+    clean = api.propose_change_set(
+        project_id, "A described prompt", [{"operation": "create", "content": DESCRIBED_PROMPT}]
+    )
+    clean_review = _review(client, headers, clean.change_set.change_set_id)
+    assert at(clean_review, "merge_blocks", "blocked") is False
+    assert _rules(clean_review, "pre_existing") == ["PS-1"]
+    merged = _merge(client, headers, clean_review)
+    assert merged.status_code == 200, merged.text
 
-        lossy = api.propose_change_set(
-            project_id,
-            "Another prompt without a description",
-            [
-                {
-                    "operation": "create",
-                    "content": {**UNDESCRIBED_PROMPT, "name": "Fictional second"},
-                }
-            ],
-        )
-        lossy_review = _review(client, headers, lossy.change_set.change_set_id)
-        assert at(lossy_review, "merge_blocks", "blocked") is True
-        assert _rules(lossy_review, "introduced") == ["PS-1"]
-        refused = _merge(client, headers, lossy_review)
-        assert refused.status_code == 409, refused.text
-        assert refused.json()["code"] == "merge_blocked_by_shape_violations"
-        sent_back = client.post(
-            f"/api/content/change-sets/{lossy.change_set.change_set_id}/decisions",
-            headers=headers,
-            json={
-                "kind": "request_changes",
-                "reviewed_head": at(lossy_review, "review", "head"),
-                "comment": at(
-                    lossy_review,
-                    "merge_blocks",
-                    "shape_violations",
-                    "introduced",
-                    0,
-                    "finding",
-                    "message",
-                ),
-            },
-        )
-        assert sent_back.status_code == 200, sent_back.text
-        assert at(sent_back.json(), "review", "change_set", "state") == "sent_back"
+    lossy = api.propose_change_set(
+        project_id,
+        "Another prompt without a description",
+        [
+            {
+                "operation": "create",
+                "content": {**UNDESCRIBED_PROMPT, "name": "Fictional second"},
+            }
+        ],
+    )
+    lossy_review = _review(client, headers, lossy.change_set.change_set_id)
+    assert at(lossy_review, "merge_blocks", "blocked") is True
+    assert _rules(lossy_review, "introduced") == ["PS-1"]
+    refused = _merge(client, headers, lossy_review)
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["code"] == "merge_blocked_by_shape_violations"
+    sent_back = client.post(
+        f"/api/content/change-sets/{lossy.change_set.change_set_id}/decisions",
+        headers=headers,
+        json={
+            "kind": "request_changes",
+            "reviewed_head": at(lossy_review, "review", "head"),
+            "comment": at(
+                lossy_review,
+                "merge_blocks",
+                "shape_violations",
+                "introduced",
+                0,
+                "finding",
+                "message",
+            ),
+        },
+    )
+    assert sent_back.status_code == 200, sent_back.text
+    assert at(sent_back.json(), "review", "change_set", "state") == "sent_back"
 
-        lossy_draft = _draft_check(client, headers, project_id, UNDESCRIBED_PROMPT)
-        kept_draft = _draft_check(client, headers, project_id, DESCRIBED_PROMPT)
-        assert [str(at(v, "finding", "message"))[:4] for v in each(lossy_draft, "introduced")] == [
-            "PS-1"
-        ]
-        assert each(kept_draft, "introduced") == []
+    lossy_draft = _draft_check(client, headers, project_id, UNDESCRIBED_PROMPT)
+    kept_draft = _draft_check(client, headers, project_id, DESCRIBED_PROMPT)
+    assert [str(at(v, "finding", "message"))[:4] for v in each(lossy_draft, "introduced")] == [
+        "PS-1"
+    ]
+    assert each(kept_draft, "introduced") == []
 
 
 DESCRIBED_PROMPT: Final[dict[str, JsonValue]] = {
