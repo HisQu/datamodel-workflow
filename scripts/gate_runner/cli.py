@@ -5,14 +5,19 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
+import tempfile
+import time
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import fleet, levels, plan
 from .common import ROOT, GateError, capture, default_workers, head, run, tool
-from .local_run import local_gate
+from .local_run import local_gate, prepare_snapshot
+from .phases import PhaseLog, Scope
+from .static_checks import QUICK_GROUP, check_recipes, leaf_table, run_static_checks
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -155,12 +160,40 @@ def routed(arguments: argparse.Namespace) -> int:
         for unit in units:
             print(f"Fleet job ({unit.label}):\n{fleet.job_text(fleet.job(unit, ROOT))}")
         return 0
+    if request.purpose is not plan.Purpose.MERGE:
+        # A merge gate's branches passed these as builders' gates already.
+        quick_checks(tip)
     code = fleet.run_set(cli, units, ROOT, arguments.deadline)
     if code is None:
         # Said aloud to run here instead: the same units, at the same commit.
         print("The fleet's coordinator can't be reached: the gate runs on this PC.")
         return here(units)
     return code
+
+
+def quick_checks(tip: str) -> None:
+    """The static leaves that take seconds and need no installed packages (QUICK_GROUP), on this
+    PC against the committed tip, before a builder's gate submits anything: a failure costs no
+    fleet round (four builders lost one each to check-file-size alone, 31 Oct 2026). In place
+    when the tree holds nothing uncommitted, else in an archive of the tip."""
+    started = time.monotonic()
+    status = capture([tool("git"), "status", "--porcelain"], cwd=ROOT)
+    with contextlib.ExitStack() as stack:
+        tree = ROOT
+        if status.returncode != 0 or status.stdout.strip():
+            folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="dmw-quick-")))
+            tree = folder / "tip"
+            prepare_snapshot(tree, tip)
+        leaves = check_recipes(tree, group=QUICK_GROUP)
+        phases = PhaseLog("quick-checks", tip[:9], Scope.STATIC_ONLY)
+        try:
+            run_static_checks(tree, phases, keep_going=True, recipes=leaves)
+        except GateError as failure:
+            print(f"\nThe quick checks on this PC, leaf by leaf:\n{leaf_table(leaves, phases)}")
+            message = f"the quick checks failed on this PC, so nothing was submitted: {failure}"
+            raise GateError(message) from failure
+    seconds = time.monotonic() - started
+    print(f"Quick checks passed on this PC in {seconds:.0f} s: {', '.join(leaves)}.", flush=True)
 
 
 def stale_gate_code(tip: str, integration: str | None) -> list[str]:
