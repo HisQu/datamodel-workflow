@@ -26,6 +26,7 @@ from dmw.threads.protocol.turns import (
     TurnFinished,
     TurnOutcome,
     TurnUsage,
+    UsageCost,
     UsagePayer,
     UsageRecord,
     UsageSource,
@@ -144,7 +145,7 @@ class _Execution:
             stop_reason=self.stop_reason,
             agent_messages=self.agent_messages,
             local_tool_calls=[],
-            usage=TurnUsage(records=self.usage, total=_totals(self.usage)),
+            usage=TurnUsage(records=self.usage, total=usage_totals(self.usage)),
             agent=AgentRan(name=route_id, version=None, model_id=self.turn.route.model_id),
             session_use=SessionUse.CONTINUED
             if mode is AgentSessionMode.CONTINUE
@@ -194,16 +195,30 @@ def _count(counts: dict[str, JsonValue], name: str) -> int | None:
     return value if isinstance(value, int) and value >= 0 else None
 
 
-def _totals(records: list[UsageRecord]) -> UsageTotals:
+def usage_totals(records: list[UsageRecord]) -> UsageTotals:
+    """A total only when every record knows the value: unknown usage is never 0 (Q-50,
+    threads.md T-12), so one unknown record makes the total unknown; the records keep what
+    they know. A cost only when every record has one, in one currency. The rule is module C's;
+    `schema/usage-totals/golden.json` pins it for this adapter and the connector's."""
+
     def total(name: str) -> int | None:
         values = [getattr(record, name) for record in records]
         return sum(values) if values and all(value is not None for value in values) else None
 
+    costs = [record.cost for record in records]
+    known = [cost for cost in costs if cost is not None]
+    one_currency = (
+        bool(known) and len(known) == len(costs) and len({c.currency for c in known}) == 1
+    )
     return UsageTotals(
         input_tokens=total("input_tokens"),
         output_tokens=total("output_tokens"),
         cached_input_tokens=total("cached_input_tokens"),
         reasoning_tokens=total("reasoning_tokens"),
-        cost=None,
+        cost=(
+            UsageCost(amount=sum(cost.amount for cost in known), currency=known[0].currency)
+            if one_currency
+            else None
+        ),
         cache_write_input_tokens=total("cache_write_input_tokens"),
     )
