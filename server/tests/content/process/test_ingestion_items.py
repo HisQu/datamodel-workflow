@@ -14,12 +14,7 @@ from dmw.content.process.tools import ToolRuntime, parse_tool, serialise_tool
 from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
-from tests.content.process.test_process_item_checks import (
-    _reference,
-    _Repository,
-    _step,
-    _tool_step,
-)
+from tests.content.process.item_checks import support
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -110,7 +105,7 @@ def test_a_workspace_path_is_relative_and_stays_inside(path: str, *, valid: bool
 
 
 def test_a_human_step_asking_for_a_workspace_file_makes_a_workspace_file_part() -> None:
-    step = _step(
+    step = support.step(
         {
             "kind": "human",
             "name": "Choose the register",
@@ -129,8 +124,8 @@ def test_a_human_step_asking_for_a_workspace_file_makes_a_workspace_file_part() 
 
 
 def _import_step(propose: JsonValue, tool: str) -> StepContent:
-    return _step(
-        _tool_step(
+    return support.step(
+        support.tool_step(
             tool=tool,
             inputs={"source": {"source": "input", "input": "source"}},
             input_slots={"source": {"accepts": ["workspace_file"], "required": True}},
@@ -139,13 +134,13 @@ def _import_step(propose: JsonValue, tool: str) -> StepContent:
     )
 
 
-def _paths(step: StepContent, repository: _Repository) -> set[str]:
+def _paths(step: StepContent, repository: support.Repository) -> set[str]:
     return {problem.path for problem in definition_problems(step, "content", repository.context())}
 
 
 def test_a_corpus_import_is_proposed_into_the_bound_corpus_and_nowhere_else() -> None:
-    repository = _Repository()
-    tool = str(repository.add(_reference(20), parse_tool(PYTHON_TOOL.encode()).content))
+    repository = support.Repository()
+    tool = str(repository.add(support.reference(20), parse_tool(PYTHON_TOOL.encode()).content))
     into_corpus: JsonValue = {
         "output": "corpus",
         "as": {"kind": "corpus", "corpus": "bound", "mode": "upsert"},
