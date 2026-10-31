@@ -1,4 +1,4 @@
-import { ACCOUNT_STATES, type AccountState } from "./accountsApi";
+import { ACCOUNT_STATES, ACCOUNT_WAITS, type AccountState, type AccountWait } from "./accountsApi";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
 import { readStringList } from "./content/contentDecoders";
@@ -133,6 +133,8 @@ export interface PersonAccess {
   readonly lastProjectAdministrator: boolean;
   /** Anything but active: they keep their access and may do nothing (no actions). */
   readonly accountState: AccountState;
+  /** What a pending account waits for, as the server says; `null` for the others. */
+  readonly waitsFor: AccountWait | null;
   readonly actions: ReadonlySet<PermittedAction>;
 }
 
@@ -167,6 +169,7 @@ function decodePersonAccess(person: JsonObject): PersonAccess {
     singleItemCurations: readInteger(person, "single_item_curations"),
     lastProjectAdministrator: readBoolean(person, "last_project_administrator"),
     accountState: readOneOf(person, "account_state", ACCOUNT_STATES),
+    waitsFor: person["waits_for"] === null ? null : readOneOf(person, "waits_for", ACCOUNT_WAITS),
     actions: readPermittedActions(person["actions"]),
   };
 }

@@ -11,13 +11,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 from urllib.parse import quote, unquote
 
-from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.instance_iris import DEFAULT_LLM, LOCAL_ENTITY_NAME, InstanceIris
 from dmw.kernel.refs import (
     CollectionVersionRef,
+    ResultKey,
     SegmentPath,
     SegmentRef,
     ThreadEntryRef,
@@ -25,6 +25,7 @@ from dmw.kernel.refs import (
 )
 
 if TYPE_CHECKING:
+    from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.kernel.dmw_terms import ProvenanceRole
     from dmw.kernel.rdf import Iri
 

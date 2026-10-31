@@ -312,14 +312,16 @@ class HumanStepDefinition(DefinitionModel):
                 f"review_change_set reads input '{response.input}', which must accept change_set"
             )
             raise ValueError(message)
+        # A result's key was `text` before it had a kind of its own (A8); stored versions keep it.
         if isinstance(response, DecideResultsResponse) and not set(slot.accepts) <= {
             ValueKind.ANNOTATIONS,
             ValueKind.INSTANCE_DATA,
+            ValueKind.RESULT,
             ValueKind.TEXT,
         }:
             message = (
                 f"decide_results reads input '{response.input}', which accepts a result: "
-                "annotations, instance_data or its key as text"
+                "annotations, instance_data or a recorded result (result)"
             )
             raise ValueError(message)
         return self

@@ -23,7 +23,7 @@ from dmw.threads.domain.settings import ThreadBindings
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
-    from dmw.data import ResultReference
+    from dmw.data import ExtractionRecord, ResultReference
     from dmw.kernel.ids import UserId
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
@@ -67,19 +67,9 @@ class AcceptanceThreads:
         subject = record.acceptance_subject
         if subject is not None:
             return AcceptanceStep(ThreadId.parse(subject.thread_id), subject.step_key)
-        if record.state is not CurationState.PROPOSED:
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "This result was decided before acceptance became a Thread step.",
-                details={"state": record.state.value, "extraction": str(source)},
-            )
-        await self._acceptances.require_reviewed(record)
-        if not await self._acceptances.curates(actor, record):
-            raise DmwError(
-                ErrorCode.PERMISSION_DENIED,
-                "Only a curator of the result's curation scope opens its review.",
-                details={"extraction": str(source)},
-            )
+        refusal = await self._start_refusal(record, actor)
+        if refusal is not None:
+            raise refusal
         key = f"accept-result-{source}"
         # The start owner answers for this curator's earlier start of the review: complete, or
         # cut off and completed as it was meant (BA16-06). Only a missing one is started now,
@@ -102,6 +92,33 @@ class AcceptanceThreads:
             source, thread_id=loaded.thread.thread_id, step_key=step_key
         )
         return AcceptanceStep(ThreadId.parse(claimed.thread_id), claimed.step_key)
+
+    async def startable(self, record: ExtractionRecord, actor: UserId) -> bool:
+        """Whether `actor` may start a run that decides the result now, as `ensure` would:
+        what a result picker offers (A8). One a step claimed is decided there instead."""
+        return (
+            record.acceptance_subject is None and await self._start_refusal(record, actor) is None
+        )
+
+    async def _start_refusal(self, record: ExtractionRecord, actor: UserId) -> DmwError | None:
+        """Why no run deciding the unclaimed result may start for `actor`, or `None`."""
+        if record.state is not CurationState.PROPOSED:
+            return DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This result was decided before acceptance became a Thread step.",
+                details={"state": record.state.value, "extraction": str(record.facts.key)},
+            )
+        try:
+            await self._acceptances.require_reviewed(record)
+        except DmwError as waiting:
+            return waiting
+        if not await self._acceptances.curates(actor, record):
+            return DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "Only a curator of the result's curation scope opens its review.",
+                details={"extraction": str(record.facts.key)},
+            )
+        return None
 
     async def _start(
         self, source: ResultReference, project_id: ProjectId, actor: UserId, key: str

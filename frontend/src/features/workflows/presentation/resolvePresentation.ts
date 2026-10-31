@@ -1,6 +1,6 @@
 import { lineageOf, type TypeLineage } from "../../../api/content/typeLineage";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { PRESENTATION_PREFERENCES, PRESENTATIONS, type EditView, type Presentation, type PresentationOperation, type PresentationPreferences } from "./presentations";
+import { PRESENTATION_PREFERENCES, PRESENTATIONS, type EditView, type PickView, type Presentation, type PresentationOperation, type PresentationPreferences, type ViewOf } from "./presentations";
 
 /**
  * Which view shows a type (ADR-0032 D8, types-tooling R2): its own, else its most specific
@@ -47,5 +47,14 @@ export function resolvePresentation<Operation extends PresentationOperation>(
 
 /** The field each single-valued accepted type is entered in: its own, or its nearest ancestor's. */
 export function editViewsOf(accepts: readonly DataTypeRef[], lineages: readonly TypeLineage[]): ReadonlySet<EditView> {
-  return new Set(accepts.filter((reference) => !reference.many).flatMap((reference) => resolvePresentation(lineageOf(reference, lineages), "edit")?.presentation.view ?? []));
+  return viewsOf(accepts, lineages, "edit");
+}
+
+/** The picker each single-valued accepted type is chosen with: its own, or its nearest ancestor's. */
+export function pickViewsOf(accepts: readonly DataTypeRef[], lineages: readonly TypeLineage[]): ReadonlySet<PickView> {
+  return viewsOf(accepts, lineages, "pick");
+}
+
+function viewsOf<Operation extends "edit" | "pick">(accepts: readonly DataTypeRef[], lineages: readonly TypeLineage[], operation: Operation): ReadonlySet<ViewOf[Operation]> {
+  return new Set(accepts.filter((reference) => !reference.many).flatMap((reference) => resolvePresentation(lineageOf(reference, lineages), operation)?.presentation.view ?? []));
 }

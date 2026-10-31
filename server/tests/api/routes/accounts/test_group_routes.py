@@ -42,6 +42,25 @@ def test_a_project_gives_groups_roles(tmp_path: Path) -> None:
         release_test_database(settings)
 
 
+def test_an_invitation_link_says_what_it_gives(tmp_path: Path) -> None:
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            project_id, administrator, _, _ = _project_with_reader(client)
+            editors = _group_id(
+                client.post("/api/accounts/groups", headers=administrator, json={"name": "Editors"})
+            )
+            given = client.put(
+                f"/api/projects/{project_id}/groups/{editors}/role",
+                headers=administrator,
+                json={"role": "contributor"},
+            )
+            assert given.status_code == 204, given.text
+            _invitation_preview(client, administrator, project_id, editors)
+    finally:
+        release_test_database(settings)
+
+
 def _groups(client: TestClient) -> None:
     project_id, administrator, _, reader = _project_with_reader(client)
     outsider, outsider_id = _account_without_project(client, administrator)
@@ -121,6 +140,64 @@ def _groups(client: TestClient) -> None:
         ("group_role_granted", "Editors", "contributor"),
         ("group_role_revoked", "Editors", None),
     ]
+
+
+def _invitation_preview(
+    client: TestClient, administrator: dict[str, str], project_id: object, editors: object
+) -> None:
+    """F133: an invitation's link says what its holder will hold, with the ontology's words for
+    the kinds they will curate and no others; once withdrawn, only that."""
+    curation = client.put(
+        f"/api/projects/{project_id}/groups/{editors}/curation",
+        headers=administrator,
+        json={"kinds": ["tool"]},
+    )
+    assert curation.status_code == 204, curation.text
+    invitation = client.post(
+        "/api/accounts/invitations",
+        headers=administrator,
+        json={
+            "email": "dee.fictional@example.invalid",
+            "account_role": "member",
+            "membership": {"project_id": project_id, "role": "reader"},
+            "groups": [editors],
+        },
+    )
+    link = {"acceptance_token": at(_ok(invitation, 201), "acceptance_token")}
+
+    preview = at(_ok(client.post("/api/accounts/invitations/preview", json=link)), "preview")
+    assert at(preview, "holding", "role") == "contributor"
+    words = at(preview, "kind_words")
+    tool = at(words, "item_kinds", "tool")
+    assert at(words, "item_kinds") == {"tool": tool}
+    (term,) = each(words, "terms")
+    assert at(term, "iri") == tool
+    assert "de" in {at(label, "language") for label in each(term, "labels")}
+    assert (at(words, "step_kinds"), at(words, "step_kind_axes")) == ({}, {})
+    # An invitation whose holder curates nothing carries no words at all.
+    nothing = client.post(
+        "/api/accounts/invitations",
+        headers=administrator,
+        json={
+            "email": "eli.fictional@example.invalid",
+            "account_role": "member",
+            "membership": None,
+        },
+    )
+    bare = {"acceptance_token": at(_ok(nothing, 201), "acceptance_token")}
+    bare_words = at(_ok(client.post("/api/accounts/invitations/preview", json=bare)), "preview")
+    assert {
+        field: at(bare_words, "kind_words", field)
+        for field in ("terms", "item_kinds", "step_kinds", "step_kind_axes")
+    } == {"terms": [], "item_kinds": {}, "step_kinds": {}, "step_kind_axes": {}}
+
+    revoked = client.post(
+        f"/api/accounts/invitations/{at(_ok(invitation, 201), 'invitation', 'id')}/revoke",
+        headers=administrator,
+    )
+    assert revoked.status_code == 200, revoked.text
+    finished = _ok(client.post("/api/accounts/invitations/preview", json=link))
+    assert finished == {"state": "revoked", "preview": None}
 
 
 def _account_without_project(

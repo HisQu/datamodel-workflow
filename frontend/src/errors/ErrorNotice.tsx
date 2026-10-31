@@ -1,8 +1,14 @@
-import { useTranslation } from "react-i18next";
+import { useContext } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { listConnectors } from "../api/connectorsApi";
 import { useIssueReport } from "../features/issueReports/issueReportContext";
+import { ProjectContext } from "../projects/projectContext";
+import { useLoad } from "../shared/loading/useLoad";
+import { appPaths } from "../shared/routing/appPaths";
 import AppButton from "../ui/buttons/AppButton";
 import StatusMessage from "../ui/feedback/StatusMessage";
-import { describeUiError } from "./errorDescriptions";
+import { describeUiError, type UiErrorDescription } from "./errorDescriptions";
 import type { UiError } from "./uiError";
 
 interface ErrorNoticeProps {
@@ -27,8 +33,11 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const { t } = useTranslation();
 
   const description = describeUiError(error);
-  const title = failedWhat ?? t(description.titleKey, description.messageValues);
-  const message = remedy ?? t(description.messageKey, description.messageValues);
+  const values = description.messageValues;
+  const named = description.namedProject;
+  const title = failedWhat ?? (named === undefined ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: <NamedProject projectId={named} /> }} />);
+  const pc = description.namedPc;
+  const message = remedy ?? (pc === undefined ? t(description.messageKey, values) : <NamedPcText connectorId={pc} i18nKey={description.messageKey} values={values} />);
   // A tab on an older build recovers by loading the new one (F89), never by asking again.
   const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
   const retry = reload ?? (description.retryable ? onRetry : undefined);
@@ -66,6 +75,35 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
     </div>
   );
 }
+
+/**
+ * A project the text names, as the projects list has it (the web's one owner of project
+ * names): a link to it where the reader may open it (P-B), its name otherwise, and "of
+ * another project" outside the projects, as at sign-in. The name is the element's own text,
+ * never parsed as markup (Sol B1). Only a notice that names a project reads the projects.
+ */
+function NamedProject({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
+  const context = useContext(ProjectContext);
+  const listed = context?.projects.status === "loaded" ? context.projects.value.find((candidate) => candidate.projectId === projectId) : undefined;
+  if (context === null || listed === undefined) return <span>{t("errors.anotherProject")}</span>;
+  return context.mayChoose(listed) ? <Link to={appPaths.projectSettings(listed.projectId)} className="app-link">{listed.name}</Link> : <span>{listed.name}</span>;
+}
+
+/**
+ * A text that names the PC a refusal happened on as `{{pc}}`: by its name where it is one of
+ * the reader's own, online or not, as the Thread's hosting line names it; "the host's PC"
+ * otherwise, since another person's PC stays unnamed (TA-4). Only a notice that names a PC
+ * reads the reader's connectors.
+ */
+function NamedPcText({ connectorId, i18nKey, values }: { connectorId: string; i18nKey: string; values: UiErrorDescription["messageValues"] }) {
+  const { t } = useTranslation();
+  const { state } = useLoad(readOwnConnectors);
+  const own = state.status === "loaded" ? state.value.find((connector) => connector.connectorId === connectorId) : undefined;
+  return <>{t(i18nKey, { ...values, pc: own?.name ?? t("threads.toolApproval.hostPc") })}</>;
+}
+
+const readOwnConnectors = (signal: AbortSignal) => listConnectors(signal);
 
 /**
  * The server's own explanation, in English. A technical one, such as a tool's own message,

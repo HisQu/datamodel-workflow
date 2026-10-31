@@ -2,14 +2,13 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readCapabilityVocabulary, type CapabilityDefinition } from "../../../api/content/authoring/capabilityVocabularyApi";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
-import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
+import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import MarkdownField from "../../../ui/forms/MarkdownField";
@@ -43,7 +42,7 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
   const loadVocabulary = useCallback((signal: AbortSignal) => readCapabilityVocabulary(projectId, signal), [projectId]);
   const { state: vocabulary, reload } = useLoad(loadVocabulary);
   const [draft, setDraft] = useState<CapabilityOverridesContent>(() => base?.content ?? initial);
-  const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
+  const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
 
   const { connectSaver, markSaved } = useUnsavedDraft(draft);
   const check = useDefinitionCheck(projectId, draft, base === null ? null : target.itemId);

@@ -27,7 +27,7 @@ export default function NewPasswordFields({
           <input
             {...control}
             type="password"
-            className={`mb-1 ${FORM_CONTROL_CLASS}`}
+            className={`mb-3 ${FORM_CONTROL_CLASS}`}
             value={password}
             onChange={(event) => {
               onPasswordChange(event.target.value);
@@ -37,7 +37,6 @@ export default function NewPasswordFields({
           />
         )}
       </Field>
-      <p className="app-text-muted mb-3 text-xs">{t("newAccount.passwordHint")}</p>
       <Field id={`${idPrefix}-confirmation`} label={t("newAccount.confirmPassword")}>
         {(control) => (
           <input

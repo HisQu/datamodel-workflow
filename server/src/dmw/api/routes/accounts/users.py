@@ -30,9 +30,20 @@ _STATE_CHANGE_RESPONSES: dict[int | str, dict[str, object]] = {
 }
 
 
+class AccountBody(UserBody):
+    waits_for: AccountWait | None = Field(
+        description="What a pending account waits for now (F133); None for the others."
+    )
+
+
 @users_router.get("", summary="All accounts", responses=AUTHENTICATED_ROUTE_RESPONSES)
-async def list_users(principal: CurrentPrincipal, accounts: Accounts) -> list[UserBody]:
-    return [UserBody.of(user) for user in await accounts.users.list_users(principal)]
+async def list_users(principal: CurrentPrincipal, accounts: Accounts) -> list[AccountBody]:
+    return [
+        AccountBody(
+            **UserBody.of(user).model_dump(), waits_for=await accounts.onboarding.wait_of(user)
+        )
+        for user in await accounts.users.list_users(principal)
+    ]
 
 
 class PendingAccountBody(UserBody):

@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { itemKindText } from "../features/workflows/inputCards/typeWords";
+import i18n from "../i18n";
 import type { ApiSchema } from "./apiSchema";
-import { decodeInvitationOffer, decodeIssuedInvitation, invitationLink } from "./invitationsApi";
+import { decodeInvitationLink, decodeInvitationOffer, decodeIssuedInvitation, invitationLink, previewInvitation } from "./invitationsApi";
+
+/** The ontology's words for no kind: a preview whose holder curates nothing. */
+const NO_WORDS = { core: "dmw-process 1.0.0", terms: [], item_kinds: {}, step_kinds: {}, step_kind_axes: {} };
 
 /** An issued invitation in the server's contract (fictional); the compiler checks it. */
 const ISSUED = {
@@ -54,6 +59,46 @@ describe("an invitation (F-11)", () => {
       groupNames: ["Reviewers"],
       needsApproval: true,
     });
+  });
+
+  it("reads what a pending link gets, the role through the groups that give it, and nothing for a finished one", () => {
+    const pending = {
+      state: "pending",
+      preview: {
+        ...OFFER,
+        holding: {
+          role: "contributor",
+          sources: [
+            { group_id: "fictional-historians", name: "Historians", role: "contributor", curated_kinds: ["tool"] },
+            { group_id: "fictional-reviewers", name: "Reviewers", role: null, curated_kinds: ["step"] },
+          ],
+          curated_kinds: ["step", "tool"],
+        },
+        joins: ["Everyone", "Historians"],
+        kind_words: NO_WORDS,
+      },
+    } satisfies ApiSchema<"InvitationLinkBody">;
+    const decoded = decodeInvitationLink(pending);
+    expect(decoded.preview?.holding).toEqual({ role: "contributor", roleThrough: ["Historians"], curatedKinds: ["step", "tool"] });
+    expect(decoded.preview?.joins).toEqual(["Everyone", "Historians"]);
+    expect(decodeInvitationLink({ state: "revoked", preview: null } satisfies ApiSchema<"InvitationLinkBody">)).toEqual({ state: "revoked", preview: null });
+  });
+
+  it("names the kinds an invitation offers by the ontology's words in the holder's language, before they sign in", async () => {
+    const tool = "https://w3id.org/hisqu/dmw/process#Tool";
+    const kindWords = {
+      ...NO_WORDS,
+      terms: [{ iri: tool, labels: [{ text: "tool", language: "en" }, { text: "Werkzeug", language: "de" }], definitions: [] }],
+      item_kinds: { tool },
+    };
+    const link = { state: "pending", preview: { ...OFFER, holding: null, joins: [], kind_words: kindWords } } satisfies ApiSchema<"InvitationLinkBody">;
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json(link))));
+    try {
+      await previewInvitation("fictional-token");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(itemKindText("tool", i18n.getFixedT("de"))).toBe("Werkzeug");
   });
 
   it("puts the token in the acceptance page's fragment, where the page reads it back unchanged", () => {

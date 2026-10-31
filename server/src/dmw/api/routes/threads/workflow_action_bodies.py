@@ -108,9 +108,9 @@ class SwitchWorkflowBody(PreparedWorkflowBody):
     )
 
     @classmethod
-    def of_switch(cls, prepared: PreparedWorkflow) -> Self:
+    def of_switch(cls, prepared: PreparedWorkflow, language: str | None) -> Self:
         return cls(
-            **PreparedWorkflowBody.of(prepared).model_dump(),
+            **PreparedWorkflowBody.of(prepared, language).model_dump(),
             carried=[CarriedInputBody.of(item) for item in prepared.carried],
         )
 
@@ -127,7 +127,8 @@ class WorkflowSwitchOptionsBody(Body):
     )
 
     @classmethod
-    def of(cls, options: SwitchOptions) -> Self:
+    def of(cls, options: SwitchOptions, language: str | None) -> Self:
+        """`language`: the Workflows' input labels in it, where they have them."""
         return cls(
             made=[
                 MadeOutputBody(
@@ -143,6 +144,7 @@ class WorkflowSwitchOptionsBody(Body):
             ],
             refused=options.refused,
             workflows=[
-                SwitchWorkflowBody.of_switch(item) for item in options.preparation.workflows
+                SwitchWorkflowBody.of_switch(item, language)
+                for item in options.preparation.workflows
             ],
         )
