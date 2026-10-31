@@ -256,8 +256,8 @@ async function controls(page: Page): Promise<void> {
 }
 
 /** One capture of the window, still: animations stopped and the caret hidden, so a page that
- * keeps animating can't hold it open. Never beyond the window: Chromium's capture beyond it
- * (`fullPage`) hung on a walk's first full shot, its call log ending at "fonts loaded" (D2b). */
+ * keeps animating can't hold it open. Never `fullPage`: its path hung on a walk's first full
+ * shot after "fonts loaded", while a capture of the same window worked (D2b). */
 async function capture(page: Page, file: string): Promise<void> {
   await page.screenshot({ path: file, animations: "disabled", caret: "hide", timeout: SHOT_TIMEOUT });
 }
