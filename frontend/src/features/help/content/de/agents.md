@@ -1,6 +1,6 @@
 # Einen Agenten auf dem PC installieren
 
-Der Connector von DMW führt für Ihre Threads einen KI-Agenten auf Ihrem PC aus. Er kann
+Der Connector von DMW führt für Ihre Durchläufe einen KI-Agenten auf Ihrem PC aus. Er kann
 **Claude Code**, **Codex** und **OpenCode** nutzen. Sie brauchen einen davon, mit einem Konto
 oder Abonnement dafür.
 

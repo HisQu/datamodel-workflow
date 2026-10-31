@@ -14,7 +14,7 @@
       "failed": "Update failed",
       "pending": "Update queued",
       "proposed": "Update awaiting review",
-      "running": "Update Thread running",
+      "running": "Update Run running",
       "up_to_date": "Up to date",
       "update_available": "Update available",
       "waiting_for_approval": "Update waits for a tool's approval on the host's PC",
@@ -44,7 +44,7 @@
       "openResultHint": "The result these statements come from",
       "openResultNumbered": "Open {{number}}",
       "openReview": "Open its review",
-      "openThread": "Open its Thread",
+      "openThread": "Open its Run",
       "otherVersion": "On",
       "proposeEdits": "Propose the changes",
       "showOthers_one": "Show {{count}} proposal or closed result",
@@ -61,15 +61,15 @@
     "regest": {
       "unnamed": "Not named"
     },
-    "startThread": "Start a Thread with this document",
-    "startThreadOnSegment": "Start a Thread with this segment",
+    "startThread": "Start a Run with this document",
+    "startThreadOnSegment": "Start a Run with this segment",
     "title": "{{documentKey}}",
     "unnamed": "Document",
     "version": "Version {{version}}"
   },
   "import": {
     "advanced": "Advanced",
-    "asDocuments": "The files are uploaded, and the import Workflow converts them in a Thread. A curator reviews the result.",
+    "asDocuments": "The files are uploaded, and the import Workflow converts them in a Run. A curator reviews the result.",
     "asJsonLines": "A JSON Lines file is imported directly, as a new corpus version.",
     "blockers": {
       "chooseFiles": "Choose a file or a folder first.",
@@ -96,7 +96,7 @@
       "policies": {"automatic": "Automatic", "on_demand": "On request"},
       "policy": "Updates",
       "policyHints": {
-        "automatic": "Each new commit is imported in a Thread.",
+        "automatic": "Each new commit is imported in a Run.",
         "on_demand": "New commits wait until someone asks for them."
       },
       "private": {
@@ -164,10 +164,10 @@
     },
     "run": {
       "failed": "The import Workflow could not start; Source connections say why.",
-      "open": "Open the Thread",
-      "started": "The import runs as a Workflow in a Thread.",
-      "starting": "Starting the import Workflow in a Thread…",
-      "unknown": "The import's Thread appears under Source connections."
+      "open": "Open the Run",
+      "started": "The import runs as a Workflow in a Run.",
+      "starting": "Starting the import Workflow in a Run…",
+      "unknown": "The import's Run appears under Source connections."
     },
     "segmentation": "Segmentation",
     "segmentationHint": "How documents split into segments, in the dmw-segmentation/1 format. Boundary patterns are RE2 regular expressions.",
@@ -182,11 +182,11 @@
     "title": "Import documents",
     "tool": "Tool: {{name}}",
     "workflow": "Import Workflow",
-    "workflowHint": "Runs in a Thread: you check what it found there, and a curator merges the result.",
-    "workflowPinned": "Uploads into this corpus run the Workflow its first upload chose, in a Thread."
+    "workflowHint": "Runs in a Run: you check what it found there, and a curator merges the result.",
+    "workflowPinned": "Uploads into this corpus run the Workflow its first upload chose, in a Run."
   },
   "index": {
-    "intro": "Pick a document to read it or start a Thread on it.",
+    "intro": "Pick a document to read it or start a Run on it.",
     "noCorpusAction": "Import documents",
     "noCorpusAskSomeone": "Ask a contributor of this project to import documents.",
     "noCorpusTitle": "This project has no corpus yet",

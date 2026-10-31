@@ -1,6 +1,6 @@
 # Install an agent on your PC
 
-DMW's connector runs an AI agent on your PC for your Threads. It can use **Claude Code**,
+DMW's connector runs an AI agent on your PC for your Runs. It can use **Claude Code**,
 **Codex** and **OpenCode**. You need one of them, with an account or subscription for it.
 
 ## Bundled or your own {#included}

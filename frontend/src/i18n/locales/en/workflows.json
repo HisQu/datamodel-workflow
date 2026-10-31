@@ -94,8 +94,8 @@
       "reference_vocabularies": "The project's reference vocabularies",
       "session": "Earlier turns",
       "source_scope": "A source scope",
-      "source_version": "The Thread's bound source version",
-      "subject": "The Thread's subject"
+      "source_version": "The Run's bound source version",
+      "subject": "The Run's subject"
     },
     "nothing": "Nothing.",
     "ownTokens": "≈ {{count}} tokens of own text",
@@ -107,7 +107,7 @@
     "resourceHelp": {
       "artifact": "A project item read whole.",
       "change_sets": "Proposed changes and their checks.",
-      "corpus": "The Thread's subject document, or a source scope of the corpus.",
+      "corpus": "The Run's subject document, or a source scope of the corpus.",
       "earlier_step": "The output of an earlier step of the run.",
       "examples": "Few-shot examples.",
       "label_list": "The labels an annotation step uses.",
@@ -116,7 +116,7 @@
       "reference_vocabularies": "Vocabularies bound by role: consulted, never imported.",
       "skills": "The step's skills.",
       "step_output": "The step's own result.",
-      "thread_history": "The Thread's earlier turns and entries.",
+      "thread_history": "The Run's earlier turns and entries.",
       "workspace_files": "A file a tool reads in the host's workspace."
     },
     "resources": {
@@ -132,13 +132,13 @@
       "reference_vocabularies": "Reference vocabularies",
       "skills": "Skills",
       "step_output": "Step output",
-      "thread_history": "Thread history",
+      "thread_history": "Run history",
       "workspace_files": "Workspace file"
     },
     "sections": "Prompt sections",
     "session": {
       "isolated": "Isolated session: no earlier turns.",
-      "thread": "Thread session: earlier turns stay in the agent's context."
+      "thread": "Run session: earlier turns stay in the agent's context."
     },
     "size": {
       "items_one": "{{count}} item",
@@ -191,7 +191,7 @@
     },
     "contextWindow": "a {{count, number}}-token context",
     "corpus": "the corpus",
-    "earlierResults": "earlier results of this Thread",
+    "earlierResults": "earlier results of this Run",
     "editNamed": "Edit {{name}}",
     "entry": "The entry being worked on",
     "fromStep": "from step {{step}}, {{part}}",
@@ -230,7 +230,7 @@
     "sections_other": "({{count}} sections)",
     "session": {
       "isolated": "Own session.",
-      "thread": "Thread session: earlier turns stay in its context."
+      "thread": "Run session: earlier turns stay in its context."
     },
     "shortenedFirst": "Shortened first: {{inputs}}.",
     "skillNumbered": "Skill {{number}}",
@@ -267,7 +267,7 @@
     "exports": "Exports of this Workflow",
     "forwardBinding": "Input {{slot}} is bound to a step that is not earlier.",
     "graphLabel": "Workflow graph, edit mode",
-    "inThread": "Edit in a Thread…",
+    "inThread": "Edit in a Run…",
     "inputs": "Inputs",
     "invalidBinding": "{{source}} (does not fit)",
     "key": "Key {{key}}",
@@ -378,7 +378,7 @@
     }
   },
   "library": {
-    "empty": "This project has no Workflows yet. Save one from a Thread, or propose one in a change set.",
+    "empty": "This project has no Workflows yet. Save one from a Run, or propose one in a change set.",
     "loading": "Loading Workflows…"
   },
   "list": {
@@ -460,8 +460,8 @@
     "onRequest": "Optional, on request",
     "openProducer": "Workflow",
     "openProducerNamed": "Open the Workflow that makes {{name}}",
-    "openProducerThread": "Thread",
-    "openProducerThreadNamed": "Open the Thread that made {{name}}",
+    "openProducerThread": "Run",
+    "openProducerThreadNamed": "Open the Run that made {{name}}",
     "port": {
       "empty": "(empty)",
       "many": "Several: {{type}}",
@@ -497,8 +497,8 @@
       "few_shot_examples": "Few-shot examples",
       "label_list": "Label list"
     },
-    "showInThread": "In Thread",
-    "showInThreadNamed": "Show {{name}} in the Thread",
+    "showInThread": "In Run",
+    "showInThreadNamed": "Show {{name}} in the Run",
     "showSettingsNamed": "Show the settings of {{name}}",
     "state": "State: {{state}}",
     "steps_one": "{{count}} step",
@@ -523,7 +523,7 @@
     "display": "Display",
     "displays": {"graph": "Graph", "list": "List"},
     "expandAll": "Expand all inputs",
-    "inThread": "In the Thread “{{title}}”",
+    "inThread": "In the Run “{{title}}”",
     "loading": "Loading the Workflow…",
     "run": "Run this Workflow…"
   }

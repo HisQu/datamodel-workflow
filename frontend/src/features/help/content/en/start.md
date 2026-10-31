@@ -7,11 +7,11 @@ change before it counts.
 ## How DMW works {#how-it-works}
 
 1. **Documents** come into a project as a corpus. Every document has a fixed version.
-2. **Threads** are where work happens: you and an agent work through documents, step by
+2. **Runs** are where work happens: you and an agent work through documents, step by
    step, in a chat that is saved as you go.
 3. **Nothing changes directly.** What the agent or a colleague proposes is collected in a
-   change set and reviewed in a Thread. Only a merge makes it a new version.
-4. **Workflows** keep good ways of working, so the next Thread, or a batch of a thousand
+   change set and reviewed in a Run. Only a merge makes it a new version.
+4. **Workflows** keep good ways of working, so the next Run, or a batch of a thousand
    documents, follows them.
 5. **The data model and the data** grow from the merged changes; accepted data is released
    and exported.
@@ -23,7 +23,7 @@ The top bar holds the project menu and four sections:
 | Section | What you do there |
 |---|---|
 | Documents | Bring in and read the corpus. |
-| Threads | Work with the agent and colleagues; see what waits for you. |
+| Runs | Work with the agent and colleagues; see what waits for you. |
 | Workflows | Read and change the steps your team works by. |
 | Data model | Browse its terms, checks, extracted data and releases. |
 
@@ -34,7 +34,7 @@ At the right are **?** for help and your avatar for the account menu.
 1. Sign in, and [choose your project](/help/projects#choose).
 2. [Import a few documents](/help/import).
 3. [Connect your PC](/help/connectors), once.
-4. [Start a Thread](/help/threads#start) on a document and [put it live](/help/threads#go-live).
+4. [Start a Run](/help/threads#start) on a document and [put it live](/help/threads#go-live).
 5. Check the agent's work, then [review the change set](/help/reviews).
 
 ## What you need {#before-you-start}

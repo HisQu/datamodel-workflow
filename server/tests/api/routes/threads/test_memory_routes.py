@@ -13,13 +13,29 @@ from dmw.api.application import create_app
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY
 from dmw.api.threads_ports import AccountsMemoryPermissions
 from dmw.kernel.ids import ProjectId, UserId
+from dmw.threads.memories import MEMORY_REPLY_TOOLS
 from tests.api.routes.data.knowledge_world import member as _member
-from tests.api.threads_setup import SERVER_ORIGIN, ApiWorld, build_api_world
+from tests.api.routes.threads.test_threads_routes import (
+    _problem_code,
+    _rpc,
+    _started_turn,
+    _tool,
+)
+from tests.api.threads_setup import (
+    SERVER_ORIGIN,
+    ApiWorld,
+    accept_turn,
+    build_api_world,
+    connected_connector,
+    message,
+    receive_until,
+)
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
-from tests.support import at, each
+from tests.support import at, each, facts_of
+from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -95,6 +111,97 @@ def _catalogue(world: ApiWorld, headers: dict[str, str], query: str = "") -> lis
     assert response.status_code == 200, response.text
     body: list[object] = response.json()
     return body
+
+
+@pytest.mark.parametrize("policy", ["keep", "confirm", "off"])
+def test_cached_session_discovery_supports_later_saving_and_turn_permissions(
+    api_world: ApiWorld, policy: str
+) -> None:
+    """Spec: D-4 / PK-10 S1: one tools/list must support OFF -> KEEP/CONFIRM in-session;
+    OFF still withholds saving from the turn and refuses a call."""
+    world = api_world
+    settings = facts_of(world.thread_body)["settings"]
+    assert isinstance(settings, dict)
+    world.thread_body = _ok(
+        world.client.post(
+            f"/api/projects/{world.project_id}/threads",
+            headers=world.headers,
+            json={
+                "title": "Fictional memory conversation",
+                "workflow": None,
+                "bindings": facts_of(world.thread_body)["bindings"],
+                "settings": {
+                    **settings,
+                    "reply_tools": {
+                        "dmw": list(MEMORY_REPLY_TOOLS),
+                        "skill_servers": [],
+                        "agent_skills": [],
+                    },
+                },
+                "client_request_id": "memory-session",
+            },
+        ),
+        201,
+    )
+    source = _entry(world)
+    with connected_connector(world) as connector:
+        first = _started_turn(world, connector)
+        token = str(at(first, "mcp", "token"))
+        accept_turn(connector, first)
+        assert "save_memory" not in each(first, "tools", "dmw")
+        initialized = _rpc(world, token, "initialize", {"protocolVersion": "2025-11-25"})
+        assert at(initialized, "result", "capabilities", "tools", "listChanged") is False
+        # A shared agent caches this catalogue while saving is OFF; no second list call.
+        cached = {
+            at(tool, "name") for tool in each(_rpc(world, token, "tools/list"), "result", "tools")
+        }
+        assert "save_memory" in cached
+        connector.send_text(message("turn.finished", finished_payload(str(at(first, "turn_id")))))
+        receive_until(connector, "turn.finished.ack")
+        changed = _ok(
+            world.client.patch(
+                "/api/accounts/users/me/preferences",
+                headers=world.headers,
+                json={"personal_memory_policy": policy},
+            )
+        )
+        assert changed["personal_memory_policy"] == policy
+        _ok(
+            world.client.post(
+                f"/api/threads/{world.thread_id}/messages",
+                headers=world.headers,
+                json={
+                    "text": "Remember the fictional calendar.",
+                    "client_message_id": "after-policy",
+                },
+            ),
+            201,
+        )
+        second = receive_until(connector, "turn.start")["payload"]
+        assert at(second, "agent_session", "key") == at(first, "agent_session", "key")
+        allowed = each(second, "tools", "dmw")
+        assert ("save_memory" in cached.intersection(allowed)) is (policy != "off")
+        assert isinstance(second, dict)
+        accept_turn(connector, second)
+        # A continued session carries no new MCP access: its agent calls with the session's token.
+        assert at(second, "mcp") is None
+        saved = _tool(
+            world,
+            token,
+            "save_memory",
+            {
+                "title": "Fictional calendar",
+                "reason": "Use the correct calendar in later turns.",
+                "sources": [{"entry": source, "quote": QUOTE}],
+            },
+        )
+        if policy == "off":
+            assert _problem_code(saved) == "tool_not_allowed"
+        else:
+            assert saved["isError"] is False, saved
+            assert at(saved, "structuredContent", "state") == (
+                "active" if policy == "keep" else "proposed"
+            )
 
 
 def test_each_person_sees_and_changes_only_their_own_memories(api_world: ApiWorld) -> None:

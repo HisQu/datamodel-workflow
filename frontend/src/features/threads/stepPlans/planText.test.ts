@@ -47,7 +47,7 @@ describe("a planned input's source in words (Johannes, 27 Oct, point 8)", () => 
 
   it("asks for a value only where one can be given; a missing binding is the Thread's", () => {
     expect(sourceText(input({ source: "missing" }), t, stepName)).toBe("Enter a value");
-    expect(sourceText(input({ source: "missing", takesValue: false }), t, stepName)).toBe("Not set for this Thread");
+    expect(sourceText(input({ source: "missing", takesValue: false }), t, stepName)).toBe("Not set for this Run");
   });
 
   it("joins step names", () => {

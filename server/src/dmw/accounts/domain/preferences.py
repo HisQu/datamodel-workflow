@@ -96,7 +96,7 @@ class StarredLlm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferences:
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
-    personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
+    personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.OFF
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
     open_help_in_new_tab: bool = True
     """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""

@@ -1,8 +1,8 @@
 {
-  "description": "Saved from a Thread.",
+  "description": "Saved from a Run.",
   "kinds": {"reply_turn": "Reply", "step_turn": "Step"},
   "name": "Name of the Workflow",
-  "nothing": "This Thread has no completed step or reply yet.",
+  "nothing": "This Run has no completed step or reply yet.",
   "open": "Save as Workflow",
   "pick": "Use entry {{number}}",
   "save": "Propose Workflow",

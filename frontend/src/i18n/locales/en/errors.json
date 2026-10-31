@@ -34,7 +34,7 @@
       "title": "Please sign in"
     },
     "capability_mismatch": {
-      "message": "The chosen LLM lacks what the step needs. Choose another agent or LLM for this Thread.",
+      "message": "The chosen LLM lacks what the step needs. Choose another agent or LLM for this Run.",
       "title": "The LLM cannot do this step"
     },
     "configuration_invalid": {
@@ -58,7 +58,7 @@
       "title": "Connector offline"
     },
     "connector_revoked": {
-      "message": "That PC can no longer run steps. Connect it again on the Connect this PC page, or let another PC run this Thread.",
+      "message": "That PC can no longer run steps. Connect it again on the Connect this PC page, or let another PC run this Run.",
       "title": "This PC's connector was revoked"
     },
     "content_limit_exceeded": {
@@ -126,7 +126,7 @@
       "title": "Setup is closed"
     },
     "idempotency_key_conflict": {
-      "message": "This action was already sent with other content. Reload the Thread and do it again.",
+      "message": "This action was already sent with other content. Reload the Run and do it again.",
       "title": "Sent twice with changes"
     },
     "illegal_state_transition": {
@@ -218,7 +218,7 @@
       "title": "The provider refused the key"
     },
     "provider_insufficient_credits": {
-      "message": "Top up the account at the provider, or let another agent or key run this Thread. Then run the step again.",
+      "message": "Top up the account at the provider, or let another agent or key run this Run. Then run the step again.",
       "title": "The provider's credit is used up"
     },
     "provider_rate_limited": {
@@ -246,11 +246,11 @@
       "resourceKinds": {
         "connector": "This connector does not exist, or it is not yours. Reload the list of connectors.",
         "device_authorization": "No pairing has this code. Compare it with the code your connector shows. If the connector has stopped or restarted, start pairing again on the PC.",
-        "entry": "The Thread has no entry with this number.",
+        "entry": "The Run has no entry with this number.",
         "host_offer": "This host offer does not exist, or it is not for you. Ask the host to send it again.",
         "ontology_term": "This version of the ontology declares no such term. It may have been added later or removed; choose another version.",
-        "thread": "No Thread has this ID, or you may not read it. Check the link or the reference.",
-        "turn": "This turn does not exist in the Thread. Reload the Thread."
+        "thread": "No Run has this ID, or you may not read it. Check the link or the reference.",
+        "turn": "This turn does not exist in the Run. Reload the Run."
       },
       "title": "Not found"
     },
@@ -271,7 +271,7 @@
       "title": "The server does not offer this yet"
     },
     "secret_detected": {
-      "message": "The text contains something that looks like a key, a token or a password. Remove it and send again; secrets never enter a Thread.",
+      "message": "The text contains something that looks like a key, a token or a password. Remove it and send again; secrets never enter a Run.",
       "title": "Looks like a secret"
     },
     "segmentation_configuration_invalid": {
@@ -296,19 +296,19 @@
     },
     "thread_busy": {
       "message": "An agent turn is running or a person step waits for an answer. Wait for the turn or cancel it, or answer the step, and try again.",
-      "title": "The Thread is busy"
+      "title": "The Run is busy"
     },
     "thread_log_conflict": {
-      "message": "Someone wrote in the Thread while you were changing it. Look at the latest entries and try again.",
-      "title": "The Thread moved on"
+      "message": "Someone wrote in the Run while you were changing it. Look at the latest entries and try again.",
+      "title": "The Run moved on"
     },
     "thread_log_invalid": {
       "message": "The server found entries that do not fit together. Please report this with the request reference.",
-      "title": "Thread log damaged"
+      "title": "Run log damaged"
     },
     "thread_not_live": {
-      "message": "The host's connector is offline, so only the host can write now. Fork the Thread to continue on your own.",
-      "title": "The Thread is not live"
+      "message": "The host's connector is offline, so only the host can write now. Fork the Run to continue on your own.",
+      "title": "The Run is not live"
     },
     "tool_call_limit_exceeded": {
       "message": "The agent called tools more often than this turn allows, and was stopped.",

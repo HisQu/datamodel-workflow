@@ -348,10 +348,10 @@
       "removed": "Entfernt {{kind}} {{name}}"
     },
     "sources": {
-      "agent_turn": "Von einem Agenten in einem Thread vorgeschlagen",
+      "agent_turn": "Von einem Agenten in einem Durchlauf vorgeschlagen",
       "builtin_lexical": "Von DMWs Namensabgleich gefunden",
       "person": "Von einer Person vorgeschlagen",
-      "tool_run": "Von einer Äquivalenzprüfung in einem Thread gefunden"
+      "tool_run": "Von einer Äquivalenzprüfung in einem Durchlauf gefunden"
     },
     "states": {
       "dismissed": "Keine Dublette von {{target}}",
@@ -410,10 +410,10 @@
     "subWorkflow": "Unter-Workflow"
   },
   "inThread": {
-    "decidedIn": "In seinem Thread entschieden",
-    "elsewhere": "Über diesen Änderungssatz entscheidet ein anderer Thread; dort wird geantwortet.",
+    "decidedIn": "In seinem Durchlauf entschieden",
+    "elsewhere": "Über diesen Änderungssatz entscheidet ein anderer Durchlauf; dort wird geantwortet.",
     "noChangeSet": "Die Eingabe dieses Prüfschritts nennt noch keinen Änderungssatz.",
-    "openOwner": "Diesen Thread öffnen"
+    "openOwner": "Diesen Durchlauf öffnen"
   },
   "index": {
     "conflicts_one": "{{count}} Konflikt",
@@ -464,7 +464,7 @@
     "noReplacement": "Nichts ersetzt es.",
     "reason": "Grund: {{reason}}",
     "replacedBy": "Ersetzt durch",
-    "retiredNote": "Startet keinen neuen Thread und keinen neuen Batch; laufende Arbeit endet normal, und ihre Ergebnisse bleiben gültig.",
+    "retiredNote": "Startet keinen neuen Durchlauf und keinen neuen Batch; laufende Arbeit endet normal, und ihre Ergebnisse bleiben gültig.",
     "state": {
       "active": "Aktiv",
       "deprecated": "Veraltet",
@@ -472,7 +472,7 @@
       "retired": "Stillgelegt",
       "withdrawn": "Zurückgezogen"
     },
-    "withdrawnNote": "Als falsch oder unsicher zurückgezogen: nichts führt es mehr aus, und laufende Threads halten vor ihrem nächsten Turn an. Seine Ergebnisse stehen zur erneuten Prüfung an."
+    "withdrawnNote": "Als falsch oder unsicher zurückgezogen: nichts führt es mehr aus, und laufende Durchläufe halten vor ihrem nächsten Turn an. Seine Ergebnisse stehen zur erneuten Prüfung an."
   },
   "merge": {
     "acknowledge": "Ich habe die offenen Konflikte und fehlgeschlagenen oder fehlenden Prüfungen gesehen und übernehme trotzdem.",
@@ -501,7 +501,7 @@
     "discussion": "Diskussion des ganzen Änderungssatzes",
     "proposed": "Vorgeschlagen von {{name}} {{time}}",
     "proposedByYou": "Von Ihnen vorgeschlagen {{time}}",
-    "savedFrom": "Gespeichert aus Thread",
+    "savedFrom": "Gespeichert aus Durchlauf",
     "termDiscussions": "Kommentare und Issues zu den berührten Begriffen",
     "threadEntry": "Eintrag {{number}}"
   },

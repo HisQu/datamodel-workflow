@@ -6,12 +6,12 @@
   "documentText": "Dokumenttext",
   "edit": "Bearbeiten",
   "entry": "Eintrag #{{number}}",
-  "newThread": "Neuer Thread daneben",
+  "newThread": "Neuer Durchlauf daneben",
   "remove": "{{name}} entfernen",
   "selection": "Ausgewählter Text",
   "sentTo": "Im Chat von {{threads}}",
   "show": "Anzeigen",
   "statements": "Aussagen",
-  "waiting": "Wartet: kein offener Thread nimmt Nachrichten an",
-  "withFork": "Forken Sie diesen Thread, um sie mit Ihrer ersten Nachricht zu senden."
+  "waiting": "Wartet: kein offener Durchlauf nimmt Nachrichten an",
+  "withFork": "Forken Sie diesen Durchlauf, um sie mit Ihrer ersten Nachricht zu senden."
 }

@@ -68,7 +68,9 @@ async def test_the_agent_runs_a_tool_its_step_gives_it_and_gets_the_outputs(worl
     async with connected(world, features=[TOOL_RUNS, TOOL_RUNS_IN_TURN]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         agent_start = await nth_turn_start(socket, 1)
-        assert at(agent_start, "tools", "dmw") == ["run_tool"], "a step with item tools gets it"
+        assert at(agent_start, "tools", "dmw") == ["run_tool", "save_memory"], (
+            "item tools add run_tool; D-4 adds saving by the host's KEEP preference"
+        )
         note = str(each(agent_start, "input")[-1])
         assert f"expand_abbreviations ({tool})" in note, "the turn note names the tool to run"
         assert "Takes inputs: units (text_units, required), parameters: case_sensitive" in note

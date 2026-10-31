@@ -29,7 +29,7 @@
       "search": "Ein MCP-Werkzeug, das der Agent bei Bedarf aufruft; nur die Ergebnisse gelangen in den Kontext.",
       "selection": "Ein Selektor wählt einen Teil davon aus, innerhalb seiner Grenze.",
       "session": "Die Agentensitzung behält es von Zug zu Zug.",
-      "step_input": "Die Ausgabe eines früheren Schritts, so groß, wie sie in jenem Lauf entstand.",
+      "step_input": "Die Ausgabe eines früheren Schritts, so groß, wie sie in jenem Durchlauf entstand.",
       "whole": "Wird vollständig in den Kontext eingefügt."
     },
     "agentLimits": "Höchstens {{rounds}} Werkzeugrunden und {{runs}} Werkzeugläufe, {{seconds}} s.",
@@ -59,12 +59,12 @@
     "from": "aus {{step}}.{{part}}",
     "grantedWithSkills": "mit Skills",
     "intro": "Je Schritt: was er liest und schreibt, wie, und was in den Kontext eines Agenten gelangt. Größen gelten für die neueste Inhaltsversion; Tokens sind geschätzt, mit 4 Zeichen je Token.",
-    "knownTokens": "≈ {{count}} Tokens vor einem Lauf bekannt",
+    "knownTokens": "≈ {{count}} Tokens vor einem Durchlauf bekannt",
     "legend": {
       "access": "Wie es gelesen wird",
       "resources": "Was gelesen wird",
       "title": "Legende",
-      "tokens": "Die Token-Angaben zählen den eigenen Text des Prompts und ganz gelesene Inhalte bekannter Größe; Eingaben aus früheren Schritten und Auswahlen sind erst in einem Lauf bekannt. Würde die Eingabe ihr Budget überschreiten, werden die Platzhalter in der gezeigten Reihenfolge gekürzt."
+      "tokens": "Die Token-Angaben zählen den eigenen Text des Prompts und ganz gelesene Inhalte bekannter Größe; Eingaben aus früheren Schritten und Auswahlen sind erst in einem Durchlauf bekannt. Würde die Eingabe ihr Budget überschreiten, werden die Platzhalter in der gezeigten Reihenfolge gekürzt."
     },
     "limits": {
       "examples_by_items": "{{value}} fixiert",
@@ -94,8 +94,8 @@
       "reference_vocabularies": "Die Referenzvokabulare des Projekts",
       "session": "Frühere Züge",
       "source_scope": "Ein Quellenbereich",
-      "source_version": "Die gebundene Quellversion des Threads",
-      "subject": "Der Eintrag des Threads"
+      "source_version": "Die gebundene Quellversion des Durchlaufs",
+      "subject": "Der Eintrag des Durchlaufs"
     },
     "nothing": "Nichts.",
     "ownTokens": "≈ {{count}} Tokens eigener Text",
@@ -107,8 +107,8 @@
     "resourceHelp": {
       "artifact": "Ein Projekteintrag, ganz gelesen.",
       "change_sets": "Vorgeschlagene Änderungen und ihre Prüfungen.",
-      "corpus": "Das Dokument, um das es im Thread geht, oder ein Quellenbereich des Korpus.",
-      "earlier_step": "Die Ausgabe eines früheren Schritts im Lauf.",
+      "corpus": "Das Dokument, um das es im Durchlauf geht, oder ein Quellenbereich des Korpus.",
+      "earlier_step": "Die Ausgabe eines früheren Schritts im Durchlauf.",
       "examples": "Few-shot-Beispiele.",
       "label_list": "Die Labels, die ein Annotationsschritt nutzt.",
       "model": "Ontologiemodule und Kompetenzfragen der Inhaltsversion.",
@@ -116,7 +116,7 @@
       "reference_vocabularies": "Nach Rolle gebundene Vokabulare: herangezogen, nie importiert.",
       "skills": "Die Skills des Schritts.",
       "step_output": "Das eigene Ergebnis des Schritts.",
-      "thread_history": "Frühere Züge und Einträge des Threads.",
+      "thread_history": "Frühere Züge und Einträge des Durchlaufs.",
       "workspace_files": "Eine Datei, die ein Werkzeug im Arbeitsbereich des Hosts liest."
     },
     "resources": {
@@ -132,20 +132,20 @@
       "reference_vocabularies": "Referenzvokabulare",
       "skills": "Skills",
       "step_output": "Schrittausgabe",
-      "thread_history": "Thread-Verlauf",
+      "thread_history": "Durchlauf-Verlauf",
       "workspace_files": "Datei im Arbeitsbereich"
     },
     "sections": "Abschnitte des Prompts",
     "session": {
       "isolated": "Eigene Sitzung: keine früheren Züge.",
-      "thread": "Thread-Sitzung: frühere Züge bleiben im Kontext des Agenten."
+      "thread": "Durchlauf-Sitzung: frühere Züge bleiben im Kontext des Agenten."
     },
     "size": {
       "items_one": "{{count}} Element",
       "items_other": "{{count}} Elemente",
       "terms_one": "{{count}} Begriff",
       "terms_other": "{{count}} Begriffe",
-      "unknown": "Größe erst im Lauf bekannt"
+      "unknown": "Größe erst im Durchlauf bekannt"
     },
     "skills_one": "{{count}} Skill, bei Bedarf gelesen",
     "skills_other": "{{count}} Skills, bei Bedarf gelesen",
@@ -191,7 +191,7 @@
     },
     "contextWindow": "einen Kontext von {{count, number}} Tokens",
     "corpus": "das Korpus",
-    "earlierResults": "frühere Ergebnisse dieses Threads",
+    "earlierResults": "frühere Ergebnisse dieses Durchlaufs",
     "editNamed": "{{name}} bearbeiten",
     "entry": "Der bearbeitete Eintrag",
     "fromStep": "aus Schritt {{step}}, {{part}}",
@@ -230,7 +230,7 @@
     "sections_other": "({{count}} Abschnitte)",
     "session": {
       "isolated": "Eigene Sitzung.",
-      "thread": "Thread-Sitzung: frühere Züge bleiben in ihrem Kontext."
+      "thread": "Durchlauf-Sitzung: frühere Züge bleiben in ihrem Kontext."
     },
     "shortenedFirst": "Zuerst gekürzt: {{inputs}}.",
     "skillNumbered": "Skill {{number}}",
@@ -267,7 +267,7 @@
     "exports": "Exporte dieses Workflows",
     "forwardBinding": "Eingang {{slot}} ist mit einem Schritt verbunden, der nicht früher kommt.",
     "graphLabel": "Workflow-Graph, Bearbeitung",
-    "inThread": "Im Thread bearbeiten…",
+    "inThread": "Im Durchlauf bearbeiten…",
     "inputs": "Eingänge",
     "invalidBinding": "{{source}} (passt nicht)",
     "key": "Schlüssel {{key}}",
@@ -381,7 +381,7 @@
     }
   },
   "library": {
-    "empty": "Dieses Projekt hat noch keine Workflows. Speichern Sie einen aus einem Thread oder schlagen Sie einen in einem Änderungsvorschlag vor.",
+    "empty": "Dieses Projekt hat noch keine Workflows. Speichern Sie einen aus einem Durchlauf oder schlagen Sie einen in einem Änderungsvorschlag vor.",
     "loading": "Workflows werden geladen …"
   },
   "list": {
@@ -466,8 +466,8 @@
     "onRequest": "Optional, auf Anfrage",
     "openProducer": "Workflow",
     "openProducerNamed": "Workflow öffnen, der {{name}} erstellt hat",
-    "openProducerThread": "Thread",
-    "openProducerThreadNamed": "Thread öffnen, der {{name}} erstellt hat",
+    "openProducerThread": "Durchlauf",
+    "openProducerThreadNamed": "Durchlauf öffnen, der {{name}} erstellt hat",
     "port": {
       "empty": "(leer)",
       "many": "Mehrere: {{type}}",
@@ -503,8 +503,8 @@
       "few_shot_examples": "Few-shot-Beispiele",
       "label_list": "Labelliste"
     },
-    "showInThread": "Im Thread",
-    "showInThreadNamed": "{{name}} im Thread zeigen",
+    "showInThread": "Im Durchlauf",
+    "showInThreadNamed": "{{name}} im Durchlauf zeigen",
     "showSettingsNamed": "Einstellungen von {{name}} zeigen",
     "state": "Stand: {{state}}",
     "steps_one": "{{count}} Schritt",
@@ -529,7 +529,7 @@
     "display": "Ansicht",
     "displays": {"graph": "Graph", "list": "Liste"},
     "expandAll": "Alle Eingaben aufklappen",
-    "inThread": "Im Thread „{{title}}“",
+    "inThread": "Im Durchlauf „{{title}}“",
     "loading": "Workflow wird geladen …",
     "run": "Diesen Workflow ausführen…"
   }

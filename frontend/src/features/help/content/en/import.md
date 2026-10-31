@@ -1,7 +1,7 @@
 # Import documents
 
 Documents come in through an import Workflow, like any other work in DMW: it runs in a
-Thread, and a curator reviews the result before it becomes the corpus's new version.
+Run, and a curator reviews the result before it becomes the corpus's new version.
 
 ## How an import runs {#how}
 
@@ -10,8 +10,8 @@ Workflow that runs and its tool. A new project has one from the start: **Ingest 
 documents** from the DMW library, with its tool `convert_text_documents`.
 
 1. Choose **Local** or **Cloud**, the corpus, and what to import.
-2. Press **Start**. The view becomes the import's Thread.
-3. In the Thread, read what the converter found.
+2. Press **Start**. The view becomes the import's Run.
+3. In the Run, read what the converter found.
 4. A curator of the corpus merges the result as the corpus's new version.
 
 How documents are cut into segments follows the project's **Segmentation rules**, which the
@@ -22,7 +22,7 @@ corpus, or the project has no import Workflow yet.
 
 > [!NOTE/Changing the import]
 > **Open the tool** shows how the tool works. To change it, edit it like any other item:
-> the change is reviewed in a Thread before it counts.
+> the change is reviewed in a Run before it counts.
 
 ## From your PC {#local}
 
@@ -32,12 +32,12 @@ pick the corpus, or name a new one.
 - **One JSON Lines file** (`.jsonl`) is imported at once, as a new version of the corpus.
   Each line is one document: `{"key": "…", "text": "…", "metadata": {…}}`. Keys must be
   unique.
-- **Text documents** are uploaded, and the import Workflow converts them in a Thread.
+- **Text documents** are uploaded, and the import Workflow converts them in a Run.
 
 ### What the folder must look like {#folder}
 
 - **Formats:** TXT, Markdown, HTML, DOCX and PDF. Other files are skipped and listed in
-  the findings you check in the Thread.
+  the findings you check in the Run.
 - **Subfolders** are fine. Files are read in path order.
 - **One document per file**, by default. The project's Segmentation rules can split a file
   into several documents instead, at headings, pages or a pattern.
@@ -59,7 +59,7 @@ imported **automatically** or **on request**. Under **Advanced** are the branch 
 and how often DMW looks for new commits.
 
 DMW keeps its own copy of the repository and only reads from the original. Each new commit
-runs the import Workflow in a Thread and is reviewed, as for an upload. The connected
+runs the import Workflow in a Run and is reviewed, as for an upload. The connected
 sources are listed on Documents, with **Update now**.
 
 > [!NOTE/Private repositories]

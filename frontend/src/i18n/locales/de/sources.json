@@ -14,7 +14,7 @@
       "failed": "Aktualisierung fehlgeschlagen",
       "pending": "Aktualisierung vorgemerkt",
       "proposed": "Aktualisierung wartet auf Prüfung",
-      "running": "Aktualisierungs-Thread läuft",
+      "running": "Aktualisierungs-Durchlauf läuft",
       "up_to_date": "Auf dem neuesten Stand",
       "update_available": "Aktualisierung verfügbar",
       "waiting_for_approval": "Aktualisierung wartet auf die Freigabe eines Werkzeugs auf dem PC des Hosts",
@@ -44,7 +44,7 @@
       "openResultHint": "Das Ergebnis, aus dem diese Aussagen stammen",
       "openResultNumbered": "Öffnen {{number}}",
       "openReview": "Prüfung öffnen",
-      "openThread": "Thread öffnen",
+      "openThread": "Durchlauf öffnen",
       "otherVersion": "Auf",
       "proposeEdits": "Änderungen vorschlagen",
       "showOthers_one": "{{count}} Vorschlag oder abgeschlossenes Ergebnis zeigen",
@@ -61,15 +61,15 @@
     "regest": {
       "unnamed": "Nicht benannt"
     },
-    "startThread": "Thread mit diesem Dokument starten",
-    "startThreadOnSegment": "Thread mit diesem Segment starten",
+    "startThread": "Durchlauf mit diesem Dokument starten",
+    "startThreadOnSegment": "Durchlauf mit diesem Segment starten",
     "title": "{{documentKey}}",
     "unnamed": "Dokument",
     "version": "Version {{version}}"
   },
   "import": {
     "advanced": "Erweitert",
-    "asDocuments": "Die Dateien werden hochgeladen, und der Import-Workflow wandelt sie in einem Thread um. Kuratierende prüfen das Ergebnis.",
+    "asDocuments": "Die Dateien werden hochgeladen, und der Import-Workflow wandelt sie in einem Durchlauf um. Kuratierende prüfen das Ergebnis.",
     "asJsonLines": "Eine JSON-Lines-Datei wird direkt importiert, als neue Korpusversion.",
     "blockers": {
       "chooseFiles": "Wählen Sie zuerst eine Datei oder einen Ordner.",
@@ -96,7 +96,7 @@
       "policies": {"automatic": "Automatisch", "on_demand": "Auf Anfrage"},
       "policy": "Aktualisierung",
       "policyHints": {
-        "automatic": "Jeder neue Commit wird in einem Thread importiert.",
+        "automatic": "Jeder neue Commit wird in einem Durchlauf importiert.",
         "on_demand": "Neue Commits warten, bis jemand sie anfordert."
       },
       "private": {
@@ -164,10 +164,10 @@
     },
     "run": {
       "failed": "Der Import-Workflow konnte nicht starten; die Quellverbindungen sagen, warum.",
-      "open": "Thread öffnen",
-      "started": "Der Import läuft als Workflow in einem Thread.",
-      "starting": "Der Import-Workflow startet in einem Thread …",
-      "unknown": "Der Thread des Imports erscheint unter Quellverbindungen."
+      "open": "Durchlauf öffnen",
+      "started": "Der Import läuft als Workflow in einem Durchlauf.",
+      "starting": "Der Import-Workflow startet in einem Durchlauf …",
+      "unknown": "Der Durchlauf des Imports erscheint unter Quellverbindungen."
     },
     "segmentation": "Segmentierung",
     "segmentationHint": "Wie Dokumente in Segmente geteilt werden, im Format dmw-segmentation/1. Grenzmuster sind reguläre Ausdrücke in RE2-Syntax.",
@@ -182,8 +182,8 @@
     "title": "Dokumente importieren",
     "tool": "Werkzeug: {{name}}",
     "workflow": "Import-Workflow",
-    "workflowHint": "Läuft in einem Thread: Dort prüfen Sie, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
-    "workflowPinned": "Uploads in dieses Korpus führen den Workflow aus, den sein erster Upload gewählt hat, in einem Thread."
+    "workflowHint": "Läuft in einem Durchlauf: Dort prüfen Sie, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
+    "workflowPinned": "Uploads in dieses Korpus führen den Workflow aus, den sein erster Upload gewählt hat, in einem Durchlauf."
   },
   "index": {
     "intro": "Wählen Sie links ein Dokument aus der Liste, oder öffnen Sie eines über seine Referenz.",

@@ -2,8 +2,10 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ProjectedWorkflow } from "../../../../api/threads/liveMessages";
 import type { StepProgressState, ThreadOverview } from "../../../../api/threads/threadDecoders";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
+import { appPaths } from "../../../../shared/routing/appPaths";
 import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import type { StepFocusView } from "../currentStep/useStepFocus";
@@ -13,6 +15,7 @@ import WorkflowSteps from "./WorkflowSteps";
 // to here" and "Run all" ask the server to run the Workflow to a step, and Stop ends that.
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-router", () => ({ Link: ({ to, children }: { to: string; children: unknown }) => createElement("a", { href: to }, children as never) }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
 vi.mock("../currentStep/CurrentStep", () => ({ default: () => "the-current-step" }));
 vi.mock("./StepReads", () => ({ default: () => null }));
@@ -52,12 +55,13 @@ function plan(stepKey: string): ThreadStepPlan {
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null): Promise<void> {
+async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null, followed?: ProjectedWorkflow): Promise<void> {
+  const value = followed === undefined ? context : { ...context, overview: { ...overview, projection: { ...overview.projection, workflow: followed } } };
   // Every step starts by itself here.
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
   const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WorkflowSteps, { focus, progress, runTo, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value }, createElement(WorkflowSteps, { focus, progress, runTo, runner, listing: null, lastEntryNumber: 9 })));
     await Promise.resolve();
   });
 }
@@ -170,4 +174,41 @@ it("offers the host Switch Workflow…, which opens the switch inside the steps,
   await click(button("threads.switch.open")[0]);
   expect(container.querySelector("section")?.textContent).toContain("the-workflow-switch");
   expect(button("threads.switch.open")).toHaveLength(0);
+});
+
+// Spec: W-22, BW-B-03. Completion and outcome are two things, each opening the entry that shows
+// it; a run of a Workflow that promises nothing shows its completion only, never success.
+it("shows the completion and the declared outcome apart, each opening its evidence entry", async () => {
+  const completed: ProjectedWorkflow = { reference: "workflow@1", active: true, completed: true, completed_entry: 30 };
+  const checkFailed: ProjectedWorkflow["outcome"] = {
+    state: "unsatisfied",
+    conditions: [
+      { condition: { kind: "check_passes", step: "check", part: "report" }, state: "unsatisfied", found: "fail", evidence_entry: 21 },
+      { condition: { kind: "change_set_merged", step: "review", part: "result" }, state: "satisfied", found: "merge", evidence_entry: 28 },
+    ],
+  };
+  await show({ check: "done", review: "done" }, null, null, { ...completed, outcome: checkFailed });
+  const links = [...container.querySelectorAll("header a[href]")].map((link) => [link.textContent, link.getAttribute("href")]);
+  expect(links).toContainEqual(["threads.workflow.completed", appPaths.thread("thread-1", 30)]);
+  expect(links).toContainEqual(["threads.workflow.outcome.unsatisfied", appPaths.thread("thread-1", 21)]);
+
+  await show({ check: "done", review: "done" }, null, null, { ...completed, outcome: { state: "not_declared" } });
+  expect(container.textContent).toContain("threads.workflow.completed");
+  expect(container.textContent).not.toContain("threads.workflow.outcome");
+});
+
+// Spec: W-22 (Sol S2). A scrapped change set decides the outcome while the later steps are never
+// due, so the run is neither completed nor left; an outcome still open on a running run says nothing.
+it("shows a decided outcome on a run that goes on, and no open one", async () => {
+  const running: ProjectedWorkflow = { reference: "workflow@1", active: true, completed: false };
+  const scrapped: ProjectedWorkflow["outcome"] = {
+    state: "unsatisfied",
+    conditions: [{ condition: { kind: "change_set_merged", step: "review", part: "result" }, state: "unsatisfied", found: "scrap", evidence_entry: 14 }],
+  };
+  await show({ review: "done", merge: "not_due" }, null, null, { ...running, outcome: scrapped });
+  const links = [...container.querySelectorAll("header a[href]")].map((link) => [link.textContent, link.getAttribute("href")]);
+  expect(links).toEqual([["threads.workflow.outcome.unsatisfied", appPaths.thread("thread-1", 14)]]);
+
+  await show({ review: "in_progress", merge: "not_due" }, null, null, { ...running, outcome: { state: "undetermined", conditions: [] } });
+  expect(container.textContent).not.toContain("threads.workflow.outcome");
 });

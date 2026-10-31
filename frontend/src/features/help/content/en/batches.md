@@ -1,16 +1,16 @@
 # Run on many documents
 
-A **batch** applies one Workflow to many documents. Each document becomes an ordinary Thread,
+A **batch** applies one Workflow to many documents. Each document becomes an ordinary Run,
 run on your connector.
 
 ## Try it on one document first {#try}
 
-Run the Workflow on one document in a Thread. When the result is right, start the batch from
-that Thread, so it runs exactly that Workflow version.
+Run the Workflow on one document in a Run. When the result is right, start the batch from
+that Run, so it runs exactly that Workflow version.
 
 ## Start a batch {#start}
 
-In the Thread, choose **More → Run on many documents**:
+In the Run, choose **More → Run on many documents**:
 
 1. Choose the documents: the whole corpus, chosen keys, or a metadata value.
 2. Press **Show what it runs on** and check the list.
@@ -20,7 +20,7 @@ In the Thread, choose **More → Run on many documents**:
 
 ## Follow a batch {#follow}
 
-The batch page shows each document's state, the tokens used, and a link to its Thread. If
+The batch page shows each document's state, the tokens used, and a link to its Run. If
 your PC goes offline, the batch pauses and resumes later, without paying for any call twice.
 
-Steps that need a person wait in each document's Thread, under **Waiting for you**.
+Steps that need a person wait in each document's Run, under **Waiting for you**.
