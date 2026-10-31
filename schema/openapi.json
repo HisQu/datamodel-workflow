@@ -37566,6 +37566,18 @@
             "name": "project_id",
             "required": true,
             "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "requestBody": {
@@ -38389,6 +38401,18 @@
               ],
               "description": "Commit ID of the model version.",
               "title": "Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
             }
           }
         ],
@@ -43713,6 +43737,18 @@
             "name": "project_id",
             "required": true,
             "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "requestBody": {
@@ -47519,6 +47555,18 @@
             "name": "thread_id",
             "required": true,
             "schema": {"title": "Thread Id", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "requestBody": {
@@ -48286,6 +48334,18 @@
             "name": "thread_id",
             "required": true,
             "schema": {"title": "Thread Id", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "requestBody": {

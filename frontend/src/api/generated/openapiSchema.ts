@@ -33080,7 +33080,9 @@ export interface operations {
     prepare_api_projects__project_id__content_prepare_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -33765,7 +33767,9 @@ export interface operations {
                 /** @description Commit ID of the model version. */
                 version?: string | null;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
                 workflow: string;
@@ -38822,7 +38826,9 @@ export interface operations {
     prepare_start_api_projects__project_id__threads_start_preparation_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -42561,7 +42567,9 @@ export interface operations {
     read_step_plans_api_threads__thread_id__step_plans_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 thread_id: string;
             };
@@ -43316,7 +43324,9 @@ export interface operations {
     read_workflow_switch_api_threads__thread_id__workflow_switch_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 thread_id: string;
             };
