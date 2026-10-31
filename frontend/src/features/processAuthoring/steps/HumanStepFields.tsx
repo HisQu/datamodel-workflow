@@ -138,7 +138,7 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
           <ul className="space-y-1 border-l-2 pl-3">
             {response.options.map((option, index) => (
               <li key={index} className="flex items-center gap-2 text-xs">
-                <ChoiceKeyInput key={option.key} step={step} index={index} label={t("authoring.step.human.optionKey")} onChange={onChange} />
+                <ChoiceKeyInput step={step} index={index} label={t("authoring.step.human.optionKey")} onChange={onChange} />
                 {languages.map((language) => (
                   <input
                     key={language}
@@ -191,23 +191,30 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
 }
 
 /**
- * A choice's key, taken when the field is left and only where it is free (Sol 4c r1 C2): a key
- * typed through another choice's key never takes that choice's translated labels.
+ * A choice's key (Sol 4c r1 C2, r2 C6). Each keystroke that makes a valid key no other choice has
+ * renames the choice at once, its labels moving from its own key, so the draft (and its unsaved
+ * guard) holds every edit that can be saved and a label never lands on another choice's. Text
+ * that isn't such a key yet stays in the field, marked, and goes when the field is left.
  */
 function ChoiceKeyInput({ step, index, label, onChange }: { step: HumanStepDefinition; index: number; label: string; onChange: (step: HumanStepDefinition) => void }) {
   const current = step.response.kind === "choice" ? (step.response.options[index]?.key ?? "") : "";
-  const [key, setKey] = useState(current);
+  const [unusable, setUnusable] = useState<string | null>(null);
   return (
     <input
       className={`${FORM_COMPACT_CONTROL_CLASS} w-32 font-mono`}
       aria-label={label}
-      aria-invalid={key !== current && !choiceKeyFree(step, index, key)}
-      value={key}
-      onChange={(event) => { setKey(event.target.value); }}
-      onBlur={() => {
-        if (key !== current && choiceKeyFree(step, index, key)) onChange(withChoiceRenamed(step, index, key));
-        else setKey(current);
+      aria-invalid={unusable !== null}
+      value={unusable ?? current}
+      onChange={(event) => {
+        const key = event.target.value;
+        if (key !== current && !choiceKeyFree(step, index, key)) {
+          setUnusable(key);
+          return;
+        }
+        setUnusable(null);
+        if (key !== current) onChange(withChoiceRenamed(step, index, key));
       }}
+      onBlur={() => { setUnusable(null); }}
     />
   );
 }

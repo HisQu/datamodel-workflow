@@ -27,7 +27,14 @@ export default function MarkdownField({ label, labelHidden = false, lang, placeh
     >
       {view === "preview" ? (
         <div lang={lang} className="app-surface-muted min-h-24 rounded p-3">
-          {value.trim() === "" ? <p className="app-text-muted text-sm">{t("authoring.markdown.empty")}</p> : <MarkdownRenderer content={value} className="app-markdown text-sm" />}
+          {/* Empty, it previews what readers see meanwhile, where that is given (WD-1+3 4c, Sol r2 C3). */}
+          {value.trim() !== "" ? (
+            <MarkdownRenderer content={value} className="app-markdown text-sm" />
+          ) : placeholder !== undefined && placeholder.trim() !== "" ? (
+            <MarkdownRenderer content={placeholder} className="app-markdown app-text-muted text-sm" />
+          ) : (
+            <p className="app-text-muted text-sm">{t("authoring.markdown.empty")}</p>
+          )}
         </div>
       ) : (
         <textarea aria-label={label} lang={lang} placeholder={placeholder} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`} rows={rows} value={value} onChange={(event) => { onChange(event.target.value); }} />
