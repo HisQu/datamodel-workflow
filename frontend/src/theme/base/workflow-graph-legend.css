@@ -22,10 +22,11 @@
   gap: 0.375rem;
 }
 
-/* Opened: one entry per row, its mark in a column of its own and its meaning beside it. */
+/* Opened: one entry per row, its mark in a column of its own and its meaning beside it. The mark
+   column takes at most 45% of a narrow pane, so a long mark wraps and its meaning keeps room to read. */
 .app-flow-legend-open {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   gap: 0.25rem 0.75rem;
 }
 
