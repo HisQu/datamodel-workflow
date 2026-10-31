@@ -260,8 +260,22 @@ def test_run_removes_its_stack_on_every_exit(
 
 
 # Spec: gate-visible-ids review (Sol, 28 Oct): a stack started inside a gate carries the gate
-# run's labels, so the gate's cleanup removes it even when an interrupt ends its launcher at once.
-def test_a_stack_carries_the_labels_its_caller_names(monkeypatch: pytest.MonkeyPatch) -> None:
+# run's labels, so the gate's cleanup removes it even when an interrupt ends its launcher at once;
+# the run exports them (docker_labels.py, batch 19), and outside one the owner stands alone.
+@pytest.mark.parametrize(
+    ("exported", "expected"),
+    [
+        ("", {"dmw.owner": "visible-ids"}),
+        (
+            "dmw.owner=gate dmw.gate-run=dmw-gate-0000abcd dmw.gate-started=1",
+            {"dmw.owner": "gate", "dmw.gate-run": "dmw-gate-0000abcd", "dmw.gate-started": "1"},
+        ),
+    ],
+)
+def test_a_stack_carries_its_owner_or_the_gate_runs_labels(
+    monkeypatch: pytest.MonkeyPatch, exported: str, expected: dict[str, str]
+) -> None:
+    monkeypatch.setenv("DMW_DOCKER_LABELS", exported)
     labels: list[dict[str, str]] = []
 
     def started(_docker: str, _stack: object, given: dict[str, str], _profile: object) -> str:
@@ -273,11 +287,5 @@ def test_a_stack_carries_the_labels_its_caller_names(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(
         SEARCH.subprocess, "run", lambda *_a, **_k: subprocess.CompletedProcess([], 0)
     )
-    arguments = ["run", "--owner", "visible-ids", "--label", "dmw.gate-run=dmw-gate-0000abcd"]
-
-    assert (
-        SEARCH.main([*arguments, "--label", "dmw.gate-started=1", "dmw-visible-ids-x", "true"]) == 0
-    )
-    assert labels == [
-        {"dmw.gate-run": "dmw-gate-0000abcd", "dmw.gate-started": "1", "dmw.owner": "visible-ids"}
-    ]
+    assert SEARCH.main(["run", "--owner", "visible-ids", "dmw-visible-ids-x", "true"]) == 0
+    assert labels == [expected]

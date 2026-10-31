@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
 
+import docker_labels
 import pinned_versions
 from compose_mongo_secrets import (
     DATABASE_NAME,
@@ -319,6 +320,8 @@ def print_setup_token(installation: Installation) -> int:
 
 # The Mongo image declares child volumes under /data, hiding files and obstructing deletion.
 SERVER_DATA_ARCHIVE_MOUNT: Final = "/source"
+# The `dmw.owner` of the one-shot containers that pack and unpack the server's files.
+ARCHIVE_OWNER: Final = "deploy-backup"
 
 # mongodump and mongorestore read the root password from a file in mongo's owner-only tmpfs
 # (compose.yaml), never from their command line.
@@ -346,6 +349,14 @@ def _server_data_volume(installation: Installation) -> str:
     return f"{installation.variables()['DEPLOY_NAME']}_server-data"
 
 
+def _archive_container(volume: str, image: str, *options: str) -> list[str]:
+    """`docker run` of `image` once, with the server's files at `volume` and no network; it
+    carries the deploy's owner label, or a gate run's labels when a test runs it there."""
+    labels = docker_labels.label_arguments(docker_labels.owned(ARCHIVE_OWNER))
+    once = ["--rm", *options, "--network", "none", *labels]
+    return ["docker", "run", *once, "--volume", volume, image]
+
+
 def backup(installation: Installation) -> int:
     target = installation.directory / "backups" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     target.mkdir(parents=True)
@@ -361,7 +372,7 @@ def backup(installation: Installation) -> int:
                 return 1
         with (target / "server-data.tar.gz").open("wb") as archive:
             volume = f"{_server_data_volume(installation)}:{SERVER_DATA_ARCHIVE_MOUNT}:ro"
-            tar = ["docker", "run", "--rm", "--network", "none", "--volume", volume, image]
+            tar = _archive_container(volume, image)
             packed = [*tar, "tar", "-C", SERVER_DATA_ARCHIVE_MOUNT, "-czf", "-", "."]
             if subprocess.run(packed, stdout=archive, check=False).returncode != 0:
                 return 1
@@ -394,8 +405,7 @@ def restore(installation: Installation, source: Path) -> int:
                 f"find {SERVER_DATA_ARCHIVE_MOUNT} -mindepth 1 -delete"
                 f" && tar -C {SERVER_DATA_ARCHIVE_MOUNT} -xzf -"
             )
-            tar = ["docker", "run", "--rm", "-i", "--network", "none", "--volume", volume, image]
-            unpacked = [*tar, "sh", "-c", untar]
+            unpacked = [*_archive_container(volume, image, "-i"), "sh", "-c", untar]
             if subprocess.run(unpacked, stdin=archive, check=False).returncode != 0:
                 return 1
     finally:
