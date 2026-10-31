@@ -3,6 +3,14 @@
 
 [[entries]]
 language = "python"
+path = "server/tests/setup/test_gate_fleet.py"
+symbol = "test_a_fleet_gate_reports_its_hosts_peak_memory_rise"
+kind = "time.sleep"
+count = 1
+reason = "removable: the 0.2 s sleep lets memory_sampled's sampler thread consume four readings at its 0.01 s step. Wait until the fake available_memory_gb has returned the last reading, using an Event it sets. Reported to the gate owner (S8) on 31 Oct."
+
+[[entries]]
+language = "python"
 path = "connector/test/fakes/fakePythonTool.py"
 symbol = "<module>"
 kind = "time.sleep"
