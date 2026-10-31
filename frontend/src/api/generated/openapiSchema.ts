@@ -17942,7 +17942,7 @@ export interface components {
          * ViewerActionName
          * @enum {string}
          */
-        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many";
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "hand_off" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many";
         /**
          * WaitKind
          * @enum {string}

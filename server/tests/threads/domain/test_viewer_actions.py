@@ -193,6 +193,8 @@ _HOSTING = frozenset(
         ViewerActionName.RESUME_WORKFLOW,
         ViewerActionName.SWITCH_WORKFLOW,
         ViewerActionName.RUN_ON_MANY,
+        ViewerActionName.MOVE_HOSTING,
+        ViewerActionName.HAND_OFF,
     }
 )
 
@@ -252,3 +254,24 @@ def test_a_left_workflow_is_resumed_and_a_closed_run_only_reopened_by_its_host()
     assert participant[ViewerActionName.REOPEN] is ActionRefusal.NOT_HOST
     assert host[ViewerActionName.RENAME] is ActionRefusal.CLOSED
     assert host[ViewerActionName.REQUEST_HOSTING] is ActionRefusal.CLOSED
+
+
+def test_a_running_turn_holds_the_run_on_its_pc_and_the_role_with_its_host() -> None:
+    """Sol r1 on slice 4: the move to another PC and the role changing hands wait for an open
+    turn, as `_require_attachable` and `_hand_off` refuse them; settings on the PC it runs on
+    still change."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    idle = _hosting(log, HOST)
+    assert idle[ViewerActionName.MOVE_HOSTING] is None
+    assert idle[ViewerActionName.HAND_OFF] is None
+
+    turn = TurnId.generate()
+    log.requested(turn, step_key="annotate")
+    busy = _hosting(log, HOST)
+    assert busy[ViewerActionName.MOVE_HOSTING] is ActionRefusal.TURN_OPEN
+    assert busy[ViewerActionName.HAND_OFF] is ActionRefusal.TURN_OPEN
+    assert busy[ViewerActionName.ATTACH] is None, "its settings on the same PC"
+    assert ViewerActionName.MOVE_HOSTING not in _hosting(
+        LogBuilder().started(workflow=True), HOST
+    ), "a saved Run goes live, it doesn't move"

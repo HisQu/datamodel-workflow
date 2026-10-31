@@ -26,7 +26,7 @@ import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
-import { actionDecision, actionOffer } from "../viewerActions";
+import { actionOffer } from "../viewerActions";
 import StepReads from "../steps/StepReads";
 import { currentStepStateText } from "../../status/stepStateWords";
 
@@ -81,11 +81,11 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const plan = draftPlan ?? basePlan;
   const inputs = basePlan === undefined || plan === undefined ? null : stepInputs(basePlan, plan);
   const busy = runner.state.status === "submitting" || openTurn !== null;
-  // Module C's decision for this viewer and step (W-22 slice 2); readiness is the plan's.
-  const running = actionDecision(overview.viewer, "run_step", current.stepKey);
-  const mayRun = running.allowed;
-  // An open turn already shows as busy; any other refusal says why on the button.
-  const runUnavailable = running.refusal === null || running.refusal === "turn_open" ? undefined : t(`threads.refusals.${running.refusal}`);
+  // Module C's decision for this viewer and step (W-22 slices 2 and 4); readiness is the plan's. Refused for who the
+  // viewer is, Run says why; refused by where the Run is (closed, a turn open, another request waiting), it isn't offered.
+  const running = actionOffer(overview.viewer, "run_step", current.stepKey);
+  const mayRun = running !== null && running.refusal === null;
+  const runUnavailable = running?.refusal == null ? undefined : t(`threads.refusals.${running.refusal}`);
   // Skip refused for who the viewer is stays under Change step and says why; edit and swap stay the host's.
   const skipping = actionOffer(overview.viewer, "skip_step", current.stepKey);
   const labelled = current.state === "ready" || current.state === "needsInput" ? null : current.state;
@@ -165,7 +165,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               )}
             </>
           )}
-          {(mayRun || runUnavailable !== undefined) && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
+          {running !== null && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>

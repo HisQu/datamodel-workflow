@@ -63,6 +63,8 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   offer_hosting: true,
   request_hosting: true,
   attach: true,
+  move_hosting: true,
+  hand_off: true,
   rename: true,
   change_settings: true,
   leave_workflow: true,

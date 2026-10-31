@@ -20,8 +20,10 @@ from dmw.threads.domain.action_rules import (
     RefusalConcern,
     answer_refusal,
     closed_refusal,
+    hand_off_refusal,
     host_refusal,
     hosting_refusal,
+    move_refusal,
     route_refusal,
     run_step_refusal,
     run_to_refusal,
@@ -30,6 +32,7 @@ from dmw.threads.domain.action_rules import (
     turn_refusal,
     write_refusal,
 )
+from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.values import ThreadsModel
 
 if TYPE_CHECKING:
@@ -56,7 +59,12 @@ class ViewerActionName(StrEnum):
     REQUEST_HOSTING = "request_hosting"
     """Ask the host for the role, to run the Run on one's own PC (F55's Take over)."""
     ATTACH = "attach"
-    """Run the Run on one of one's own PCs, or move it to another."""
+    """Run the Run on one of one's own PCs, or change how it runs on the one it runs on."""
+    MOVE_HOSTING = "move_hosting"
+    """Move a live Run to another of one's own PCs."""
+    HAND_OFF = "hand_off"
+    """The host role changing hands now: accepting an offer, approving a request; whose decision
+    it is, the offer says."""
     RENAME = "rename"
     CHANGE_SETTINGS = "change_settings"
     """The Run's settings and bindings: its route, its LLM, the entry it works on."""
@@ -221,6 +229,7 @@ def _hosting_actions(view: PathView, actor: str, *, may_propose: bool) -> list[V
             action=ViewerActionName.ATTACH,
             refusal=hosting or (None if may_propose else ActionRefusal.NO_PROPOSE_PERMISSION),
         ),
+        ViewerAction(action=ViewerActionName.HAND_OFF, refusal=hand_off_refusal(view)),
         ViewerAction(
             action=ViewerActionName.REQUEST_HOSTING,
             refusal=take_hosting_refusal(view, actor, may_propose=may_propose),
@@ -229,6 +238,15 @@ def _hosting_actions(view: PathView, actor: str, *, may_propose: bool) -> list[V
             action=ViewerActionName.SWITCH_WORKFLOW, refusal=hosting or turn_refusal(view)
         ),
     ]
+    if view.state is ThreadState.LIVE:
+        actions.append(
+            ViewerAction(
+                action=ViewerActionName.MOVE_HOSTING,
+                refusal=hosting
+                or (None if may_propose else ActionRefusal.NO_PROPOSE_PERMISSION)
+                or move_refusal(view),
+            )
+        )
     if closed_refusal(view) is not None:
         actions.append(
             ViewerAction(action=ViewerActionName.REOPEN, refusal=host_refusal(view, actor))

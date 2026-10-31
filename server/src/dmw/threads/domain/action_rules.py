@@ -112,6 +112,18 @@ def hosting_refusal(view: PathView, actor: str) -> ActionRefusal | None:
     return closed_refusal(view) or host_refusal(view, actor)
 
 
+def move_refusal(view: PathView) -> ActionRefusal | None:
+    """A live Run moves to another PC only while no turn is open on the one it leaves
+    (`thread_control._require_attachable`); its settings on the same PC change any time."""
+    return turn_refusal(view) if view.state is ThreadState.LIVE else None
+
+
+def hand_off_refusal(view: PathView) -> ActionRefusal | None:
+    """The host role changes hands, by an accepted offer or an approved request, on an open
+    Run with no turn open (`offers._hand_off`); who decides is the offer's."""
+    return closed_refusal(view) or turn_refusal(view)
+
+
 def take_hosting_refusal(view: PathView, actor: str, *, may_propose: bool) -> ActionRefusal | None:
     """Ask to host an open Run, on one's own PC: someone who doesn't host it yet and may
     propose changes (`offers.request_host`)."""

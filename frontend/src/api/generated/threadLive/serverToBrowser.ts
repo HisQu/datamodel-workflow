@@ -1114,6 +1114,8 @@ export type ViewerActionName =
   | "offer_hosting"
   | "request_hosting"
   | "attach"
+  | "move_hosting"
+  | "hand_off"
   | "rename"
   | "change_settings"
   | "leave_workflow"

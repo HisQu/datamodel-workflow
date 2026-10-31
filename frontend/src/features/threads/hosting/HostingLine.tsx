@@ -11,7 +11,7 @@ import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { isAnotherPc, readThisPcMark } from "../../connectors/thisPc/thisPc";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { useThreadContext } from "../page/threadPageContext";
-import { actionOffer, allows } from "../page/viewerActions";
+import { actionDecision, actionOffer, allows } from "../page/viewerActions";
 import AttachConnectorDialog from "./AttachConnectorDialog";
 import { runOnOwnConnector } from "./automaticHosting";
 import HostingRow from "./HostingRow";
@@ -128,7 +128,10 @@ function OwnHosting({ overview, lastEntryNumber, currentUserId }: { overview: Th
  */
 function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; lastEntryNumber: number }) {
   const { t } = useTranslation();
+  const { overview } = useThreadContext();
   const requests = openHostOffers(useHostOfferInbox()).filter((offer) => offer.threadId === threadId && offer.state === "requested");
+  // Module C's decision (W-22 slice 4): the role changes hands only with no turn open, and says so.
+  const handing = actionDecision(overview.viewer, "hand_off");
   const { state, submit } = useSubmission();
   const busy = state.status === "submitting";
   const decide = (offerId: string, action: () => Promise<unknown>) => {
@@ -141,7 +144,13 @@ function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; 
   return requests.map((request) => (
     <HostingRow key={request.offerId}>
       <span className="app-text">{t("threads.header.requestFrom", { name: request.toDisplayName })}</span>
-      <AppButton variant="primary" size="xs" disabled={busy} onClick={() => { decide(request.offerId, () => approveHostRequest(request.offerId, lastEntryNumber)); }}>
+      <AppButton
+        variant="primary"
+        size="xs"
+        disabled={busy}
+        unavailable={handing.refusal === null ? undefined : t(`threads.refusals.${handing.refusal}`)}
+        onClick={() => { decide(request.offerId, () => approveHostRequest(request.offerId, lastEntryNumber)); }}
+      >
         {t("threads.header.handOver")}
       </AppButton>
       <AppButton variant="secondary" size="xs" disabled={busy} onClick={() => { decide(request.offerId, () => declineHostOffer(request.offerId)); }}>

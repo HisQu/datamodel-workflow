@@ -7,7 +7,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import ConnectorCommandLine from "../../connectors/ConnectorCommandLine";
 import PairCommand from "../../connectors/PairCommand";
 import ContextSizeField from "../../connectors/models/ContextSizeField";
@@ -29,6 +29,8 @@ interface HostingChoiceFormProps {
   current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null };
   submitLabel: string;
   submitting: boolean;
+  /** Why the Run can't move to another PC now (module C's `move_hosting`): only the PC it runs on is offered, with this. */
+  moveRefused?: string;
   onSubmit: (choice: HostingChoice) => void;
   onCancel: () => void;
 }
@@ -75,10 +77,12 @@ function HostingChoices(props: HostingChoiceFormProps) {
       </div>
     );
   }
-  return <ChoiceFields {...props} connectors={online} />;
+  // While it can't move (module C's `move_hosting`), only the PC it runs on, for its settings there.
+  const offered = props.moveRefused === undefined ? online : online.filter((connector) => connector.connectorId === props.current.connectorId);
+  return <ChoiceFields {...props} connectors={offered} />;
 }
 
-function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps & { connectors: readonly ListedConnector[] }) {
+function ChoiceFields({ connectors, current, moveRefused, ...rest }: HostingChoiceFormProps & { connectors: readonly ListedConnector[] }) {
   const { t } = useTranslation();
   const [connectorId, setConnectorId] = useState(
     connectors.find((connector) => connector.connectorId === current.connectorId)?.connectorId ?? connectors[0]?.connectorId ?? "",
@@ -100,6 +104,7 @@ function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps &
           </select>
         )}
       </Field>
+      {moveRefused === undefined ? null : <p className={FORM_HELP_TEXT_CLASS}>{moveRefused}</p>}
       <RouteFields key={connector.connectorId} connector={connector} current={current} {...rest} />
     </div>
   );

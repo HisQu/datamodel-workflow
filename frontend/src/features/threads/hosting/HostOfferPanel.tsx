@@ -8,6 +8,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
+import { actionDecision } from "../page/viewerActions";
 import { takeOver, takeOverAutomatically } from "./automaticHosting";
 import { hostOfferDecided } from "./incomingHostOffers";
 import HostingChoiceForm from "./HostingChoiceForm";
@@ -43,6 +44,9 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, onClose }: Ho
   if (overview.host === currentUserId) {
     return null;
   }
+  // Module C's decision (W-22 slice 4): the role changes hands only with no turn open, and says so.
+  const handing = actionDecision(overview.viewer, "hand_off");
+  const handOff = handing.refusal === null ? undefined : t(`threads.refusals.${handing.refusal}`);
 
   const takeOverNow = () => {
     submit(async () => {
@@ -76,7 +80,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, onClose }: Ho
           />
         ) : (
           <div className="flex gap-2">
-            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} onClick={takeOverNow}>{t("threads.hostOffer.accept")}</AppButton>
+            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} unavailable={handOff} onClick={takeOverNow}>{t("threads.hostOffer.accept")}</AppButton>
             <AppButton
               variant="secondary"
               size="sm"

@@ -60,7 +60,13 @@ const overview = {
   bindings: { subject: "letter-1@v1", corpus_version: `corpus-1@${"c".repeat(40)}` },
   settings: { route: null },
   lastEntryNumber: 12,
-  viewer: { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "skip_step", target: "extract", refusal: null }] },
+  viewer: {
+    actions: [
+      { action: "run_step", target: "extract", refusal: null },
+      { action: "skip_step", target: "extract", refusal: null },
+      { action: "change_settings", target: null, refusal: null },
+    ],
+  },
 } as unknown as ThreadOverview;
 const context = {
   threadId: "thread-1",
@@ -131,6 +137,13 @@ it("keeps Skip under Change step for a participant who doesn't host, saying why,
   expect(labels()).not.toContain("threads.current.newStep");
   skip?.click();
   expect(runner.act).not.toHaveBeenCalled();
+});
+
+it("offers a closed Run's host no Try again: refused by where the Run is, not offered (W-22 slice 4, Sol r1 S2)", async () => {
+  const viewer = { actions: [{ action: "run_step", target: "extract", refusal: "closed", concern: "run" }] };
+  const closed = { ...context, overview: { ...overview, state: "closed", viewer } } as unknown as ThreadContextValue;
+  await show({ current: { stepKey: "extract", position: 1, state: "failed" } }, closed);
+  expect(labels()).not.toContain("threads.current.tryAgain");
 });
 
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {
