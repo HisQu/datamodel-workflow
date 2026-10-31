@@ -2,6 +2,19 @@ import { describe, expect, it } from "vitest";
 import { compareWithBaseline, rawIdentifiers } from "./visibleIds.mjs";
 
 describe("raw identifiers in visible text (P-I)", () => {
+  it("finds built-in and role keys instead of labels", () => {
+    // Spec: QL-R9b-3 carries P-I's label requirement to prefixed keys.
+    expect(rawIdentifiers("builtin:read_text role:curator").map(({ kind, match }) => [kind, match]))
+      .toEqual([["prefixed-key", "builtin:read_text"], ["prefixed-key", "role:curator"]]);
+  });
+
+  it("finds known leaked code keys while allowing user snake_case and role labels", () => {
+    // Spec: orchestrator's QL-R9b decision detects known keys, never arbitrary snake_case.
+    expect(rawIdentifiers("instance_data human_step_requested").map(({ kind, match }) => [kind, match]))
+      .toEqual([["code-key", "instance_data"], ["code-key", "human_step_requested"]]);
+    expect(rawIdentifiers("my_research_notes Curator role instance_data_notes")).toEqual([]);
+  });
+
   it("finds the IDs the regest page showed at its Technical level, each once", () => {
     // Spec: F94, his second screenshot: "we don't want all these random ids and hashes all over the plaster".
     const shown = "Conradus cler. Constant. dioc. urn:dmw:entry:01a18288-47b6-…@9f57cdd0…\nHead urn:dmw:segment:…#head";
