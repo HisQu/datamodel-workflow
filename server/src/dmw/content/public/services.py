@@ -6,7 +6,11 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
-from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS, PinAdmission
+from dmw.content.services.change_sets.edit_planning import (
+    NO_LIBRARY_PINS,
+    KindAdmission,
+    PinAdmission,
+)
 from dmw.content.services.change_sets.instance_data import (
     CheckedInstanceData,
     InstanceDataService,
@@ -157,6 +161,7 @@ __all__ = [
     "ItemUsageReport",
     "ItemUsageService",
     "ItemVersionOrigin",
+    "KindAdmission",
     "LatestDocumentVersion",
     "MadeOutput",
     "ModelCores",

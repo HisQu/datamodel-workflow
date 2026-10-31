@@ -14,7 +14,13 @@ import { useRunDraft } from "./useRunDraft";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
-vi.mock("../../../versions/workflowEdit/WorkflowEditButtons", () => ({ default: () => "update-or-derive" }));
+// F33's two buttons; "derive-here" chooses Derive, as the real buttons' second one does.
+vi.mock("../../../versions/workflowEdit/WorkflowEditButtons", () => ({
+  default: ({ onChoose }: { onChoose: (edit: "update" | "derive") => void }) => [
+    "update-or-derive",
+    createElement("button", { type: "button", key: "derive", onClick: () => { onChoose("derive"); } }, "derive-here"),
+  ],
+}));
 vi.mock("../../../search", () => ({
   LibraryPicker: ({ onPick, buttonLabel }: { onPick: (item: { reference: string; name: string }) => void; buttonLabel: string }) =>
     createElement("button", { type: "button", "data-label": buttonLabel, onClick: () => { onPick({ reference: GUIDE, name: "Fictional guide" }); } }, "pick-an-item"),
@@ -26,7 +32,7 @@ const prepare = vi.fn();
 vi.mock("../../prepare", () => ({
   useThreadPreparation: () => ({ prepare }),
   useHerePath: () => "/threads/thread-1",
-  editIntent: (projectId: string, item: unknown) => ({ kind: "edit", projectId, item }),
+  editIntent: (projectId: string, item: unknown, _returnTo: unknown, request: unknown = null) => ({ kind: "edit", projectId, item, ...(request === null ? {} : { request }) }),
   // The start's entry field; picking here makes the entry the Thread's subject.
   DocumentSetField: ({ onChange }: { onChange: (entries: { document: string; label: string }[]) => void }) =>
     createElement("button", { type: "button", onClick: () => { onChange([{ document: "letter-7@v1", label: "Letter 7" }]); } }, "pick-an-entry"),
@@ -154,6 +160,19 @@ it("asks Update or Derive when the step is to be edited, and swapping opens a Th
   await click("threads.current.change");
   await click("threads.current.swap");
   expect(prepare).toHaveBeenCalledExactlyOnceWith({ kind: "edit", projectId: "fictional-project", item: { itemKind: "workflow", name: "Fictional Workflow", reference: "workflow@1" } });
+});
+
+it("derives the step's Workflow as this Run's Workflow runs it, so its save copies each library Workflow on the way (F33, ADR-0037 D7)", async () => {
+  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, steps: new Map([["extract", { inWorkflow: "inner@2", inWorkflowName: "Fictional inner Workflow", stepKey: "extract", step: null, reads: [] } as never]]) });
+  await click("threads.current.change");
+  await click("threads.current.edit");
+  await click("derive-here");
+  expect(prepare).toHaveBeenCalledExactlyOnceWith({
+    kind: "edit",
+    projectId: "fictional-project",
+    item: { itemKind: "workflow", name: "Fictional inner Workflow", reference: "inner@2" },
+    request: { within: "workflow@1" },
+  });
 });
 
 it("lets a run's chosen item fill a required item input, so Run waits no longer and sends it (F38)", async () => {

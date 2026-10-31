@@ -45,15 +45,18 @@ from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.process.definition_files import DefinitionLimits
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.rdf_item_files import RdfItemCodec
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import VersionRef
+    from dmw.kernel.refs import GitObjectId
 
 _JSON_OBJECT_START = b"{"
 
@@ -87,6 +90,17 @@ class ItemFileCodec:
                 )
             return file_content
         return serialise_definition(item_id, content, self.definition_limits)
+
+    def version_of(
+        self,
+        item_id: ItemId,
+        content: AnyItemContent,
+        blob_id_of: Callable[[bytes], GitObjectId],
+    ) -> VersionRef:
+        """The version `content` gets as item `item_id`, before it is stored: blob IDs follow
+        from the canonical file alone (D-2, D-4), so a definition can pin an item the same
+        commit writes (reviews.md R-8)."""
+        return VersionRef(item_id=item_id, version=blob_id_of(self.serialise(item_id, content)))
 
     def item_version(self, reference: VersionRef, content: bytes) -> ProjectItemVersion:
         """The file as the version `reference` names; `STORED_CONTENT_INVALID` if it is no

@@ -144,6 +144,24 @@ converter shipped to every project.
 
 - **Projects extend their own methodology.** A project replaces or derives any Workflow in
   its own namespace (D2), through its own reviews.
+- **As built: deriving library items (PK-12, 31 Oct; built provisionally, awaiting
+  acceptance).** A project changes an item of a library it pins with one `derive` edit: the
+  exact version changed (`source`), the changed content, and the Workflow version the request
+  is about (`within`). Module B expands it into the ordinary edits of one change set:
+  - the changed item under a new ID that records `source` in `derived_from` (Workflows and
+    steps; other kinds are copied without ancestry);
+  - a copy of each library Workflow on the way to `within`, each recording the exact version
+    it copies and pinning its child's new version;
+  - the project's own Workflows on the way, replaced in place;
+  - the bindings' `workflows` moved from the root to its copy where they named the root.
+
+  Every placement of that version within the root gets the one copy; everything else keeps its
+  exact pins; no library is cloned. Proposal, checks, review and all-or-nothing merge apply
+  unchanged, and every admission (new pins, required libraries, a Thread turn's item kinds,
+  the edits one commit may make) sees the expanded edits. Saved again under the same copy ID,
+  a derivation continues. A replace of a library item is never read as a derivation, and there
+  is no runtime override map. Readers of what a run executes (the run closure, the
+  process-ontology upgrade, conflict propagation) don't follow recorded lineage (FR-WF-7).
 - **Contributing to the core is a pull request to the DMW repository** (`server/seed/library`).
   It is reviewed there and reaches every installation with the next release, which offers it
   to each project for review (D3). DMW opens no pull request by itself.

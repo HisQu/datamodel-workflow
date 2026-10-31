@@ -21,7 +21,7 @@ import type { PreparationViewProps } from "../preparationView";
 import { shippedWorkflowOf } from "../shippedWorkflow";
 import { startAuthoring } from "../startCommands";
 import type { EditIntent } from "../threadIntent";
-import { authoringTitle, newItemFormPath, preparedMessage, type ItemIntent } from "./authorChoices";
+import { authoringTitle, editedItemOfIntent, newItemFormPath, preparedMessage, type ItemIntent } from "./authorChoices";
 import { useStepBeforeThread } from "./editStep";
 
 /** The ways to make the item: by hand in its form, the agent in a free Thread, or a Workflow. */
@@ -170,7 +170,7 @@ interface EditByHandProps {
 function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: EditByHandProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState<string | null>(null);
-  const beforeThread = useStepBeforeThread({ projectId: intent.projectId, title, edited: { kind: "item", reference: intent.item }, requestKey });
+  const beforeThread = useStepBeforeThread({ projectId: intent.projectId, title, edited: editedItemOfIntent(intent), requestKey });
   const step = useMemo<ChangeSetStep>(
     () => ({
       shownIn: beforeThread.shownIn,
@@ -190,7 +190,7 @@ function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: Ed
   if (commit === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("threads.editStep.noItem")}</p>;
   return (
     <ChangeSetStepContext.Provider value={step}>
-      <EditedItemEditor edited={{ kind: "item", reference: intent.item }} projectId={intent.projectId} contentCommit={commit} carry={intent.carry ?? null} />
+      <EditedItemEditor edited={editedItemOfIntent(intent)} projectId={intent.projectId} contentCommit={commit} carry={intent.carry ?? null} />
     </ChangeSetStepContext.Provider>
   );
 }
