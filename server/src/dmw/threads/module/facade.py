@@ -119,7 +119,9 @@ class ThreadsModule:
         (T-11)."""
         storage = self.storage
         await storage.ensure_ready()
-        for thread_id in await storage.threads.list_projected_before(PROJECTION_VERSION):
+        older = await storage.threads.list_projected_before(PROJECTION_VERSION)
+        written = 0
+        for thread_id in older:
             try:
                 await self.runner.refresh(thread_id)
             except DmwError as error:  # a start cut off before its first entry (BA15D-01)
@@ -127,6 +129,9 @@ class ThreadsModule:
                     "Could not write a Thread's status in its current shape",
                     extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
                 )
+            else:
+                written += 1
+        _logger.info("%s Threads written in shape %s", written, PROJECTION_VERSION)
         await self.memories.personal_only.run()
         for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
             stored = await storage.entries.find_by_key(

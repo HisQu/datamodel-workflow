@@ -133,7 +133,7 @@ describe.skipIf(!available)("frozen source version staging", () => {
 
   it("passes only the local source version to a real tool run", async () => {
     const source = fixture();
-    const runner = new ToolRunner({ dataDirectory: source.data, runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: source.data, runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger });
     const specification: ToolRunSpecification = {
       runId: "0192f0d0-7777-7000-8000-000000000001", runtime: "node",
       tool: { name: "fixture", reference: source.version.source, fileName: "fixture.mjs", source: `import fs from "node:fs"; import {readRequest, writeResult} from "./dmw-tool-sdk.mjs"; const input = readRequest().inputs.repository; writeResult({report: {format: input.format, file_count: input.file_count, entries: fs.readdirSync(input.directory), keys: Object.keys(input).sort()}});` },

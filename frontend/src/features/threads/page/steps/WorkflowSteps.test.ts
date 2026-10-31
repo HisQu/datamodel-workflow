@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ProjectedWorkflow } from "../../../../api/threads/liveMessages";
+import type { ProjectedWorkflow, ThreadViewer } from "../../../../api/threads/liveMessages";
 import type { StepProgressState, ThreadOverview } from "../../../../api/threads/threadDecoders";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
@@ -17,7 +17,8 @@ import WorkflowSteps from "./WorkflowSteps";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("react-router", () => ({ Link: ({ to, children }: { to: string; children: unknown }) => createElement("a", { href: to }, children as never) }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
-vi.mock("../currentStep/CurrentStep", () => ({ default: () => "the-current-step" }));
+// It shows the earlier steps the step list lets this viewer run again.
+vi.mock("../currentStep/CurrentStep", () => ({ default: ({ earlier }: { earlier: readonly string[] }) => `the-current-step ${earlier.join(",")}` }));
 vi.mock("./StepReads", () => ({ default: () => null }));
 // F126: the switch reads its options from the server; here they are known at once.
 vi.mock("../switch/useWorkflowSwitch", () => ({ useSwitchOptions: () => ({ options: { made: [], refused: null, workflows: [] }, error: null }) }));
@@ -52,11 +53,20 @@ function plan(stepKey: string): ThreadStepPlan {
   return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
 }
 
+/** Module C allows run, skip and run to for these steps, and stopping a run to a step (W-22 slice 2). */
+const openViewer = (stepKeys: readonly string[]): ThreadViewer => ({
+  actions: [
+    ...stepKeys.flatMap((target) => (["run_step", "skip_step", "run_to"] as const).map((action) => ({ action, target, refusal: null }))),
+    { action: "stop_run_to", target: null, refusal: null },
+  ],
+});
+
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null, followed?: ProjectedWorkflow): Promise<void> {
-  const value = followed === undefined ? context : { ...context, overview: { ...overview, projection: { ...overview.projection, workflow: followed } } };
+async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null, followed?: ProjectedWorkflow, viewer?: ThreadViewer): Promise<void> {
+  const shown = { ...overview, viewer: viewer ?? openViewer(Object.keys(progress)) };
+  const value = { ...context, overview: followed === undefined ? shown : { ...shown, projection: { ...overview.projection, workflow: followed } } };
   // Every step starts by itself here.
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
   const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
@@ -107,6 +117,36 @@ it("runs all steps through the server's run to the last step, and Stop ends that
   expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", null);
 });
 
+it("keeps Run all, Run to here and Stop in view for a participant who doesn't host, says why, and runs nothing (W-22 slice 2)", async () => {
+  const notHost = (stepKeys: readonly string[]): ThreadViewer => ({
+    actions: [...stepKeys.map((target) => ({ action: "run_to" as const, target, refusal: "not_host" as const })), { action: "stop_run_to", target: null, refusal: "not_host" }],
+  });
+  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" }, null, undefined, notHost(["slice", "plan", "propose"]));
+  const offered = [...button("threads.steps.runAll"), ...button("threads.steps.runToHere")];
+  expect(offered).toHaveLength(3);
+  expect(offered.map((element) => element.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"]);
+  expect(container.textContent).toContain("threads.refusals.not_host");
+  await click(offered[0]);
+  expect(runner.act).not.toHaveBeenCalled();
+
+  await show({ slice: "in_progress", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "running" }, "propose", undefined, notHost(["slice", "plan", "propose"]));
+  expect(button("threads.steps.stop")[0]?.getAttribute("aria-disabled")).toBe("true");
+});
+
+it("lets the current step run again only earlier steps this viewer may run, each by its own decision (W-22, Sol r3)", async () => {
+  // A participant on the host's route: the failed tool step may run, the earlier agent step runs on the host's own route only.
+  const viewer: ThreadViewer = {
+    actions: [
+      { action: "run_step", target: "check", refusal: null },
+      { action: "run_step", target: "annotate", refusal: "not_own_route" },
+      { action: "run_step", target: "slice", refusal: null },
+    ],
+  };
+  await show({ annotate: "done", slice: "done", check: "failed" }, { stepKey: "check", position: 3, state: "failed" }, null, undefined, viewer);
+  expect(container.textContent).toContain("the-current-step slice");
+  expect(container.textContent).not.toContain("annotate,");
+});
+
 it("still offers Run again from an earlier step once no step is current, as when the Workflow is done", async () => {
   await show({ extract: "done" }, null);
   await click(button("threads.current.runAgain")[0]);
@@ -143,7 +183,8 @@ it("runs a skipped step with the values typed in its row (Sol N1)", async () => 
 });
 
 it("offers Run on a skipped person step in a saved Thread, which needs no connector (Sol R3)", async () => {
-  const saved = { ...context, overview: { ...overview, state: "saved" } } as unknown as ThreadContextValue;
+  // X10: a saved Run's host runs a tool step too; the server allows both.
+  const saved = { ...context, overview: { ...overview, state: "saved", viewer: openViewer(["extract", "review"]) } } as unknown as ThreadContextValue;
   const steps = new Map([
     ["extract", { start: "automatic", step: { kind: "tool" } } as never],
     ["review", { start: "on_request", step: { kind: "human" } } as never],
@@ -158,7 +199,7 @@ it("offers Run on a skipped person step in a saved Thread, which needs no connec
 });
 
 it("names the Workflow plainly, never by its reference, while its name isn't read yet (visible IDs, 29 Oct)", async () => {
-  const unnamed = { ...context, workflowName: null } as unknown as ThreadContextValue;
+  const unnamed = { ...context, workflowName: null, overview: { ...overview, viewer: openViewer(["extract"]) } } as unknown as ThreadContextValue;
   const focus: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: unnamed }, createElement(WorkflowSteps, { focus, progress: { extract: "done" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));

@@ -29,7 +29,7 @@ import { ProgressBatcher } from "./progressBatcher.js";
 import { admitToolTurn } from "./toolTurnAdmission.js";
 import { interruptedToolTurnResult, toolTurnFinished, withModel } from "./toolTurnResult.js";
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
-import { admitTurn, type TurnAdmission } from "./turnAdmission.js";
+import { admitTurn, takesAgentSlot, type TurnAdmission } from "./turnAdmission.js";
 import { sessionUseOf, TurnResultBuilder } from "../routes/turnResultBuilder.js";
 
 /** Where the runner's messages go; the hub drops them while offline (CN-12 resends what matters). */
@@ -49,8 +49,10 @@ export interface TurnRunnerDependencies {
   readonly toolConsent: ToolConsentGate;
   readonly sessions: SessionDirectory;
   readonly agentIsReady: (agentId: string) => boolean;
-  /** The agent process slots a new agent session needs (CN-14). */
+  /** The agent slots a turn needs (CN-14). */
   readonly agentSlots: AgentSlots;
+  /** Whether the server agreed to `tool_model_provisioning/1`, so a model's download goes out as progress. */
+  readonly reportsModelDownload: () => boolean;
   readonly outbound: OutboundMessages;
   readonly logger: Logger;
 }
@@ -107,7 +109,7 @@ export class TurnRunner {
     journal.recordAccepted(this.acceptedTurnOf(turn, message.message_id));
     outbound.send(buildConnectorMessage("turn.accepted", { turn_id: turn.turn_id, attempt: turn.attempt }, message.message_id));
     // In the same step as admission, so the slot it saw is the one it takes (CN-14).
-    if (opensAgentSession(turn)) this.dependencies.agentSlots.claim(turn.agent_session.key, this.sessionsInUse());
+    if (takesAgentSlot(turn)) this.dependencies.agentSlots.claim(turn.agent_session.key, this.sessionsInUse());
     const execution = isToolTurnStart(turn) ? this.executeToolTurn(turn, message.message_id) : this.execute(turn, message.message_id);
     this.finished.add(execution);
     void execution.finally(() => this.finished.delete(execution));
@@ -159,23 +161,6 @@ export class TurnRunner {
     return [...this.running.values()].map((running) => ({ turn_id: running.turn.turn_id, state: running.state }));
   }
 
-  freeTurnSlots(): number {
-    return Math.max(0, this.dependencies.configuration.limits.maximum_concurrent_turns - this.slotsHeld());
-  }
-
-  /**
-   * Turn slots in use: a tool run in its agent turn's slot holds none of its own while that
-   * turn runs here; once the turn ends, the run holds one (W2-6).
-   */
-  private slotsHeld(): number {
-    return [...this.running.values()].filter((running) => !this.inParentSlot(running.turn)).length;
-  }
-
-  /** Whether a tool turn names an agent turn running here now, whose slot it takes. */
-  private inParentSlot(turn: TurnStartPayload): boolean {
-    return isToolTurnStart(turn) && this.parentAgentTurnOf(turn) !== null;
-  }
-
   /** The agent turn running here whose `run_tool` call asked for this tool turn (`called_in`), or `null`. */
   private parentAgentTurnOf(turn: ToolTurnStart): TurnStart | null {
     const parent = turn.called_in == null ? undefined : this.running.get(turn.called_in)?.turn;
@@ -214,19 +199,18 @@ export class TurnRunner {
         configuration,
         serverOrigin: this.dependencies.serverOrigin,
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
-        modelAvailable: (model) => tools.hasModel(model),
         consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn, this.approvalLevelOf(toolTurn)),
-        runningTurnCount: this.slotsHeld(),
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
-        inParentSlot: this.inParentSlot(turn),
       });
     }
+    // A turn that continues an open session claims no slot: a lowered limit reaches the open
+    // sessions here instead (CN-14). One that takes a slot waits in its claim for those giving way.
+    if (!takesAgentSlot(turn)) this.dependencies.agentSlots.fitLimit(this.sessionsInUse());
     return admitTurn(turn, {
       configuration,
       serverOrigin: this.dependencies.serverOrigin,
       sessions: this.dependencies.sessions,
       agentIsReady: this.dependencies.agentIsReady,
-      runningTurnCount: this.slotsHeld(),
       agentSlotAvailable: this.dependencies.agentSlots.available(this.sessionsInUse()),
     });
   }
@@ -286,8 +270,9 @@ export class TurnRunner {
       const upload = turn.output_upload;
       const uploader = upload === undefined || upload === null ? null : httpOutputUploader(upload, turn.tool.limits.timeout_seconds * 1000);
       const reader = turn.source_read == null ? null : httpSourceInputReader(turn.source_read, turn.tool.limits.timeout_seconds * 1000);
-      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader, ({ done, total }) => {
-        progress.add({ kind: "work_progress", done, total });
+      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader, (reported) => {
+        if (reported.kind === "work") progress.add({ kind: "work_progress", done: reported.done, total: reported.total });
+        else if (this.dependencies.reportsModelDownload()) progress.add({ kind: "model_download", received_bytes: reported.receivedBytes, finished: reported.finished });
       });
     } catch (error) {
       logger.log("error", "tool_runner_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
@@ -325,6 +310,9 @@ export class TurnRunner {
     const route = turn.route.kind === "agent" ? this.dependencies.routes.agent : this.dependencies.routes.apiKey;
     logger.log("info", "turn_started", { turn_id: turn.turn_id, route_kind: turn.route.kind, session_mode: turn.agent_session.mode });
     try {
+      // In the slot admission claimed for it: once the idle session giving way has ended (CN-14).
+      const givingWay = takesAgentSlot(turn) ? this.dependencies.agentSlots.givingWay(turn.agent_session.key) : null;
+      if (givingWay !== null) await givingWay;
       await route.run({
         turn,
         startMessageId,
@@ -355,19 +343,14 @@ export class TurnRunner {
       clearTimeout(timeout);
       progress.flush();
       progress.close();
-      // A slot claimed for a session that never opened is free again.
-      if (opensAgentSession(turn)) this.dependencies.agentSlots.release(turn.agent_session.key);
+      // An API-key turn's slot, or one claimed for a session that never opened, is free again.
+      if (takesAgentSlot(turn)) this.dependencies.agentSlots.release(turn.agent_session.key);
     }
     if (!result.isConcluded) {
       result.conclude({ outcome: "failed", problem: createProblem("internal_error", "The route ended without a result.", startMessageId) });
     }
     this.deliver(result.build());
   }
-}
-
-/** An agent turn that starts a new adapter process: every session mode but `continue`. */
-function opensAgentSession(turn: TurnStartPayload): turn is TurnStart {
-  return !isToolTurnStart(turn) && turn.route.kind === "agent" && turn.agent_session.mode !== "continue";
 }
 
 /** The result of a turn that was accepted but not finished when the connector stopped (CN-12). */

@@ -26,7 +26,7 @@ from dmw.threads.domain.placements import (
     settles_by_inactivity,
 )
 from dmw.threads.persistence.storage import ThreadsStorage
-from dmw.threads.persistence.threads import QuietPosition, StoredThread
+from dmw.threads.persistence.thread_records import QuietPosition, StoredThread
 from dmw.threads.ports import AutoSettlePolicy
 from dmw.threads.services.thread_actions.placements import AUTO_SETTLE_PAGE, ThreadPlacements
 from dmw.threads.services.thread_log.log import ThreadLog

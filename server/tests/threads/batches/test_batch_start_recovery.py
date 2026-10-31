@@ -17,7 +17,7 @@ from tests.threads.batch_support import planned_batch, with_entries
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.thread_log.log import AppendedEntry, EntryDraft
     from tests.threads.support import World
 

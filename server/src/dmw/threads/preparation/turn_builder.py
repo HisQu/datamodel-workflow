@@ -185,7 +185,7 @@ class TurnBuilder:
         )
         tools = tools.model_copy(update={"dmw": effective_dmw_tools(tools.dmw, personal_policy)})
         if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
-            body = replace(body, requirements=reply_requirements(tools))
+            body = replace(body, requirements=reply_requirements(tools.dmw))
         else:
             body = replace(body, requirements=with_saving_requirement(body.requirements, tools.dmw))
         body = replace(body, tools=tools)

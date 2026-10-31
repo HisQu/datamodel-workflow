@@ -21,7 +21,7 @@ export const webSocketSubprotocol = "dmw-connector.v1";
 /** The features this connector lists in `auth.response` (connector-protocol.md "Versioning and features"). */
 export const toolRunsFeature = "tool_runs/1";
 export const sourceInputsFeature = "source_inputs/1";
-/** A tool turn naming the agent turn whose `run_tool` call asked for it runs in that turn's slot (W2-6). */
+/** A tool turn names the agent turn whose `run_tool` call asked for it (W2-6); its approval follows that turn's mode (TA-3). */
 export const toolRunsInTurnFeature = "tool_runs_in_turn/1";
 export const sourceVersionsFeature = "source_versions/1";
 /** Frozen scope units of kind `statement`: accepted instance data, read like any source unit. */
@@ -36,6 +36,8 @@ export const agentSignInFeature = "agent_sign_in/1";
 export const toolApprovalsFeature = "tool_approvals/1";
 /** An idle agent session gives its process slot to a new one and is reported `evicted` (connector.md CN-14). */
 export const agentSessionEvictionFeature = "agent_session_eviction/1";
+/** A local model a tool names is fetched by its first run and reported as `model_download` progress (vector-search.md V-4). */
+export const toolModelProvisioningFeature = "tool_model_provisioning/1";
 
 /** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
 export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {

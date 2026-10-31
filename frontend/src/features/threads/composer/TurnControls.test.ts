@@ -11,11 +11,12 @@ const context = vi.hoisted(() => ({
   runApprovals: new Map<string, ToolApproval>(),
   viewerIsHost: true,
 }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ ...context, threadId: "fictional-thread", overview: { attachedConnector: "host-pc" }, stepName: () => "Prepare the entry" }) }));
+vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ ...context, threadId: "fictional-thread", overview: { attachedConnector: "host-pc", viewer: { actions: ["tool-turn", "agent-turn"].map((target) => ({ action: "cancel_turn", target, refusal: null })) } }, stepName: () => "Prepare the entry" }) }));
 vi.mock("../entries/useApprovalPage", () => ({ useApprovalTarget: (connector: string | null) => connector === null ? null : ({ connectorId: connector, pc: "Desk PC", pageServed: false, elsewhere: true }) }));
 
 const approval: ToolApproval = {
   toolName: "expand_abbreviations",
+  stepKey: "prepare",
   toolReference: "tool@fictional",
   connectorCommand: "dmw-connector tools approve --server https://example.invalid",
   answerable: {
@@ -30,7 +31,7 @@ const approval: ToolApproval = {
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.viewerIsHost = true;
-  context.openTurn = { turnId: "tool-turn", executor: "tool", state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, awaitingApproval: true, waitingForSlotSince: null };
+  context.openTurn = { turnId: "tool-turn", executor: "tool", state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, awaitingApproval: true, waitingForSlotSince: null };
   context.runApprovals = new Map([["tool-turn", approval]]);
 });
 
@@ -39,7 +40,9 @@ it.each(["tool", "agent"] as const)("offers one inline approval beside Cancel wh
   if (context.openTurn === null) throw new Error("The fixture needs an open turn");
   if (executor === "agent") context.openTurn = { ...context.openTurn, turnId: "agent-turn", executor, state: "running", awaitingApproval: false, waitingForSlotSince: null };
   const markup = renderToStaticMarkup(createElement(TurnControls));
-  expect(markup).toContain("expand_abbreviations wants to run on Desk PC");
+  // VF0-J1-01: the heading names the step by its reviewed name; the protocol name waits behind Details.
+  expect(markup).toContain("Prepare the entry wants to run on Desk PC");
+  expect(markup.indexOf("expand_abbreviations")).toBeGreaterThan(markup.indexOf("Use a command instead"));
   expect(markup.match(/>Approve</g)).toHaveLength(1);
   expect(markup.match(/>Decline</g)).toHaveLength(1);
   expect(markup).toContain(">Cancel<");
@@ -55,7 +58,7 @@ it("leaves the answer to the host when another participant sees the activity", (
 // Spec: X-2. A turn the host's PC has no free slot for waits, says where, and can be cancelled.
 it("says a turn waiting for a free slot waits on the host's PC, never that the agent works", () => {
   context.runApprovals = new Map();
-  context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, awaitingApproval: false, waitingForSlotSince: "2026-10-29T00:00:05Z" };
+  context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, awaitingApproval: false, waitingForSlotSince: "2026-10-29T00:00:05Z" };
   const markup = renderToStaticMarkup(createElement(TurnControls));
   expect(markup).toContain("Waiting for a free slot on Desk PC");
   expect(markup).not.toContain("Agent working");

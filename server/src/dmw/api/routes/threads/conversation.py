@@ -25,6 +25,7 @@ from dmw.api.routes.threads.bodies import (
     ThreadBody,
     ThreadStepPlanBody,
     TurnBody,
+    overview_body,
 )
 from dmw.api.routes.threads.dependencies import (
     THREAD_RESPONSES,
@@ -78,7 +79,7 @@ async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -
         input_values=body.input_values,
         routes=body.routes,
     )
-    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+    return await overview_body(caller, loaded.thread.thread_id)
 
 
 @threads_router.post(
@@ -100,7 +101,7 @@ async def start_presentation(
         actor=caller.principal.user_id,
         client_key=body.client_request_id,
     )
-    return ThreadBody.of(await caller.threads.reads.overview(thread_id))
+    return await overview_body(caller, thread_id)
 
 
 @threads_router.post(
@@ -184,7 +185,7 @@ async def list_threads(
 )
 async def read_thread(thread_id: str, caller: Caller) -> ThreadBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
-    return ThreadBody.of(await caller.threads.reads.overview(thread.thread_id))
+    return await overview_body(caller, thread.thread_id)
 
 
 @threads_router.get(
@@ -286,7 +287,7 @@ async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadB
         client_key=body.client_request_id,
         corpus_version=request.corpus_version,
     )
-    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+    return await overview_body(caller, loaded.thread.thread_id)
 
 
 @threads_router.post(

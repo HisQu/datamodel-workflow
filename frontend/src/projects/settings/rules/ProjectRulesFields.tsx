@@ -8,7 +8,7 @@ import OptionLabel from "../../../ui/forms/OptionLabel";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { ruleName } from "../settingsTexts";
 import LibraryPinningField from "./LibraryPinningField";
-import ServerKeyGroupsField from "./ServerKeyGroupsField";
+import GroupChoiceField from "../groups/GroupChoiceField";
 
 /** The merge rule's columns: the author's project role. Readers author nothing. */
 const AUTHOR_ROLES = [
@@ -145,7 +145,7 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
         <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.installationMergesSystemChangesHint")}</p>
       </div>
 
-      <ServerKeyGroupsField legend={ruleName(t, "server_key_groups")} hint={t("projects.settings.rules.serverKeyGroupsHint")}
+      <GroupChoiceField legend={ruleName(t, "server_key_groups")} hint={t("projects.settings.rules.serverKeyGroupsHint")}
         none={t("projects.settings.rules.serverKeyGroupsNone")} groupIds={rules.serverKeyGroups}
         groups={serverKeyGroups.groups} offered={serverKeyGroups.approved}
         onChange={onChange === undefined ? undefined : (named) => { onChange({ ...rules, serverKeyGroups: named }); }} />

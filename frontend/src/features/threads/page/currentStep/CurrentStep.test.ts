@@ -60,6 +60,7 @@ const overview = {
   bindings: { subject: "letter-1@v1", corpus_version: `corpus-1@${"c".repeat(40)}` },
   settings: { route: null },
   lastEntryNumber: 12,
+  viewer: { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "skip_step", target: "extract", refusal: null }] },
 } as unknown as ThreadOverview;
 const context = {
   threadId: "thread-1",
@@ -72,17 +73,17 @@ const context = {
 } as unknown as ThreadContextValue;
 
 /** The step list holds the draft (PC-3); here, as there, through `useRunDraft`. */
-function WithDraft(props: { focus: StepFocusView; progress: never; runner: StepRunner }) {
-  return createElement(CurrentStep, { ...props, draft: useRunDraft("thread-1", props.focus.current, 12) });
+function WithDraft(props: { focus: StepFocusView; runner: StepRunner }) {
+  return createElement(CurrentStep, { ...props, earlier: [], draft: useRunDraft("thread-1", props.focus.current, 12) });
 }
 
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(focus: Partial<StepFocusView>, progress: Readonly<Record<string, string>> = { extract: "failed" }): Promise<void> {
+async function show(focus: Partial<StepFocusView>, value: ThreadContextValue = context): Promise<void> {
   const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, ...focus };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WithDraft, { focus: view, progress: progress as never, runner })));
+    root.render(createElement(ThreadContext.Provider, { value }, createElement(WithDraft, { focus: view, runner })));
     await Promise.resolve();
   });
 }
@@ -115,6 +116,21 @@ it("offers a failed step's recovery under Change step, and tries again only when
   expect(runner.run).not.toHaveBeenCalled();
   await click("threads.current.tryAgain");
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", {});
+});
+
+it("keeps Skip under Change step for a participant who doesn't host, saying why, without the host's edit and swap (W-22 slice 2)", async () => {
+  const viewer = { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "skip_step", target: "extract", refusal: "not_host" }] };
+  const participant = { ...context, viewerIsHost: false, overview: { ...overview, viewer } } as unknown as ThreadContextValue;
+  await show({ current: { stepKey: "extract", position: 1, state: "failed" } }, participant);
+  await click("threads.current.change");
+  const skip = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent.startsWith("threads.current.skip"));
+  expect(skip?.textContent).toBe("threads.current.skipthreads.refusals.not_host");
+  expect(skip?.getAttribute("aria-disabled")).toBe("true");
+  expect(labels()).not.toContain("threads.current.editAndTryAgain");
+  expect(labels()).not.toContain("threads.current.recoveryStep");
+  expect(labels()).not.toContain("threads.current.newStep");
+  skip?.click();
+  expect(runner.act).not.toHaveBeenCalled();
 });
 
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {

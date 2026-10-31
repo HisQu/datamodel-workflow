@@ -1,10 +1,20 @@
 import fs from "node:fs/promises";
 
+import type { ToolModelIdentity } from "./toolRunTypes.js";
+
 /** A tool's own count of its work: documents converted of all, say (F67). */
 export interface WorkProgress {
   readonly done: number;
   readonly total: number;
 }
+
+/**
+ * What a tool run reports while it runs: the bytes of a model fetched for it before its time
+ * starts (vector-search.md V-4), then the tool's own count of its work.
+ */
+export type ToolRunProgress =
+  | ({ readonly kind: "work" } & WorkProgress)
+  | { readonly kind: "model_download"; readonly model: ToolModelIdentity; readonly receivedBytes: number; readonly finished: boolean };
 
 /**
  * Reads the count a tool reports through its SDK (`report_progress`, `reportProgress`) from

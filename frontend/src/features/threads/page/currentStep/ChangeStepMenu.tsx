@@ -6,6 +6,10 @@ interface ChangeStepMenuProps {
   /** The step failed: Edit and Swap say they recover it. */
   failed: boolean;
   busy: boolean;
+  /** Skip, as module C offers it to this viewer (W-22 slice 2): `null` when not offered; `unavailable`, why not. */
+  skip: { readonly unavailable?: string } | null;
+  /** Edit, swap and a new step: the host's. */
+  hostChanges: boolean;
   /** Earlier steps that ran, by key, to run again from. */
   earlier: readonly string[];
   stepName: (stepKey: string) => string;
@@ -21,13 +25,17 @@ interface ChangeStepMenuProps {
  * skip it, edit it, swap it for another, add a new one, or run again from an earlier step.
  * Each edit opens a Thread (F51, ADR-0031 D2); none opens the Workflow editor.
  */
-export default function ChangeStepMenu({ failed, busy, earlier, stepName, onSkip, onEdit, onSwap, onNewStep, onRunAgainFrom }: ChangeStepMenuProps) {
+export default function ChangeStepMenu({ failed, busy, skip, hostChanges, earlier, stepName, onSkip, onEdit, onSwap, onNewStep, onRunAgainFrom }: ChangeStepMenuProps) {
   const { t } = useTranslation();
   const items: ActionMenuItem[] = [
-    { id: "skip", label: t("threads.current.skip"), onSelect: onSkip, disabled: busy },
-    { id: "edit", label: t(failed ? "threads.current.editAndTryAgain" : "threads.current.edit"), onSelect: onEdit },
-    { id: "swap", label: t(failed ? "threads.current.recoveryStep" : "threads.current.swap"), onSelect: onSwap },
-    { id: "newStep", label: t("threads.current.newStep"), onSelect: onNewStep },
+    ...(skip === null ? [] : [{ id: "skip", label: t("threads.current.skip"), onSelect: onSkip, disabled: busy, unavailable: skip.unavailable }]),
+    ...(hostChanges
+      ? [
+          { id: "edit", label: t(failed ? "threads.current.editAndTryAgain" : "threads.current.edit"), onSelect: onEdit },
+          { id: "swap", label: t(failed ? "threads.current.recoveryStep" : "threads.current.swap"), onSelect: onSwap },
+          { id: "newStep", label: t("threads.current.newStep"), onSelect: onNewStep },
+        ]
+      : []),
     ...runAgainItems(earlier, stepName, busy, onRunAgainFrom, t),
   ];
   return <ActionMenu label={t("threads.current.change")} items={items} />;

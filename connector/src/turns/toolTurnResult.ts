@@ -87,6 +87,9 @@ function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending 
       if (outcome.reason === "environment_failed") {
         return failed(createProblem("tool_environment_failed", outcome.detail ?? "The tool's environment could not be installed on this PC; the connector's log says why.", startMessageId));
       }
+      if (outcome.reason === "model_unavailable") {
+        return failed(createProblem("tool_model_unavailable", outcome.detail ?? "The embedding model the tool needs isn't on this PC yet.", startMessageId));
+      }
       if (outcome.reason === "input_unavailable") {
         return failed(createProblem("tool_input_unavailable", outcome.detail ?? "A workspace file the tool needs is not available.", startMessageId));
       }

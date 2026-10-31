@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApiSchema } from "./apiSchema";
-import { decodeIssuedInvitation, invitationLink } from "./invitationsApi";
+import { decodeInvitationOffer, decodeIssuedInvitation, invitationLink } from "./invitationsApi";
 
 /** An issued invitation in the server's contract (fictional); the compiler checks it. */
 const ISSUED = {
@@ -14,9 +14,22 @@ const ISSUED = {
     invited_at: "2026-10-21T10:00:00Z",
     expires_at: "2026-10-28T10:00:00Z",
     finished_at: null,
+    group_ids: [],
+    approves_account: false,
   },
   acceptance_token: "fictional-token+/=",
 } satisfies ApiSchema<"IssuedInvitationBody">;
+
+/** An invitation as the administrators' list and its holder's preview show it (F133). */
+const OFFER = {
+  ...ISSUED.invitation,
+  state: "pending",
+  group_ids: ["01a15d00-0000-7000-8000-000000000004"],
+  invited_by_name: "Lena Leitung",
+  project_name: "Fictional register",
+  group_names: ["Reviewers"],
+  needs_approval: true,
+} satisfies ApiSchema<"InvitationOfferBody">;
 
 describe("an invitation (F-11)", () => {
   it("keeps the acceptance token the server shows once", () => {
@@ -25,6 +38,21 @@ describe("an invitation (F-11)", () => {
       email: "ben.contributor@example.org",
       expiresAt: "2026-10-28T10:00:00Z",
       acceptanceToken: "fictional-token+/=",
+    });
+  });
+
+  it("reads what an invitation gives in names, never the IDs behind them", () => {
+    expect(decodeInvitationOffer(OFFER)).toEqual({
+      invitationId: OFFER.id,
+      email: "ben.contributor@example.org",
+      accountRole: "member",
+      state: "pending",
+      expiresAt: "2026-10-28T10:00:00Z",
+      invitedBy: "Lena Leitung",
+      projectName: "Fictional register",
+      projectRole: "contributor",
+      groupNames: ["Reviewers"],
+      needsApproval: true,
     });
   });
 
