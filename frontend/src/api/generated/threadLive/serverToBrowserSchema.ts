@@ -1495,10 +1495,21 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
       "properties": {
+        "audience": {
+          "$ref": "#/$defs/RequestAudience",
+          "description": "Who may answer it (W-22 slice 1)."
+        },
         "request_entry": {"title": "Request Entry", "type": "integer"},
-        "step_key": {"title": "Step Key", "type": "string"}
+        "response_kind": {"title": "Response Kind", "type": "string"},
+        "step_key": {"title": "Step Key", "type": "string"},
+        "workflow_left": {
+          "default": false,
+          "description": "The Run left its Workflow while it waits; the request stays open.",
+          "title": "Workflow Left",
+          "type": "boolean"
+        }
       },
-      "required": ["request_entry", "step_key"],
+      "required": ["request_entry", "step_key", "response_kind", "audience"],
       "title": "ProjectedHumanStep",
       "type": "object"
     },
@@ -1506,6 +1517,12 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "properties": {
         "display_state": {"$ref": "#/$defs/StepDisplayState"},
+        "missing_inputs": {
+          "description": "The inputs a person gives first, while it needs input.",
+          "items": {"type": "string"},
+          "title": "Missing Inputs",
+          "type": "array"
+        },
         "progress": {"$ref": "#/$defs/StepProgressState"},
         "step_key": {"title": "Step Key", "type": "string"}
       },
@@ -1686,6 +1703,12 @@ export const serverToBrowserSchema: object = {
       "required": ["note", "version_bump"],
       "title": "ReleaseAnswer",
       "type": "object"
+    },
+    "RequestAudience": {
+      "description": "Who may answer a person step's request (W-22 slice 1): the one its response kind names,\nwhoever hosts, or else whoever may write in the Run.",
+      "enum": ["host", "participants", "change_set_curators", "result_curators", "memory_owner"],
+      "title": "RequestAudience",
+      "type": "string"
     },
     "RequestTranslation": {
       "additionalProperties": false,

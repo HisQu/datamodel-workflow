@@ -938,6 +938,10 @@ export type StepDisplayState =
   | "done"
   | "failed"
   | "skipped";
+/**
+ * The inputs a person gives first, while it needs input.
+ */
+export type MissingInputs = string[];
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
 export type StepKey9 = string;
 /**
@@ -959,8 +963,18 @@ export type KeptInputChanges1 = KeptInputChange[];
  */
 export type ThreadDisplayStatus =
   "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
+/**
+ * Who may answer it (W-22 slice 1).
+ */
+export type RequestAudience =
+  "host" | "participants" | "change_set_curators" | "result_curators" | "memory_owner";
 export type RequestEntry4 = number;
+export type ResponseKind = string;
 export type StepKey10 = string;
+/**
+ * The Run left its Workflow while it waits; the request stays open.
+ */
+export type WorkflowLeft = boolean;
 /**
  * The server's order of what is said about the Thread (see the module).
  */
@@ -2335,6 +2349,7 @@ export interface RunSkips {
 }
 export interface ProjectedStep {
   display_state: StepDisplayState;
+  missing_inputs?: MissingInputs;
   progress: StepProgressState;
   step_key: StepKey9;
 }
@@ -2358,8 +2373,11 @@ export interface ThreadProjection {
  * Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
  */
 export interface ProjectedHumanStep {
+  audience: RequestAudience;
   request_entry: RequestEntry4;
+  response_kind: ResponseKind;
   step_key: StepKey10;
+  workflow_left?: WorkflowLeft;
 }
 /**
  * An open turn that waits: the open turn, or a tool run its agent asked for.
