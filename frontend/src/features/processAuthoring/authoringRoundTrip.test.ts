@@ -73,11 +73,6 @@ async function savedEdit() {
   return (await build(null))[0];
 }
 
-/** The project holds the edited item on its `main`: its edit replaces it rather than deriving a copy (ADR-0037 D7). */
-function projectHoldsBase() {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: BASE.reference }] })));
-}
-
 describe("authoring round trips", () => {
   // Spec: B6/TR-b-06 and ADR-0032 D8: a Markdown-only edit preserves the complete stored artifact.
   it("saves only the changed Markdown and prefills the stored description", async () => {
@@ -86,7 +81,6 @@ describe("authoring round trips", () => {
     await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
     expect(control("authoring.artifact.description").value).toBe(ARTIFACT.description);
     await change("authoring.artifact.content", "Changed **text**.\n");
-    projectHoldsBase();
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...ARTIFACT, content: "Changed **text**.\n" } });
   });
 
@@ -98,7 +92,6 @@ describe("authoring round trips", () => {
     await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
     expect(control("authoring.artifact.description").value).toBe(description ?? "");
     await change("authoring.artifact.description", "Edited description. ");
-    projectHoldsBase();
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...ARTIFACT, description: "Edited description. " } });
   });
 
@@ -110,7 +103,6 @@ describe("authoring round trips", () => {
     await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
     await change("authoring.artifact.description", "");
     const { description: _cleared, ...withoutDescription } = ARTIFACT;
-    projectHoldsBase();
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: withoutDescription });
   });
 
@@ -133,7 +125,6 @@ describe("authoring round trips", () => {
     if (decoded?.kind !== "label_list") throw new Error("fixture");
     await mount(createElement(LabelListForm, { projectId: "fictional-project", base: { ...BASE, content: decoded.definition } }));
     await change("authoring.labelList.description", "Changed description.");
-    projectHoldsBase();
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...stored, description: "Changed description." } });
   });
 
@@ -142,7 +133,8 @@ describe("authoring round trips", () => {
     const stored = { ...newStepDefinition(kind, "Fictional step", "Explains fictional letters."), ...METADATA, types: ["urn:fictional:SpecialStep"], declared_inputs: [], declared_outputs: [] };
     const decoded = decodeProcessItemContent("step", { kind: "step", definition: stored });
     if (decoded?.kind !== "step") throw new Error("fixture");
-    projectHoldsBase();
+    // The project's own step, on main: its edit replaces it rather than deriving a copy (ADR-0037 D7).
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: BASE.reference }] })));
     await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: decoded.definition } }));
     await change("authoring.step.name", "Changed name");
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { kind: "step", definition: { ...stored, name: "Changed name" } } });

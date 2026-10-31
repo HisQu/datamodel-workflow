@@ -54,7 +54,7 @@ from dmw.threads.services.output_checks.selection_anchoring import (
     selection_anchors,
     subject_scope,
 )
-from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.thread_log.log import DecidedEntry, EntryDraft
 from dmw.threads.services.tool_turns.tool_problems import tool_problem_summary
 
 if TYPE_CHECKING:
@@ -64,6 +64,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import AgentSessionKey, ThreadId
     from dmw.threads.domain.turn_entries import Annotation
+    from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.output_checks.annotations import AnnotationDraft
@@ -291,36 +292,59 @@ class ToolSupport:
             scope=scope,
             sources=sources,
         )
-        if not annotations:
+        # An empty submission is a result too (no span fits the labels); only drafts that were
+        # all refused record nothing (Sol S5).
+        if problems and not annotations:
             raise _invalid(problems)
         navigation = (expected.document if sources.selection else None) or str(target)
-        recorded = {
-            span_key(annotation): annotation
-            for annotation in (
-                *await self._turn_annotations(active, navigation, expected.label_list),
-                *annotations,
+        label_list = expected.label_list
+        key = f"step-output:{active.turn.turn_id}:{uuid.uuid4()}"
+
+        async def merged() -> DecidedEntry:
+            # Decided on the log as read: if another submission of the turn lands first, the
+            # append fails and this merge is made again on top of it (Sol S2).
+            thread = await self._thread_of(active)
+            based_on = await self._context.log.last_number(thread)
+            recorded = {
+                span_key(annotation): annotation
+                for annotation in (
+                    *await self._turn_annotations(active, navigation, label_list),
+                    *annotations,
+                )
+            }
+            if len(recorded) > self._maximum_annotations:
+                raise _invalid(
+                    [{"index": None, "reason": f"At most {self._maximum_annotations} annotations."}]
+                )
+            output = AnnotationSet(
+                output_kind="annotations",
+                document=navigation,
+                documents=anchored_documents(
+                    [item.segment for item in recorded.values()], navigation
+                ),
+                label_list=label_list,
+                annotations=tuple(recorded.values()),
             )
-        }
-        if len(recorded) > self._maximum_annotations:
-            raise _invalid(
-                [{"index": None, "reason": f"At most {self._maximum_annotations} annotations."}]
-            )
-        output = AnnotationSet(
-            output_kind="annotations",
-            document=navigation,
-            documents=anchored_documents([item.segment for item in recorded.values()], navigation),
-            label_list=expected.label_list,
-            annotations=tuple(recorded.values()),
-        )
-        number = await self._append(
-            active,
-            StepOutputPayload(
+            payload = StepOutputPayload(
                 kind="step_output", turn_id=str(active.turn.turn_id), part="result", output=output
-            ),
-            key=f"step-output:{active.turn.turn_id}:{uuid.uuid4()}",
-        )
+            )
+            return DecidedEntry(
+                thread=thread, draft=self._draft(active, payload, key=key), based_on=based_on
+            )
+
+        appended = await self._context.log.append_decided(merged)
+        entry = appended.entry if appended is not None else None
+        if (
+            entry is None
+            or not isinstance(entry.payload, StepOutputPayload)
+            or not isinstance(entry.payload.output, AnnotationSet)
+        ):
+            raise DmwError(ErrorCode.THREAD_LOG_INVALID, "The annotation output wasn't recorded.")
         return RecordedAnnotations(
-            output=output, entry=number, added=len(annotations), refused=tuple(problems)
+            output=entry.payload.output,
+            entry=entry.number,
+            added=len(annotations),
+            refused=tuple(problems),
         )
 
     async def _turn_annotations(
@@ -440,20 +464,29 @@ class ToolSupport:
     async def _append(
         self, active: ActiveTurn, payload: ToolCallPayload | StepOutputPayload, *, key: str
     ) -> int:
+        thread = await self._thread_of(active)
+        appended = await self._context.log.append(
+            thread, self._draft(active, payload, key=key), expected_last=None
+        )
+        return appended.entry.number
+
+    async def _thread_of(self, active: ActiveTurn) -> ThreadRecord:
         thread = await self._context.storage.threads.find(active.turn.thread_id)
         if thread is None:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's Thread is missing.")
-        appended = await self._context.log.append(
-            thread,
-            EntryDraft(
-                author=AgentAuthor(kind="agent", turn_id=str(active.turn.turn_id)),
-                payload=payload,
-                idempotency_key=key,
-                turn_id=active.turn.turn_id,
-            ),
-            expected_last=None,
+        return thread
+
+    @staticmethod
+    def _draft(
+        active: ActiveTurn, payload: ToolCallPayload | StepOutputPayload, *, key: str
+    ) -> EntryDraft:
+        """An entry the turn's agent writes."""
+        return EntryDraft(
+            author=AgentAuthor(kind="agent", turn_id=str(active.turn.turn_id)),
+            payload=payload,
+            idempotency_key=key,
+            turn_id=active.turn.turn_id,
         )
-        return appended.entry.number
 
 
 def _invalid(problems: list[JsonValue]) -> DmwError:

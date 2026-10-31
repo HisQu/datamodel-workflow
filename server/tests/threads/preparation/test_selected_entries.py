@@ -254,6 +254,15 @@ async def test_both_submission_tools_anchor_in_either_document_and_report_outsid
             await world.threads.tool_support.submit_annotations(active, [outside], document=None)
         assert refused.value.code is ErrorCode.OUTPUT_INVALID
         assert at(dict(refused.value.details), "problems", 0, "index") == 0
+        # Two submissions at once both reach the turn's output; an empty one keeps it (Sol S2, S5).
+        shorter = [
+            AnnotationDraft("head", "Ortwin", 1, "person", ""),
+            AnnotationDraft("head", "Imma", 1, "person", "", second),
+        ]
+        submit = world.threads.tool_support.submit_annotations
+        await asyncio.gather(*(submit(active, [draft], document=None) for draft in shorter))
+        kept = await submit(active, [], document=None)
+        assert (kept.added, kept.refused, len(kept.output.annotations)) == (0, (), 4)
         instance = ActiveTurn(
             active.turn,
             active.request.model_copy(
