@@ -1,5 +1,5 @@
-"""What a turn is on the wire: `TurnStart` out, progress events and `TurnFinished` back
-(connector-protocol.md, Messages; threads.md T-4, T-5, T-12)."""
+"""What a turn is on the wire: `TurnStart` out and `TurnFinished` back; its progress events
+are in `progress.py` (connector-protocol.md, Messages; threads.md T-4, T-5, T-12)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
 from dmw.kernel.json_forms import JcsDigest
+from dmw.threads.protocol.progress import ToolCallIdentifier, ToolCallStatus, ToolKind
 from dmw.threads.protocol.values import (
     GtaComponent,
     LocalName,
@@ -28,9 +29,6 @@ TurnAttempt = Annotated[int, Field(ge=1)]
 """Grows only when a turn is re-sent after a retriable rejection."""
 
 DmwToolName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
-
-ToolCallIdentifier = Annotated[str, StringConstraints(min_length=1, max_length=200)]
-"""The agent's ID of one of its tool calls."""
 
 StepKey = Annotated[
     str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}(\.[a-z][a-z0-9_]{0,62}){0,7}$")
@@ -175,92 +173,6 @@ class TurnStart(ProtocolModel):
     """`dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and
     batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
     agent's configured profile."""
-
-
-# ---------------------------------------------------------------- progress
-
-
-class ToolKind(StrEnum):
-    """ACP's tool kinds."""
-
-    READ = "read"
-    EDIT = "edit"
-    DELETE = "delete"
-    MOVE = "move"
-    SEARCH = "search"
-    EXECUTE = "execute"
-    THINK = "think"
-    FETCH = "fetch"
-    SWITCH_MODE = "switch_mode"
-    OTHER = "other"
-
-
-class ToolCallStatus(StrEnum):
-    PENDING = "pending"
-    IN_PROGRESS = "in_progress"
-    COMPLETED = "completed"
-    FAILED = "failed"
-
-
-class PlanEntryPriority(StrEnum):
-    HIGH = "high"
-    MEDIUM = "medium"
-    LOW = "low"
-
-
-class PlanEntryStatus(StrEnum):
-    PENDING = "pending"
-    IN_PROGRESS = "in_progress"
-    COMPLETED = "completed"
-
-
-class MessageDeltaEvent(ProtocolModel):
-    kind: Literal["message_delta"]
-    message_index: Annotated[int, Field(ge=0)]
-    text: str
-
-
-class ToolCallEvent(ProtocolModel):
-    kind: Literal["tool_call"]
-    tool_call_id: ToolCallIdentifier
-    title: str
-    tool_kind: ToolKind
-    status: ToolCallStatus
-
-
-class PlanEntry(ProtocolModel):
-    content: str
-    priority: PlanEntryPriority
-    status: PlanEntryStatus
-
-
-class PlanEvent(ProtocolModel):
-    kind: Literal["plan"]
-    entries: list[PlanEntry]
-
-
-class WorkProgressEvent(ProtocolModel):
-    """A tool's own count of its work so far, such as documents converted of all (F67): what
-    a step's progress bar shows. The connector reads it about once a second."""
-
-    kind: Literal["work_progress"]
-    done: Annotated[int, Field(ge=0)]
-    total: Annotated[int, Field(ge=1)]
-
-
-class ModelDownloadEvent(ProtocolModel):
-    """The bytes of the local model a tool names received so far, fetched once per PC before the
-    tool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent
-    only where both sides list `tool_model_provisioning/1`."""
-
-    kind: Literal["model_download"]
-    received_bytes: Annotated[int, Field(ge=0)]
-
-
-ProgressEvent = Annotated[
-    MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent | ModelDownloadEvent,
-    Field(discriminator="kind"),
-]
 
 
 # ---------------------------------------------------------------- result

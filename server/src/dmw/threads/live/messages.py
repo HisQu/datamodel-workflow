@@ -24,7 +24,7 @@ from dmw.kernel.problem_details import ProblemDetails
 from dmw.threads.domain.entries import ThreadEntry
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.status_projection import ThreadFacts, ThreadProjection
-from dmw.threads.protocol.turns import (
+from dmw.threads.protocol.progress import (
     ModelDownloadEvent,
     ProgressEvent,
     ToolCallStatus,

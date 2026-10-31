@@ -31,7 +31,7 @@ from dmw.threads.live.messages import (
     TurnSnapshotMessage,
 )
 from dmw.threads.live.project_feed import ProjectFeed
-from dmw.threads.protocol.turns import (
+from dmw.threads.protocol.progress import (
     MessageDeltaEvent,
     ModelDownloadEvent,
     ToolCallEvent,
