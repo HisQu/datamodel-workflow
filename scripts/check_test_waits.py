@@ -69,8 +69,11 @@ def measure(root: Path) -> Counter[Key]:
     if ts_files:
         result = subprocess.run(
             ["node", str(Path(__file__).with_name("test_waits_ts.mjs")), str(root)],
-            input=json.dumps(ts_files), capture_output=True, text=True, check=True, timeout=30
+            input=json.dumps(ts_files), capture_output=True, text=True, check=False, timeout=30
         )
+        if result.returncode == 2:
+            raise SystemExit("needs the frontend's packages: run `npm --prefix frontend ci`")
+        result.check_returncode()
         counts.update(("typescript", hit["path"], hit["symbol"], "setTimeout")
                       for hit in json.loads(result.stdout))
     return counts

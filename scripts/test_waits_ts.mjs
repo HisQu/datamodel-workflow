@@ -1,25 +1,8 @@
 // Read test timer syntax through the installed TypeScript compiler.
-import fs from "node:fs";
-import path from "node:path";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { sources, ts } from "./typescript_reader.mjs";
 
-const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-let require = createRequire(path.join(repository, "frontend/package.json"));
-let ts;
-try {
-  ts = require("typescript");
-} catch {
-  require = createRequire(path.join(repository, "connector/package.json"));
-  ts = require("typescript");
-}
-const root = process.argv[2];
 const hits = [];
-for (const file of JSON.parse(fs.readFileSync(0, "utf8"))) {
-  const source = ts.createSourceFile(
-    file, fs.readFileSync(path.join(root, file), "utf8"), ts.ScriptTarget.Latest, true
-  );
-  if (source.parseDiagnostics.length) throw new Error(`Cannot parse ${file}`);
+for (const { file, source } of sources()) {
   const visit = (node, symbol) => {
     if (ts.isFunctionLike(node)) {
       let name = node.name?.getText(source);
