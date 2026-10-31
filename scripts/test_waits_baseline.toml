@@ -115,6 +115,14 @@ reason = "real: polls the items listing until Project bindings appears after lib
 
 [[entries]]
 language = "python"
+path = "server/tests/setup/test_gate_fleet.py"
+symbol = "test_a_fleet_gate_reports_its_hosts_peak_memory_rise"
+kind = "time.sleep"
+count = 1
+reason = "removable: S8's bf59ba38b waits for the sampler's readings instead; it lands with batch 19 (2i), which waits for the fleet's F89. Tighten this entry away in that merge."
+
+[[entries]]
+language = "python"
 path = "server/tests/test_mongo_databases.py"
 symbol = "wait_until_found"
 kind = "time.sleep"
