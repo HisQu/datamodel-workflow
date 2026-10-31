@@ -93,7 +93,7 @@ function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosen
       const text = texts.get(node.id);
       const interaction = interactions.get(node.id);
       if (!(isExpandable(node) && node.expanded) && text !== undefined && interaction !== undefined) {
-        // Each card is wide enough for its kind, chips and port names (R4), and on the run graph for its line (taste r2, T1-1).
+        // Each card is wide enough for its kind, chips and port names (R4); on the run graph it is tall enough for its line (taste r2, T1-1).
         const words = cardWords(node, text, runOf(node.id)?.state ?? null, interaction, axes.get(node.id)?.needsPerson === true, t);
         const runLine = run === null ? undefined : cardLines?.get(node.id);
         byNode.set(node.id, cardGeometry(node, { density, open: opened.has(node.id), words: runLine === undefined ? words : { ...words, line: runLine.length } }));
