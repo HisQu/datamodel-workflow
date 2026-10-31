@@ -242,12 +242,13 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 
 Source and check: ESLint `dmw/layer-order` over `frontend/layers.json`.
 
-The web app's top-level folders under src/, highest layer first. app/ is the composition root: it imports the rest, and only main.tsx imports it. The other folders may import each other for now. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).
+The web app's top-level folders under src/, highest layer first. app/ composes features, projects and shell; those import the shared jobs below them. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).
 
 | Layer | Folders |
 |---|---|
-| 2 | `app/` |
-| 1 | `api/`, `errors/`, `features/`, `i18n/`, `projects/`, `serverStatus/`, `session/`, `shared/`, `shell/`, `theme/`, `ui/`, `vite-env.d.ts/` |
+| 3 | `app/` |
+| 2 | `features/`, `projects/`, `shell/` |
+| 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `theme/`, `ui/`, `vite-env.d.ts/` |
 
 ### Connector
 
