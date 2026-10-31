@@ -120,7 +120,7 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "threads.hosting.capabilities": ["text", "reasoning", "tools", "skills", "image_input", "context_tokens"],
   "threads.progress.planStatus": ["pending", "in_progress", "completed"],
   "threads.progress.toolStatus": ["pending", "in_progress", "completed", "failed"],
-  "threads.turn.inputPurposes": ["agent_instructions", "history_preamble", "pending_messages", "step_prompt", "turn_note"],
+  "threads.turn.inputPurposes": ["agent_instructions", "history_preamble", "pending_messages", "step_instructions", "step_prompt", "turn_note"],
   "threads.turn.outcomes": ["completed", "failed", "cancelled"],
   "threads.turn.providerContacts": ["none", "possible", "confirmed"],
   "threads.turn.sessionModes": ["continue", "fresh", "isolated"],

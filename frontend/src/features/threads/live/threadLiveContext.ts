@@ -14,9 +14,10 @@ export function useThreadLiveClient(): ThreadLiveClient {
 }
 
 /**
- * Follow a Thread while the component is mounted. `startAfter` applies only when nobody
- * follows it yet: a page starts with recent entries, the sidebar with the last one; older
- * entries are read on request (`loadEarlier`). `null` waits, for example for the overview.
+ * Follow a Thread while the component is mounted. A page starts with recent entries, the
+ * sidebar and the run graph with the last one; a later watcher that wants earlier entries has
+ * them read in, and older ones are read on request (`loadEarlier`). `null` waits, for example
+ * for the overview.
  */
 export function useLiveThread(threadId: string, startAfter: number | null): LiveThreadSnapshot | undefined {
   const client = useThreadLiveClient();

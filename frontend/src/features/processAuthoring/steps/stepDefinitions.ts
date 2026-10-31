@@ -180,6 +180,13 @@ export function parameterProblem(parameter: ToolParameter, value: unknown): Para
  * their sources, a new name is wired to an input slot of that name accepting text, and
  * slots no placeholder reads any more are dropped.
  */
+/** The step pinning its own agent instructions where they are a chosen prompt version; without the
+ * field for none or a new prompt, which the save pins once it is written (WD-1+3 D-2). */
+export function withAgentInstructions(step: AgentStepDefinition, instructions: string | null): AgentStepDefinition {
+  const { agent_instructions: _replaced, ...rest } = step;
+  return instructions === null || instructions === "" ? rest : { ...rest, agent_instructions: instructions };
+}
+
 export function withPlaceholdersOf(step: AgentStepDefinition, text: string): AgentStepDefinition {
   const names = placeholderNames(text);
   const placeholders: Record<string, PlaceholderSource> = {};

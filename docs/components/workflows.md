@@ -111,7 +111,8 @@ OPA-like work are configurations, W-8). An agent step:
 |---|---|---|
 | `format`, `item_id`, `name`, `description` | | as for every item |
 | `kind` | `"agent"` | |
-| `prompt` | `VersionRef` of a `prompt` item | pinned (W-5) |
+| `prompt` | `VersionRef` of a `prompt` item | pinned (W-5); the task prompt |
+| `agent_instructions` | `VersionRef` of a `prompt` item, optional | this step's own agent instructions, sent as written in its turn beside the run's (VA-05, D-2); the prompt has no placeholders; left out when unset |
 | `placeholders` | map placeholder name → `PlaceholderSource` | one entry per placeholder in the prompt, no more, no fewer |
 | `inputs` | map slot name → `InputSlot` | typed inputs the Workflow or the user binds (W-4) |
 | `tools` | `ToolPermissions` | DMW tools, skill servers, agent skills the step may use |

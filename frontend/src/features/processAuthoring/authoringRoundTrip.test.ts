@@ -15,7 +15,7 @@ import { newStepDefinition } from "./steps/stepDefinitions";
 const observed = vi.hoisted<{ commits: (() => readonly CommitBuilder[]) | null; similar: Record<string, unknown> | null }>(() => ({ commits: null, similar: null }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../threads/prepare", () => ({ useHerePath: () => "/fictional", useThreadPreparation: () => ({ prepare: vi.fn() }) }));
-vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], shapes: { status: "checked", shapes: null } }) }));
+vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], plans: null, shapes: { status: "checked", shapes: null } }) }));
 vi.mock("./draft/DefinitionPanel", () => ({ default: () => null }));
 vi.mock("./draft/FieldProblems", () => ({ default: () => null }));
 vi.mock("./similar/SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>) => { observed.similar = props; return null; } }));
@@ -115,8 +115,9 @@ describe("authoring round trips", () => {
     const second = await savedEdit();
     expect(first).toMatchObject({ operation: "create", content: { kind: "label_list", name: "Fictional letter labels", description: "", labels: [] } });
     // A create without an ID gets a new one from the server each time.
-    expect(first?.item_id).toBeTypeOf("string");
-    expect(second).toEqual({ operation: "create", item_id: first?.item_id, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
+    const firstId = first?.operation === "create" ? first.item_id : null;
+    expect(firstId).toBeTypeOf("string");
+    expect(second).toEqual({ operation: "create", item_id: firstId, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
   });
 
   it("keeps label-list metadata when editing its description", async () => {
@@ -154,6 +155,30 @@ describe("authoring round trips", () => {
     await change("authoring.step.agent.promptDescription", "Edited prompt description. ");
     await change("authoring.step.agent.promptText", "Changed prompt.\n");
     expect(await savedEdit()).toMatchObject({ operation: "create", content: { kind: "prompt", name: "Fictional step", description: "Edited prompt description. ", text: "Changed prompt.\n" } });
+  });
+
+  // Spec: WD-1+3 D-2: a step's own agent instructions are a pinned prompt, kept through other edits; new ones are written first, then the step pins the version written.
+  it("keeps a step's own agent instructions and saves new ones before the step that pins them", async () => {
+    const step = newStepDefinition("agent", "Fictional step", "Explains fictional letters.");
+    if (step.kind !== "agent") throw new Error("fixture");
+    const decoded = decodeProcessItemContent("step", { kind: "step", definition: { ...step, prompt: "prompt@1", agent_instructions: "instructions@1" } });
+    if (decoded?.kind !== "step") throw new Error("fixture");
+    // A fresh response per request: the form reads the listing more than once.
+    const listing = (items: { item_id: string; reference: string }[]) => vi.fn().mockImplementation(() => Promise.resolve(Response.json({ total_item_count: items.length, items })));
+    vi.stubGlobal("fetch", listing([{ item_id: ITEM_ID, reference: BASE.reference }]));
+    await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: decoded.definition } }));
+    await change("authoring.step.name", "Changed name");
+    expect(await savedEdit()).toMatchObject({ operation: "replace", content: { definition: { name: "Changed name", agent_instructions: "instructions@1" } } });
+
+    const newInstructions = [...container.querySelectorAll("label")].filter((label) => label.textContent === "authoring.step.agent.newPrompt")[1]?.querySelector("input");
+    await act(async () => { newInstructions?.click(); await Promise.resolve(); });
+    const [writePrompts, writeStep] = observed.commits?.() ?? [];
+    const [created] = (await writePrompts?.(null)) ?? [];
+    if (created?.operation !== "create" || typeof created.item_id !== "string") throw new Error("Expected the new instructions to be written first");
+    expect(created.content).toMatchObject({ kind: "prompt", name: "authoring.step.agent.instructionsName" });
+    const written = `${created.item_id}@${"b".repeat(40)}`;
+    vi.stubGlobal("fetch", listing([{ item_id: ITEM_ID, reference: BASE.reference }, { item_id: created.item_id, reference: written }]));
+    expect(await writeStep?.("c".repeat(40))).toMatchObject([{ operation: "replace", content: { definition: { prompt: "prompt@1", agent_instructions: written } } }]);
   });
 });
 

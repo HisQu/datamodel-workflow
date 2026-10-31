@@ -8,6 +8,8 @@ interface WorkspaceLinkProps {
   readonly placement: Placement;
   readonly className?: string;
   readonly title?: string;
+  /** Its accessible name where its text alone doesn't say what it opens. */
+  readonly ariaLabel?: string;
   readonly children: ReactNode;
 }
 
@@ -17,7 +19,7 @@ interface WorkspaceLinkProps {
  * tab and Alt+click beside, as every link does (F90 Q2, TR-B4-02); the workspace handles those
  * before this click.
  */
-export default function WorkspaceLink({ route, placement, className, title, children }: WorkspaceLinkProps) {
+export default function WorkspaceLink({ route, placement, className, title, ariaLabel, children }: WorkspaceLinkProps) {
   const workspace = useWorkspace();
   const openPlain = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -25,7 +27,7 @@ export default function WorkspaceLink({ route, placement, className, title, chil
     workspace.open(route, { placement });
   };
   return (
-    <a href={route} className={className} title={title} onClick={openPlain}>
+    <a href={route} className={className} title={title} aria-label={ariaLabel} onClick={openPlain}>
       {children}
     </a>
   );

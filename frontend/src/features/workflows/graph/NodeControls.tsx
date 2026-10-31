@@ -1,12 +1,13 @@
 import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import type { StepProgressState } from "../../../api/threads/threadDecoders";
+import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { WorkspaceLink } from "../../../shell/workspace";
 import { classNames } from "../../../ui/styles/classNames";
 import type { ItemAtVersion } from "../../threads/prepare";
-import { STEP_PROGRESS_CHIP } from "../../threads/status/stepProgressChip";
-import { stepProgressText } from "../../threads/status/stepStateWords";
+import { STEP_STATE_CHIP } from "../../threads/status/stepStateTone";
+import { stepStateText } from "../../threads/status/stepStateWords";
 import EditItemButton from "../inputCards/EditItemButton";
 import { isExpandable, type GraphNode } from "../model/workflowGraph";
 import { useGraphActions } from "./graphActions";
@@ -68,9 +69,9 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
         </button>
       ) : null}
       {threadLink === null ? null : (
-        <Link to={threadLink} className={linkClass} aria-label={t("workflows.node.showInThreadNamed", { name: title })}>
+        <WorkspaceLink route={threadLink} placement="beside" className={linkClass} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
           {t("workflows.node.showInThread")}
-        </Link>
+        </WorkspaceLink>
       )}
       {node.kind === "artifact" ? <ArtifactLinks node={node} title={title} className={linkClass} /> : null}
     </span>
@@ -166,16 +167,16 @@ export function OptionalChip({ text }: { text: string }) {
   return <span className="app-chip app-flow-optional-chip shrink-0 px-1.5 py-0 text-[11px]">{text}</span>;
 }
 
-/** A step's progress in a Thread, as a labelled chip; with `link`, it opens the step's latest entry. */
-export function StepStateChip({ state, link = null, title = "" }: { state: StepProgressState; link?: string | null; title?: string }) {
+/** A step's state in a Run; with `link`, it opens the Run view beside the graph there (WD-4). */
+export function StepStateChip({ state, link = null, title = "" }: { state: StepDisplayState; link?: string | null; title?: string }) {
   const { t } = useTranslation();
-  const className = classNames("app-chip shrink-0 px-1.5 py-0 text-[11px]", STEP_PROGRESS_CHIP[state]);
+  const className = classNames("app-chip shrink-0 px-1.5 py-0 text-[11px]", STEP_STATE_CHIP[state]);
   if (link === null) {
-    return <span className={className}>{stepProgressText(state, t)}</span>;
+    return <span className={className}>{stepStateText(state, t)}</span>;
   }
   return (
-    <Link to={link} className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} aria-label={t("workflows.node.showInThreadNamed", { name: title })}>
-      {stepProgressText(state, t)}
-    </Link>
+    <WorkspaceLink route={link} placement="beside" className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
+      {stepStateText(state, t)}
+    </WorkspaceLink>
   );
 }

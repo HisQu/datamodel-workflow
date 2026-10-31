@@ -40,7 +40,12 @@ from dmw.content.process.step_responses import (
     TextResponse,
     WorkspaceFileResponse,
 )
-from dmw.content.process.steps import ChangeSetOutput, HumanStepDefinition, StepContent
+from dmw.content.process.steps import (
+    AgentStepDefinition,
+    ChangeSetOutput,
+    HumanStepDefinition,
+    StepContent,
+)
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.work_areas import WorkArea
@@ -174,6 +179,7 @@ def fictional_versions() -> list[ProcessItemVersion]:
     )
     fictional: list[tuple[str, ProcessContent]] = [
         ("8", every_kind),
+        ("8", _instructed(proposing.content)),
         ("a", segment_typed),
         *(("9", corpus_import) for corpus_import in corpus_imports),
         ("e", _derived(seed)),
@@ -191,6 +197,18 @@ def fictional_versions() -> list[ProcessItemVersion]:
     )
     versions.extend(_talk(seed))
     return versions
+
+
+def _instructed(agent: StepContent) -> StepContent:
+    """An agent step with its own agent instructions (WD-1+3 VA-05): here its task prompt's
+    version, which the graph writes as given; B's rules, not the graph, refuse placeholders."""
+    assert isinstance(agent.definition, AgentStepDefinition)
+    instructions = agent.definition.prompt
+    return agent.model_copy(
+        update={
+            "definition": agent.definition.model_copy(update={"agent_instructions": instructions})
+        }
+    )
 
 
 def _every_response(seed: list[ProcessItemVersion]) -> list[StepContent]:
