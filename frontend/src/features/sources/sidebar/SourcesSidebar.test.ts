@@ -66,6 +66,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => { root.unmount(); });
   host.remove();
+  vi.useRealTimers();
 });
 
 describe("Documents sidebar with several corpora", () => {
@@ -169,10 +170,11 @@ describe("Documents sidebar with several corpora", () => {
     window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["plays"]));
     await render();
     const field = host.querySelector<HTMLInputElement>("input[type=search]");
+    vi.useFakeTimers();
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "charter");
       field?.dispatchEvent(new Event("input", { bubbles: true }));
-      await new Promise((resolve) => { setTimeout(resolve, TYPING_PAUSE_MILLISECONDS + 50); });
+      await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
     });
     expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"] } });
     // A hit is a link (F90 Q2): a plain click opens it in this tab.
@@ -189,10 +191,11 @@ describe("Documents sidebar with several corpora", () => {
     vi.mocked(corporaApi.listCorpora).mockResolvedValueOnce([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays"), corpusOf("charters", "Fictional charters")]);
     await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: "dmw.corporaChanged.project" })); await Promise.resolve(); });
     const field = host.querySelector<HTMLInputElement>("input[type=search]");
+    vi.useFakeTimers();
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "charter");
       field?.dispatchEvent(new Event("input", { bubbles: true }));
-      await new Promise((resolve) => { setTimeout(resolve, TYPING_PAUSE_MILLISECONDS + 50); });
+      await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
     });
     expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ scope: { corpusIds: ["charters"] } });
   });

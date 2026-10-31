@@ -101,17 +101,11 @@ describe("a tool step's block", () => {
     expect(shown).not.toContain("waiting");
   });
 
-  it("says a step whose tool waits for its approval waits, not runs; its current step names what to approve (TR-B1-01)", () => {
+  it("says a step whose tool waits for its approval waits, not runs, and leaves the prompt to the activity indicator (TR-B1-01, RL-1, F104)", () => {
     context.waits = [{ turn_id: "t1", kind: "approval" }];
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("Run the checks waiting for approval");
     expect(shown).not.toContain("running…");
-  });
-
-  it("leaves a live tool's approval to the activity indicator, without a second prompt in the log (RL-1, F104)", () => {
-    context.waits = [{ turn_id: "t1", kind: "approval" }];
-    const shown = text(render([toolRequested(44, "t1")]));
-    expect(shown).toContain("waiting for approval");
     expect(shown).not.toContain("Open the approvals on Desk PC");
   });
 
