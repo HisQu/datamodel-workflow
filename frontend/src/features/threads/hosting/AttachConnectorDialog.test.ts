@@ -12,8 +12,8 @@ vi.mock("./HostingChoiceForm", () => ({ default: ({ onSubmit }: { onSubmit: (cho
 
 // Spec: RL-3: a move refused during tool approval names the tool and says to answer or cancel it.
 it.each([
-  ["en", "expand_abbreviations is waiting for approval. Answer or cancel it in the Thread, then try again."],
-  ["de", "expand_abbreviations wartet auf Freigabe. Im Thread beantworten oder abbrechen, dann erneut versuchen."],
+  ["en", "expand_abbreviations is waiting for approval. Answer or cancel it in the Run, then try again."],
+  ["de", "expand_abbreviations wartet auf Freigabe. Im Durchlauf beantworten oder abbrechen, dann erneut versuchen."],
 ])("explains the waiting tool after a refused move in %s", async (language, message) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await i18n.changeLanguage(language);

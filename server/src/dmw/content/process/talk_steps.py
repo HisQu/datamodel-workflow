@@ -23,7 +23,7 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.translations import Translations
-from dmw.content.process.vocabulary_types import KindOf, ProjectTypes
+from dmw.content.process.vocabulary_types import KindOf, ProjectTypes, StepDerivation
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -53,6 +53,8 @@ class TalkStepDefinition(DefinitionModel):
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
     kind_of: KindOf = None
     """The more general item this one is a kind of (P-19); `None` for none."""
+    derived_from: StepDerivation = None
+    """The exact step versions this one was derived from (P-16); `None` for none."""
     declared_inputs: DeclaredInputs = None
     """Always none: the review gives the changes and the person the request."""
     declared_outputs: DeclaredOutputs = None

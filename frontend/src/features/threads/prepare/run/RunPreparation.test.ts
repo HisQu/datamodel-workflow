@@ -94,17 +94,17 @@ const HIT = { corpusVersion: { collectionId: "charters", commit: COMMIT }, docum
 
 let container: HTMLDivElement;
 let root: Root;
-const settle = (milliseconds = 400) => new Promise((resolve) => { setTimeout(resolve, milliseconds); });
+/** Lets the clock run on, by default for the typing pause after which a start is prepared again. */
+const settle = (milliseconds = TYPING_PAUSE_MILLISECONDS) => vi.advanceTimersByTimeAsync(milliseconds);
 
 beforeEach(async () => {
+  vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   // Spec: this preparation test uses fictional API answers only; it must never contact a server.
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unmocked preparation request")));
   vi.clearAllMocks();
   starred.clear();
   starred.add("guideline");
-  stars.status = "loaded";
-  stars.saving = false;
   agentStep.llmRequirements = false;
   workedIn.corpusId = "letters";
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
@@ -128,6 +128,7 @@ afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   container.remove();
   expect(fetch).not.toHaveBeenCalled();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -170,7 +171,7 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(search, "harbour");
     search?.dispatchEvent(new Event("input", { bubbles: true }));
-    await settle(TYPING_PAUSE_MILLISECONDS + 50);
+    await settle();
   });
   // F102: the shown corpora, as Documents searches them, not only the corpus worked in.
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "harbour", scope: { corpusIds: [], versions: [] } });
@@ -240,28 +241,12 @@ it("asks for no documents where the Workflow reads none", async () => {
   expect(startButton().disabled).toBe(false);
 });
 
-it("groups the Workflows: favourites first, then the project's, the DMW basis, and the parts folded away (F97)", () => {
-  const chooser = container.querySelector("fieldset");
-  const headings = [...(chooser?.querySelectorAll("h4, summary") ?? [])].map((heading) => heading.textContent);
-  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.parts · Fictional expansion"]);
-  const parts = chooser?.querySelector("details");
-  expect(parts?.open).toBe(false);
-  expect(parts?.textContent).toContain("Fictional expansion");
-  expect(parts?.textContent).toContain("workflows.list.partOf");
-  // A part says where it comes from, as its heading doesn't.
-  expect(parts?.textContent).toContain("workflows.list.groups.basis");
-  // Stars wait while a change saves: each answer replaces the settings shown (Sol F97 S1).
-  const star = () => chooser?.querySelector<HTMLButtonElement>('button[aria-label="workflows.list.star"]');
-  expect(star()?.disabled).toBe(false);
+// Spec: F97: the chooser is every Workflow list (`WorkflowGroupList`, its own test); each Workflow's card carries its marks.
+it("groups the Workflows as every Workflow list, each card with its marks (F97)", () => {
+  const card = [...container.querySelectorAll("fieldset details label")].find((label) => label.textContent.includes("Fictional expansion"));
+  expect(card?.textContent).toContain("workflows.list.partOf");
+  expect(card?.textContent).toContain("workflows.list.groups.basis");
   // The star's click itself is checked in a browser (the capture): happy-dom activates a label's radio for a button inside it.
-});
-
-it("holds the stars while a star is saving (Sol F97 S1)", async () => {
-  stars.saving = true;
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(RunPreparation, { intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null }, requestKey: "request-2", onStarted: vi.fn() }))); await settle(0); });
-  const buttons = [...(container.querySelector("fieldset")?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])];
-  expect(buttons.length).toBeGreaterThan(0);
-  expect(buttons.every((button) => button.disabled)).toBe(true);
 });
 
 it("starts a document's entry on the corpus it came with, whatever corpus is chosen later (BA16-07)", async () => {

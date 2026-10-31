@@ -19,8 +19,8 @@ own first, then what it inherits, such as the **DMW basis**, which you can open 
 
 There are two ways, and both end in a [review](/help/reviews):
 
-- **Edit** on a term opens a small Thread with the editor as its first step.
-- In any Thread, ask the agent: it looks up the terms and proposes a change set.
+- **Edit** on a term opens a small Run with the editor as its first step.
+- In any Run, ask the agent: it looks up the terms and proposes a change set.
 
 ## Checks {#checks}
 

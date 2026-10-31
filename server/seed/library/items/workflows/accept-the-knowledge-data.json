@@ -20,6 +20,9 @@
   "format": "dmw-workflow/2",
   "item_id": "01a1813d-96f0-7556-9642-44e6c320707a",
   "name": "Accept the knowledge data",
+  "outcome_conditions": [
+    {"choice": "accept", "kind": "choice_made", "step": "accept"}
+  ],
   "purpose": "accept_results",
   "steps": [
     {

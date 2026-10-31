@@ -1,21 +1,21 @@
 # Reviews
 
 Nothing an agent or a colleague does changes the project directly. Changes are collected in
-a **change set**, and a review step in a Thread decides on it. Only a merge makes it a new
+a **change set**, and a review step in a Run decides on it. Only a merge makes it a new
 version.
 
 ## Why everything is a proposal {#proposals}
 
-Change sets come from Threads: the agent's annotations, a new label, a change to the data
-model, a new Workflow. Editing an item yourself opens a small Thread too, whose last step is
+Change sets come from Runs: the agent's annotations, a new label, a change to the data
+model, a new Workflow. Editing an item yourself opens a small Run too, whose last step is
 the review. Things that belong together, such as a new class and the label that points to
 it, are merged together or not at all.
 
 ## Where reviews wait {#inbox}
 
-Reviews live in Threads. In **Threads**, the group **Waiting for you** holds the review
-steps you can answer. A Thread shows its own waiting reviews at the top. An older link to a
-review opens its Thread at the review step.
+Reviews live in Runs. In **Runs**, the group **Waiting for you** holds the review
+steps you can answer. A Run shows its own waiting reviews at the top. An older link to a
+review opens its Run at the review step.
 
 ## Read a review {#read}
 

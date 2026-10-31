@@ -4,12 +4,12 @@ Die Begriffe von DMW, jeder mit einer Bedeutung.
 
 ## Abzweigung {#fork}
 
-Eine Kopie eines Threads bis zu einem gewählten Eintrag, die für sich weitergeführt wird. Das
+Eine Kopie eines Durchlaufs bis zu einem gewählten Eintrag, die für sich weitergeführt wird. Das
 Original bleibt, wie es ist.
 
 ## Agent {#agent}
 
-Ein KI-Agent wie Claude Code oder Codex, der in einem Thread arbeitet. Er liest Dokumente und
+Ein KI-Agent wie Claude Code oder Codex, der in einem Durchlauf arbeitet. Er liest Dokumente und
 das Datenmodell über die Werkzeuge von DMW und schlägt Ergebnisse vor. Er ändert das Projekt
 nie von selbst.
 
@@ -49,7 +49,7 @@ Lebenszyklus.
 
 ## Erinnerung {#memory}
 
-Eine persönliche Notiz, die nur Sie und Ihre Agenten in späteren Threads lesen können, mit
+Eine persönliche Notiz, die nur Sie und Ihre Agenten in späteren Durchläufen lesen können, mit
 Links zu den Stellen, aus denen sie stammt.
 
 ## Export {#export}
@@ -59,7 +59,7 @@ ResearchSpace veröffentlichen.
 
 ## Host, live schalten {#host}
 
-Die Person, deren Connector den Agenten für einen Thread ausführt. Wer einen Thread live
+Die Person, deren Connector den Agenten für einen Durchlauf ausführt. Wer einen Durchlauf live
 schaltet, hängt den eigenen Connector an.
 
 ## Inhaltsversion {#content-version}
@@ -93,7 +93,7 @@ Die Labels, die beim Annotieren benutzt werden dürfen, jedes mit Beschreibung u
 
 ## Lauf {#batch}
 
-Ein Workflow, angewendet auf viele Dokumente; jedes Dokument wird ein gewöhnlicher Thread.
+Ein Workflow, angewendet auf viele Dokumente; jedes Dokument wird ein gewöhnlicher Durchlauf.
 
 ## Projekt {#project}
 
@@ -113,7 +113,7 @@ Antworten bekommen.
 
 ## Review, übernehmen {#review}
 
-Über einen Änderungssatz in seinem Thread entscheiden: ihn als neue Version übernehmen,
+Über einen Änderungssatz in seinem Durchlauf entscheiden: ihn als neue Version übernehmen,
 Änderungen erbitten oder ihn verwerfen. Jede Entscheidung hält fest, wer, wann und warum.
 
 ## Schritt {#step}
@@ -151,10 +151,10 @@ geschrieben in SHACL.
 Eine versionierte Anweisungsdatei für den Agenten, mit einer Beschreibung in einem Satz, die
 Werkzeuge und Artefakte bündeln kann.
 
-## Thread {#thread}
+## Durchlauf {#thread}
 
 Ein Stück Arbeit, gezeigt als Chat: Nachrichten, die Antworten des Agenten, die Schritte, die
-er ausführte, und was sie erzeugten. Mehrere Menschen können in einem Thread schreiben.
+er ausführte, und was sie erzeugten. Mehrere Menschen können in einem Durchlauf schreiben.
 
 ## Veröffentlichung {#release}
 
@@ -175,5 +175,5 @@ PC, erlaubt die Person, der er gehört, das dort.
 
 ## Workflow {#workflow}
 
-Eine gespeicherte, versionierte Folge von Schritten für eine Aufgabe. Ein Thread mit ihm führt
+Eine gespeicherte, versionierte Folge von Schritten für eine Aufgabe. Ein Durchlauf mit ihm führt
 Sie durch seine Schritte.

@@ -164,7 +164,7 @@
     "close": "Show the whole data model",
     "editInReview": "Edit in the review",
     "loading": "Loading the slice…",
-    "missingBody": "The link names a Thread entry that holds no ontology terms, or the Thread can't be read.",
+    "missingBody": "The link names a Run entry that holds no ontology terms, or the Run can't be read.",
     "missingTitle": "No slice here",
     "now": "Data model now",
     "of_one": "{{count}} term of the slice from",

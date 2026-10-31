@@ -42,6 +42,7 @@ from dmw.threads.domain.path_rules import (
 from dmw.threads.domain.path_types import (
     CalledRun,
     Departure,
+    NoticedOutcome,
     OpenHumanStep,
     OpenTurn,
     PartOutput,
@@ -88,7 +89,8 @@ class _Fold:
     """Step key → the notes the path's latest fork recorded for it, until the step runs
     again (`fork_notes`)."""
     """Human step requests a rerun withdrew (`supersedes`)."""
-    latest_outcome: OutcomeNoticePayload | None = None
+    outcomes: dict[str, NoticedOutcome] = field(default_factory=dict)
+    """Change set ID → its latest outcome notice (ADR-0026-D4)."""
     sent_back: dict[str, UncoveredMessage] = field(default_factory=dict)
     """Step key → the curator's comment of the latest send-back to it, until it runs again."""
     called_runs: dict[str, CalledRun] = field(default_factory=dict)
@@ -152,7 +154,7 @@ class _Fold:
                 self.header.settings = payload.settings
                 self.header.bindings = payload.bindings
             case WorkflowEventPayload():
-                self._workflow_event(payload, own=own)
+                self._workflow_event(entry.number, payload, own=own)
             case HostChangedPayload():
                 self.blocked.clear()
                 header = self.header
@@ -166,7 +168,7 @@ class _Fold:
                 if payload.concerns.candidate is not None:
                     self.blocked.add(payload.concerns.candidate)
             case OutcomeNoticePayload():
-                self.latest_outcome = payload
+                self.outcomes[payload.change_set_id] = NoticedOutcome(entry.number, payload)
             case _:
                 pass
         self._entry_applied(entry.number)
@@ -248,7 +250,7 @@ class _Fold:
         if payload.supersedes is not None:
             self._superseded(payload.supersedes)
         turn_id, step_key = payload.turn_id, payload.step_key
-        self.made.requested(turn_id, payload.step)
+        self.made.requested(turn_id, payload.step, key=step_key, entry=entry.number)
         if step_key is not None:
             self.kept_notes.pop(step_key, None)  # its kept result is being replaced
             self.sent_back.pop(step_key, None)  # this turn's input carries it
@@ -342,7 +344,7 @@ class _Fold:
         self.header.open_human_step = OpenHumanStep(
             request_entry=entry.number, step_key=payload.step_key
         )
-        self.made.requested(entry.number, payload.step)
+        self.made.requested(entry.number, payload.step, key=payload.step_key, entry=entry.number)
         self.progress.requested(payload.step_key, StepProgressEvent.HUMAN_STEP_REQUESTED)
         self.kept_notes.pop(payload.step_key, None)
 
@@ -379,7 +381,7 @@ class _Fold:
             case _:
                 self.progress.settled(key, StepProgressEvent.OUTPUT_RECORDED, own=own)
 
-    def _workflow_event(self, payload: WorkflowEventPayload, *, own: bool) -> None:
+    def _workflow_event(self, number: int, payload: WorkflowEventPayload, *, own: bool) -> None:
         self.blocked.clear()
         header = self.header
         match payload.event:
@@ -397,7 +399,7 @@ class _Fold:
             case WorkflowEventKind.RESUMED:
                 header.workflow_active = True
             case WorkflowEventKind.COMPLETED:
-                self.progress.completed = True
+                self.progress.completed_entry = number
             case WorkflowEventKind.STARTED:
                 self._switched(payload)
                 header.workflow = payload.workflow
@@ -452,6 +454,7 @@ class _Fold:
 
     def result(self) -> PathView:
         header = self.header
+        latest = max(self.outcomes.values(), key=lambda noticed: noticed.entry, default=None)
         return PathView(
             thread_id=header.thread_id,
             last_number=header.last_number,
@@ -466,7 +469,7 @@ class _Fold:
             workflow=header.workflow,
             workflow_active=header.workflow_active,
             start_values=header.start_values,
-            workflow_completed=self.progress.completed,
+            completed_entry=self.progress.completed_entry,
             open_turn=header.open_turn,
             open_human_step=header.open_human_step,
             last_turn_outcome=header.last_turn_outcome,
@@ -481,9 +484,11 @@ class _Fold:
             kept_input_changes=tuple(
                 change for changes in self.kept_notes.values() for change in changes
             ),
-            latest_outcome=self.latest_outcome,
+            latest_outcome=latest.notice if latest is not None else None,
             sent_back_comments=MappingProxyType(dict(self.sent_back)),
             open_called_runs=MappingProxyType(dict(self.called_runs)),
+            step_requests=MappingProxyType(dict(self.made.step_requests)),
+            change_set_outcomes=MappingProxyType(dict(self.outcomes)),
             run_to=header.run_to,
             run_values=header.run_values,
         )

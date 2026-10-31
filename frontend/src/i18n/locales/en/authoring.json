@@ -108,8 +108,8 @@
     "storedFile": "Stored file",
     "terms_one": "{{count}} term",
     "terms_other": "{{count}} terms",
-    "thread": "Thread",
-    "threadEntry": "Thread entry {{entry}}",
+    "thread": "Run",
+    "threadEntry": "Run entry {{entry}}",
     "version": "v{{number}}",
     "versions": "Versions",
     "via": "via"
@@ -117,6 +117,7 @@
   "ask": {
     "aboutDraft": "Please write this {{kind}} for me and propose it in a change set. My draft so far (“{{name}}”):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "About the {{kind}} “{{name}}” @ {{reference}}: ",
+    "aboutItemWithin": "About the {{kind}} “{{name}}” @ {{reference}}, as the Workflow @ {{within}} runs it: ",
     "button": "Ask the agent",
     "kinds": {
       "artifact": "artifact",
@@ -158,7 +159,7 @@
     "note": "Why",
     "notePlaceholder": "How the team knows this",
     "removeEntry": "Remove",
-    "reviewNotice": "Once merged, Threads bound to the new content version use these overrides.",
+    "reviewNotice": "Once merged, Runs bound to the new content version use these overrides.",
     "routeKind": "Route",
     "routeKinds": {"agent": "Agent (ACP)", "api_key": "API with a key"},
     "unnamed": "unnamed",
@@ -173,8 +174,8 @@
     "hint": "Nothing is written to the project until curators merge the change set.",
     "nothingToChange": "Nothing to change: the latest version already holds this, so no change set opened.",
     "openReview": "Open its review",
-    "openThread": "Open its Thread",
-    "reviewedHere": "Sent to review in this Thread: the next step decides it.",
+    "openThread": "Open its Run",
+    "reviewedHere": "Sent to review in this Run: the next step decides it.",
     "title": "Add to change set"
   },
   "check": {
@@ -213,7 +214,7 @@
   },
   "item": {
     "edit": "Edit",
-    "editHint": "Opens the Thread view: edit it by hand or with the agent. Saving proposes the next version for review.",
+    "editHint": "Opens the Run view: edit it by hand or with the agent. Saving proposes the next version for review.",
     "kindOf": "Kind of"
   },
   "labelList": {
@@ -274,7 +275,7 @@
     "eachSegment": "each segment of type",
     "examples": {"all": "all", "matching_subject": "matching the subject", "none": "none"},
     "findItem": "Find an item in the library",
-    "floatingHint": "Floating: the Thread's content version decides; the turn records it.",
+    "floatingHint": "Floating: the Run's content version decides; the turn records it.",
     "includeExamples": "examples",
     "includeGuidelines": "with guidelines",
     "item": "Item read into {{name}}",
@@ -327,7 +328,7 @@
     "descriptionHelp": "One line that tells the agent when to use the skill. Agents read only this until they load it.",
     "filePath": "Path of file {{position}}",
     "files": "Bundled files",
-    "filesHelp": "Optional. A tool is bundled at its reviewed version; an artifact is read as of each Thread's content version.",
+    "filesHelp": "Optional. A tool is bundled at its reviewed version; an artifact is read as of each Run's content version.",
     "intro": "Describe when the agent should use these instructions.",
     "name": "Name",
     "nameHelp": "Lowercase words joined by hyphens, as the agent sees it: document-navigation.",
@@ -391,7 +392,7 @@
       "promptText": "Prompt text",
       "running": "Session, compaction and requirements",
       "session": "Session",
-      "sessions": {"isolated": "Isolated session", "thread": "Thread session"},
+      "sessions": {"isolated": "Isolated session", "thread": "Run session"},
       "skillUse": "Use of the skill {{name}}",
       "skillUses": {"none": "not used", "offered": "offered", "requested": "requested"},
       "skills": "Skills",
@@ -477,7 +478,7 @@
       "hint": "Reviewed tools of the project and built-in tools.",
       "inputs": "Inputs",
       "inputsHint": "Exactly what the tool declares; each from a selector or an input slot.",
-      "intoBoundCorpus": "into the Thread's corpus, as a change set a curator merges ({{mode}})",
+      "intoBoundCorpus": "into the Run's corpus, as a change set a curator merges ({{mode}})",
       "loading": "Reading the tool's interface…",
       "newArtifact": "a new artifact",
       "noInputs": "The tool takes no inputs.",

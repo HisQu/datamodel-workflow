@@ -39,6 +39,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
+from dmw.threads.preparation.turn_policy import SAVE_MEMORY_TOOL
 from dmw.threads.services.output_checks.annotations import anchor_annotations
 from dmw.threads.services.output_checks.instance_data_submission import (
     StatementDraft,
@@ -185,8 +186,8 @@ class ToolSupport:
     ) -> SessionTools:
         """For `tools/list`: an isolated session's step tools and item kinds; otherwise every
         tool and item kind the Thread's Workflow steps and reply settings allow, and
-        `run_tool`, since any turn of the session may be given a tool to run while the agent
-        lists tools once."""
+        `run_tool` and `save_memory`, which later turns may gain while the agent lists
+        tools only once. Each turn's effective tools still decide which calls may run."""
         session = await self._context.storage.sessions.find(session_key)
         if session is not None and session.isolated:
             open_turn = await self._open_turn_of_session(thread_id, session_key)
@@ -198,7 +199,7 @@ class ToolSupport:
             )
         loaded = await self._context.runner.load(thread_id)
         settings = loaded.view.settings
-        tools = {*settings.reply_tools.dmw, RUN_TOOL}
+        tools = {*settings.reply_tools.dmw, RUN_TOOL, SAVE_MEMORY_TOOL}
         item_kinds = set(settings.reply_item_kinds)
         if loaded.outline is not None:
             for step in loaded.outline.steps:

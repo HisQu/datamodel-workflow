@@ -55,6 +55,7 @@ export function decodeStepDefinition(value: unknown): StepDefinition {
     ...PROCESS_MEMBERS,
     translations: decodeTranslations,
     types: (types) => readStrings(types, "types"),
+    derived_from: (sources) => readStrings(sources, "derived from"),
     declared_inputs: (inputs) => readArray(inputs, "declared inputs", decodeInputDeclaration),
     declared_outputs: (outputs) => readArray(outputs, "declared outputs", decodeOutputDeclaration),
   });

@@ -5148,6 +5148,8 @@ export interface components {
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
             /** Declared Outputs */
             declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Derived From */
+            derived_from?: string[] | null;
             /** Description */
             description: string;
             /** Inputs */
@@ -6246,6 +6248,22 @@ export interface components {
          */
         ChangeSetEvent: "send_back" | "resubmit" | "merge" | "scrap" | "reopen";
         ChangeSetGrouping: components["schemas"]["PerItemChangeSets"] | components["schemas"]["ChunkedChangeSets"];
+        /**
+         * ChangeSetMerged
+         * @description The change set the step's output names is merged, as module B recorded its outcome
+         *     (ADR-0026-D4).
+         */
+        ChangeSetMerged: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "change_set_merged";
+            /** Part */
+            part: string;
+            /** Step */
+            step: string;
+        };
         /** ChangeSetOutput */
         ChangeSetOutput: {
             /** Allowed Item Kinds */
@@ -6380,6 +6398,21 @@ export interface components {
          * @enum {string}
          */
         CheckKind: "shapes" | "competency_question" | "consistency" | "unsatisfiable_classes" | "test_data" | "run";
+        /**
+         * CheckPasses
+         * @description The step's check report output passes: its status is `pass`, as module D wrote it.
+         */
+        CheckPasses: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "check_passes";
+            /** Part */
+            part: string;
+            /** Step */
+            step: string;
+        };
         /** CheckReport */
         CheckReport: {
             /** Asserted Triple Count */
@@ -6505,6 +6538,21 @@ export interface components {
          * @enum {string}
          */
         CheckedGraph: "model" | "process";
+        /**
+         * ChoiceMade
+         * @description A person step's answer chose this option.
+         */
+        ChoiceMade: {
+            /** Choice */
+            choice: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "choice_made";
+            /** Step */
+            step: string;
+        };
         /** ChoiceOption */
         ChoiceOption: {
             /** Key */
@@ -6789,6 +6837,28 @@ export interface components {
             /** State */
             state: string;
         };
+        /** ConditionOutcome */
+        ConditionOutcome: {
+            /** @description The condition, as the Workflow declares it. */
+            condition: components["schemas"]["OutcomeCondition"];
+            /**
+             * Evidence Entry
+             * @description The entry that shows it: B's outcome notice for a change set, else the step's output.
+             */
+            evidence_entry?: number | null;
+            /**
+             * Found
+             * @description What the evidence says, as its owner wrote it: the check report's status, the change
+             *     set's outcome, or the chosen option.
+             */
+            found?: string | null;
+            state: components["schemas"]["ConditionState"];
+        };
+        /**
+         * ConditionState
+         * @enum {string}
+         */
+        ConditionState: "satisfied" | "unsatisfied" | "undetermined";
         /** ConflictCheckBody */
         ConflictCheckBody: {
             /**
@@ -7862,6 +7932,36 @@ export interface components {
              * @description The Workflow version left.
              */
             workflow: string;
+        };
+        /**
+         * DeriveItemBody
+         * @description A changed copy of an item version this project runs but does not hold, such as a
+         *     library's: DMW makes the copy and moves each Workflow on the way to `within` to it, and
+         *     the project's `workflows` to the new root (ADR-0037 D7).
+         */
+        DeriveItemBody: {
+            /** @description The changed item, of the source's kind. */
+            content: components["schemas"]["ItemContent"];
+            /**
+             * Item Id
+             * @description An item ID the caller chose for the copy, so it can read it back; it must be new. Omit it to get a generated one.
+             */
+            item_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "derive";
+            /**
+             * Source
+             * @description The exact version you changed: `<item id>@<blob id>`, as you read it.
+             */
+            source: string;
+            /**
+             * Within
+             * @description The Workflow version whose uses of `source` change: the one the request is about, as the person names it or opened it, never the Workflow of the Thread that changes the process. It must run `source`. `null` makes only the copy, which no Workflow uses yet.
+             */
+            within: string | null;
         };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
@@ -9444,6 +9544,8 @@ export interface components {
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
             /** Declared Outputs */
             declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Derived From */
+            derived_from?: string[] | null;
             /** Description */
             description: string;
             /** Inputs */
@@ -10261,7 +10363,7 @@ export interface components {
             /** @description Set for ontology modules and shapes. */
             triples: components["schemas"]["TripleDiffBody"] | null;
         };
-        ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"];
+        ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"] | components["schemas"]["DeriveItemBody"];
         /**
          * ItemLifecycle
          * @description `{"state": "deprecated", "reason": "…", "replaced_by": "<item id>" | "none"}`.
@@ -11467,6 +11569,7 @@ export interface components {
          * @enum {string}
          */
         OriginKind: "person" | "agent";
+        OutcomeCondition: components["schemas"]["CheckPasses"] | components["schemas"]["ChangeSetMerged"] | components["schemas"]["ChoiceMade"];
         /**
          * OutcomeNoticePayload
          * @description What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent
@@ -11492,6 +11595,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * OutcomeState
+         * @enum {string}
+         */
+        OutcomeState: "satisfied" | "unsatisfied" | "undetermined" | "not_declared";
         /**
          * OutputChoiceBody
          * @description An output made so far in the Thread, by its entry and part.
@@ -12665,6 +12773,19 @@ export interface components {
              * @description Every step is done or skipped, and none ran again since.
              */
             completed: boolean;
+            /**
+             * Completed Entry
+             * @description The entry that recorded it completed: its evidence.
+             */
+            completed_entry?: number | null;
+            /**
+             * @description Whether the run did what the Workflow promises, apart from its completion (W-22).
+             * @default {
+             *       "conditions": [],
+             *       "state": "not_declared"
+             *     }
+             */
+            outcome: components["schemas"]["WorkflowOutcome"];
             /**
              * Reference
              * @description The Workflow version the Thread follows.
@@ -15543,6 +15664,8 @@ export interface components {
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
             /** Declared Outputs */
             declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Derived From */
+            derived_from?: string[] | null;
             /** Description */
             description: string;
             /**
@@ -16809,6 +16932,8 @@ export interface components {
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
             /** Declared Outputs */
             declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Derived From */
+            derived_from?: string[] | null;
             /** Description */
             description: string;
             /** Input Slots */
@@ -17844,6 +17969,8 @@ export interface components {
             kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
+            /** Outcome Conditions */
+            outcome_conditions?: components["schemas"]["OutcomeCondition"][] | null;
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
@@ -18038,6 +18165,15 @@ export interface components {
              * @description What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), by which Workflow lists group it (processes.md P-20); none for none.
              */
             theme?: string | null;
+        };
+        /** WorkflowOutcome */
+        WorkflowOutcome: {
+            /**
+             * Conditions
+             * @default []
+             */
+            conditions: components["schemas"]["ConditionOutcome"][];
+            state: components["schemas"]["OutcomeState"];
         };
         /** WorkflowPickBody */
         WorkflowPickBody: {

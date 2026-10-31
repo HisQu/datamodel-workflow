@@ -1,8 +1,8 @@
 {
-  "description": "Aus einem Thread gespeichert.",
+  "description": "Aus einem Durchlauf gespeichert.",
   "kinds": {"reply_turn": "Antwort", "step_turn": "Schritt"},
   "name": "Name des Workflows",
-  "nothing": "Dieser Thread hat noch keinen abgeschlossenen Schritt und keine Antwort.",
+  "nothing": "Dieser Durchlauf hat noch keinen abgeschlossenen Schritt und keine Antwort.",
   "open": "Als Workflow speichern",
   "pick": "Eintrag {{number}} verwenden",
   "save": "Workflow vorschlagen",

@@ -5,6 +5,10 @@
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bea5f6905b",
   "name": "Improve this process",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
   "steps": [
     {
       "input_bindings": {},
@@ -20,7 +24,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@2ce851ec261aa15bfdc18b19536cc3343695fdd2"
+      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@651daeed161897fbf10c079374d94e8e1f3e11ff"
     },
     {
       "input_bindings": {

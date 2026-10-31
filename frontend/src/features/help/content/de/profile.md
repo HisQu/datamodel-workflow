@@ -17,7 +17,7 @@ Profil hat dieselben vier Seiten wie das Menü, als Reiter.
 |---|---|
 | Sprache | Deutsch oder Englisch, für die App und die Hilfe. |
 | Design | Hell, Dunkel, Retro oder Neon. |
-| Thread-Ansicht | Wie die Werkzeugaufrufe des Agenten erscheinen. |
+| Durchlauf-Ansicht | Wie die Werkzeugaufrufe des Agenten erscheinen. |
 | Workflow-Graph | Wie viel jede Karte zeigt. |
 | Hilfe | Ob sich die Hilfe in einem neuen Tab öffnet. |
 

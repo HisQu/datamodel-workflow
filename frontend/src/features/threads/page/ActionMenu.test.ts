@@ -34,58 +34,17 @@ const press = (target: Element | null, key: string) => {
   act(() => { target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); });
 };
 
+// The menu's mechanics are the shared MenuButton's (its own test); this adapter brings its labelled trigger and maps each item.
 describe("the action menu", () => {
-  it("is a named menu button, closed at first", () => {
-    expect(button()?.textContent).toBe("More");
-    expect(button()?.getAttribute("aria-expanded")).toBe("false");
+  it("opens from its labelled button's keyboard, skips a disabled item and runs the chosen one", () => {
     expect(menu()).toBeNull();
-  });
-
-  it("opens from the keyboard on its first item and names the menu by the button", () => {
     press(button(), "ArrowDown");
-    expect(button()?.getAttribute("aria-expanded")).toBe("true");
-    expect(menu()?.getAttribute("aria-labelledby")).toBe(button()?.id);
-    expect(button()?.getAttribute("aria-controls")).toBe(menu()?.id);
-    expect([...container.querySelectorAll("[role='menuitem']")].map((item) => item.textContent)).toEqual(["Hand off…", "Go offline", "Close"]);
+    expect(document.getElementById(menu()?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("More");
     expect(document.activeElement?.textContent).toBe("Hand off…");
-  });
-
-  it("moves with the arrows past disabled items, and wraps", () => {
-    press(button(), "Enter");
     press(menu(), "ArrowDown");
     expect(document.activeElement?.textContent).toBe("Close");
-    press(menu(), "ArrowDown");
-    expect(document.activeElement?.textContent).toBe("Hand off…");
-    press(menu(), "End");
-    expect(document.activeElement?.textContent).toBe("Close");
-    press(menu(), "Home");
-    expect(document.activeElement?.textContent).toBe("Hand off…");
-  });
-
-  it("opens on the last item with ArrowUp", () => {
-    press(button(), "ArrowUp");
-    expect(document.activeElement?.textContent).toBe("Close");
-  });
-
-  it("closes on Escape and returns focus to the button", () => {
-    press(button(), "ArrowDown");
-    press(menu(), "Escape");
-    expect(menu()).toBeNull();
-    expect(document.activeElement).toBe(button());
-  });
-
-  it("closes, then runs the chosen item", () => {
-    act(() => { button()?.click(); });
-    const close = [...container.querySelectorAll<HTMLButtonElement>("[role='menuitem']")].find((item) => item.textContent === "Close");
-    act(() => { close?.click(); });
-    expect(chosen).toHaveBeenCalledWith("close");
-    expect(menu()).toBeNull();
-    expect(document.activeElement).toBe(button());
-  });
-
-  it("closes on a click outside", () => {
-    act(() => { button()?.click(); });
-    act(() => { document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+    act(() => { (document.activeElement as HTMLElement | null)?.click(); });
+    expect(chosen).toHaveBeenCalledExactlyOnceWith("close");
     expect(menu()).toBeNull();
   });
 });

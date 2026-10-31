@@ -41,7 +41,7 @@
     "details": "Details",
     "enterCode": "Enter a code",
     "hideDetails": "Hide details",
-    "intro": "Your PC runs the agents of your Threads, with your own accounts.",
+    "intro": "Your PC runs the agents of your Runs, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
     "loadFailed": "Your PC list couldn't be loaded",
     "neverSeen": "Not connected yet",
@@ -182,7 +182,7 @@
       "unavailable": "provider unavailable"
     },
     "route": "Route",
-    "skipped": "Turns skip this route and use the Thread's next allowed route.",
+    "skipped": "Turns skip this route and use the Run's next allowed route.",
     "sources": "Capability facts",
     "status": "Status",
     "title": "Agents and API routes"
@@ -197,9 +197,9 @@
     "check": "Check again",
     "continue": "Continue setup",
     "done": {
-      "body": "Your connector can run Threads now.",
+      "body": "Your connector can run Runs now.",
       "connectors": "Your connectors",
-      "startThread": "Start a Thread on a document",
+      "startThread": "Start a Run on a document",
       "title": "This PC is ready"
     },
     "followCurrent": "Go to the current step",

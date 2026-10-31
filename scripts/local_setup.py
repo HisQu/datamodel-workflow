@@ -387,18 +387,18 @@ def connector_configuration(origin: str, claude_config_dir: str | None = None) -
     return text
 
 
-def gta_requirement() -> str:
-    """The pinned GTA, read from the connector configuration's defaults, the one place
-    that names its commit (ADR-0020)."""
-    schema = json.loads(CONNECTOR_CONFIGURATION_SCHEMA.read_text(encoding="utf-8"))
+def gta_requirement(schema_text: str | None = None) -> str:
+    """The pinned GTA from the connector configuration's defaults, the one place naming its
+    commit (ADR-0020): the file here, or `schema_text`, that file's text at a commit."""
+    schema = json.loads(schema_text or CONNECTOR_CONFIGURATION_SCHEMA.read_text(encoding="utf-8"))
     requirement: str = schema["$defs"]["GtaConfiguration"]["properties"]["requirement"]["default"]
     return requirement
 
 
-def gta_repository() -> str:
-    """The SSH address of the pinned requirement's repository, for `git ls-remote`:
+def gta_repository(requirement: str | None = None) -> str:
+    """The SSH address of `requirement`'s repository, else of this checkout's pin: for example
     `… @ git+ssh://git@github.com/HisQu/GTA.git@<commit>` gives `git@github.com:HisQu/GTA.git`."""
-    url = gta_requirement().split(" @ git+ssh://", 1)[1].rsplit("@", 1)[0]
+    url = (requirement or gta_requirement()).split(" @ git+ssh://", 1)[1].rsplit("@", 1)[0]
     host, _, path = url.partition("/")
     return f"{host}:{path}"
 

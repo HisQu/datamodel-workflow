@@ -108,8 +108,8 @@
     "storedFile": "Gespeicherte Datei",
     "terms_one": "{{count}} Begriff",
     "terms_other": "{{count}} Begriffe",
-    "thread": "Thread",
-    "threadEntry": "Thread-Eintrag {{entry}}",
+    "thread": "Durchlauf",
+    "threadEntry": "Durchlauf-Eintrag {{entry}}",
     "version": "v{{number}}",
     "versions": "Versionen",
     "via": "über"
@@ -117,6 +117,7 @@
   "ask": {
     "aboutDraft": "Bitte schreib dieses Element ({{kind}}) für mich und schlage es in einem Änderungssatz vor. Mein bisheriger Entwurf („{{name}}“):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}: ",
+    "aboutItemWithin": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}, wie der Workflow @ {{within}} es ausführt: ",
     "button": "Agent fragen",
     "kinds": {
       "artifact": "Artefakt",
@@ -158,7 +159,7 @@
     "note": "Begründung",
     "notePlaceholder": "Woher das Team das weiß",
     "removeEntry": "Entfernen",
-    "reviewNotice": "Nach dem Übernehmen nutzen Threads, die an die neue Inhaltsversion gebunden sind, diese Overrides.",
+    "reviewNotice": "Nach dem Übernehmen nutzen Durchläufe, die an die neue Inhaltsversion gebunden sind, diese Overrides.",
     "routeKind": "Route",
     "routeKinds": {"agent": "Agent (ACP)", "api_key": "API mit Schlüssel"},
     "unnamed": "ohne Namen",
@@ -173,8 +174,8 @@
     "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren das Paket übernehmen.",
     "nothingToChange": "Nichts zu ändern: Die neueste Version enthält das schon, darum wurde kein Änderungssatz geöffnet.",
     "openReview": "Prüfung öffnen",
-    "openThread": "Thread öffnen",
-    "reviewedHere": "Zur Prüfung in diesem Thread übergeben: Der nächste Schritt entscheidet darüber.",
+    "openThread": "Durchlauf öffnen",
+    "reviewedHere": "Zur Prüfung in diesem Durchlauf übergeben: Der nächste Schritt entscheidet darüber.",
     "title": "Zum Änderungssatz hinzufügen"
   },
   "check": {
@@ -213,7 +214,7 @@
   },
   "item": {
     "edit": "Bearbeiten (neue Version)",
-    "editHint": "Öffnet die Thread-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zur Prüfung vor.",
+    "editHint": "Öffnet die Durchlauf-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zur Prüfung vor.",
     "kindOf": "Eine Art von"
   },
   "labelList": {
@@ -274,7 +275,7 @@
     "eachSegment": "jedes Segment vom Typ",
     "examples": {"all": "alle", "matching_subject": "passend zum Gegenstand", "none": "keine"},
     "findItem": "Element in der Bibliothek finden",
-    "floatingHint": "Gleitend: Die Inhaltsversion des Threads entscheidet; der Zug hält sie fest.",
+    "floatingHint": "Gleitend: Die Inhaltsversion des Durchlaufs entscheidet; der Zug hält sie fest.",
     "includeExamples": "Beispiele",
     "includeGuidelines": "mit Richtlinien",
     "item": "Element, das in {{name}} gelesen wird",
@@ -327,7 +328,7 @@
     "descriptionHelp": "Eine Zeile, die dem Agenten sagt, wann er den Skill nutzen soll. Bis er ihn lädt, liest er nur diese.",
     "filePath": "Pfad der Datei {{position}}",
     "files": "Mitgelieferte Dateien",
-    "filesHelp": "Optional. Ein Werkzeug wird in seiner geprüften Version mitgeliefert; ein Artefakt wird in der Inhaltsversion des jeweiligen Threads gelesen.",
+    "filesHelp": "Optional. Ein Werkzeug wird in seiner geprüften Version mitgeliefert; ein Artefakt wird in der Inhaltsversion des jeweiligen Durchlaufs gelesen.",
     "intro": "Beschreiben Sie, wann der Agent diese Anleitung nutzen soll.",
     "name": "Name",
     "nameHelp": "Kleingeschriebene Wörter mit Bindestrichen, wie der Agent ihn sieht: document-navigation.",
@@ -391,7 +392,7 @@
       "promptText": "Text des Prompts",
       "running": "Sitzung, Verdichtung und Anforderungen",
       "session": "Sitzung",
-      "sessions": {"isolated": "Eigene Sitzung", "thread": "Sitzung des Threads"},
+      "sessions": {"isolated": "Eigene Sitzung", "thread": "Sitzung des Durchlaufs"},
       "skillUse": "Nutzung des Skills {{name}}",
       "skillUses": {"none": "nicht genutzt", "offered": "angeboten", "requested": "angefordert"},
       "skills": "Skills",
@@ -477,7 +478,7 @@
       "hint": "Geprüfte Werkzeuge des Projekts und eingebaute Werkzeuge.",
       "inputs": "Eingaben",
       "inputsHint": "Genau die, die das Werkzeug erklärt; jede aus einem Selektor oder einem Eingang.",
-      "intoBoundCorpus": "in das Korpus des Threads, als Änderungssatz, den eine Kuratorin übernimmt ({{mode}})",
+      "intoBoundCorpus": "in das Korpus des Durchlaufs, als Änderungssatz, den eine Kuratorin übernimmt ({{mode}})",
       "loading": "Schnittstelle des Werkzeugs wird gelesen…",
       "newArtifact": "neues Artefakt",
       "noInputs": "Das Werkzeug nimmt keine Eingaben.",

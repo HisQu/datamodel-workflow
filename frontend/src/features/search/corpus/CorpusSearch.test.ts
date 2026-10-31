@@ -32,11 +32,12 @@ async function type(value: string) {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(control, value);
     control.dispatchEvent(new Event("input", { bubbles: true }));
-    await new Promise((resolve) => { setTimeout(resolve, TYPING_PAUSE_MILLISECONDS + 50); });
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
   });
 }
 
 beforeEach(async () => {
+  vi.useFakeTimers();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   vi.mocked(listCorpora).mockResolvedValue([corpus("letters", "Fictional letters"), corpus("charters", "Fictional charters")]);
@@ -44,7 +45,7 @@ beforeEach(async () => {
   document.body.append(host);
   root = createRoot(host);
 });
-afterEach(async () => { await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); vi.clearAllMocks(); });
+afterEach(async () => { await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); vi.clearAllMocks(); vi.useRealTimers(); });
 
 it("says ahead of time that light mode has no fuzzy words, and only there", async () => {
   await render("sqlite_fts5", []);

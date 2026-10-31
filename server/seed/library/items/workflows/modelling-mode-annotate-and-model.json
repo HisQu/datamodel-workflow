@@ -5,6 +5,10 @@
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28ba8305c95a",
   "name": "Modelling mode: annotate and model",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
   "steps": [
     {
       "key": "prepare_subject",
@@ -91,7 +95,7 @@
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@6c2d440f173f8b97653af2f14026a3d4025e5a66"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@407dcc967d02067528d7b864855dee8b3d63037f"
     },
     {
       "input_bindings": {

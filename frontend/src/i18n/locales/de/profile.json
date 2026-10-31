@@ -51,8 +51,12 @@
   },
   "logout": "Abmelden",
   "memories": {
-    "personalPolicy": "Erinnerungen, die Agenten für Sie speichern",
-    "policies": {"confirm": "Erst mich fragen", "keep": "Sofort behalten", "off": "Aus"}
+    "personalPolicy": "Agenten dürfen Erinnerungen speichern",
+    "policies": {
+      "confirm": "Erst mich fragen",
+      "keep": "Sofort behalten",
+      "off": "Dürfen nicht speichern"
+    }
   },
   "pages": {
     "account": "Konto",
@@ -61,7 +65,7 @@
     "memories": "Meine Erinnerungen",
     "preferences": "Persönliche Einstellungen"
   },
-  "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Thread Sie fragt. Siehe",
+  "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Durchlauf Sie fragt. Siehe",
   "signUpEmails": {
     "hint": "Eine E-Mail für jede neue Registrierung, wenn diese Installation E-Mails versendet.",
     "label": "E-Mails zu Registrierungen",
@@ -69,7 +73,7 @@
     "on": "Senden"
   },
   "threadView": {
-    "autoSettle": "Inaktive Threads archivieren nach",
+    "autoSettle": "Inaktive Durchläufe archivieren nach",
     "autoSettleChoices": {
       "off": "Nie",
       "one_day": "1 Tag",
@@ -80,7 +84,7 @@
     "condensed": "Kompakt",
     "detailed": "Ausführlich",
     "hidden": "Ausgeblendet",
-    "toolCalls": "Werkzeugaufrufe in Threads"
+    "toolCalls": "Werkzeugaufrufe in Durchläufen"
   },
   "title": "Profil",
   "workflowView": {

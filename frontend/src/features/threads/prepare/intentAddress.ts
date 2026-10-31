@@ -67,6 +67,7 @@ function readIntent(value: unknown): ThreadIntent {
       return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), draft: intent["draft"] ?? null, name: readString(intent, "name") };
     case "edit": {
       const carry = readOptionalString(intent, "carry");
+      const within = readOptionalString(intent, "within");
       return {
         ...base,
         kind,
@@ -75,6 +76,7 @@ function readIntent(value: unknown): ThreadIntent {
         name: readString(intent, "name"),
         ...editWayOf(intent),
         ...(carry === undefined ? {} : { carry }),
+        ...(within === undefined ? {} : { within }),
       };
     }
     case "import":

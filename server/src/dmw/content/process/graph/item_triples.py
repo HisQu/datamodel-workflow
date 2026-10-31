@@ -14,7 +14,8 @@ P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4
 workflow step has its start mode and step role (V22), a person step its response kind, a
 corpus import its mode and an artifact its media type. Declared inputs and outputs, and a
 tool's interface, are `declaration_triples.py`'s, a tool version's facts and the tools a
-version pins `tool_triples.py`'s; this adds only what no declaration says. What
+version pins `tool_triples.py`'s, a Workflow's outcome conditions `outcome_triples.py`'s;
+this adds only what no declaration says. What
 depends on more than the version (the module, curators, the change context) is added by
 `process_graph.py`. The quads sit in the version's own named graph.
 """
@@ -51,6 +52,7 @@ from dmw.content.process.graph.item_classes import (
     WORK_AREAS,
     WORKFLOW_PURPOSE_CLASSES,
 )
+from dmw.content.process.graph.outcome_triples import outcome_statements
 from dmw.content.process.graph.tool_triples import tool_facts, tool_pins
 from dmw.content.process.graph.version_triples import VersionTriples
 from dmw.content.process.graph.vocabulary import DMWP
@@ -335,6 +337,8 @@ def _workflow(
             _pin(triples, step_use, DMWP.term("usesDefinition"), use.workflow, iris)
     for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
         triples.add(*statement)
+    for statement in outcome_statements(subject, workflow.outcome_conditions or ()):
+        triples.add(*statement)
     for name, export in sorted(workflow.exports.items()):
         exported = _parameter(triples, subject.child("exports", name), name)
         triples.add(subject, DMWP.term("exports"), exported)
@@ -344,7 +348,14 @@ def _workflow(
         triples.add(source, P_PLAN["isOutputVarOf"], producer)
     for entry in workflow.derived_from_thread_entries:
         triples.add(subject, PROV["wasDerivedFrom"], iris.thread_entry(entry))
-    for reference in workflow.derived_from_workflows:
+    _derived_from(triples, subject, workflow.derived_from_workflows, iris)
+
+
+def _derived_from(
+    triples: VersionTriples, subject: Iri, sources: tuple[VersionRef, ...], iris: InstanceIris
+) -> None:
+    """The exact versions a Workflow or step version was derived from (P-16, FR-WF-7)."""
+    for reference in sources:
         target = iris.item_version(reference)
         triples.add(subject, PROV["wasDerivedFrom"], target)
         triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
@@ -371,6 +382,7 @@ def _parameter(
 
 def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: InstanceIris) -> None:
     definition = step.definition
+    _derived_from(triples, subject, step.derived_from_steps, iris)
     # A tool step's declarations need its tool, so they come with the pins.
     declarations = step_declarations(definition, None)
     if not isinstance(definition, ToolStepDefinition):

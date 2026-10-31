@@ -8,6 +8,9 @@
   "format": "dmw-workflow/2",
   "item_id": "01a1838a-3aba-7b53-92a2-410ec1cd53f6",
   "name": "Release an ontology module",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "checks"}
+  ],
   "steps": [
     {
       "input_bindings": {},

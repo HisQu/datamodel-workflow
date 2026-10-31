@@ -1,21 +1,21 @@
 # Reviews
 
 Nichts, was ein Agent oder eine Kollegin tut, ändert das Projekt direkt. Änderungen werden in
-einem **Änderungssatz** gesammelt, und ein Review-Schritt in einem Thread entscheidet darüber.
+einem **Änderungssatz** gesammelt, und ein Review-Schritt in einem Durchlauf entscheidet darüber.
 Erst das Übernehmen macht daraus eine neue Version.
 
 ## Warum alles ein Vorschlag ist {#proposals}
 
-Änderungssätze kommen aus Threads: die Annotationen des Agenten, ein neues Label, eine
+Änderungssätze kommen aus Durchläufen: die Annotationen des Agenten, ein neues Label, eine
 Änderung am Datenmodell, ein neuer Workflow. Auch wer ein Element selbst bearbeitet, öffnet
-einen kleinen Thread, dessen letzter Schritt das Review ist. Was zusammengehört, etwa eine
+einen kleinen Durchlauf, dessen letzter Schritt das Review ist. Was zusammengehört, etwa eine
 neue Klasse und das Label, das auf sie zeigt, wird gemeinsam übernommen oder gar nicht.
 
 ## Wo Reviews warten {#inbox}
 
-Reviews leben in Threads. Unter **Threads** enthält die Gruppe **Wartet auf Sie** die
-Review-Schritte, die Sie beantworten können. Ein Thread zeigt seine eigenen wartenden Reviews
-oben. Ein älterer Link auf ein Review öffnet dessen Thread beim Review-Schritt.
+Reviews leben in Durchläufen. Unter **Durchläufe** enthält die Gruppe **Wartet auf Sie** die
+Review-Schritte, die Sie beantworten können. Ein Durchlauf zeigt seine eigenen wartenden Reviews
+oben. Ein älterer Link auf ein Review öffnet dessen Durchlauf beim Review-Schritt.
 
 ## Ein Review lesen {#read}
 
