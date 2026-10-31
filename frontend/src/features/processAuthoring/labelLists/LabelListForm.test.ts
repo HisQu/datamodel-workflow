@@ -89,6 +89,8 @@ describe("label-list authoring", () => {
     expect(html).toContain("https://example.invalid/Actor");
     expect(html).toContain("authoring.labelList.moveUp");
     expect(html).toContain("authoring.labelList.removeLabel");
+    // The project's own label list, on its `main`: replaced, not derived.
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: `${ITEM_ID}@${BLOB}` }] })));
     const build = observed.commits?.()[0];
     expect(await build?.(null)).toEqual([{ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: CONTENT }]);
   });

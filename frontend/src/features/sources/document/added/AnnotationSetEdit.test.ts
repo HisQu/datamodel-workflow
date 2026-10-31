@@ -16,6 +16,8 @@ const requestClose = vi.fn();
 vi.mock("../../../threads/prepare/author/editStep", () => ({ useStepBeforeThread: () => ({ save, shownIn: null }) }));
 vi.mock("../../../../api/content/authoring/processAuthoringApi", async (original) => ({ ...await original(), readAuthoredItem: vi.fn() }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
+// The project holds its annotation sets on its `main`, so an edit replaces one.
+vi.mock("../../../../api/content/changeSetsApi", async (original) => ({ ...await original(), itemReferenceAt: (_project: string, _commit: string | null, itemId: string) => Promise.resolve(`${itemId}@${"a".repeat(40)}`) }));
 // The span editor's own interaction is the annotation feature's; here one button relabels each span.
 vi.mock("../../../annotation/EditableAnnotationSet", () => ({
   default: ({ set, onChange }: { set: AnnotationSet; onChange: (next: AnnotationSet) => void }) => createElement("div", null,

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { ArtifactContent } from "../../../api/content/authoring/processContentDecoders";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
@@ -12,7 +11,7 @@ import AddToChangeSet from "../draft/AddToChangeSet";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
-import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
+import { itemEditAt, itemTargetOf, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
@@ -66,7 +65,8 @@ function emptyContent(mediaType: ArtifactContent["media_type"], schema: string):
 export default function ArtifactForm({ projectId, options, base }: { projectId: string; options: AuthoringOptions; base: ArtifactBase | null }) {
   const { t } = useTranslation();
   const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? NEW_ARTIFACT);
-  const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
+  const chosenWithin = useDerivationRoot();
+  const [target] = useState<ItemTarget>(() => itemTargetOf(base, chosenWithin));
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const labelLists = itemsOfKind(options, "label_list");

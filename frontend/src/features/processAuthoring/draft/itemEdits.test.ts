@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ApiSchema } from "../../../api/apiSchema";
-import { itemEditAt, type ItemTarget } from "./itemEdits";
+import { itemEditAt, itemTargetOf, type ItemTarget } from "./itemEdits";
 
 /** The project's items by commit (`null`: the latest on `main`): item ID → its `VersionRef`. */
 const held = new Map<string | null, Map<string, string>>();
@@ -38,7 +38,9 @@ it("derives again under the same copy ID once the change set holds the copy, whi
   expect(await itemEditAt("project", "head", LIBRARY_STEP, CONTENT)).toMatchObject({ operation: "derive", item_id: "copy" });
 });
 
-it("without a derivation, a version the project doesn't hold is a replacement the server refuses, as before", async () => {
-  const { derivation: _derivation, ...plain } = LIBRARY_STEP;
-  expect(await itemEditAt("project", null, plain, CONTENT)).toEqual({ operation: "replace", item_id: "library-step", content: CONTENT, based_on: "aaa" });
+// Spec: J2-09, ADR-0037 D7: any form's edit of a library's item becomes this project's copy; none is refused for it.
+it("derives a library item a form edits outside a Run, as this project's own copy", async () => {
+  const target = itemTargetOf({ itemId: "library-artifact", reference: "library-artifact@aaa" }, null);
+  expect(await itemEditAt("project", null, target, CONTENT)).toMatchObject({ operation: "derive", source: "library-artifact@aaa", within: null });
+  expect(itemTargetOf(null, null)).toMatchObject({ base: null });
 });
