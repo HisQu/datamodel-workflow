@@ -31,7 +31,7 @@ path = "server/tests/api/companion_live.py"
 symbol = "serve_dmw"
 kind = "time.sleep"
 count = 1
-reason = "real: polls uvicorn server.started while its serving thread starts; no readiness event is exposed here; 0.1 s step, 30 s deadline; step can drop below 100 ms."
+reason = "removable: QLR1-W004: poll the in-process serving thread's server.started condition with a literal step under 100 ms, retaining the existing 30 s deadline."
 
 [[entries]]
 language = "python"
