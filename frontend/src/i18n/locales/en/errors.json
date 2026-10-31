@@ -17,7 +17,7 @@
     "too_short_one": "At least one entry.",
     "too_short_other": "At least {{count}} entries."
   },
-  "details": "Details",
+  "details": "Technical details",
   "invalidAddress": {
     "message": "“{{address}}” does not name a page or an item of DMW. Check the link, or use the sections above.",
     "title": "Nothing to open at this address"
@@ -375,7 +375,7 @@
       "reasons": {
         "connector_outdated": {
           "message": "Update the connector on {{pc}}, then run the step again.",
-          "title": "Update DMW Connector"
+          "title": "DMW Connector is out of date"
         }
       },
       "title": "That PC can't run this kind of tool"

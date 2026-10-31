@@ -105,12 +105,20 @@ async function shownLoaded(language: string, element: ReactElement): Promise<str
 it("tells the reader to update the connector on their own PC, by its name, in German and English", async () => {
   ownConnectors.splice(0, ownConnectors.length, { connectorId: CONNECTOR_ID, name: "Fictional laptop", status: { online: false } });
   const german = await shownLoaded("de", outdated());
-  expect(german).toContain("DMW Connector aktualisieren");
+  expect(german).toContain("DMW Connector ist veraltet");
   expect(german).toContain("Aktualisieren Sie den Connector auf Fictional laptop und führen Sie den Schritt erneut aus.");
   expect(german).not.toContain("Laufzeit des Werkzeugs");
   const english = await shownLoaded("en", outdated());
-  expect(english).toContain("Update DMW Connector");
+  expect(english).toContain("DMW Connector is out of date");
   expect(english).toContain("Update the connector on Fictional laptop, then run the step again.");
+});
+
+// Spec: PK2-T1 taste round (P3): the server's technical explanation folds under its own label, never a second bare "Details" beside the step's.
+it("folds the server's explanation under its own label", async () => {
+  await shownLoaded("de", outdated());
+  expect(container.querySelector("summary")?.textContent).toBe("Technische Details");
+  await shownLoaded("en", outdated());
+  expect(container.querySelector("summary")?.textContent).toBe("Technical details");
 });
 
 it("says the host's PC where the connector isn't the reader's own", async () => {

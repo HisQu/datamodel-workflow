@@ -17,7 +17,7 @@
     "too_short_one": "Mindestens ein Eintrag.",
     "too_short_other": "Mindestens {{count}} Einträge."
   },
-  "details": "Details",
+  "details": "Technische Details",
   "invalidAddress": {
     "message": "„{{address}}“ bezeichnet keine Seite und kein Element von DMW. Prüfen Sie den Link oder nutzen Sie die Bereiche oben.",
     "title": "Unter dieser Adresse gibt es nichts zu öffnen"
@@ -375,7 +375,7 @@
       "reasons": {
         "connector_outdated": {
           "message": "Aktualisieren Sie den Connector auf {{pc}} und führen Sie den Schritt erneut aus.",
-          "title": "DMW Connector aktualisieren"
+          "title": "DMW Connector ist veraltet"
         }
       },
       "title": "Dieser PC kann diese Art Werkzeug nicht ausführen"
