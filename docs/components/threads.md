@@ -817,7 +817,7 @@ Thread, its log and the other participants' lists don't change.
   review, its curators; for a memory review, whoever may confirm or discard it (the memories
   module's `reviewers_among`), also while saved; otherwise the Thread's writers (only its
   host while saved, `may_write`) who may comment. Module A answers the two facts it owns
-  (`PersonStepAudience`: who may comment, who curates the items). A turn's end wakes nothing: its
+  (`PeoplePermissions`: who may comment, who curates the items). A turn's end wakes nothing: its
   start already did. A conditional update per snooze, so a settle or wake written meanwhile
   stays. Recorded, not read from the list's status, so answering the Thread doesn't undo the
   badge; it stays until the person opens the Thread, by any path (the Thread page ends it,

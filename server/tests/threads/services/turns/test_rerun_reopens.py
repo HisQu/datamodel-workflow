@@ -14,6 +14,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.batches.domain.observation import ChildStatus, observe_child
 from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import COMPLETE_WORKFLOW, NoDecision, RequestHumanStep, decide
 from dmw.threads.protocol.turns import TurnOutcome
@@ -70,7 +71,7 @@ def test_rerunning_the_agent_step_after_its_review_asks_for_the_review_again() -
     log.finished(turn, request)
     view = _view(log)
     assert view.step_progress["review"].state is StepProgressState.DUE
-    assert decide(view, OUTLINE, serves_participants=False) == RequestHumanStep(
+    assert decide(view, OUTLINE, NO_PERSON_INPUTS, serves_participants=False) == RequestHumanStep(
         step_key="review", candidate="step:review"
     )
 
@@ -83,10 +84,15 @@ def test_a_rerun_clears_completion_until_every_step_is_done_again() -> None:
 
     running = _view(log)
     assert not running.workflow_completed
-    assert isinstance(decide(running, OUTLINE, serves_participants=False), NoDecision)
+    assert isinstance(
+        decide(running, OUTLINE, NO_PERSON_INPUTS, serves_participants=False), NoDecision
+    )
 
     log.finished(turn, request)
-    assert decide(_view(log), OUTLINE, serves_participants=False) == COMPLETE_WORKFLOW
+    assert (
+        decide(_view(log), OUTLINE, NO_PERSON_INPUTS, serves_participants=False)
+        == COMPLETE_WORKFLOW
+    )
     log.completed()
     assert _view(log).workflow_completed
 
@@ -117,9 +123,9 @@ def test_a_waiting_review_is_superseded_by_a_rerun_and_asked_again() -> None:
         }
         assert view.open_human_step is None
         assert view.superseded_requests == frozenset({waiting})
-        assert decide(view, OUTLINE, serves_participants=False) == RequestHumanStep(
-            step_key="review", candidate="step:review"
-        )
+        assert decide(
+            view, OUTLINE, NO_PERSON_INPUTS, serves_participants=False
+        ) == RequestHumanStep(step_key="review", candidate="step:review")
 
 
 def test_a_rerun_must_supersede_the_waiting_request_it_names() -> None:
@@ -156,11 +162,14 @@ def test_batch_observation_sees_a_rerun_running_and_failing_after_completion() -
     turn = TurnId.generate()
     request = log.requested(turn, step_key="annotate")
     for view in (_view(log), replace(_view(log), completed_entry=log.entries[-1].number)):
-        assert observe_child(view, OUTLINE, log.entries).status is ChildStatus.RUNNING
+        assert (
+            observe_child(view, OUTLINE, NO_PERSON_INPUTS, log.entries).status
+            is ChildStatus.RUNNING
+        )
 
     log.finished(turn, request, outcome=TurnOutcome.FAILED)
     for view in (_view(log), replace(_view(log), completed_entry=log.entries[-1].number)):
-        failed = observe_child(view, OUTLINE, log.entries)
+        failed = observe_child(view, OUTLINE, NO_PERSON_INPUTS, log.entries)
         assert failed.status is ChildStatus.FAILED
         assert failed.problem is not None
         assert failed.problem.step_key == "annotate"
@@ -168,7 +177,9 @@ def test_batch_observation_sees_a_rerun_running_and_failing_after_completion() -
 
 def test_batch_observation_reports_a_completed_child_done() -> None:
     log = _completed()
-    assert observe_child(_view(log), OUTLINE, log.entries).status is ChildStatus.DONE
+    assert (
+        observe_child(_view(log), OUTLINE, NO_PERSON_INPUTS, log.entries).status is ChildStatus.DONE
+    )
 
 
 def test_batch_observation_puts_a_waiting_human_step_before_a_legacy_completion() -> None:
@@ -177,4 +188,7 @@ def test_batch_observation_puts_a_waiting_human_step_before_a_legacy_completion(
     log = _completed()
     log.human_step("review")
     stale = replace(_view(log), completed_entry=log.entries[-1].number)
-    assert observe_child(stale, OUTLINE, log.entries).status is ChildStatus.WAITING_FOR_HUMAN
+    assert (
+        observe_child(stale, OUTLINE, NO_PERSON_INPUTS, log.entries).status
+        is ChildStatus.WAITING_FOR_HUMAN
+    )

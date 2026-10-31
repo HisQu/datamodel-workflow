@@ -145,7 +145,7 @@ class BatchItems:
         self, batch: BatchRecord, item: BatchItemRecord, thread_id: ThreadId
     ) -> SyncOutcome:
         loaded = await self._context.runner.load(thread_id)
-        observed = observe_child(loaded.view, loaded.outline, loaded.path)
+        observed = observe_child(loaded.view, loaded.outline, loaded.person_inputs, loaded.path)
         if (
             observed.waiting_step is not None
             and loaded.view.open_turn is None

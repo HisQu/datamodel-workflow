@@ -5,12 +5,12 @@ synthetic logs; fictional IDs and texts."""
 
 from __future__ import annotations
 
-from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.lifecycles import StepProgressState, TurnState
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.thread_status import (
     FoldedStatus,
@@ -30,16 +30,18 @@ from tests.threads.log_builder import OUTLINE, LogBuilder
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.path_types import WorkflowOutline
+    from dmw.threads.domain.path_types import PersonInputs, WorkflowOutline
 
 SINCE = datetime(2026, 10, 30, 9, tzinfo=UTC)
 
 
 def _status(
-    log: LogBuilder, outline: WorkflowOutline | None = OUTLINE
+    log: LogBuilder,
+    outline: WorkflowOutline | None = OUTLINE,
+    person_inputs: PersonInputs = NO_PERSON_INPUTS,
 ) -> tuple[FoldedStatus, dict[str, FoldedStep]]:
     view = fold_path(log.entries, outline, first_own_number=1)
-    steps = folded_steps(view, outline)
+    steps = folded_steps(view, outline, person_inputs)
     return folded_status(view, steps, outline), {step.step_key: step for step in steps}
 
 
@@ -240,15 +242,12 @@ def test_closed_wins_a_saved_thread_does_not_work_and_input_comes_before_a_failu
 
 
 def test_a_due_step_needs_input_until_a_person_gives_it() -> None:
-    """The runner's own rule (`asks_person_first`): it does not start by itself."""
-    asking = replace(
-        OUTLINE,
-        steps=(replace(OUTLINE.steps[0], asks_person=frozenset({"topic"})), *OUTLINE.steps[1:]),
-    )
+    """The runner's own rule (`PersonInputs`): it does not start by itself."""
     log = LogBuilder().started(workflow=True)
-    folded, steps = _status(log, outline=asking)
+    folded, steps = _status(log, person_inputs={"annotate": frozenset({"topic"})})
 
     assert steps["annotate"].missing_inputs == ("topic",), "it names what a person gives"
+    assert not _status(log, person_inputs={"annotate": frozenset()})[1]["annotate"].lacks_input
     state = step_display_state(steps["annotate"], folded, open_turn_state=None, waits=())
     assert state is StepDisplayState.NEEDS_INPUT
     assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (

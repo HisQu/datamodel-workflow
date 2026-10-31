@@ -96,7 +96,7 @@ from dmw.threads.domain.turn_entries import (
     ToolValueOutput,
     TurnSkill,
 )
-from dmw.threads.domain.viewer_actions import ThreadViewer, thread_viewer
+from dmw.threads.domain.viewer_actions import ThreadViewer, ViewerPermissions, thread_viewer
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.models import TextPage, TextRead, UnitPage
 from dmw.threads.frozen_scopes.schema_export import write_frozen_source_scope_schema
@@ -422,6 +422,7 @@ __all__ = [
     "Unsubscribe",
     "UnsubscribeProject",
     "UsageSum",
+    "ViewerPermissions",
     "WorkflowEventKind",
     "WorkflowPick",
     "WorkflowSaving",

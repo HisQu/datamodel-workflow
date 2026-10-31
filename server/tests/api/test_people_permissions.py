@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from dmw.accounts import Action, ProjectResource
-from dmw.api.threads_ports import AccountsPersonStepAudience
+from dmw.api.threads_ports import AccountsPeoplePermissions
 from dmw.kernel.ids import ProjectId, UserId
 
 if TYPE_CHECKING:
@@ -35,7 +35,9 @@ async def test_module_a_says_which_active_people_may_comment() -> None:
         users=SimpleNamespace(active_principal=active_principal),
         access=SimpleNamespace(can=can),
     )
-    audience = AccountsPersonStepAudience(
+    permissions = AccountsPeoplePermissions(
         cast("AccountsModule", accounts), cast("ContentModule", SimpleNamespace())
     )
-    assert await audience.may_comment(project, [commenter, reader, gone]) == frozenset({commenter})
+    assert await permissions.may_comment(project, [commenter, reader, gone]) == frozenset(
+        {commenter}
+    )

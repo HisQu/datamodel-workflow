@@ -1110,7 +1110,24 @@ export type ViewerActionName =
   | "run_step"
   | "skip_step"
   | "run_to"
-  | "stop_run_to";
+  | "stop_run_to"
+  | "reopen"
+  | "offer_hosting"
+  | "request_hosting"
+  | "attach"
+  | "move_hosting"
+  | "accept_hosting"
+  | "approve_hosting"
+  | "rename"
+  | "change_settings"
+  | "leave_workflow"
+  | "resume_workflow"
+  | "switch_workflow"
+  | "run_on_many";
+/**
+ * What a refusal is about, so the web knows whether to offer the action at all.
+ */
+export type RefusalConcern = "viewer" | "run";
 /**
  * Why an action is not open to a person now; the web says it, and where it can be done.
  */
@@ -1122,6 +1139,8 @@ export type ActionRefusal =
   | "turn_open"
   | "request_waiting"
   | "no_comment_permission"
+  | "no_propose_permission"
+  | "already_host"
   | "no_active_workflow"
   | "step_not_skippable"
   | "step_already_ran";
@@ -2532,6 +2551,10 @@ export interface ThreadViewer {
 }
 export interface ViewerAction {
   action: ViewerActionName;
+  /**
+   * What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own.
+   */
+  concern?: RefusalConcern | null;
   /**
    * Why it is not open to this person now; `None` when it is.
    */

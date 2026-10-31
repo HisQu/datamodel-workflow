@@ -12,6 +12,8 @@ export const serverToBrowserSchema: object = {
         "turn_open",
         "request_waiting",
         "no_comment_permission",
+        "no_propose_permission",
+        "already_host",
         "no_active_workflow",
         "step_not_skippable",
         "step_already_ran"
@@ -1713,6 +1715,12 @@ export const serverToBrowserSchema: object = {
       "required": ["code", "title", "status", "detail", "details"],
       "title": "RecordedProblem",
       "type": "object"
+    },
+    "RefusalConcern": {
+      "description": "What a refusal is about, so the web knows whether to offer the action at all.",
+      "enum": ["viewer", "run"],
+      "title": "RefusalConcern",
+      "type": "string"
     },
     "ReleaseAnswer": {
       "additionalProperties": false,
@@ -4198,6 +4206,14 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "properties": {
         "action": {"$ref": "#/$defs/ViewerActionName"},
+        "concern": {
+          "anyOf": [
+            {"$ref": "#/$defs/RefusalConcern"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own."
+        },
         "refusal": {
           "anyOf": [
             {"$ref": "#/$defs/ActionRefusal"},
@@ -4229,7 +4245,20 @@ export const serverToBrowserSchema: object = {
         "run_step",
         "skip_step",
         "run_to",
-        "stop_run_to"
+        "stop_run_to",
+        "reopen",
+        "offer_hosting",
+        "request_hosting",
+        "attach",
+        "move_hosting",
+        "accept_hosting",
+        "approve_hosting",
+        "rename",
+        "change_settings",
+        "leave_workflow",
+        "resume_workflow",
+        "switch_workflow",
+        "run_on_many"
       ],
       "title": "ViewerActionName",
       "type": "string"
