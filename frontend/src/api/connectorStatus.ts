@@ -124,8 +124,6 @@ export interface ConnectorStatus {
    * `http://127.0.0.1:<port>/` address and never a token; `null` when it reports none.
    */
   readonly approvalPageUrl: string | null;
-  /** The PC's operating system as Node names it (`linux`, `win32`, `darwin`); `null` before its first report. */
-  readonly platform: string | null;
   /** How many agents the PC owner lets run there at once (connector.md CN-14); `null` before its first report. */
   readonly agentsAtOnce: AgentsAtOnce | null;
 }
@@ -163,7 +161,6 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
     factSources: reported === null ? {} : countFactSources(reported["facts"]),
     gta: reported === null ? null : decodeGta(reported["gta"]),
     approvalPageUrl: reported === null ? null : decodeApprovalPage(reported["approval_page"]),
-    platform: reported === null ? null : readString(readObject(reported["platform"], "platform"), "os"),
     // The report's `maximum_concurrent_turns` is the setting; `null` there is no limit.
     agentsAtOnce: reported === null ? null : reported["maximum_concurrent_turns"] === null ? "unlimited" : readInteger(reported, "maximum_concurrent_turns"),
   };

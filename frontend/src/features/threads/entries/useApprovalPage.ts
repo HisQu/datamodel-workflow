@@ -3,6 +3,7 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import type { AgentsAtOnce } from "../../../api/connectorStatus";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useRefreshWhile } from "../../connectors/setup/useConnectorSetup";
 import { isAnotherPc, readThisPcMark, type ThisPcMark } from "../../connectors/thisPc/thisPc";
 
 const NO_CONNECTORS: readonly ListedConnector[] = [];
@@ -39,14 +40,21 @@ export function approvalTargetOf(ownConnectors: readonly ListedConnector[], conn
   };
 }
 
-/** The approval target to offer for the Thread's connector, or `null` (also while loading). */
-export function useApprovalTarget(connectorId: string | null): ApprovalTarget | null {
+/** How often a waiting turn reads its PC again, so a changed agents at once shows (CN-14). */
+const WHILE_WAITING_MILLISECONDS = 5_000;
+
+/**
+ * The approval target to offer for the Thread's connector, or `null` (also while loading);
+ * read again every few seconds while `refreshWhile`, as a turn waits on that PC.
+ */
+export function useApprovalTarget(connectorId: string | null, refreshWhile = false): ApprovalTarget | null {
   const { session } = useSession();
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const load = useCallback(
     (signal: AbortSignal) => (connectorId === null ? Promise.resolve(NO_CONNECTORS) : listConnectors(signal)),
     [connectorId],
   );
-  const { state } = useLoad(load);
+  const { state, refresh } = useLoad(load);
+  useRefreshWhile(refreshWhile && connectorId !== null, WHILE_WAITING_MILLISECONDS, refresh);
   return state.status === "loaded" ? approvalTargetOf(state.value, connectorId, userId === null ? null : readThisPcMark(userId)) : null;
 }

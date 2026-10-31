@@ -178,6 +178,21 @@ describe("the tool runner with the Node runtime", () => {
     expect(runtime.fetches).toBe(1);
   });
 
+  it("lets a run that comes while a given-up fetch still ends wait for that end, then fetch anew (Sol r2 S3)", async () => {
+    const runtime = new FetchingNodeRuntime({ kind: "writes", seconds: 2 });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
+    const stopFirst = new AbortController();
+    const seen: ToolRunProgress[] = [];
+    const first = runner.run({ ...specification("echo"), model: fictionalModel }, stopFirst.signal, null, null, (progress) => { seen.push(progress); });
+    await eventually(() => seen.length > 0);
+    stopFirst.abort();
+    runtime.fetch = { kind: "writes", seconds: 0 };
+    const second = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    expect((await first).outcome.kind).toBe("stopped");
+    expect(second.outcome.kind).toBe("completed");
+    expect(runtime.fetches).toBe(2);
+  });
+
   it("gives the tool an empty environment: no key, token or path of the connector's", async () => {
     process.env[fictionalKeyVariable] = "sk-fictional-0000";
     const test = setUp();

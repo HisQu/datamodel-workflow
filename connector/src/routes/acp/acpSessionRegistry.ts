@@ -35,10 +35,10 @@ export interface AcpLiveSession {
   busy: boolean;
 }
 
-/** A slot claimed for a new session's key: free once the session giving way to it, if any, has ended. */
+/** A slot claimed for a new session's key, or a running API-key turn's: free once the idle sessions giving way to it have ended. */
 interface SlotClaim {
   readonly ready: Promise<void>;
-  readonly givingWay: string | null;
+  readonly givingWay: readonly string[];
 }
 
 /**
@@ -118,7 +118,7 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   }
 
   available(inUse: ReadonlySet<string>): boolean {
-    return this.slotsHeld() < this.slotLimit() || this.givesWayNext(inUse) !== undefined;
+    return this.slotsHeld() - this.mayGiveWay(inUse).length < this.slotLimit();
   }
 
   free(): number | null {
@@ -127,15 +127,15 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   }
 
   claim(sessionKey: string, inUse: ReadonlySet<string>): void {
-    if (this.slotsHeld() < this.slotLimit()) {
-      this.claims.set(sessionKey, { ready: Promise.resolve(), givingWay: null });
-      return;
-    }
-    const idle = this.givesWayNext(inUse);
-    if (idle === undefined) throw new Error("No agent process slot can be claimed.");
-    // The server stops continuing it at once; its Thread's next turn starts fresh (T-5).
-    this.onSessionLost(idle.key, "evicted");
-    this.claims.set(sessionKey, { ready: this.end(idle, { askToClose: true }), givingWay: idle.key });
+    // As many idle sessions give way as the slots over the limit, the least recently used first:
+    // one, or more after the PC owner lowered the limit.
+    const over = this.slotsHeld() + 1 - this.slotLimit();
+    const givingWay = over > 0 ? this.mayGiveWay(inUse).slice(0, over) : [];
+    if (givingWay.length < over) throw new Error("No agent slot can be claimed.");
+    // The server stops continuing them at once; their Threads' next turns start fresh (T-5).
+    for (const idle of givingWay) this.onSessionLost(idle.key, "evicted");
+    const ended = Promise.all(givingWay.map((idle) => this.end(idle, { askToClose: true })));
+    this.claims.set(sessionKey, { ready: ended.then(() => undefined), givingWay: givingWay.map((idle) => idle.key) });
   }
 
   release(sessionKey: string): void {
@@ -144,7 +144,7 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
 
   givingWay(sessionKey: string): Promise<void> | null {
     const claim = this.claims.get(sessionKey);
-    return claim?.givingWay == null ? null : claim.ready;
+    return claim === undefined || claim.givingWay.length === 0 ? null : claim.ready;
   }
 
   /** Closes a session the connector or server no longer needs; no notification is sent. */
@@ -168,12 +168,12 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   }
 
   /**
-   * Every adapter until it has ended, closing ones too, and every claim but one whose slot is
-   * still the adapter giving way to it, so a claim given back early leaves that adapter counted.
+   * Every adapter until it has ended, closing ones too, and every claim none of whose giving-way
+   * adapters still runs: until then its slot is theirs, so a claim given back early leaves them counted.
    */
   private slotsHeld(): number {
-    const stillGivingWay = [...this.claims.values()].filter((claim) => claim.givingWay !== null && this.sessions.has(claim.givingWay)).length;
-    return this.sessions.size + this.claims.size - stillGivingWay;
+    const claimsHeld = [...this.claims.values()].filter((claim) => !claim.givingWay.some((key) => this.sessions.has(key))).length;
+    return this.sessions.size + claimsHeld;
   }
 
   private slotLimit(): number {
@@ -181,13 +181,10 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
     return setting === "unlimited" ? Number.POSITIVE_INFINITY : setting;
   }
 
-  /** The idle session that gives way first, the least recently used; none while eviction is not agreed. */
-  private givesWayNext(inUse: ReadonlySet<string>): AcpLiveSession | undefined {
-    if (!this.mayEvict()) return undefined;
-    for (const session of this.sessions.values()) {
-      if (!session.busy && !inUse.has(session.key) && !this.closing.has(session.key)) return session;
-    }
-    return undefined;
+  /** The idle sessions that may give way, the least recently used first; none while eviction is not agreed. */
+  private mayGiveWay(inUse: ReadonlySet<string>): AcpLiveSession[] {
+    if (!this.mayEvict()) return [];
+    return [...this.sessions.values()].filter((session) => !session.busy && !inUse.has(session.key) && !this.closing.has(session.key));
   }
 
   /**

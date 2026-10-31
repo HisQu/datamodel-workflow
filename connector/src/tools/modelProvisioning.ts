@@ -66,11 +66,18 @@ export class ModelProvisioner {
     if (fetch === null) return { kind: "failed", problem: `${describe(model)} isn't on this PC, and this tool's runtime can't fetch it.` };
     const key = `${model.id}@${model.revision}`;
     let shared = this.fetching.get(key);
+    // A fetch every run gave up on is still ending: this run waits for that end, then fetches anew.
+    while (shared?.stop.signal.aborted === true) {
+      await untilStopped(shared.result, stopSignal).catch(() => undefined);
+      if (stopSignal.aborted) return { kind: "stopped" };
+      if (this.has(model)) return { kind: "ready" };
+      shared = this.fetching.get(key);
+    }
     if (shared === undefined) {
       const stop = new AbortController();
       const waiting = new Set<(receivedBytes: number) => void>();
-      const result = this.fetch(model, fetch, stop.signal, (receivedBytes) => { for (const report of waiting) report(receivedBytes); })
-        .finally(() => this.fetching.delete(key));
+      const result: Promise<ModelProvisioning> = this.fetch(model, fetch, stop.signal, (receivedBytes) => { for (const report of waiting) report(receivedBytes); })
+        .finally(() => { if (this.fetching.get(key)?.result === result) this.fetching.delete(key); });
       shared = { result, stop, waiting };
       this.fetching.set(key, shared);
     }

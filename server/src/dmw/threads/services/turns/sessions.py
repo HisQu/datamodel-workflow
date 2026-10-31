@@ -97,11 +97,12 @@ async def ensure_capable(
     overrides = await checker.overrides_for(view.bindings.content_version)
     check = checker.check(request.route, report, overrides, requirements)
     if not check.capabilities.available:
-        # Its agent, so the Thread says which one, on which PC, and how to fix it (CW-1).
+        # Its agent and PC, so the Thread says which, and how to fix it there, later too (CW-1).
         raise _mismatch(
             [check.capabilities.unavailable_reason or "route"],
             "The host's connector cannot run this route now.",
             agent_id=request.route.agent_id if request.route.kind == "agent" else None,
+            connector_id=view.attached_connector,
         )
     profile = next(
         (p for p in report.permission_profiles if p.name == request.permission_profile), None
@@ -140,8 +141,16 @@ async def stored_report(storage: ThreadsStorage, view: PathView) -> StoredReport
     return StoredReport(report=stored.capability_report(), received_at=stored.received_at)
 
 
-def _mismatch(missing: list[str], message: str, *, agent_id: str | None = None) -> DmwError:
+def _mismatch(
+    missing: list[str],
+    message: str,
+    *,
+    agent_id: str | None = None,
+    connector_id: str | None = None,
+) -> DmwError:
     details: dict[str, JsonValue] = {"missing": list(missing)}
     if agent_id is not None:
         details["agent_id"] = agent_id
+    if connector_id is not None:
+        details["connector_id"] = connector_id
     return DmwError(ErrorCode.CAPABILITY_MISMATCH, message, details=details)

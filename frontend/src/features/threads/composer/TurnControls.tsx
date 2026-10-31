@@ -26,7 +26,7 @@ export default function TurnControls() {
   // While it waits for a slot, the host sees their PC by name, how many agents run there at once
   // and where that is changed (CN-14); anyone else, "the host's PC".
   const waitsForSlot = openTurn !== null && openTurn.waitingForSlotSince !== null;
-  const target = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null);
+  const target = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null, waitsForSlot);
   const hostPc = target?.pc ?? t("threads.toolApproval.hostPc");
   const agentLimit = waitsForSlot && openTurn.executor === "agent" && typeof target?.agentsAtOnce === "number" ? target.agentsAtOnce : null;
   if (openTurn === null) {

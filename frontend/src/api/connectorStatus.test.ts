@@ -127,7 +127,7 @@ describe("a connector's tool approval page (connector.md TA-4)", () => {
   });
 });
 
-describe("a connector's system and agents at once (CL-2, connector.md CN-14)", () => {
+describe("a connector's agents at once (connector.md CN-14)", () => {
   const reported = (maximumConcurrentTurns: number | null) =>
     decodeConnectorStatus({
       online: false,
@@ -137,10 +137,10 @@ describe("a connector's system and agents at once (CL-2, connector.md CN-14)", (
       report: { platform: { os: "linux", arch: "x64" }, maximum_concurrent_turns: maximumConcurrentTurns, agents: [], api_routes: [], permission_profiles: [] },
     });
 
-  it("names the system, and the setting as a number or no limit; nothing before the first report", () => {
-    expect(reported(5)).toMatchObject({ platform: "linux", agentsAtOnce: 5 });
+  it("is the setting as a number or no limit; nothing before the first report", () => {
+    expect(reported(5).agentsAtOnce).toBe(5);
     expect(reported(null).agentsAtOnce).toBe("unlimited");
     const unreported = decodeConnectorStatus({ online: false, last_seen_at: null, report_received_at: null, route_availability: [], report: null });
-    expect(unreported).toMatchObject({ platform: null, agentsAtOnce: null });
+    expect(unreported.agentsAtOnce).toBeNull();
   });
 });

@@ -90,7 +90,7 @@ function setUp({ evictionAgreed = true, agentsAtOnce = "2", apiKeyRoute = null a
     await turnRunner.stopAll();
     await registry.closeAll();
   };
-  return { runner: turnRunner, registry, sent, ofType, answerTo, freshTurn, cancel, finished, runToIdle, stop };
+  return { runner: turnRunner, registry, limits: configuration.limits, sent, ofType, answerTo, freshTurn, cancel, finished, runToIdle, stop };
 }
 
 let cleanUp: (() => Promise<void>) | null = null;
@@ -201,26 +201,35 @@ describe("agent process slots (X-2)", () => {
     expect(test.ofType("agent_session.closed")).toEqual([]);
   });
 
-  it("starts an API-key turn only once the idle session that gave way to it has ended (Sol r1 S2)", async () => {
+  /** An API-key turn on a route that notes how many adapters still run when it starts, after `idle` Threads left theirs idle. */
+  async function apiKeyTurnAfterIdleSessions(agentsAtOnce: string, idle: number, lowerTo: number | null) {
     const adaptersWhenItStarted: number[] = [];
-    let registry: AcpSessionRegistry | null = null;
+    const holder: { registry: AcpSessionRegistry | null } = { registry: null };
     const apiKeyRoute: TurnRoute = {
       run: (execution) => {
-        adaptersWhenItStarted.push(registry?.processCount ?? -1);
+        adaptersWhenItStarted.push(holder.registry?.processCount ?? -1);
         execution.result.conclude({ outcome: "completed", stopReason: "end_turn" });
         return Promise.resolve();
       },
     };
-    const test = setUp({ agentsAtOnce: "1", apiKeyRoute });
-    registry = test.registry;
+    const test = setUp({ agentsAtOnce, apiKeyRoute });
+    holder.registry = test.registry;
     cleanUp = test.stop;
-    await test.runToIdle(test.freshTurn(1));
+    for (let thread = 1; thread <= idle; thread += 1) await test.runToIdle(test.freshTurn(thread));
+    if (lowerTo !== null) test.limits.agents_at_once = lowerTo;
     const apiKeyTurn = turnStartMessage({ route: { kind: "api_key", route_id: "local", model_id: "fake-model" } });
     test.runner.handleTurnStart(apiKeyTurn);
     expect(test.answerTo(apiKeyTurn)?.type).toBe("turn.accepted");
     await eventually(() => test.finished(apiKeyTurn) !== undefined);
-    expect(adaptersWhenItStarted).toEqual([0]);
-    expect(test.ofType("agent_session.closed").map((message) => message.payload.reason)).toEqual(["evicted"]);
+    return { adaptersWhenItStarted, evicted: test.ofType("agent_session.closed").map((message) => message.payload.reason) };
+  }
+
+  it("starts an API-key turn only once the idle session that gave way to it has ended (Sol r1 S2)", async () => {
+    expect(await apiKeyTurnAfterIdleSessions("1", 1, null)).toEqual({ adaptersWhenItStarted: [0], evicted: ["evicted"] });
+  });
+
+  it("fits a lowered limit again: as many idle sessions give way as it takes, before the turn starts (Sol r2 R2-1)", async () => {
+    expect(await apiKeyTurnAfterIdleSessions("3", 3, 1)).toEqual({ adaptersWhenItStarted: [0], evicted: ["evicted", "evicted", "evicted"] });
   });
 
   it("never gives up a busy session: with every slot busy the turn waits, and runs once one is idle", async () => {
