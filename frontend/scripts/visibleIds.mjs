@@ -6,10 +6,23 @@
  * The kinds, in the order they are taken out of the text, so an ID inside a longer one counts
  * once: a DMW URN with its UUID and commit is one `dmw-urn`.
  */
+// The generated wire contract owns code keys; ordinary user snake_case stays allowed.
+import { readFileSync } from "node:fs";
+const wireContract = JSON.parse(readFileSync(new URL("../../schema/openapi.json", import.meta.url), "utf8"));
+function enumKeys(value) {
+  if (value === null || typeof value !== "object") return [];
+  return [
+    ...(Array.isArray(value.enum) ? value.enum.filter((key) => typeof key === "string" && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(key)) : []),
+    ...Object.values(value).flatMap(enumKeys),
+  ];
+}
+const codeKeys = [...new Set(enumKeys(wireContract))];
 export const RAW_IDENTIFIER_KINDS = [
   { kind: "dmw-urn", pattern: /\burn:dmw:[^\s,;)\]]+/gi },
   // A rendered RDF value is still an identifier even when its path contains no UUID.
   { kind: "raw-iri", pattern: /\bhttps?:\/\/[^\s<>"')\],;]+/gi },
+  { kind: "prefixed-key", pattern: /\b(?:builtin|role):[\w.:/-]+/gi },
+  { kind: "code-key", pattern: new RegExp(`\\b(?:${codeKeys.join("|")})\\b`, "g") },
   { kind: "uuid", pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi },
   // A version after its item ("…@9f57cd", the Thread output's model version, six characters and up).
   { kind: "at-hash", pattern: /@[0-9a-f]{4,}\b(?!\.[a-z])/gi },
