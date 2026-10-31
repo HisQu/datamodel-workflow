@@ -82,8 +82,9 @@ reason = "The help outline finds its page's headings to mark the one in view. Sa
 
 # version-reference: only dmw.kernel.refs and dmw.kernel.reference_texts read `<id>@<object id>`
 # (C1-01). Counted at origin/v2 03698fb95 merged with C1-01 (dac1c1894), which moved module B's
-# definition reading onto the kernel. Each owner moves its sites onto VersionRef.parse,
-# CollectionVersionRef.parse or a reference_texts field type and deletes its row.
+# definition reading onto the kernel. Each owner moves its sites onto the kernel and deletes its
+# row: best by typing the boundary the text arrives through (a VersionRef or CollectionVersionRef
+# from the read, a reference_texts field type), so nothing downstream parses; else a .parse call.
 
 # Module B (content).
 
