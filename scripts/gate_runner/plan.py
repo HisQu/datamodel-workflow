@@ -136,12 +136,13 @@ LANES: Final = {
         ships_gta=True,
         node=True,
     ),
-    # The connector's tray (Rust, ADR-0036): tests and lints on Windows. Unmeasured: a first
-    # guess within the 8 cores and 16 GB the fleet caps this PC's fleet work at while its owner
-    # is at it; a cold build compiles its dependencies.
+    # The connector's tray (Rust, ADR-0036): tests and lints on Windows. ram_gb: unmeasured, a
+    # first guess within the 8 cores and 16 GB the fleet caps a Windows host's fleet work at
+    # while its owner is at it. est_min: the fleet owner measured 1-2 min (31 Oct 2026), with
+    # the shared Cargo target warm.
     "tray": Lane(
         needs=frozenset({Need.WINDOWS_RUST}),
-        ask=Ask(cores=4, ram_gb=6, est_min=20),
+        ask=Ask(cores=4, ram_gb=6, est_min=3),
         stages=frozenset({Stage.TRAY}),
         linux=False,
     ),

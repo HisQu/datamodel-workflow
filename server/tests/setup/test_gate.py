@@ -323,16 +323,18 @@ def test_the_gate_runs_without_the_hosts_no_sync_flag(
 
 
 # Spec: the orchestrator, 31 Oct 2026: a Windows fleet step's own cleanup never runs when the
-# fleet stops it, so a gate starting on Windows names the runs left behind longer than
-# `just gate-clean`'s age, by the same selection, and removes them only once told to.
+# fleet stops it, so a gate starting on Windows removes the runs left behind longer than
+# `just gate-clean`'s age, by the same selection, each run and resource printed in its log
+# before it goes; a younger run stays, and a dry run removes nothing.
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-@pytest.mark.parametrize("remove", [False, True])
-def test_a_gate_on_windows_names_old_leftovers_and_removes_them_only_when_told(
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_a_gate_on_windows_removes_old_leftovers_after_naming_them(
     gate: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
     *,
-    remove: bool,
+    dry_run: bool,
 ) -> None:
     runs = importlib.import_module("gate_runner.runs")
     now = int(time.time())
@@ -346,19 +348,19 @@ def test_a_gate_on_windows_names_old_leftovers_and_removes_them_only_when_told(
         removed.append(run_id)
         return []
 
+    monkeypatch.setattr(gate.sys, "platform", "win32")
     monkeypatch.setattr(gate.shutil, "which", lambda _name: "docker")
     monkeypatch.setattr(gate, "leftover_runs", lambda _docker: left)
     monkeypatch.setattr(gate, "remove_run", remove_run)
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    monkeypatch.setattr(gate, "gate", lambda *_args, **_kwargs: 0)
 
-    gate.windows_leftovers(remove=remove)
+    assert gate.local_gate(gate_unit(), fleet_job=False, dry_run=dry_run) == 0
 
     printed = capsys.readouterr().out
-    assert "dmw-gate-00000001 left container c1" in printed
+    assert "earlier gate run dmw-gate-00000001: container c1." in printed
     assert "dmw-gate-00000002" not in printed
-    assert removed == (["dmw-gate-00000001"] if remove else [])
-    assert ("Listed only" in printed) is not remove
-    # Until the orchestrator's go, a gate lists them only.
-    assert gate.WINDOWS_LEFTOVERS_REMOVED is False
+    assert removed == ([] if dry_run else ["dmw-gate-00000001"])
 
 
 # Spec: the product lead, 31 Oct 2026: what a check leaves to apply in the snapshot's

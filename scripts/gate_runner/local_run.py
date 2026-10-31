@@ -68,19 +68,16 @@ def nrese_image_tag(commit: str) -> str:
         return run([*argv, "--evaluate", "nrese_image"], ROOT, quiet=True).strip()
 
 
-# A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
-# cleanup never runs there and nothing sweeps Docker (the fleet owner, until its F66 and F15 step
-# 2). A gate starting on Windows lists its earlier runs' leftovers by their run label; it removes
-# them once the orchestrator, having read that list, says so (Kraris: a dry run first).
-WINDOWS_LEFTOVERS_REMOVED = False
-
-
 def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int:
     # The snapshot owns its environments: a host's no-sync flag (set while servers run from the
     # checkout) must not reach the snapshot's uv. The gate runs uv nowhere else.
     os.environ.pop("UV_NO_SYNC", None)
+    # A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
+    # cleanup never runs there and nothing sweeps Docker (the fleet owner, until its F66 and F15
+    # step 2): a gate starting on Windows removes its earlier runs' leftovers (the orchestrator,
+    # 31 Oct 2026, after its dry run on Kraris), each printed first in the gate's log.
     if sys.platform == "win32":
-        windows_leftovers(remove=WINDOWS_LEFTOVERS_REMOVED and not dry_run)
+        windows_leftovers(remove=not dry_run)
     if fleet_job and LANES[unit.lane].ships_gta:
         gta_input.serve_from_checkout(ROOT, ROOT.parent)
     snapshots = fleet.HOST_SNAPSHOTS.expanduser() if fleet_job else ROOT / LOCAL_FOLDER
@@ -95,8 +92,9 @@ def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int
 
 
 def windows_leftovers(*, remove: bool) -> None:
-    """Earlier gate runs' labelled Docker resources older than `just gate-clean`'s age, each
-    named, removed only with `remove`; listing them never fails the gate."""
+    """Earlier gate runs' Docker resources, by the gate's run label and older than `just
+    gate-clean`'s age (its selection), each named before it goes; with `remove` False (a dry
+    run), named only. Nothing without the label is touched, and none of it fails the gate."""
     if (docker := shutil.which("docker")) is None:
         return
     try:
@@ -106,11 +104,10 @@ def windows_leftovers(*, remove: bool) -> None:
         return
     for run_left in stale:
         kinds = ", ".join(f"{kind} {identifier[:12]}" for kind, identifier in run_left.resources)
-        print(f"Earlier gate run {run_left.run_id} left {kinds}.", flush=True)
+        verb = "Removing" if remove else "Found (a dry run removes nothing)"
+        print(f"{verb} earlier gate run {run_left.run_id}: {kinds}.", flush=True)
         if remove and (errors := remove_run(docker, run_left.run_id)):
             print(f"  not all removed: {'; '.join(errors)}", flush=True)
-    if stale and not remove:
-        print("Listed only: `just gate-clean` removes them after a look.", flush=True)
 
 
 def nrese_built(docker: str, image: str) -> bool:
