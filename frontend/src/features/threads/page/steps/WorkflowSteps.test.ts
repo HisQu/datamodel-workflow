@@ -50,7 +50,7 @@ const context = {
 } as unknown as ThreadContextValue;
 
 function plan(stepKey: string): ThreadStepPlan {
-  return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, runsWith: null };
+  return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
 }
 
 /** Module C allows run, skip and run to for these steps, and stopping a run to a step (W-22 slice 2). */

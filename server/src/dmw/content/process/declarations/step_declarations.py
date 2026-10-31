@@ -24,7 +24,9 @@ already says, so its bytes and version stay as they are (as with P-18):
 
 An agent step also states what it needs of the LLM it runs with (`llm_requirements`, F106):
 who carries it out, never an input it reads. Each need is a `dmwp:requiresCapability`; the
-Thread's settings choose the route it runs with (`dmwp:runsWith`).
+Thread's settings choose the route it runs with (`dmwp:runsWith`). Whether an LLM carries out
+part of a step at all (`uses_llm`) follows from its kind and, for a tool step, its tool's
+contract.
 
 Stored short names become type references (`TypeRef.of_stored`). `input_target` says what
 an input fills. Pure.
@@ -54,6 +56,7 @@ from dmw.content.process.datatypes.base_types import (
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
+from dmw.content.process.declarations.step_axes import uses_llm
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.selectors import (
     AcceptedInstanceDataSelector,
@@ -139,6 +142,9 @@ class StepDeclarations:
     outputs_derived: bool
     llm_requirements: LlmRequirements | None = None
     """An agent step's; `None` for a human or tool step, which no LLM carries out."""
+    uses_llm: bool | None = None
+    """An LLM carries out part of the step (`uses_llm`); `None` while its tool doesn't
+    resolve."""
 
     def required_inputs(self) -> tuple[InputDeclaration, ...]:
         return tuple(declaration for declaration in self.inputs if declaration.required)
@@ -165,6 +171,7 @@ def step_declarations(definition: StepDefinition, tool: ToolInterface | None) ->
             if isinstance(definition, AgentStepDefinition)
             else None
         ),
+        uses_llm=uses_llm(definition, tool),
     )
 
 

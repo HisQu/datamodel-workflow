@@ -3025,6 +3025,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One exact Workflow version's step plans before anything ran, pins resolved at a model version (the latest if none is named): what its graph shows; writes nothing
+         * @description Any reviewed Workflow version the project may name, an earlier one too, as module B plans
+         *     a run's steps (`step_plans`), not only one the project lists (`prepare`). It may name its
+         *     own versions and what a library version it pins holds in its reviewed history, never a
+         *     library's drafts (`may_reference`, M-3, JD-2); and only a version merged into its
+         *     project's `main` (`is_reviewed`, P-5), since only reviewed items' pins were admitted (M-3:
+         *     "pins inside reviewed items are the project's own content or its libraries'"). A draft's
+         *     plans are the editor's (WD-1+3 slice 4).
+         */
+        get: operations["read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/corpora": {
         parameters: {
             query?: never;
@@ -5473,6 +5499,11 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Asks Person
+             * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
+             */
+            asks_person: boolean;
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -12280,6 +12311,11 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Asks Person
+             * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
+             */
+            asks_person: boolean;
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -12674,6 +12710,13 @@ export interface components {
              */
             item_kinds: {
                 [key: string]: string;
+            };
+            /**
+             * Step Kind Axes
+             * @description What each step kind alone implies on the two step axes (Johannes, 30 Oct): a kind's mark and the legend say it, and a card marks only what its kind doesn't.
+             */
+            step_kind_axes: {
+                [key: string]: components["schemas"]["StepKindAxesBody"];
             };
             /**
              * Step Kinds
@@ -15572,6 +15615,19 @@ export interface components {
         StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
+        /** StepKindAxesBody */
+        StepKindAxesBody: {
+            /**
+             * Needs Person
+             * @description A person answers every step of the kind; `null` where its placement decides.
+             */
+            needs_person: boolean | null;
+            /**
+             * Uses Llm
+             * @description An LLM carries out part of every step of the kind; a tool step's plan says it for that step (`uses_llm`), from its tool's contract.
+             */
+            uses_llm: boolean;
+        };
         /** StepLimits */
         StepLimits: {
             /** Maximum Tool Rounds */
@@ -15655,6 +15711,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Needs Person
+             * @description By its placement alone, before anything ran: a person gives one of its inputs, or answers it (a person step's response, a talk step's request). Whatever has run, so a step keeps it while a run fills its inputs.
+             */
+            needs_person: boolean;
+            /**
              * Prompt
              * @description An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.
              */
@@ -15672,6 +15733,11 @@ export interface components {
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];
+            /**
+             * Uses Llm
+             * @description An LLM carries out part of it: an agent or talk step, or a tool step whose tool's contract says so; an embedding model is no LLM. `null` while its tool doesn't resolve.
+             */
+            uses_llm: boolean | null;
             /**
              * Waits For
              * @description The earlier steps that fill its pending inputs when they run, in order.
@@ -16717,6 +16783,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Needs Person
+             * @description By its placement alone, before anything ran: a person gives one of its inputs, or answers it (a person step's response, a talk step's request). Whatever has run, so a step keeps it while a run fills its inputs.
+             */
+            needs_person: boolean;
+            /**
              * Prompt
              * @description An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.
              */
@@ -16736,6 +16807,11 @@ export interface components {
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];
+            /**
+             * Uses Llm
+             * @description An LLM carries out part of it: an agent or talk step, or a tool step whose tool's contract says so; an embedding model is no LLM. `null` while its tool doesn't resolve.
+             */
+            uses_llm: boolean | null;
             /**
              * Waits For
              * @description The earlier steps that fill its pending inputs when they run, in order.
@@ -18523,6 +18599,19 @@ export interface components {
             steps: components["schemas"]["WorkflowPickBody"][];
         };
         WorkflowStep: components["schemas"]["StepUse"] | components["schemas"]["SubWorkflowUse"];
+        /** WorkflowStepPlansBody */
+        WorkflowStepPlansBody: {
+            /**
+             * Steps
+             * @description Each step's plan before anything ran: what a person gives, what an earlier step fills, and the step's two axes (WD-1+3).
+             */
+            steps: components["schemas"]["StepPlanBody"][];
+            /**
+             * Version
+             * @description The model version the Workflow's pins resolved at.
+             */
+            version: string;
+        };
         /**
          * WorkflowSwitchBody
          * @description What the switch options are asked for: every compatible Workflow, or the one named
@@ -33575,6 +33664,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkflowListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workflow: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowStepPlansBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

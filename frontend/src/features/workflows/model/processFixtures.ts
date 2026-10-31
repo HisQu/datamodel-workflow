@@ -12,6 +12,7 @@ import type {
   WorkflowDefinition,
 } from "../../../api/content/processDefinitions";
 import { stepSummaryOf } from "../../../api/content/processItemsApi";
+import { holdProcessTerms } from "../../../api/content/processTermWords";
 
 /**
  * Fictional process items for tests: the seed's `annotate_and_model` as the acceptance
@@ -229,4 +230,20 @@ export function fixtureWorkflow(reference: string): WorkflowDefinition {
     throw new Error(`no fixture Workflow ${reference}`);
   }
   return workflow;
+}
+
+/** Holds what each step kind implies on the two step axes, as the server serves it (`process-terms`, module B's `KIND_AXES`). */
+export function holdServedKindAxes(): void {
+  holdProcessTerms({
+    core: "dmw-process 1.2.0-dev",
+    terms: [],
+    itemKinds: {},
+    stepKinds: {},
+    stepKindAxes: {
+      agent: { needsPerson: null, usesLlm: true },
+      human: { needsPerson: true, usesLlm: false },
+      tool: { needsPerson: null, usesLlm: false },
+      talk: { needsPerson: true, usesLlm: true },
+    },
+  });
 }

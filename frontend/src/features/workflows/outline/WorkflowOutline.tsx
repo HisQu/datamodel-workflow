@@ -7,11 +7,14 @@ import { stepKindOf } from "../graph/stepKind";
 import StepKindMark from "../graph/StepKindMark";
 import { classNames } from "../../../ui/styles/classNames";
 import { graphLevels, type GraphLevels } from "../model/graphLevels";
+import type { PlacementAxes } from "../model/placementAxes";
 import type { GraphNode, WorkflowGraph } from "../model/workflowGraph";
 
 interface WorkflowOutlineProps {
   graph: WorkflowGraph;
   states: ReadonlyMap<string, StepProgressState>;
+  /** Each step's placement axes by node ID (`placementAxes`, WD-1+3). */
+  axes: ReadonlyMap<string, PlacementAxes>;
 }
 
 /**
@@ -20,12 +23,12 @@ interface WorkflowOutlineProps {
  * the graph's numbers (`workflowGraph`), so the two views and a Thread's step list agree.
  * This is the view for keyboard and screen-reader use, and for printing.
  */
-export default function WorkflowOutline({ graph, states }: WorkflowOutlineProps) {
+export default function WorkflowOutline({ graph, states, axes }: WorkflowOutlineProps) {
   const levels = useMemo(() => graphLevels(graph), [graph]);
   const titles = useTitles(graph, states);
   return (
     <div className="app-card p-4">
-      <OutlineLevel parentId={null} levels={levels} states={states} titles={titles} />
+      <OutlineLevel parentId={null} levels={levels} states={states} axes={axes} titles={titles} />
     </div>
   );
 }
@@ -39,10 +42,11 @@ interface LevelProps {
   parentId: string | null;
   levels: GraphLevels;
   states: ReadonlyMap<string, StepProgressState>;
+  axes: ReadonlyMap<string, PlacementAxes>;
   titles: ReturnType<typeof useTitles>;
 }
 
-function OutlineLevel({ parentId, levels, states, titles }: LevelProps) {
+function OutlineLevel({ parentId, levels, states, axes, titles }: LevelProps) {
   const { t } = useTranslation();
   const nodes = levels.childrenOf(parentId);
   const inputs = nodes.filter((node) => node.band === "input");
@@ -56,7 +60,7 @@ function OutlineLevel({ parentId, levels, states, titles }: LevelProps) {
           <h4 className="app-text-muted text-xs font-semibold">{t("workflows.outline.inputs")}</h4>
           <ul className="mt-1 space-y-2">
             {inputs.map((node) => (
-              <OutlineItem key={node.id} node={node} feeds={feedsOf(node.id)} levels={levels} states={states} titles={titles} />
+              <OutlineItem key={node.id} node={node} feeds={feedsOf(node.id)} levels={levels} states={states} axes={axes} titles={titles} />
             ))}
           </ul>
         </section>
@@ -65,7 +69,7 @@ function OutlineLevel({ parentId, levels, states, titles }: LevelProps) {
         <h4 className="app-text-muted text-xs font-semibold">{t("workflows.outline.pipeline")}</h4>
         <ol className="mt-1 space-y-2">
           {pipeline.map((node) => (
-            <OutlineItem key={node.id} node={node} feeds={[]} levels={levels} states={states} titles={titles} />
+            <OutlineItem key={node.id} node={node} feeds={[]} levels={levels} states={states} axes={axes} titles={titles} />
           ))}
         </ol>
       </section>
@@ -73,7 +77,7 @@ function OutlineLevel({ parentId, levels, states, titles }: LevelProps) {
   );
 }
 
-function OutlineItem({ node, feeds, levels, states, titles }: { node: GraphNode; feeds: readonly string[] } & Omit<LevelProps, "parentId">) {
+function OutlineItem({ node, feeds, levels, states, axes, titles }: { node: GraphNode; feeds: readonly string[] } & Omit<LevelProps, "parentId">) {
   const { t } = useTranslation();
   const text = titles.get(node.id);
   const state = states.get(node.id) ?? null;
@@ -86,7 +90,7 @@ function OutlineItem({ node, feeds, levels, states, titles }: { node: GraphNode;
     <li className={classNames("space-y-0.5 text-sm", stepKind === null ? "" : `app-step-strip app-step-kind-${stepKind} pl-2`, text.optional === null ? "" : "app-step-optional")}>
       <span className="flex flex-wrap items-baseline gap-2">
         {text.number === null ? null : <StepNumber number={text.number} />}
-        {definitionKind === null ? <span className="app-text-muted text-xs">{text.kind}</span> : <StepKindMark kind={definitionKind} className="self-center" />}
+        {definitionKind === null ? <span className="app-text-muted text-xs">{text.kind}</span> : <StepKindMark kind={definitionKind} needsPerson={axes.get(node.id)?.needsPerson === true} className="self-center" />}
         <NodeTitle node={node} title={text.title} className="underline" />
         {text.optional === null ? null : <OptionalChip text={text.optional} />}
         {state === null ? null : <StepStateChip state={state} />}
@@ -96,7 +100,7 @@ function OutlineItem({ node, feeds, levels, states, titles }: { node: GraphNode;
       <NodeControls node={node} title={text.title} />
       {node.kind !== "step" && node.expanded ? (
         <div className="app-flow-outline-nested mt-2 pl-3">
-          <OutlineLevel parentId={node.id} levels={levels} states={states} titles={titles} />
+          <OutlineLevel parentId={node.id} levels={levels} states={states} axes={axes} titles={titles} />
         </div>
       ) : null}
     </li>

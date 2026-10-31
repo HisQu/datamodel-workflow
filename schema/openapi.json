@@ -1217,6 +1217,11 @@
             "title": "Accepts",
             "type": "array"
           },
+          "asks_person": {
+            "description": "With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.",
+            "title": "Asks Person",
+            "type": "boolean"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -1285,6 +1290,7 @@
           "wired_from",
           "takes_value",
           "takes_item",
+          "asks_person",
           "step_key",
           "destination"
         ],
@@ -12157,6 +12163,11 @@
             "title": "Accepts",
             "type": "array"
           },
+          "asks_person": {
+            "description": "With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.",
+            "title": "Asks Person",
+            "type": "boolean"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -12214,7 +12225,8 @@
           "value",
           "wired_from",
           "takes_value",
-          "takes_item"
+          "takes_item",
+          "asks_person"
         ],
         "title": "PlannedInputBody",
         "type": "object"
@@ -12873,6 +12885,12 @@
             "title": "Item Kinds",
             "type": "object"
           },
+          "step_kind_axes": {
+            "additionalProperties": {"$ref": "#/components/schemas/StepKindAxesBody"},
+            "description": "What each step kind alone implies on the two step axes (Johannes, 30 Oct): a kind's mark and the legend say it, and a card marks only what its kind doesn't.",
+            "title": "Step Kind Axes",
+            "type": "object"
+          },
           "step_kinds": {
             "additionalProperties": {"type": "string"},
             "description": "The class of each step definition kind (`agent`, `human`, `tool`).",
@@ -12886,7 +12904,7 @@
             "type": "array"
           }
         },
-        "required": ["core", "terms", "item_kinds", "step_kinds"],
+        "required": ["core", "terms", "item_kinds", "step_kinds", "step_kind_axes"],
         "title": "ProcessTermsBody",
         "type": "object"
       },
@@ -17413,6 +17431,27 @@
         "enum": ["agent", "human", "tool", "talk"],
         "type": "string"
       },
+      "StepKindAxesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "needs_person": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "description": "A person answers every step of the kind; `null` where its placement decides.",
+            "title": "Needs Person"
+          },
+          "uses_llm": {
+            "description": "An LLM carries out part of every step of the kind; a tool step's plan says it for that step (`uses_llm`), from its tool's contract.",
+            "title": "Uses Llm",
+            "type": "boolean"
+          }
+        },
+        "required": ["needs_person", "uses_llm"],
+        "title": "StepKindAxesBody",
+        "type": "object"
+      },
       "StepLimits": {
         "additionalProperties": false,
         "properties": {
@@ -17528,6 +17567,11 @@
             "description": "What an agent step needs of its LLM; `null` for other steps."
           },
           "name": {"title": "Name", "type": "string"},
+          "needs_person": {
+            "description": "By its placement alone, before anything ran: a person gives one of its inputs, or answers it (a person step's response, a talk step's request). Whatever has run, so a step keeps it while a run fills its inputs.",
+            "title": "Needs Person",
+            "type": "boolean"
+          },
           "prompt": {
             "anyOf": [
               {"type": "string"},
@@ -17549,6 +17593,14 @@
           },
           "step_key": {"title": "Step Key", "type": "string"},
           "step_kind": {"$ref": "#/components/schemas/StepKind"},
+          "uses_llm": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "description": "An LLM carries out part of it: an agent or talk step, or a tool step whose tool's contract says so; an embedding model is no LLM. `null` while its tool doesn't resolve.",
+            "title": "Uses Llm"
+          },
           "waits_for": {
             "description": "The earlier steps that fill its pending inputs when they run, in order.",
             "items": {"type": "string"},
@@ -17564,7 +17616,9 @@
           "waits_for",
           "reasons",
           "inputs",
-          "asked"
+          "asked",
+          "needs_person",
+          "uses_llm"
         ],
         "title": "StepPlanBody",
         "type": "object"
@@ -19349,6 +19403,11 @@
             "description": "What an agent step needs of its LLM; `null` for other steps."
           },
           "name": {"title": "Name", "type": "string"},
+          "needs_person": {
+            "description": "By its placement alone, before anything ran: a person gives one of its inputs, or answers it (a person step's response, a talk step's request). Whatever has run, so a step keeps it while a run fills its inputs.",
+            "title": "Needs Person",
+            "type": "boolean"
+          },
           "prompt": {
             "anyOf": [
               {"type": "string"},
@@ -19377,6 +19436,14 @@
           },
           "step_key": {"title": "Step Key", "type": "string"},
           "step_kind": {"$ref": "#/components/schemas/StepKind"},
+          "uses_llm": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "description": "An LLM carries out part of it: an agent or talk step, or a tool step whose tool's contract says so; an embedding model is no LLM. `null` while its tool doesn't resolve.",
+            "title": "Uses Llm"
+          },
           "waits_for": {
             "description": "The earlier steps that fill its pending inputs when they run, in order.",
             "items": {"type": "string"},
@@ -19392,7 +19459,9 @@
           "waits_for",
           "reasons",
           "inputs",
-          "asked"
+          "asked",
+          "needs_person",
+          "uses_llm"
         ],
         "title": "ThreadStepPlanBody",
         "type": "object"
@@ -22671,6 +22740,25 @@
           {"$ref": "#/components/schemas/StepUse"},
           {"$ref": "#/components/schemas/SubWorkflowUse"}
         ]
+      },
+      "WorkflowStepPlansBody": {
+        "additionalProperties": false,
+        "properties": {
+          "steps": {
+            "description": "Each step's plan before anything ran: what a person gives, what an earlier step fills, and the step's two axes (WD-1+3).",
+            "items": {"$ref": "#/components/schemas/StepPlanBody"},
+            "title": "Steps",
+            "type": "array"
+          },
+          "version": {
+            "description": "The model version the Workflow's pins resolved at.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": ["version", "steps"],
+        "title": "WorkflowStepPlansBody",
+        "type": "object"
       },
       "WorkflowSwitchBody": {
         "additionalProperties": false,
@@ -38208,6 +38296,105 @@
           }
         },
         "summary": "The Workflows of a model version (the latest if none is named): the library",
+        "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
+      "get": {
+        "description": "Any reviewed Workflow version the project may name, an earlier one too, as module B plans\na run's steps (`step_plans`), not only one the project lists (`prepare`). It may name its\nown versions and what a library version it pins holds in its reviewed history, never a\nlibrary's drafts (`may_reference`, M-3, JD-2); and only a version merged into its\nproject's `main` (`is_reviewed`, P-5), since only reviewed items' pins were admitted (M-3:\n\"pins inside reviewed items are the project's own content or its libraries'\"). A draft's\nplans are the editor's (WD-1+3 slice 4).",
+        "operationId": "read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "workflow",
+            "required": true,
+            "schema": {"title": "Workflow", "type": "string"}
+          },
+          {
+            "description": "Commit ID of the model version.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/WorkflowStepPlansBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One exact Workflow version's step plans before anything ran, pins resolved at a model version (the latest if none is named): what its graph shows; writes nothing",
         "tags": ["project content"]
       }
     },

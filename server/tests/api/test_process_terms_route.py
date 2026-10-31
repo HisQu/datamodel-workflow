@@ -32,5 +32,8 @@ def test_a_signed_in_reader_reads_the_term_words(tmp_path: Path) -> None:
             binding = next(term for term in body["terms"] if term["iri"] == _BINDING)
             assert {"text": "input source", "language": "en"} in binding["labels"]
             assert body["step_kinds"]["human"].endswith("#HumanStepDefinition")
+            # What each kind implies on the two step axes (WD-1+3), as module B's table says it.
+            assert body["step_kind_axes"]["human"] == {"needs_person": True, "uses_llm": False}
+            assert body["step_kind_axes"]["agent"] == {"needs_person": None, "uses_llm": True}
     finally:
         release_test_database(settings)

@@ -21,6 +21,7 @@ function input(changes: Partial<PlannedInput>): PlannedInput {
     takesItem: false,
     lineages: [],
     itemKinds: [],
+    asksPerson: true,
     ...changes,
   };
 }

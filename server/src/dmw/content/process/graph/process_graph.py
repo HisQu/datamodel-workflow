@@ -7,7 +7,8 @@ same bytes. Derived data, never stored as truth; the service caches it.
 Each version's own triples come from `item_triples.py` (cached per blob by the caller);
 this adds what depends on the content version: the module every item is in, the curators
 of its kind, the pinned closure of library items (PG-5) with their modules, and the
-declared inputs and outputs that need pins resolved (`declaration_triples.py`), the tool
+declared inputs and outputs that need pins resolved (`declaration_triples.py`), the two
+step axes (`step_axis_triples.py`), the tool
 versions the items pin that no tree holds, with what their pinners rely on, and the
 built-in tools the server ships, each with its interface (V22). The
 project's own module is a `dmwp:Library` if its bindings say so, else a `dmwp:Project`;
@@ -35,6 +36,7 @@ from dmw.content.process.graph.declaration_triples import (
 )
 from dmw.content.process.graph.item_classes import MODULE_CLASSES
 from dmw.content.process.graph.item_triples import builtin_tool_iri, item_version_quads
+from dmw.content.process.graph.step_axis_triples import step_axis_statements
 from dmw.content.process.graph.tool_triples import pinned_tool_quads
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.tools import ToolContent
@@ -47,6 +49,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.catalogue import CatalogueBuiltinTool
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.ids import ProjectId, UserId
@@ -73,6 +76,9 @@ class ProcessGraphInput:
     project_id: ProjectId
     versions: tuple[ProcessItemVersion, ...]
     """Every process item at the content version."""
+    types: TypeModel
+    """The data types of the content version's pinned closure, which say what a step input
+    fills, so a placement's person inputs are the ones its step plans name."""
     curators: Mapping[ProjectItemKind, frozenset[UserId]] = field(default_factory=dict)
     """The curators of each item kind in the project (module A); empty where unknown."""
     libraries: tuple[LibraryGraphInput, ...] = ()
@@ -149,6 +155,12 @@ def process_graph_quads(
         Quad(subject, predicate, object_, graph)
         for subject, predicate, object_ in pinned_declaration_statements(
             graph_input.closure, iris, builtin_tools, graph_input.pinned_items
+        )
+    )
+    quads.extend(
+        Quad(subject, predicate, object_, graph)
+        for subject, predicate, object_ in step_axis_statements(
+            graph_input.closure, iris, builtin_tools, graph_input.pinned_items, graph_input.types
         )
     )
     quads.extend(_builtin_tools(graph_input.builtin_tools, iris, graph))

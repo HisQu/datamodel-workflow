@@ -21,6 +21,8 @@ function plan(stepKey: string, missing = false): StepPlan {
     asked: [],
     prompt: null,
     llmRequirements: null,
+    needsPerson: KINDS[stepKey] === "person" || missing,
+    usesLlm: KINDS[stepKey] !== "person",
   };
 }
 

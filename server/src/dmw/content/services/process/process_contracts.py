@@ -29,7 +29,6 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     DisabledReason,
@@ -49,7 +48,7 @@ from dmw.content.process.declarations.input_sources import (
 )
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import model_closure
+from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.process_listing import (
     ListedModule,
     ListingScope,
@@ -81,9 +80,7 @@ if TYPE_CHECKING:
     from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
     from dmw.content.process.declarations.fitting import Offered
-    from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.process.model_closure import ModelClosure
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -211,15 +208,7 @@ class ProcessContractService:
 
     async def type_model(self, version: CollectionVersionRef) -> TypeModel:
         """The data types of the version's pinned closure (D1)."""
-        context = self._context
-
-        def build() -> TypeModel:
-            closure = model_closure(context, version)
-            return context.process_graphs.type_model(
-                version, lambda: closure_types(closure, context.item_files)
-            )
-
-        return await in_worker_thread(build)
+        return await in_worker_thread(lambda: version_types(self._context, version))
 
     async def workflow_defaults(
         self, version: CollectionVersionRef, workflow: VersionRef, step_key: str
@@ -362,13 +351,3 @@ class ProcessContractService:
 
 def _needle(text_filter: str | None) -> str:
     return text_filter.casefold().strip() if text_filter else ""
-
-
-def closure_types(closure: ModelClosure, codec: ItemFileCodec) -> TypeModel:
-    """The data types of the closure's core and of all its modules, domain and process
-    extensions alike. Synchronous."""
-    return core_types(closure.core.vocabulary.turtle).extended(
-        triple
-        for module in closure.modules()
-        for triple in codec.rdf.parse(module.content).graph.triples
-    )
