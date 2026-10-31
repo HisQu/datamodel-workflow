@@ -14,7 +14,7 @@ import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { TurnRunner } from "../../src/turns/turnRunner.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
-import { eventually, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage, useFakeAgent, type AgentTurnStartMessage } from "../support/fixtures.js";
+import { eventually, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage, useFakeAgent, type AgentTurnStartMessage } from "../support/fixtures.js";
 
 const noObservations: AgentObservations = {
   observeSession: () => undefined,
@@ -248,6 +248,23 @@ describe("agent process slots (X-2)", () => {
     ]);
     expect(test.answerTo(continued)?.type).toBe("turn.accepted");
     await eventually(() => test.registry.processCount === 1);
+  });
+
+  it("counts a session already giving way as gone when it fits the limit again: no other session gives way for it (Sol r4 R4-1)", async () => {
+    const test = setUp({ agentsAtOnce: "3" });
+    cleanUp = test.stop;
+    const sessions = [test.freshTurn(1), test.freshTurn(2), test.freshTurn(3)];
+    for (const start of sessions) await test.runToIdle(start);
+    test.limits.agents_at_once = 2;
+    const continueThread = (start: AgentTurnStartMessage) =>
+      turnStartMessage({ thread_id: start.payload.thread_id, agent_session: { mode: "continue", key: start.payload.agent_session.key }, mcp: null });
+    // Back to back: the first session is still closing when the second continue arrives.
+    const third = continueThread(required(sessions[2], "third"));
+    const second = continueThread(required(sessions[1], "second"));
+    test.runner.handleTurnStart(third);
+    test.runner.handleTurnStart(second);
+    expect([test.answerTo(third)?.type, test.answerTo(second)?.type]).toEqual(["turn.accepted", "turn.accepted"]);
+    expect(test.ofType("agent_session.closed").map((message) => message.payload.session_key)).toEqual([required(sessions[0], "first").payload.agent_session.key]);
   });
 
   it("never gives up a busy session: with every slot busy the turn waits, and runs once one is idle", async () => {

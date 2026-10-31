@@ -127,7 +127,9 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   }
 
   fitLimit(inUse: ReadonlySet<string>): void {
-    const over = this.slotsHeld() - this.slotLimit();
+    // What stays once the sessions already closing have ended: every claim holds a slot then.
+    const staying = [...this.sessions.keys()].filter((key) => !this.closing.has(key)).length + this.claims.size;
+    const over = staying - this.slotLimit();
     if (over <= 0) return;
     for (const idle of this.mayGiveWay(inUse).slice(0, over)) {
       // As for a new session (`claim`): the server stops continuing it at once (T-5).

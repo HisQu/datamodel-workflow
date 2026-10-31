@@ -23,7 +23,7 @@ describe("the approval page a step's notice offers (connector.md TA-4)", () => {
   it("is the Thread's connector's PC, when that connector is the viewer's own and online", () => {
     const own = [connector("host-pc", true, page), connector("other-pc", true, "http://127.0.0.1:40000/")];
     // The server asks that PC's connector to open its page there (F85), whichever PC this browser is on.
-    expect(approvalTargetOf(own, "host-pc", null)).toEqual({ connectorId: "host-pc", pc: "fictional-pc", pageServed: true, elsewhere: false });
+    expect(approvalTargetOf(own, "host-pc", null)).toEqual({ connectorId: "host-pc", pc: "fictional-pc", pageServed: true, elsewhere: false, agentsAtOnce: null, agentTitles: {} });
   });
 
   it("is offered to nobody else, and not while the connector is offline; a PC without its page is answered here only", () => {
