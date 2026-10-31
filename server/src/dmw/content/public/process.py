@@ -53,6 +53,7 @@ from dmw.content.process.declarations.fitting import (
     value_fits,
     workflow_defaults_at,
 )
+from dmw.content.process.declarations.form_schema import titled_form_schema
 from dmw.content.process.declarations.input_sources import (
     AskedInput,
     PlannedInput,
@@ -477,6 +478,7 @@ __all__ = [
     "step_declarations",
     "step_values",
     "term_words",
+    "titled_form_schema",
     "translated",
     "translated_label",
     "translated_name",

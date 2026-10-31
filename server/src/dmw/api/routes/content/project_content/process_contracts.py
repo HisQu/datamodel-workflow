@@ -47,6 +47,7 @@ from dmw.content.public.process import (
     ValueSource,
     WiringFacts,
     WorkflowPurpose,
+    titled_form_schema,
     translated,
     translated_label,
     translated_name,
@@ -346,6 +347,13 @@ class PreparedWorkflowBody(Body):
         """`language`: the inputs' labels in it, where their Workflow or step has them."""
         entry = prepared.entry
         translations = dict(entry.translations)
+        inputs = [
+            PreparedInputBody.of_prepared(item, translations, language)
+            for item in prepared.readiness.inputs
+        ]
+        asked = [AskedInputBody.of_asked(item, language) for item in prepared.asked]
+        # The form's titles are these labels, so the form and the bodies say the same (Sol r10).
+        titles = {i.name: i.label for i in inputs} | {a.destination: a.label for a in asked}
         return cls(
             reference=str(entry.reference),
             name=entry.name,
@@ -353,13 +361,10 @@ class PreparedWorkflowBody(Body):
             library=None if entry.library is None else str(entry.library),
             ready=prepared.readiness.ready,
             disabled_reasons=[DisabledReasonBody.of(item) for item in prepared.readiness.reasons],
-            inputs=[
-                PreparedInputBody.of_prepared(item, translations, language)
-                for item in prepared.readiness.inputs
-            ],
+            inputs=inputs,
             steps=[StepPlanBody.of(plan, language) for plan in prepared.steps],
-            asked=[AskedInputBody.of_asked(item, language) for item in prepared.asked],
-            form_schema=prepared.form_schema,
+            asked=asked,
+            form_schema=titled_form_schema(prepared.form_schema, titles),
         )
 
 

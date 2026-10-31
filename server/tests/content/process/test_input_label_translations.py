@@ -12,11 +12,22 @@ from dmw.api.routes.content.project_content.declaration_bodies import (
     AskedInputBody,
     StepPlanBody,
 )
-from dmw.api.routes.content.project_content.process_contracts import PreparedInputBody
-from dmw.content.process.declarations.fitting import PreparedInput, ValueSource
+from dmw.api.routes.content.project_content.process_contracts import (
+    PreparedInputBody,
+    PreparedWorkflowBody,
+)
+from dmw.content.process.datatypes.type_model import core_types
+from dmw.content.process.declarations.fitting import PreparedInput, Readiness, ValueSource
+from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.input_sources import AskedInput, PlannedInput, StepPlan
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
+from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.translations import Translation
+from dmw.content.services.process.process_listing import WorkflowListingEntry
+from dmw.content.services.process.workflow_preparation import PreparedWorkflow
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import VersionRef
+from tests.support import at
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -74,3 +85,60 @@ def test_an_authored_input_label_shows_in_the_readers_language_on_a_start_plan(
 ) -> None:
     assert _start_form_label(translations, language) == label
     assert _step_plan_labels(translations, language) == {label}
+
+
+@pytest.mark.parametrize(
+    ("language", "label"), [("de", "Vorgeschlagenes Ergebnis"), ("en", "Proposed result")]
+)
+def test_the_start_forms_schema_titles_its_inputs_by_the_same_labels(
+    language: str, label: str
+) -> None:
+    """Sol r10, R1: the form's JSON Schema titles say what the input bodies say."""
+    declaration = WorkflowInputDeclaration.model_validate(
+        {**DECLARED, "destination": "accept.result"}
+    )
+    prepared = PreparedInput(declaration, ValueSource.MISSING, None, None)
+    planned = PlannedInput(
+        InputDeclaration.model_validate({**DECLARED, "name": "note"}),
+        ValueSource.MISSING,
+        None,
+        None,
+        None,
+        takes_value=True,
+        translations={
+            "de": Translation(name="Schritt", description="", input_labels={"note": "Notiz"})
+        },
+    )
+    asked = AskedInput(step_key="accept", input=planned)
+    entry = WorkflowListingEntry(
+        reference=VersionRef.parse(f"{ItemId.generate()}@{'a' * 40}"),
+        name="Fictional acceptance",
+        description="",
+        step_count=1,
+        declarations=WorkflowDeclarations(
+            inputs=(declaration,), outputs=(), inputs_derived=False, resolved=True
+        ),
+        step_declarations={},
+        flat=None,
+        workflow_defaults={},
+        kind_class="https://w3id.org/hisqu/dmw/process#Workflow",
+        translations=TRANSLATIONS,
+    )
+    workflow = PreparedWorkflow(
+        entry=entry,
+        readiness=Readiness(inputs=(prepared,), reasons=()),
+        steps=(),
+        asked=(asked,),
+        form_schema=form_schema((prepared,), core_types(), (asked,)),
+    )
+
+    body = PreparedWorkflowBody.of(workflow, language)
+    titles = {
+        key: at(body.form_schema, "properties", key, "title") for key in ("result", "accept.note")
+    }
+
+    assert titles == {
+        "result": label,
+        "accept.note": "Notiz" if language == "de" else "Proposed result",
+    }
+    assert body.inputs[0].label == label
