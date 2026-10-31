@@ -130,6 +130,8 @@ describe("authoring round trips", () => {
     const stored = { ...newStepDefinition(kind, "Fictional step", "Explains fictional letters."), ...METADATA, types: ["urn:fictional:SpecialStep"], declared_inputs: [], declared_outputs: [] };
     const decoded = decodeProcessItemContent("step", { kind: "step", definition: stored });
     if (decoded?.kind !== "step") throw new Error("fixture");
+    // The project's own step, on main: its edit replaces it rather than deriving a copy (ADR-0037 D7).
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: BASE.reference }] })));
     await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: decoded.definition } }));
     await change("authoring.step.name", "Changed name");
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { kind: "step", definition: { ...stored, name: "Changed name" } } });

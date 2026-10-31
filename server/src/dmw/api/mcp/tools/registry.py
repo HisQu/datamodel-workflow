@@ -6,6 +6,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.api.mcp.tools.change_set_proposals import ProposeChangeSet
 from dmw.api.mcp.tools.change_sets import ReadChangeSet, ResubmitChangeSet
 from dmw.api.mcp.tools.corpus import ReadSourceText, SearchCorpus
 from dmw.api.mcp.tools.curation import ProposeTermCandidates
@@ -19,12 +20,7 @@ from dmw.api.mcp.tools.model import (
     SearchOntologyTerms,
     SelectOntologySlice,
 )
-from dmw.api.mcp.tools.outputs import (
-    ProposeChangeSet,
-    RunChecks,
-    SubmitAnnotations,
-    SubmitInstanceData,
-)
+from dmw.api.mcp.tools.outputs import RunChecks, SubmitAnnotations, SubmitInstanceData
 from dmw.api.mcp.tools.process_discovery import FindProcessItems, ItemUsages, ReadProcessGraph
 from dmw.api.mcp.tools.process_items import (
     ListProcessItems,

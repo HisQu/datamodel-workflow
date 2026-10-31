@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import GitObjectId
+    from dmw.kernel.refs import GitObjectId, VersionRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,4 +58,37 @@ class RemoveItem:
     based_on: GitObjectId | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class DeriveItem:
+    """An exact item version, changed in this project as the Workflow `within` runs it
+    (ADR-0037 D2, D7). Module B expands it into ordinary edits (`item_derivations.py`): the
+    changed item under a new ID that records `source`, each Workflow on the way to `within`
+    pinning its new child, and the bindings' `workflows` moved to the new root. Every other
+    pin stays as it is."""
+
+    source: VersionRef
+    """The version changed: a pinned library's, or one the project no longer holds."""
+    content: AnyItemContent
+    """The changed item, of the source's kind."""
+    within: VersionRef | None
+    """The Workflow version whose placements of `source` change: the one the request is about,
+    as the editor opened it or the person names it; never inferred (PK12-J1, built
+    provisionally, awaiting acceptance). `None` makes only the copy, which no Workflow uses
+    yet."""
+    item_id: ItemId | None = None
+    """The copy's ID, if the caller generated one, as `CreateItem` takes it."""
+
+
 type ItemEdit = CreateItem | ReplaceItem | PatchRdfItem | RemoveItem
+"""What a commit's plan writes (`item_edits.py`)."""
+type ProjectEdit = ItemEdit | DeriveItem
+"""What a proposal takes: ordinary edits, and derivations module B expands into them."""
+
+
+def edited_kind(edit: ItemEdit) -> ProjectItemKind:
+    """The kind of item the edit writes or removes."""
+    match edit:
+        case CreateItem(content=content) | ReplaceItem(content=content):
+            return content.item_kind
+        case PatchRdfItem(kind=kind) | RemoveItem(kind=kind):
+            return kind

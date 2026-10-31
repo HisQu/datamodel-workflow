@@ -4,6 +4,7 @@ import { readableJsonText } from "../../../../shared/formatting/readableJson";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import type { AppPath } from "../../../../shell/workspace";
 import type { AuthorIntent, EditIntent, EditWay } from "../threadIntent";
+import type { EditedItem } from "./editedItem";
 
 /** Making or changing one item (F37, SB-10 to SB-12, SB-16): the same view for both. */
 export type ItemIntent = AuthorIntent | EditIntent;
@@ -16,17 +17,28 @@ export interface ItemAtVersion {
   readonly reference: string;
 }
 
-/** The way the caller asks for (F116); by hand, with what to add to a Workflow's draft. */
+/** The way the caller asks for (F116), else the person chooses it; by hand, with what to add to a Workflow's draft; the Workflow version the item is changed in. */
 export interface EditRequest {
-  readonly way: EditWay;
+  readonly way?: EditWay;
   readonly carry?: string;
+  readonly within?: string;
 }
 
 /** Work on `item`: Open, Edit and Ask lead to this one intent (SB-16); `request` names the way, else the person chooses it. */
 export function editIntent(projectId: string, item: ItemAtVersion, returnTo: AppPath | null, request: EditRequest | null = null): EditIntent {
   const intent: EditIntent = { kind: "edit", projectId, returnTo, itemKind: item.itemKind, item: item.reference, name: item.name };
   if (request === null) return intent;
-  return { ...intent, way: request.way, ...(request.carry === undefined ? {} : { carry: request.carry }) };
+  return {
+    ...intent,
+    ...(request.way === undefined ? {} : { way: request.way }),
+    ...(request.carry === undefined ? {} : { carry: request.carry }),
+    ...(request.within === undefined ? {} : { within: request.within }),
+  };
+}
+
+/** The item an edit intent edits, with the Workflow version it is changed in. */
+export function editedItemOfIntent(intent: EditIntent): EditedItem {
+  return intent.within === undefined ? { kind: "item", reference: intent.item } : { kind: "item", reference: intent.item, within: intent.within };
 }
 
 const NEW_ITEM_FORMS: Partial<Readonly<Record<ItemKind, () => AppPath>>> = {
@@ -54,6 +66,7 @@ export function newItemFormPath(intent: AuthorIntent): AppPath | null {
 export function preparedMessage(intent: ItemIntent, t: TFunction): string {
   const kind = t(`authoring.ask.kinds.${intent.itemKind}`);
   if (intent.kind === "edit") {
+    if (intent.within !== undefined) return t("authoring.ask.aboutItemWithin", { kind, name: intent.name, reference: intent.item, within: intent.within });
     return t("authoring.ask.aboutItem", { kind, name: intent.name, reference: intent.item });
   }
   if (intent.draft === null) {
