@@ -142,10 +142,9 @@ SEGMENT_PATHS: Final = {
 def _merge_annotation_set(client: TestClient, world: ApiWorld, document: str) -> None:
     """A curator's merged annotation set on the document, over the Workflow's label list."""
     headers = world.headers
-    change_sets = _ok(
-        client.get(f"/api/projects/{world.project_id}/content/change-sets", headers=headers)
-    )
-    assert isinstance(change_sets, list)
+    listed = client.get(f"/api/projects/{world.project_id}/content/change-sets", headers=headers)
+    assert listed.status_code == 200, listed.text
+    change_sets: list[JsonValue] = listed.json()
     workflow_change_set = next(
         item for item in change_sets if at(item, "title") == "Add the fictional annotation Workflow"
     )
