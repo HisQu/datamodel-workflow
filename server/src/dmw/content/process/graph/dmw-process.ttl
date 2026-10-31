@@ -17,8 +17,9 @@
 # Workflows, tools and every kind of step carry their own words as schema:name and schema:description: the item's
 # source text untagged, and each translation with its language tag, such as @de (processes.md
 # P-21; built provisionally, awaiting acceptance).
-# A translation may also carry person-step instructions, choice_labels and derived input_labels.
-# Listing search includes translated input labels; authored declaration labels win.
+# A translation may also carry person-step instructions, choice_labels and input_labels.
+# A translated input label shows in its language for derived and authored inputs alike; the
+# authored label stays the source text. Listing search includes translated input labels.
 # Item display reads pick person-step instructions and choice labels
 # with P-21's language fallback; absent instructions use the source. The frozen Thread
 # request and authored definition retain source text. Instructions are not graph predicates.

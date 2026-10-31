@@ -13,6 +13,7 @@ project can read, not only one it lists (WD-1+3).
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from collections.abc import Mapping
 from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, Query, Request
@@ -41,11 +42,13 @@ from dmw.content.public.process import (
     GivenType,
     PreparedInput,
     StepKind,
+    Translation,
     TypeRef,
     ValueSource,
     WiringFacts,
     WorkflowPurpose,
     translated,
+    translated_label,
     translated_name,
 )
 from dmw.content.public.project import ProjectItemKind
@@ -103,17 +106,9 @@ class StepListingBody(Body):
                     inputs=[
                         DeclaredInputBody.of(item).model_copy(
                             update={
-                                "label": (
-                                    translated(
-                                        entry.name,
-                                        entry.description,
-                                        entry.definition.translations,
-                                        language,
-                                    )[4]
-                                    or {}
-                                ).get(item.name, item.label)
-                                if entry.declarations.inputs_derived
-                                else item.label
+                                "label": translated_label(
+                                    item.name, item.label, entry.definition.translations, language
+                                )
                             }
                         )
                         for item in entry.declarations.inputs
@@ -202,7 +197,7 @@ class WorkflowListingEntryBody(Body):
     @classmethod
     def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None, language: str | None) -> Self:
         """`language`: the name and description in it where the Workflow has them (P-21)."""
-        name, description, _, _, input_labels = translated(
+        name, description, _, _, _ = translated(
             entry.name, entry.description, dict(entry.translations), language
         )
         return cls(
@@ -224,9 +219,9 @@ class WorkflowListingEntryBody(Body):
             inputs=[
                 DeclaredWorkflowInputBody.of_workflow(item).model_copy(
                     update={
-                        "label": (input_labels or {}).get(item.name, item.label)
-                        if entry.declarations.inputs_derived
-                        else item.label
+                        "label": translated_label(
+                            item.name, item.label, dict(entry.translations), language
+                        )
                     }
                 )
                 for item in entry.declarations.inputs
@@ -307,10 +302,18 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
     )
 
     @classmethod
-    def of_prepared(cls, prepared: PreparedInput) -> Self:
-        fields = DeclaredWorkflowInputBody.of_workflow(prepared.declaration).model_dump()
+    def of_prepared(
+        cls,
+        prepared: PreparedInput,
+        translations: Mapping[str, Translation] | None,
+        language: str | None,
+    ) -> Self:
+        """`translations`: the Workflow's, whose input this is; its label in `language`."""
+        declaration = prepared.declaration
+        fields = DeclaredWorkflowInputBody.of_workflow(declaration).model_dump()
+        label = translated_label(declaration.name, declaration.label, translations, language)
         return cls(
-            **{**fields, "default": prepared.default},
+            **{**fields, "default": prepared.default, "label": label},
             value_source=prepared.source,
             value=prepared.value,
             lineages=[TypeLineageBody.of(lineage) for lineage in prepared.lineages],
@@ -339,8 +342,10 @@ class PreparedWorkflowBody(Body):
     )
 
     @classmethod
-    def of(cls, prepared: PreparedWorkflow) -> Self:
+    def of(cls, prepared: PreparedWorkflow, language: str | None) -> Self:
+        """`language`: the inputs' labels in it, where their Workflow or step has them."""
         entry = prepared.entry
+        translations = dict(entry.translations)
         return cls(
             reference=str(entry.reference),
             name=entry.name,
@@ -348,9 +353,12 @@ class PreparedWorkflowBody(Body):
             library=None if entry.library is None else str(entry.library),
             ready=prepared.readiness.ready,
             disabled_reasons=[DisabledReasonBody.of(item) for item in prepared.readiness.reasons],
-            inputs=[PreparedInputBody.of_prepared(item) for item in prepared.readiness.inputs],
-            steps=[StepPlanBody.of(plan) for plan in prepared.steps],
-            asked=[AskedInputBody.of_asked(item) for item in prepared.asked],
+            inputs=[
+                PreparedInputBody.of_prepared(item, translations, language)
+                for item in prepared.readiness.inputs
+            ],
+            steps=[StepPlanBody.of(plan, language) for plan in prepared.steps],
+            asked=[AskedInputBody.of_asked(item, language) for item in prepared.asked],
             form_schema=prepared.form_schema,
         )
 
@@ -360,10 +368,12 @@ class PreparationBody(Body):
     workflows: list[PreparedWorkflowBody]
 
     @classmethod
-    def of(cls, preparation: Preparation) -> Self:
+    def of(cls, preparation: Preparation, language: str | None) -> Self:
         return cls(
             version=str(preparation.version),
-            workflows=[PreparedWorkflowBody.of(prepared) for prepared in preparation.workflows],
+            workflows=[
+                PreparedWorkflowBody.of(prepared, language) for prepared in preparation.workflows
+            ],
         )
 
 
@@ -416,7 +426,9 @@ async def list_steps(
     "readiness and start form; writes nothing",
     responses=CONTENT_READ_RESPONSES,
 )
-async def prepare(project_id: str, body: PrepareBody, caller: Caller) -> PreparationBody:
+async def prepare(
+    project_id: str, body: PrepareBody, caller: Caller, language: RequestLanguage
+) -> PreparationBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, body.version)
@@ -429,7 +441,7 @@ async def prepare(project_id: str, body: PrepareBody, caller: Caller) -> Prepara
             values=dict(body.values),
         )
     )
-    return PreparationBody.of(preparation)
+    return PreparationBody.of(preparation, language)
 
 
 class WorkflowStepPlansBody(Body):
@@ -447,7 +459,11 @@ class WorkflowStepPlansBody(Body):
     responses=CONTENT_READ_RESPONSES,
 )
 async def read_workflow_step_plans(
-    project_id: str, workflow: str, caller: Caller, version: VersionQuery = None
+    project_id: str,
+    workflow: str,
+    caller: Caller,
+    language: RequestLanguage,
+    version: VersionQuery = None,
 ) -> WorkflowStepPlansBody:
     """Any reviewed Workflow version the project may name, an earlier one too, as module B plans
     a run's steps (`step_plans`), not only one the project lists (`prepare`). It may name its
@@ -474,5 +490,5 @@ async def read_workflow_step_plans(
         model_version, reference, WiringFacts()
     )
     return WorkflowStepPlansBody(
-        version=str(model_version), steps=[StepPlanBody.of(plan) for plan in plans]
+        version=str(model_version), steps=[StepPlanBody.of(plan, language) for plan in plans]
     )
