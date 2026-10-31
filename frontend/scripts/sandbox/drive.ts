@@ -49,10 +49,12 @@ const BROWSER_ARGS = ["--disable-gpu", "--disable-software-rasterizer", "--in-pr
 const REPORT_TIMEOUT = 10000;
 // Chromium flushes every connection, loopback included, when any interface on the host gains or
 // loses an address: another job's Docker network created or removed (D3, proven by a probe:
-// 112 and 120 aborted loads in 20 ms). A page whose loads were aborted is left half loaded, so
-// its walk fails by name instead of shooting it.
+// 112 and 120 aborted loads in 20 ms). A page whose render loads (its modules, styles, fonts,
+// images) were aborted is left half loaded, so its walk fails by name instead of shooting it. A
+// background fetch the app shrugs off (its build check) doesn't count.
 const NETWORK_CHANGED = "net::ERR_NETWORK_CHANGED";
-// Each open page's first load aborted by a network change since its last goto, by its time.
+const RENDER_LOADS: ReadonlySet<string> = new Set(["document", "script", "stylesheet", "font", "image"]);
+// Each open page's first render load aborted by a network change since its last goto, by its time.
 const networkChanged = new Map<Page, string>();
 
 /** Throws if a host network change aborted the page's loads since its last goto (D3). */
@@ -372,7 +374,8 @@ async function openedPage(browser: Browser, origin: string, account: Account | u
   }
   const page = await context.newPage();
   page.on("requestfailed", (request) => {
-    if (request.failure()?.errorText === NETWORK_CHANGED && !networkChanged.has(page)) networkChanged.set(page, new Date().toISOString());
+    const aborted = request.failure()?.errorText === NETWORK_CHANGED && RENDER_LOADS.has(request.resourceType());
+    if (aborted && !networkChanged.has(page)) networkChanged.set(page, new Date().toISOString());
   });
   page.on("pageerror", (error) => { say(`PAGE ERROR: ${error.message.slice(0, 300)}`); });
   page.on("console", (message) => { if (message.type() === "error") say(`CONSOLE ERROR: ${message.text().slice(0, 300)}`); });
