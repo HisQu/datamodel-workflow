@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from typing import Final
 
 from .common import RUN_LABEL, GateError, tool
-from .runs import leftover_runs, remove_run
+from .runs import LeftoverRun, leftover_runs, remove_run
 
 DEFAULT_AGE_HOURS: Final = 4.0
 
@@ -39,10 +39,17 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
 
+def stale_runs(runs: list[LeftoverRun], older_than_hours: float) -> list[LeftoverRun]:
+    """Of the runs whose labelled resources outlived them, those started this many hours ago or
+    more: the one selection `just gate-clean` and a gate on Windows use."""
+    now = time.time()
+    return [run for run in runs if run.is_older_than(older_than_hours * 3600, now)]
+
+
 def clean(arguments: argparse.Namespace) -> int:
     docker = tool("docker")
     runs = leftover_runs(docker)
-    stale = [run for run in runs if run.is_older_than(arguments.older_than * 3600, time.time())]
+    stale = stale_runs(runs, arguments.older_than)
     if len(runs) > len(stale):
         print(f"Kept {len(runs) - len(stale)} run(s) younger than {arguments.older_than:g} h.")
     if not stale:

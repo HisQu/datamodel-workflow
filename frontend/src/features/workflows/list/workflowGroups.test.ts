@@ -1,14 +1,10 @@
 import { expect, it } from "vitest";
-import type { WorkflowSummary } from "../../../api/content/workflowsApi";
 import { processTerm } from "../../../api/content/processTerms";
 import { matchesSearch, searchWords, workflowGroups } from "./workflowGroups";
+import { listedWorkflow as workflow } from "./workflowListFixtures";
 
 /** Lists without themes title none. */
 const NO_THEMES = (theme: string) => theme;
-const workflow = (id: string, facts: Partial<WorkflowSummary> = {}): WorkflowSummary => ({
-  reference: `${id}@1`, name: id, description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null,
-  library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, searchText: id, ...facts,
-});
 
 it("groups by what the listing says a Workflow is, a starred one only under favourites (F97)", () => {
   const listed = [

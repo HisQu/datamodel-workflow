@@ -135,9 +135,9 @@ def test_against_databases(
     with_exchange: bool,
     profile: mongo_search.Profile,
 ) -> str:
-    """Start the run's databases on `profile`, run the server tests against them while watching
-    them (watch.py), rerun the failed ones once (`rerun`: the same pytest without xdist or a
-    report), and remove what carries the run's ID on every exit."""
+    """Start the run's databases on the lane's `profile`, run the server tests against them
+    while watching them (watch.py), rerun the failed ones once (`rerun`: the same pytest without
+    xdist or a report), and remove what carries the run's ID on every exit."""
     docker = tool("docker")
     environment = {
         **os.environ,
@@ -183,7 +183,7 @@ def test_against_databases(
                     raise GateError(message)  # noqa: TRY301 - the handler below names it
                 return output
         except GateError as error:
-            if (reason := phases.stopped or watch.death) is not None:
+            if (reason := watch.death) is not None:
                 message = f"the server tests were stopped: {reason}"
                 raise GateError(message) from error
             verdict = rerun_failures(snapshot, rerun, environment, phases, watch)

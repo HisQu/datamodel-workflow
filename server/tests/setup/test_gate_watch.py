@@ -30,9 +30,9 @@ def module(name: str) -> ModuleType:
     return importlib.import_module(f"gate_runner.{name}")
 
 
-# Spec: PI-4: stopping main kills a running process and its descendants, and
-# a main phase created afterwards stops its tree as it attaches.
-def test_a_main_stop_kills_running_and_later_trees(tmp_path: Path) -> None:
+# Spec: PI-4: stopping a phase (the death watch stops the server tests') kills its running process
+# and its descendants, and a tree that attaches to it afterwards is stopped as it attaches.
+def test_a_phase_stop_kills_running_and_later_trees(tmp_path: Path) -> None:
     processes, phase_module = module("process_tree"), module("phases")
     phases = phase_module.PhaseLog(RUN_ID, "0000abc", phase_module.Scope.FULL)
     command = [
@@ -42,15 +42,15 @@ def test_a_main_stop_kills_running_and_later_trees(tmp_path: Path) -> None:
         "subprocess.Popen([sys.executable,'-c','import time;time.sleep(120)']); "
         "print('ready',flush=True); time.sleep(120)",
     ]
-    for late in (False, True):
-        with phases.phase("later" if late else "running") as phase:
+    with phases.phase("server-tests") as phase:
+        for late in (False, True):
             tree = processes.ProcessTree(command, tmp_path, None)
             try:
                 if not late:
                     assert tree.process.stdout.readline().strip() == b"ready"
                 phase.attach(tree)
                 if not late:
-                    phases.stop_main("static checks failed: check-web")
+                    phase.stop()
                 tree.process.communicate(timeout=5)  # inherited stdout proves the child ended too
                 assert tree.process.returncode != 0
             finally:
@@ -290,6 +290,12 @@ def inspected(code: int, stdout: str, stderr: str = "") -> subprocess.CompletedP
                 1, f"/{RUN_ID}-mongot true false\n", f"Error: No such object: {RUN_ID}-mongo"
             ),
             f"{RUN_ID}-mongo: gone as the tests ended",
+        ),
+        (  # Docker CLI 29's spelling
+            inspected(
+                1, f"/{RUN_ID}-mongo true false\n", f"error: no such object: {RUN_ID}-mongot"
+            ),
+            f"{RUN_ID}-mongot: gone as the tests ended",
         ),
         (
             inspected(0, f"/{RUN_ID}-mongo false false\n/{RUN_ID}-mongot true false\n"),

@@ -14,6 +14,10 @@ GTA's contract is not checked here: its export needs SSH to the pinned GTA repos
 
 Run from the repository root (`just check-generated`); `--root` checks another folder, which the
 guard's own test uses. Needs uv, node, and the installed packages of the connector and the web app.
+
+When files are stale, the fresh ones also go into `.local/check-out/generated.patch` (a gate's
+results carry it as `check-out/generated.patch`): `git apply` it at the repository root and commit,
+with nothing regenerated where the packages aren't installed (the product lead, 31 Oct 2026).
 """
 
 from __future__ import annotations
@@ -29,7 +33,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from gate_runner.common import CHECK_OUTPUTS
+
 ROOT: Final = Path(__file__).resolve().parent.parent
+PATCH_NAME: Final = "generated.patch"
 SHOWN_DIFF_LINES: Final = 24
 STEP_TIMEOUT_SECONDS: Final = 600
 
@@ -168,7 +175,10 @@ def unlink_directory(link: Path) -> None:
 
 def copy_inputs(repository: Path, scratch: Path) -> None:
     for relative in (
-        CONNECTOR_SCRIPT, CONNECTOR_CONFIGURATION_SCHEMA, *FRONTEND_SCRIPTS, *GENERATOR_MODULES
+        CONNECTOR_SCRIPT,
+        CONNECTOR_CONFIGURATION_SCHEMA,
+        *FRONTEND_SCRIPTS,
+        *GENERATOR_MODULES,
     ):
         destination = scratch / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -262,17 +272,59 @@ def differences(
     return found
 
 
+def file_patch(path: str, committed: str | None, fresh: str | None) -> str:
+    """One file's change from its committed text to the fresh one, as `git apply` reads it."""
+    lines = [f"diff --git a/{path} b/{path}\n"]
+    if committed is None:
+        lines.append("new file mode 100644\n")
+    if fresh is None:
+        lines.append("deleted file mode 100644\n")
+    before = [] if committed is None else committed.splitlines(keepends=True)
+    after = [] if fresh is None else fresh.splitlines(keepends=True)
+    old = "/dev/null" if committed is None else f"a/{path}"
+    new = "/dev/null" if fresh is None else f"b/{path}"
+    lines.extend(
+        line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n"
+        for line in difflib.unified_diff(before, after, old, new)
+    )
+    return "".join(lines)
+
+
+def stale_patch(generated: GeneratedSet, fresh: dict[str, str], committed: dict[str, str]) -> str:
+    """Every file of the set the fresh run changes, adds or no longer writes; none when the
+    generator wrote nothing, which is a failure to run, not a change."""
+    if not fresh:
+        return ""
+    return "".join(
+        file_patch(f"{generated.folder}/{name}", committed.get(name), fresh.get(name))
+        for name in sorted(fresh.keys() | committed.keys())
+        if fresh.get(name) != committed.get(name)
+    )
+
+
 def check(repository: Path, scratch: Path) -> list[str]:
+    # An earlier run's patch goes first: a run that fails before it compares leaves none.
+    path = repository / CHECK_OUTPUTS / PATCH_NAME
+    path.unlink(missing_ok=True)
     generate(repository, scratch)
     failures: list[str] = []
+    patch = ""
     for generated in SETS:
-        fresh = read_set(scratch, generated)
-        found = differences(generated, fresh, read_set(repository, generated))
+        fresh, committed = read_set(scratch, generated), read_set(repository, generated)
+        found = differences(generated, fresh, committed)
         if found:
             failures.append(f"{generated.name} is stale. Regenerate: {generated.fix}")
             failures.extend(found)
+            patch += stale_patch(generated, fresh, committed)
         else:
             print(f"ok  {generated.name} ({len(fresh)} files)")
+    if patch:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(patch.encode("utf-8"))
+        failures.append(
+            f"The fresh files as one patch: {path} (in a gate's results: check-out/{PATCH_NAME}). "
+            "Apply it at the repository root with `git apply`, then commit."
+        )
     return failures
 
 

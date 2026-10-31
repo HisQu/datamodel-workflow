@@ -8,24 +8,26 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from tests.api.library_extraction import bind_library, seed_library
-from tests.api.routes.data.test_instance_data_routes import _ok, api_world
+from tests.api.library_extraction import bind_library
+from tests.api.routes.data.test_instance_data_routes import _ok
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
 
 pytestmark = pytest.mark.mongo_integration
-__all__ = ["api_world"]
 
 PREPARE_THE_ENTRY: Final = "Prepare the entry"
 PARENTS: Final = {"Modelling mode: annotate and model", "Extraction mode: extract knowledge"}
 
 
-def test_a_sub_workflow_names_the_workflows_that_run_it(api_world: ApiWorld) -> None:
-    world = api_world
-    library = seed_library(world)
+def test_a_sub_workflow_names_the_workflows_that_run_it(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    world = library_world
+    library = seeded_library.library_project_id
     bind_library(world, library)
 
     def listed(query: str | None = None) -> dict[str, dict[str, JsonValue]]:

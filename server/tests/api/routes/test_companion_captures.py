@@ -21,17 +21,18 @@ from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef
-from tests.accounts.test_companion_identity import FakeEngine
 from tests.api.companion_captures_setup import (
     ISSUER,
     NAME,
     TARGET,
     TOKEN,
     CaptureWorld,
-    propose_unaligned_term,
+    exported,
+    release,
 )
 from tests.api.library_extraction import extractions
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok
+from tests.api.unaligned_terms import propose_unaligned_term
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import admit_any_pins, at, each
 
@@ -42,20 +43,23 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.data import CompanionCapture
-    from tests.api.companion_captures_setup import SeededLibrary
+    from tests.api.companion_captures_setup import ReleasedWorld, SeededLibrary
 
-pytestmark = [pytest.mark.mongo_integration, pytest.mark.library_seed]
+pytestmark = pytest.mark.mongo_integration
 PATH = "/api/companion-apps/researchspace/captures"
 
 
 @pytest.fixture
-def world(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seeded_library: SeededLibrary
-) -> Iterator[CaptureWorld]:
-    engine = FakeEngine()
-    monkeypatch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: engine)
-    with seeded_library.capture_world(tmp_path) as world:
-        yield world
+def world(tmp_path: Path, released_world: ReleasedWorld) -> Iterator[CaptureWorld]:
+    with released_world.restored(tmp_path) as api:
+        yield exported(api, released_world.released)
+
+
+@pytest.fixture
+def fresh_world(tmp_path: Path, seeded_library: SeededLibrary) -> Iterator[CaptureWorld]:
+    """Extracted, accepted, released and exported anew: the journey every save starts from."""
+    with seeded_library.restored(tmp_path) as api:
+        yield exported(api, release(api, seeded_library.library_project_id))
 
 
 def _answer(world: CaptureWorld, edit: CompanionCapture) -> dict[str, JsonValue]:
@@ -116,8 +120,9 @@ def _modelling_origin(world: CaptureWorld, edit: CompanionCapture) -> ThreadEntr
 
 
 def test_literal_correction_is_the_historians_human_review_with_explicit_quads(
-    world: CaptureWorld,
+    fresh_world: CaptureWorld,
 ) -> None:
+    world = fresh_world
     edit = world.edit("Adela Fictional")
     response = world.post(edit)
     assert response["state"] == "delivered", world.admission(edit)

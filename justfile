@@ -212,6 +212,20 @@ _seed-rg email project prepare documents flags:
     uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --recorded-source ../../server/seed/rg/corpus/source.json --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 
+# Walk the app headless on disposable, seeded DMW stacks as fleet jobs: `just sandbox walk <walk.json>...` submits one job per walk file (`--commit REV`, default HEAD; `--dry-run` prints the jobs), waits, and copies each job's shots, logs and summary into .local/sandbox.results (scripts/sandbox_runner/README.md).
+[windows]
+[positional-arguments]
+sandbox *arguments:
+    #!python
+    # PowerShell would parse the arguments again, so Python forwards each one as given.
+    import subprocess, sys
+    sys.exit(subprocess.call([sys.executable, "scripts/sandbox.py", *sys.argv[1:]]))
+
+[unix]
+[positional-arguments]
+sandbox *arguments:
+    python scripts/sandbox.py "$@"
+
 # Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).
 tool-wheels *flags:
     {{script}} scripts/tool_wheels.py {{flags}}
@@ -290,7 +304,7 @@ nrese-down:
 # Run every test and check, as CI does.
 check: check-leaves
 
-# The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. `just gate` leaves the server-test leaf to its full suite; everything else runs them through `just check-leaves`.
+# The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server lane's whole suite; everything else runs them through `just check-leaves`.
 [private]
 _static-checks: check-core-boundary check-agents-size check-file-size check-typing-escapes check-fleet-scripts check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-generated check-code-map
 
@@ -302,7 +316,7 @@ check-leaves *flags:
 alias check-except-server-tests := check-leaves
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
-# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the database-free server suite, which the builder's Linux static gate and every full gate run, skipping a leaf that passed for this exact tree (`just verify --no-reuse` or `just verify "<tests>" --no-reuse` reruns the included leaves); the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py).
+# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the database-free server suite, which every gate runs (a builder's in its static lane, a full gate's in its server lane), skipping a leaf that passed for this exact tree (`just verify --no-reuse` or `just verify "<tests>" --no-reuse` reruns the included leaves); the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py).
 verify tests="" *flags:
     python scripts/tree_guard.py run -- just {{ if workers == "" { "" } else { "workers=" + quote(workers) } }} {{ if connector_data == "" { "" } else { "connector_data=" + quote(connector_data) } }} _verify {{ if tests == "--no-reuse" { if flags == "" { "no-reuse" } else { error("just verify has one option, --no-reuse") } } else if tests =~ '^-' { error("just verify's one option is --no-reuse, alone or after the test paths") } else if flags == "" { "reuse" } else if flags == "--no-reuse" { "no-reuse" } else { error("just verify has one option, --no-reuse") } }} {{ quote(if tests == "--no-reuse" { "" } else { tests }) }}
 
@@ -318,8 +332,8 @@ _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
     node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
-# The gate before a push: on a clean snapshot of HEAD (a fleet gate whose HEAD lacks origin/v2 checks HEAD merged onto it; `--purpose merge` refuses such a HEAD), first `just test-connector-install-linux` (when the change touches packaging) and `just check-visible-ids` (P-I), so they fail early; then every static check (`_static-checks`, none reused) beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; a host without the pinned NRESE image builds it once, `just nrese-build`; `--workers N`). `just gate --purpose build --dry-run` prints the job. `just gate --plan` starts nothing: it prints HEAD's change level against origin/v2 (L0-L3, `--raise L3 --reason TEXT` raises it), its L3 triggers, the stages and focused tests to run at your tip, and what the level asks (scripts/gate_runner/levels.py; path risks in scripts/code_map.toml `[risks]`).
-# It runs as a fleet job (scripts/gate_runner/fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER): `--on this-pc` (default) or `linux-full` runs the full gate. Builders' proof gates require `--purpose build`; the integrator and orchestrator run batch, merge and deploy gates with `--purpose merge --decides "<batch> at <tip>"`. The purpose selects dmw.gate-local or dmw.gate-local-merge on this PC, dmw.gate-full or dmw.gate-full-merge on Linux. `linux` runs database-free checks; `docker-pytest` runs only named server tests (`--tests PATH ...`); both refuse `--purpose`. `--plan` and `--local` take no purpose. Each option arrives intact, so a `--decides` text may hold spaces. It waits (`--deadline MINUTES`) and prints the summary. `--local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
+# The gate before a push, on clean snapshots of HEAD (a gate whose HEAD lacks origin/v2 checks HEAD merged onto it; `--purpose merge` refuses such a HEAD): one fleet job for each lane, waited for together; it fails if any lane fails (scripts/gate.py; lanes in scripts/gate_runner/plan.py, jobs in fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER). Without `--purpose`, a builder's gate: the static lane (every static check, the database-free server tests included, none reused), the server tests the change mirrors against a disposable in-memory MongoDB, and the stages its paths select at the tip (the exchange test, the packaged install, the tray). `--tests PATH ...` runs only those server tests. `--purpose build` (a builder's L3 proof) or `--purpose merge --decides "<batch> at <tip>"` (the integrator's and orchestrator's batch, merge and deploy gates) runs a full gate: the static checks; the whole server suite, run once in parallel workers against the databases and the exchange stack, failing if a database or exchange test is skipped (a host without the pinned NRESE image builds it once, `just nrese-build`; `--workers N`); `just check-visible-ids` (P-I); and `just test-connector-install-linux` and `just check-tray` when the change touches them. A merge gate's jobs carry the fleet's merge-gate priority class.
+# `--dry-run` prints the jobs. `just gate --plan` starts nothing: it prints HEAD's change level against origin/v2 (L0-L3, `--raise L3 --reason TEXT` raises it), its L3 triggers and what the level asks (scripts/gate_runner/levels.py; path risks in scripts/code_map.toml `[risks]`), then the lanes each gate runs. Each option arrives intact, so a `--decides` text may hold spaces. It waits (`--deadline MINUTES`) and prints each job's summary. `--local` runs the lanes here, one after another (never `--purpose merge`); so does a gate whose coordinator can't be reached, never one the fleet holds back.
 # Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
 [windows]
