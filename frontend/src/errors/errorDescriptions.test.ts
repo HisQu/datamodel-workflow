@@ -41,6 +41,20 @@ describe("describeUiError", () => {
     );
   });
 
+  // Spec: J2-09, PK-4+5: a refusal's reason says what to do; a library's item names its library, the server's English stays out.
+  it("reads a refusal by its code and reason, before its kind of record", () => {
+    const library = { ...problem("resource_not_found", 404), details: { resource_kind: "item", reason: "held_by_library", owning_project_id: "fictional-library" } };
+    expect(describeUiError({ kind: "problem", problem: library })).toMatchObject({
+      titleKey: "errors.problem.resource_not_found.reasons.held_by_library.title",
+      messageKey: "errors.problem.resource_not_found.reasons.held_by_library.message",
+      namedProject: "fictional-library",
+      technicalDetail: null,
+    });
+    const other = { ...problem("resource_not_found", 404), details: { resource_kind: "thread", reason: "unlisted" } };
+    expect(describeUiError({ kind: "problem", problem: other })).toMatchObject({ messageKey: "errors.problem.resource_not_found.resourceKinds.thread" });
+    expect(describeUiError({ kind: "problem", problem: other })).not.toHaveProperty("namedProject");
+  });
+
   it("shows the connector's reason when an agent is unavailable, such as a missing login (F-2)", () => {
     const notLoggedIn = { ...problem("agent_unavailable", 503), detail: "The agent is not logged in on the host's PC." };
     expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");

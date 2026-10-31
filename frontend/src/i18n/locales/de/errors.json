@@ -1,4 +1,5 @@
 {
+  "anotherProject": "eines anderen Projekts",
   "appOutdated": {
     "message": "Laden Sie die Seite neu, um mit der neuen Version weiterzuarbeiten.",
     "title": "DMW wurde aktualisiert"
@@ -243,6 +244,12 @@
     },
     "resource_not_found": {
       "message": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz.",
+      "reasons": {
+        "held_by_library": {
+          "message": "Leiten Sie eine eigene Fassung dieses Projekts ab, um es zu ändern.",
+          "title": "Gehört zur Bibliothek {{project}}"
+        }
+      },
       "resourceKinds": {
         "connector": "Diesen Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der Connectors neu.",
         "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr Connector zeigt. Wurde der Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",

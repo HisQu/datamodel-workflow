@@ -1,4 +1,5 @@
 {
+  "anotherProject": "of another project",
   "appOutdated": {
     "message": "Reload the page to continue with the new version.",
     "title": "DMW was updated"
@@ -243,6 +244,12 @@
     },
     "resource_not_found": {
       "message": "What you asked for does not exist, or not in this version. Check the link or the reference.",
+      "reasons": {
+        "held_by_library": {
+          "message": "Derive this project's own version to change it.",
+          "title": "Belongs to the library {{project}}"
+        }
+      },
       "resourceKinds": {
         "connector": "This connector does not exist, or it is not yours. Reload the list of connectors.",
         "device_authorization": "No pairing has this code. Compare it with the code your connector shows. If the connector has stopped or restarted, start pairing again on the PC.",

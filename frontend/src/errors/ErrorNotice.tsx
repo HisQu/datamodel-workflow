@@ -1,5 +1,7 @@
+import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useIssueReport } from "../features/issueReports/issueReportContext";
+import { ProjectContext } from "../projects/projectContext";
 import AppButton from "../ui/buttons/AppButton";
 import StatusMessage from "../ui/feedback/StatusMessage";
 import { describeUiError } from "./errorDescriptions";
@@ -27,8 +29,10 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const { t } = useTranslation();
 
   const description = describeUiError(error);
-  const title = failedWhat ?? t(description.titleKey, description.messageValues);
-  const message = remedy ?? t(description.messageKey, description.messageValues);
+  const project = useProjectName(description.namedProject);
+  const values = description.namedProject === undefined ? description.messageValues : { ...description.messageValues, project: project ?? t("errors.anotherProject") };
+  const title = failedWhat ?? t(description.titleKey, values);
+  const message = remedy ?? t(description.messageKey, values);
   // A tab on an older build recovers by loading the new one (F89), never by asking again.
   const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
   const retry = reload ?? (description.retryable ? onRetry : undefined);
@@ -40,6 +44,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         <p className="app-status-text-error font-semibold">{title}</p>
         <p className="app-text-muted">{message}</p>
         {description.technicalDetail ? <TechnicalDetail detail={description.technicalDetail} folded={description.technicalDetailFolded === true} className="app-text-muted" /> : null}
+        {description.requestId ? <RequestReference requestId={description.requestId} /> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
             {retryLabel}
@@ -65,6 +70,13 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
       </StatusMessage>
     </div>
   );
+}
+
+/** A project's name as the projects list has it (the web's one owner of project names); `null` where it isn't listed or the notice shows outside the projects, as at sign-in. */
+function useProjectName(projectId: string | undefined): string | null {
+  const projects = useContext(ProjectContext)?.projects;
+  if (projectId === undefined || projects?.status !== "loaded") return null;
+  return projects.value.find((candidate) => candidate.projectId === projectId)?.name ?? null;
 }
 
 /**
