@@ -161,6 +161,17 @@ def test_values_are_held_by_their_base_and_a_type_of_two_bases_holds_none() -> N
     assert not value_fits(workflow, prompt, types)
 
 
+def test_a_recorded_result_is_taken_by_its_key_and_never_as_free_text() -> None:
+    """Spec: A8: "Accept the knowledge data" takes a recorded result by its key, a carried
+    revision included; text that names no result doesn't fill the input."""
+    result = _input(TypeRef.of_base(BaseType.RECORDED_RESULT))
+    entry = f"{'0' * 8}-0000-7000-8000-{'0' * 12}#11"
+    assert value_fits(result, entry, core_types())
+    assert value_fits(result, f"{entry}/r2", core_types())
+    for free_text in ("Konrad's regest, please", f"{entry}/r0", ""):
+        assert not value_fits(result, free_text, core_types())
+
+
 def test_only_a_data_type_with_one_base_fills_or_is_filled() -> None:
     types = _project_types()
     for unusable in (f"{EX}Person", f"{EX}Muddle", "https://example.org/unknown#Thing"):

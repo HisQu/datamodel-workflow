@@ -38,6 +38,7 @@ from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_values import DefinitionModel, VersionRefText
 from dmw.content.process.release_values import ReleaseRequestValue, ReleaseValue
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.reference_texts import ResultKeyText
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -90,6 +91,10 @@ class ValueKind(StrEnum):
     MEMORY = "memory"
     """A memory, by the ID module C's memories service gave it (ADR-0031 D5): what a keep
     step gives and a memory review reads (`dmwp:Memory`)."""
+    RESULT = "result"
+    """A recorded result, by its key `<thread id>#<entry number>[/r<n>]` (the kernel's
+    `ResultKey`): what an acceptance step decides when a run is given one (A8,
+    `dmwp:RecordedResult`)."""
 
 
 class OutputDestination(StrEnum):
@@ -127,6 +132,7 @@ OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxy
         ValueKind.RELEASE_REQUEST: OutputDestination.THREAD_LOG,
         ValueKind.RELEASE: OutputDestination.THREAD_LOG,
         ValueKind.HTML_PAGE: OutputDestination.THREAD_LOG,
+        ValueKind.RESULT: OutputDestination.THREAD_LOG,
     }
 )
 """For tool step outputs. An `item` output a step `propose`s goes to a change set instead
@@ -295,6 +301,7 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
         ValueKind.RELEASE_REQUEST: TypeAdapter(ReleaseRequestValue),
         ValueKind.RELEASE: TypeAdapter(ReleaseValue),
         ValueKind.HTML_PAGE: TypeAdapter(HtmlPageValue),
+        ValueKind.RESULT: TypeAdapter(ResultKeyText),
     }
 )
 """`change_set` values are made by DMW itself (`propose_change_set`, a step's `propose`);
