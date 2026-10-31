@@ -61,7 +61,11 @@
       "chooseSearch": "Element in der Bibliothek finden",
       "optional": "optional",
       "required": "erforderlich",
-      "reset": "Zurücksetzen"
+      "reset": "Zurücksetzen",
+      "results": {
+        "loading": "Zu entscheidende Ergebnisse werden geladen…",
+        "none": "Kein Ergebnis wartet auf Ihre Entscheidung."
+      }
     },
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt…",

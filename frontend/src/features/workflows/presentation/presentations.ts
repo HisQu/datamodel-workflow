@@ -15,7 +15,7 @@ import type { ProcessTerm } from "../../../api/generated/processVocabulary";
 export type PresentationOperation = "edit" | "pick" | "inspect";
 
 export type EditView = "checkbox" | "integer" | "number" | "text";
-export type PickView = "library" | "llmRoute";
+export type PickView = "library" | "llmRoute" | "result";
 export type InspectView = "threadBinding" | "item";
 
 export interface ViewOf {
@@ -50,8 +50,9 @@ export const PRESENTATIONS: readonly Presentation[] = [
   ...registered("edit", literalType, { boolean: "checkbox", integer: "integer", decimal: "number", string: "text" }),
   // An ontology slice is a kind of thing written as text: entered in the text field, as before (V2).
   ...registered("edit", processTerm, { OntologySlice: "text" }),
-  // An agent step's LLM route (`dmwp:runsWith`, F106) is chosen in the LLM picker.
-  ...registered("pick", processTerm, { ItemVersion: "library", LlmRoute: "llmRoute" }),
+  // An agent step's LLM route (`dmwp:runsWith`, F106) is chosen in the LLM picker; a recorded
+  // result among those the person may decide (A8).
+  ...registered("pick", processTerm, { ItemVersion: "library", LlmRoute: "llmRoute", RecordedResult: "result" }),
   ...registered("inspect", processTerm, Object.fromEntries([...THREAD_BINDINGS.map((name) => [name, "threadBinding"] as const), ...ITEM_CLASSES.map((name) => [name, "item"] as const)])),
 ];
 

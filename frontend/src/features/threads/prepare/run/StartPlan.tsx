@@ -8,6 +8,8 @@ import { StartStepRoute } from "../../llmChoice/StartRoutes";
 import type { PreparedStartState } from "./usePreparedStart";
 
 interface StartPlanProps {
+  /** The project a recorded-result input picks its result in (A8). */
+  projectId: string;
   state: PreparedStartState;
   values: GivenValues;
   onValuesChange: (values: GivenValues) => void;
@@ -21,7 +23,7 @@ interface StartPlanProps {
  * prompts and wiring belong to the Thread, where each step runs. The server decides all of
  * it; this view renders it.
  */
-export default function StartPlan({ state, values, onValuesChange, disabled }: StartPlanProps) {
+export default function StartPlan({ projectId, state, values, onValuesChange, disabled }: StartPlanProps) {
   const { t } = useTranslation();
   if (state.status === "idle") return null;
   if (state.status === "failed") return <ErrorNotice error={state.error} compact={true} />;
@@ -40,6 +42,7 @@ export default function StartPlan({ state, values, onValuesChange, disabled }: S
           stepName={(key) => names.get(key) ?? key}
           values={disabled ? null : values}
           onChange={onValuesChange}
+          pickResultsIn={projectId}
           keyOf={(input) => (byName.has(input) ? input.name : input.destination)}
         />
       )}
