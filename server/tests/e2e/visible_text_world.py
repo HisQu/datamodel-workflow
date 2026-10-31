@@ -269,7 +269,18 @@ def _sandbox_seed(client: TestClient) -> Seed:
     world, pages = _stage(client)
     admin = signed_in(DmwApiClient(TestClientTransport(client)), administrator(world))
     konrad = approved_member(admin, KONRAD, Membership(world.project_id, ProjectRole.CONTRIBUTOR))
-    return Seed({"administrator": administrator(world), "historian": konrad}, pages)
+    # The annotation set's own page shows the span view outside Documents; walks only, since the
+    # visible-ids check's pages are the main pages.
+    document_id = pages["document"].removeprefix("/documents/").split("@")[0]
+    sets = _ok(
+        client.get(
+            f"/api/projects/{world.project_id}/content/documents/{document_id}/annotation-sets",
+            headers=world.headers,
+        )
+    )
+    annotation_set = f"/items/{quote(str(at(sets, 'items', 0, 'reference')), safe='@')}"
+    walked = {**pages, "annotation-set": annotation_set}
+    return Seed({"administrator": administrator(world), "historian": konrad}, walked)
 
 
 def _free_port() -> int:
