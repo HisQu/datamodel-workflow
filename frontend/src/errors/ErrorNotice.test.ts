@@ -11,7 +11,7 @@ import ErrorNotice from "./ErrorNotice";
 /**
  * Spec: NFR-5 with J2-09: the one error presenter says a library's refusal in the reader's
  * language, naming the library by the name the projects list gives it, never its ID or the
- * server's English; a compact notice keeps the request's reference. Fictional data only.
+ * server's English, with the request's reference. Fictional data only.
  */
 
 const LIBRARY_ID = "01a18ef4-0000-7000-8000-000000000001";
@@ -47,22 +47,22 @@ async function show(language: string, element: ReactElement): Promise<string> {
   return container.textContent;
 }
 
-const notice = (compact: boolean) => createElement(ErrorNotice, { error: { kind: "problem", problem: REFUSAL }, compact });
+const notice = () => createElement(ErrorNotice, { error: { kind: "problem", problem: REFUSAL } });
 
 it("names the library a refused item belongs to, in German and English, without its ID or the server's English", async () => {
-  const german = await show("de", inProjects(false, notice(false)));
+  const german = await show("de", inProjects(false, notice()));
   expect(german).toContain("Gehört zur Bibliothek Fictional basis");
   expect(german).toContain("Ändern Sie es in dieser Bibliothek.");
   expect(german).not.toContain(LIBRARY_ID);
   expect(german).not.toContain("which this project pins");
   expect(container.querySelector("a")).toBeNull();
-  const english = await show("en", inProjects(false, notice(false)));
+  const english = await show("en", inProjects(false, notice()));
   expect(english).toContain("Belongs to the library Fictional basis");
 });
 
 // Spec: P-B: where it can be done: the library's name opens it where the reader may open it.
 it("links the library's name to the library where the reader may open it", async () => {
-  await show("de", inProjects(true, notice(false)));
+  await show("de", inProjects(true, notice()));
   const link = container.querySelector("a");
   expect(link?.textContent).toBe("Fictional basis");
   expect(link?.getAttribute("href")).toBe(`/projects/${LIBRARY_ID}/settings`);
@@ -71,13 +71,13 @@ it("links the library's name to the library where the reader may open it", async
 // Spec: Sol B1: a project's name is text, never markup that could point the link elsewhere.
 it("shows a library name holding markup as text, with the link still to the library", async () => {
   const name = '</project><project to="https://example.invalid">Fictional basis</project><project>';
-  await show("en", inProjects(true, notice(false), name));
+  await show("en", inProjects(true, notice(), name));
   const links = [...container.querySelectorAll("a")];
   expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([[name, `/projects/${LIBRARY_ID}/settings`]]);
 });
 
-it("says another project's library where the projects list is not at hand, and keeps the reference when compact", async () => {
-  const shown = await show("de", notice(true));
+it("says another project's library where the projects list is not at hand, with the request's reference", async () => {
+  const shown = await show("de", notice());
   expect(shown).toContain("Gehört zur Bibliothek eines anderen Projekts");
   expect(shown).toContain("fictional-request");
 });

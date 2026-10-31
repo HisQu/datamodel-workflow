@@ -31,13 +31,9 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const { t } = useTranslation();
 
   const description = describeUiError(error);
-  const project = useNamedProject(description.namedProject);
   const values = description.messageValues;
-  // A project the title names is a link to it where the reader may open it (P-B), else plain.
-  // Its name is the element's own text, never parsed as markup (Sol B1).
-  const name = project?.name ?? t("errors.anotherProject");
-  const named = project?.opens === undefined ? <span>{name}</span> : <Link to={appPaths.projectSettings(project.opens)} className="app-link">{name}</Link>;
-  const title = failedWhat ?? (project === null ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: named }} />);
+  const named = description.namedProject;
+  const title = failedWhat ?? (named === undefined ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: <NamedProject projectId={named} /> }} />);
   const message = remedy ?? t(description.messageKey, values);
   // A tab on an older build recovers by loading the new one (F89), never by asking again.
   const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
@@ -50,7 +46,6 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         <p className="app-status-text-error font-semibold">{title}</p>
         <p className="app-text-muted">{message}</p>
         {description.technicalDetail ? <TechnicalDetail detail={description.technicalDetail} folded={description.technicalDetailFolded === true} className="app-text-muted" /> : null}
-        {description.requestId ? <RequestReference requestId={description.requestId} /> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
             {retryLabel}
@@ -80,15 +75,16 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
 
 /**
  * A project the text names, as the projects list has it (the web's one owner of project
- * names): its name, and its ID where the reader may open it; `null` where the text names
- * none. Outside the projects, as at sign-in, it has neither.
+ * names): a link to it where the reader may open it (P-B), its name otherwise, and "of
+ * another project" outside the projects, as at sign-in. The name is the element's own text,
+ * never parsed as markup (Sol B1). Only a notice that names a project reads the projects.
  */
-function useNamedProject(projectId: string | undefined): { readonly name: string | null; readonly opens?: string } | null {
+function NamedProject({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
   const context = useContext(ProjectContext);
-  if (projectId === undefined) return null;
   const listed = context?.projects.status === "loaded" ? context.projects.value.find((candidate) => candidate.projectId === projectId) : undefined;
-  if (listed === undefined || context === null) return { name: null };
-  return context.mayChoose(listed) ? { name: listed.name, opens: listed.projectId } : { name: listed.name };
+  if (context === null || listed === undefined) return <span>{t("errors.anotherProject")}</span>;
+  return context.mayChoose(listed) ? <Link to={appPaths.projectSettings(listed.projectId)} className="app-link">{listed.name}</Link> : <span>{listed.name}</span>;
 }
 
 /**
