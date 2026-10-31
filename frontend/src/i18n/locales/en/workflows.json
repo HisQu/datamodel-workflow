@@ -320,7 +320,8 @@
     },
     "remove": "Remove",
     "removeExportNamed": "Remove the export {{name}}",
-    "repinned": "{{key}} now runs the new step version.",
+    "repinned_one": "{{keys}} now runs the new step version.",
+    "repinned_other": "{{keys}} now run the new step version.",
     "reviewNotice": "Checks run on the change set's head; curators of Workflows decide.",
     "role": "Role",
     "roles": {"input": "input", "main": "main"},
@@ -333,7 +334,6 @@
     "stepVersion": "Step",
     "toolbar": "Editor",
     "unbound": "not bound",
-    "unboundInput": "Required input {{slot}} is not bound.",
     "workflowVersion": "Sub-workflow"
   },
   "graph": {

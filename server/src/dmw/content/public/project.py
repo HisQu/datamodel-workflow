@@ -46,6 +46,8 @@ from dmw.content.ontology_releases.release_files import (
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader
 from dmw.content.project.edit_operations import (
+    CarriedCopy,
+    CarryCopies,
     CreateItem,
     DeriveItem,
     ItemEdit,
@@ -87,6 +89,8 @@ __all__ = [
     "AtLeastOneSolutionExpectedResult",
     "BlankNode",
     "BooleanExpectedResult",
+    "CarriedCopy",
+    "CarryCopies",
     "ChangeSetDiff",
     "ChangeSetView",
     "CheckRun",

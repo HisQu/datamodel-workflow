@@ -6235,6 +6235,22 @@ export interface components {
             state: string;
         };
         /**
+         * CarriedCopyBody
+         * @description A copy saved in this change set while the Workflow was edited.
+         */
+        CarriedCopyBody: {
+            /**
+             * Source
+             * @description The exact version it was copied from.
+             */
+            source: string;
+            /**
+             * Version
+             * @description The copy's version in this change set.
+             */
+            version: string;
+        };
+        /**
          * CarriedForwardGeneration
          * @description A curator carried an accepted result across an exact source update (K-11).
          */
@@ -6300,6 +6316,31 @@ export interface components {
             entry: number;
             /** Part */
             part: string;
+        };
+        /**
+         * CarryCopiesBody
+         * @description A Workflow's edit with the copies made while editing it: each takes every placement of
+         *     its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
+         *     (WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;
+         *     agents derive within a Workflow instead, so their tool doesn't offer it.
+         */
+        CarryCopiesBody: {
+            /** Copies */
+            copies: components["schemas"]["CarriedCopyBody"][];
+            /** Edit */
+            edit: components["schemas"]["ReplaceItemBody"] | components["schemas"]["DeriveItemBody"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "carry";
+            /**
+             * Submitted
+             * @description The draft's placements by key as the editor last saved them, or as it opened them before any save: a placement changed since is never continued in an earlier save's copy.
+             */
+            submitted: {
+                [key: string]: string;
+            };
         };
         /** ChangeCountsBody */
         ChangeCountsBody: {
@@ -6389,13 +6430,14 @@ export interface components {
              */
             client_key?: string | null;
             /** Edits */
-            edits: components["schemas"]["ItemEditBody"][];
+            edits: components["schemas"]["ChangeSetEditBody"][];
             /**
              * Expected Head
              * @description The head the edits were made on.
              */
             expected_head: string;
         };
+        ChangeSetEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"] | components["schemas"]["DeriveItemBody"] | components["schemas"]["CarryCopiesBody"];
         /**
          * ChangeSetEvent
          * @enum {string}
@@ -6447,7 +6489,7 @@ export interface components {
              * Edits
              * @description Item edits of the first commit; edits that change nothing open no change set.
              */
-            edits: components["schemas"]["ItemEditBody"][];
+            edits: components["schemas"]["ChangeSetEditBody"][];
             /** Title */
             title: string;
         };
@@ -8042,6 +8084,11 @@ export interface components {
         };
         /** DefinitionValidationResultBody */
         DefinitionValidationResultBody: {
+            /**
+             * Plans
+             * @description For a Workflow draft without problems that flattens: each flat step's plan before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
+             */
+            plans?: components["schemas"]["StepPlanBody"][] | null;
             /** Problems */
             problems: components["schemas"]["DefinitionProblemBody"][];
             /** @description With `check_shapes`, for a process item without problems: what the review's shapes say about it saved on top of `main` (reviews.md R-3). */
@@ -10627,7 +10674,6 @@ export interface components {
             /** @description Set for ontology modules and shapes. */
             triples: components["schemas"]["TripleDiffBody"] | null;
         };
-        ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"] | components["schemas"]["DeriveItemBody"];
         /**
          * ItemLifecycle
          * @description `{"state": "deprecated", "reason": "…", "replaced_by": "<item id>" | "none"}`.
@@ -32420,7 +32466,9 @@ export interface operations {
     validate_definition_api_projects__project_id__content_definitions_validate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };

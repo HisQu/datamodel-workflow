@@ -101,6 +101,29 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
   }
 }
 
+/** The members of a Workflow the editor reads and writes itself; every other member is kept as it came. */
+type ReadWorkflowMembers = "kind" | "name" | "description" | "structure" | "steps" | "exports" | "derived_from";
+
+/**
+ * A reader for every other member of the schema's `WorkflowContent`, optional ones included (`-?`):
+ * a member the server adds fails the typecheck here until it is read or kept, so saving can't drop
+ * it silently (WD-1+3; W-22 landing 2 lost a declaration that way).
+ */
+type WorkflowKeptReaders = { readonly [K in Exclude<keyof WorkflowContent, ReadWorkflowMembers>]-?: (value: unknown) => NonNullable<WorkflowContent[K]> };
+
+const WORKFLOW_KEPT_READERS = {
+  ...PROCESS_MEMBERS,
+  types: (types: unknown) => readStrings(types, "types"),
+  declared_inputs: (declared: unknown) => readArray(declared, "declared inputs", (value): ApiSchema<"WorkflowInputDeclaration"> => {
+    const declaration = readObject(value, "Workflow input declaration");
+    return { ...decodeInputDeclaration(declaration), destination: readString(declaration, "destination") };
+  }),
+  purpose: (purpose: unknown) => readOneOf({ purpose }, "purpose", WORKFLOW_PURPOSES),
+  theme: (theme: unknown) => readOneOf({ theme }, "theme", WORK_AREAS),
+  translations: decodeTranslations,
+  outcome_conditions: (conditions: unknown) => readArray(conditions, "outcome conditions", decodeOutcomeCondition),
+} satisfies WorkflowKeptReaders;
+
 export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
   const derivedFrom = content["derived_from"];
   // A list of sources and project types (processes.md P-18) stay, so saving the Workflow again keeps them.
@@ -112,18 +135,7 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
     steps: readArray(content["steps"], "Workflow steps", decodeWorkflowStep),
     exports: decodeRecord(content["exports"], "exports", decodeBinding),
     derived_from: typeof derivedFrom === "string" ? derivedFrom : Array.isArray(derivedFrom) ? readStrings(derivedFrom, "derived from") : null,
-    ...keptMembers(content, {
-      ...PROCESS_MEMBERS,
-      types: (types) => readStrings(types, "types"),
-      declared_inputs: (declared) => readArray(declared, "declared inputs", (value): ApiSchema<"WorkflowInputDeclaration"> => {
-        const declaration = readObject(value, "Workflow input declaration");
-        return { ...decodeInputDeclaration(declaration), destination: readString(declaration, "destination") };
-      }),
-      purpose: (purpose) => readOneOf({ purpose }, "purpose", WORKFLOW_PURPOSES),
-      theme: (theme) => readOneOf({ theme }, "theme", WORK_AREAS),
-      translations: decodeTranslations,
-      outcome_conditions: (conditions) => readArray(conditions, "outcome conditions", decodeOutcomeCondition),
-    }),
+    ...keptMembers(content, WORKFLOW_KEPT_READERS),
   };
 }
 

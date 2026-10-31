@@ -48,7 +48,7 @@ interface WorkflowCanvasProps {
   editing?: CanvasEditing;
   /** In a Thread: the address of a step's latest entry, which its state chip opens. */
   stepLinkInThread?: ((progressKey: string) => string | null) | null;
-  /** Each step card's placement axes by node ID (`placementAxes`); the editor's draft has none yet (WD-1+3 D-4). */
+  /** Each step card's placement axes by node ID (`placementAxes`): a saved version's plans, or the editor's draft check's (WD-1+3 D-6). */
   axes?: ReadonlyMap<string, PlacementAxes>;
 }
 

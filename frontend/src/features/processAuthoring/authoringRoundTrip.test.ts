@@ -15,7 +15,7 @@ import { newStepDefinition } from "./steps/stepDefinitions";
 const observed = vi.hoisted<{ commits: (() => readonly CommitBuilder[]) | null; similar: Record<string, unknown> | null }>(() => ({ commits: null, similar: null }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../threads/prepare", () => ({ useHerePath: () => "/fictional", useThreadPreparation: () => ({ prepare: vi.fn() }) }));
-vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], shapes: { status: "checked", shapes: null } }) }));
+vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], plans: null, shapes: { status: "checked", shapes: null } }) }));
 vi.mock("./draft/DefinitionPanel", () => ({ default: () => null }));
 vi.mock("./draft/FieldProblems", () => ({ default: () => null }));
 vi.mock("./similar/SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>) => { observed.similar = props; return null; } }));
@@ -115,8 +115,9 @@ describe("authoring round trips", () => {
     const second = await savedEdit();
     expect(first).toMatchObject({ operation: "create", content: { kind: "label_list", name: "Fictional letter labels", description: "", labels: [] } });
     // A create without an ID gets a new one from the server each time.
-    expect(first?.item_id).toBeTypeOf("string");
-    expect(second).toEqual({ operation: "create", item_id: first?.item_id, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
+    const firstId = first?.operation === "create" ? first.item_id : null;
+    expect(firstId).toBeTypeOf("string");
+    expect(second).toEqual({ operation: "create", item_id: firstId, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
   });
 
   it("keeps label-list metadata when editing its description", async () => {

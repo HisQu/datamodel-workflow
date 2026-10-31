@@ -2556,6 +2556,25 @@
         "title": "CaptureRecordedBody",
         "type": "object"
       },
+      "CarriedCopyBody": {
+        "additionalProperties": false,
+        "description": "A copy saved in this change set while the Workflow was edited.",
+        "properties": {
+          "source": {
+            "description": "The exact version it was copied from.",
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "description": "The copy's version in this change set.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": ["version", "source"],
+        "title": "CarriedCopyBody",
+        "type": "object"
+      },
       "CarriedForwardGeneration": {
         "additionalProperties": false,
         "description": "A curator carried an accepted result across an exact source update (K-11).",
@@ -2626,6 +2645,42 @@
         },
         "required": ["destination", "entry", "part"],
         "title": "CarriedOutput",
+        "type": "object"
+      },
+      "CarryCopiesBody": {
+        "additionalProperties": false,
+        "description": "A Workflow's edit with the copies made while editing it: each takes every placement of\nits source inside the Workflow's tree, and each Workflow on the way is replaced or copied\n(WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;\nagents derive within a Workflow instead, so their tool doesn't offer it.",
+        "properties": {
+          "copies": {
+            "items": {"$ref": "#/components/schemas/CarriedCopyBody"},
+            "minItems": 1,
+            "title": "Copies",
+            "type": "array"
+          },
+          "edit": {
+            "discriminator": {
+              "mapping": {
+                "derive": "#/components/schemas/DeriveItemBody",
+                "replace": "#/components/schemas/ReplaceItemBody"
+              },
+              "propertyName": "operation"
+            },
+            "oneOf": [
+              {"$ref": "#/components/schemas/ReplaceItemBody"},
+              {"$ref": "#/components/schemas/DeriveItemBody"}
+            ],
+            "title": "Edit"
+          },
+          "operation": {"const": "carry", "title": "Operation", "type": "string"},
+          "submitted": {
+            "additionalProperties": {"type": "string"},
+            "description": "The draft's placements by key as the editor last saved them, or as it opened them before any save: a placement changed since is never continued in an earlier save's copy.",
+            "title": "Submitted",
+            "type": "object"
+          }
+        },
+        "required": ["operation", "edit", "copies", "submitted"],
+        "title": "CarryCopiesBody",
         "type": "object"
       },
       "ChangeCountsBody": {
@@ -2800,7 +2855,7 @@
             "title": "Client Key"
           },
           "edits": {
-            "items": {"$ref": "#/components/schemas/ItemEditBody"},
+            "items": {"$ref": "#/components/schemas/ChangeSetEditBody"},
             "minItems": 1,
             "title": "Edits",
             "type": "array"
@@ -2814,6 +2869,27 @@
         "required": ["expected_head", "edits"],
         "title": "ChangeSetCommitBody",
         "type": "object"
+      },
+      "ChangeSetEditBody": {
+        "discriminator": {
+          "mapping": {
+            "carry": "#/components/schemas/CarryCopiesBody",
+            "create": "#/components/schemas/CreateItemBody",
+            "derive": "#/components/schemas/DeriveItemBody",
+            "patch_rdf": "#/components/schemas/PatchRdfItemBody",
+            "remove": "#/components/schemas/RemoveItemBody",
+            "replace": "#/components/schemas/ReplaceItemBody"
+          },
+          "propertyName": "operation"
+        },
+        "oneOf": [
+          {"$ref": "#/components/schemas/CreateItemBody"},
+          {"$ref": "#/components/schemas/ReplaceItemBody"},
+          {"$ref": "#/components/schemas/PatchRdfItemBody"},
+          {"$ref": "#/components/schemas/RemoveItemBody"},
+          {"$ref": "#/components/schemas/DeriveItemBody"},
+          {"$ref": "#/components/schemas/CarryCopiesBody"}
+        ]
       },
       "ChangeSetEvent": {
         "enum": ["send_back", "resubmit", "merge", "scrap", "reopen"],
@@ -2881,7 +2957,7 @@
           },
           "edits": {
             "description": "Item edits of the first commit; edits that change nothing open no change set.",
-            "items": {"$ref": "#/components/schemas/ItemEditBody"},
+            "items": {"$ref": "#/components/schemas/ChangeSetEditBody"},
             "title": "Edits",
             "type": "array"
           },
@@ -5370,6 +5446,17 @@
       "DefinitionValidationResultBody": {
         "additionalProperties": false,
         "properties": {
+          "plans": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/StepPlanBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a Workflow draft without problems that flattens: each flat step's plan before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, when nothing is known about its steps.",
+            "title": "Plans"
+          },
           "problems": {
             "items": {"$ref": "#/components/schemas/DefinitionProblemBody"},
             "title": "Problems",
@@ -9522,25 +9609,6 @@
         ],
         "title": "ItemDiffBody",
         "type": "object"
-      },
-      "ItemEditBody": {
-        "discriminator": {
-          "mapping": {
-            "create": "#/components/schemas/CreateItemBody",
-            "derive": "#/components/schemas/DeriveItemBody",
-            "patch_rdf": "#/components/schemas/PatchRdfItemBody",
-            "remove": "#/components/schemas/RemoveItemBody",
-            "replace": "#/components/schemas/ReplaceItemBody"
-          },
-          "propertyName": "operation"
-        },
-        "oneOf": [
-          {"$ref": "#/components/schemas/CreateItemBody"},
-          {"$ref": "#/components/schemas/ReplaceItemBody"},
-          {"$ref": "#/components/schemas/PatchRdfItemBody"},
-          {"$ref": "#/components/schemas/RemoveItemBody"},
-          {"$ref": "#/components/schemas/DeriveItemBody"}
-        ]
       },
       "ItemLifecycle": {
         "additionalProperties": false,
@@ -36813,6 +36881,18 @@
             "name": "project_id",
             "required": true,
             "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "requestBody": {
