@@ -76,6 +76,8 @@ export const CARD = {
     chip: 20,
     /** The chevron, and the gap before it; the Edit button takes as much. */
     chevron: 28,
+    /** A kind mark's 14 px icon and the gap beside it. */
+    icon: 18,
     /** Between a row's two names. */
     rowGap: 16,
     maxWiden: 104,
@@ -138,6 +140,8 @@ export interface CardOptions {
 export interface CardWords {
   /** The header's text: number and kind, and each chip's text. */
   readonly header: number;
+  /** The icons beside the kind's word: its kind's, and the raised hand when shown (`StepKindMark`). */
+  readonly icons?: number;
   readonly chips: readonly number[];
   readonly chevron: boolean;
   /** Its Edit button stands in the header (F51). */
@@ -207,8 +211,8 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
  * names, a shared row holding both names side by side (`rowWidth`).
  */
 function wordsNeed(words: CardWords, left: readonly GraphPort[], right: readonly GraphPort[], widest: number): { width: number; headerLines: 1 | 2 } {
-  const { characterWidth, chipCharacterWidth, chip, chevron, rowGap } = CARD.words;
-  const kindLine = 2 * CARD.paddingX + words.header * characterWidth + (words.chevron ? chevron : 0) + (words.edit === true ? chevron : 0);
+  const { characterWidth, chipCharacterWidth, chip, chevron, icon, rowGap } = CARD.words;
+  const kindLine = 2 * CARD.paddingX + words.header * characterWidth + (words.icons ?? 0) * icon + (words.chevron ? chevron : 0) + (words.edit === true ? chevron : 0);
   const chips = words.chips.reduce((sum, chars) => sum + chars * chipCharacterWidth + chip, 0);
   const oneLine = kindLine + chips;
   const headerLines = oneLine <= widest ? 1 : 2;

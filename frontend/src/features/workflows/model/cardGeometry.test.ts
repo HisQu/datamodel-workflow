@@ -35,6 +35,17 @@ describe("cardGeometry's words", () => {
     }
   });
 
+  // Spec: WD-1+3's finding at 1280 px, German: "Agentenschritt" was cut beside its icon and the raised hand. The kind
+  // mark's icons share the header row, so a card is wide enough for them too.
+  it("widens a card for its kind mark's icons, so the kind's word beside them is not cut", () => {
+    const assess = node("assess");
+    // "6 Agentenschritt", its icon and the raised hand, Edit and the chevron.
+    const withIcons = cardGeometry(assess, { density: "standard", open: false, words: { ...words(assess, 16, []), icons: 2, edit: true } });
+    const { characterWidth, chevron, icon } = CARD.words;
+    expect(withIcons.headerLines).toBe(1);
+    expect(withIcons.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 16 * characterWidth + 2 * icon + 2 * chevron - 1);
+  });
+
   it("puts the chips on a second line when the header outgrows the widest card, and moves the ports down with it", () => {
     const assess = node("assess");
     const oneLine = cardGeometry(assess, { density: "standard", open: false, words: words(assess, 14, [15]) });

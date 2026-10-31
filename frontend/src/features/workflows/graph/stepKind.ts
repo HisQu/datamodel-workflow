@@ -29,6 +29,15 @@ export function stepKindOf(node: GraphNode): StepKind | null {
   return node.kind !== "step" || node.step === null ? null : stepKindOfDefinition(node.step.definition.kind);
 }
 
+/**
+ * Whether a step's kind mark adds the raised hand (`StepKindMark`): its placement needs a person's input, as module
+ * B's plan says (WD-1+3), and its kind doesn't say so already; never before the kinds' table arrives.
+ */
+export function addsPersonInputMark(kind: StepDefinitionKind, needsPerson: boolean): boolean {
+  const implied = stepKindAxes(kind);
+  return needsPerson && implied !== null && implied.needsPerson !== true;
+}
+
 /** What a step kind's mark itself says on the two axes, in words, for the legend; none before the table arrives. */
 export function kindAxesWords(kind: StepDefinitionKind, t: TFunction): readonly string[] {
   const implied = stepKindAxes(kind);
