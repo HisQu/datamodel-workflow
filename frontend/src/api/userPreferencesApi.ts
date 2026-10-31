@@ -72,7 +72,7 @@ export function sameStarredLlm(left: StarredLlm, right: StarredLlm): boolean {
 export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows" | "starredLlms">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange; readonly starredLlm?: StarredLlmChange };
 
 /** What an account without stored settings reads as; the server's defaults. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [] };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "off", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [] };
 
 const PATH = "/accounts/users/me/preferences";
 

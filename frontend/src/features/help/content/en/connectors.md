@@ -30,7 +30,7 @@ PC's keychain, never on the DMW server.
 What a connector does:
 
 - It is a small program on a PC. Once it is paired with your account, DMW sends it work
-  from Threads, and it runs AI agents on that PC.
+  from Runs, and it runs AI agents on that PC.
 - It works with the agent logins, subscriptions and API keys of the person who set it up
   on that PC, so any usage and cost falls on those.
 - Logins and API keys stay on that PC. They never reach the DMW server in readable form.
@@ -62,7 +62,7 @@ where you choose the LLM. It becomes a project setting after curator review.
 A capability can be unknown until an agent, provider listing, probe or turn reports it.
 Turns can run while it is unknown; DMW records what the agent or provider reports.
 Your team can propose a capability override for missing facts or its own assessment.
-Overrides take precedence when matching a step to an LLM. Each Thread records the override
+Overrides take precedence when matching a step to an LLM. Each Run records the override
 version it used.
 
 ## Tools on your PC {#tool-consent}
@@ -75,5 +75,5 @@ Each agent's **Tool approval** on your PC's page is one of that agent's own perm
 as Claude Code and Codex name them. Its turns run in that mode, and tools it runs follow it:
 in a mode that never asks, they run without asking.
 
-When you put a Thread live, keep the permission profile `dmw_tools_only` unless you know you
+When you put a Run live, keep the permission profile `dmw_tools_only` unless you know you
 need more: the agent may then use DMW's own tools and nothing else on your PC.

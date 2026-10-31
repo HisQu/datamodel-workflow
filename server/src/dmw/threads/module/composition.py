@@ -155,6 +155,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         maximum_units=settings.tools.maximum_scope_units,
         knowledge=accepted_instance_data,
     )
+    saving_permissions = memory_permissions if settings.memories.enabled else None
     builder = TurnBuilder(
         content,
         selectors,
@@ -165,6 +166,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             default_maximum_tool_rounds=settings.default_maximum_tool_rounds,
             server_version=server_version,
         ),
+        saving_permissions,
     )
     runner = Runner(
         RunnerParts(
@@ -250,7 +252,9 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         removed_projects=removed_projects,
     )
     starts = ThreadStarts(context)
-    automatic_hosting = AutomaticHosting(context, options := RouteOptions(context, capabilities))
+    automatic_hosting = AutomaticHosting(
+        context, options := RouteOptions(context, capabilities, saving_permissions)
+    )
     hosting = Hosting(context, starts, automatic_hosting.settings_on)
     hub = ConnectorHub(
         policy=HubPolicy(

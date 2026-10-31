@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface
     from dmw.content.process.value_kinds import ValueKind
+    from dmw.content.process.workflow_outcomes import OutcomeCondition
     from dmw.content.process.workflows import StepStart
 
 KEY_SEPARATOR: Final = "."
@@ -76,6 +77,9 @@ class FlatWorkflow:
     """Export name → (flat key, part)."""
     sub_workflows: Mapping[str, VersionRef]
     """Flat key of each sub-workflow use → the Workflow version it runs."""
+    outcome_conditions: tuple[OutcomeCondition, ...] | None
+    """What a run must show (W-22); each names a top-level step, whose flat key is its own.
+    `None`: the Workflow declares none."""
 
     def step(self, key: str) -> FlatStep | None:
         return next((step for step in self.steps if step.key == key), None)
@@ -96,8 +100,9 @@ def flatten_workflow(
     binding names no export, or the tree is deeper than `maximum_depth`."""
     steps: list[FlatStep] = []
     sub_workflows: dict[str, VersionRef] = {}
+    workflow = _read_workflow(reference, read)
     exports = _flatten_into(
-        reference,
+        workflow,
         read,
         prefix="",
         role=WorkflowRole.MAIN,
@@ -112,11 +117,20 @@ def flatten_workflow(
         steps=tuple(steps),
         exports=MappingProxyType(exports),
         sub_workflows=MappingProxyType(sub_workflows),
+        outcome_conditions=workflow.outcome_conditions,
     )
 
 
+def _read_workflow(reference: VersionRef, read: DefinitionReader) -> WorkflowContent:
+    workflow = read(reference)
+    if not isinstance(workflow, WorkflowContent):
+        msg = f"'{reference}' is no Workflow version."
+        raise _invalid(msg)
+    return workflow
+
+
 def _flatten_into(  # noqa: PLR0913 - the recursion's state, passed explicitly
-    reference: VersionRef,
+    workflow: WorkflowContent,
     read: DefinitionReader,
     *,
     prefix: str,
@@ -127,10 +141,6 @@ def _flatten_into(  # noqa: PLR0913 - the recursion's state, passed explicitly
     steps: list[FlatStep],
     sub_workflows: dict[str, VersionRef],
 ) -> dict[str, tuple[str, str]]:
-    workflow = read(reference)
-    if not isinstance(workflow, WorkflowContent):
-        msg = f"'{reference}' is no Workflow version."
-        raise _invalid(msg)
     produced: dict[str, dict[str, tuple[str, str]] | None] = {}
     """Key at this level → its exports (a sub-workflow) or `None` (a step)."""
     for use in workflow.steps:
@@ -146,7 +156,7 @@ def _flatten_into(  # noqa: PLR0913 - the recursion's state, passed explicitly
             inner = VersionRef.parse(use.workflow)
             sub_workflows[flat_key] = inner
             produced[use.key] = _flatten_into(
-                inner,
+                _read_workflow(inner, read),
                 read,
                 prefix=f"{flat_key}{KEY_SEPARATOR}",
                 role=use_role,

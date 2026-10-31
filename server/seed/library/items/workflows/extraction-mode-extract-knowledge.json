@@ -5,6 +5,9 @@
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bd1345ea08",
   "name": "Extraction mode: extract knowledge",
+  "outcome_conditions": [
+    {"choice": "accept", "kind": "choice_made", "step": "accept"}
+  ],
   "steps": [
     {
       "key": "prepare_subject",

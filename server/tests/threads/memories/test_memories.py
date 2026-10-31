@@ -35,10 +35,11 @@ from dmw.threads import (
 )
 from dmw.threads.memories.domain.index import READ_AND_SAVE_HEADING, READ_ONLY_HEADING
 from tests.support import FakePins, at, each
+from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
-    from dmw.threads import ActiveTurn, LoadedThread, Memory
+    from dmw.threads import ActiveTurn, LoadedThread, Memory, PersonalMemoryPolicyName
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -214,6 +215,9 @@ async def test_a_turn_that_may_read_memories_gets_the_index_in_its_note(
     world: World, tools: tuple[str, ...], heading: str
 ) -> None:
     loaded = await _thread(world, tools=tools)
+    world.memory_permissions.personal_policies[world.host] = (
+        "keep" if "save_memory" in tools else "off"
+    )
     entry = await _passage(world, loaded)
     kept = await world.threads.memories.memories.keep(world.project_id, _draft(entry), world.host)
     async with connected(world) as socket:
@@ -230,6 +234,37 @@ async def test_a_turn_that_may_read_memories_gets_the_index_in_its_note(
     assert heading in note
     assert ("save_memory" in note) is ("save_memory" in tools)
     assert f"- {kept.memory_id} · Petitioner is a role\n" in f"{note}\n"
+
+
+@pytest.mark.parametrize("tools", [(), ("read_memories", "save_memory")])
+async def test_each_turn_offers_saving_by_the_hosts_current_preference(
+    world: World, tools: tuple[str, ...]
+) -> None:
+    """Spec: D-4 / PK-10: one personal preference supersedes a Thread's tool opt-in."""
+    loaded = await _thread(world, tools=tools)
+    policies: tuple[PersonalMemoryPolicyName, ...] = ("off", "keep", "confirm", "off")
+    async with connected(world) as socket:
+        for number, policy in enumerate(policies, start=1):
+            world.memory_permissions.personal_policies[world.host] = policy
+            await world.threads.conversation.append_message(
+                loaded.thread.thread_id,
+                text=f"Fictional question {number}",
+                mentions=(),
+                client_key=f"policy-{number}",
+                actor=world.host,
+            )
+            if number == 1:
+                await world.threads.hosting.attach(
+                    loaded.thread.thread_id, world.connector_id, world.host
+                )
+            await socket.wait_for("turn.start", count=number)
+            start = at(socket.of_type("turn.start")[-1], "payload")
+            offered = each(at(at(start, "tools"), "dmw"))
+            assert offered.count("save_memory") == (0 if policy == "off" else 1)
+            turn_id = str(at(start, "turn_id"))
+            socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+            socket.push("turn.finished", finished_payload(turn_id))
+            await socket.wait_for("turn.finished.ack", count=number)
 
 
 async def test_reading_is_use_and_the_cleanup_flags_retires_expires_and_purges(

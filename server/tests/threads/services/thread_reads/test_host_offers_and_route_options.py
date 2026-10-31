@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.kernel.config import DmwSettings
-    from dmw.threads import LoadedThread, StoredHostOffer
+    from dmw.threads import LoadedThread, PersonalMemoryPolicyName, StoredHostOffer
     from tests.threads.support import World
 
 pytestmark = pytest.mark.mongo_integration
@@ -402,10 +402,15 @@ async def test_route_options_name_what_each_turn_lacks_and_warn_on_unknown(
 
 
 @pytest.mark.asyncio
-async def test_route_options_say_where_the_default_memory_tools_come_off(world: World) -> None:
+@pytest.mark.parametrize("policy", ["keep", "confirm", "off"])
+async def test_route_options_say_where_the_default_memory_tools_come_off(
+    world: World, policy: PersonalMemoryPolicyName
+) -> None:
     """Spec: MEM-3 with Q-63 and Sol round 3 R3: route options are the one place that decides
     whether a route fits. Reply tools that are only the default memory tools come off a route
     without tools, and its replies fit without them; other reply tools stay a gap."""
+    # D-4: preparation and the picker use the same current personal preference.
+    world.memory_permissions.personal_policies[world.host] = policy
     report = capability_report()
     facts = report["facts"]
     assert isinstance(facts, list)
@@ -446,5 +451,12 @@ async def test_route_options_say_where_the_default_memory_tools_come_off(world: 
             for option in listing.options
         ]
 
-    assert set(await replies(list(MEMORY_REPLY_TOOLS))) == {(True, frozenset())}
+    saving = policy != "off"
+    default_fit = (False, frozenset({"tools"})) if saving else (True, frozenset())
+    assert set(await replies(list(MEMORY_REPLY_TOOLS))) == {default_fit}
+    assert set(await replies([*MEMORY_REPLY_TOOLS, "save_memory"])) == {default_fit}
+    for frozen in ([], ["save_memory"]):
+        assert set(await replies(frozen)) == {
+            (False, frozenset({"tools"}) if saving else frozenset())
+        }
     assert set(await replies(["read_source_text"])) == {(False, frozenset({"tools"}))}

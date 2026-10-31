@@ -45,10 +45,17 @@ class PathOutputs:
     """What the Workflows the Thread followed before made, oldest first."""
     carried: dict[str, EarlierOutput] = field(default_factory=dict)
     """Destination → the output the latest switch carried into it."""
+    step_requests: dict[str, int] = field(default_factory=dict)
+    """Step key → its latest request entry: its current attempt's start (W-22)."""
 
-    def requested(self, request: str | int, step: str | None) -> None:
-        """A turn (by ID) or a human step (by request entry) runs the step version `step`."""
+    def requested(
+        self, request: str | int, step: str | None, *, key: str | None, entry: int
+    ) -> None:
+        """A turn (by ID) or a human step (by request entry) runs the step version `step`, at
+        entry `entry`, for the step `key` if it runs one."""
         self.made_by[request] = step
+        if key is not None:
+            self.step_requests[key] = entry
 
     def output_submitted(
         self, turn_id: str, part: str, number: int, output: StructuredOutput
@@ -126,3 +133,4 @@ class PathOutputs:
             for made in moved:
                 del self.latest[(made.step_key, made.part)]
         self.carried = carried_outputs(carried, self.earlier)
+        self.step_requests.clear()  # the new Workflow's steps have not run

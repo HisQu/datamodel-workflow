@@ -9,12 +9,12 @@
   },
   "empty": "No memories here.",
   "inThread": {
-    "keptHere": "The memory this Thread keeps",
-    "title_one": "{{count}} memory kept from this Thread",
-    "title_other": "{{count}} memories kept from this Thread"
+    "keptHere": "The memory this Run keeps",
+    "title_one": "{{count}} memory kept from this Run",
+    "title_other": "{{count}} memories kept from this Run"
   },
   "keep": {
-    "explanation": "The memory links to these Thread passages so agents can read their exact wording.",
+    "explanation": "The memory links to these Run passages so agents can read their exact wording.",
     "fromEntry": "Entry #{{number}}",
     "note": "Note (optional)",
     "noteHelp": "In your own words, if the passage alone does not say why it matters.",
@@ -30,7 +30,7 @@
     "title": "My memories"
   },
   "neverUsed": "never used",
-  "openThread": "Open its Thread",
+  "openThread": "Open its Run",
   "origin": {"agent": "saved by an agent", "person": "kept by a person"},
   "reason": "Why: {{reason}}",
   "saved": {
@@ -38,7 +38,7 @@
     "keptPersonal": "The agent kept a personal memory.",
     "proposed": "The agent proposed a memory: {{title}}. It waits for a person to confirm it.",
     "proposedPersonal": "The agent proposed a personal memory. It waits for you to confirm it.",
-    "review": "Review it in its Thread"
+    "review": "Review it in its Run"
   },
   "state": {"active": "Active", "proposed": "Waiting", "retired": "Retired", "stale": "Unused"},
   "stateFilter": "Memory state",

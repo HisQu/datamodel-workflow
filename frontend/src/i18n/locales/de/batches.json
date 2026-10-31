@@ -34,7 +34,7 @@
   "held": "wartet: der Anbieter bittet um Pause, oder das Budget der Route ist aufgebraucht",
   "heldUntil": "bis {{time}}",
   "humanSteps": {
-    "queue": "In jedem Thread auf eine Person warten",
+    "queue": "In jedem Durchlauf auf eine Person warten",
     "skip": "Überspringen: am Ende prüfen"
   },
   "itemState": {
@@ -55,7 +55,7 @@
   "nextPage": "Weiter",
   "ofTotal_one": "von {{count}} Eintrag",
   "ofTotal_other": "von {{count}} Einträgen",
-  "openThread": "Thread",
+  "openThread": "Durchlauf",
   "partial": "Unvollständig",
   "pauseReason": {
     "connector_offline": "der Connector ist offline",
@@ -98,7 +98,7 @@
     "segmentTypePlaceholder": "zum Beispiel scene",
     "starting": "Wird gestartet…",
     "submit": "Lauf starten",
-    "subtitle": "Ein Thread pro Dokument oder Segment, mit Workflow, Route und Profil dieses Threads, auf Ihrem Connector.",
+    "subtitle": "Ein Durchlauf pro Dokument oder Segment, mit Workflow, Route und Profil dieses Durchlaufs, auf Ihrem Connector.",
     "title": "Diesen Workflow auf viele Dokumente anwenden",
     "units_one": "{{count}} Eintrag",
     "units_other": "{{count}} Einträge",

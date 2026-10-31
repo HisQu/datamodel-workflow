@@ -27,7 +27,11 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.capabilities.resolution import offered_routes
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.preparation.turn_policy import reply_requirements
+from dmw.threads.preparation.turn_policy import (
+    effective_dmw_tools,
+    reply_requirements,
+    with_saving_requirement,
+)
 from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 
 if TYPE_CHECKING:
@@ -43,6 +47,7 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.path_types import WorkflowOutline
     from dmw.threads.domain.settings import ThreadSettings
+    from dmw.threads.ports import MemoryPermissions
     from dmw.threads.protocol.capabilities import ProfileReport
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
@@ -104,11 +109,17 @@ class RouteOptionListing:
 
 @final
 class RouteOptions:
-    __slots__ = ("_checker", "_context")
+    __slots__ = ("_checker", "_context", "_memory_permissions")
 
-    def __init__(self, context: ServiceContext, checker: CapabilityChecker) -> None:
+    def __init__(
+        self,
+        context: ServiceContext,
+        checker: CapabilityChecker,
+        memory_permissions: MemoryPermissions | None,
+    ) -> None:
         self._context = context
         self._checker = checker
+        self._memory_permissions = memory_permissions
 
     @property
     def vocabulary(self) -> CapabilityVocabulary:
@@ -209,12 +220,23 @@ class RouteOptions:
             )
         report = stored.capability_report()
         profiles = tuple(report.permission_profiles)
+        personal_policy = (
+            await self._memory_permissions.personal_policy(actor)
+            if self._memory_permissions is not None
+            else "off"
+        )
+        tools = effective_dmw_tools(settings.reply_tools.dmw, personal_policy)
+        settings = settings.model_copy(
+            update={"reply_tools": settings.reply_tools.model_copy(update={"dmw": tools})}
+        )
         requirements = (
             _default_route_requirements(outline, settings)
             if step_key is None
             else _step_route_requirements(outline, step_key)
         )
-        tools = settings.reply_tools.dmw
+        requirements = [
+            (turn, with_saving_requirement(required, tools)) for turn, required in requirements
+        ]
         only_default_tools = bool(tools) and set(tools) <= set(
             self._context.policy.default_reply_tools
         )

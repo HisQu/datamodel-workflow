@@ -95,7 +95,7 @@ describe("AddMemberField", () => {
     expect(container.querySelector('[role="listbox"]')).toBeNull();
     await submit();
 
-    expect(invite).toHaveBeenCalledWith({ email: "bo@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" } });
+    expect(invite).toHaveBeenCalledWith({ email: "bo@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" }, groups: [] });
     expect(addProjectMember).not.toHaveBeenCalled();
     const link = () => container.querySelector<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)?.value;
     expect(link()).toContain("fictional-token");

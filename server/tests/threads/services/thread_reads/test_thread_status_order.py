@@ -11,6 +11,7 @@ import pytest
 
 from dmw.kernel.events import EventBus
 from dmw.threads import thread_facts
+from dmw.threads.domain.workflow_outcome import NOT_DECLARED
 from dmw.threads.events import publish_state_changed
 from dmw.threads.persistence.thread_projection import PROJECTION_VERSION
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
@@ -32,6 +33,7 @@ _FIELDS_BEFORE_W22 = (
     "open_turn_step_key",
     "open_human_step_key",
     "current_step",
+    "workflow_result",
 )
 """What `StoredThread` gained with W-22: a record written at `9046de1fd` has none of them."""
 
@@ -112,3 +114,42 @@ async def test_startup_writes_records_of_the_older_shape_again(world: World) -> 
     assert upgraded.projection.revision > older.projection.revision
     overview = thread_facts(await restarted.reads.overview(thread_id)).projection
     assert upgraded.projection == overview
+
+
+async def test_startup_adds_the_completion_entry_and_outcome_to_w22s_first_shape(
+    world: World,
+) -> None:
+    """A record W-22's first landing wrote (version 1) has no completion entry and no
+    outcome; it reads with their defaults, and `recover` writes them."""
+    started = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional Workflow run",
+        workflow=world.workflow,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="first-w22-shape",
+    )
+    thread_id = started.thread.thread_id
+    current = await _line(world, thread_id)
+    collection = world.connection.document_collection(THREADS_COLLECTION_NAME)
+    await collection.update_one(
+        {"_id": thread_id.value},
+        {"$unset": {"workflow_result": ""}, "$set": {"projection_version": 1}},
+    )
+    older = await _line(world, thread_id)
+    assert older.projection.workflow is not None
+    assert older.projection.workflow.outcome == NOT_DECLARED
+    assert older.projection.workflow.completed_entry is None
+
+    restarted = world.restarted()
+    await restarted.recover()
+
+    stored = await collection.find_one({"_id": thread_id.value})
+    assert stored is not None
+    assert stored["projection_version"] == PROJECTION_VERSION
+    assert stored["workflow_result"] is not None
+    upgraded = await restarted.reads.listing(thread_id)
+    assert upgraded is not None
+    assert upgraded.projection.workflow == current.projection.workflow
+    assert upgraded.projection == thread_facts(await restarted.reads.overview(thread_id)).projection

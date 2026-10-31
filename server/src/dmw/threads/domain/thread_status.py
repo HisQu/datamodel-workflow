@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.runner import asks_person_first
+from dmw.threads.domain.workflow_outcome import workflow_outcome
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.threads.domain.path_types import OpenHumanStep, PathView, WorkflowOutline
+    from dmw.threads.domain.workflow_outcome import WorkflowOutcome
     from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
 
 
@@ -83,6 +85,10 @@ class FoldedWorkflow:
     reference: str
     active: bool
     completed: bool
+    completed_entry: int | None
+    """The runner's `completed` event; `None` while not completed, or on a list line
+    written before W-22's outcome (`thread_projection.PROJECTION_VERSION` 2)."""
+    outcome: WorkflowOutcome
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,8 +147,10 @@ def folded_steps(view: PathView, outline: WorkflowOutline | None) -> tuple[Folde
     )
 
 
-def folded_status(view: PathView, steps: Sequence[FoldedStep]) -> FoldedStatus:
-    """`steps`: `folded_steps` of the same view."""
+def folded_status(
+    view: PathView, steps: Sequence[FoldedStep], outline: WorkflowOutline | None
+) -> FoldedStatus:
+    """`steps`: `folded_steps` of the same view and `outline`."""
     open_turn = view.open_turn
     return FoldedStatus(
         through_entry=view.last_number,
@@ -160,6 +168,10 @@ def folded_status(view: PathView, steps: Sequence[FoldedStep]) -> FoldedStatus:
                 reference=view.workflow,
                 active=view.workflow_active,
                 completed=view.workflow_completed,
+                completed_entry=view.completed_entry,
+                outcome=workflow_outcome(
+                    outline.outcome_conditions if outline is not None else None, view
+                ),
             )
             if view.workflow is not None
             else None

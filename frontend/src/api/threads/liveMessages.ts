@@ -15,6 +15,7 @@ export type {
   ApiKeyRoute,
   Author,
   ChangeSetResult,
+  ConditionOutcome,
   EntriesMessage,
   EntryMention,
   EntryPayload,
