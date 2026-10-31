@@ -80,8 +80,10 @@ class Lane:
         return {Stage.STATIC, Stage.SERVER_TESTS} <= self.stages
 
     def needs_for(self, stages: frozenset[Stage]) -> frozenset[Need]:
-        """The packaged stage builds and installs a release in a privileged container on Linux."""
-        privileged = self.linux and Stage.PACKAGED in stages
+        """The packaged stage builds and installs a release in a privileged container on Linux;
+        a lane on this PC's local stack is placed by that stack, whatever its Docker allows (a
+        job-level `has` would replace the kind's host pin)."""
+        privileged = self.linux and Stage.PACKAGED in stages and Need.LOCAL_STACK not in self.needs
         return self.needs | ({Need.DOCKER_PRIVILEGED} if privileged else set())
 
     def ask_for(self, stages: frozenset[Stage]) -> Ask:
@@ -168,6 +170,20 @@ class Request:
     workers: int | None = None
     clean: bool = False
 
+    def __post_init__(self) -> None:
+        """What no commit changes is refused here, before git or the fleet is asked anything."""
+        lane = LANES[self.lane]
+        if lane.focused and not self.tests:
+            message = f"--on {self.lane} runs the server tests you name: add --tests PATH ..."
+            raise GateError(message)
+        if lane.stages == {Stage.STATIC} and self.tests:
+            runners = " or ".join(f"--on {name}" for name, each in LANES.items() if each.focused)
+            message = (
+                "--tests names server tests, and this gate runs only the database-free checks "
+                f"(--on {self.lane}). Run them with {runners} --tests PATH ..."
+            )
+            raise GateError(message)
+
 
 @dataclass(frozen=True, slots=True)
 class GateUnit:
@@ -252,17 +268,7 @@ def unit_for(request: Request, revision: str, found: Classification | None) -> G
     """The stages `request` runs at `revision`, from the change's classification in the
     submitting checkout; without one (no integration ref), the scoped stages run (fail closed)."""
     lane = LANES[request.lane]
-    if lane.focused and not request.tests:
-        message = f"--on {request.lane} runs the server tests you name: add --tests PATH ..."
-        raise GateError(message)
     if lane.stages == {Stage.STATIC}:
-        if request.tests:
-            runners = " or ".join(f"--on {name}" for name, each in LANES.items() if each.focused)
-            message = (
-                "--tests names server tests, and this gate runs only the database-free checks "
-                f"(--on {request.lane}). Run them with {runners} --tests PATH ..."
-            )
-            raise GateError(message)
         stages = lane.stages
     elif request.tests:
         stages = frozenset({Stage.SERVER_TESTS, Stage.EXCHANGE}) & lane.stages

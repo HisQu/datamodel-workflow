@@ -137,7 +137,7 @@ def test_scoped_static_jobs_keep_their_database_free_fleet_requirements(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fleet = importlib.import_module("gate_runner.fleet")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     spec = fleet.job(gate_unit("linux"), tmp_path)
     assert "docker" not in spec["requires"].get("has", [])
 
@@ -148,7 +148,7 @@ def test_the_full_gate_with_the_installed_check_stays_on_the_local_stack_host(
     """A job-level `has` replaces the kind's, so dmw.gate-local's own host pin would go and a
     shared host could take the job (29 Oct, `dmw-gate-this-pc-6e62750e-0c19` refused)."""
     fleet = importlib.import_module("gate_runner.fleet")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     whole = ["packaged-install", "check-visible-ids", "static-checks", "server-tests"]
     spec = fleet.job(gate_unit(stages=whole, purpose="build"), tmp_path)
     assert spec["kind"] == "dmw.gate-local"
@@ -162,7 +162,7 @@ def test_linux_full_places_the_packaged_stage_on_a_privileged_docker_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, packaged: bool
 ) -> None:
     fleet = importlib.import_module("gate_runner.fleet")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     whole = [
         "check-visible-ids",
         "static-checks",

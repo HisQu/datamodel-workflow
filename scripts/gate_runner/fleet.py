@@ -99,7 +99,7 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
     ]
     if lane.ships_gta:
         # After the checkout: the fleet runs the job in its first git input.
-        inputs.append(gta_input.fleet_input())
+        inputs.append(gta_input.fleet_input(unit.revision))
     argv = ["scripts/gate.py", "--fleet-job"]
     step = ["sh", "-c", LINUX_STEP, "gate", *argv] if lane.linux else ["python", *argv]
     capabilities = sorted(CAPABILITIES[need] for need in needs if need in CAPABILITIES)

@@ -238,25 +238,24 @@ def _git(repository: Path, *args: str) -> str | None:
     return answer.stdout if answer.returncode == 0 else None
 
 
-def integration_base(repository: Path) -> str | None:
-    """HEAD's merge base with the integration tip; at that tip itself, the first parent of its
-    last merge. None when neither can be read."""
-    base = _git(repository, "merge-base", INTEGRATION_REF, "HEAD")
-    head = _git(repository, "rev-parse", "HEAD")
-    if base is None or head is None:
+def integration_base(repository: Path, tip: str, integration: str) -> str | None:
+    """`tip`'s merge base with the integration commit; at that commit itself, the first parent
+    of its last merge. None when neither can be read."""
+    base = _git(repository, "merge-base", integration, tip)
+    if base is None:
         return None
-    if base.strip() == head.strip():
-        parent = _git(repository, "rev-parse", "HEAD^")
+    if base.strip() == tip:
+        parent = _git(repository, "rev-parse", f"{tip}^")
         return None if parent is None else parent.strip()
     return base.strip()
 
 
-def read_change(base: str, repository: Path) -> Change:
-    """HEAD's committed change against `base`, file by file, from one `git diff -U0`."""
-    git_diff = ("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", base, "HEAD")
-    patch, head = _git(repository, *git_diff), _git(repository, "rev-parse", "HEAD")
-    if patch is None or head is None:
-        message = f"git could not diff HEAD against {base}"
+def read_change(base: str, repository: Path, tip: str) -> Change:
+    """`tip`'s committed change against `base`, file by file, from one `git diff -U0`."""
+    git_diff = ("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", base, tip)
+    patch = _git(repository, *git_diff)
+    if patch is None:
+        message = f"git could not diff {tip} against {base}"
         raise GateError(message)
     found: dict[str, list[str]] = {}
     current: list[str] = []
@@ -273,22 +272,36 @@ def read_change(base: str, repository: Path) -> Change:
         ChangedFile(path, sum(not line.startswith("@@") for line in diff), tuple(diff))
         for path, diff in found.items()
     )
-    return Change(base, head.strip(), tuple(files))
+    return Change(base, tip, tuple(files))
 
 
-def classified(repository: Path = ROOT) -> Classification | None:
-    """HEAD's change against the integration tip; None without one. A base without the table
-    (before BV-2) is fine; a malformed one at the base, or none readable at HEAD, fails closed
-    (Sol r3: a malformed base table must not lose its protections)."""
-    if (base := integration_base(repository)) is None:
+def resolved(repository: Path, revision: str) -> str | None:
+    """The full commit a name stands for now; None when it names none."""
+    answer = _git(repository, "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}")
+    return None if answer is None else answer.strip()
+
+
+def classified(
+    repository: Path = ROOT, tip: str | None = None, integration: str | None = None
+) -> Classification | None:
+    """The change at `tip` (HEAD resolved now, without one) against the integration commit
+    (origin/v2 resolved now); None without one. A caller that submits the change passes both,
+    resolved once, so what is classified is what is gated (Sol r1, 31 Oct 2026). A base
+    without the table (before BV-2) is fine; a malformed one at the base, or none readable at
+    the tip, fails closed (Sol r3: a malformed base table must not lose its protections)."""
+    tip = tip or resolved(repository, "HEAD")
+    integration = integration or resolved(repository, INTEGRATION_REF)
+    if tip is None or integration is None:
+        return None
+    if (base := integration_base(repository, tip, integration)) is None:
         return None
     table = INPUT_FILE.as_posix()
     base_table = read_table(_git(repository, "show", f"{base}:{table}"))
-    head_table = read_table(_git(repository, "show", f"HEAD:{table}")) or None
+    head_table = read_table(_git(repository, "show", f"{tip}:{table}")) or None
     rules = PathRules(base_table or {}, head_table if base_table is not None else None)
-    listing = _git(repository, "ls-tree", "-r", "--name-only", "HEAD", "server/tests") or ""
+    listing = _git(repository, "ls-tree", "-r", "--name-only", tip, "server/tests") or ""
     tests = frozenset(path.removeprefix("server/") for path in listing.splitlines())
-    return classify(read_change(base, repository), rules, tests)
+    return classify(read_change(base, repository, tip), rules, tests)
 
 
 _CHECKS: Final = "static stage, focused tests, selected stages"

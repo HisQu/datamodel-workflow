@@ -202,7 +202,10 @@ def test_tray_changes_select_the_windows_gate(
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     found = levels.classify(change((path, 1)), RULES)
-    monkeypatch.setattr(levels, "classified", lambda: found)
+    monkeypatch.setattr(levels, "classified", lambda *_args: found)
+    # A snapshot runs these tests, no git work tree: HEAD and origin/v2 are given.
+    monkeypatch.setattr(cli, "head", lambda **_: "0" * 40)
+    monkeypatch.setattr(levels, "resolved", lambda *_args: "1" * 40)
     assert found.tray_in_full_gate is selected
     assert ("tray" in found.stages_at_tip) is selected
     if selected:

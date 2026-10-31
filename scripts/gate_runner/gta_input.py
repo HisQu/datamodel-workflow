@@ -14,22 +14,36 @@ import shlex
 from pathlib import Path
 from typing import Final
 
-from local_setup import gta_repository, gta_requirement
+from local_setup import (
+    CONNECTOR_CONFIGURATION_SCHEMA,
+    REPOSITORY_ROOT,
+    gta_repository,
+    gta_requirement,
+)
 
-from .common import GateError, capture, tool
+from .common import ROOT, GateError, capture, tool
 
 # This PC's mirror of the pinned commits, beside the gate's other fleet caches.
 MIRROR: Final = Path("~/fleet/cache/dmw-gate/gta.git")
 INPUT_NAME: Final = "gta"
+SCHEMA_PATH: Final = CONNECTOR_CONFIGURATION_SCHEMA.relative_to(REPOSITORY_ROOT).as_posix()
 
 
-def pinned_commit() -> str:
-    return gta_requirement().rsplit("@", 1)[1]
+def pinned_commit(revision: str | None = None) -> str:
+    """The GTA commit the checkout here pins, or the one `revision` pins (Sol r1, 31 Oct 2026:
+    a builder's checkout and the commit it gates may pin different ones)."""
+    if revision is None:
+        return gta_requirement().rsplit("@", 1)[1]
+    shown = capture([tool("git"), "show", f"{revision}:{SCHEMA_PATH}"], cwd=ROOT)
+    if shown.returncode != 0:
+        message = f"{revision[:9]} has no {SCHEMA_PATH} to read the pinned GTA from"
+        raise GateError(message)
+    return gta_requirement(shown.stdout).rsplit("@", 1)[1]
 
 
-def fleet_input() -> dict[str, object]:
-    """The job input holding the pinned GTA commit."""
-    commit = pinned_commit()
+def fleet_input(revision: str) -> dict[str, object]:
+    """The job input holding the GTA commit that `revision`, the commit the job gates, pins."""
+    commit = pinned_commit(revision)
     return {"name": INPUT_NAME, "source": {"git": mirrored(commit).as_posix(), "rev": commit}}
 
 

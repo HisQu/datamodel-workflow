@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.gate_support import gate_unit
+from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -51,7 +51,7 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
             monkeypatch.delenv(name, raising=False)
         else:
             monkeypatch.setenv(name, value)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
 
     spec = fleet.job(gate_unit("linux"), Path("/checkout"))
 
@@ -85,6 +85,9 @@ def test_a_gate_that_runs_here_instead_runs_the_same_unit(
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     ran: list[Unit] = []
+    # A snapshot runs these tests, no git work tree: HEAD is given, origin/v2 is missing.
+    monkeypatch.setattr(cli, "head", lambda **_: FICTIONAL_COMMIT)
+    monkeypatch.setattr(cli.levels, "resolved", lambda *_args: None)
     monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: None)
 
     def local_gate(unit: Unit, **_kwargs: object) -> int:
@@ -149,7 +152,7 @@ def test_invalid_purpose_is_refused_before_fleet_access(
     monkeypatch.setattr(cli, "local_gate", lambda *_a, **_k: pytest.fail("must not run locally"))
     # No tray change: on a Linux host the tray refusal would come first (F2).
     no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
-    monkeypatch.setattr(cli.levels, "classified", lambda: no_stage)
+    monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
     assert cli.main(argv) == 1
     assert "--purpose" in capsys.readouterr().err
 

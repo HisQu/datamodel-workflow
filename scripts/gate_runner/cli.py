@@ -113,14 +113,24 @@ def verdict(gate: Callable[[], int]) -> int:
 
 def routed(arguments: argparse.Namespace) -> int:
     """Plan the unit once, in this checkout, refused before anything is queued or claimed; then
-    run it as a fleet job or, without the fleet, here."""
-    unit = plan.unit_for(requested(arguments), head(short=False), levels.classified())
+    run it as a fleet job or, without the fleet, here. HEAD and the integration commit are read
+    once: the commit classified is the one gated (Sol r1, 31 Oct 2026)."""
+    request = requested(arguments)
+    tip = head(short=False)
+    integration = levels.resolved(ROOT, levels.INTEGRATION_REF)
+    # On the fleet or, without one, here: a merge gate's tip is what the push fast-forwards to.
+    if request.purpose is plan.Purpose.MERGE and not contains(tip, integration):
+        message = f"merge {levels.INTEGRATION_REF} first: a merge gate's tip must contain it"
+        raise GateError(message)
+    # Without an integration commit there is no change to classify: the scoped stages run.
+    found = None if integration is None else levels.classified(ROOT, tip, integration)
+    unit = plan.unit_for(request, tip, found)
     if arguments.local:
         return local_gate(unit, fleet_job=False, dry_run=arguments.dry_run)
     if (cli := fleet.fleet_cli()) is None:
         print(f"No fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH): the gate runs on this PC.")
         return local_gate(unit, fleet_job=False, dry_run=arguments.dry_run)
-    unit = replace(unit, revision=gated_commit(unit.purpose))
+    unit = replace(unit, revision=gated_commit(unit.purpose, tip, integration))
     spec = fleet.job(unit, ROOT)
     if arguments.dry_run:
         print(f"Fleet job ({unit.lane}):\n{fleet.job_text(spec)}")
@@ -134,33 +144,28 @@ def routed(arguments: argparse.Namespace) -> int:
 
 
 def requested(arguments: argparse.Namespace) -> plan.Request:
-    """The options as a typed request; combinations no run can honour are refused here."""
-    request = plan.Request(
+    """The options as a typed request; combinations no run can honour are refused here, the
+    purpose first, then what the lane can't run (plan.Request)."""
+    purpose = None if arguments.purpose is None else plan.Purpose(arguments.purpose)
+    if arguments.plan or arguments.local or not plan.LANES[arguments.on].whole:
+        if purpose or arguments.decides is not None:
+            message = "--purpose and --decides apply only to full fleet gates."
+            raise GateError(message)
+    elif not purpose or (purpose is plan.Purpose.MERGE and not (arguments.decides or "").strip()):
+        message = "full fleet gates require --purpose build or --purpose merge --decides TEXT."
+        raise GateError(message)
+    elif arguments.decides is not None and purpose is not plan.Purpose.MERGE:
+        message = "--decides requires --purpose merge."
+        raise GateError(message)
+    return plan.Request(
         lane=arguments.on,
-        purpose=None if arguments.purpose is None else plan.Purpose(arguments.purpose),
+        purpose=purpose,
         decides=arguments.decides,
         tests=tuple(arguments.tests or ()),
         only_mongo=arguments.only_mongo,
         workers=arguments.workers,
         clean=arguments.clean,
     )
-    if arguments.plan or arguments.local or not plan.LANES[request.lane].whole:
-        if request.purpose or request.decides is not None:
-            message = "--purpose and --decides apply only to full fleet gates."
-            raise GateError(message)
-    elif not request.purpose or (
-        request.purpose is plan.Purpose.MERGE and not (request.decides or "").strip()
-    ):
-        message = "full fleet gates require --purpose build or --purpose merge --decides TEXT."
-        raise GateError(message)
-    elif request.decides is not None and request.purpose is not plan.Purpose.MERGE:
-        message = "--decides requires --purpose merge."
-        raise GateError(message)
-    # On the fleet or, without one, here: a merge gate's tip is what the push fast-forwards to.
-    if request.purpose is plan.Purpose.MERGE and integration_behind(head(short=False)) is not None:
-        message = f"merge {levels.INTEGRATION_REF} first: a merge gate's tip must contain it"
-        raise GateError(message)
-    return request
 
 
 def change_plan(arguments: argparse.Namespace) -> int:
@@ -186,35 +191,37 @@ def planned(arguments: argparse.Namespace) -> levels.Classification:
     return found
 
 
-def integration_behind(tip: str) -> str | None:
-    """Integration's commit when `tip` doesn't contain it; None when it does."""
-    git = tool("git")
-    base = run([git, "rev-parse", levels.INTEGRATION_REF], ROOT, quiet=True).strip()
-    ancestor = capture([git, "merge-base", "--is-ancestor", base, tip], cwd=ROOT)
+def contains(tip: str, integration: str | None) -> bool:
+    """Whether `tip` holds the integration commit; without one, it can't."""
+    if integration is None:
+        return False
+    ancestor = capture([tool("git"), "merge-base", "--is-ancestor", integration, tip], cwd=ROOT)
     if ancestor.returncode not in (0, 1):
         raise GateError(ancestor.stderr)
-    return base if ancestor.returncode == 1 else None
+    return ancestor.returncode == 0
 
 
-def gated_commit(purpose: plan.Purpose | None) -> str:
-    """The fleet input: HEAD for a merge gate, whose preflight refused a HEAD lacking integration,
-    so a fetch since can't swap in another commit (r4 R4-1), and for a HEAD that contains
-    integration; else HEAD merged onto integration."""
-    git, tip = tool("git"), head(short=False)
-    # Resolve both parents once: a concurrent fetch must not change the tree's parents.
-    base = None if purpose is plan.Purpose.MERGE else integration_behind(tip)
-    if base is None:
+def gated_commit(purpose: plan.Purpose | None, tip: str, integration: str | None) -> str:
+    """The fleet input: `tip` for a merge gate, which was refused unless it holds the
+    integration commit, and for a tip that holds it; else `tip` merged onto it, as a pull
+    request's merge ref. Both parents are the ones resolved once by the caller, so a fetch
+    since can't swap in another commit (r4 R4-1)."""
+    if integration is None:
+        message = f"no {levels.INTEGRATION_REF} to merge HEAD onto: `git fetch origin`."
+        raise GateError(message)
+    if purpose is plan.Purpose.MERGE or contains(tip, integration):
         print(f"Gating HEAD {tip[:8]}.")
         return tip
-    merged = capture([git, "merge-tree", "--write-tree", base, tip], cwd=ROOT)
+    git = tool("git")
+    merged = capture([git, "merge-tree", "--write-tree", integration, tip], cwd=ROOT)
     if merged.returncode != 0:
         message = (
             f"cannot merge {levels.INTEGRATION_REF} for the gate:\n{merged.stdout}{merged.stderr}"
         )
         raise GateError(message)
     tree = merged.stdout.split("\n", 1)[0]
-    message = f"gate: {tip[:8]} merged onto {levels.INTEGRATION_REF} {base[:8]}"
-    parents = ["-p", tip, "-p", base]
+    message = f"gate: {tip[:8]} merged onto {levels.INTEGRATION_REF} {integration[:8]}"
+    parents = ["-p", tip, "-p", integration]
     commit = run([git, "commit-tree", tree, *parents, "-m", message], ROOT, quiet=True).strip()
     print(f"Gating {commit[:8]}: {message.removeprefix('gate: ')}.")
     return commit

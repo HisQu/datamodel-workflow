@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
+import json
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -64,7 +65,7 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     cli = importlib.import_module("gate_runner.cli")
     fleet = importlib.import_module("gate_runner.fleet")
     plan = importlib.import_module("gate_runner.plan")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda: {"name": "gta"})
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {"name": "gta"})
     found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
     submitted = plan.unit_for(
         plan.Request(lane="linux-full", purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found
@@ -113,7 +114,7 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     monkeypatch.setattr(cli, "head", lambda **_: tip)
     # No tray change: on a Linux host the tray refusal would come first (F2).
     no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
-    monkeypatch.setattr(cli.levels, "classified", lambda: no_stage)
+    monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: None if state.endswith("here") else "fleet")
     inputs: list[str] = []
 
@@ -148,8 +149,8 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     assert git(shared, "show-ref") == refs
 
 
-# Spec: PI-4/5 Sol r4 R4-1: a merge gate checks HEAD as it is, also when origin/v2 moves after its
-# preflight passed (a fetch in between): it never swaps in a merge commit.
+# Spec: PI-4/5 Sol r4 R4-1: a merge gate checks HEAD as it is, also when origin/v2 moves after it
+# was read (a fetch while the gate plans): it never swaps in a merge commit.
 def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_preflight(
     shared: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -157,13 +158,12 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
     fleet = importlib.import_module("gate_runner.fleet")
     tip = git(shared, "rev-parse", "HEAD").strip()
     moved = git(shared, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", "fetched").strip()
-    preflight = cli.requested
     inputs: list[str] = []
+    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
 
-    def preflight_then_fetch(arguments: object) -> object:
-        request = preflight(arguments)
+    def classified_then_fetch(*_args: object) -> SimpleNamespace:
         git(shared, "update-ref", "refs/remotes/origin/v2", moved)
-        return request
+        return no_stage
 
     def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
         inputs.append(unit.revision)
@@ -171,11 +171,65 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
 
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
-    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
-    monkeypatch.setattr(cli.levels, "classified", lambda: no_stage)
-    monkeypatch.setattr(cli, "requested", preflight_then_fetch)
+    monkeypatch.setattr(cli.levels, "classified", classified_then_fetch)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
     monkeypatch.setattr(fleet, "job", job)
 
     assert cli.main(["--dry-run", "--purpose", "merge", "--decides", "a fictional batch"]) == 0
     assert inputs == [tip]
+
+
+# Spec: Sol r1 on slice 1 (31 Oct 2026): HEAD and the integration commit are read once, so the
+# commit classified is the commit gated, also when HEAD moves while the gate is submitted.
+def test_the_commit_classified_is_the_commit_gated(
+    shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    fleet = importlib.import_module("gate_runner.fleet")
+    first = git(shared, "rev-parse", "HEAD").strip()
+    commit(shared, "later.txt", "a commit landing while the gate is submitted\n")
+    later = git(shared, "rev-parse", "HEAD").strip()
+    heads = iter([first, later, later])
+    classified_at: list[str] = []
+    gated: list[str] = []
+
+    def classified(_root: Path, tip: str, _integration: str) -> SimpleNamespace:
+        classified_at.append(tip)
+        return SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+
+    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+        gated.append(unit.revision)
+        return {}
+
+    monkeypatch.setattr(cli, "ROOT", shared)
+    monkeypatch.setattr(cli, "head", lambda **_: next(heads))
+    monkeypatch.setattr(cli.levels, "classified", classified)
+    monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "job", job)
+
+    assert cli.main(["--dry-run", "--purpose", "build"]) == 0
+    assert gated == classified_at == [first]
+
+
+# Spec: Sol r1 on slice 1 (31 Oct 2026): the GTA a fleet job is given is the one the commit it
+# gates pins, not the one this checkout pins now.
+def test_the_pinned_gta_is_read_at_the_gated_commit(
+    shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gta_input = importlib.import_module("gate_runner.gta_input")
+
+    def pin(gta_commit: str) -> None:
+        requirement = f"gta @ git+ssh://git@github.com/HisQu/GTA.git@{gta_commit}"
+        schema = {
+            "$defs": {"GtaConfiguration": {"properties": {"requirement": {"default": requirement}}}}
+        }
+        (shared / gta_input.SCHEMA_PATH).parent.mkdir(parents=True, exist_ok=True)
+        commit(shared, gta_input.SCHEMA_PATH, json.dumps(schema))  # noqa: TID251 - a fictional schema
+
+    pin("a" * 40)
+    gated = git(shared, "rev-parse", "HEAD").strip()
+    pin("b" * 40)
+    monkeypatch.setattr(gta_input, "ROOT", shared)
+
+    assert gta_input.pinned_commit(gated) == "a" * 40
+    assert gta_input.pinned_commit(git(shared, "rev-parse", "HEAD").strip()) == "b" * 40

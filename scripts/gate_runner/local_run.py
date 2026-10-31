@@ -312,10 +312,10 @@ def prepare_snapshot(snapshot: Path, commit: str) -> None:
     list: archive and list name the commit itself, so a HEAD that moves meanwhile can't put
     another tree under its name (C3-06)."""
     git = tool("git")
-    archive = subprocess.Popen(
+    with subprocess.Popen(
         [git, "archive", "--format=tar", commit], cwd=ROOT, stdout=subprocess.PIPE
-    )
-    refresh_snapshot(snapshot, snapshot.with_name(f"{snapshot.name}-kept"), archive)
+    ) as archive:
+        refresh_snapshot(snapshot, snapshot.with_name(f"{snapshot.name}-kept"), archive)
     (snapshot / ".gate-head").write_text(commit, encoding="utf-8")
     # The snapshot is no git work tree: checks that list tracked files read this list instead.
     listing = [git, "ls-tree", "-r", "-z", "--name-only", commit]

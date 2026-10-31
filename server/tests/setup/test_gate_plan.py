@@ -5,6 +5,7 @@ job closed (S8 slice 1, 31 Oct 2026)."""
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import json
 from pathlib import Path
@@ -40,8 +41,14 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     fleet: ModuleType, lane: str, purpose: str | None, kind: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
-    gta = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda: gta)
+    gta: dict[str, object] = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
+    pinned_at: list[str] = []
+
+    def fleet_input(revision: str) -> dict[str, object]:
+        pinned_at.append(revision)
+        return gta
+
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", fleet_input)
     decides = "batch C at e8fc21ae7" if purpose == "merge" else None
     stages = None if lane != "this-pc" else ["static-checks", "server-tests", "check-visible-ids"]
     tests = ("tests/api/a.py",) if lane == "docker-pytest" else ()
@@ -59,6 +66,8 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     ships_gta = fleet.LANES[lane].ships_gta
     checkout = {"name": "checkout", "source": {"git": "C:/checkout", "rev": FICTIONAL_COMMIT}}
     assert spec["inputs"] == ([checkout, gta] if ships_gta else [checkout])
+    # Sol r1: the pinned GTA is the gated commit's, not this checkout's.
+    assert pinned_at == ([FICTIONAL_COMMIT] if ships_gta else [])
     assert spec["id"].startswith(f"dmw-gate-{lane}-{FICTIONAL_COMMIT[:8]}-")
     # No option travels as text: the step names the gate, the unit is in the environment.
     assert step[step.index("scripts/gate.py") :] == ["scripts/gate.py", "--fleet-job"]
@@ -77,7 +86,7 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
 def test_the_linux_lanes_load_the_fleet_toolchain_and_the_full_one_needs_docker_and_chromium(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     whole = ["static-checks", "server-tests", "check-visible-ids"]
     full = fleet.job(gate_unit("linux-full", whole, purpose="build"), Path("/c"))
     static = fleet.job(gate_unit("linux", workers=3), Path("/c"))
@@ -108,7 +117,7 @@ def test_the_linux_lanes_load_the_fleet_toolchain_and_the_full_one_needs_docker_
 def test_focused_pytest_is_a_docker_job_for_the_named_tests_without_the_exchange_stack(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     plan = importlib.import_module("gate_runner.plan")
     request = plan.Request(lane="docker-pytest", tests=("tests/api/a.py",))
     unit = plan.unit_for(request, FICTIONAL_COMMIT, None)
@@ -162,3 +171,21 @@ def test_a_unit_that_does_not_read_fails_the_job_closed(
 
     with pytest.raises(plan.GateError, match=error):
         plan.GateUnit.from_json(text)
+
+
+# Spec: Sol r1 on slice 1 (31 Oct 2026): every lane, with its packaged stage or without, on this
+# PC's platform or the other, needs a set of capabilities one fleet kind takes; this PC's lane
+# is placed by its local stack, so it never asks for privileged Docker.
+@pytest.mark.parametrize("linux_here", [True, False])
+def test_every_lanes_needs_have_a_kind(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, *, linux_here: bool
+) -> None:
+    plan = importlib.import_module("gate_runner.plan")
+    monkeypatch.setitem(
+        plan.LANES, "this-pc", dataclasses.replace(plan.LANES["this-pc"], linux=linux_here)
+    )
+    for name, lane in plan.LANES.items():
+        for stages in (lane.stages, lane.stages - {plan.Stage.PACKAGED}):
+            assert lane.needs_for(stages) in fleet.KINDS, (name, sorted(stages))
+    local = plan.LANES["this-pc"]
+    assert plan.Need.DOCKER_PRIVILEGED not in local.needs_for(local.stages)
