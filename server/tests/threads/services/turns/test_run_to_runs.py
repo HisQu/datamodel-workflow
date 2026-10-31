@@ -129,3 +129,28 @@ async def test_a_restart_right_after_the_run_is_written_requests_the_step_with_i
         entry.payload for entry in path if isinstance(entry.payload, TurnRequestedPayload)
     ]
     assert (requested.step_key, requested.input_values) == ("comment", {"note": NOTE})
+
+
+@pytest.mark.parametrize(
+    "event", [WorkflowEventKind.SKIPPED, WorkflowEventKind.RUN_TO, WorkflowEventKind.LEFT]
+)
+async def test_a_closed_run_takes_no_workflow_action(
+    world: World, event: WorkflowEventKind
+) -> None:
+    """Spec: threads.md T-8, a closed Run is read-only: its host skips, runs to and leaves
+    nothing there either (W-22 landing 3, found by the slice 2 survey)."""
+    thread_id = await _started(world)
+    await world.threads.hosting.close(thread_id, world.host, actor_administers_project=False)
+    view = (await world.threads.runner.load(thread_id)).view
+
+    with pytest.raises(DmwError) as refused:
+        await world.threads.hosting.workflow_action(
+            thread_id,
+            event=event,
+            step_key=None if event is WorkflowEventKind.LEFT else "comment",
+            expected_last_entry=view.last_number,
+            actor=world.host,
+        )
+
+    assert refused.value.code is ErrorCode.THREAD_NOT_LIVE
+    assert (await world.threads.runner.load(thread_id)).view.last_number == view.last_number

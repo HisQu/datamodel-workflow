@@ -39,7 +39,11 @@ from dmw.threads.domain.workflow_event_entries import (
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
-from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
+from dmw.threads.services.thread_log.guards import (
+    require_host,
+    require_no_open_turn,
+    require_writer,
+)
 from dmw.threads.services.thread_log.log import DecidedEntry, EntryDraft, log_conflict
 
 if TYPE_CHECKING:
@@ -285,6 +289,7 @@ class Hosting:
         `WorkflowSwitches` (F126)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
+        require_writer(loaded.view, actor)  # a closed Run is read-only
         view = loaded.view
         if input_values and event is not WorkflowEventKind.RUN_TO:
             raise DmwError(
