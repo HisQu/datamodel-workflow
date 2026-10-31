@@ -1227,9 +1227,11 @@ from the PC; it is the question for Johannes below.
 - **The first answer wins.** The PC's page and the terminal still answer. The page's
   waiting card, `tools approve` and a relayed answer record only while the version still
   waits ("answered meanwhile" otherwise), checked and written in one step: every answer is
-  read and written under a lock file in the server's data folder (`tool-consent.lock`),
-  shared by `run` and the `tools` command; a lock older than five seconds was left by a
-  process that ended. When the lock stays taken for two seconds, the relayed answer gets no
+  read and written under a lock in the server's data folder (`tool-consent-lock.sqlite`),
+  shared by `run` and the `tools` command: the operating system's file lock, through
+  SQLite's exclusive transaction (`storage/exclusiveLock.ts`), which only its holder
+  releases, or the system when the holder ends. A paused holder keeps it, so no age or
+  process ID is guessed (C3-11). When the lock stays taken for two seconds, the relayed answer gets no
   reply, so the step says the PC did not answer and the person tries again. The
   page reads its view every few seconds, so its card closes; the Thread's prompt closes
   when the turn runs or fails. Changing a given answer stays possible from the page's list.
