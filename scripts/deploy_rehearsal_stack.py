@@ -2,9 +2,10 @@
 
 One installation, and on it one commit's production stack at a time, from that commit's own
 files: its compose files and images, and its own `deploy_setup.py` writing and checking the
-installation, as a deploy of that commit would. Every container is labelled with the fleet job
-and capped as the job declares (REHEARSAL_CAPS, the fleet's F61); Caddy is published on the
-host's loopback alone. Standard library only, as the deploy scripts.
+installation, as a deploy of that commit would. Every container and built image is labelled
+with the fleet job, every container capped as the job declares (REHEARSAL_CAPS, the fleet's
+F61); Caddy is published on the host's loopback alone. Standard library only, as the deploy
+scripts.
 """
 
 from __future__ import annotations
@@ -101,13 +102,12 @@ class RehearsalStack:
 
     def down(self, log: str, *, volumes: bool) -> int:
         """The stack's containers and built images gone, and its volumes too with `volumes`;
-        compose's exit code."""
+        compose's exit code. The command line stays, so the last down removes the volumes an
+        earlier one kept, whether or not the next stack started."""
         if not self.compose:
             return 0
         removed = ["--rmi", "local", *(["--volumes"] if volumes else [])]
-        code = logged([*self.compose, "down", "--remove-orphans", *removed], self.logs, log)
-        self.compose = []
-        return code
+        return logged([*self.compose, "down", "--remove-orphans", *removed], self.logs, log)
 
     def trust_caddy(self, results: Path) -> Path:
         """Caddy's root certificate in the results, and trusted by this step's requests."""
@@ -156,17 +156,15 @@ def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
         raise SandboxError(message)
     job = os.environ.get("FLEET_JOB", "")
     http_port, https_port = ports
+    labels = [f'fleet.job: "{job}"', f"dmw.owner: {OWNER_LABEL}"]
     lines = ["services:"]
-    for name in services:
+    for name, service in services.items():
         caps = REHEARSAL_CAPS[name]
-        lines += [
-            f"  {name}:",
-            "    labels:",
-            f'      fleet.job: "{job}"',
-            f"      dmw.owner: {OWNER_LABEL}",
-            f"    mem_limit: {caps.memory_mib}m",
-            f"    cpus: {caps.cpus}",
-        ]
+        lines += [f"  {name}:", "    labels:", *(f"      {label}" for label in labels)]
+        lines += [f"    mem_limit: {caps.memory_mib}m", f"    cpus: {caps.cpus}"]
+        # The images it builds carry the job too: the fleet's sweep removes containers only.
+        if "build" in service:
+            lines += ["    build:", "      labels:", *(f"        {label}" for label in labels)]
         if name == "caddy":
             lines += [
                 "    ports: !override",
