@@ -1,7 +1,10 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { listConnectors } from "../../../api/connectorsApi";
+import { useLoad } from "../../../shared/loading/useLoad";
 import OpenOnPc from "../../connectors/pcPage/OpenOnPc";
 import type { RouteNotReadyProblem } from "./routeReadiness";
-import { useApprovalTarget } from "./useApprovalPage";
+import { approvalTargetOf } from "./useApprovalPage";
 
 /**
  * Which agent, on which PC, and the fix there, in the person's language (CW-1), never the
@@ -9,10 +12,15 @@ import { useApprovalTarget } from "./useApprovalPage";
  */
 export default function RouteNotReady({ problem }: { problem: RouteNotReadyProblem }) {
   const { t } = useTranslation();
-  // The PC it happened on, as the problem recorded it; named and offered only where it is the viewer's own (TA-4).
-  const target = useApprovalTarget(problem.connectorId);
-  const pc = target?.pc ?? t("threads.toolApproval.hostPc");
-  const agent = target?.agentTitles[problem.agentId] ?? problem.agentId;
+  // The owner's stored connector report names the PC and agent even while offline.
+  const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
+  const { state } = useLoad(load);
+  const connectors = state.status === "loaded" ? state.value : [];
+  const connector = connectors.find((candidate) => candidate.connectorId === problem.connectorId);
+  const pc = connector?.name ?? t("threads.toolApproval.hostPc");
+  const agent = connector?.status.agents.find((candidate) => candidate.agentId === problem.agentId)?.title ?? problem.agentId;
+  // Offering an action still requires the owner's live PC and its page (TA-4).
+  const target = approvalTargetOf(connectors, problem.connectorId, null);
   const signIn = problem.reason === "not_logged_in";
   return (
     <>
