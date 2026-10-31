@@ -321,10 +321,10 @@ DERIVED_ID: Final = "019a1111-0000-7000-8000-000000000022"
 
 
 def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClient) -> None:
-    """PG-5: the system change moves the pins a definition's structured fields name, an
-    artifact's `derived_from` among them, so the project is current afterwards. A
-    description and a value an artifact records that name the replaced version keep it; that
-    artifact gets no next version."""
+    """PG-5: the system change moves the pins a definition's structured fields name, so the
+    project is current afterwards. A description and a value an artifact records that name the
+    replaced version keep it, and so does the lineage an item records, an artifact's
+    `derived_from` among them (FR-WF-7, PK-12 Sol R3-3): neither artifact gets a next version."""
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project_id = new_project(api, "Fictional citations")
@@ -376,9 +376,7 @@ def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClie
     assert api.item_reference(project_id, CITATION_ID) == cited
     derived = api.item_reference(project_id, DERIVED_ID)
     assert derived is not None
-    assert json.loads(api.item_file(derived))["derived_from"] == [
-        api.item_reference(project_id, STEP_ID)
-    ]
+    assert json.loads(api.item_file(derived))["derived_from"] == [step]
 
 
 @pytest.mark.library_install

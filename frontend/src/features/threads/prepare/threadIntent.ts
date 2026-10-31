@@ -82,6 +82,8 @@ export interface EditIntent extends IntentBase {
   readonly way?: EditWay;
   /** A step or sub-workflow `VersionRef` to add to the edited Workflow's draft ("Use in a Workflow"). */
   readonly carry?: string;
+  /** The Workflow version the item is changed in, as a Run runs it: a version the project doesn't hold is derived within it (ADR-0037 D7). */
+  readonly within?: string;
 }
 
 /** Import into the project's documents (WA-12, SB-15). */

@@ -52,35 +52,46 @@ class ContainerWatch:
         self._events: subprocess.Popen[str] | None = None
         self._status: subprocess.Popen[str] | None = None
         self._threads: list[threading.Thread] = []
+        self._readers: list[threading.Thread] = []
+        """The threads reading Docker's events and mongod's counters, drained before a stop."""
+        self._observed = False
+        """mongod answered and the tests use the stack: from then on its end is a death."""
 
     def start(self) -> None:
         label = f"label={RUN_LABEL}={self.gate_run.run_id}"
         argv = [self.docker, "events", "--filter", "type=container", "--filter", label]
         argv += ["--filter", "event=oom", "--filter", "event=die", "--format", "{{json .}}"]
         self._events = _lines(argv)
-        for target in (self._read_events, self._sample):
-            self._run(target)
+        self._run(self._read_events, reader=True)
+        self._run(self._sample)
 
     def observe_server(self, root: Path) -> None:
         """Once mongod answers: its counters every few seconds, over one connection. Without
         them the tests still run; the log says why they are missing."""
         mongo = self.gate_run.search_stack.mongo
+        self._observed = True
         try:
             script = (root / SERVER_STATUS_SCRIPT).read_text(encoding="utf-8")
             argv = [self.docker, "exec", mongo, "mongosh", "--quiet", "--eval", script]
             self._status = _lines(argv)
-            self._run(self._read_status)
+            self._run(self._read_status, reader=True)
         except (OSError, RuntimeError) as error:
             self.server_status.append({"at": now(), "error": type(error).__name__})
 
-    def _run(self, target: Callable[[], None]) -> None:
+    def _run(self, target: Callable[[], None], *, reader: bool = False) -> None:
         thread = threading.Thread(target=target, daemon=True)
         thread.start()
         self._threads.append(thread)
+        if reader:
+            self._readers.append(thread)
 
     def stop(self) -> None:
-        """Before the run's containers are removed: their removal is no death."""
-        self._stopping.set()
+        """Before the run's containers are removed: their removal is no death. What Docker
+        reported until now is read first, then the stack itself is asked, so a death the tests
+        ended beside still counts, also one whose event never reached the reader (Sol S2-2 and
+        r4, 31 Oct 2026); a second call changes nothing."""
+        if self._stopping.is_set():
+            return
         for reader in (self._events, self._status):
             if reader is not None:
                 with contextlib.suppress(OSError):
@@ -89,6 +100,11 @@ class ContainerWatch:
                     reader.wait(DOCKER_TIMEOUT_SECONDS)
                 except subprocess.TimeoutExpired:
                     reader.kill()
+        for thread in self._readers:
+            thread.join(DOCKER_TIMEOUT_SECONDS)
+        if self._observed and self.death is None:
+            self.death = self._stack_not_running()
+        self._stopping.set()
         for thread in self._threads:
             thread.join(DOCKER_TIMEOUT_SECONDS)
         label = f"label={RUN_LABEL}={self.gate_run.run_id}"
@@ -162,6 +178,39 @@ class ContainerWatch:
         values = [sample["memory_bytes"] for sample in self.mongod_samples]
         peak = max((value for value in values if isinstance(value, int)), default=None)
         return "" if peak is None else f"; mongod's highest sample {peak / 2**30:.2f} GiB"
+
+    def _stack_not_running(self) -> str | None:
+        """Why mongod or mongot can't be taken as alive now, from Docker's own record of them:
+        gone (each runs with --rm, so a dead one is removed), stopped or OOM-killed. A probe
+        that doesn't answer fails closed, unlike the watch's other readings: the verdict rests
+        on it. None while both run."""
+        stack = self.gate_run.search_stack
+        names = (stack.mongo, stack.mongot)
+        state = "{{.Name}} {{.State.Running}} {{.State.OOMKilled}}"
+        try:
+            probe = capture(
+                [self.docker, "inspect", "--format", state, *names],
+                timeout=DOCKER_TIMEOUT_SECONDS,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return f"the databases could not be checked as the tests ended: {error}"
+        states = dict(
+            line.lstrip("/").split(" ", 1) for line in probe.stdout.splitlines() if " " in line
+        )
+        for name in names:
+            if name not in states:
+                if f"No such object: {name}" in probe.stderr:
+                    return (
+                        f"{name}: gone as the tests ended at {now()}{self._highest_mongod_sample()}"
+                    )
+                detail = (probe.stderr.strip() or probe.stdout.strip())[-300:]
+                return f"the databases could not be checked as the tests ended: {detail}"
+            running, oom_killed = states[name].split(" ", 1)
+            if oom_killed == "true":
+                return f"{name}: oom-killed as the tests ended{self._highest_mongod_sample()}"
+            if running != "true":
+                return f"{name}: stopped as the tests ended{self._highest_mongod_sample()}"
+        return None
 
     def _cgroup(self, container: str, name: str) -> str:
         return self._docker(["exec", container, "cat", f"{CGROUP}/{name}"])

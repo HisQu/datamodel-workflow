@@ -8,6 +8,8 @@ import contextlib
 import copy
 import sys
 
+import mongo_search
+
 from . import fleet, levels
 from .common import ROOT, GateError, capture, default_workers, head, run, tool
 from .local_run import local_gate
@@ -86,6 +88,13 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument("--gta-from-fleet-input", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--packaged-install", choices=("run", "skip"), help=argparse.SUPPRESS)
     parser.add_argument("--check-tray", choices=("run", "skip"), help=argparse.SUPPRESS)
+    # The MongoDB stack's profile (scripts/mongo_search.py): smaller for named tests alone.
+    parser.add_argument(
+        "--stack-profile",
+        choices=mongo_search.PROFILES,
+        default="full-suite",
+        help=argparse.SUPPRESS,
+    )
     return parser
 
 

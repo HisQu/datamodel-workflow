@@ -1,16 +1,20 @@
 """Item edits planned as tree changes on a commit of a project's content (D-11, D-12):
-new pins admitted and checked first, no required library unpinned (ADR-0037 D2), every
-edit validated against the bindings the commit leaves, and no new item may take an ID
-another project's content holds (D-3)."""
+derivations expanded into ordinary edits first (ADR-0037 D7), the kinds they write admitted,
+then new pins admitted and checked, no required library unpinned (ADR-0037 D2), every edit
+validated against the bindings the commit leaves, and no new item may take an ID another
+project's content holds (D-3)."""
 
 from __future__ import annotations
 
+from functools import cache
 from typing import TYPE_CHECKING
 
 from dmw.content.project.bindings_edits import bindings_changes, pins_dropped, pins_written
+from dmw.content.project.edit_operations import edited_kind
+from dmw.content.project.item_derivations import derived_edits
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import ontology_module_files
+from dmw.content.project.project_repository import held_derivations, ontology_module_files
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import (
     library_closure,
@@ -25,7 +29,7 @@ from dmw.kernel.refs import CollectionVersionRef
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
-    from dmw.content.project.edit_operations import ItemEdit
+    from dmw.content.project.edit_operations import ItemEdit, ProjectEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
@@ -36,6 +40,18 @@ type PinAdmission = Callable[[frozenset[ProjectId]], Awaitable[None]]
 """Module A's admission of the libraries a commit pins anew or at another version (JD-2):
 returns, or raises `PERMISSION_DENIED`. Module B checks no permissions; every writer gives
 one, so none writes a pin unadmitted."""
+
+
+type KindAdmission = Callable[[frozenset[ProjectItemKind]], Awaitable[None]]
+"""The caller's admission of the kinds of item a commit writes or removes, asked once
+derivations are expanded, so it sees every item a derivation makes: returns, or raises. A
+Thread's turn may change only the kinds its step names (mcp-endpoint.md); other writers change
+any (`ANY_ITEM_KIND`)."""
+
+
+async def ANY_ITEM_KIND(kinds: frozenset[ProjectItemKind]) -> None:  # noqa: N802 - a constant
+    """The admission of a writer that may change items of every kind."""
+    del kinds
 
 
 async def NO_LIBRARY_PINS(libraries: frozenset[ProjectId]) -> None:  # noqa: N802 - a constant
@@ -53,36 +69,20 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     libraries: ProjectLibraryService,
     collection_id: CollectionId,
     at_commit: GitObjectId,
-    edits: Sequence[ItemEdit],
+    edits: Sequence[ProjectEdit],
     *,
     admit_pins: PinAdmission,
+    admit_kinds: KindAdmission = ANY_ITEM_KIND,
 ) -> PlannedItemEdits:
     """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
-    creates an item whose ID another project holds. Pins first: definitions may use them.
+    creates an item whose ID another project holds. A derivation is expanded into the
+    ordinary edits it makes before anything is checked, so every rule below sees them;
+    `admit_kinds` is asked about the kinds they write. Pins next: definitions may use them.
     `admit_pins` is asked about the pins the edits write anew compared with `at_commit`,
     the commit they are written on, so a pin kept at its version is not asked again. An edit
     that drops the pin of a required library is `DEFINITION_INVALID`."""
-    if bindings_changes(edits):
-        stored = await libraries.bindings(CollectionVersionRef(collection_id, at_commit))
-        written = pins_written(None if stored is None else stored.bindings, edits)
-        if written:
-            await admit_pins(written)
-        dropped = (
-            pins_dropped(stored, edits) & await context.required_libraries.required_libraries()
-        )
-        if dropped:
-            raise DmwError(
-                ErrorCode.DEFINITION_INVALID,
-                "Every project keeps the DMW library pinned. Replace a Workflow of it with "
-                "one of the project's own instead of unpinning it.",
-                details={
-                    "rule": "required_library",
-                    "libraries": ", ".join(sorted(str(library) for library in dropped)),
-                },
-            )
-    await libraries.require_valid_pins(collection_id, edits)
 
-    def plan_edits() -> PlannedItemEdits:
+    def expand() -> tuple[ItemEditContext, tuple[ItemEdit, ...]]:
         store = context.open_store(collection_id)
         own = (CollectionVersionRef(collection_id, at_commit), store)
         edit_context = ItemEditContext(
@@ -96,11 +96,34 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
             maximum_edits_per_commit=context.maximum_edits_per_commit,
             stored_bindings=read_bindings(store, at_commit),
             ontology_modules=lambda: ontology_module_files(store, at_commit),
+            held_derivations=cache(lambda: held_derivations(store, at_commit, context.item_files)),
         )
-        return plan_item_edits(edits, edit_context)
+        return edit_context, derived_edits(edits, edit_context)
+
+    edit_context, item_edits = await in_worker_thread(expand)
+    await admit_kinds(frozenset(edited_kind(edit) for edit in item_edits))
+    if bindings_changes(item_edits):
+        stored = await libraries.bindings(CollectionVersionRef(collection_id, at_commit))
+        written = pins_written(None if stored is None else stored.bindings, item_edits)
+        if written:
+            await admit_pins(written)
+        dropped = (
+            pins_dropped(stored, item_edits) & await context.required_libraries.required_libraries()
+        )
+        if dropped:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID,
+                "Every project keeps the DMW library pinned. Replace a Workflow of it with "
+                "one of the project's own instead of unpinning it.",
+                details={
+                    "rule": "required_library",
+                    "libraries": ", ".join(sorted(str(library) for library in dropped)),
+                },
+            )
+    await libraries.require_valid_pins(collection_id, item_edits)
 
     try:
-        plan = await in_worker_thread(plan_edits)
+        plan = await in_worker_thread(lambda: plan_item_edits(item_edits, edit_context))
     except DmwError as error:
         edited = CollectionVersionRef(collection_id, at_commit)
         raise await _held_by_a_pinned_library(context, edited, error) from error
@@ -140,10 +163,9 @@ async def _held_by_a_pinned_library(
     return DmwError(
         ErrorCode.RESOURCE_NOT_FOUND,
         f"This {named} belongs to the library {holder}, which this project pins, so this "
-        f"project can't replace it. Derive it: create a new {named} in this project from its "
-        "content, change this project's items that pin it to the new one, and derive each of "
-        "the library's Workflows that uses it the same way, up to the Workflow this project "
-        "runs (ADR-0037 D7).",
+        f"project can't replace it. Derive it instead: a `derive` edit names the version "
+        "you changed and the Workflow version that runs it, and makes this project's own "
+        "copy of it and of each of the library's Workflows on the way (ADR-0037 D7).",
         details={**error.details, "owning_project_id": str(holder)},
     )
 

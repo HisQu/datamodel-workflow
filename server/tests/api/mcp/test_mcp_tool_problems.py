@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from dmw.api.mcp.tools.outputs import ProposeInput
+from dmw.api.mcp.tools.change_set_proposals import ProposeInput
 from dmw.content.public.process import PromptContent
 from dmw.kernel.config import load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
