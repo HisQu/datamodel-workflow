@@ -157,9 +157,11 @@ def current_library() -> ProcessSeed:
     """The shipped library as a new project can hold it, without the history that made it:
     its items but those no new item may be (deprecated ones, which only a history makes).
     The rest pin one another's current versions (`seed/library/repin.py --check`, run by
-    tests/seed/test_library_seed.py), so they are their own dependency closure. The history
-    replay is defended by tests/api/test_dmw_library_labels.py and
-    tests/api/test_dmw_library_restart.py, sharing tests/api/shipped_library.py's starts."""
+    tests/seed/test_library_seed.py), so they are their own dependency closure. History replay
+    is defended by `test_the_installation_replays_the_library_history_into_its_own_project`
+    in tests/content/upgrades/test_process_ontology_upgrade.py; first-start/restart by
+    tests/api/test_dmw_library_labels.py and tests/api/test_dmw_library_restart.py, sharing
+    tests/api/shipped_library.py's starts."""
     seed = read_process_seed(LIBRARY)
     layers = tuple(
         replace(layer, items=tuple(item for item in layer.items if _may_start(item)))
