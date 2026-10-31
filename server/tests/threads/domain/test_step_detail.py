@@ -92,7 +92,13 @@ def test_an_attempt_lists_its_own_agents_tool_runs_and_a_rerun_only_its_own() ->
         (str(done), StepDisplayState.DONE, finish),
     ], "open ones first, then in the order asked"
 
+    # A branch keeps the attempt: its finished call as it ended, the call still open on the
+    # parent's path with no state, never queued or running here, both history in the order
+    # asked (Sol code review c1, C1-02).
     log.finished(agent, request)
+    log.forked(f"{log.thread_id}#{log.entries[-1].number}")
+    assert runs(log) == [(str(done), StepDisplayState.DONE, finish), (str(open_run), None, None)]
+
     again = TurnId.generate()
     log.requested(again, step_key="annotate")
     assert runs(log) == []

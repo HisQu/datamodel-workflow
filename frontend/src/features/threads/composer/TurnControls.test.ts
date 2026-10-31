@@ -69,6 +69,14 @@ it("says a turn waiting for a free slot waits on the host's PC, never that the a
   expect(renderToStaticMarkup(createElement(TurnControls))).toContain("Waiting for a free slot on the host&#x27;s PC");
 });
 
+// Spec: Sol code review c1 C1-03 / c2 I1 (WD-4 L-2a): a turn whose record ended before its result entry, as a cancel
+// publishes, isn't working: no spinner beside it.
+it("shows no spinner for a turn C says ended, as a cancelled one before its result arrives", () => {
+  context.runApprovals = new Map();
+  context.openTurn = { turnId: "tool-turn", executor: "tool", state: "cancelled", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "failed", waitingForSlotSince: null };
+  expect(renderToStaticMarkup(createElement(TurnControls))).not.toContain("animate-spin");
+});
+
 // Spec: taste r1 T1-2 (WD-4 L-2a): with the host's PC offline, the turn waits for it to reconnect, as module C says, before any slot.
 it("says a turn of a Run whose host's PC is offline waits for it to reconnect, without a spinner", () => {
   context.runApprovals = new Map();

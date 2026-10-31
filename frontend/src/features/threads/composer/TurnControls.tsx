@@ -60,7 +60,8 @@ export default function TurnControls() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
-        {openTurn.displayState === "approval" || openTurn.displayState === "offline" || waitsForSlot ? null : <SpinnerIcon className="h-3.5 w-3.5" />}
+        {/* Turning only while C says it queues or runs: never while it waits, nor once its record ended (Sol code review c2, I1). */}
+        {openTurn.displayState === "running" || openTurn.displayState === "queued" ? <SpinnerIcon className="h-3.5 w-3.5" /> : null}
         <span className="app-text min-w-0 flex-1">
           {t(turnActivityKey(openTurn), { pc: hostPc })}
           {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
