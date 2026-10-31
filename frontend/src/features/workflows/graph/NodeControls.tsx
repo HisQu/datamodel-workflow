@@ -69,9 +69,9 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
         </button>
       ) : null}
       {threadLink === null ? null : (
-        <Link to={threadLink} className={linkClass} aria-label={t("workflows.node.showInThreadNamed", { name: title })}>
+        <WorkspaceLink route={threadLink} placement="beside" className={linkClass} title={t("workflows.node.showInThreadNamed", { name: title })}>
           {t("workflows.node.showInThread")}
-        </Link>
+        </WorkspaceLink>
       )}
       {node.kind === "artifact" ? <ArtifactLinks node={node} title={title} className={linkClass} /> : null}
     </span>
@@ -167,7 +167,6 @@ export function OptionalChip({ text }: { text: string }) {
   return <span className="app-chip app-flow-optional-chip shrink-0 px-1.5 py-0 text-[11px]">{text}</span>;
 }
 
-/** A step's progress in a Thread, as a labelled chip; with `link`, it opens the step's latest entry. */
 /** A step's state in a Run; with `link`, it opens the Run view beside the graph there (WD-4). */
 export function StepStateChip({ state, link = null, title = "" }: { state: StepDisplayState; link?: string | null; title?: string }) {
   const { t } = useTranslation();

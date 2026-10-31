@@ -52,7 +52,8 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  */
 export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, pickItemsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
-  const prefilledOf = (input: Input) => input.value ?? (input.source === "wired_pending" ? null : input.default);
+  // An input an earlier step's output fills shows what that step made (`made`), never its default (Sol c1, C1-01).
+  const prefilledOf = (input: Input) => (input.made !== null ? null : (input.value ?? (input.source === "wired_pending" ? null : input.default)));
   // The item an item input holds, given here or prefilled: a value holds only its reference.
   const itemReferenceOf = (input: Input): string | null => {
     const held = values?.[keyOf(input)] ?? prefilledOf(input);

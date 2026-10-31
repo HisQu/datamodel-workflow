@@ -616,7 +616,7 @@
     },
     "groupSettled": "{{settled}} von {{steps}} Schritten erledigt",
     "label": "Graph des Durchlaufs",
-    "noWorkflow": "Dieser Durchlauf folgt keinem Workflow.",
+    "noWorkflow": "Kein Workflow",
     "openRun": "Den Durchlauf daneben öffnen",
     "tabTitle": "Graph: {{title}}",
     "workflow": "Workflow: {{name}}"

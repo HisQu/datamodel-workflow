@@ -19,7 +19,6 @@ from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import PartOutput, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.status_projection import (
-    VALUE_TEXT_CHARACTERS,
     ProjectedStep,
     projected_groups,
     projected_value,
@@ -66,7 +65,8 @@ def test_a_value_says_how_a_text_begins_or_how_many_a_set_holds() -> None:
     text = projected_value(
         "answer", PartOutput(entry=5, kind=ValueKind.TEXT, text="x" * 500, structured=None)
     )
-    assert (text.text, text.count) == ("x" * VALUE_TEXT_CHARACTERS, None)
+    # The accepted bound (the product lead, 31 Oct): a card's line of 160 characters.
+    assert (text.text, text.count) == ("x" * 160, None)
     units: list[JsonValue] = [
         {"unit": f"u{number}", "text": "A fictional unit."} for number in range(3)
     ]

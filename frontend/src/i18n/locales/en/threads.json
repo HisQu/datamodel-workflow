@@ -611,7 +611,7 @@
     },
     "groupSettled": "{{settled}} of {{steps}} steps done",
     "label": "Run graph",
-    "noWorkflow": "This Run follows no Workflow.",
+    "noWorkflow": "No Workflow",
     "openRun": "Open the Run beside",
     "tabTitle": "Graph: {{title}}",
     "workflow": "Workflow: {{name}}"

@@ -79,11 +79,16 @@ export class ThreadLiveClient {
 
   constructor(private readonly options: ThreadLiveClientOptions) {}
 
-  /** Follow a Thread. A new one starts after `startAfter`; returns the matching unwatch. */
+  /**
+   * Follow a Thread. A new one starts after `startAfter`; a watcher that wants earlier entries
+   * than the log held, such as the Run view opened beside its graph (WD-4), has them read in.
+   * Returns the matching unwatch.
+   */
   watch(threadId: string, startAfter: number): () => void {
     const existing = this.threads.get(threadId);
     if (existing !== undefined) {
       existing.watchers += 1;
+      if (startAfter < existing.snapshot.log.base) void this.loadEarlier(threadId, startAfter);
     } else {
       this.threads.set(threadId, {
         watchers: 1,
@@ -139,14 +144,15 @@ export class ThreadLiveClient {
     return () => this.listeners.delete(listener);
   }
 
-  /** Read the page of entries before the first one held. */
-  async loadEarlier(threadId: string): Promise<void> {
+  /** Read the page of entries before the first one held, or with `from`, every entry after it. */
+  async loadEarlier(threadId: string, from: number | null = null): Promise<void> {
     const watched = this.threads.get(threadId);
     if (watched === undefined || watched.snapshot.loadingEarlier || watched.snapshot.log.base === 0) {
       return;
     }
     const base = watched.snapshot.log.base;
-    const after = Math.max(0, base - EARLIER_PAGE);
+    // One page before the entries held, or every entry after `from`.
+    const after = Math.max(0, from ?? base - EARLIER_PAGE);
     this.update(threadId, { loadingEarlier: true });
     try {
       const page = await this.options.readEntries(threadId, after, base - after);
