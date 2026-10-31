@@ -23,6 +23,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import { lastNumberOf } from "../live/threadLog";
+import { NO_PROGRESS } from "../live/turnProgress";
 import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
@@ -115,8 +116,9 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     preparation.prepare({ kind: "fork", projectId: overview.projectId, returnTo: appPaths.thread(threadId), threadId, atEntry });
   };
   const state = overview.state;
-  const progress = live?.progress ?? null;
+  const progress = live?.progress ?? NO_PROGRESS;
   const shownTurn = detail.open_turn ?? null;
+  const shownProgress = shownTurn === null ? undefined : progress.get(shownTurn.turn_id);
   const slotWait = shownTurn === null ? undefined : waits.find((wait) => wait.kind === "slot" && wait.turn_id === shownTurn.turn_id);
   const openTurn: OpenTurnView | null =
     shownTurn === null
@@ -127,8 +129,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           executor: shownTurn.executor,
           stepKey: shownTurn.step_key,
           requestedAt: shownTurn.requested_at,
-          work: progress?.turnId === shownTurn.turn_id ? progress.work : null,
-          modelBytes: progress?.turnId === shownTurn.turn_id ? progress.modelBytes : null,
+          work: shownProgress?.work ?? null,
+          modelBytes: shownProgress?.modelBytes ?? null,
           displayState: shownTurn.display_state,
           waitingForSlotSince: slotWait?.since ?? null,
         };
@@ -177,6 +179,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     supersededRequests: superseded,
     openTurn,
     openRuns,
+    turnProgress: progress,
     runApprovals,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,

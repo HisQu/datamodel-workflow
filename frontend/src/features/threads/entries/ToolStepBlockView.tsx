@@ -31,7 +31,7 @@ const ACTIVITY_WORDS: Partial<Readonly<Record<StepDisplayState, string>>> = {
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, stepName, viewerIsHost, overview, openRuns } = useThreadContext();
+  const { highlightedEntry, stepName, viewerIsHost, overview, openRuns, turnProgress } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -53,6 +53,15 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const turnId = block.request.payload.turn_id;
   const shown = finished === null ? openRuns.get(turnId) : undefined;
   const activity = shown === undefined ? undefined : ACTIVITY_WORDS[shown];
+  // Its own live line while it works: the model it fetches first (V-4), then its count of its work (F67), as its run reports
+  // them under its own turn, an agent's `run_tool` call too (R3-2).
+  const live = shown === "running" ? turnProgress.get(turnId) : undefined;
+  const liveLine =
+    live?.modelBytes != null
+      ? `${t("threads.turnActivity.fetchingModel")} · ${t("threads.turnActivity.modelReceived", { megabytes: Math.round(live.modelBytes / 1_000_000) })}`
+      : live?.work != null
+        ? t("threads.turnActivity.workDone", { done: live.work.done, total: live.work.total })
+        : null;
   // Live approvals appear once, beside the composer's activity indicator (RL-1, F104).
   const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin, turnStep.stepKey ?? null);
 
@@ -64,6 +73,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
           {/* A run without a step (an agent's `run_tool` call, a person's run) is named by its tool. */}
           <span className="truncate" title={turnStep.stepKey ?? run.tool}>{turnStep.stepKey === null ? run.tool_name : stepName(turnStep.stepKey, turnStep.step)}</span>
           {activity === undefined ? null : <span className="app-text-muted text-xs font-normal">{t(activity)}</span>}
+          {liveLine === null ? null : <span className="app-text-muted text-xs font-normal tabular-nums">{liveLine}</span>}
         </span>
         <EntryTools entry={latest} />
       </div>

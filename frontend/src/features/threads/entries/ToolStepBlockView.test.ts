@@ -13,6 +13,7 @@ const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
 const context = vi.hoisted(() => ({
   highlightedEntry: null as number | null,
   openRuns: new Map<string, StepDisplayState>([["t1", "running"]]),
+  turnProgress: new Map<string, { modelBytes: number | null; work: { done: number; total: number } | null }>(),
 }));
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
@@ -20,6 +21,7 @@ vi.mock("../page/threadPageContext", () => ({
     overview: { projectId: "fictional-project" },
     highlightedEntry: context.highlightedEntry,
     openRuns: context.openRuns,
+    turnProgress: context.turnProgress,
     viewerIsHost: true,
     onForkAt: null,
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
@@ -41,6 +43,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.highlightedEntry = null;
   context.openRuns = new Map([["t1", "running"]]);
+  context.turnProgress = new Map();
 });
 
 describe("a tool step's block", () => {
@@ -112,6 +115,17 @@ describe("a tool step's block", () => {
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("Run the checks waiting for a free slot");
     expect(shown).not.toContain("running…");
+  });
+
+  // Spec: WD-4 L-2a, R3-2 (a): a run reports its download and its count under its own turn, an agent's `run_tool` call
+  // too; its own block shows them while it runs.
+  it("shows the model its run fetches, then its count of its work, from its own turn's progress", () => {
+    context.turnProgress = new Map([["t1", { modelBytes: 512_000_000, work: null }]]);
+    expect(text(render([toolRequested(44, "t1")]))).toContain("Downloading the embedding model · 512 MB");
+    context.turnProgress = new Map([["t1", { modelBytes: null, work: { done: 2, total: 5 } }]]);
+    expect(text(render([toolRequested(44, "t1")]))).toContain("2 of 5");
+    context.turnProgress = new Map([["another-turn", { modelBytes: 512_000_000, work: null }]]);
+    expect(text(render([toolRequested(44, "t1")]))).not.toContain("512 MB");
   });
 
   // Spec: WD-4 L-2a, D2-6 (Sol design review r0, F3): the block names C's state, so a run not yet sent on never reads running.

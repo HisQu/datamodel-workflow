@@ -2,7 +2,7 @@ import { createContext, useContext, type RefObject } from "react";
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
 import type { ToolApproval } from "../entries/toolApproval";
-import type { WorkProgress } from "../live/turnProgress";
+import type { TurnProgressMap, WorkProgress } from "../live/turnProgress";
 
 /** The open turn, from the live state (or the overview before it). */
 export interface OpenTurnView {
@@ -52,6 +52,8 @@ export interface ThreadContextValue {
   readonly openTurn: OpenTurnView | null;
   /** The turns open now, as module C says (W-22): the open turn and its agent's tool runs, each with C's display state (D2-6). */
   readonly openRuns: ReadonlyMap<string, StepDisplayState>;
+  /** Each open turn's live progress, by turn ID: what a tool block's own line shows while its run works (R3-2). */
+  readonly turnProgress: TurnProgressMap;
   readonly runApprovals: RunApprovals;
   /** A step's name from the Thread's Workflow; the key while it isn't known. */
   readonly stepName: (stepKey: string | null, step?: string | null) => string;
