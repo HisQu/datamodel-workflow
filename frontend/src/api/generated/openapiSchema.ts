@@ -32376,7 +32376,9 @@ export interface operations {
     validate_definition_api_projects__project_id__content_definitions_validate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
