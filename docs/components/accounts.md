@@ -23,7 +23,8 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Email token | `accounts_email_tokens` | SHA-256 of a verification or reset token (unique), user, purpose, state, expiry. Never the token (Q-36). |
 | Permission event | `accounts_permission_events` | One grant or revocation of a membership, project role or curator assignment: project, user, role or scope, actor, time. Insert only (Q-67). |
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
-| Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, optional project and project role, expiry, state. |
+| Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, optional project and project role, the groups the person joins, whether it approves the account (F133), expiry, state. |
+| Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). |
 | Project | `accounts_projects` | Name, creator, creation time. |
 | Membership | `accounts_memberships` | (project, user) unique, project role. |
 | Curator assignment | `accounts_curator_assignments` | (project, user, item kind, optional item) unique. |
@@ -118,7 +119,7 @@ tag `accounts`.
 | `members.suggest` | principal, project, typed text → accounts to add: ID, name and masked email (F15) | `permission_denied`, `rate_limited` | yes; needs `manage_members` |
 | Assign, list, remove curators | user, scope | `resource_already_exists`, `resource_not_found` | no |
 | `can`, `require`, permitted actions | principal, action, resource | `permission_denied` | yes |
-| `access.covering_assignments` | principal, item → the curator assignments that let them review it now | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
+| `access.covering_grants` | principal, item → their curator assignments and groups' curation that let them review it now (F133) | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
 | `registration.status` · `register` | → mode, and whether mail is delivered · email, password, name, mail language → nothing (202) | `self_registration_closed`, `rate_limited`, `invalid_value` | no; the same answer whether or not the email has an account |
 | `registration.request_verification` · `confirm_verification` | email → nothing · token → user | `rate_limited` · `email_link_invalid` | confirm: once per link |
 | `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session ends | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
@@ -515,7 +516,8 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   standards"; built provisionally): the installation groups account administrators approve
   for the server's paid API keys, as organisations' administrators control spending at
   OpenAI, GitHub and Azure; only installation groups (rule `installation_group`), none at the
-  first start; the defaults for new projects may name only these.
+  first start; the defaults for new projects may name only these. And `new_account_groups`,
+  the installation groups new accounts join (F133, GP-3).
 - **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and
   invite forms), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
@@ -622,20 +624,63 @@ may act, so it is built provisionally (`rule:provisional-builds`).
   `group_role_revoked`, with the group's name then). Deleting a group takes its roles
   first, so each is recorded; a group with groups inside it is not deleted.
 - **GR-6 · Seams (not built).**
-  - Curation stays per person: a group is not a curator. Review coverage keeps reading
-    only people's own assignments (Q-67's decisions name assignment IDs).
   - Who is in a group is current state only; its changes have no history yet. So
     `permissions_at` replays people's own roles and curations, and what groups held is
     in the group events.
   - The last project administrator rule (F12) counts own memberships only, so a project
     never depends on a group for its administrator.
-  - The members list stays the people with their own membership; groups are listed
-    beside it.
+  - Group curation and the people list: see "As built: groups as the permission setup".
 - Routes: `GET`/`POST /api/accounts/groups`, `PUT`/`DELETE /api/accounts/groups/{g}`,
   `POST /api/accounts/groups/{g}/members`, `DELETE …/members/{u}`; `GET`/`POST
   /api/projects/{p}/groups`, `GET /api/projects/{p}/grantable-groups`, `PUT`/`DELETE
-  /api/projects/{p}/groups/{g}/role`. Web: Administration › Groups, and Groups in the
-  project's settings beside its members.
+  /api/projects/{p}/groups/{g}/role`, `PUT /api/projects/{p}/groups/{g}/curation`. Web:
+  Administration › Groups, and Groups in the project's settings below its people.
+
+## As built: groups as the permission setup (F133, built provisionally, awaiting acceptance)
+
+Johannes, 30 Oct (W22-D2): "get people to be able to be curator", "new users to be put in a
+default group", "invite people from a specific permissions setup … then you don't need to
+approve them anymore". Shape A, accepted by the orchestrator on 31 Oct with PP-D1 to PP-D6:
+groups are the permission setup, as GitHub's invitations with teams, Keycloak's and
+Atlassian's default groups and GitLab's members list with each role's source. Named presets
+were rejected: a second record that drifts from what people hold.
+
+- **GP-1 · Group curation** (closes GR-6's curation seam, as F18 decided). A project lets a
+  group curate item kinds, kind-wide (`GroupCuration`, `manage_curators`; none takes it). It
+  reaches the same people as the group's role, and grants no access by itself.
+  `AccessControl` adds the group's kinds to a member's curation scopes, so `can` is
+  unchanged. `covering_grants` returns own assignment IDs and `group:<group id>:<kind>`;
+  module B stores them as before. History: `group_curation_changed` with the group's name and
+  its kinds afterwards; deleting a group records an empty set; a purge erases them.
+- **GP-2 · People with access.** `members.people_with_access` (`GET /api/projects/{p}/access`,
+  `read_project`): everyone with a role, own or through a group, with the strongest role,
+  their own role, the groups that give a role or curation, the kinds they curate, and their
+  project actions now, from `permitted_actions` per person. The web app shows it as it is.
+  `GET …/members` stays for the other readers.
+- **GP-3 · Default groups.** The installation setting `new_account_groups` (installation
+  groups only, `installation_group`; none at the first start and in older records).
+  `AccountOnboarding.activated` puts an account into them, and into its invitation's groups,
+  when it first becomes active: on approval, on confirming the email where no approval is
+  needed, and on an administrator's invitation accepted without mail. Enabling a disabled
+  account doesn't; existing accounts keep their groups (PP-D3).
+- **GP-4 · Invitations carry groups.** `InvitationTerms.groups`: installation groups from an
+  account administrator, the invited project's own groups from whoever manages its members
+  (`invitation_group`). `POST /api/accounts/invitations/preview` shows the token's holder who
+  invited them and what they get; the listing and the pending accounts carry the same offer,
+  by name.
+- **GP-5 · Invitations that approve** (PP-D1, PP-D2). An account administrator's invitation
+  stores `approves_account`. Where mail is delivered, confirming the email activates the
+  account (`verify_email_open`) and no review mail goes out; where none is, accepting
+  activates it (`approve_unverified`, the inviter as actor). A project administrator's
+  invitation still waits for an administrator (M-7).
+- **GP-6 · What an account waits for.** `AccountWait` (`confirm_email`,
+  `confirm_email_then_approval`, `approval`), from `AccountOnboarding.waits_for`: in the
+  login refusal's `details.waits_for`, the acceptance response and the pending list. Approving
+  is offered only where it is the administrator's turn.
+- **Stored data:** additive. New optional fields on invitations and installation-settings
+  records read as before when missing (`test_records_stored_before_the_change_read_as_before`);
+  one new collection. No migration.
+- Tests: `tests/accounts/test_onboarding.py`, `test_group_curation.py`.
 
 ## Carry-over
 
@@ -763,6 +808,7 @@ an installation administrator decides whether their account may work.
 - Invitations approve membership in the named project. Accepting requires the invitee's
   own password and name, then email verification and the same installation approval.
   Project administrators can invite, but cannot create an active account or approve one.
+  Since F133 an account administrator's invitation is the approval (GP-5).
   The first administrator's protected setup is the bootstrap exception.
 - Every account creation and transition is appended to `accounts_permission_events`,
   with previous/new state, actor and time. Installation administrators read these at

@@ -25,6 +25,7 @@ from tests.accounts.signup_support import last_email, register, sent_emails, tok
 from tests.accounts.support import (
     CLIENT_ADDRESS,
     PASSWORD,
+    DeliveringEmailSender,
     create_project,
     email,
     invite_and_accept,
@@ -36,7 +37,7 @@ from tests.accounts.support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, RenderedEmail, User
+    from dmw.accounts import AccountsModule, User
     from tests.accounts.support import ControlledClock
 
 
@@ -206,10 +207,22 @@ async def test_approval_none_also_applies_to_verified_invitations_without_review
     ) as accounts:
         administrator = await set_up_administrator(accounts)
         await accounts.users.set_notification_preference(principal_of(administrator), enabled=True)
+        project = await create_project(accounts, administrator, "Fictional open project")
+        # A project administrator's invitation: an administrator's would need no approval
+        # anyway (F133, PP-D1).
+        lead = await invite_and_accept(
+            accounts,
+            administrator,
+            "open.lead",
+            project=project,
+            role=ProjectRole.PROJECT_ADMINISTRATOR,
+        )
         issued = await accounts.invitations.invite(
-            principal_of(administrator),
+            principal_of(lead),
             InvitationTerms(
-                email=email("open.invitee"), account_role=AccountRole.MEMBER, membership=None
+                email=email("open.invitee"),
+                account_role=AccountRole.MEMBER,
+                membership=InvitedMembership(project.id, ProjectRole.CONTRIBUTOR),
             ),
         )
         accepted = await accounts.invitations.accept(
@@ -252,15 +265,13 @@ async def test_review_mail_reaches_every_opted_in_active_administrator(
                     membership=None,
                 ),
             )
-            await accounts.invitations.accept(
+            accepted = await accounts.invitations.accept(
                 issued.acceptance_token,
                 password=PASSWORD,
                 display_name=DisplayName("Fictional Admin"),
             )
-            verified = await accounts.registration.confirm_verification(
-                token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
-            )
-            user = await accounts.users.approve(principal, verified.id)
+            # An administrator's invitation where no mail is sent: active at once (F133).
+            user = accepted.user
             await accounts.users.set_notification_preference(principal_of(user), enabled=opted_in)
             if disabled:
                 await accounts.users.disable(principal, user.id)
@@ -276,30 +287,17 @@ async def test_review_mail_reaches_every_opted_in_active_administrator(
         assert {mail.to for mail in reviews} == expected
 
 
-class _DeliveringSender:
-    """Stands in for Resend: a sender whose mail really leaves the server."""
-
-    delivers = True
-
-    def __init__(self) -> None:
-        self.recorded: list[RenderedEmail] = []
-
-    async def send(self, email: RenderedEmail) -> None:
-        self.recorded.append(email)
-
-
-async def _invite_and_accept_only(accounts: AccountsModule, administrator: User) -> User:
-    issued = await accounts.invitations.invite(
-        principal_of(administrator),
-        InvitationTerms(
-            email=email("unverified.person"), account_role=AccountRole.MEMBER, membership=None
-        ),
-    )
-    accepted = await accounts.invitations.accept(
-        issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Unverified Person")
-    )
-    assert accepted.user.state is AccountState.PENDING_VERIFICATION
-    return accepted.user
+async def _registered_unverified(accounts: AccountsModule, administrator: User) -> User:
+    """Someone who signed up and hasn't confirmed the email (an administrator's invitation
+    would need no approval, F133)."""
+    await register(accounts, email("unverified.person"), name="Unverified Person")
+    (user,) = [
+        user
+        for user in await accounts.users.list_pending(principal_of(administrator))
+        if user.email == email("unverified.person")
+    ]
+    assert user.state is AccountState.PENDING_VERIFICATION
+    return user
 
 
 @pytest.mark.mongo_integration
@@ -310,7 +308,7 @@ async def test_without_mail_an_administrator_approves_an_unverified_account(
     async with open_test_accounts(tmp_path, clock) as accounts:
         administrator = await set_up_administrator(accounts)
         principal = principal_of(administrator)
-        invited = await _invite_and_accept_only(accounts, administrator)
+        invited = await _registered_unverified(accounts, administrator)
         assert invited in await accounts.users.list_pending(principal)
         approved = await accounts.users.approve(principal, invited.id)
         assert approved.state is AccountState.ACTIVE
@@ -336,11 +334,11 @@ async def test_without_mail_an_administrator_approves_an_unverified_account(
 async def test_with_mail_an_unverified_account_must_verify_before_approval(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
-    sender = _DeliveringSender()
+    sender = DeliveringEmailSender()
     async with open_test_accounts(tmp_path, clock, email_sender=sender) as accounts:
         administrator = await set_up_administrator(accounts)
         principal = principal_of(administrator)
-        invited = await _invite_and_accept_only(accounts, administrator)
+        invited = await _registered_unverified(accounts, administrator)
         with pytest.raises(DmwError) as refused:
             await accounts.users.approve(principal, invited.id)
         assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION

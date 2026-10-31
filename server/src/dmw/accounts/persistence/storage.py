@@ -54,12 +54,15 @@ from dmw.accounts.persistence.external_connections import (
     MongoExternalConnectionRecords,
 )
 from dmw.accounts.persistence.groups import (
+    GROUP_CURATION_INDEXES,
+    GROUP_CURATIONS_COLLECTION_NAME,
     GROUP_GRANT_INDEXES,
     GROUP_GRANTS_COLLECTION_NAME,
     GROUP_INDEXES,
     GROUP_MEMBER_INDEXES,
     GROUP_MEMBERS_COLLECTION_NAME,
     GROUPS_COLLECTION_NAME,
+    GroupCurationRepository,
     GroupGrantRepository,
     GroupMemberRepository,
     GroupRepository,
@@ -117,6 +120,7 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (GROUPS_COLLECTION_NAME, GROUP_INDEXES),
     (GROUP_MEMBERS_COLLECTION_NAME, GROUP_MEMBER_INDEXES),
     (GROUP_GRANTS_COLLECTION_NAME, GROUP_GRANT_INDEXES),
+    (GROUP_CURATIONS_COLLECTION_NAME, GROUP_CURATION_INDEXES),
     (EXTERNAL_CONNECTIONS_COLLECTION_NAME, EXTERNAL_CONNECTION_INDEXES),
     (EXTERNAL_BINDINGS_COLLECTION_NAME, EXTERNAL_BINDING_INDEXES),
     (EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME, EXTERNAL_CONNECT_ATTEMPT_INDEXES),
@@ -141,6 +145,7 @@ class MongoAccountRecords:
         "device_authorizations",
         "email_tokens",
         "external_connections",
+        "group_curations",
         "group_grants",
         "group_members",
         "groups",
@@ -201,6 +206,9 @@ class MongoAccountRecords:
         )
         self.group_grants: Final = GroupGrantRepository(
             self._collections[GROUP_GRANTS_COLLECTION_NAME]
+        )
+        self.group_curations: Final = GroupCurationRepository(
+            self._collections[GROUP_CURATIONS_COLLECTION_NAME]
         )
         self.external_connections: Final = MongoExternalConnectionRecords(
             self._collections[EXTERNAL_CONNECTIONS_COLLECTION_NAME],

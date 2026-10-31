@@ -298,6 +298,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What an invitation offers, for whoever holds its token, before accepting */
+        post: operations["preview_invitation_api_accounts_invitations_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/invitations/{invitation_id}/revoke": {
         parameters: {
             query?: never;
@@ -2478,6 +2495,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone with a role here, where it comes from, and what each may do (F133) */
+        get: operations["list_people_with_access_api_projects__project_id__access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/attached-data": {
         parameters: {
             query?: never;
@@ -3161,6 +3195,23 @@ export interface paths {
         put?: never;
         /** Create one of the project's own groups */
         post: operations["create_project_group_api_projects__project_id__groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/groups/{group_id}/curation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the item kinds a group curates in the project (those who manage curators) */
+        put: operations["set_group_curation_api_projects__project_id__groups__group_id__curation_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4762,6 +4813,8 @@ export interface components {
         AcceptedInvitationBody: {
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
             user: components["schemas"]["UserBody"];
+            /** @description What the new account waits for; None: it is active, sign in (F133). */
+            waits_for: components["schemas"]["AccountWait"] | null;
         };
         /**
          * AcceptedResultBody
@@ -4797,6 +4850,17 @@ export interface components {
          * @enum {string}
          */
         AccessSetting: "allow" | "deny";
+        /** AccessSourceBody */
+        AccessSourceBody: {
+            /** Curated Kinds */
+            curated_kinds: string[];
+            /** Group Id */
+            group_id: string;
+            /** Name */
+            name: string;
+            /** @description None: the group only curates here. */
+            role: components["schemas"]["ProjectRole"] | null;
+        };
         /**
          * AccountPermissionEvent
          * @description An installation permission transition in the same append-only history.
@@ -4853,6 +4917,13 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        /**
+         * AccountWait
+         * @description What a pending account waits for now, said plainly to its owner and to administrators
+         *     (F133: "communicate clearly what things are waiting for").
+         * @enum {string}
+         */
+        AccountWait: "confirm_email" | "confirm_email_then_approval" | "approval";
         /** AcknowledgementBody */
         AcknowledgementBody: {
             /**
@@ -7700,7 +7771,7 @@ export interface components {
             reviewer: string;
             /**
              * Reviewer Grants
-             * @description The curator assignments that let the reviewer decide, as they were then; see the project's permission history.
+             * @description What let the reviewer decide, as it was then: curator assignment IDs, and `group:<group id>:<item kind>` for a group's curation; see the project's permission history.
              */
             reviewer_grants: string[];
             version_bump?: components["schemas"]["VersionBump"] | null;
@@ -9054,6 +9125,14 @@ export interface components {
             /** Parent Id */
             parent_id?: string | null;
         };
+        /** GroupCurationBody */
+        GroupCurationBody: {
+            /**
+             * Kinds
+             * @description Every item kind the group curates; none takes it.
+             */
+            kinds: string[];
+        };
         /** GroupMemberBody */
         GroupMemberBody: {
             /** User Id */
@@ -9868,7 +9947,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -9906,6 +9985,11 @@ export interface components {
             member_project_limit: number | null;
             /** Members Create Projects */
             members_create_projects: boolean;
+            /**
+             * New Account Groups
+             * @description The IDs of the installation groups every new account joins when it first becomes active (F133, built provisionally).
+             */
+            new_account_groups: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
             /**
              * Server Key Groups
@@ -10056,11 +10140,24 @@ export interface components {
             account_role: components["schemas"]["AccountRole"];
             /** Email */
             email: string;
+            /**
+             * Groups
+             * @description The groups the person joins once active: installation groups from an administrator, or the invited project's own groups (F133).
+             */
+            groups?: string[];
             membership: components["schemas"]["InvitedMembershipBody"] | null;
         };
-        /** InvitationResponseBody */
-        InvitationResponseBody: {
+        /**
+         * InvitationOfferBody
+         * @description An invitation with the names of what it offers (F133).
+         */
+        InvitationOfferBody: {
             account_role: components["schemas"]["AccountRole"];
+            /**
+             * Approves Account
+             * @description An account administrator's invitation: the person waits for no approval.
+             */
+            approves_account: boolean;
             /** Email */
             email: string;
             /**
@@ -10070,6 +10167,65 @@ export interface components {
             expires_at: string;
             /** Finished At */
             finished_at: string | null;
+            /**
+             * Group Ids
+             * @description The groups the person joins once active (F133).
+             */
+            group_ids: string[];
+            /** Group Names */
+            group_names: string[];
+            /** Id */
+            id: string;
+            /**
+             * Invited At
+             * Format: date-time
+             */
+            invited_at: string;
+            /** Invited By */
+            invited_by: string;
+            /**
+             * Invited By Name
+             * @description Empty if the inviter's account is gone.
+             */
+            invited_by_name: string;
+            membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
+            /** Project Name */
+            project_name: string | null;
+            state: components["schemas"]["InvitationState"];
+        };
+        /**
+         * InvitationPreviewBody
+         * @description In a body, not the URL, so the token stays out of logs and history.
+         */
+        InvitationPreviewBody: {
+            /**
+             * Acceptance Token
+             * Format: password
+             */
+            acceptance_token: string;
+        };
+        /** InvitationResponseBody */
+        InvitationResponseBody: {
+            account_role: components["schemas"]["AccountRole"];
+            /**
+             * Approves Account
+             * @description An account administrator's invitation: the person waits for no approval.
+             */
+            approves_account: boolean;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Group Ids
+             * @description The groups the person joins once active (F133).
+             */
+            group_ids: string[];
             /** Id */
             id: string;
             /**
@@ -11643,6 +11799,28 @@ export interface components {
          * @enum {string}
          */
         PcRequestUnanswered: "no_answer" | "update_needed";
+        /** PendingAccountBody */
+        PendingAccountBody: {
+            account_role: components["schemas"]["AccountRole"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** @description The invitation the account came from: who invited whom into what (F133). */
+            invitation: components["schemas"]["InvitationOfferBody"] | null;
+            /** Invited */
+            invited: boolean;
+            state: components["schemas"]["AccountState"];
+            /** @description What the account waits for now; `approval` is the administrator's (F133). */
+            waits_for: components["schemas"]["AccountWait"];
+        };
         /** PendingProposalBody */
         PendingProposalBody: {
             /** By */
@@ -11693,7 +11871,7 @@ export interface components {
          * PermissionChange
          * @enum {string}
          */
-        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "project_deleted" | "project_restored" | "project_purged";
+        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "group_curation_changed" | "project_deleted" | "project_restored" | "project_purged";
         /** PermissionEventBody */
         PermissionEventBody: {
             /** @description None for an event rebuilt from old records. */
@@ -11711,7 +11889,12 @@ export interface components {
              * @description For a rule record: the rules it set or changed.
              */
             changed_rules: components["schemas"]["ProjectRuleName"][] | null;
-            /** @description For a group's role (F18): the group and its name then. */
+            /**
+             * Curated Kinds
+             * @description For a group's curation: the kinds it curates from then on.
+             */
+            curated_kinds?: string[] | null;
+            /** @description For a group's role (F18) or curation (F133): the group and its name then. */
             group?: components["schemas"]["HistoryGroupBody"] | null;
             /** Id */
             id: string;
@@ -11732,6 +11915,37 @@ export interface components {
             role: components["schemas"]["ProjectRole"] | null;
             /** @description None for a rule change. */
             user: components["schemas"]["PersonBody"] | null;
+        };
+        /**
+         * PersonAccessBody
+         * @description A person with access to the project: what they hold, from where, and what they may do
+         *     there now (F133). The web app shows these as they come.
+         */
+        PersonAccessBody: {
+            /**
+             * Actions
+             * @description What they may do in the project now.
+             */
+            actions: components["schemas"]["Action"][];
+            /**
+             * Curated Kinds
+             * @description The kinds they curate, their own and groups'.
+             */
+            curated_kinds: string[];
+            /** Last Project Administrator */
+            last_project_administrator: boolean;
+            /** @description None: only groups give them access. */
+            own_role: components["schemas"]["ProjectRole"] | null;
+            /** @description The strongest of their own role and their groups'. */
+            role: components["schemas"]["ProjectRole"];
+            /** Single Item Curations */
+            single_item_curations: number;
+            /**
+             * Sources
+             * @description The groups reaching them that give a role or curation here.
+             */
+            sources: components["schemas"]["AccessSourceBody"][];
+            user: components["schemas"]["MemberUserBody"];
         };
         /** PersonBody */
         PersonBody: {
@@ -12421,6 +12635,11 @@ export interface components {
         };
         /** ProjectGroupBody */
         ProjectGroupBody: {
+            /**
+             * Curated Kinds
+             * @description The item kinds the group curates here.
+             */
+            curated_kinds: string[];
             /** Group Id */
             group_id: string;
             /**
@@ -12437,7 +12656,7 @@ export interface components {
             parent_id: string | null;
             /**
              * People Reached
-             * @description Everyone the role reaches: the members and those of the groups inside it.
+             * @description Everyone the role and curation reach: the members and those of the groups inside it.
              */
             people_reached: components["schemas"]["GroupPersonBody"][];
             /**
@@ -12445,7 +12664,7 @@ export interface components {
              * @description The project of a project group; None for an installation group.
              */
             project_id: string | null;
-            /** @description None: one of the project's own groups that holds no role yet. */
+            /** @description None: a group that holds no role here, its own or one that only curates. */
             role: components["schemas"]["ProjectRole"] | null;
         };
         /** ProjectItemEntryBody */
@@ -19419,7 +19638,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationResponseBody"][];
+                    "application/json": components["schemas"]["InvitationOfferBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -19570,6 +19789,59 @@ export interface operations {
             };
             /** @description `illegal_state_transition`: accepted, revoked or expired already. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    preview_invitation_api_accounts_invitations_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationPreviewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOfferBody"];
+                };
+            };
+            /** @description `resource_not_found`: unknown token. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20770,7 +21042,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserBody"][];
+                    "application/json": components["schemas"]["PendingAccountBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -30322,6 +30594,77 @@ export interface operations {
             };
         };
     };
+    list_people_with_access_api_projects__project_id__access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonAccessBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: project, account or member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_attached_choices_api_projects__project_id__attached_data_get: {
         parameters: {
             query?: never;
@@ -34215,6 +34558,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    set_group_curation_api_projects__project_id__groups__group_id__curation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupCurationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: an item kind's format, a project's group elsewhere, or no change. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

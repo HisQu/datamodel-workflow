@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
-    from dmw.accounts.domain.groups import Group, GroupGrant, GroupMember
+    from dmw.accounts.domain.groups import Group, GroupCuration, GroupGrant, GroupMember
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId
     from dmw.accounts.domain.project_lifecycle import (
         ProjectDeletion,
@@ -172,4 +172,22 @@ class GroupGrantRecords(Protocol):
 
     async def delete_all_in(self, project_id: ProjectId) -> int:
         """At the project's purge (F121); the history keeps what groups held."""
+        ...
+
+
+class GroupCurationRecords(Protocol):
+    async def put(self, curation: GroupCuration) -> None:
+        """Write the kinds the group curates in the project, replacing any it had."""
+        ...
+
+    async def find(self, project_id: ProjectId, group_id: GroupId) -> GroupCuration | None: ...
+
+    async def list_for_project(self, project_id: ProjectId) -> list[GroupCuration]: ...
+
+    async def list_for_groups(self, group_ids: Iterable[GroupId]) -> list[GroupCuration]: ...
+
+    async def delete(self, project_id: ProjectId, group_id: GroupId) -> bool: ...
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        """At the project's purge (F121); the history keeps what groups curated."""
         ...

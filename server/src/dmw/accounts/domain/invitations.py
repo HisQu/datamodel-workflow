@@ -1,4 +1,5 @@
-"""Invitations: how a new person gets an account, optionally straight into a project."""
+"""Invitations: how a new person gets an account, optionally straight into a project, and
+into groups (F133). An account administrator's invitation approves the account."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from dmw.kernel.state_machine import StateMachine, Transition
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.accounts.domain.identifiers import InvitationId
+    from dmw.accounts.domain.identifiers import GroupId, InvitationId
     from dmw.accounts.domain.projects import ProjectRole
     from dmw.accounts.domain.users import AccountRole
     from dmw.accounts.domain.values import EmailAddress
@@ -53,11 +54,15 @@ class InvitedMembership:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class InvitationTerms:
-    """What an invitation offers: an account with a role, optionally in a project."""
+    """What an invitation offers: an account with a role, optionally in a project, and the
+    groups the person joins once the account is active."""
 
     email: EmailAddress
     account_role: AccountRole
     membership: InvitedMembership | None
+    groups: frozenset[GroupId] = frozenset()
+    """Installation groups from an account administrator; the named project's own groups
+    from whoever manages its members."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -66,6 +71,10 @@ class Invitation:
     email: EmailAddress
     account_role: AccountRole
     membership: InvitedMembership | None
+    group_ids: frozenset[GroupId]
+    approves_account: bool
+    """Issued by an account administrator: accepting it needs no approval, only the email
+    confirmed where the server sends mail (PP-D1, PP-D2, built provisionally)."""
     stored_state: InvitationState
     invited_by: UserId
     invited_at: datetime
@@ -78,3 +87,17 @@ class Invitation:
         if self.stored_state is InvitationState.PENDING and now >= self.expires_at:
             return INVITATION_STATE_MACHINE.apply(InvitationState.PENDING, InvitationEvent.EXPIRE)
         return self.stored_state
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InvitationOffer:
+    """What an invitation gives, in the names a person reads: shown to whoever holds its
+    link before accepting, and to administrators beside the invitations and the accounts
+    they made (F133)."""
+
+    invitation: Invitation
+    invited_by: str
+    """The inviter's display name; empty if their account is gone."""
+    project_name: str | None
+    group_names: tuple[str, ...]
+    """The groups that still exist, by name."""

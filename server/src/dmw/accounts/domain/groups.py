@@ -1,12 +1,14 @@
 """Permission groups (F18, built provisionally, awaiting acceptance): people are put into a
-group once, and a project gives the group a role, as GitHub teams and GitLab groups do.
+group once, and a project gives the group a role and curation, as GitHub teams and GitLab
+groups do.
 
 An **installation group** is set up by administrators and may sit inside another
 installation group; a **project group** belongs to one project and nests in nothing. A
 member of a group is a member of every group above it, so a grant to a group reaches the
 groups inside it too. In a project a person holds the strongest role that their own
 membership or any of their groups is given (`strongest_role`). The merge rules follow that
-role (ADR-0028); curation stays per person. Groups read no database and no clock here.
+role (ADR-0028). A group curates item kinds as a person does, kind-wide, and its curation
+reaches the same people as its role (F133). Groups read no database and no clock here.
 """
 
 from __future__ import annotations
@@ -21,7 +23,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import datetime
 
-    from dmw.accounts.domain.identifiers import GroupId
+    from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId
+    from dmw.accounts.domain.values import ItemKindName
     from dmw.kernel.ids import ProjectId, UserId
 
 GROUP_NAME_MAXIMUM_LENGTH: Final = 100
@@ -91,6 +94,37 @@ class GroupGrant:
     granted_at: datetime
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GroupCuration:
+    """A project lets a group curate item kinds: everyone the group reaches reviews changes
+    to every item of those kinds there, as a kind-wide curator assignment lets one person.
+    A group may curate without a role: its people's roles come from elsewhere then."""
+
+    project_id: ProjectId
+    group_id: GroupId
+    kinds: frozenset[ItemKindName]
+    """Never empty: a group that curates nothing has no record."""
+    granted_by: UserId
+    granted_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class GroupCurationReference:
+    """What a review decision keeps when a group's curation let its reviewer decide (Q-67):
+    the group and the kind, which the group's curation events in the history then explain."""
+
+    group_id: GroupId
+    item_kind: ItemKindName
+
+    @override
+    def __str__(self) -> str:
+        return f"group:{self.group_id}:{self.item_kind}"
+
+
+type CoveringGrant = CuratorAssignmentId | GroupCurationReference
+"""What let a reviewer review an item: their own assignment, or a group's curation."""
+
+
 def strongest_role(roles: Iterable[ProjectRole | None]) -> ProjectRole | None:
     """The strongest of the roles held; None when none is."""
     held = [role for role in roles if role is not None]
@@ -150,17 +184,30 @@ def check_parent(group: Group, parent: Group | None, groups: Mapping[GroupId, Gr
         )
 
 
-def check_approvable(group_ids: Iterable[GroupId], found: Mapping[GroupId, Group]) -> None:
-    """Refuse approving for the server's keys a group that does not exist or is a project's:
-    account administrators approve installation groups, whose members they keep (Q-SK-1)."""
+def check_installation_groups(
+    group_ids: Iterable[GroupId],
+    found: Mapping[GroupId, Group],
+    *,
+    field: str,
+    message: str = "Only the installation's groups can be named here.",
+) -> None:
+    """Refuse a group that does not exist or is a project's: the installation's settings name
+    installation groups, whose members account administrators keep."""
     for group_id in group_ids:
         group = found.get(group_id)
         if group is None or group.project_id is not None:
-            raise invalid_value(
-                field="server_key_groups",
-                rule="installation_group",
-                message="Only installation groups can be approved for the server's keys.",
-            )
+            raise invalid_value(field=field, rule="installation_group", message=message)
+
+
+def check_approvable(group_ids: Iterable[GroupId], found: Mapping[GroupId, Group]) -> None:
+    """Refuse approving for the server's keys a group that does not exist or is a project's
+    (Q-SK-1)."""
+    check_installation_groups(
+        group_ids,
+        found,
+        field="server_key_groups",
+        message="Only installation groups can be approved for the server's keys.",
+    )
 
 
 def check_approved(named: frozenset[GroupId], approved: frozenset[GroupId]) -> None:
@@ -172,6 +219,29 @@ def check_approved(named: frozenset[GroupId], approved: frozenset[GroupId]) -> N
             message="Only groups an account administrator approved for the server's keys "
             "can be named; ask one to approve the group in the installation's settings.",
         )
+
+
+def check_invitation_groups(
+    group_ids: Iterable[GroupId],
+    found: Mapping[GroupId, Group],
+    *,
+    project_id: ProjectId | None,
+    by_account_administrator: bool,
+) -> None:
+    """An invitation names installation groups only when an account administrator sends it,
+    and a project's own groups only when it invites into that project (F133)."""
+    for group_id in group_ids:
+        group = found.get(group_id)
+        allowed = group is not None and (
+            by_account_administrator if group.project_id is None else group.project_id == project_id
+        )
+        if not allowed:
+            raise invalid_value(
+                field="groups",
+                rule="invitation_group",
+                message="An invitation names the installation's groups, from an administrator, "
+                "or the own groups of the project it invites into.",
+            )
 
 
 def check_grantable(group: Group, project_id: ProjectId) -> None:

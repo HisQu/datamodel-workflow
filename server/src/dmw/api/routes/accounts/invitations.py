@@ -7,7 +7,7 @@ from http import HTTPStatus
 
 from fastapi import APIRouter
 
-from dmw.accounts import InvitationId
+from dmw.accounts import AccountState, InvitationId
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -17,12 +17,14 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.api.routes.accounts.requests import (
     InvitationAcceptanceBody,
     InvitationBody,
+    InvitationPreviewBody,
     display_name_of,
     password_of,
     token_of,
 )
 from dmw.api.routes.accounts.responses import (
     AcceptedInvitationBody,
+    InvitationOfferBody,
     InvitationResponseBody,
     IssuedInvitationBody,
 )
@@ -56,12 +58,24 @@ async def invite(
 )
 async def list_invitations(
     principal: CurrentPrincipal, accounts: Accounts, project_id: str | None = None
-) -> list[InvitationResponseBody]:
-    invitations = await accounts.invitations.list_invitations(
+) -> list[InvitationOfferBody]:
+    offers = await accounts.invitations.list_invitations(
         principal, ProjectId.parse(project_id) if project_id is not None else None
     )
     now = accounts.clock.now()
-    return [InvitationResponseBody.of(invitation, now=now) for invitation in invitations]
+    return [InvitationOfferBody.of_offer(offer, now=now) for offer in offers]
+
+
+@invitations_router.post(
+    "/preview",
+    summary="What an invitation offers, for whoever holds its token, before accepting",
+    responses={404: problem_response_documentation("`resource_not_found`: unknown token.")},
+)
+async def preview_invitation(
+    body: InvitationPreviewBody, accounts: Accounts
+) -> InvitationOfferBody:
+    offer = await accounts.invitations.preview(token_of(body.acceptance_token))
+    return InvitationOfferBody.of_offer(offer, now=accounts.clock.now())
 
 
 @invitations_router.post(
@@ -98,4 +112,7 @@ async def accept_invitation(
         password=password_of(body.password),
         display_name=display_name_of(body.display_name),
     )
-    return AcceptedInvitationBody.of(accepted)
+    pending = accepted.user.state is not AccountState.ACTIVE
+    return AcceptedInvitationBody.of(
+        accepted, waits_for=await accounts.onboarding.waits_for(accepted.user) if pending else None
+    )

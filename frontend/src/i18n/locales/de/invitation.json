@@ -1,6 +1,14 @@
 {
-  "checkEmail": "Bestätigen Sie Ihre E-Mail-Adresse über den zugesandten Link. Falls erforderlich, braucht Ihr Konto außerdem die Freigabe der Installation.",
-  "intro": "Geben Sie das Einladungs-Token ein, das Sie erhalten haben, und wählen Sie Namen und Passwort. Damit entsteht Ihr Konto.",
+  "forEmail": "Für {{email}}",
+  "notPending": {
+    "accepted": "Diese Einladung wurde schon angenommen. Melden Sie sich stattdessen an.",
+    "expired": "Diese Einladung ist abgelaufen. Bitten Sie die einladende Person um eine neue.",
+    "revoked": "Diese Einladung wurde zurückgezogen. Bitten Sie die einladende Person um eine neue."
+  },
+  "offer": "{{name}} hat Sie zu DMW eingeladen.",
+  "offerGroups": "Sie kommen in diese Gruppen: {{groups}}.",
+  "offerProject": "{{name}} hat Sie zu {{project}} eingeladen, als {{role}}.",
+  "ready": "Ihr Konto ist bereit. Melden Sie sich an.",
   "submit": "Konto anlegen",
   "title": "Einladung annehmen",
   "token": "Einladungs-Token"

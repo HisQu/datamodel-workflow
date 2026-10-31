@@ -87,7 +87,7 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
         await addProjectMember(projectId, chosen.userId, role);
         onAdded();
       } else if (nothingMatches) {
-        setIssued(await invite({ email: query, accountRole: "member", membership: { projectId, role } }));
+        setIssued(await invite({ email: query, accountRole: "member", membership: { projectId, role }, groups: [] }));
       } else {
         return;
       }

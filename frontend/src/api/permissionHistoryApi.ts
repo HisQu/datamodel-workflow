@@ -9,9 +9,10 @@ import {
   readString,
   type JsonObject,
 } from "./http/jsonDecoding";
+import { readStringList } from "./content/contentDecoders";
 import { decodePerson, type HistoryPerson } from "./people";
 import { PROJECT_RULE_NAMES, type ProjectRuleName } from "./settingsApi";
-import type { ProjectRole } from "./projectsApi";
+import { PROJECT_ROLES, type ProjectRole } from "./projectsApi";
 
 /**
  * Which project permissions existed when (Q-67): grants and revocations of memberships, roles
@@ -31,12 +32,11 @@ export const PERMISSION_CHANGES = enumMembers<PermissionChange>({
   group_role_granted: true,
   group_role_changed: true,
   group_role_revoked: true,
+  group_curation_changed: true,
   project_deleted: true,
   project_restored: true,
   project_purged: true,
 });
-
-const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
 
 export interface PermissionEvent {
   readonly eventId: string;
@@ -54,8 +54,10 @@ export interface PermissionEvent {
   readonly reconstructed: boolean;
   /** For a rules record: the rules it set or changed, and why (empty for the first). */
   readonly rules: { readonly changed: readonly ProjectRuleName[]; readonly reason: string } | null;
-  /** For a group's role (F18): the group, named as it was then. */
+  /** For a group's role (F18) or curation (F133): the group, named as it was then. */
   readonly group: { readonly groupId: string; readonly name: string } | null;
+  /** For a group's curation: the kinds it curates from then on; empty once taken. */
+  readonly curatedKinds: readonly string[] | null;
 }
 
 const HISTORY_LIMIT = 200;
@@ -91,6 +93,7 @@ function decodeEvent(event: JsonObject): PermissionEvent {
             reason: readNullableString(event, "reason") ?? "",
           },
     group: decodeGroup(event["group"]),
+    curatedKinds: event["curated_kinds"] === null || event["curated_kinds"] === undefined ? null : readStringList(event, "curated_kinds"),
   };
 }
 

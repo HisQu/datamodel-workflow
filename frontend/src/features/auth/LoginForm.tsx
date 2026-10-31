@@ -69,9 +69,11 @@ export default function LoginForm() {
     submit(async () => {
       try { await signIn({ email, password }); }
       catch (caught) {
-        if (isProblemWithCode(toUiError(caught), "account_pending")) {
+        const error = toUiError(caught);
+        if (error.kind === "problem" && isProblemWithCode(error, "account_pending")) {
           setPassword("");
-          await navigate(appPaths.waitingApproval());
+          // The page says what the account waits for, as the server said (F133).
+          await navigate(appPaths.waitingApproval(), { state: { waitsFor: error.problem.details["waits_for"] } });
           return;
         }
         throw caught;

@@ -1,0 +1,311 @@
+"""A new account's way in (F133; Johannes, 30 Oct: "new users to be put in a default group
+… invite people from a specific permissions setup … then you don't need to approve them
+anymore"; PP-D1 to PP-D3, built provisionally). An account administrator's invitation needs no
+approval; a project administrator's still does and says who invited whom into what. New
+accounts join the default groups and their invitation's groups once active, and only then.
+Records stored before these existed read as before. Fictional data only."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.accounts import (
+    AccountRole,
+    AccountState,
+    AccountWait,
+    DisplayName,
+    EmailTemplate,
+    GroupName,
+    InvitationTerms,
+    InvitedMembership,
+    PasswordCredentials,
+    ProjectRole,
+    SessionTransport,
+)
+from dmw.accounts.persistence.invitations import INVITATIONS_COLLECTION_NAME
+from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from tests.accounts.signup_support import last_email, register, sent_emails, token_in
+from tests.accounts.support import (
+    CLIENT_ADDRESS,
+    PASSWORD,
+    DeliveringEmailSender,
+    create_project,
+    email,
+    invite_and_accept,
+    open_test_accounts,
+    principal_of,
+    set_up_administrator,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from dmw.accounts import (
+        AccountsModule,
+        Group,
+        GroupId,
+        InstallationSettings,
+        Principal,
+        User,
+    )
+    from dmw.kernel.config import DmwSettings
+    from tests.accounts.support import ControlledClock
+
+
+async def _installed(accounts: AccountsModule, administrator: Principal) -> InstallationSettings:
+    return (await accounts.installation_settings.history(administrator, limit=1))[-1].settings
+
+
+async def _group_members(
+    accounts: AccountsModule, administrator: Principal, group: Group
+) -> set[str]:
+    views = await accounts.groups.installation_groups(administrator)
+    view = next(view for view in views if view.group.id == group.id)
+    return {str(member.display_name) for member in view.members}
+
+
+async def _invite(
+    accounts: AccountsModule,
+    inviter: User,
+    local_part: str,
+    *,
+    membership: InvitedMembership | None = None,
+    groups: frozenset[GroupId] = frozenset(),
+) -> User:
+    """Invite and accept; the account as acceptance left it."""
+    issued = await accounts.invitations.invite(
+        principal_of(inviter),
+        InvitationTerms(
+            email=email(local_part),
+            account_role=AccountRole.MEMBER,
+            membership=membership,
+            groups=groups,
+        ),
+    )
+    accepted = await accounts.invitations.accept(
+        issued.acceptance_token,
+        password=PASSWORD,
+        display_name=DisplayName(local_part.replace(".", " ").title()),
+    )
+    return accepted.user
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_without_mail_an_administrators_invitation_is_active_at_once_in_its_groups(
+    accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    historians = await accounts.groups.create(
+        admin, GroupName("Fictional historians"), project_id=None, parent_id=None
+    )
+    project = await create_project(accounts, administrator, "Fictional register")
+
+    invited = await _invite(
+        accounts,
+        administrator,
+        "gus.guest",
+        membership=InvitedMembership(project.id, ProjectRole.READER),
+        groups=frozenset({historians.id}),
+    )
+
+    assert invited.state is AccountState.ACTIVE
+    assert await accounts.users.list_pending(admin) == []
+    assert await _group_members(accounts, admin, historians) == {"Gus Guest"}
+    await accounts.sessions.log_in_with_password(
+        PasswordCredentials(email=invited.email, password=PASSWORD),
+        SessionTransport.BEARER,
+        client_address=CLIENT_ADDRESS,
+    )
+    history = [
+        event
+        for event in await accounts.permission_history.account_history(admin)
+        if event.user_id == invited.id
+    ]
+    assert (history[-1].previous_state, history[-1].state, history[-1].actor) == (
+        AccountState.PENDING_VERIFICATION,
+        AccountState.ACTIVE,
+        administrator.id,
+    )
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_with_mail_the_invited_person_confirms_once_and_needs_no_approval(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    async with open_test_accounts(
+        tmp_path,
+        clock,
+        email_sender=DeliveringEmailSender(),
+        extra_configuration="[accounts.sign_up]\nnotify_administrators = true",
+    ) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        await accounts.users.set_notification_preference(admin, enabled=True)
+        historians = await accounts.groups.create(
+            admin, GroupName("Fictional historians"), project_id=None, parent_id=None
+        )
+        invited = await _invite(
+            accounts, administrator, "gus.guest", groups=frozenset({historians.id})
+        )
+        assert invited.state is AccountState.PENDING_VERIFICATION
+        assert await accounts.onboarding.waits_for(invited) is AccountWait.CONFIRM_EMAIL
+        with pytest.raises(DmwError) as pending:
+            await accounts.sessions.log_in_with_password(
+                PasswordCredentials(email=invited.email, password=PASSWORD),
+                SessionTransport.BEARER,
+                client_address=CLIENT_ADDRESS,
+            )
+        assert pending.value.code is ErrorCode.ACCOUNT_PENDING
+        assert pending.value.details["waits_for"] == AccountWait.CONFIRM_EMAIL.value
+        assert await _group_members(accounts, admin, historians) == set()
+
+        confirmed = await accounts.registration.confirm_verification(
+            token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+        )
+
+        assert confirmed.state is AccountState.ACTIVE
+        assert await _group_members(accounts, admin, historians) == {"Gus Guest"}
+        assert not [
+            mail
+            for mail in await sent_emails(accounts)
+            if mail.template is EmailTemplate.SIGN_UP_REVIEW
+        ]
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_a_project_administrators_invitation_still_waits_for_an_administrator(
+    accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, "Fictional register")
+    lead = await invite_and_accept(
+        accounts,
+        administrator,
+        "lena.lead",
+        project=project,
+        role=ProjectRole.PROJECT_ADMINISTRATOR,
+    )
+    reviewers = await accounts.groups.create(
+        principal_of(lead), GroupName("Fictional reviewers"), project_id=project.id, parent_id=None
+    )
+    staff = await accounts.groups.create(
+        admin, GroupName("Fictional staff"), project_id=None, parent_id=None
+    )
+    membership = InvitedMembership(project.id, ProjectRole.CONTRIBUTOR)
+
+    with pytest.raises(DmwError) as installation_group:
+        await _invite(
+            accounts, lead, "olaf.other", membership=membership, groups=frozenset({staff.id})
+        )
+    invited = await _invite(
+        accounts, lead, "pia.pending", membership=membership, groups=frozenset({reviewers.id})
+    )
+
+    assert installation_group.value.details["rule"] == "invitation_group"
+    assert invited.state is AccountState.PENDING_VERIFICATION
+    assert await accounts.onboarding.waits_for(invited) is AccountWait.APPROVAL
+    offer = (await accounts.invitations.offers_accepted_by(admin, [invited.id]))[invited.id]
+    assert (offer.invited_by, offer.project_name, offer.group_names) == (
+        "Lena Lead",
+        "Fictional register",
+        ("Fictional reviewers",),
+    )
+    assert not offer.invitation.approves_account
+
+    await accounts.users.approve(admin, invited.id)
+    groups = await accounts.groups.project_groups(admin, project.id)
+    own = next(entry for entry in groups if entry.group.id == reviewers.id)
+    assert [str(user.display_name) for user in own.members] == ["Pia Pending"]
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_new_accounts_join_the_default_groups_once(accounts: AccountsModule) -> None:
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    everyone = await accounts.groups.create(
+        admin, GroupName("Fictional everyone"), project_id=None, parent_id=None
+    )
+    project = await create_project(accounts, administrator, "Fictional register")
+    own = await accounts.groups.create(
+        admin, GroupName("Fictional own"), project_id=project.id, parent_id=None
+    )
+    before = await invite_and_accept(accounts, administrator, "early.bird")
+
+    with pytest.raises(DmwError) as project_group:
+        await accounts.installation_settings.change(
+            admin,
+            replace(await _installed(accounts, admin), new_account_groups=frozenset({own.id})),
+            reason="Fictional: a project's group.",
+        )
+    await accounts.installation_settings.change(
+        admin,
+        replace(await _installed(accounts, admin), new_account_groups=frozenset({everyone.id})),
+        reason="Fictional: everyone starts here.",
+    )
+    await register(accounts, email("rita.registered"), name="Rita Registered")
+    verified = await accounts.registration.confirm_verification(
+        token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+    )
+    assert verified.state is AccountState.PENDING_APPROVAL
+    assert await _group_members(accounts, admin, everyone) == set()
+    approved = await accounts.users.approve(admin, verified.id)
+
+    assert project_group.value.details["rule"] == "installation_group"
+    assert await _group_members(accounts, admin, everyone) == {"Rita Registered"}
+    assert before.id not in {
+        member.id
+        for view in await accounts.groups.installation_groups(admin)
+        for member in view.members
+    }
+    await accounts.groups.remove_member(admin, everyone.id, approved.id)
+    await accounts.users.disable(admin, approved.id)
+    await accounts.users.enable(admin, approved.id)
+    assert await _group_members(accounts, admin, everyone) == set()
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_records_stored_before_the_change_read_as_before(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """Stored data stays as it is (server-db-permanent): an invitation and a settings record
+    without the new fields read as no groups, no approval and no default groups."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    await accounts.invitations.invite(
+        admin,
+        InvitationTerms(
+            email=email("old.invite"), account_role=AccountRole.MEMBER, membership=None
+        ),
+    )
+    await accounts.installation_settings.change(
+        admin,
+        replace(await _installed(accounts, admin), members_create_projects=False),
+        reason="Fictional: a record to age.",
+    )
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        invitations = connection.document_collection(INVITATIONS_COLLECTION_NAME)
+        events = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
+        assert await invitations.update_many(
+            {}, {"$unset": {"group_ids": "", "approves_account": ""}}
+        )
+        assert await events.update_many(
+            {"change": "installation_settings_changed"},
+            {"$unset": {"settings.new_account_groups": ""}},
+        )
+
+    (offer,) = await accounts.invitations.list_invitations(admin, None)
+    assert offer.invitation.group_ids == frozenset()
+    assert not offer.invitation.approves_account
+    assert (await _installed(accounts, admin)).new_account_groups == frozenset()

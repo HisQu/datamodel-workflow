@@ -47,8 +47,8 @@ export default function ProjectSettingsPage() {
       </header>
       {/* One key for every section: another project starts them all afresh. */}
       <Fragment key={summary.projectId}>
-        <MembersSection projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
-        <GroupsSection projectId={summary.projectId} permitted={permittedActions} onChanged={permissionsChanged} />
+        <MembersSection projectId={summary.projectId} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
+        <GroupsSection projectId={summary.projectId} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} onChanged={permissionsChanged} />
         <RulesSections projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={() => { refreshSettings(); permissionsChanged(); }} />
         <ExportSection projectId={summary.projectId} canRelease={permittedActions.has(RELEASE_ACTION)} />
         {permittedActions.has("manage_members") ? <PermissionHistoryPanel projectId={summary.projectId} /> : null}

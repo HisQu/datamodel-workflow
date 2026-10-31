@@ -1,5 +1,6 @@
 """Administrators list, approve, reject, disable and enable accounts. Disabling ends every
-session; approving a registration tells its owner by mail."""
+session; approving a registration tells its owner by mail and puts the account into its
+groups (F133)."""
 
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.email_links import WebAppLinks
+    from dmw.accounts.services.onboarding import AccountOnboarding
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.sessions import SessionService
     from dmw.kernel.ids import UserId
@@ -43,6 +45,7 @@ class UserAdministrationService:
         "_companion_revoker",
         "_history",
         "_links",
+        "_onboarding",
         "_outbox",
         "_sessions",
         "_users",
@@ -57,8 +60,10 @@ class UserAdministrationService:
         outbox: EmailOutbox,
         links: WebAppLinks,
         history: PermissionHistoryService,
+        onboarding: AccountOnboarding,
         companion_revoker: Callable[[UserId], Awaitable[None]] | None = None,
     ) -> None:
+        self._onboarding = onboarding
         self._companion_revoker = companion_revoker
         self._history = history
         self._users = users
@@ -110,6 +115,7 @@ class UserAdministrationService:
             user,
             AccountEvent.APPROVE_UNVERIFIED if unverified_without_mail else AccountEvent.APPROVE,
         )
+        await self._onboarding.activated(approved, actor=principal.user_id)
         self._outbox.submit(
             account_email(approved, EmailTemplate.ACCOUNT_APPROVED, self._links.page(SIGN_IN_PAGE))
         )

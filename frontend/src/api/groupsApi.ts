@@ -1,4 +1,5 @@
 import type { ApiSchema } from "./apiSchema";
+import { readStringList } from "./content/contentDecoders";
 import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { PROJECT_ROLE_CHOICES, type ProjectRole } from "./projectsApi";
@@ -29,9 +30,11 @@ export interface GroupWithMembers extends Group {
 }
 
 export interface ProjectGroup extends GroupWithMembers {
-  /** `null`: one of the project's own groups that holds no role yet. */
+  /** `null`: a group that holds no role here, its own or one that only curates. */
   readonly role: ProjectRole | null;
-  /** Everyone the role reaches: the members and those of the groups inside it. */
+  /** The item kinds the group curates here (F133). */
+  readonly curatedKinds: readonly string[];
+  /** Everyone the role and curation reach: the members and those of the groups inside it. */
   readonly peopleReached: readonly GroupPerson[];
 }
 
@@ -78,6 +81,7 @@ export function listProjectGroups(projectId: string, signal?: AbortSignal): Prom
       return {
         ...decodeWithMembers(group),
         role: role === null ? null : readOneOf(group, "role", PROJECT_ROLE_CHOICES),
+        curatedKinds: readStringList(group, "curated_kinds"),
         peopleReached: readArray(group["people_reached"], "people reached", (person) => decodePerson(readObject(person, "person"))),
       };
     }),
@@ -107,6 +111,16 @@ export function giveGroupRole(projectId: string, groupId: string, role: ProjectR
 
 export function takeGroupRole(projectId: string, groupId: string): Promise<void> {
   return requestWithoutContent({ method: "DELETE", path: rolePath(projectId, groupId) });
+}
+
+/** Sets every item kind the group curates in the project; none takes its curation (F133). */
+export function setGroupCuration(projectId: string, groupId: string, kinds: readonly string[]): Promise<void> {
+  const body = { kinds: [...kinds] } satisfies ApiSchema<"GroupCurationBody">;
+  return requestWithoutContent({
+    method: "PUT",
+    path: `${projectGroupsPath(projectId)}/${encodeURIComponent(groupId)}/curation`,
+    body: jsonBody(body),
+  });
 }
 
 function groupPath(groupId: string): `/${string}` {

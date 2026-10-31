@@ -2,8 +2,12 @@
   "approve": "Approve",
   "emailConfirmed": "Email confirmed",
   "emailNotConfirmed": "Email not confirmed",
-  "empty": "No registration is waiting.",
   "registeredAt": "registered {{time}}",
   "reject": "Reject",
-  "title": "Pending accounts"
+  "title": "Pending accounts",
+  "waitsFor": {
+    "approval": "Waits for your approval.",
+    "confirm_email": "Waits to confirm their email; then the account is active.",
+    "confirm_email_then_approval": "Waits to confirm their email; then for your approval."
+  }
 }

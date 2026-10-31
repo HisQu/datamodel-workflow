@@ -1,5 +1,6 @@
 """Permission groups (F18, built provisionally, awaiting acceptance): installation groups
-for administrators, a project's own groups, and the roles a project gives groups.
+for administrators, a project's own groups, and the roles and curation a project gives
+groups (F133).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -10,7 +11,16 @@ from typing import Final, Self
 from fastapi import APIRouter
 from pydantic import Field
 
-from dmw.accounts import Group, GroupId, GroupName, GroupView, ProjectGroup, ProjectRole, User
+from dmw.accounts import (
+    Group,
+    GroupId,
+    GroupName,
+    GroupView,
+    ItemKindName,
+    ProjectGroup,
+    ProjectRole,
+    User,
+)
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -72,11 +82,13 @@ class GroupWithMembersBody(GroupBody):
 
 class ProjectGroupBody(GroupBody):
     role: ProjectRole | None = Field(
-        description="None: one of the project's own groups that holds no role yet."
+        description="None: a group that holds no role here, its own or one that only curates."
     )
+    curated_kinds: list[str] = Field(description="The item kinds the group curates here.")
     members: list[GroupPersonBody] = Field(description="The people put into the group themselves.")
     people_reached: list[GroupPersonBody] = Field(
-        description="Everyone the role reaches: the members and those of the groups inside it."
+        description="Everyone the role and curation reach: the members and those of the groups "
+        "inside it."
     )
 
     @classmethod
@@ -84,6 +96,7 @@ class ProjectGroupBody(GroupBody):
         return cls(
             **GroupBody.of(entry.group).model_dump(),
             role=entry.role,
+            curated_kinds=sorted(kind.name for kind in entry.curated_kinds),
             members=[GroupPersonBody.of(user) for user in entry.members],
             people_reached=[GroupPersonBody.of(user) for user in entry.people_reached],
         )
@@ -105,6 +118,10 @@ class GroupMemberBody(RequestBody):
 
 class GroupRoleBody(RequestBody):
     role: ProjectRole
+
+
+class GroupCurationBody(RequestBody):
+    kinds: list[str] = Field(description="Every item kind the group curates; none takes it.")
 
 
 def _group_id(text: str | None) -> GroupId | None:
@@ -259,3 +276,29 @@ async def take_group_role(
     project_id: str, group_id: str, principal: CurrentPrincipal, accounts: Accounts
 ) -> None:
     await accounts.groups.take_role(principal, ProjectId.parse(project_id), GroupId.parse(group_id))
+
+
+@groups_router.put(
+    "/projects/{project_id}/groups/{group_id}/curation",
+    summary="Set the item kinds a group curates in the project (those who manage curators)",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses={
+        **_RESPONSES,
+        422: problem_response_documentation(
+            "`invalid_value`: an item kind's format, a project's group elsewhere, or no change."
+        ),
+    },
+)
+async def set_group_curation(
+    project_id: str,
+    group_id: str,
+    body: GroupCurationBody,
+    principal: CurrentPrincipal,
+    accounts: Accounts,
+) -> None:
+    await accounts.groups.set_curation(
+        principal,
+        ProjectId.parse(project_id),
+        GroupId.parse(group_id),
+        frozenset(ItemKindName(kind) for kind in body.kinds),
+    )

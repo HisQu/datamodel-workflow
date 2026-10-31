@@ -12,13 +12,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.groups import with_inner_groups
 from dmw.accounts.domain.member_suggestions import (
     MAXIMUM_SUGGESTIONS,
     AccountSuggestion,
     SuggestionQuery,
     email_hint,
 )
-from dmw.accounts.domain.permissions import Action, ProjectResource
+from dmw.accounts.domain.permissions import Action, Principal, ProjectResource
+from dmw.accounts.domain.project_access import PersonAccess, project_holdings
 from dmw.accounts.domain.projects import (
     Membership,
     ProjectMember,
@@ -35,7 +37,6 @@ from dmw.accounts.services.shared_lookups import (
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
@@ -87,6 +88,48 @@ class MemberService:
             _member(users[membership.user_id], membership.role, project_administrators)
             for membership in memberships
         ]
+
+    async def people_with_access(
+        self, principal: Principal, project_id: ProjectId
+    ) -> list[PersonAccess]:
+        """Everyone with a role in the project, by their own membership or a group's, where
+        each role and curation comes from, and what each may do there now (F133), by name.
+        Needs `read_project`."""
+        await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
+        storage = self._storage
+        grants = await storage.group_grants.list_for_project(project_id)
+        curations = await storage.group_curations.list_for_project(project_id)
+        groups = {
+            group.id: group
+            for group in (
+                *await storage.groups.list_installation_groups(),
+                *await storage.groups.list_project_groups(project_id),
+            )
+        }
+        giving = [grant.group_id for grant in grants] + [cur.group_id for cur in curations]
+        holdings = project_holdings(
+            memberships=await storage.memberships.list_for_project(project_id),
+            grants=grants,
+            curations=curations,
+            groups=groups,
+            group_members=await storage.group_members.list_for(with_inner_groups(giving, groups)),
+            assignments=await storage.curator_assignments.list_for(project_id),
+        )
+        users = await storage.users.find_by_ids(holding.user_id for holding in holdings)
+        people = [
+            PersonAccess(
+                user=user,
+                holding=holding,
+                actions=await self._access.permitted_actions(
+                    Principal(user_id=user.id, account_role=user.account_role),
+                    ProjectResource(project_id),
+                ),
+            )
+            for holding in holdings
+            if (user := users.get(holding.user_id)) is not None
+        ]
+        return sorted(people, key=lambda person: str(person.user.display_name).casefold())
 
     async def suggest(
         self, principal: Principal, project_id: ProjectId, typed: str, address: ClientAddress
