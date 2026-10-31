@@ -34,9 +34,9 @@ DEPLOY_KIND: Final = "dmw.sandbox-deploy"
 # seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
 # (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
 # fifth, rounded up: 3. A batch adds no memory: its walks run one after another on one stack and
-# one browser. cores: still the first guess. That rise held the stack's containers too, which the
-# ask now adds as declared (common), so RAM_GB likely counts them twice until the job's own peak
-# (gate.log, S8's 2g) sets it.
+# one browser. cores: still the first guess. The step's own processes, containers apart, peaked at
+# 2.2 GB (gate.log's job memory, dmw-sandbox-step-kinds-26e9935a-1f54, khaleesi-wsl, 31 Oct): 3
+# holds for them, and the ask adds the declared containers on top (common).
 CORES: Final = 4
 RAM_GB: Final = 3
 # Measured: 279 s for a seed built and a 4-shot walk; 7 s to restore the seed. EST_MIN covers a
