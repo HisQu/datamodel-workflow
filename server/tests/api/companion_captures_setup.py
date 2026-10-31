@@ -17,17 +17,10 @@ from dmw.accounts import CompanionAppId, Principal
 from dmw.api.application import create_app
 from dmw.api.companion_proposals import CompanionProposals
 from dmw.api.resources import ApplicationResources
-from dmw.content.public.process import ArtifactContent
-from dmw.content.public.project import (
-    CreateItem,
-    PatchRdfItem,
-    ProcessItemVersion,
-    ProjectItemKind,
-    ReplaceItem,
-)
+from dmw.content.public.project import PatchRdfItem, ProjectItemKind
 from dmw.data import CurationDecisionKind, ExtractionRecord, ItemVersionIri, ResultKey
 from dmw.kernel.config import CompanionAppDataSettings
-from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId, UserId
+from dmw.kernel.ids import ChangeSetId, ProjectId, ThreadId, UserId
 from dmw.kernel.rdf import canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.seeding import DmwApiClient
@@ -46,7 +39,7 @@ from tests.data.knowledge.companion_admissions.support import capture, replace_v
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import admit_any_pins, at, clear_dmw_environment, unused_local_port
+from tests.support import at, clear_dmw_environment, unused_local_port
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -422,74 +415,6 @@ def exported(api: ApiWorld, released: Released) -> CaptureWorld:
     )
     world.configure(available=True)
     return world
-
-
-async def bind_label_triggers(world: CaptureWorld) -> None:
-    """Use the real library AL-2 shape with a fictional project's label trigger role."""
-    content = world.resources.content
-    project = ProjectId.parse(world.api.project_id)
-    version = await content.project_content.latest_version(project)
-    listing = await content.project_content.list_items(version, offset=0, limit=100)
-    binding = next(item for item in listing.items if item.name == "Fictional bindings")
-    stored = await content.project_content.open_item(binding.reference)
-    assert isinstance(stored, ProcessItemVersion)
-    assert isinstance(stored.content, ArtifactContent)
-    body = stored.content.model_dump(mode="json")
-    data = body["content"]
-    assert isinstance(data, dict)
-    roles = data["roles"]
-    assert isinstance(roles, dict)
-    properties = ItemId.generate()
-    roles["term_properties"] = str(properties)
-    actor = UserId.parse(world.historians[0].user_id)
-    change = await content.project_change_sets.propose_change_set(
-        project_id=project,
-        title="Bind fictional label triggers",
-        actor=actor,
-        edits=(
-            CreateItem(
-                ArtifactContent.model_validate(
-                    {
-                        "kind": "artifact",
-                        "name": "Fictional term properties",
-                        "description": "Label triggers for the fictional alignment check.",
-                        "media_type": "application/json",
-                        "schema": "dmw-term-properties/1",
-                        "derived_from": [],
-                        "content": {"roles": {"trigger": [RDFS["label"].value]}},
-                    }
-                ),
-                item_id=properties,
-            ),
-            ReplaceItem(
-                binding.item_id, ArtifactContent.model_validate(body), binding.reference.version
-            ),
-        ),
-        admit_pins=admit_any_pins,
-    )
-    await content.change_sets.merge_change_set(
-        change.record.change_set_id,
-        reviewed_head=change.diff.head,
-        actor=actor,
-        reason="Fictional test setup.",
-    )
-
-
-async def propose_unaligned_term(world: CaptureWorld, turtle: str) -> ChangeSetView:
-    """CP-5 cannot map an undeclared subject; B's explicit module patch can."""
-    await bind_label_triggers(world)
-    reference = await world.module_reference()
-    return await world.resources.content.project_change_sets.propose_change_set(
-        project_id=ProjectId.parse(world.api.project_id),
-        title="New unaligned fictional term",
-        actor=UserId.parse(world.historians[0].user_id),
-        edits=(
-            PatchRdfItem(
-                ProjectItemKind.ONTOLOGY_MODULE, reference.item_id, reference.version, turtle, ""
-            ),
-        ),
-        admit_pins=admit_any_pins,
-    )
 
 
 def accept_in_module_d(

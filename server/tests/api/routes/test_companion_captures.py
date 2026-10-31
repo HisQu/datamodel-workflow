@@ -28,11 +28,11 @@ from tests.api.companion_captures_setup import (
     TOKEN,
     CaptureWorld,
     exported,
-    propose_unaligned_term,
     release,
 )
 from tests.api.library_extraction import extractions
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok
+from tests.api.unaligned_terms import propose_unaligned_term
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import admit_any_pins, at, each
 
