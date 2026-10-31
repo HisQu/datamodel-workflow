@@ -91,7 +91,9 @@ class DefinitionValidationResultBody(_Body):
         problems: list[DefinitionProblem],
         shapes: ShapeViolations | None = None,
         plans: tuple[StepPlan, ...] | None = None,
+        language: str | None = None,
     ) -> Self:
+        """`language`: the plans' input labels in it, where the draft's steps have them (P-21)."""
         return cls(
             valid=not problems,
             problems=[
@@ -104,7 +106,7 @@ class DefinitionValidationResultBody(_Body):
                 for problem in problems
             ],
             shapes=ShapeViolationsBody.of(shapes) if shapes is not None else None,
-            plans=None if plans is None else [StepPlanBody.of(plan) for plan in plans],
+            plans=None if plans is None else [StepPlanBody.of(plan, language) for plan in plans],
         )
 
 
