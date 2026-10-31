@@ -329,7 +329,12 @@ export type Required = boolean;
  * Why a block is in the frozen input (threads.md T-4).
  */
 export type InputPurpose =
-  "agent_instructions" | "history_preamble" | "pending_messages" | "step_prompt" | "turn_note";
+  | "agent_instructions"
+  | "history_preamble"
+  | "pending_messages"
+  | "step_instructions"
+  | "step_prompt"
+  | "turn_note";
 export type Text1 = string;
 export type Input1 = InputBlock[];
 export type InputDigest = string;
@@ -452,6 +457,10 @@ export type ValueKind =
 export type TalkStep = string;
 export type TurnId1 = string;
 export type TurnKind = "reply" | "step";
+/**
+ * The run's agent instructions that opened the agent's conversation: set where the turn
+ * started one, fresh or isolated (F-4; isolated ones before it opened without).
+ */
 export type AgentInstructions1 = string | null;
 export type EstimatedTokensAfter = number;
 export type EstimatedTokensBefore = number;
@@ -484,6 +493,11 @@ export type Prompt = string | null;
 export type Selection1 = string[];
 export type ServerVersion = string;
 export type Step1 = string | null;
+/**
+ * The step's own agent instructions this turn sent as their own block (WD-1+3 D-2); left
+ * out when none, as in every turn recorded before them.
+ */
+export type StepInstructions = string | null;
 export type Subject1 = string | null;
 export type Workflow3 = string | null;
 export type DurationMilliseconds = number;
@@ -1707,6 +1721,7 @@ export interface VersionsUsed {
   selection?: Selection1;
   server_version: ServerVersion;
   step: Step1;
+  step_instructions?: StepInstructions;
   subject: Subject1;
   workflow: Workflow3;
 }

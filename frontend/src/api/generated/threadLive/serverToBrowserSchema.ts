@@ -922,6 +922,7 @@ export const serverToBrowserSchema: object = {
         "agent_instructions",
         "history_preamble",
         "pending_messages",
+        "step_instructions",
         "step_prompt",
         "turn_note"
       ],
@@ -4220,6 +4221,7 @@ export const serverToBrowserSchema: object = {
             {"type": "string"},
             {"type": "null"}
           ],
+          "description": "The run's agent instructions that opened the agent's conversation: set where the turn\nstarted one, fresh or isolated (F-4; isolated ones before it opened without).",
           "title": "Agent Instructions"
         },
         "compaction": {
@@ -4282,6 +4284,15 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "title": "Step"
+        },
+        "step_instructions": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step's own agent instructions this turn sent as their own block (WD-1+3 D-2); left\nout when none, as in every turn recorded before them.",
+          "title": "Step Instructions"
         },
         "subject": {
           "anyOf": [

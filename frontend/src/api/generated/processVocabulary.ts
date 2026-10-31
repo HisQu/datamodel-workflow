@@ -157,6 +157,7 @@ export const processVocabulary = {
     "toolParameter",
     "touchedIn",
     "typeAlternative",
+    "usesAgentInstructions",
     "usesBuiltInTool",
     "usesDefinition",
     "usesPrompt",

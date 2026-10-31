@@ -907,6 +907,7 @@
       "agent_instructions": "Agent instructions",
       "history_preamble": "History so far",
       "pending_messages": "Messages handed over",
+      "step_instructions": "Step's agent instructions",
       "step_prompt": "Step prompt",
       "turn_note": "Note"
     },
