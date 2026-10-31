@@ -36,6 +36,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import KeyVault
+from tests.accounts.support import signal_acquire_attempt
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -125,7 +126,7 @@ async def test_a_refusal_of_an_older_pair_leaves_the_refreshed_connection_active
 
 @pytest.mark.asyncio
 async def test_a_revocation_waits_for_a_publication_holding_the_grant(
-    records: ExternalConnectionRecords, clock: ControlledClock
+    records: ExternalConnectionRecords, clock: ControlledClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     credentials = ConnectionCredentials(
         records=records, vault=KeyVault(os.urandom(32)), clock=clock
@@ -133,8 +134,10 @@ async def test_a_revocation_waits_for_a_publication_holding_the_grant(
     connection = await _connected(records, credentials, clock)
 
     async with credentials.lock(connection.id):
+        attempted = signal_acquire_attempt(credentials.lock(connection.id), monkeypatch)
         revocation = asyncio.create_task(credentials.disconnect(connection.id, None))
-        await asyncio.sleep(0.2)
+        # Await disconnect's attempt to acquire the held grant lock.
+        await asyncio.wait_for(attempted.wait(), 10)
         assert not revocation.done()
         during = await records.connection(connection.id)
         assert during is not None

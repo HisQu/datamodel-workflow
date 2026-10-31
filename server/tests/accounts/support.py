@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
@@ -33,9 +34,26 @@ from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.mongo_databases import TEST_MONGO_URL, leased_database
 from tests.support import settings_with_local_configuration
 
+
+def signal_acquire_attempt(
+    permit: asyncio.Lock | asyncio.Semaphore, monkeypatch: pytest.MonkeyPatch
+) -> asyncio.Event:
+    """Signal entry to the real permit's acquisition, preserving its blocking semantics."""
+    attempted = asyncio.Event()
+    acquire = permit.acquire
+    async def acquire_with_signal() -> bool:
+        attempted.set()
+        return await acquire()
+
+    monkeypatch.setattr(permit, "acquire", acquire_with_signal)
+    return attempted
+
+
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
+
+    import pytest
 
     from dmw.accounts import AccountsModule, EmailSender, Project, RenderedEmail, User
     from dmw.kernel.config import DmwSettings
