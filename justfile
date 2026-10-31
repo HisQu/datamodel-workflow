@@ -306,7 +306,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors.
 [private]
-_static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-fleet-scripts check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -407,6 +407,9 @@ check-file-size:
 # Product typing escapes may only shrink (scripts/typing_escapes_baseline.toml).
 check-typing-escapes:
     python scripts/check_typing_escapes.py
+
+check-test-waits:
+    python scripts/check_test_waits.py
 
 # Fail if a script the fleet runs on a Linux host doesn't parse (`sh -n` on scripts/fleet/*.sh), so a quote slip fails here and not in every Linux fleet job.
 check-fleet-scripts:

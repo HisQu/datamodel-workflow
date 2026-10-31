@@ -1,0 +1,409 @@
+# QL-R1: existing waits; each remediation finding is indexed in QLR1-waits-inventory.md.
+
+[[entries]]
+language = "python"
+path = "connector/test/fakes/fakePythonTool.py"
+symbol = "<module>"
+kind = "time.sleep"
+count = 2
+reason = "Real child process deliberately remains alive for cancellation and stdin-close guard tests."
+
+[[entries]]
+language = "python"
+path = "server/tests/accounts/external_connections/test_connection_credentials.py"
+symbol = "test_a_revocation_waits_for_a_publication_holding_the_grant"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W002: remove the asyncio.sleep delay from test_a_revocation_waits_for_a_publication_holding_the_grant; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/accounts/test_passwords.py"
+symbol = "test_a_cancelled_caller_holds_its_permit_until_its_worker_ends"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W003: remove the asyncio.sleep delay from test_a_cancelled_caller_holds_its_permit_until_its_worker_ends; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/api/companion_live.py"
+symbol = "serve_dmw"
+kind = "time.sleep"
+count = 1
+reason = "QLR1-W004: remove the time.sleep delay from serve_dmw; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/api/routes/server_keys/test_server_keys_end_to_end.py"
+symbol = "_until"
+kind = "time.sleep"
+count = 1
+reason = "QLR1-W005: remove the time.sleep delay from _until; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/api/routes/threads/test_batch_routes.py"
+symbol = "test_a_batch_runs_on_the_starters_connector_and_reports_its_progress"
+kind = "time.sleep"
+count = 1
+reason = "QLR1-W006: remove the time.sleep delay from test_a_batch_runs_on_the_starters_connector_and_reports_its_progress; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/api/test_dmw_library.py"
+symbol = "_wait_for"
+kind = "time.sleep"
+count = 1
+reason = "QLR1-W007: remove the time.sleep delay from _wait_for; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/data/knowledge/test_real_exchange.py"
+symbol = "test_real_release_exchange"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W008: remove the asyncio.sleep delay from test_real_release_exchange; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/data/knowledge/test_real_researchspace.py"
+symbol = "check_search"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W009: remove the asyncio.sleep delay from check_search; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/data/knowledge/test_real_researchspace.py"
+symbol = "require_stack"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W010: remove the asyncio.sleep delay from require_stack; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/data/knowledge/test_real_researchspace.py"
+symbol = "require_stack_after_restart"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W011: remove the asyncio.sleep delay from require_stack_after_restart; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/e2e/visible_text_world.py"
+symbol = "_wait_for"
+kind = "time.sleep"
+count = 1
+reason = "QLR1-W012: remove the time.sleep delay from _wait_for; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/e2e/visible_text_world.py"
+symbol = "main"
+kind = "time.sleep"
+count = 1
+reason = "QLR1-W013: remove the time.sleep delay from main; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/seeding/test_process_checks_gate.py"
+symbol = "_wait_until_pinned"
+kind = "time.sleep"
+count = 1
+reason = "QLR1-W014: remove the time.sleep delay from _wait_until_pinned; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/test_mongo_databases.py"
+symbol = "wait_until_found"
+kind = "time.sleep"
+count = 1
+reason = "QLR1-W015: remove the time.sleep delay from wait_until_found; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "_ask_without_workflow"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W016: remove the asyncio.sleep delay from _ask_without_workflow; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_a_participants_request_never_runs_on_the_hosts_pc"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W017: remove the asyncio.sleep delay from test_a_participants_request_never_runs_on_the_hosts_pc; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_a_result_after_a_reconnect_is_accepted_once"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W018: remove the asyncio.sleep delay from test_a_result_after_a_reconnect_is_accepted_once; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_a_step_runs_once_and_its_result_is_accepted_exactly_once"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W019: remove the asyncio.sleep delay from test_a_step_runs_once_and_its_result_is_accepted_exactly_once; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_no_paid_call_is_repeated_after_a_server_restart_mid_turn"
+kind = "asyncio.sleep"
+count = 2
+reason = "QLR1-W020: remove the asyncio.sleep delay from test_no_paid_call_is_repeated_after_a_server_restart_mid_turn; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_unreadable_frames_close_and_unknown_types_do_not"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W021: remove the asyncio.sleep delay from test_unreadable_frames_close_and_unknown_types_do_not; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_removed_project_dispatch.py"
+symbol = "test_a_deleted_projects_step_waits_for_a_restore"
+kind = "asyncio.sleep"
+count = 2
+reason = "QLR1-W022: remove the asyncio.sleep delay from test_a_deleted_projects_step_waits_for_a_restore; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_removed_project_dispatch.py"
+symbol = "test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore"
+kind = "asyncio.sleep"
+count = 3
+reason = "QLR1-W023: remove the asyncio.sleep delay from test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/frozen_scopes/test_accepted_data_units.py"
+symbol = "_frozen"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W024: remove the asyncio.sleep delay from _frozen; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/frozen_scopes/test_accepted_data_units.py"
+symbol = "test_a_connector_that_reads_no_statement_units_is_told_to_update"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W025: remove the asyncio.sleep delay from test_a_connector_that_reads_no_statement_units_is_told_to_update; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/frozen_scopes/test_source_inputs.py"
+symbol = "test_workflow_scope_is_recorded_and_only_its_running_connector_can_read"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W026: remove the asyncio.sleep delay from test_workflow_scope_is_recorded_and_only_its_running_connector_can_read; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/live/test_live_followers.py"
+symbol = "test_every_follower_gets_a_threads_states_in_the_order_they_were_read"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W027: remove the asyncio.sleep delay from test_every_follower_gets_a_threads_states_in_the_order_they_were_read; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/preparation/test_few_shot_examples.py"
+symbol = "test_a_ranking_naming_no_few_shot_example_is_refused"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W028: remove the asyncio.sleep delay from test_a_ranking_naming_no_few_shot_example_is_refused; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/preparation/test_few_shot_examples.py"
+symbol = "test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W029: remove the asyncio.sleep delay from test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/preparation/test_selected_entries.py"
+symbol = "test_both_submission_tools_anchor_in_either_document_and_report_outside_indices"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W030: remove the asyncio.sleep delay from test_both_submission_tools_anchor_in_either_document_and_report_outside_indices; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/mcp_calls/test_run_tool.py"
+symbol = "test_a_tool_the_turn_was_not_given_is_refused_and_nothing_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W031: remove the asyncio.sleep delay from test_a_tool_the_turn_was_not_given_is_refused_and_nothing_runs; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/thread_actions/test_change_set_reviews.py"
+symbol = "_review_waiting"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W032: remove the asyncio.sleep delay from _review_waiting; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/thread_reads/test_thread_listing.py"
+symbol = "test_list_status_matches_the_log_under_concurrent_appends"
+kind = "asyncio.sleep"
+count = 2
+reason = "QLR1-W033: remove the asyncio.sleep delay from test_list_status_matches_the_log_under_concurrent_appends; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
+symbol = "test_a_connector_that_cant_fetch_the_model_is_told_older_and_nothing_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W034: remove the asyncio.sleep delay from test_a_connector_that_cant_fetch_the_model_is_told_older_and_nothing_runs; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
+symbol = "test_a_run_reported_with_another_model_fails"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W035: remove the asyncio.sleep delay from test_a_run_reported_with_another_model_fails; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
+symbol = "test_an_embedding_tool_over_an_api_is_refused_and_nothing_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W036: remove the asyncio.sleep delay from test_an_embedding_tool_over_an_api_is_refused_and_nothing_runs; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
+symbol = "test_an_embedding_tool_with_a_local_model_runs_and_its_model_is_recorded"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W037: remove the asyncio.sleep delay from test_an_embedding_tool_with_a_local_model_runs_and_its_model_is_recorded; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_html_page_turns.py"
+symbol = "_run_as_the_connector"
+kind = "asyncio.sleep"
+count = 2
+reason = "QLR1-W038: remove the asyncio.sleep delay from _run_as_the_connector; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_ingestion_turns.py"
+symbol = "_run_as_the_connector"
+kind = "asyncio.sleep"
+count = 2
+reason = "QLR1-W039: remove the asyncio.sleep delay from _run_as_the_connector; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_ingestion_turns.py"
+symbol = "test_an_import_into_a_thread_without_a_corpus_is_refused_before_it_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W040: remove the asyncio.sleep delay from test_an_import_into_a_thread_without_a_corpus_is_refused_before_it_runs; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
+symbol = "test_a_connector_without_tool_runs_fails_the_turn_without_running_it"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W041: remove the asyncio.sleep delay from test_a_connector_without_tool_runs_fails_the_turn_without_running_it; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
+symbol = "test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorded"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W042: remove the asyncio.sleep delay from test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorded; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
+symbol = "test_a_proposal_appears_in_reviews_and_the_check_step_reports_the_checks"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W043: remove the asyncio.sleep delay from test_a_proposal_appears_in_reviews_and_the_check_step_reports_the_checks; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
+symbol = "test_a_tool_only_in_an_open_change_set_is_refused_and_nothing_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W044: remove the asyncio.sleep delay from test_a_tool_only_in_an_open_change_set_is_refused_and_nothing_runs; synchronize its test on the observed operation."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/test_connector_socket_support.py"
+symbol = "test_a_delayed_ack_waits_for_the_requested_count_despite_other_frames.later"
+kind = "asyncio.sleep"
+count = 1
+reason = "QLR1-W045: remove the asyncio.sleep delay from test_a_delayed_ack_waits_for_the_requested_count_despite_other_frames.later; synchronize its test on the observed operation."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/hubClient/hubClient.test.ts"
+symbol = "the hub client against a scripted server.stops for good when the device is revoked"
+kind = "setTimeout"
+count = 1
+reason = "QLR1-W046: remove the setTimeout delay from the hub client against a scripted server.stops for good when the device is revoked; synchronize its test on the observed operation."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/routes/agentSignInLifecycle.test.ts"
+symbol = "a login has an owner (F49): it ends with every process it started.ends a login the agent runs itself, and one cancelled before it began, without an unhandled rejection"
+kind = "setTimeout"
+count = 1
+reason = "Real login agent child: scheduled abort exercises cancellation while the process is running."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/runtime/webAppAnswersRuntime.test.ts"
+symbol = "a waiting tool version answered in the web app, through the running connector (connector.md TA-6).keeps running when the consent files stay busy, answering nothing, so the person tries again (Sol r2 S4)"
+kind = "setTimeout"
+count = 1
+reason = "QLR1-W048: remove the setTimeout delay from a waiting tool version answered in the web app, through the running connector (connector.md TA-6).keeps running when the consent files stay busy, answering nothing, so the person tries again (Sol r2 S4); synchronize its test on the observed operation."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/tools/pythonToolGuard.test.ts"
+symbol = "the Python launcher's guard (security review H-1).ends the tool when the connector closes stdin, including after draining a message"
+kind = "setTimeout"
+count = 1
+reason = "Real Python child: watchdog kills the process if the stdin-close guard fails."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/tools/toolRunner.test.ts"
+symbol = "the tool runner with the Node runtime.ends the tool when the connector's end of stdin closes"
+kind = "setTimeout"
+count = 1
+reason = "QLR1-W050: remove the setTimeout delay from the tool runner with the Node runtime.ends the tool when the connector's end of stdin closes; synchronize its test on the observed operation."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/tools/toolRunner.test.ts"
+symbol = "the tool runner with the Node runtime.stops a tool when the caller's stop signal fires"
+kind = "setTimeout"
+count = 1
+reason = "Real tool child: delayed AbortController signal exercises termination of a running process."
