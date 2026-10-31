@@ -279,6 +279,37 @@ def test_the_process_vocabulary_is_named_only_through_its_file(
     }
 
 
+# Each witness is the shape of a line of today's code (C1-01's ledger, B8): a local regex, a
+# field's pattern, a split at "@". The kernel's own parser, an e-mail address and an "@" with no
+# object id are not sites.
+@pytest.mark.parametrize(
+    "text",
+    [
+        'import re\nREFERENCE = re.compile(r"^[0-9a-f-]{36}@(?:[0-9a-f]{40}|[0-9a-f]{64})$")\n',
+        'import re\nREFERENCE = re.compile(rf"(?P<id>{UUID})@(?P<version>[0-9a-f]{{40}})")\n',
+        "from pydantic import Field\n"
+        'converter: str = Field(pattern=r"^[0-9a-f-]{36}@[0-9a-f]{40}$")\n',
+        'item = str(latest[0]["workflow"]).split("@", 1)[0]\n',
+        'identifier, version = text.split("@")\n',
+    ],
+)
+def test_a_version_reference_is_read_only_by_the_kernel(
+    check: ModuleType, tmp_path: Path, text: str
+) -> None:
+    _write(tmp_path, "server/src/dmw/seeding/saved_runs.py", text)
+    _write(tmp_path, "server/src/dmw/kernel/refs.py", text)
+    _write(
+        tmp_path, "server/src/dmw/accounts/members.py", 'local, _, domain = email.rpartition("@")\n'
+    )
+    _write(
+        tmp_path, "server/src/dmw/content/mentions.py", 'import re\nM = re.compile(r"@(\\w+)")\n'
+    )
+
+    assert set(check.find(tmp_path)) == {
+        ("version-reference", "server/src/dmw/seeding/saved_runs.py")
+    }
+
+
 def test_the_baseline_only_shrinks(check: ModuleType) -> None:
     found = {("child-environment", "connector/src/a.ts"): [3, 9]}
 

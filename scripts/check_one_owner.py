@@ -36,6 +36,12 @@ Six rules of the workspace check (`docs/components/web-app.md`, WA-13), over `fr
   through `shared/selection/`. `document.getElementById`, `document.querySelector(All)` or a
   `getSelection` call in `frontend/src/features/` is a finding.
 
+One rule of the kernel's references (C1-01), over the server's code (`server/src/dmw`):
+
+- `version-reference`: only `dmw.kernel.refs` (the text forms) and `dmw.kernel.reference_texts`
+  (the field types built on them) read a version reference, `<id>@<object id>`. What counts as
+  a site is in `scripts/one_owner_python.py`.
+
 Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed
 file may not gain sites, and the list only shrinks. Test files are not checked. Run from the
 repository root (`just check-one-owner`); `--root` checks another folder, which the check's own
@@ -56,6 +62,8 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from one_owner_python import PYTHON_REGEX_CALLS, version_reference_sites
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
@@ -71,9 +79,6 @@ _WHOLE_ENVIRONMENT: Final = re.compile(r"\bprocess\.env\b(?!\s*(?:\[|\??\.))")
 _SERVICE_WORD: Final = re.compile(r"(?:(?<![A-Za-z])|(?<=\\[A-Za-z]))service(?![A-Za-z])", re.IGNORECASE)
 _REGEX_LITERAL: Final = re.compile(r"(?<![\w)\]\"'`])/((?:[^/\\\n\[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)/[dgimsuy]*")
 _REGEX_CONSTRUCTOR: Final = re.compile(r"\bRegExp\(\s*([\"'`])((?:[^\\]|\\.)*?)\1")
-_PYTHON_REGEX_CALLS: Final = frozenset(
-    {"compile", "match", "fullmatch", "search", "sub", "subn", "findall", "finditer", "split"}
-)
 
 _VOCABULARY_FILE: Final = "server/src/dmw/content/process/graph/dmw-process.ttl"
 _STANDARD_NAMESPACES: Final = "server/src/dmw/kernel/rdf_vocabularies.py"
@@ -200,14 +205,14 @@ def beside_state_sites(path: Path) -> Iterator[int]:
 
 
 def _python_service_sites(path: Path) -> Iterator[int]:
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+    for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             if node.value == "SERVICE":  # a keyword list; lower case is ordinary text
                 yield node.lineno
         elif isinstance(node, ast.Call):
             function = node.func
             name = function.attr if isinstance(function, ast.Attribute) else ""
-            patterns = [node.args[0]] if name in _PYTHON_REGEX_CALLS and node.args else []
+            patterns = [node.args[0]] if name in PYTHON_REGEX_CALLS and node.args else []
             patterns += [keyword.value for keyword in node.keywords if keyword.arg == "pattern"]
             if any(
                 isinstance(pattern, ast.Constant)
@@ -386,6 +391,17 @@ RULES: Final = (
             "may show the same view"
         ),
         sites=_web_line_sites(_DOCUMENT_LOOKUP),
+    ),
+    Rule(
+        name="version-reference",
+        roots=("server/src/dmw",),
+        owners=("server/src/dmw/kernel/refs.py", "server/src/dmw/kernel/reference_texts.py"),
+        fix=(
+            "parse it once with dmw.kernel.refs (VersionRef.parse, CollectionVersionRef.parse, "
+            "GitObjectId.parse), or type the field with dmw.kernel.reference_texts, and use its "
+            "parts (C1-01): a local split or pattern guesses the shape again"
+        ),
+        sites=version_reference_sites,
     ),
 )
 
