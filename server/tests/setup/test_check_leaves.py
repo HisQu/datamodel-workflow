@@ -189,3 +189,17 @@ def test_the_gate_runs_every_leaf_whatever_the_record_says(checkout: Path) -> No
         static_checks.run_static_checks(checkout, log, keep_going=True)
 
     assert [phase.name for phase in log.phases] == leaves
+
+
+# Spec: the orchestrator, 31 Oct 2026 (PK-4+5: tsc failed against a stale generated OpenAPI type
+# and hid the generated patch): check-generated is the first static leaf, before the typechecks
+# that read what it generates, in every run of the list (the gate, `just check-leaves`, `just
+# check`).
+def test_check_generated_is_the_first_static_leaf() -> None:
+    static_checks: ModuleType = importlib.import_module("gate_runner.static_checks")
+    repository = importlib.import_module("gate_runner.common").ROOT
+
+    leaves = static_checks.check_recipes(repository)
+
+    assert leaves[0] == "check-generated"
+    assert {"check-web", "check-connector"} <= set(leaves[1:])
