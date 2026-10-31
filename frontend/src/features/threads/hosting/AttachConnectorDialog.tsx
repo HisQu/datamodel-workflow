@@ -1,4 +1,5 @@
 import { approvalName } from "../entries/toolApproval";
+import { actionDecision } from "../page/viewerActions";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -22,6 +23,8 @@ interface AttachConnectorDialogProps {
 export default function AttachConnectorDialog({ lastEntryNumber, onClose }: AttachConnectorDialogProps) {
   const { t } = useTranslation();
   const { threadId, overview, runApprovals, stepName } = useThreadContext();
+  // Module C's decision (W-22 slice 4): a live Run moves to another PC only with no turn open.
+  const moving = overview.state === "live" ? actionDecision(overview.viewer, "move_hosting") : null;
   // The view's overview, at the number the host saw (T-1).
   const thread = { ...overview, lastEntryNumber };
   const { state, submit } = useSubmission();
@@ -58,6 +61,7 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
           threadId={threadId}
           current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector }}
           submitLabel={t("threads.hosting.attach")}
+          moveRefused={moving?.refusal == null ? undefined : t(`threads.refusals.${moving.refusal}`)}
           submitting={state.status === "submitting"}
           onSubmit={apply}
           onCancel={onClose}

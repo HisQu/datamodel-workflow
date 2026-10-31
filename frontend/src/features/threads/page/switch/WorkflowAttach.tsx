@@ -4,6 +4,7 @@ import type { WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import AppButton from "../../../../ui/buttons/AppButton";
 import { useThreadContext } from "../threadPageContext";
+import { actionOffer } from "../viewerActions";
 import { useSwitchOptions } from "./useWorkflowSwitch";
 import WorkflowSwitch from "./WorkflowSwitch";
 
@@ -19,15 +20,18 @@ interface WorkflowAttachProps {
  */
 export default function WorkflowAttach({ listing, lastEntryNumber }: WorkflowAttachProps) {
   const { t } = useTranslation();
-  const { threadId, viewerIsHost, mayWrite } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
   const [open, setOpen] = useState(false);
   const options = useSwitchOptions(threadId, open ? "open" : null);
-  // The host's entry in the log, as in a saved Thread too; it runs nothing.
-  if (!viewerIsHost || !mayWrite) return null;
+  // The host's entry in the log, as in a saved Thread too; it runs nothing. Module C decides (W-22 slice 4).
+  const offer = actionOffer(overview.viewer, "switch_workflow");
+  if (offer === null) return null;
   if (!open) {
     return (
       <div className="flex justify-end">
-        <AppButton variant="secondary" size="xs" onClick={() => { setOpen(true); }}>{t("threads.switch.attach")}</AppButton>
+        <AppButton variant="secondary" size="xs" unavailable={offer.refusal === null ? undefined : t(`threads.refusals.${offer.refusal}`)} onClick={() => { setOpen(true); }}>
+          {t("threads.switch.attach")}
+        </AppButton>
       </div>
     );
   }
