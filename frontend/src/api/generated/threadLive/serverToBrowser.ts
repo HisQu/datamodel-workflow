@@ -1109,7 +1109,17 @@ export type ViewerActionName =
   | "run_step"
   | "skip_step"
   | "run_to"
-  | "stop_run_to";
+  | "stop_run_to"
+  | "reopen"
+  | "offer_hosting"
+  | "request_hosting"
+  | "attach"
+  | "rename"
+  | "change_settings"
+  | "leave_workflow"
+  | "resume_workflow"
+  | "switch_workflow"
+  | "run_on_many";
 /**
  * What a refusal is about, so the web knows whether to offer the action at all.
  */
@@ -1125,6 +1135,8 @@ export type ActionRefusal =
   | "turn_open"
   | "request_waiting"
   | "no_comment_permission"
+  | "no_propose_permission"
+  | "already_host"
   | "no_active_workflow"
   | "step_not_skippable"
   | "step_already_ran";

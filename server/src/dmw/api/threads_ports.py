@@ -252,8 +252,8 @@ class AccountsRemovedProjects:
 
 @final
 class AccountsPersonStepAudience:
-    """Module A's facts for who may answer a person step, as the answer routes ask them:
-    comment rights, and curating a change set review's items (ADR-0026-D7)."""
+    """Module A's facts about people in a project's Runs, as the routes ask them: comment and
+    proposal rights, and curating a change set review's items (ADR-0026-D7)."""
 
     __slots__ = ("_accounts", "_content")
 
@@ -264,11 +264,21 @@ class AccountsPersonStepAudience:
     async def may_comment(
         self, project_id: ProjectId, people: Collection[UserId]
     ) -> frozenset[UserId]:
+        return await self._permitted(Action.COMMENT, project_id, people)
+
+    async def may_propose(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        return await self._permitted(Action.PROPOSE_CHANGE, project_id, people)
+
+    async def _permitted(
+        self, action: Action, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
         found: set[UserId] = set()
         for user_id in people:
             principal = await self._accounts.users.active_principal(user_id)
             if principal is not None and await self._accounts.access.can(
-                principal, Action.COMMENT, ProjectResource(project_id)
+                principal, action, ProjectResource(project_id)
             ):
                 found.add(user_id)
         return frozenset(found)

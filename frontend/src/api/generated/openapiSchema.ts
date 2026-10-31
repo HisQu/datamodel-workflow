@@ -4894,7 +4894,7 @@ export interface components {
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
          * @enum {string}
          */
-        ActionRefusal: "closed" | "saved_not_host" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "no_comment_permission" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
+        ActionRefusal: "closed" | "saved_not_host" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "no_comment_permission" | "no_propose_permission" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -17942,7 +17942,7 @@ export interface components {
          * ViewerActionName
          * @enum {string}
          */
-        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to";
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many";
         /**
          * WaitKind
          * @enum {string}

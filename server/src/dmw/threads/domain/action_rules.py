@@ -50,6 +50,11 @@ class ActionRefusal(StrEnum):
     """A person step waits for its answer: answer it first."""
     NO_COMMENT_PERMISSION = "no_comment_permission"
     """Module A: the person may read the project but not write in its Runs."""
+    NO_PROPOSE_PERMISSION = "no_propose_permission"
+    """Module A: the person may not propose changes in the project, which running a Run on
+    their PC needs."""
+    ALREADY_HOST = "already_host"
+    """The person hosts the Run already."""
     NO_ACTIVE_WORKFLOW = "no_active_workflow"
     """The Run follows no Workflow now, or left it."""
     STEP_NOT_SKIPPABLE = "step_not_skippable"
@@ -69,6 +74,7 @@ _ABOUT_THE_VIEWER: Final = frozenset(
         ActionRefusal.NOT_HOST,
         ActionRefusal.NOT_OWN_ROUTE,
         ActionRefusal.NO_COMMENT_PERMISSION,
+        ActionRefusal.NO_PROPOSE_PERMISSION,
     }
 )
 """The refusals someone else may not meet: the host, a person with the permission, on their own
@@ -94,6 +100,26 @@ def answer_refusal(view: PathView, actor: str, response_kind: str) -> ActionRefu
 
 def host_refusal(view: PathView, actor: str) -> ActionRefusal | None:
     return None if actor == view.host else ActionRefusal.NOT_HOST
+
+
+def closed_refusal(view: PathView) -> ActionRefusal | None:
+    return ActionRefusal.CLOSED if view.state is ThreadState.CLOSED else None
+
+
+def hosting_refusal(view: PathView, actor: str) -> ActionRefusal | None:
+    """The host's own actions on an open Run (the Workflow's, rename, settings, handing it on):
+    the host and a writer, as the commands require; the host writes unless the Run is closed."""
+    return closed_refusal(view) or host_refusal(view, actor)
+
+
+def take_hosting_refusal(view: PathView, actor: str, *, may_propose: bool) -> ActionRefusal | None:
+    """Ask to host an open Run, on one's own PC: someone who doesn't host it yet and may
+    propose changes (`offers.request_host`)."""
+    if view.state is ThreadState.CLOSED:
+        return ActionRefusal.CLOSED
+    if actor == view.host:
+        return ActionRefusal.ALREADY_HOST
+    return None if may_propose else ActionRefusal.NO_PROPOSE_PERMISSION
 
 
 def route_refusal(view: PathView, actor: str, *, serves_participants: bool) -> ActionRefusal | None:

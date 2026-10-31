@@ -2996,6 +2996,7 @@
   "threads.refusals.closed": "51236be62eb6a871",
   "threads.refusals.no_active_workflow": "83834355f9513dc2",
   "threads.refusals.no_comment_permission": "6df8d11439505df6",
+  "threads.refusals.no_propose_permission": "3b7913d6410f8e20",
   "threads.refusals.not_host": "af87b1a0a6891a03",
   "threads.refusals.not_own_route": "51dbcac0c594a267",
   "threads.refusals.request_waiting": "cbc687bf8d251c3a",

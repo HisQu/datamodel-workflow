@@ -12,13 +12,21 @@ from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.threads.domain.action_rules import ActionRefusal, RefusalConcern
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import ChangeSetResult
-from dmw.threads.domain.viewer_actions import ThreadViewer, ViewerActionName, thread_viewer
+from dmw.threads.domain.viewer_actions import (
+    ThreadViewer,
+    ViewerActionName,
+    ViewerPermissions,
+    thread_viewer,
+)
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.path_types import WorkflowOutline
 
+
+_WRITES = ViewerPermissions(may_comment=True, may_propose=True)
 
 _RUN_LEVEL = frozenset(
     {
@@ -35,7 +43,11 @@ def _viewer(
 ) -> dict[ViewerActionName, ActionRefusal | None]:
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
     viewer: ThreadViewer = thread_viewer(
-        view, str(actor), OUTLINE, may_comment=may_comment, serves_participants=serves_participants
+        view,
+        str(actor),
+        OUTLINE,
+        permissions=ViewerPermissions(may_comment=may_comment, may_propose=True),
+        serves_participants=serves_participants,
     )
     return {
         action.action: action.refusal for action in viewer.actions if action.action in _RUN_LEVEL
@@ -46,7 +58,9 @@ def _steps(
     log: LogBuilder, actor: UserId, outline: WorkflowOutline = OUTLINE
 ) -> dict[tuple[ViewerActionName, str | None], ActionRefusal | None]:
     view = fold_path(log.entries, outline, first_own_number=1)
-    viewer = thread_viewer(view, str(actor), outline, may_comment=True, serves_participants=False)
+    viewer = thread_viewer(
+        view, str(actor), outline, permissions=_WRITES, serves_participants=False
+    )
     return {(action.action, action.target): action.refusal for action in viewer.actions}
 
 
@@ -151,15 +165,90 @@ def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:
     log.attached()
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
     participant = thread_viewer(
-        view, str(OTHER), OUTLINE, may_comment=True, serves_participants=False
+        view, str(OTHER), OUTLINE, permissions=_WRITES, serves_participants=False
     )
     skip = next(a for a in participant.actions if a.action is ViewerActionName.SKIP_STEP)
     assert (skip.refusal, skip.concern) == (ActionRefusal.NOT_HOST, RefusalConcern.VIEWER)
 
     log.closed()
     closed = fold_path(log.entries, OUTLINE, first_own_number=1)
-    hosting = thread_viewer(closed, str(HOST), OUTLINE, may_comment=True, serves_participants=False)
+    hosting = thread_viewer(
+        closed, str(HOST), OUTLINE, permissions=_WRITES, serves_participants=False
+    )
     concerns = {a.concern for a in hosting.actions if a.refusal is ActionRefusal.CLOSED}
     assert concerns == {RefusalConcern.RUN}
     allowed = [a for a in hosting.actions if a.refusal is None]
     assert all(a.concern is None for a in allowed)
+
+
+_HOSTING = frozenset(
+    {
+        ViewerActionName.REOPEN,
+        ViewerActionName.OFFER_HOSTING,
+        ViewerActionName.REQUEST_HOSTING,
+        ViewerActionName.ATTACH,
+        ViewerActionName.RENAME,
+        ViewerActionName.CHANGE_SETTINGS,
+        ViewerActionName.LEAVE_WORKFLOW,
+        ViewerActionName.RESUME_WORKFLOW,
+        ViewerActionName.SWITCH_WORKFLOW,
+        ViewerActionName.RUN_ON_MANY,
+    }
+)
+
+
+def _hosting(
+    log: LogBuilder, actor: UserId, *, may_propose: bool = True
+) -> dict[ViewerActionName, ActionRefusal | None]:
+    view = fold_path(log.entries, OUTLINE, first_own_number=1)
+    permissions = ViewerPermissions(may_comment=True, may_propose=may_propose)
+    viewer = thread_viewer(
+        view, str(actor), OUTLINE, permissions=permissions, serves_participants=False
+    )
+    return {a.action: a.refusal for a in viewer.actions if a.action in _HOSTING}
+
+
+def test_the_host_runs_their_run_and_others_ask_for_it_p9() -> None:
+    """Slice 4 (P9): rename, settings, handing on and the Workflow are the host's; anyone else
+    who may propose changes asks for the role (Take over), which the host has already."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+
+    host, participant = _hosting(log, HOST), _hosting(log, OTHER)
+    reader = _hosting(log, OTHER, may_propose=False)
+
+    for action in (
+        ViewerActionName.RENAME,
+        ViewerActionName.CHANGE_SETTINGS,
+        ViewerActionName.OFFER_HOSTING,
+        ViewerActionName.ATTACH,
+        ViewerActionName.SWITCH_WORKFLOW,
+        ViewerActionName.LEAVE_WORKFLOW,
+        ViewerActionName.RUN_ON_MANY,
+    ):
+        assert host[action] is None, action
+        assert participant[action] is ActionRefusal.NOT_HOST, action
+    assert ViewerActionName.RESUME_WORKFLOW not in host, "the Workflow wasn't left"
+    assert ViewerActionName.REOPEN not in host, "the Run isn't closed"
+    assert host[ViewerActionName.REQUEST_HOSTING] is ActionRefusal.ALREADY_HOST
+    assert participant[ViewerActionName.REQUEST_HOSTING] is None
+    assert reader[ViewerActionName.REQUEST_HOSTING] is ActionRefusal.NO_PROPOSE_PERMISSION
+
+
+def test_a_left_workflow_is_resumed_and_a_closed_run_only_reopened_by_its_host() -> None:
+    log = LogBuilder().started(workflow=True)
+    log.appended(
+        WorkflowEventPayload(
+            kind="workflow_event", event=WorkflowEventKind.LEFT, step_key=None, workflow=None
+        )
+    )
+    left = _hosting(log, HOST)
+    assert left[ViewerActionName.RESUME_WORKFLOW] is None
+    assert ViewerActionName.LEAVE_WORKFLOW not in left
+
+    log.closed()
+    host, participant = _hosting(log, HOST), _hosting(log, OTHER)
+    assert host[ViewerActionName.REOPEN] is None
+    assert participant[ViewerActionName.REOPEN] is ActionRefusal.NOT_HOST
+    assert host[ViewerActionName.RENAME] is ActionRefusal.CLOSED
+    assert host[ViewerActionName.REQUEST_HOSTING] is ActionRefusal.CLOSED

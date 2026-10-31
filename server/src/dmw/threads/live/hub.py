@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.keyed_locks import KeyedLocks
-from dmw.threads.domain.viewer_actions import thread_viewer
+from dmw.threads.domain.viewer_actions import ViewerPermissions, thread_viewer
 from dmw.threads.live.messages import (
     EntriesMessage,
     ResyncRequired,
@@ -316,13 +316,16 @@ class LiveHub:
             if overview is None or not followers:
                 return
             facts = thread_facts(overview)
-            commenters = await self._commenters(overview, followers)
+            commenters, proposers = await self._permitted(overview, followers)
             for connection in followers:
                 viewer = thread_viewer(
                     overview.loaded.view,
                     str(connection.user_id),
                     overview.loaded.outline,
-                    may_comment=connection.user_id in commenters,
+                    permissions=ViewerPermissions(
+                        may_comment=connection.user_id in commenters,
+                        may_propose=connection.user_id in proposers,
+                    ),
                     serves_participants=overview.serves_participants,
                 )
                 await self._send(
@@ -332,13 +335,19 @@ class LiveHub:
                     ),
                 )
 
-    async def _commenters(
+    async def _permitted(
         self, overview: ThreadOverview, followers: Sequence[LiveConnection]
-    ) -> frozenset[UserId]:
+    ) -> tuple[frozenset[UserId], frozenset[UserId]]:
+        """The followers module A lets comment, and those it lets propose changes; without its
+        port, everyone, as placements count them."""
         people = frozenset(connection.user_id for connection in followers)
         if self._audience is None:
-            return people
-        return await self._audience.may_comment(overview.loaded.thread.project_id, people)
+            return people, people
+        project_id = overview.loaded.thread.project_id
+        return (
+            await self._audience.may_comment(project_id, people),
+            await self._audience.may_propose(project_id, people),
+        )
 
     async def _thread_state(self, thread_id: ThreadId) -> ThreadOverview | None:
         """Fold the Thread once for all its followers, and retire the snapshots of its turns
