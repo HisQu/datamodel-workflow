@@ -228,6 +228,13 @@ async def test_a_project_administrators_invitation_still_waits_for_an_administra
     assert installation_group.value.details["rule"] == "invitation_group"
     assert invited.state is AccountState.PENDING_VERIFICATION
     assert await accounts.onboarding.waits_for(invited) is AccountWait.APPROVAL
+    # The project's people list says the same as the administrators' pending list.
+    (listed,) = [
+        person
+        for person in await accounts.members.people_with_access(principal_of(lead), project.id)
+        if person.user.id == invited.id
+    ]
+    assert (listed.waits_for, listed.actions) == (AccountWait.APPROVAL, frozenset())
     offer = (await accounts.invitations.offers_accepted_by(admin, [invited.id]))[invited.id]
     assert (offer.invited_by, offer.project_name, offer.group_names) == (
         "Lena Lead",
