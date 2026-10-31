@@ -207,12 +207,19 @@ def walk(options: argparse.Namespace) -> int:
     for job_id in job_set.ids:
         print(f"Submitted {job_id} ({job.KIND}); `fleet why {job_id}` says what it waits for.")
     print(f"Each job's results go into {results} as it ends.")
-    ended = job_set.wait_all(time.monotonic() + options.deadline * 60)
-    verdicts = [collected(cli, job_id, answer, results) for job_id, answer in ended.items()]
-    print("\nVerdicts:")
-    for verdict in verdicts:
-        print(f"  {verdict.job_id}: {verdict.state}, {verdict.outcome} ({verdict.results.name})")
-    return 0 if all(verdict.passed for verdict in verdicts) else 1
+    verdicts: list[Verdict] = []
+    try:
+        job_set.wait_all(time.monotonic() + options.deadline * 60)
+    finally:
+        # The jobs that ended keep their results whatever ended the wait (a deadline, a failure,
+        # an interrupt), and the wait's own failure goes on after them.
+        verdicts = [collected(cli, job, answer, results) for job, answer in job_set.ended.items()]
+        print("\nVerdicts:")
+        for verdict in verdicts:
+            print(
+                f"  {verdict.job_id}: {verdict.state}, {verdict.outcome} ({verdict.results.name})"
+            )
+    return 0 if len(verdicts) == len(job_set.ids) and all(v.passed for v in verdicts) else 1
 
 
 def collected(cli: str, job_id: str, ended: dict[str, str], results: Path) -> Verdict:
