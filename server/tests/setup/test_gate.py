@@ -426,3 +426,36 @@ def test_the_gate_runs_without_the_hosts_no_sync_flag(
 
     assert gate.local_gate(gate_unit(), fleet_job=False) == 0
     assert seen == [None]
+
+
+# Spec: the product lead, 31 Oct 2026: what a check leaves to apply in the snapshot's
+# .local/check-out goes into the gate's results, also when the gate fails, so a fleet job's
+# results carry it back.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+def test_the_results_carry_what_the_checks_left_to_apply(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    snapshot, results = tmp_path / "gate", tmp_path / "results"
+    monkeypatch.setattr(gate, "prepare_snapshot", lambda *_args: None)
+    monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
+
+    def stale_checks(checkout: Path, _phases: object) -> None:
+        (checkout / gate.CHECK_OUTPUTS).mkdir(parents=True)
+        (checkout / gate.CHECK_OUTPUTS / "generated.patch").write_text("diff\n", encoding="utf-8")
+        message = "check-generated failed"
+        raise gate.GateError(message)
+
+    with pytest.raises(gate.GateError, match="check-generated"):
+        gate.run_in_snapshot(
+            gate_unit("linux"),
+            snapshot,
+            results,
+            phase_log(),
+            [],
+            "static",
+            stale_checks,
+            node=False,
+            dry_run=False,
+        )
+
+    assert (results / gate.CHECK_OUTPUTS_RESULT / "generated.patch").read_text("utf-8") == "diff\n"

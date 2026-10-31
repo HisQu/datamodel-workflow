@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final, TextIO, override
 
 from . import gta_input
-from .common import GateError, capture
+from .common import CHECK_OUTPUTS_RESULT, GateError, capture
 from .plan import LANES, UNIT_VARIABLE, Need, Purpose
 
 if TYPE_CHECKING:
@@ -257,6 +257,9 @@ def report(job_id: str, ended: dict[str, str]) -> int:
     print(f"\nFleet job {job_id}: {ended['state']} ({ended.get('note') or 'no note'}).")
     if log is not None:
         print(f"Gate log: {log}")
+        # What a check left to apply, such as check-generated's patch of the fresh files.
+        if (outputs := log.parent / CHECK_OUTPUTS_RESULT).is_dir():
+            print(f"Check outputs: {outputs}")
     if summary is None:
         summary = f"GATE FAILED: fleet job {job_id} ended {ended['state']} without a gate summary."
     sys.stdout.flush()  # the summary stays the last line, also when stderr is not stdout

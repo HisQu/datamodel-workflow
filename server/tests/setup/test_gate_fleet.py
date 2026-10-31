@@ -304,6 +304,19 @@ def test_the_job_ends_with_the_gates_own_summary_line(
         assert "pytest output" in printed.out
 
 
+# Spec: the product lead, 31 Oct 2026: a job whose checks left something to apply (such as
+# check-generated's patch) names the folder in its results that holds it.
+def test_the_report_names_what_the_checks_left_to_apply(
+    fleet: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / fleet.LOG_NAME).write_text("GATE FAILED: check-generated\n", encoding="utf-8")
+    (tmp_path / fleet.CHECK_OUTPUTS_RESULT).mkdir()
+    ended = {"id": "j", "state": "failed", "note": "exit 1", "results": str(tmp_path)}
+
+    assert fleet.report("j", ended) == 1
+    assert f"Check outputs: {tmp_path / fleet.CHECK_OUTPUTS_RESULT}" in capsys.readouterr().out
+
+
 def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

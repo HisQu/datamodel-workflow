@@ -51,6 +51,10 @@ OUTCOME_REPORT: Final = ".gate-outcomes.xml"
 TEST_OUTCOMES: Final = ".gate-test-outcomes"
 # The static checks run beside the server tests and write their output here.
 STATIC_CHECKS_LOG: Final = ".gate-static-checks.log"
+# What a check leaves for a person to apply (a patch, a list), under the checkout it ran in; a
+# gate copies it into its results as CHECK_OUTPUTS_RESULT, so a fleet job's results carry it.
+CHECK_OUTPUTS: Final = Path(".local/check-out")
+CHECK_OUTPUTS_RESULT: Final = "check-out"
 UTF8_DECODER: Final = codecs.getincrementaldecoder("utf-8")
 PIPE_CHUNK_BYTES: Final = 65536
 

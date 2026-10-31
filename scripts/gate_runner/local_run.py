@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import shutil
 import subprocess
 import tempfile
 from functools import partial
@@ -18,6 +19,8 @@ import pinned_versions
 
 from . import fleet, gta_input, packaged_install
 from .common import (
+    CHECK_OUTPUTS,
+    CHECK_OUTPUTS_RESULT,
     CHECK_RECIPE,
     EXCHANGE_TEST,
     LOCAL_FOLDER,
@@ -298,6 +301,8 @@ def run_in_snapshot(  # noqa: PLR0913
     finally:
         try:
             phases.write(results, snapshot / "server" / OUTCOME_REPORT, failure)
+            if (outputs := snapshot / CHECK_OUTPUTS).is_dir():
+                shutil.copytree(outputs, results / CHECK_OUTPUTS_RESULT, dirs_exist_ok=True)
         except OSError as error:
             # The record must not hide the gate's own outcome.
             print(f"\nThe phase log could not be written to {results}: {error}", flush=True)
