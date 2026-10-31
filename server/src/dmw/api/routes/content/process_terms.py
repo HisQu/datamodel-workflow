@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
-from dmw.content.public.process import CoreTermWords, packaged_term_words, term_words
+from dmw.content.public.process import KIND_AXES, CoreTermWords, packaged_term_words, term_words
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
@@ -39,6 +39,16 @@ class ProcessTermWordsBody(_Body):
     definitions: list[TaggedTextBody]
 
 
+class StepKindAxesBody(_Body):
+    needs_person: bool | None = Field(
+        description="A person answers every step of the kind; `null` where its placement decides."
+    )
+    uses_llm: bool = Field(
+        description="An LLM carries out part of every step of the kind; a tool step's plan says "
+        "it for that step (`uses_llm`), from its tool's contract."
+    )
+
+
 class ProcessTermsBody(_Body):
     core: str = Field(description="The exact DMW process ontology read.")
     terms: list[ProcessTermWordsBody] = Field(
@@ -47,6 +57,10 @@ class ProcessTermsBody(_Body):
     item_kinds: dict[ProjectItemKind, str] = Field(description="The class of each item kind.")
     step_kinds: dict[str, str] = Field(
         description="The class of each step definition kind (`agent`, `human`, `tool`)."
+    )
+    step_kind_axes: dict[str, StepKindAxesBody] = Field(
+        description="What each step kind alone implies on the two step axes (Johannes, 30 Oct): "
+        "a kind's mark and the legend say it, and a card marks only what its kind doesn't."
     )
 
     @classmethod
@@ -65,6 +79,10 @@ class ProcessTermsBody(_Body):
             ],
             item_kinds=dict(words.item_kinds),
             step_kinds=dict(words.step_kinds),
+            step_kind_axes={
+                kind: StepKindAxesBody(needs_person=axes.needs_person, uses_llm=axes.uses_llm)
+                for kind, axes in KIND_AXES.items()
+            },
         )
 
 

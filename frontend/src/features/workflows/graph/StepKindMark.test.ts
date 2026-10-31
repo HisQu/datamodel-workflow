@@ -1,12 +1,15 @@
 // @vitest-environment happy-dom
 // Spec: WD-1+3 (Johannes, 30 Oct 11:35: "any step that takes an open Input, one that needs to be
-// human defined, is a human step"): an agent or tool step whose placement needs a person's input
-// carries the person's mark, its words on hover; a person step's own icon already says it. The
-// fact is module B's plan's (`needsPerson`), so without one there is no mark.
+// human defined, is a human step"; the product lead, 31 Oct: a card marks only what its kind's
+// icon doesn't already say). An agent or tool step whose placement needs a person's input carries
+// the person's mark, its words on hover; a person step's kind already says it. Both facts are
+// module B's: the placement's from its plan (`needsPerson`), the kind's from its served table.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { holdProcessTerms } from "../../../api/content/processTermWords";
 import i18n from "../../../i18n";
+import { holdServedKindAxes } from "../model/processFixtures";
 import type { StepDefinitionKind } from "./stepKind";
 import StepKindMark from "./StepKindMark";
 
@@ -16,6 +19,7 @@ let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
+  holdServedKindAxes();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -40,7 +44,7 @@ describe("StepKindMark's person mark (WD-1+3)", () => {
     expect(mark?.textContent).toContain("Person input needed");
   });
 
-  it("adds nothing to a person step: its own icon says a person acts", async () => {
+  it("adds nothing to a person step: its kind already says a person answers", async () => {
     expect(await show("human", true)).toBeNull();
   });
 
@@ -49,5 +53,10 @@ describe("StepKindMark's person mark (WD-1+3)", () => {
     { needsPerson: undefined, case: "no plan" },
   ])("adds nothing to an agent step with $case", async ({ needsPerson }) => {
     expect(await show("agent", needsPerson)).toBeNull();
+  });
+
+  it("adds nothing before the kinds' table arrives: it never guesses what a kind implies", async () => {
+    holdProcessTerms({ core: "dmw-process 1.2.0-dev", terms: [], itemKinds: {}, stepKinds: {}, stepKindAxes: {} });
+    expect(await show("agent", true)).toBeNull();
   });
 });

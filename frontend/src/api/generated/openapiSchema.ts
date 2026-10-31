@@ -12408,6 +12408,13 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Step Kind Axes
+             * @description What each step kind alone implies on the two step axes (Johannes, 30 Oct): a kind's mark and the legend say it, and a card marks only what its kind doesn't.
+             */
+            step_kind_axes: {
+                [key: string]: components["schemas"]["StepKindAxesBody"];
+            };
+            /**
              * Step Kinds
              * @description The class of each step definition kind (`agent`, `human`, `tool`).
              */
@@ -15277,6 +15284,19 @@ export interface components {
         StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
+        /** StepKindAxesBody */
+        StepKindAxesBody: {
+            /**
+             * Needs Person
+             * @description A person answers every step of the kind; `null` where its placement decides.
+             */
+            needs_person: boolean | null;
+            /**
+             * Uses Llm
+             * @description An LLM carries out part of every step of the kind; a tool step's plan says it for that step (`uses_llm`), from its tool's contract.
+             */
+            uses_llm: boolean;
+        };
         /** StepLimits */
         StepLimits: {
             /** Maximum Tool Rounds */

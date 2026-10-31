@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.declarations.fitting import (
     GIVEN_SOURCES,
@@ -50,7 +50,9 @@ from dmw.content.process.declarations.item_references import (
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import (
+    KIND_AXES,
     InputTarget,
+    StepKind,
     input_target,
     value_inputs,
 )
@@ -73,15 +75,12 @@ if TYPE_CHECKING:
     from dmw.content.process.steps import StepDefinition
     from dmw.content.project.item_kinds import ProjectItemKind
 
-type StepKind = Literal["agent", "human", "tool", "talk"]
 type Wire = tuple[str, str]
 """(flat key of the earlier step, its output part)."""
 
 _NO_VALUES: Final[Mapping[str, JsonValue]] = MappingProxyType({})
 _AT_HAND: Final = frozenset({ValueSource.RUN_VALUE, ValueSource.WIRED_OUTPUT})
 """The sources a slot takes before an output carried in by a switch (F126)."""
-_PERSON_ANSWERS: Final[frozenset[StepKind]] = frozenset({"human", "talk"})
-"""The step kinds a person answers: a person step's response, a talk step's request (F105)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,7 +188,7 @@ class StepPlan:
         """A person gives one of its inputs, or answers it: a person step asks for a
         response and a talk step for a request, whatever their inputs (Johannes, 30 Oct:
         "any step that takes an open Input … is a human step")."""
-        return bool(self.person_inputs) or self.step_kind in _PERSON_ANSWERS
+        return bool(self.person_inputs) or KIND_AXES[self.step_kind].needs_person is True
 
 
 def step_plans(

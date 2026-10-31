@@ -8,7 +8,7 @@ Fictional content only."""
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, get_args
 
 import pytest
 
@@ -16,9 +16,9 @@ from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.input_sources import NOTHING_RAN, WiringFacts, step_plans
 from dmw.content.process.declarations.model import InputDeclaration
-from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.declarations.step_declarations import KIND_AXES, step_declarations
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
-from dmw.content.process.steps import StepContent
+from dmw.content.process.steps import StepContent, StepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import parse_tool
 from dmw.content.process.value_kinds import ValueKind
@@ -33,7 +33,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.declarations.input_sources import StepPlan
-    from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface
 
 TYPES: Final = core_types()
@@ -209,3 +208,12 @@ def test_a_steps_plan_says_whether_an_llm_carries_it_out() -> None:
     )
 
     assert (plans["annotate"].uses_llm, plans["review"].uses_llm) == (True, False)
+
+
+def test_every_step_kind_says_what_it_implies_on_both_axes() -> None:
+    """A new step kind needs its own answer in the one table the planner, `uses_llm` and the
+    web app read (WD-1+3): which axis values its kind's mark already says."""
+    (union, *_) = get_args(StepDefinition.__value__)
+    kinds = {get_args(member.model_fields["kind"].annotation)[0] for member in get_args(union)}
+
+    assert set(KIND_AXES) == kinds

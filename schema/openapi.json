@@ -12535,6 +12535,12 @@
             "title": "Item Kinds",
             "type": "object"
           },
+          "step_kind_axes": {
+            "additionalProperties": {"$ref": "#/components/schemas/StepKindAxesBody"},
+            "description": "What each step kind alone implies on the two step axes (Johannes, 30 Oct): a kind's mark and the legend say it, and a card marks only what its kind doesn't.",
+            "title": "Step Kind Axes",
+            "type": "object"
+          },
           "step_kinds": {
             "additionalProperties": {"type": "string"},
             "description": "The class of each step definition kind (`agent`, `human`, `tool`).",
@@ -12548,7 +12554,7 @@
             "type": "array"
           }
         },
-        "required": ["core", "terms", "item_kinds", "step_kinds"],
+        "required": ["core", "terms", "item_kinds", "step_kinds", "step_kind_axes"],
         "title": "ProcessTermsBody",
         "type": "object"
       },
@@ -17044,6 +17050,27 @@
       "StepKind": {
         "enum": ["agent", "human", "tool", "talk"],
         "type": "string"
+      },
+      "StepKindAxesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "needs_person": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "description": "A person answers every step of the kind; `null` where its placement decides.",
+            "title": "Needs Person"
+          },
+          "uses_llm": {
+            "description": "An LLM carries out part of every step of the kind; a tool step's plan says it for that step (`uses_llm`), from its tool's contract.",
+            "title": "Uses Llm",
+            "type": "boolean"
+          }
+        },
+        "required": ["needs_person", "uses_llm"],
+        "title": "StepKindAxesBody",
+        "type": "object"
       },
       "StepLimits": {
         "additionalProperties": false,

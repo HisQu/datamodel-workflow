@@ -53,7 +53,6 @@ from dmw.content.process.declarations.fitting import (
 from dmw.content.process.declarations.input_sources import (
     AskedInput,
     PlannedInput,
-    StepKind,
     StepPlan,
     WiringFacts,
     as_destinations,
@@ -70,10 +69,13 @@ from dmw.content.process.declarations.model import (
     WorkflowInputDeclaration,
 )
 from dmw.content.process.declarations.step_declarations import (
+    KIND_AXES,
     ROUTE_TYPE,
     InputTarget,
+    KindAxes,
     LlmRequirements,
     StepDeclarations,
+    StepKind,
     input_target,
     proposed_item_kinds,
     step_declarations,
@@ -257,6 +259,7 @@ __all__ = [
     "DMWP",
     "FORK_POINT_STEP",
     "KEY_SEPARATOR",
+    "KIND_AXES",
     "MAXIMUM_LIBRARIES",
     "OUTPUT_DESTINATIONS",
     "PROCESS_VOCABULARY_VERSION",
@@ -333,6 +336,7 @@ __all__ = [
     "ItemValue",
     "ItemValueSelector",
     "KeepMemoryResponse",
+    "KindAxes",
     "Label",
     "LabelListContent",
     "LabelListSelector",
