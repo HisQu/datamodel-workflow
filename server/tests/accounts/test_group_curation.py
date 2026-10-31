@@ -152,7 +152,7 @@ async def test_the_people_list_says_who_holds_what_and_through_which_group(
         if person.user.id == emil.id
     ]
     assert disabled.holding.role is ProjectRole.CONTRIBUTOR
-    assert disabled.actions == frozenset()
+    assert (disabled.actions, disabled.waits_for) == (frozenset(), None)
 
 
 @pytest.mark.mongo_integration

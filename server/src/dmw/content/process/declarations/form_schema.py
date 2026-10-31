@@ -1,9 +1,11 @@
 """A Workflow's start form as JSON Schema (ADR-0032 D7; built provisionally, awaiting
 acceptance): an export for rendering, never the stored contract (option C). Each input is
-a property with its label, description and default; DMW's data types, which JSON Schema
-has no words for, are the annotation `x-dmw-types`: the type references it accepts (D1).
-A scalar's JSON type comes from its base, a type that takes many is an array of them, and
-a context input is a reference text the context fills. Pure.
+a property with its description and default; its title, the label in the reader's language,
+is the body's, through `titled_form_schema` (the product lead, 31 Oct: one resolver gives
+a label).
+DMW's data types, which JSON Schema has no words for, are the annotation `x-dmw-types`: the
+type references it accepts (D1). A scalar's JSON type comes from its base, a type that takes
+many is an array of them, and a context input is a reference text the context fills. Pure.
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ from dmw.content.process.tools import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
     from dmw.content.process.datatypes.type_model import TypeModel
@@ -62,11 +66,29 @@ def form_schema(
     }
 
 
+def titled_form_schema(
+    schema: Mapping[str, JsonValue], titles: Mapping[str, str]
+) -> dict[str, JsonValue]:
+    """`schema` with each property titled by `titles`, by property key: the labels in the
+    reader's language, as `translated_label` gives them."""
+    properties = schema.get("properties")
+    if not isinstance(properties, dict):
+        return dict(schema)
+    return {
+        **schema,
+        "properties": {
+            key: {"title": titles[key], **value}
+            if key in titles and isinstance(value, dict)
+            else value
+            for key, value in properties.items()
+        },
+    }
+
+
 def _property(
     declaration: InputDeclaration, value: JsonValue, types: TypeModel
 ) -> dict[str, JsonValue]:
     schema: dict[str, JsonValue] = {
-        "title": declaration.label,
         "x-dmw-types": [reference.model_dump(mode="json") for reference in declaration.accepts],
     }
     if declaration.description:

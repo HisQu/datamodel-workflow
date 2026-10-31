@@ -91,10 +91,13 @@ async def test_a_library_step_shows_its_library_consumers_and_is_derived_not_rep
     assert [(str(usage.item.reference), usage.library) for usage in usages] == [(flow, library)]
     assert of_the_library.code is ErrorCode.RESOURCE_NOT_FOUND
     assert of_the_library.details["owning_project_id"] == str(library)
+    # The web's one presenter says it by this reason, with the library's name (J2-09).
+    assert of_the_library.details["reason"] == "held_by_library"
     assert "Derive it" in of_the_library.message
     for refused in unnamed:
         assert refused.code is ErrorCode.RESOURCE_NOT_FOUND
         assert "owning_project_id" not in refused.details
+        assert "reason" not in refused.details
 
 
 def _unavailable(

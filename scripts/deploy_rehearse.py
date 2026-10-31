@@ -1,7 +1,8 @@
 """Rehearse a server installation on this PC under a fleet hold (docs/deploy.md, D-12).
 
 `submit` puts one fleet job on the queue (kind dmw.gate-local, so it runs on the PC that
-holds DMW's local stacks). The fleet checks the commit out and runs `hold` there, which:
+holds DMW's local stacks); with `--decides`, naming the deploy that waits on it, it is a deploy
+check and ranks with merge gates. The fleet checks the commit out and runs `hold` there, which:
 
 1. writes the rehearsal's installation with `deploy_setup.py configure` for `localhost`, with
    Caddy's own certificate authority, on ports that clash with no developer server;
@@ -101,13 +102,23 @@ def submit(arguments: argparse.Namespace) -> int:
         str(arguments.https_port),
         *(["--keep"] if arguments.keep else []),
     ]
+    # A rehearsal that decides a deploy is a deploy check, as a sandbox walk with `--decides` is:
+    # it ranks with merge gates under the fleet's grant and says what it decides.
+    priority: dict[str, object] = (
+        {
+            "priority_reason": f"holds a production rehearsal of {commit[:12]} "
+            "(`just deploy-rehearse`); creates its own labelled containers and removes them at "
+            "the end"
+        }
+        if arguments.decides is None
+        else {"priority_class": fleet.DEPLOY_CHECK_CLASS, "priority_reason": arguments.decides}
+    )
     spec: dict[str, object] = {
         "id": f"{name}-{until.strftime('%H%M')}",
         "group": fleet.GROUP,
         "kind": "dmw.gate-local",
         "priority": PRIORITY,
-        "priority_reason": f"holds a production rehearsal of {commit[:12]} "
-        "(`just deploy-rehearse`); creates its own labelled containers and removes them at the end",
+        **priority,
         "est_min": EXPECTED_MINUTES,
         "steps": [step],
         "requires": {"has": ["dmw-local-stack"], "cores": ASK_CORES, "ram_gb": ASK_RAM_GB},
@@ -348,6 +359,12 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument("commit", nargs="?", default="HEAD")
             sub.add_argument("--hours", type=float, default=2.0, help="how long the hold lasts")
             sub.add_argument("--name", help="the rehearsal's name (default dmw-rehearse-<commit>)")
+            sub.add_argument(
+                "--decides",
+                type=_decision,
+                metavar="TEXT",
+                help="the deploy that waits on this rehearsal: it ranks with merge gates",
+            )
         else:
             sub.add_argument("--directory", required=True)
             sub.add_argument("--name", required=True)
@@ -356,6 +373,13 @@ def _parser() -> argparse.ArgumentParser:
     stop_command = commands.add_parser("stop")
     stop_command.add_argument("name")
     return parser
+
+
+def _decision(text: str) -> str:
+    if not text.strip():
+        message = "--decides names the deploy that waits on this rehearsal"
+        raise argparse.ArgumentTypeError(message)
+    return text.strip()
 
 
 if __name__ == "__main__":

@@ -230,7 +230,9 @@ async def test_pcq10_finds_every_kind_of_an_item_through_the_closure(
     general = new_version(PROMPT)
     specific = new_version(_kind_of(PROMPT, general.reference))
     narrowest = new_version(_kind_of(PROMPT, specific.reference))
-    report = await report_on(settings, graph_of([general, specific, narrowest]))
+    report = await report_on(
+        settings, graph_of([general, specific, narrowest]), questions=("pcq-10",)
+    )
     assert result_of(report, "pcq-10").solution_count == 3, "and narrowest under general"
 
 

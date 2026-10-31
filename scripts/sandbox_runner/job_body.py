@@ -222,7 +222,11 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> di
     record["outcome"] = "passed" if code == 0 else "failed"
     walked_file = out / WALK_RESULT_FILE
     if walked_file.is_file():
-        record["segments"] = json.loads(walked_file.read_text(encoding="utf-8"))["segments"]
+        walked = json.loads(walked_file.read_text(encoding="utf-8"))
+        record["segments"] = walked["segments"]
+        # A walk that couldn't go on at all (no browser, or the browser gone) says why.
+        if "failed" in walked:
+            record["failed"] = walked["failed"]
     return record
 
 

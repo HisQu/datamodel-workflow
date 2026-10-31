@@ -64,7 +64,7 @@ export default function CurationEditor({ title, curatableKinds, initial, through
             <OptionLabel key={kind}>
               <input type="checkbox" checked={wanted.has(kind)} disabled={pending} onChange={() => { toggle(kind); }} />
               {itemKindText(kind, t)}
-              {group !== undefined ? <span className="app-text-muted text-xs">{t("projects.settings.curation.throughGroup", { group })}</span> : null}
+              {group !== undefined ? <span className="app-text-muted text-xs">{t("projects.settings.members.throughGroup", { group })}</span> : null}
             </OptionLabel>
           );
         })}

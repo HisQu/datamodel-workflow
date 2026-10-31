@@ -62,7 +62,12 @@
       "chooseSearch": "Find an item in the library",
       "optional": "optional",
       "required": "required",
-      "reset": "Reset"
+      "reset": "Reset",
+      "results": {
+        "choose": "Select a result.",
+        "loading": "Loading results to decide…",
+        "none": "No results are awaiting your decision."
+      }
     },
     "label": "Current step",
     "newStep": "New step…",
@@ -614,7 +619,7 @@
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "routeNotReady": {
     "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
-    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there and try again."
+    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there."
   },
   "runGraph": {
     "count": {
@@ -864,6 +869,7 @@
       "memory": "Memory",
       "release": "Release",
       "release_request": "Release request",
+      "result": "Result",
       "source_version": "Source version",
       "term_cards": "Term cards",
       "text": "Text",
@@ -978,7 +984,7 @@
     "memoryOwner": "Waits for the memory's owner.",
     "participants": "Waits for an answer from someone who may write in this Run.",
     "resultCurators": "Waits for a curator of the result.",
-    "workflowLeft": "Left the Workflow; this step waits until {{name}} resumes the Workflow.",
+    "workflowLeft": "Waits for {{name}} to resume the Workflow.",
     "workflowLeftHost": "Left the Workflow; this step still waits. Resume the Workflow to answer it.",
     "yours": "Waits for your answer."
   },

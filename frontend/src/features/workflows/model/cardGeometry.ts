@@ -80,6 +80,8 @@ export const CARD = {
     icon: 18,
     /** Between a row's two names. */
     rowGap: 16,
+    /** Characters a line leaves for a word that wraps whole to the next. */
+    wrapSlack: 8,
     maxWiden: 104,
   },
 } as const;
@@ -116,6 +118,8 @@ export interface CardGeometry {
   readonly headerLines: 1 | 2;
   /** How many lines the key fact takes; 0 when the card shows none. */
   readonly factLines: number;
+  /** Of those, the lines its fact (or on the run graph its line) shows; the rest say what it does. */
+  readonly factShown: number;
   /** The line over the port rows; `null` without side ports. */
   readonly portsTop: number | null;
   readonly left: readonly PortRow[];
@@ -148,6 +152,8 @@ export interface CardWords {
   readonly edit?: boolean;
   /** Each port's words, purpose and type, by port ID. */
   readonly ports: ReadonlyMap<string, number>;
+  /** On the run graph: the characters of the card's line (what it waits for, or made), which takes a third line when two can't hold it (taste r2, T1-1). */
+  readonly line?: number;
 }
 
 /** The key fact's lines on a collapsed card: none, one fact, or the fact and what it does. */
@@ -165,7 +171,7 @@ export const THEN_Y = BODY_TOP + CARD.header / 2;
 
 /** The geometry of a card: any node drawn as a card, open or closed (not an open frame). */
 export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometry {
-  const lines = factLines(node, options.density);
+  const base = factLines(node, options.density);
   const left = node.ports.filter((port) => port.side === "left");
   const right = node.ports.filter((port) => port.side === "right");
   const top = node.ports.filter((port) => port.side === "top");
@@ -174,6 +180,12 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const needs = options.words === undefined ? { width: baseWidth, headerLines: 1 as const } : wordsNeed(options.words, left, right, baseWidth + CARD.words.maxWiden);
   const tabWidths = top.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length));
   const width = Math.max(baseWidth, needs.width, tabWidths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (top.length + 1));
+  // On the run graph a card's line takes a third line when two can't hold it at the card's width (taste r2 T1-1): the
+  // card grows down, never wider, so a narrow pane beside the Run still frames it (taste r3 T3-1).
+  const perLine = Math.floor((width - 2 * CARD.paddingX) / CARD.words.characterWidth);
+  const line = options.words?.line;
+  const longLine = base > 0 && line !== undefined && line > 2 * perLine - CARD.words.wrapSlack;
+  const lines = base + (longLine ? 1 : 0);
   const body = BODY_TOP + CARD.header * needs.headerLines + CARD.titleGap + CARD.titleLine * CARD.titleLines + (lines === 0 ? 0 : CARD.factGap + CARD.factLine * lines);
   const rows = Math.max(left.length, right.length);
   const portsTop = rows === 0 ? null : body + CARD.portsGap;
@@ -202,7 +214,7 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   for (const dot of dots) {
     anchors.set(dot.port.id, { x: dot.x, y: height });
   }
-  return { width, height, headerLines: needs.headerLines, factLines: lines, portsTop, left: leftRows, right: rightRows, tabs, bottom: dots, details, anchors, thenY: THEN_Y };
+  return { width, height, headerLines: needs.headerLines, factLines: lines, factShown: Math.min(base, 2) + (longLine ? 1 : 0), portsTop, left: leftRows, right: rightRows, tabs, bottom: dots, details, anchors, thenY: THEN_Y };
 }
 
 /**

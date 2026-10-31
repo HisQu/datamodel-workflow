@@ -109,7 +109,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
   if (geometry === null) {
     return null;
   }
-  const factLines = Math.min(geometry.factLines, 2);
+  const factLines = geometry.factShown;
   const stepKind = stepKindOf(node);
   const doesLines = geometry.factLines - factLines;
   return (

@@ -1,9 +1,23 @@
 {
+  "anotherProject": "eines anderen Projekts",
   "appOutdated": {
     "message": "Laden Sie die Seite neu, um mit der neuen Version weiterzuarbeiten.",
     "title": "DMW wurde aktualisiert"
   },
-  "details": "Details",
+  "definition": {
+    "invalid": "Dieser Wert ist hier nicht gültig.",
+    "missing": "Erforderlich.",
+    "string_pattern_mismatch": "Ungültiges Format.",
+    "string_too_long_one": "Höchstens {{count}} Zeichen.",
+    "string_too_long_other": "Höchstens {{count}} Zeichen.",
+    "string_too_short_one": "Darf nicht leer sein.",
+    "string_too_short_other": "Mindestens {{count}} Zeichen.",
+    "too_long_one": "Höchstens ein Eintrag.",
+    "too_long_other": "Höchstens {{count}} Einträge.",
+    "too_short_one": "Mindestens ein Eintrag.",
+    "too_short_other": "Mindestens {{count}} Einträge."
+  },
+  "details": "Technische Details",
   "invalidAddress": {
     "message": "„{{address}}“ bezeichnet keine Seite und kein Element von DMW. Prüfen Sie den Link oder nutzen Sie die Bereiche oben.",
     "title": "Unter dieser Adresse gibt es nichts zu öffnen"
@@ -243,6 +257,12 @@
     },
     "resource_not_found": {
       "message": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz.",
+      "reasons": {
+        "held_by_library": {
+          "message": "Ändern Sie es in dieser Bibliothek.",
+          "title": "Gehört zur Bibliothek <project/>"
+        }
+      },
       "resourceKinds": {
         "connector": "Diesen Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der Connectors neu.",
         "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr Connector zeigt. Wurde der Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",
@@ -352,6 +372,12 @@
     },
     "tool_runtime_unavailable": {
       "message": "Ihm fehlt ein neuerer DMW Connector oder die Laufzeit des Werkzeugs.",
+      "reasons": {
+        "connector_outdated": {
+          "message": "Aktualisieren Sie den Connector auf {{pc}} und führen Sie den Schritt erneut aus.",
+          "title": "DMW Connector ist veraltet"
+        }
+      },
       "title": "Dieser PC kann diese Art Werkzeug nicht ausführen"
     },
     "tool_timed_out": {

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.process import (
+    BaseType,
     StepContent,
     StepUse,
     WorkflowInputDeclaration,
@@ -37,7 +38,7 @@ CURATOR: Final = UserId.generate()
 _RESULT_INPUT: Final = WorkflowInputDeclaration.model_validate(
     {
         "name": "result",
-        "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
+        "accepts": [{"type": BaseType.RECORDED_RESULT.value}],
         "required": True,
         "label": "Result",
         "description": "The result to decide.",
@@ -58,7 +59,7 @@ async def _accept_workflow(world: World) -> VersionRef:
                     "name": "Accept the knowledge data",
                     "description": "Curators decide the result.",
                     "instructions": "Accept or reject it.",
-                    "inputs": {"result": {"accepts": ["text"], "required": True}},
+                    "inputs": {"result": {"accepts": ["result"], "required": True}},
                     "response": {"kind": "decide_results", "input": "result"},
                 },
             }

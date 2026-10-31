@@ -15,10 +15,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import GroupMember
-from dmw.accounts.domain.users import account_wait
+from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, account_wait
 from dmw.kernel.config import SignUpApproval
 
 if TYPE_CHECKING:
+    from dmw.accounts.domain.groups import Group
     from dmw.accounts.domain.invitations import Invitation
     from dmw.accounts.domain.users import AccountWait, User
     from dmw.accounts.email.outbox import EmailOutbox
@@ -68,6 +69,18 @@ class AccountOnboarding:
             needs_approval=await self.needs_approval(user),
         )
 
+    async def wait_of(self, user: User) -> AccountWait | None:
+        """What any account waits for, wherever accounts are listed: `waits_for` for a pending
+        one; None for the others, which wait for nothing."""
+        return await self.waits_for(user) if user.state in PENDING_ACCOUNT_STATES else None
+
+    async def groups_to_join(self, invitation: Invitation | None) -> list[Group]:
+        """The groups an account joins once active: the installation's default groups and
+        those its invitation names, as they exist now."""
+        invited = invitation.group_ids if invitation is not None else frozenset()
+        defaults = (await self._installed.current()).new_account_groups
+        return await self._storage.groups.list_by_ids(defaults | invited)
+
     async def join_groups(self, user: User, *, actor: UserId) -> None:
         """The account is about to become active for the first time: it joins the default
         groups, added by `actor`, and its invitation's groups, added by whoever invited. Called
@@ -75,10 +88,8 @@ class AccountOnboarding:
         it is, and a group removed since is skipped."""
         invitation = await self._storage.invitations.find_accepted_by(user.id)
         invited = invitation.group_ids if invitation is not None else frozenset()
-        defaults = (await self._installed.current()).new_account_groups
-        existing = await self._storage.groups.list_by_ids(defaults | invited)
         now = self._clock.now()
-        for group in existing:
+        for group in await self.groups_to_join(invitation):
             added_by = invitation.invited_by if invitation and group.id in invited else actor
             await self._storage.group_members.insert(
                 GroupMember(group_id=group.id, user_id=user.id, added_by=added_by, added_at=now)
