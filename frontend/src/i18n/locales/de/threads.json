@@ -948,7 +948,7 @@
     "memoryOwner": "Wartet auf die Person, der die Erinnerung gehört.",
     "participants": "Wartet auf eine Antwort von jemandem, der in diesem Durchlauf schreiben darf.",
     "resultCurators": "Wartet auf die Kuration des Ergebnisses.",
-    "workflowLeft": "Workflow verlassen; dieser Schritt wartet, bis {{name}} den Workflow fortsetzt.",
+    "workflowLeft": "Wartet, bis {{name}} den Workflow fortsetzt.",
     "workflowLeftHost": "Workflow verlassen; dieser Schritt wartet weiter. Setzen Sie den Workflow fort, um ihn zu beantworten.",
     "yours": "Wartet auf Ihre Antwort."
   },
