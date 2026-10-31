@@ -19,7 +19,8 @@
     "stepMoved": "{{key}} verschoben",
     "stepRemoved": "Schritt {{key}}",
     "stepRepinned": "{{key}} fixiert",
-    "subWorkflowAdded": "Unter-Workflow {{key}} ({{role}}):"
+    "subWorkflowAdded": "Unter-Workflow {{key}} ({{role}}):",
+    "textsChanged": "Name oder Beschreibung"
   },
   "context": {
     "access": {
@@ -254,6 +255,9 @@
     "wholeDataModel": "das ganze Datenmodell"
   },
   "edit": {
+    "about": "Allgemein",
+    "aboutDescription": "Beschreibung",
+    "aboutName": "Name",
     "addExport": "Exportieren",
     "addInput": "+ Eingabe",
     "addInputNamed": "{{name}} als Eingabe hinzufügen",

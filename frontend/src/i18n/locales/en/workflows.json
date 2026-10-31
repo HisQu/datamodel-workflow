@@ -19,7 +19,8 @@
     "stepMoved": "{{key}} moved",
     "stepRemoved": "step {{key}}",
     "stepRepinned": "{{key}} pins",
-    "subWorkflowAdded": "sub-workflow {{key}} ({{role}}):"
+    "subWorkflowAdded": "sub-workflow {{key}} ({{role}}):",
+    "textsChanged": "name or description"
   },
   "context": {
     "access": {
@@ -254,6 +255,9 @@
     "wholeDataModel": "the whole data model"
   },
   "edit": {
+    "about": "About",
+    "aboutDescription": "Description",
+    "aboutName": "Name",
     "addExport": "Export",
     "addInput": "+ input",
     "addInputNamed": "Add {{name}} as an input",

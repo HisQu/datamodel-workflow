@@ -20,10 +20,15 @@ export type WorkflowChange =
   | { readonly kind: "bindingChanged"; readonly key: string; readonly slot: string; readonly before: Binding; readonly after: Binding }
   | { readonly kind: "exportAdded"; readonly name: string; readonly from: Binding }
   | { readonly kind: "exportRemoved"; readonly name: string; readonly from: Binding }
-  | { readonly kind: "exportChanged"; readonly name: string; readonly before: Binding; readonly after: Binding };
+  | { readonly kind: "exportChanged"; readonly name: string; readonly before: Binding; readonly after: Binding }
+  /** The Workflow's own name or description, in a language (WD-1+3 D-9). */
+  | { readonly kind: "textsChanged" };
 
 export function workflowChanges(before: WorkflowContent, after: WorkflowContent): readonly WorkflowChange[] {
   const changes: WorkflowChange[] = [];
+  if (before.name !== after.name || before.description !== after.description || JSON.stringify(before.translations ?? null) !== JSON.stringify(after.translations ?? null)) {
+    changes.push({ kind: "textsChanged" });
+  }
   const beforeByKey = new Map(before.steps.map((step) => [step.key, step]));
   const afterKeys = new Set(after.steps.map((step) => step.key));
   const moved = movedKeys(before, after);

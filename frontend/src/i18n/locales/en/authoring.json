@@ -135,6 +135,11 @@
     },
     "newItem": "Please write a new {{kind}} for this project and propose it in a change set: "
   },
+  "bilingual": {
+    "blocked": "Write the name and the description in each language you started, or clear that language.",
+    "field": "{{field}} · {{language}}",
+    "incomplete": "{{language}}: write both the name and the description, or clear both."
+  },
   "capabilities": {
     "about": "About",
     "addEntry": "Add an assertion",

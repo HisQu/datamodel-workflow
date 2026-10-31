@@ -135,6 +135,11 @@
     },
     "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungssatz vor: "
   },
+  "bilingual": {
+    "blocked": "Name und Beschreibung in jeder begonnenen Sprache schreiben oder diese Sprache leeren.",
+    "field": "{{field}} · {{language}}",
+    "incomplete": "{{language}}: Name und Beschreibung beide schreiben oder beide leeren."
+  },
   "capabilities": {
     "about": "Allgemein",
     "addEntry": "Festlegung hinzufügen",

@@ -13,7 +13,13 @@ import { newStepDefinition } from "./steps/stepDefinitions";
 
 /** What a form last gave its save and the similar-items panel: the forms' side of those seams (each has its own test). */
 const observed = vi.hoisted<{ commits: (() => readonly CommitBuilder[]) | null; similar: Record<string, unknown> | null }>(() => ({ commits: null, similar: null }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+// Keys as text; a field in one of both languages reads "<field key> · <language>" (WD-1+3 D-9).
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { field?: string; language?: string }) => (key === "authoring.bilingual.field" ? `${options?.field ?? ""} · ${options?.language ?? ""}` : key),
+    i18n: { resolvedLanguage: "en" },
+  }),
+}));
 vi.mock("../threads/prepare", () => ({ useHerePath: () => "/fictional", useThreadPreparation: () => ({ prepare: vi.fn() }) }));
 vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], plans: null, shapes: { status: "checked", shapes: null } }) }));
 vi.mock("./draft/DefinitionPanel", () => ({ default: () => null }));
@@ -137,7 +143,7 @@ describe("authoring round trips", () => {
     // The project's own step, on main: its edit replaces it rather than deriving a copy (ADR-0037 D7).
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: BASE.reference }] })));
     await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: decoded.definition } }));
-    await change("authoring.step.name", "Changed name");
+    await change("authoring.step.name · English", "Changed name");
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { kind: "step", definition: { ...stored, name: "Changed name" } } });
   });
 
@@ -167,7 +173,7 @@ describe("authoring round trips", () => {
     const listing = (items: { item_id: string; reference: string }[]) => vi.fn().mockImplementation(() => Promise.resolve(Response.json({ total_item_count: items.length, items })));
     vi.stubGlobal("fetch", listing([{ item_id: ITEM_ID, reference: BASE.reference }]));
     await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: decoded.definition } }));
-    await change("authoring.step.name", "Changed name");
+    await change("authoring.step.name · English", "Changed name");
     expect(await savedEdit()).toMatchObject({ operation: "replace", content: { definition: { name: "Changed name", agent_instructions: "instructions@1" } } });
 
     const newInstructions = [...container.querySelectorAll("label")].filter((label) => label.textContent === "authoring.step.agent.newPrompt")[1]?.querySelector("input");
@@ -186,15 +192,16 @@ describe("authoring round trips", () => {
 describe("authoring similarity", () => {
   const listContent = { kind: "label_list" as const, name: "", description: "", labels: [] };
   it.each([
-    { kind: "step", form: () => createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: null }), field: "step", passed: {} },
-    { kind: "artifact", form: () => createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: null }), field: "artifact", passed: {} },
-    { kind: "skill", form: () => createElement(SkillForm, { projectId: "fictional-project", options: OPTIONS }), field: "skill", passed: {} },
+    // A step's name and description are written in both languages; the English column is its own text.
+    { kind: "step", form: () => createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: null }), field: "step", column: " · English", passed: {} },
+    { kind: "artifact", form: () => createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: null }), field: "artifact", column: "", passed: {} },
+    { kind: "skill", form: () => createElement(SkillForm, { projectId: "fictional-project", options: OPTIONS }), field: "skill", column: "", passed: {} },
     // A label list being edited leaves itself out of what it is like.
-    { kind: "label_list", form: () => createElement(LabelListForm, { projectId: "fictional-project", base: { ...BASE, content: listContent } }), field: "labelList", passed: { excludeItemId: ITEM_ID } },
-  ])("gives the similar search what is typed into the $kind form", async ({ kind, form, field, passed }) => {
+    { kind: "label_list", form: () => createElement(LabelListForm, { projectId: "fictional-project", base: { ...BASE, content: listContent } }), field: "labelList", column: "", passed: { excludeItemId: ITEM_ID } },
+  ])("gives the similar search what is typed into the $kind form", async ({ kind, form, field, column, passed }) => {
     await mount(form());
-    await change(`authoring.${field}.name`, "fictional-letters");
-    await change(`authoring.${field}.description`, "Find people");
+    await change(`authoring.${field}.name${column}`, "fictional-letters");
+    await change(`authoring.${field}.description${column}`, "Find people");
     expect(observed.similar).toMatchObject({ projectId: "fictional-project", kind, name: "fictional-letters", description: "Find people", ...passed });
   });
 });
