@@ -53,6 +53,7 @@ class BaseType(StrEnum):
     BOOLEAN = _literal_type("boolean")
     ANNOTATION = DMWP.term("Annotation").value
     EXTRACTION_RESULT = DMWP.term("ExtractionResult").value
+    RECORDED_RESULT = DMWP.term("RecordedResult").value
     TEXT_UNIT = DMWP.term("TextUnit").value
     RANKED_REFERENCE = DMWP.term("RankedReference").value
     TERM_CARD = DMWP.term("TermCard").value
@@ -100,6 +101,7 @@ REPRESENTATIONS: Final[Mapping[BaseType, Representation]] = MappingProxyType(
         BaseType.BOOLEAN: Representation(parameter_type="boolean"),
         BaseType.ANNOTATION: Representation(value_kind=ValueKind.ANNOTATIONS, listed=True),
         BaseType.EXTRACTION_RESULT: Representation(value_kind=ValueKind.INSTANCE_DATA),
+        BaseType.RECORDED_RESULT: Representation(value_kind=ValueKind.RESULT),
         BaseType.TEXT_UNIT: Representation(value_kind=ValueKind.TEXT_UNITS, listed=True),
         BaseType.RANKED_REFERENCE: Representation(value_kind=ValueKind.ITEM_REFS, listed=True),
         BaseType.TERM_CARD: Representation(value_kind=ValueKind.TERM_CARDS, listed=True),
@@ -153,6 +155,7 @@ _STORED_TYPES: Final[Mapping[ValueKind, StoredType]] = MappingProxyType(
         ValueKind.HTML_PAGE: StoredType(BaseType.HTML_PAGE),
         ValueKind.SOURCE_VERSION: StoredType(BaseType.SOURCE_VERSION),
         ValueKind.MEMORY: StoredType(BaseType.MEMORY),
+        ValueKind.RESULT: StoredType(BaseType.RECORDED_RESULT),
     }
 )
 

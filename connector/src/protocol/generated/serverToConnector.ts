@@ -436,7 +436,8 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
-  | "memory";
+  | "memory"
+  | "result";
 /**
  * The heap limit (`--max-old-space-size`).
  */

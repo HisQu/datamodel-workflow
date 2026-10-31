@@ -31,6 +31,12 @@ if TYPE_CHECKING:
 class DefinitionProblem:
     path: str
     message: str
+    check: str | None = None
+    """The field check that failed, by its validator's name (`missing`, `too_short`,
+    `string_pattern_mismatch` …), so a form says it in the reader's language (TB2-02);
+    `None` for a rule, which `message` says in a sentence of its own."""
+    limit: int | None = None
+    """A length check's bound: the least or most characters or entries."""
 
 
 @dataclass(frozen=True, slots=True)

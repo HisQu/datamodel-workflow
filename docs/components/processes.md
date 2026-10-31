@@ -749,9 +749,13 @@ provisionally, awaiting acceptance.
 
 A tool item uses the same translations in its TOML header (`[translations."de"]`).
 A translation may also give `instructions` and `choice_labels` for a person step, and
-`input_labels` keyed by stable input name for derived declarations. Authored input labels
-win. Listing bodies apply the input labels; the existing search text includes every
-translated input label. Choice keys, frozen requests and authored definitions keep their
+`input_labels` keyed by stable input name. A translation's input label shows in its language
+for every input, derived or authored; the authored label stays the source text, as for `name`
+and `description` (the product lead, 31 Oct, replacing "authored input labels win": the app is
+bilingual). One resolver gives an input's label for a language (`translated_label`); the
+listing bodies and the plan bodies (a start's form, its step plans, a Thread's step plans, a
+Workflow switch) all ask it, and a planned input carries its step's translations for it. The
+existing search text includes every translated input label. Choice keys, frozen requests and authored definitions keep their
 source values. Item reads show instructions and choice labels with
 the same language fallback; absent instructions use the source. The Thread reads the exact
 step version's display instructions; the frozen request and editor retain the source text.

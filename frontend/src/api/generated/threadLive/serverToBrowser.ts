@@ -449,7 +449,8 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
-  | "memory";
+  | "memory"
+  | "result";
 /**
  * The talk step the review offers, pinned: its prompt frames the follow-up.
  */
@@ -457,7 +458,8 @@ export type TalkStep = string;
 export type TurnId1 = string;
 export type TurnKind = "reply" | "step";
 /**
- * The run's agent instructions that opened the session: set for a fresh session only.
+ * The run's agent instructions that opened the agent's conversation: set where the turn
+ * started one, fresh or isolated (F-4; isolated ones before it opened without).
  */
 export type AgentInstructions1 = string | null;
 export type EstimatedTokensAfter = number;

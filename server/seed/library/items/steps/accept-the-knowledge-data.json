@@ -3,7 +3,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "result": {
-      "accepts": ["annotations", "instance_data", "text"],
+      "accepts": ["annotations", "instance_data", "result"],
       "required": true
     }
   },

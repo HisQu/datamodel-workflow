@@ -36,6 +36,8 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
       { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
       { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
       { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "accept@1", name: "Fictional acceptance", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: "accept_results", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "edit@1", name: "Fictional item edit", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: "edit_item", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
     ],
   }),
   openProjectContent: vi.fn(),
@@ -239,6 +241,13 @@ it("asks for no documents where the Workflow reads none", async () => {
   expect(container.textContent).not.toContain("threads.prepare.run.worksOn");
   expect(container.querySelector('input[type="search"]')).toBeNull();
   expect(startButton().disabled).toBe(false);
+});
+
+// Spec: A8 (VF0-J1-15): "Accept the knowledge data" starts here, its result picked at the start; a shipped Workflow that starts from its own action, as editing an item, is not offered.
+it("offers the acceptance Workflow, whose result is picked here, and not one that starts from its own action", () => {
+  const offered = container.querySelector("fieldset")?.textContent ?? "";
+  expect(offered).toContain("Fictional acceptance");
+  expect(offered).not.toContain("Fictional item edit");
 });
 
 // Spec: F97: the chooser is every Workflow list (`WorkflowGroupList`, its own test); each Workflow's card carries its marks.

@@ -379,6 +379,8 @@ async def test_a_connector_without_tool_runs_fails_the_turn_without_running_it(
     assert finished.outcome.value == "failed"
     assert finished.problem is not None
     assert finished.problem.code == "tool_runtime_unavailable"
+    assert finished.problem.details["reason"] == "connector_outdated"
+    assert finished.problem.details["connector_id"] == str(world.connector_id)
     turn = await world.threads.storage.turns.find(TurnId.parse(finished.turn_id))
     assert turn is not None
     assert turn.state.is_final

@@ -78,6 +78,7 @@ export const processVocabulary = {
     "ProposeChangeResponse",
     "Proposed",
     "RankedReference",
+    "RecordedResult",
     "Release",
     "ReleasePartResponse",
     "ReleaseRequest",

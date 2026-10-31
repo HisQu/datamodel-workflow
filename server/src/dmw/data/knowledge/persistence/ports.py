@@ -52,8 +52,10 @@ class ExtractionRecords(Protocol):
         state: CurationState | None,
         limit: int | None,
         instance_data_only: bool = False,
+        unclaimed: bool = False,
     ) -> list[ExtractionRecord]:
-        """The project's results (in `state`, if given), newest first."""
+        """The project's results (in `state`, if given; with `unclaimed`, only those no
+        acceptance step asked for yet), newest first."""
         ...
 
     async def list_of_document(

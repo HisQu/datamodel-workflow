@@ -2,7 +2,6 @@ import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "r
 import { useTranslation } from "react-i18next";
 import { itemReferenceAt } from "../../../api/content/changeSetsApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
-import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { useHerePath, useThreadPreparation } from "../../threads/prepare";
@@ -11,7 +10,7 @@ import AddToChangeSet from "../draft/AddToChangeSet";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
-import { derivationOf, itemEditAt, savedReference, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
+import { derivingTargetOf, itemEditAt, savedReference, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
 import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
@@ -54,7 +53,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
   const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
   const [instructions, setInstructions] = useState<PromptDraft | null>(() => (base?.definition.kind === "agent" && typeof base.definition.agent_instructions === "string" ? promptDraftOf(base.definition.agent_instructions) : null));
   const chosenWithin = useDerivationRoot();
-  const [target] = useState<ItemTarget>(() => (base === null ? { itemId: newItemId(), base: null } : { itemId: base.itemId, base: base.reference, derivation: derivationOf(chosenWithin, null) }));
+  const [target] = useState<ItemTarget>(() => derivingTargetOf(base, chosenWithin));
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const content = useMemo(() => stepContentOf(step), [step]);
@@ -165,7 +164,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
           // How items, versions and Workflows relate is Help's (OW-12); only what changes for others stays:
           // in the Workflow editor's drawer its save repins the draft (D-8); a derive chosen within a
           // Workflow updates that Workflow in the change set (PK-12); otherwise pins stay.
-          notice={base === null ? undefined : <p className={FORM_HELP_TEXT_CLASS}>{t(`authoring.step.versionNotice.${onAdded !== undefined ? "inWorkflow" : target.derivation?.chosen === true ? "inRoot" : "pinned"}`)}</p>}
+          notice={base === null ? undefined : <p className={FORM_HELP_TEXT_CLASS}>{t(`authoring.step.versionNotice.${onAdded !== undefined ? "inWorkflow" : target.base !== null && target.derivation?.chosen === true ? "inRoot" : "pinned"}`)}</p>}
         />
       </div>
     </div>

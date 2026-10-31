@@ -7,7 +7,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import StepContent, WorkflowInputDeclaration, WorkflowPurpose
+from dmw.content.public.process import (
+    BaseType,
+    StepContent,
+    WorkflowInputDeclaration,
+    WorkflowPurpose,
+)
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.threads_setup import _new
 from tests.threads.process_support import use, workflow
@@ -25,7 +30,7 @@ ACCEPT_STEP: Final = StepContent.model_validate(
             "description": "Curators decide the result.",
             "instructions": "Accept or reject it.",
             "inputs": {
-                "result": {"accepts": ["annotations", "instance_data", "text"], "required": True}
+                "result": {"accepts": ["annotations", "instance_data", "result"], "required": True}
             },
             "response": {"kind": "decide_results", "input": "result"},
         },
@@ -34,7 +39,7 @@ ACCEPT_STEP: Final = StepContent.model_validate(
 _RESULT_INPUT: Final = WorkflowInputDeclaration.model_validate(
     {
         "name": "result",
-        "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
+        "accepts": [{"type": BaseType.RECORDED_RESULT.value}],
         "required": True,
         "label": "Result",
         "description": "The result to decide.",

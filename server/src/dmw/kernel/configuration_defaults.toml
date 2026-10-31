@@ -66,7 +66,8 @@ self_registration = "with_approval"
 # Email verification and password reset links can be used once, for this long (v1: 30).
 email_token_lifetime_minutes = 30
 
-# Invitations approve project membership, never installation access.
+# Whether a new account waits for an administrator. An account administrator's invitation
+# is the approval; a project administrator's follows this policy, as a sign-up does (F133).
 [accounts.sign_up]
 approval = "required"
 notify_administrators = false
