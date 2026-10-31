@@ -6,7 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Iterable
 
 CONDITION_TIMEOUT_SECONDS: Final = 60.0
 """A bounded I/O budget, shared by connector frames and the resulting persisted state."""
@@ -39,3 +39,18 @@ async def wait_until[T](
             raise
         message = f"Timed out after {within:g} s waiting for {description}."
         raise TimeoutError(message) from error
+
+
+async def wait_for_item[T](
+    read: Callable[[], Awaitable[Iterable[T]]],
+    matches: Callable[[T], bool],
+    description: str,
+    *,
+    within: float = CONDITION_TIMEOUT_SECONDS,
+) -> T:
+    """The first item `read` returns that `matches`, polled as `wait_until` does."""
+
+    async def matching_item() -> T | None:
+        return next((item for item in await read() if matches(item)), None)
+
+    return await wait_until(matching_item, description, within=within)
