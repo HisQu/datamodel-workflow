@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from dmw.threads.events import ApprovedTurnStarted, ThreadEntryAppended
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.thread_records import QuietPosition, ThreadRecord
-    from dmw.threads.ports import AutoSettlePolicies, PersonStepAudience
+    from dmw.threads.ports import AutoSettlePolicies, PeoplePermissions
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.memory_answers import MemoryAnswering
 
@@ -104,11 +104,11 @@ AUTO_SETTLE_PAGE: Final = 100
 @final
 class ThreadPlacements:
     __slots__ = (
-        "_audience",
         "_auto_settle",
         "_context",
         "_events",
         "_memory_answers",
+        "_permissions",
         "_quiet_positions",
     )
 
@@ -117,13 +117,13 @@ class ThreadPlacements:
         context: ServiceContext,
         events: EventBus,
         *,
-        audience: PersonStepAudience | None = None,
+        permissions: PeoplePermissions | None = None,
         memory_answers: MemoryAnswering | None = None,
         auto_settle: AutoSettlePolicies | None = None,
     ) -> None:
         self._context = context
         self._events = events
-        self._audience = audience
+        self._permissions = permissions
         self._memory_answers = memory_answers
         self._auto_settle = auto_settle
         self._quiet_positions: dict[ProjectId, QuietPosition] = {}
@@ -387,9 +387,9 @@ class ThreadPlacements:
         self, project_id: ProjectId, request: HumanStepRequestedPayload, people: Sequence[UserId]
     ) -> frozenset[UserId]:
         items = await self._reviewed_items(project_id, request)
-        if self._audience is None:
+        if self._permissions is None:
             return frozenset(people)
-        return await self._audience.curating(project_id, people, items)
+        return await self._permissions.curating(project_id, people, items)
 
     async def _memory_reviewers(
         self, project_id: ProjectId, request: HumanStepRequestedPayload, people: Sequence[UserId]
@@ -402,9 +402,9 @@ class ThreadPlacements:
         self, project_id: ProjectId, view: PathView, people: Sequence[UserId]
     ) -> frozenset[UserId]:
         writers = [person for person in people if may_write(view, person)]
-        if not writers or self._audience is None:
+        if not writers or self._permissions is None:
             return frozenset(writers)
-        return await self._audience.may_comment(project_id, writers)
+        return await self._permissions.may_comment(project_id, writers)
 
     async def _reviewed_items(
         self, project_id: ProjectId, request: HumanStepRequestedPayload

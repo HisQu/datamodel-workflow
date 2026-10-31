@@ -598,6 +598,7 @@
     "closed": "This Run is closed. Fork it to go on.",
     "no_active_workflow": "This Run follows no Workflow now.",
     "no_comment_permission": "You can read this project's Runs but not write in them. Its administrators can give you access.",
+    "no_propose_permission": "Running it on your PC needs permission to propose changes in this project. Its administrators can give you access.",
     "not_host": "Only the Run's host can do this.",
     "not_own_route": "This runs on your own agent: take over the Run to run it.",
     "request_waiting": "A person step is waiting for its answer. Answer it first.",

@@ -14,6 +14,7 @@ import {
   type ThreadViewer,
   type ViewerAction,
   type ActionRefusal,
+  type RefusalConcern,
   type ViewerActionName,
 } from "./liveMessages";
 
@@ -58,6 +59,19 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   skip_step: true,
   run_to: true,
   stop_run_to: true,
+  reopen: true,
+  offer_hosting: true,
+  request_hosting: true,
+  attach: true,
+  move_hosting: true,
+  accept_hosting: true,
+  approve_hosting: true,
+  rename: true,
+  change_settings: true,
+  leave_workflow: true,
+  resume_workflow: true,
+  switch_workflow: true,
+  run_on_many: true,
 });
 const ACTION_REFUSALS = enumMembers<ActionRefusal>({
   closed: true,
@@ -67,10 +81,13 @@ const ACTION_REFUSALS = enumMembers<ActionRefusal>({
   turn_open: true,
   request_waiting: true,
   no_comment_permission: true,
+  no_propose_permission: true,
+  already_host: true,
   no_active_workflow: true,
   step_not_skippable: true,
   step_already_ran: true,
 });
+const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, run: true });
 const HOST_OFFER_STATES = enumMembers<HostOfferState>({
   pending: true,
   requested: true,
@@ -255,6 +272,7 @@ function readThreadViewer(value: unknown): ThreadViewer {
         action: readOneOf(action, "action", VIEWER_ACTIONS),
         target: action["target"] === undefined ? null : readNullableString(action, "target"),
         refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", ACTION_REFUSALS),
+        concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
       };
     }),
   };

@@ -9,6 +9,7 @@ import { plannedCardFacts } from "../../../workflows/inputCards/inputCardFacts";
 import { changeThreadSettings } from "../../data/settingsChanges";
 import { DocumentSetField, entryReference } from "../../prepare";
 import { useThreadContext } from "../threadPageContext";
+import { allows } from "../viewerActions";
 
 /**
  * "Which entry?" (F56): the step reads the entry the Thread works on, and the Thread has none,
@@ -18,13 +19,15 @@ import { useThreadContext } from "../threadPageContext";
  */
 export default function EntryQuestion({ input }: { input: PlannedInput }) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
+  // Module C's decision (W-22 slice 4): the entry is the Run's settings, the host's.
+  const choosing = allows(overview.viewer, "change_settings");
   const { state, submit } = useSubmission();
   const corpus = overview.bindings.corpus_version === null ? null : parseCollectionVersionRef(overview.bindings.corpus_version);
   return (
     <InputCard title={t("threads.current.entry.question")} facts={plannedCardFacts(input, null, t)} description={input.description} onEdit={null}>
-      {!viewerIsHost || corpus === null ? (
-        <p className={FORM_HELP_TEXT_CLASS}>{t(viewerIsHost ? "threads.current.entry.noCorpus" : "threads.current.entry.hostChooses")}</p>
+      {!choosing || corpus === null ? (
+        <p className={FORM_HELP_TEXT_CLASS}>{t(choosing ? "threads.current.entry.noCorpus" : "threads.current.entry.hostChooses")}</p>
       ) : (
         <DocumentSetField
           projectId={overview.projectId}

@@ -24,6 +24,11 @@ KIND: Final = "dmw.sandbox"
 PRIORITY_REASON: Final = (
     "a DMW walk on a disposable stack (`just sandbox walk`); DMW stays at or below 550"
 )
+# A walk that decides a deploy ranks with merge gates under the fleet's grant (its deploy-check
+# class), in a kind of the same needs that runs one per host; the fleet folds the kind back into
+# KIND once a slot can name a class (the fleet owner, 31 Oct 2026).
+DEPLOY_KIND: Final = "dmw.sandbox-deploy"
+DEPLOY_CHECK_CLASS: Final = "deploy-check"
 # ram_gb, measured 31 Oct 2026 (`Host memory during the gate`): 2.1 GB peak rise with the rg-texts
 # seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
 # (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
@@ -55,8 +60,9 @@ class Sources:
     rg_data: tuple[Path, str] | None
 
 
-def spec(walks: Sequence[Walk], sources: Sources) -> dict[str, object]:
-    """One job for walks that share a seed: one stack, one seed, the walks one after another."""
+def spec(walks: Sequence[Walk], sources: Sources, decides: str | None) -> dict[str, object]:
+    """One job for walks that share a seed: one stack, one seed, the walks one after another;
+    a deploy check when it `decides` something (common)."""
     further = len(walks) - 1
     deadline = min(JOB_DEADLINE_MINUTES + WALK_MIN * further, MOST_HELD_MINUTES)
     argv = [
@@ -70,7 +76,7 @@ def spec(walks: Sequence[Walk], sources: Sources) -> dict[str, object]:
     name = walks[0].name if not further else f"{walks[0].name}-and-{further}"
     return {
         "id": f"dmw-sandbox-{name}-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
-        **common(sources),
+        **common(sources, decides),
         "est_min": EST_MIN + WALK_MIN * further,
         "steps": [step(argv)],
     }
@@ -84,7 +90,7 @@ def held_spec(seed: str, sources: Sources, port: int, minutes: int) -> dict[str,
     hold = ["scripts/sandbox.py", "job-hold", *shared, "--deadline", str(minutes)]
     return {
         "id": f"dmw-sandbox-held-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
-        **common(sources),
+        **common(sources, decides=None),
         "est_min": EST_MIN + minutes,
         "hold_between_steps": True,
         "steps": [step(up), step(hold)],
@@ -95,8 +101,10 @@ def step(argv: list[str]) -> list[str]:
     return ["sh", "-c", fleet.LINUX_STEP, "sandbox", *argv]
 
 
-def common(sources: Sources) -> dict[str, object]:
-    """What every sandbox job declares: its kind, priority, asks and git inputs."""
+def common(sources: Sources, decides: str | None) -> dict[str, object]:
+    """What every sandbox job declares: its kind, priority, asks and git inputs. A job that
+    `decides` a deploy is a deploy check (DEPLOY_KIND, DEPLOY_CHECK_CLASS), and says what it
+    decides as its priority reason."""
     inputs: list[dict[str, object]] = [
         {
             "name": "checkout",
@@ -110,11 +118,19 @@ def common(sources: Sources) -> dict[str, object]:
         repository, rg_commit = sources.rg_data
         source = {"git": repository.as_posix(), "rev": rg_commit}
         inputs.append({"name": RG_DATA_INPUT, "source": source})
+    priority: dict[str, object] = (
+        {"kind": KIND, "priority_reason": PRIORITY_REASON}
+        if decides is None
+        else {
+            "kind": DEPLOY_KIND,
+            "priority_class": DEPLOY_CHECK_CLASS,
+            "priority_reason": decides,
+        }
+    )
     return {
         "group": fleet.GROUP,
-        "kind": KIND,
+        **priority,
         "priority": fleet.PRIORITY,
-        "priority_reason": PRIORITY_REASON,
         "requires": {"os": "linux", "cores": CORES, "ram_gb": RAM_GB},
         "inputs": inputs,
     }

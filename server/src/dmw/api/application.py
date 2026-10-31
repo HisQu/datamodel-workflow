@@ -59,7 +59,7 @@ from dmw.api.threads_ports import (
     AccountsLibraryPinPermission,
     AccountsMemoryPermissions,
     AccountsParticipantDirectory,
-    AccountsPersonStepAudience,
+    AccountsPeoplePermissions,
     AccountsReleasePermission,
     AccountsRemovedProjects,
     AccountsResultCuration,
@@ -234,7 +234,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
                 result_curation=AccountsResultCuration(accounts),
-                person_step_audience=AccountsPersonStepAudience(accounts, content),
+                people_permissions=AccountsPeoplePermissions(accounts, content),
                 auto_settle=AccountsAutoSettlePolicies(accounts),
                 # A deleted project's batches and source updates start nothing (F121).
                 removed_projects=AccountsRemovedProjects(accounts),
