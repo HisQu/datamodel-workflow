@@ -58,9 +58,7 @@
     "loading": "Loading document…",
     "metadata": "Metadata",
     "noFullText": "This document has no full text.",
-    "regest": {
-      "unnamed": "Not named"
-    },
+    "regest": {"unnamed": "Not named"},
     "startThread": "Start a Run with this document",
     "startThreadOnSegment": "Start a Run with this segment",
     "title": "{{documentKey}}",
