@@ -8,6 +8,7 @@ from __future__ import annotations
 import importlib
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -385,17 +386,49 @@ def test_only_a_merge_gate_cancels_its_lanes_on_the_first_failure(
 
 
 def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # The measurement each target's ram_gb comes from: the start minus the lowest sample.
+    memory = importlib.import_module("gate_runner.memory")
+    # The host's rise: the start minus the lowest sample, its containers and other work in it.
     readings = iter([20.0, 17.5, 12.25, 15.0])
-    monkeypatch.setattr(fleet, "available_memory_gb", lambda: next(readings, 15.0))
-    monkeypatch.setattr(fleet, "MEMORY_SAMPLE_SECONDS", 0.01)
+    monkeypatch.setattr(memory, "available_memory_gb", lambda: next(readings, 15.0))
+    monkeypatch.setattr(memory, "SAMPLE_SECONDS", 0.01)
 
-    with fleet.host_memory_sampled():
-        fleet.time.sleep(0.2)
+    with memory.memory_sampled(cgroup=None):
+        time.sleep(0.2)
 
     assert "7.8 GB peak rise" in capsys.readouterr().out
+
+
+# Spec: the orchestrator and the fleet owner, 31 Oct 2026 (the kernel OOM-killed a process of
+# batch 8's server lane, dmw-gate-server-608338ed-3d7c, at its job cgroup's limit): a fleet gate
+# also prints its job cgroup's own peak, which holds only the step's processes, against the limit
+# set on it or a parent, with the largest anonymous and shared (tmpfs) memory it sampled.
+def test_a_fleet_gate_reports_its_jobs_own_memory_peak_against_its_limit(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    memory = importlib.import_module("gate_runner.memory")
+    cgroups = tmp_path / "cgroup"
+    job = cgroups / "fleet.slice" / "job-7.scope"
+    job.mkdir(parents=True)
+    (cgroups / "fleet.slice" / "memory.max").write_text(f"{11 * 2**30}\n", encoding="ascii")
+    (job / "memory.max").write_text("max\n", encoding="ascii")
+    (job / "memory.current").write_text("0\n", encoding="ascii")
+    (job / "memory.peak").write_text(f"{int(6.5 * 2**30)}\n", encoding="ascii")
+    stat = f"anon {int(5.25 * 2**30)}\nfile 100\nshmem {int(0.5 * 2**30)}\n"
+    (job / "memory.stat").write_text(stat, encoding="ascii")
+    self_cgroup = tmp_path / "self-cgroup"
+    self_cgroup.write_text("1:name=systemd:/x\n0::/fleet.slice/job-7.scope\n", encoding="ascii")
+    monkeypatch.setattr(memory, "CGROUPS", cgroups)
+    monkeypatch.setattr(memory, "available_memory_gb", lambda: 10.0)
+
+    assert memory.job_cgroup(cgroups, self_cgroup) == job
+    with memory.memory_sampled(cgroup=job):
+        pass
+
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert "6.5 GB peak of a 11.0 GB limit" in last
+    assert "at most 5.2 GB anonymous and 0.5 GB shared (tmpfs)" in last
 
 
 def test_a_job_serves_the_pinned_gta_alone_from_the_fleets_shared_repository(
