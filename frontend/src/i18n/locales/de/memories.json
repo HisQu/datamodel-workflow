@@ -9,12 +9,12 @@
   },
   "empty": "Hier sind keine Erinnerungen.",
   "inThread": {
-    "keptHere": "Die Erinnerung, die dieser Thread behält",
-    "title_one": "{{count}} Erinnerung aus diesem Thread behalten",
-    "title_other": "{{count}} Erinnerungen aus diesem Thread behalten"
+    "keptHere": "Die Erinnerung, die dieser Durchlauf behält",
+    "title_one": "{{count}} Erinnerung aus diesem Durchlauf behalten",
+    "title_other": "{{count}} Erinnerungen aus diesem Durchlauf behalten"
   },
   "keep": {
-    "explanation": "Die Erinnerung verlinkt diese Thread-Passagen, damit Agenten den genauen Wortlaut lesen können.",
+    "explanation": "Die Erinnerung verlinkt diese Durchlauf-Passagen, damit Agenten den genauen Wortlaut lesen können.",
     "fromEntry": "Eintrag #{{number}}",
     "note": "Notiz (optional)",
     "noteHelp": "In eigenen Worten, wenn die Passage allein nicht sagt, warum sie wichtig ist.",
@@ -30,7 +30,7 @@
     "title": "Meine Erinnerungen"
   },
   "neverUsed": "nie genutzt",
-  "openThread": "Ihren Thread öffnen",
+  "openThread": "Ihren Durchlauf öffnen",
   "origin": {"agent": "von einem Agenten gespeichert", "person": "von einer Person behalten"},
   "reason": "Warum: {{reason}}",
   "saved": {
@@ -38,7 +38,7 @@
     "keptPersonal": "Der Agent hat eine persönliche Erinnerung behalten.",
     "proposed": "Der Agent hat eine Erinnerung vorgeschlagen: {{title}}. Sie wartet auf die Bestätigung einer Person.",
     "proposedPersonal": "Der Agent hat eine persönliche Erinnerung vorgeschlagen. Sie wartet auf Ihre Bestätigung.",
-    "review": "In ihrem Thread prüfen"
+    "review": "In ihrem Durchlauf prüfen"
   },
   "state": {
     "active": "Aktiv",

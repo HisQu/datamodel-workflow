@@ -2,8 +2,9 @@
 (`definition_rules.py`; W-12, workflows.md invariant 4): its steps and sub-workflows resolve,
 every bound slot exists and accepts the bound part's kind, every required slot is bound or
 asked of a person, exports name existing parts, nesting stays within
-`maximum_workflow_depth`, and the reviews of an annotation result proposed to content form
-one chain (threads.md, As built: fork continuation and reruns).
+`maximum_workflow_depth`, the reviews of an annotation result proposed to content form
+one chain (threads.md, As built: fork continuation and reruns), and each outcome condition
+reads a part of the kind it tests (W-22).
 
 A required slot nothing binds is given by a person when the Workflow declares an input for it
 (`declared_inputs`, destination `<step key>.<slot>`): its step asks for it when it is due, and
@@ -12,28 +13,28 @@ accepted by Johannes, 27 Oct)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import Final
 
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.definition_context import DefinitionContext, DefinitionProblem, pinned
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
-from dmw.content.process.step_responses import ReviewOutputResponse
+from dmw.content.process.step_responses import ChoiceResponse, ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationDestination,
     AnnotationsOutput,
     HumanStepDefinition,
+    OutputPartName,
     StepContent,
     StepDefinition,
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
+from dmw.content.process.value_kinds import ValueKind
+from dmw.content.process.workflow_outcomes import ChoiceMade
 from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
-
-if TYPE_CHECKING:
-    from dmw.content.process.value_kinds import ValueKind
 
 
 def workflow_problems(
@@ -73,6 +74,61 @@ def workflow_problems(
                 )
             )
     problems.extend(_review_branch_problems(definitions))
+    problems.extend(_outcome_problems(workflow, path, parts_by_key, definitions))
+    return problems
+
+
+_CONDITION_KINDS: Final = {
+    "check_passes": ValueKind.CHECK_REPORT,
+    "change_set_merged": ValueKind.CHANGE_SET,
+}
+
+
+def _outcome_problems(
+    workflow: WorkflowContent,
+    path: str,
+    parts_by_key: dict[str, dict[str, frozenset[ValueKind]]],
+    definitions: list[tuple[StepUse, str, StepDefinition]],
+) -> list[DefinitionProblem]:
+    """Each outcome condition reads a part of the kind it tests (W-22): a check report, a
+    change set, or a person step's choice among its options."""
+    problems: list[DefinitionProblem] = []
+    by_key = {use.key: definition for use, _path, definition in definitions}
+    for index, condition in enumerate(workflow.outcome_conditions or ()):
+        parts = parts_by_key.get(condition.step)
+        if parts is None:
+            continue  # its own problem is reported where that step is pinned
+        condition_path = f"{path}.outcome_conditions.{index}"
+        if isinstance(condition, ChoiceMade):
+            # Only a choice response lists its options; the fixed ones of a decision are
+            # its owner's (module D's accept or reject, module B's review decisions).
+            definition = by_key.get(condition.step)
+            response = definition.response if isinstance(definition, HumanStepDefinition) else None
+            options = (
+                {option.key for option in response.options}
+                if isinstance(response, ChoiceResponse)
+                else set()
+            )
+            if ValueKind.CHOICE not in parts.get(OutputPartName.CHOICE, frozenset()):
+                problems.append(
+                    DefinitionProblem(condition_path, f"Step '{condition.step}' asks no choice.")
+                )
+            elif options and condition.choice not in options:
+                problems.append(
+                    DefinitionProblem(
+                        f"{condition_path}.choice",
+                        f"Step '{condition.step}' offers no choice '{condition.choice}'.",
+                    )
+                )
+            continue
+        if _CONDITION_KINDS[condition.kind] not in parts.get(condition.part, frozenset()):
+            problems.append(
+                DefinitionProblem(
+                    f"{condition_path}.part",
+                    f"Step '{condition.step}' has no {_CONDITION_KINDS[condition.kind].value} "
+                    f"part '{condition.part}'.",
+                )
+            )
     return problems
 
 

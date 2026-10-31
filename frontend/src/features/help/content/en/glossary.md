@@ -4,7 +4,7 @@ The words DMW uses, each with one meaning.
 
 ## Agent {#agent}
 
-An AI agent, such as Claude Code or Codex, that works in a Thread. It reads documents and the
+An AI agent, such as Claude Code or Codex, that works in a Run. It reads documents and the
 data model through DMW's tools and proposes results. It never changes the project by itself.
 
 ## Annotation {#annotation}
@@ -18,7 +18,7 @@ like any item.
 
 ## Batch {#batch}
 
-One Workflow applied to many documents; each document becomes an ordinary Thread.
+One Workflow applied to many documents; each document becomes an ordinary Run.
 
 ## Change set {#change-set}
 
@@ -75,11 +75,11 @@ ResearchSpace.
 
 ## Fork {#fork}
 
-A copy of a Thread up to a chosen entry, continued on its own. The original stays as it is.
+A copy of a Run up to a chosen entry, continued on its own. The original stays as it is.
 
 ## Host, going live {#host}
 
-The person whose connector runs the agent for a Thread. Putting a Thread live attaches your
+The person whose connector runs the agent for a Run. Putting a Run live attaches your
 connector.
 
 ## Item {#item}
@@ -93,7 +93,7 @@ The labels annotators may use, each with a description and guidelines.
 
 ## Memory {#memory}
 
-A personal note only you and your agents can read in later Threads, with links to the
+A personal note only you and your agents can read in later Runs, with links to the
 passages it comes from.
 
 ## Project {#project}
@@ -112,7 +112,7 @@ at one content version.
 
 ## Review, merge {#review}
 
-Deciding on a change set in its Thread: merge it as a new version, request changes, or scrap
+Deciding on a change set in its Run: merge it as a new version, request changes, or scrap
 it. Every decision records who, when and why.
 
 ## Segment {#segment}
@@ -150,10 +150,10 @@ Runs a reviewed program.
 
 Sends a review's changes back to the agent of the reviewed step.
 
-## Thread {#thread}
+## Run {#thread}
 
 One piece of work, shown as a chat: messages, the agent's answers, the steps it ran and what
-they produced. Several people can write in one Thread.
+they produced. Several people can write in one Run.
 
 ## Tool {#tool}
 
@@ -168,5 +168,5 @@ never changes; a change makes a new one.
 
 ## Workflow {#workflow}
 
-A saved, versioned sequence of steps for a task. Starting a Thread with it walks you through
+A saved, versioned sequence of steps for a task. Starting a Run with it walks you through
 its steps.

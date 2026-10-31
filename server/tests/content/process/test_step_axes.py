@@ -83,6 +83,7 @@ def _flat(*steps: tuple[str, StepDefinition, dict[str, tuple[str, str]]]) -> Fla
         ),
         exports=MappingProxyType({}),
         sub_workflows=MappingProxyType({}),
+        outcome_conditions=None,
     )
 
 

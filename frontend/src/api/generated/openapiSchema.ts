@@ -6251,6 +6251,22 @@ export interface components {
          */
         ChangeSetEvent: "send_back" | "resubmit" | "merge" | "scrap" | "reopen";
         ChangeSetGrouping: components["schemas"]["PerItemChangeSets"] | components["schemas"]["ChunkedChangeSets"];
+        /**
+         * ChangeSetMerged
+         * @description The change set the step's output names is merged, as module B recorded its outcome
+         *     (ADR-0026-D4).
+         */
+        ChangeSetMerged: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "change_set_merged";
+            /** Part */
+            part: string;
+            /** Step */
+            step: string;
+        };
         /** ChangeSetOutput */
         ChangeSetOutput: {
             /** Allowed Item Kinds */
@@ -6385,6 +6401,21 @@ export interface components {
          * @enum {string}
          */
         CheckKind: "shapes" | "competency_question" | "consistency" | "unsatisfiable_classes" | "test_data" | "run";
+        /**
+         * CheckPasses
+         * @description The step's check report output passes: its status is `pass`, as module D wrote it.
+         */
+        CheckPasses: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "check_passes";
+            /** Part */
+            part: string;
+            /** Step */
+            step: string;
+        };
         /** CheckReport */
         CheckReport: {
             /** Asserted Triple Count */
@@ -6510,6 +6541,21 @@ export interface components {
          * @enum {string}
          */
         CheckedGraph: "model" | "process";
+        /**
+         * ChoiceMade
+         * @description A person step's answer chose this option.
+         */
+        ChoiceMade: {
+            /** Choice */
+            choice: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "choice_made";
+            /** Step */
+            step: string;
+        };
         /** ChoiceOption */
         ChoiceOption: {
             /** Key */
@@ -6794,6 +6840,28 @@ export interface components {
             /** State */
             state: string;
         };
+        /** ConditionOutcome */
+        ConditionOutcome: {
+            /** @description The condition, as the Workflow declares it. */
+            condition: components["schemas"]["OutcomeCondition"];
+            /**
+             * Evidence Entry
+             * @description The entry that shows it: B's outcome notice for a change set, else the step's output.
+             */
+            evidence_entry?: number | null;
+            /**
+             * Found
+             * @description What the evidence says, as its owner wrote it: the check report's status, the change
+             *     set's outcome, or the chosen option.
+             */
+            found?: string | null;
+            state: components["schemas"]["ConditionState"];
+        };
+        /**
+         * ConditionState
+         * @enum {string}
+         */
+        ConditionState: "satisfied" | "unsatisfied" | "undetermined";
         /** ConflictCheckBody */
         ConflictCheckBody: {
             /**
@@ -11472,6 +11540,7 @@ export interface components {
          * @enum {string}
          */
         OriginKind: "person" | "agent";
+        OutcomeCondition: components["schemas"]["CheckPasses"] | components["schemas"]["ChangeSetMerged"] | components["schemas"]["ChoiceMade"];
         /**
          * OutcomeNoticePayload
          * @description What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent
@@ -11497,6 +11566,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * OutcomeState
+         * @enum {string}
+         */
+        OutcomeState: "satisfied" | "unsatisfied" | "undetermined" | "not_declared";
         /**
          * OutputChoiceBody
          * @description An output made so far in the Thread, by its entry and part.
@@ -12675,6 +12749,19 @@ export interface components {
              * @description Every step is done or skipped, and none ran again since.
              */
             completed: boolean;
+            /**
+             * Completed Entry
+             * @description The entry that recorded it completed: its evidence.
+             */
+            completed_entry?: number | null;
+            /**
+             * @description Whether the run did what the Workflow promises, apart from its completion (W-22).
+             * @default {
+             *       "conditions": [],
+             *       "state": "not_declared"
+             *     }
+             */
+            outcome: components["schemas"]["WorkflowOutcome"];
             /**
              * Reference
              * @description The Workflow version the Thread follows.
@@ -17874,6 +17961,8 @@ export interface components {
             kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
+            /** Outcome Conditions */
+            outcome_conditions?: components["schemas"]["OutcomeCondition"][] | null;
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
@@ -18068,6 +18157,15 @@ export interface components {
              * @description What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), by which Workflow lists group it (processes.md P-20); none for none.
              */
             theme?: string | null;
+        };
+        /** WorkflowOutcome */
+        WorkflowOutcome: {
+            /**
+             * Conditions
+             * @default []
+             */
+            conditions: components["schemas"]["ConditionOutcome"][];
+            state: components["schemas"]["OutcomeState"];
         };
         /** WorkflowPickBody */
         WorkflowPickBody: {

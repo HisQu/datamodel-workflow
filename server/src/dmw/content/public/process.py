@@ -230,6 +230,12 @@ from dmw.content.process.value_kinds import (
     WorkspaceFileValue,
     value_problems,
 )
+from dmw.content.process.workflow_outcomes import (
+    ChangeSetMerged,
+    CheckPasses,
+    ChoiceMade,
+    OutcomeCondition,
+)
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.process.workflows import (
     FORK_POINT_STEP,
@@ -287,7 +293,10 @@ __all__ = [
     "CatalogueCompactionMethod",
     "CatalogueSelectorVersion",
     "CatalogueTool",
+    "ChangeSetMerged",
     "ChangeSetOutput",
+    "CheckPasses",
+    "ChoiceMade",
     "ChoiceResponse",
     "CompactionMethod",
     "CompetencyQuestionsSelector",
@@ -338,6 +347,7 @@ __all__ = [
     "OntologyTermKind",
     "OntologyTermRendering",
     "OntologyTermsSelector",
+    "OutcomeCondition",
     "OutputDeclaration",
     "OutputDestination",
     "OutputPartName",

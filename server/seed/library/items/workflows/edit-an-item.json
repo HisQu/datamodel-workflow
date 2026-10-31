@@ -21,6 +21,9 @@
   "format": "dmw-workflow/2",
   "item_id": "01a17d13-e68d-74dd-9105-66113a0dc4c8",
   "name": "Edit an item",
+  "outcome_conditions": [
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
   "purpose": "edit_item",
   "steps": [
     {

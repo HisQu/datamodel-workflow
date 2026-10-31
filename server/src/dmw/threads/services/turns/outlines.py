@@ -102,6 +102,7 @@ class OutlineReader:
                 _outline_step(step, by_key.get(step.key), flat.placement(step))
                 for step in flat.steps
             ),
+            outcome_conditions=flat.outcome_conditions,
         )
         self._cache[key] = outline
         while len(self._cache) > CACHED_OUTLINES:

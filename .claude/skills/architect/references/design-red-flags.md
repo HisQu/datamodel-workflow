@@ -3,6 +3,10 @@
 <!-- DMW adaptation: this file is DMW's one shared design lens, used when designing (architect), building and reviewing (blast-radius, every review brief); AGENTS.md `owner-and-level-first` points here. -->
 Screen every candidate before synthesis, and every change while building or reviewing it. A red flag is a reason to revise or reject the shape.
 
+## A problem that didn't need to exist
+
+Ask first whether the problem a change solves should exist at all: who caused it, and was solving it necessary for the goal? A simpler design that removes the problem beats any fix for it, and trying a different, easier way is part of the work. Johannes, 30 Oct 2026: "A design that solves a problem is usually best, if the problem didn't exist in the first place. So thats what also is meant with ownership level, who caused the problem, and was it actually necessary to solve for reaching the goal." The same holds for data that travels through several modules as text or extra encodings where a direct, typed pass would do.
+
 <!-- DMW adaptation: replaces upstream's "Split ownership", "Two ways to do one task" and "Hand-synced list" flags. The search, the report format and the seam exception come from DMW's retired one-owner-review skill, the search by value and the divergence check from the one-owner audit (Johannes, 2026-10-26). -->
 ## One owner per job
 

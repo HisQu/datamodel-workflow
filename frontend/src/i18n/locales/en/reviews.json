@@ -343,10 +343,10 @@
       "removed": "Removes the {{kind}} {{name}}"
     },
     "sources": {
-      "agent_turn": "Proposed by an agent in a Thread",
+      "agent_turn": "Proposed by an agent in a Run",
       "builtin_lexical": "Found by DMW's name matcher",
       "person": "Proposed by a person",
-      "tool_run": "Found by an equivalence check in a Thread"
+      "tool_run": "Found by an equivalence check in a Run"
     },
     "states": {
       "dismissed": "Not a duplicate of {{target}}",
@@ -405,10 +405,10 @@
     "subWorkflow": "sub-workflow"
   },
   "inThread": {
-    "decidedIn": "Decided in its Thread",
-    "elsewhere": "Another Thread decides this change set; answers are given there.",
+    "decidedIn": "Decided in its Run",
+    "elsewhere": "Another Run decides this change set; answers are given there.",
     "noChangeSet": "This review step's input names no change set yet.",
-    "openOwner": "Open that Thread"
+    "openOwner": "Open that Run"
   },
   "index": {
     "conflicts_one": "{{count}} conflict",
@@ -459,7 +459,7 @@
     "noReplacement": "Nothing replaces it.",
     "reason": "Reason: {{reason}}",
     "replacedBy": "Replaced by",
-    "retiredNote": "Starts no new Thread or batch; work already running finishes, and its results stay valid.",
+    "retiredNote": "Starts no new Run or batch; work already running finishes, and its results stay valid.",
     "state": {
       "active": "Active",
       "deprecated": "Deprecated",
@@ -467,7 +467,7 @@
       "retired": "Retired",
       "withdrawn": "Withdrawn"
     },
-    "withdrawnNote": "Withdrawn as wrong or unsafe: nothing runs it any more, and running Threads stop before their next turn. Its results are listed for re-review."
+    "withdrawnNote": "Withdrawn as wrong or unsafe: nothing runs it any more, and running Runs stop before their next turn. Its results are listed for re-review."
   },
   "merge": {
     "acknowledge": "I have seen the open findings above and merge anyway.",
@@ -496,7 +496,7 @@
     "discussion": "Discussion of the whole change set",
     "proposed": "Proposed by {{name}} {{time}}",
     "proposedByYou": "Proposed by you {{time}}",
-    "savedFrom": "Saved from Thread",
+    "savedFrom": "Saved from Run",
     "termDiscussions": "Comments and issues on the terms it touches",
     "threadEntry": "entry {{number}}"
   },

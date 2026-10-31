@@ -42,6 +42,7 @@ from dmw.threads.domain.placements import ThreadActivity
 from dmw.threads.persistence.thread_projection import (
     PROJECTION_VERSION,
     StoredStep,
+    StoredWorkflowResult,
     projection_fields,
     record_status,
 )
@@ -105,6 +106,7 @@ class StoredThread(StoredDocument):
     """Each open tool run an agent asked for → the step of its agent turn (W2-6)."""
     open_human_step_key: str | None = None
     current_step: StoredStep | None = None
+    workflow_result: StoredWorkflowResult | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,6 +141,7 @@ class ThreadRecord:
     open_run_steps: Mapping[str, str | None] = field(default_factory=dict)
     open_human_step_key: str | None = None
     current_step: FoldedStep | None = None
+    workflow_result: StoredWorkflowResult | None = None
 
     @property
     def folded(self) -> FoldedStatus:
@@ -189,6 +192,7 @@ class ThreadRecord:
             open_run_steps=stored.open_run_steps,
             open_human_step_key=stored.open_human_step_key,
             current_step=stored.current_step.folded() if stored.current_step else None,
+            workflow_result=stored.workflow_result,
         )
 
     @property

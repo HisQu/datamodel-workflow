@@ -16,7 +16,13 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
+    from dmw.content.public.process import (
+        CapabilityRequirement,
+        OutcomeCondition,
+        StepStart,
+        ValueKind,
+        WorkflowRole,
+    )
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
@@ -65,6 +71,9 @@ class WorkflowOutline:
 
     workflow: VersionRef
     steps: tuple[OutlineStep, ...]
+    outcome_conditions: tuple[OutcomeCondition, ...] | None = None
+    """What a run must show to have done what the Workflow promises (W-22); `None`: none
+    declared."""
 
     def step(self, key: str) -> OutlineStep | None:
         return next((step for step in self.steps if step.key == key), None)
@@ -183,6 +192,15 @@ class EarlierOutput:
 
 
 @dataclass(frozen=True, slots=True)
+class NoticedOutcome:
+    """A change set's latest outcome on the path, as module B's notice recorded it
+    (ADR-0026-D4)."""
+
+    entry: int
+    notice: OutcomeNoticePayload
+
+
+@dataclass(frozen=True, slots=True)
 class PathView:
     thread_id: str
     last_number: int
@@ -198,7 +216,9 @@ class PathView:
     workflow_active: bool
     start_values: Mapping[str, JsonValue]
     """The start's values for the Workflow's step inputs, by destination (ADR-0032 D7)."""
-    workflow_completed: bool
+    completed_entry: int | None
+    """The runner's `completed` event of the Workflow followed now, while no step ran again
+    since (E-02); `None` while it is not completed."""
     open_turn: OpenTurn | None
     open_human_step: OpenHumanStep | None
     last_turn_outcome: TurnOutcome | None
@@ -234,7 +254,18 @@ class PathView:
     open_called_runs: Mapping[str, CalledRun] = field(default_factory=lambda: MappingProxyType({}))
     """Turn ID → each tool run an agent's `run_tool` call asked for that has not finished;
     these run inside their agent turn, beside `open_turn` (W2-6)."""
+    step_requests: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
+    """Step key → its latest request entry, of the Workflow followed now: where its current
+    attempt starts (W-22)."""
+    change_set_outcomes: Mapping[str, NoticedOutcome] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    """Change set ID → its latest outcome on the path (W-22)."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""
+
+    @property
+    def workflow_completed(self) -> bool:
+        return self.completed_entry is not None
 
     def carried_output(self, step_key: str, slot: str) -> EarlierOutput | None:
         """The output a switch carried into the input `slot` of the step (F126)."""
