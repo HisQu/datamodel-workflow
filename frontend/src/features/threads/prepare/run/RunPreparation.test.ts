@@ -105,8 +105,6 @@ beforeEach(async () => {
   vi.clearAllMocks();
   starred.clear();
   starred.add("guideline");
-  stars.status = "loaded";
-  stars.saving = false;
   agentStep.llmRequirements = false;
   workedIn.corpusId = "letters";
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
@@ -249,14 +247,6 @@ it("groups the Workflows as every Workflow list, each card with its marks (F97)"
   expect(card?.textContent).toContain("workflows.list.partOf");
   expect(card?.textContent).toContain("workflows.list.groups.basis");
   // The star's click itself is checked in a browser (the capture): happy-dom activates a label's radio for a button inside it.
-});
-
-it("holds the stars while a star is saving (Sol F97 S1)", async () => {
-  stars.saving = true;
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(RunPreparation, { intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null }, requestKey: "request-2", onStarted: vi.fn() }))); await settle(0); });
-  const buttons = [...(container.querySelector("fieldset")?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])];
-  expect(buttons.length).toBeGreaterThan(0);
-  expect(buttons.every((button) => button.disabled)).toBe(true);
 });
 
 it("starts a document's entry on the corpus it came with, whatever corpus is chosen later (BA16-07)", async () => {

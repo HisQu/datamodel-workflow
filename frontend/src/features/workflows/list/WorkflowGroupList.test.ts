@@ -84,12 +84,14 @@ it("marks where a favourite or a part comes from, and what a starred part is par
   expect(row("modelling")?.textContent).not.toContain("workflows.list.groups.basis");
 });
 
-// Spec: F97: a star on each Workflow, pressed for a favourite; Sol F97 S1: the stars wait until the settings are read and while a change saves.
+// Spec: F97: a star on each Workflow, pressed for a favourite; Sol F97 S1: the stars wait until the settings are read and while a change saves,
+// also one that starts while the list is shown.
 it.each([
   { status: "loaded", saving: false, held: false },
   { status: "loading", saving: false, held: true },
   { status: "loaded", saving: true, held: true },
 ] as const)("stars each Workflow, pressed for a favourite; settings $status, saving $saving: held $held", async ({ status, saving, held }) => {
+  await render();
   Object.assign(settings, { status, saving });
   await render();
   const stars = [...container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
