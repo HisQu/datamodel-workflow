@@ -65,28 +65,32 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
 # origin/v2 there is no change to classify, so every lane runs (fail closed).
 @pytest.mark.usefixtures("fleet")
 @pytest.mark.parametrize(
-    ("argv", "failing", "lanes"),
+    ("argv", "failing", "labels"),
     [
-        (["--tests", "tests/api"], None, [("focused", {"server-tests"})]),
+        (["--tests", "tests/api"], None, ["focused"]),
         (
             [],
             None,
             [
-                ("static", {"static-checks"}),
-                ("server", {"server-tests", "exchange"}),
-                ("visible-ids", {"check-visible-ids"}),
-                ("packaged", {"packaged-install"}),
-                ("tray", {"check-tray"}),
+                "static",
+                "server-api",
+                "server-seeding",
+                "server-threads",
+                "server-rest",
+                "exchange",
+                "visible-ids",
+                "packaged",
+                "tray",
             ],
         ),
-        ([], "server", [("static", {"static-checks"}), ("server", {"server-tests", "exchange"})]),
+        ([], "server-api", ["static", "server-api"]),
     ],
 )
 def test_a_gate_that_runs_here_runs_its_units_in_turn_until_one_fails(
     monkeypatch: pytest.MonkeyPatch,
     argv: list[str],
     failing: str | None,
-    lanes: list[tuple[str, set[str]]],
+    labels: list[str],
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     ran: list[Unit] = []
@@ -99,14 +103,15 @@ def test_a_gate_that_runs_here_runs_its_units_in_turn_until_one_fails(
 
     def local_gate(unit: Unit, **_kwargs: object) -> int:
         ran.append(unit)
-        return 1 if unit.lane == failing else 0
+        return 1 if unit.label == failing else 0
 
     monkeypatch.setattr(cli, "local_gate", local_gate)
 
     assert cli.main(argv) == (0 if failing is None else 1)
-    assert [(unit.lane, {str(stage) for stage in unit.stages}) for unit in ran] == lanes
+    assert [unit.label for unit in ran] == labels
     assert {unit.revision for unit in ran} == {FICTIONAL_COMMIT}
-    assert [list(unit.tests) for unit in ran] == [argv[1:]] * len(ran)
+    if argv:
+        assert ran[0].tests == ("tests/api",)
 
 
 # Spec: BV-7 Purpose and S8 slice 2: options no run can honour are refused before the fleet is

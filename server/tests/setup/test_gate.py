@@ -222,7 +222,7 @@ def test_a_head_that_moves_after_planning_changes_nothing_the_gate_reads(
 
 
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-def test_the_server_lanes_plan_names_its_stacks_and_the_focused_one_leaves_out_the_exchange(
+def test_the_exchange_lanes_plan_names_its_stacks_and_the_focused_one_leaves_it_out(
     gate: ModuleType,
 ) -> None:
     gate_run = sample_run()
@@ -230,7 +230,7 @@ def test_the_server_lanes_plan_names_its_stacks_and_the_focused_one_leaves_out_t
 
     def steps(*, focused: bool, build_nrese: bool = False) -> list[str]:
         # Named tests run on the focused lane, without the exchange stack (local_run.server_tests).
-        unit = gate_unit("focused", tests=("tests/a.py",)) if focused else gate_unit("server")
+        unit = gate_unit("focused", tests=("tests/a.py",)) if focused else gate_unit("exchange")
         exclusions = dict(gate.OPT_IN_EXCLUSIONS)
         if focused:
             exclusions[gate.EXCHANGE_TEST] = "this lane starts no exchange stack"
@@ -255,7 +255,7 @@ def test_the_server_lanes_plan_names_its_stacks_and_the_focused_one_leaves_out_t
 
     assert "dmw-gate-0000abcd-mongo" in full
     assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
-    assert "(mongod 2g with a 512 MB oplog, mongot 2g; 2 cpus each)" in full
+    assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in full
     assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in limited
     assert "project dmw-gate-0000abcd-exchange" in full
     assert "remove exactly what carries dmw-gate-0000abcd" in full

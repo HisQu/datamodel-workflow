@@ -118,7 +118,7 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
         "ram_gb": ask.ram_gb,
     }
     spec: dict[str, object] = {
-        "id": f"dmw-gate-{unit.lane}-{unit.revision[:8]}-{secrets.token_hex(2)}",
+        "id": f"dmw-gate-{unit.label}-{unit.revision[:8]}-{secrets.token_hex(2)}",
         "group": GROUP,
         "kind": kind,
         "priority": PRIORITY,
@@ -156,7 +156,7 @@ def run_set(
     jobs = JobSet(cli)
     if jobs.submit([job(unit, checkout) for unit in units]) is None:
         return None
-    lanes = dict(zip(jobs.ids, (unit.lane for unit in units), strict=True))
+    lanes = dict(zip(jobs.ids, (unit.label for unit in units), strict=True))
     for job_id, lane in lanes.items():
         print(f"Gate lane {lane}: fleet job {job_id}; `fleet why {job_id}` says what it waits for.")
     print(f"Waiting up to {deadline_minutes:g} min for {len(lanes)} jobs.", flush=True)

@@ -250,7 +250,9 @@ def server_tests(  # noqa: PLR0913
     run_only = ("--junitxml=", "--numprocesses=", "--dist=")
     rerun = [*(part for part in pytest if not part.startswith(run_only)), "--numprocesses=0"]
     pytest += unit.tests
-    pytest += [f"--ignore={name}" for name in exclusions]
+    # A shard's own ignores (the `rest` shard: the other shards' folders) beside the opt-in
+    # exclusions, which no shard runs.
+    pytest += [f"--ignore={name}" for name in [*unit.ignores, *exclusions]]
     steps = plan(
         unit,
         gate_run,

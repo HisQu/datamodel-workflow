@@ -14,6 +14,8 @@ from tests.setup.gate_support import gate_unit
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from tests.setup.gate_support import Unit
+
 # Like the other setup tests, load standalone scripts at runtime: they are not server packages.
 packaged_install = importlib.import_module("gate_runner.packaged_install")
 common = importlib.import_module("gate_runner.common")
@@ -96,6 +98,7 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
         ("tray", "check-tray"),
         ("server", "server tests"),
         ("focused", "server tests"),
+        ("exchange", "server tests"),
     ],
 )
 def test_a_lanes_run_starts_only_its_own_work(
@@ -128,33 +131,23 @@ def test_a_lanes_run_starts_only_its_own_work(
     assert seen == [started]
 
 
-# Spec: BV-7 step 3: a host without the pinned NRESE builds it in the server lane before the
-# databases start; a lane without the exchange stack builds none; a failure fails the lane.
-@pytest.mark.parametrize(
-    ("lane", "failure", "expected"),
-    [
-        ("server", None, ["nrese", "databases"]),
-        ("server", "databases", ["nrese", "databases"]),
-        ("focused", None, ["databases"]),
-    ],
-)
-def test_the_server_lane_builds_a_missing_nrese_before_its_databases(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    lane: str,
-    failure: str | None,
-    expected: list[str],
-) -> None:
+def server_lane(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, unit: Unit, failure: str | None = None
+) -> tuple[list[str], list[str]]:
+    """Run a server-test unit's lane with its databases faked: what it started, in order (an NRESE
+    build, the databases), and the pytest command it gave them."""
     local_run = importlib.import_module("gate_runner.local_run")
     dispatched: list[str] = []
+    pytest_argv: list[str] = []
 
     def run(argv: list[str], *_args: object, **_keywords: object) -> str:
         if local_run.NRESE_BUILD_RECIPE in argv:
             dispatched.append("nrese")
         return ""
 
-    def databases(*_args: object, **_keywords: object) -> None:
+    def databases(_checkout: Path, pytest: list[str], *_args: object, **_keywords: object) -> None:
         dispatched.append("databases")
+        pytest_argv.extend(pytest)
         if failure:
             raise common.GateError(failure)
 
@@ -169,11 +162,58 @@ def test_the_server_lane_builds_a_missing_nrese_before_its_databases(
     monkeypatch.setattr(local_run, "run", run)
     monkeypatch.setattr(local_run, "test_against_databases", databases)
     monkeypatch.setattr(local_run, "forbidden_outcomes", lambda *_a: [])
-    unit = gate_unit(lane, tests=("tests/a.py",) if lane == "focused" else ())
-
     if failure:
         with pytest.raises(common.GateError, match=failure):
             local_run.gate(unit, tmp_path / "snapshot", tmp_path / "results", sample_run)
     else:
         assert local_run.gate(unit, tmp_path / "snapshot", tmp_path / "results", sample_run) == 0
+    return dispatched, pytest_argv
+
+
+# Spec: BV-7 step 3: a host without the pinned NRESE builds it in the exchange lane before the
+# databases start; a lane without the exchange stack builds none; a failure fails the lane.
+@pytest.mark.parametrize(
+    ("lane", "failure", "expected"),
+    [
+        ("exchange", None, ["nrese", "databases"]),
+        ("exchange", "databases", ["nrese", "databases"]),
+        ("server", None, ["databases"]),
+        ("focused", None, ["databases"]),
+    ],
+)
+def test_the_exchange_lane_builds_a_missing_nrese_before_its_databases(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    lane: str,
+    failure: str | None,
+    expected: list[str],
+) -> None:
+    unit = gate_unit(lane, tests=("tests/a.py",) if lane == "focused" else ())
+
+    dispatched, _pytest = server_lane(tmp_path, monkeypatch, unit, failure)
+
     assert dispatched == expected
+
+
+# Spec: slice 3 (S8, 31 Oct 2026): a shard runs its own folders; the rest shard runs every test
+# outside the other shards' folders, which it ignores; none runs the exchange test.
+@pytest.mark.parametrize(
+    ("tests", "ignores"),
+    [(("tests/api",), ()), ((), ("tests/api", "tests/seeding", "tests/seed", "tests/threads"))],
+)
+def test_a_shard_runs_its_folders_or_everything_outside_the_others(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tests: tuple[str, ...],
+    ignores: tuple[str, ...],
+) -> None:
+    unit = gate_unit("server", tests=tests, shard="api" if tests else "rest", ignores=ignores)
+
+    _dispatched, pytest_argv = server_lane(tmp_path, monkeypatch, unit)
+
+    assert [part for part in pytest_argv if part.startswith("tests/")] == list(tests)
+    ignored = [
+        part.removeprefix("--ignore=") for part in pytest_argv if part.startswith("--ignore=")
+    ]
+    assert ignored[: len(ignores)] == list(ignores)
+    assert common.EXCHANGE_TEST in ignored

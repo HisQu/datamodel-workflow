@@ -17,10 +17,12 @@ from .common import EXCHANGE_TEST, GateError
 from .phases import Scope
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from .levels import Classification
 
 UNIT_VARIABLE: Final = "GATE_UNIT_JSON"
-UNIT_FORMAT: Final = "dmw-gate-unit/1"
+UNIT_FORMAT: Final = "dmw-gate-unit/2"  # 2: a shard's name and ignores (slice 3)
 # A job's runner is the gated commit's gate, merged onto origin/v2; one that can't read what it
 # was given was planned by another (QL-3's and QL-12's jobs, 31 Oct 2026), and says the fix.
 OLDER_SUBMITTER: Final = (
@@ -106,15 +108,27 @@ LANES: Final = {
         profile="focused",
         ships_gta=True,
     ),
-    # The whole server suite against the databases and the exchange stack. Unmeasured as a lane
-    # of its own: ram_gb and est_min are the whole Linux gate's (8.7 GB peak rise in
-    # dmw-gate-khaleesi-proof-cf27844b-09f7, plus a fifth: 11; 16.0 min with the packaged stage),
-    # which held these tests and more; its containers' caps, 8 GiB, fit within it.
+    # One shard of the server suite (SHARDS) against its own databases, no exchange stack. The
+    # whole suite in one job peaked at mongod 1.08 GiB and mongot 0.37 GiB under 2g caps and a
+    # 7.9 GB host rise with 8 workers (dmw-gate-server-87826d43-0df8, 31 Oct 2026), so a shard
+    # takes the focused profile. Unmeasured per shard: a first guess of 4 workers and the
+    # profile's 2 GiB plus theirs; est_min the largest shard's 1,400 test-seconds over 4 workers,
+    # plus its databases, times 1.5.
     "server": Lane(
         needs=frozenset({Need.DOCKER}),
-        ask=Ask(cores=8, ram_gb=11, est_min=15),
+        ask=Ask(cores=4, ram_gb=4, est_min=10),
+        stages=frozenset({Stage.SERVER_TESTS}),
+        profile="focused",
+        ships_gta=True,
+    ),
+    # The exchange test against its stack (QLever and NRESE) and a MongoDB. Unmeasured as a lane:
+    # a first guess; a host without the pinned NRESE image builds it first (350 s on GamerGrill,
+    # dmw-gate-server-d5fc4f34-7e7c), beyond est_min.
+    "exchange": Lane(
+        needs=frozenset({Need.DOCKER}),
+        ask=Ask(cores=2, ram_gb=5, est_min=8),
         stages=frozenset({Stage.SERVER_TESTS, Stage.EXCHANGE}),
-        stall_after_min=30,
+        profile="focused",
         ships_gta=True,
     ),
     # Build, install, pair and run a library Python tool in a privileged container. PK-0 proof
@@ -147,6 +161,16 @@ LANES: Final = {
         linux=False,
     ),
 }
+# The server suite's shards: declared folders under server/, balanced by measured test-seconds
+# (dmw-gate-server-87826d43-0df8, 31 Oct 2026: 4,496 in all). `rest` holds every test outside
+# the others' folders, so a new folder runs there and none goes unrun; test_gate_plan.py checks
+# that each folder exists and none holds another.
+SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
+    "api": ("tests/api",),  # 1,400 s
+    "seeding": ("tests/seeding", "tests/seed"),  # 1,229 s
+    "threads": ("tests/threads",),  # 838 s
+    "rest": (),  # 1,030 s: content, data, setup, accounts, source_control, kernel, the top level
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,7 +196,9 @@ class Request:
 @dataclass(frozen=True, slots=True)
 class GateUnit:
     """What one run of the gate does: the full commit it gates, its lane and stages, and its
-    options. A fleet job runs exactly this; `workers` None means half this host's CPUs."""
+    options. A fleet job runs exactly this; `workers` None means half this host's CPUs. A shard
+    of the server suite names itself and carries its paths: `tests` to run, or for the `rest`
+    shard the other shards' folders to `ignore`."""
 
     revision: str
     lane: str
@@ -182,6 +208,13 @@ class GateUnit:
     purpose: Purpose | None = None
     decides: str | None = None
     clean: bool = False
+    shard: str = ""
+    ignores: tuple[str, ...] = ()
+
+    @property
+    def label(self) -> str:
+        """The lane, and the shard when it is one: what job ids and verdicts name."""
+        return f"{self.lane}-{self.shard}" if self.shard else self.lane
 
     def __post_init__(self) -> None:
         if not FULL_COMMIT.fullmatch(self.revision):
@@ -195,6 +228,8 @@ class GateUnit:
     def scope(self) -> Scope:
         if Stage.STATIC in self.stages:
             return Scope.STATIC_ONLY
+        if self.shard:
+            return Scope.SHARD
         if self.tests:
             return Scope.SELECTED_SERVER
         for stage, scope in (
@@ -217,6 +252,8 @@ class GateUnit:
             "purpose": self.purpose,
             "decides": self.decides,
             "clean": self.clean,
+            "shard": self.shard,
+            "ignores": list(self.ignores),
         }
         # The gate runs on bare Python, without the server's dmw.kernel.json_forms (Q-133).
         return json.dumps(unit, separators=(",", ":"))  # noqa: TID251
@@ -241,6 +278,8 @@ class GateUnit:
                 purpose=None if unit["purpose"] is None else Purpose(unit["purpose"]),
                 decides=None if unit["decides"] is None else str(unit["decides"]),
                 clean=unit["clean"] is True,
+                shard=str(unit["shard"]),
+                ignores=tuple(str(path) for path in unit["ignores"]),
             )
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             message = f"the fleet job's gate unit doesn't read ({error}): {text[:200]!r}"
@@ -262,9 +301,17 @@ def units_for(
     """The units `request` runs at `revision`, one for each lane, from the change's
     classification in the submitting checkout. A builder: the static check, the tests the change
     mirrors, and the stages its paths select; with a purpose, or without a classification (no
-    integration ref: fail closed), every lane the change can need."""
+    integration ref: fail closed), every lane the change can need, the server suite as its
+    shards."""
 
-    def unit(lane: str, stages: set[Stage], tests: tuple[str, ...] = ()) -> GateUnit:
+    def unit(
+        lane: str,
+        stages: set[Stage],
+        tests: tuple[str, ...] = (),
+        *,
+        shard: str = "",
+        ignores: tuple[str, ...] = (),
+    ) -> GateUnit:
         return GateUnit(
             revision=revision,
             lane=lane,
@@ -274,15 +321,25 @@ def units_for(
             purpose=request.purpose,
             decides=request.decides,
             clean=request.clean,
+            shard=shard,
+            ignores=ignores,
         )
 
+    exchange = unit("exchange", {Stage.SERVER_TESTS, Stage.EXCHANGE}, (EXCHANGE_TEST,))
     if request.tests:
         return (unit("focused", {Stage.SERVER_TESTS}, request.tests),)
     if request.purpose is not None or found is None:
-        # The server lane runs the database-free tests too: the static lane leaves them out.
+        # The shards run the database-free tests too: the static lane leaves them out.
+        declared = tuple(folder for folders in SHARDS.values() for folder in folders)
         units = [
             unit("static", {Stage.STATIC}),
-            unit("server", {Stage.SERVER_TESTS, Stage.EXCHANGE}),
+            *(
+                unit("server", {Stage.SERVER_TESTS}, folders, shard=name)
+                if folders
+                else unit("server", {Stage.SERVER_TESTS}, shard=name, ignores=declared)
+                for name, folders in SHARDS.items()
+            ),
+            exchange,
             unit("visible-ids", {Stage.VISIBLE_IDS}),
         ]
         if found is None or found.packaged_in_full_gate:
@@ -295,7 +352,7 @@ def units_for(
     if found.focused_tests:
         units.append(unit("focused", {Stage.SERVER_TESTS}, found.focused_tests))
     if "exchange" in at_tip:
-        units.append(unit("server", {Stage.SERVER_TESTS, Stage.EXCHANGE}, (EXCHANGE_TEST,)))
+        units.append(exchange)
     if "packaged-narrow" in at_tip:
         units.append(unit("packaged", {Stage.PACKAGED}))
     if "tray" in at_tip:

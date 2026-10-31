@@ -30,6 +30,11 @@ class Unit(Protocol):
     stages: frozenset[str]
     tests: tuple[str, ...]
     workers: int | None
+    shard: str
+    ignores: tuple[str, ...]
+
+    @property
+    def label(self) -> str: ...
 
     def to_json(self) -> str: ...
 
