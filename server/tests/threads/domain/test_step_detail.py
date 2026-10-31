@@ -32,6 +32,7 @@ from dmw.threads.domain.thread_status import (
 )
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from tests.threads.log_builder import OUTLINE, LogBuilder
+from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
 if TYPE_CHECKING:
     import pytest
@@ -59,6 +60,48 @@ def test_a_rerun_shows_only_what_its_own_attempt_made() -> None:
     made = rerun.attempt_output("annotate", OutputPartName.ANSWER)
     assert made is not None
     assert made.entry == second_finish
+
+
+def test_an_attempt_lists_its_own_agents_tool_runs_and_a_rerun_only_its_own() -> None:
+    """WD-4 L-2a, L2-C2 (Sol design review r0, F2): a call belongs to the attempt whose
+    request started its agent turn; finished, it keeps its outcome; open, C's one turn rule
+    names it; a rerun's attempt shows none of the first attempt's."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    agent, done, open_run = TurnId.generate(), TurnId.generate(), TurnId.generate()
+    request = log.requested(agent, step_key="annotate")
+    done_request = log.appended(
+        built_in_tool_request(done, step_key=None, based_on_entry=request, called_in=agent)
+    )
+    finish = log.appended(tool_turn_finished(done, done_request))
+    log.appended(
+        built_in_tool_request(open_run, step_key=None, based_on_entry=request, called_in=agent)
+    )
+
+    def runs(builder: LogBuilder) -> list[tuple[str, StepDisplayState | None, int | None]]:
+        view = fold_path(builder.entries, OUTLINE, first_own_number=1)
+        steps = folded_steps(view, OUTLINE, NO_PERSON_INPUTS)
+        folded = folded_status(view, steps, OUTLINE)
+        details = step_details(steps, folded, view, turn_states={}, waits=())
+        attempt = next(step.attempt for step in details if step.step_key == "annotate")
+        assert attempt is not None
+        return [(run.turn_id, run.display_state, run.finished_entry) for run in attempt.tool_runs]
+
+    assert runs(log) == [
+        (str(open_run), StepDisplayState.QUEUED, None),
+        (str(done), StepDisplayState.DONE, finish),
+    ], "open ones first, then in the order asked"
+
+    # A branch keeps the attempt: its finished call as it ended, the call still open on the
+    # parent's path with no state, never queued or running here, both history in the order
+    # asked (Sol code review c1, C1-02).
+    log.finished(agent, request)
+    log.forked(f"{log.thread_id}#{log.entries[-1].number}")
+    assert runs(log) == [(str(done), StepDisplayState.DONE, finish), (str(open_run), None, None)]
+
+    again = TurnId.generate()
+    log.requested(again, step_key="annotate")
+    assert runs(log) == []
 
 
 def test_a_value_says_how_a_text_begins_or_how_many_a_set_holds() -> None:
@@ -107,7 +150,7 @@ def test_the_detail_carries_at_most_its_budget_of_values_and_counts_the_rest(
     monkeypatch.setattr(status_projection, "DETAIL_VALUES", 1)
 
     details = step_details(
-        steps, folded_status(view, steps, OUTLINE), view, open_turn_state=None, waits=()
+        steps, folded_status(view, steps, OUTLINE), view, turn_states={}, waits=()
     )
 
     attempts = [step.attempt for step in details if step.attempt is not None]
@@ -188,7 +231,7 @@ def test_a_finished_runs_part_done_group_shows_its_remainder_as_its_steps_show_i
     view = fold_path(log.entries, GROUPED, first_own_number=1)
     steps = folded_steps(view, GROUPED, NO_PERSON_INPUTS)
     details = step_details(
-        steps, folded_status(view, steps, GROUPED), view, open_turn_state=None, waits=()
+        steps, folded_status(view, steps, GROUPED), view, turn_states={}, waits=()
     )
 
     (group,) = projected_groups(details)
