@@ -1,11 +1,12 @@
 """Fleet jobs submitted and waited for together (scripts/gate_runner/fleet.py `JobSet`), the one
 DMW fleet client the gate's lanes and `just sandbox` share: in order, each waited for as `wait`
-waits, results copied, and what is still open cancelled when the set can't finish (S8 slice 2,
+waits, results copied, and what is still open cancelled once the set can't pass (S8 slice 2,
 31 Oct 2026). The fleet itself is faked; no job is submitted."""
 
 from __future__ import annotations
 
 import subprocess
+import threading
 from typing import TYPE_CHECKING
 
 import pytest
@@ -20,7 +21,8 @@ def answered(code: int = 0, stderr: str = "") -> subprocess.CompletedProcess[str
 
 
 class FakeFleet:
-    """`fleet submit`, `wait`, `cancel` and `results` for a set, recording what was asked."""
+    """`fleet submit`, `wait`, `cancel` and `results` for a set, recording what was asked. A job
+    in `until_cancelled` ends only once it is cancelled, as a running job does."""
 
     def __init__(self, fleet: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
         self.submitted: list[str] = []
@@ -28,7 +30,12 @@ class FakeFleet:
         self.copied: list[str] = []
         self.refuse: str | None = None
         self.unreachable_from: int | None = None
+        self.interrupt_submitting: str | None = None
         self.interrupt_at: str | None = None
+        self.wait_fails_at: str | None = None
+        self.states: dict[str, str] = {}
+        self.until_cancelled: set[str] = set()
+        self._ends = {job_id: threading.Event() for job_id in ("static", "server", "packaged")}
         monkeypatch.setattr(fleet, "submit", self.submit)
         monkeypatch.setattr(fleet, "wait", self.wait)
         monkeypatch.setattr(fleet, "capture", self.capture)
@@ -37,6 +44,8 @@ class FakeFleet:
     def submit(self, _cli: str, spec: dict[str, object]) -> str | None:
         if self.unreachable_from is not None and len(self.submitted) >= self.unreachable_from:
             return None
+        if spec["id"] == self.interrupt_submitting:
+            raise KeyboardInterrupt
         if spec["id"] == self.refuse:
             message = f"the fleet refused the gate job: {spec['id']}"
             raise self.error(message)
@@ -46,11 +55,22 @@ class FakeFleet:
     def wait(self, _cli: str, job_id: str, _deadline: float) -> dict[str, str]:
         if job_id == self.interrupt_at:
             raise KeyboardInterrupt
-        return {"id": job_id, "state": "done", "note": "", "results": f"R/{job_id}"}
+        if job_id == self.wait_fails_at:
+            message = f"fleet job {job_id} did not end before the deadline."
+            raise self.error(message)
+        if job_id in self.until_cancelled:
+            assert self._ends[job_id].wait(5), f"{job_id} was never cancelled"
+            return {"id": job_id, "state": "cancelled", "note": "", "results": ""}
+        state = self.states.get(job_id, "done")
+        return {"id": job_id, "state": state, "note": "", "results": f"R/{job_id}"}
 
     def capture(self, argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         verb, job_id = argv[1], argv[2]
-        (self.cancelled if verb == "cancel" else self.copied).append(job_id)
+        if verb == "cancel":
+            self.cancelled.append(job_id)
+            self._ends[job_id].set()
+        else:
+            self.copied.append(job_id)
         return answered()
 
 
@@ -88,6 +108,21 @@ def test_a_refusal_after_some_were_queued_cancels_them(
     assert fake.cancelled == ["static", "server"]
 
 
+# Spec: Sol r1 on slice 2 (31 Oct 2026): an interrupt while the set is being submitted cancels
+# the jobs already queued; none runs on unwatched.
+def test_an_interrupt_during_submission_cancels_those_queued(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeFleet(fleet, monkeypatch)
+    fake.interrupt_submitting = "packaged"
+    jobs = fleet.JobSet("fleet")
+
+    with pytest.raises(KeyboardInterrupt):
+        jobs.submit(specs("static", "server", "packaged"))
+
+    assert fake.cancelled == ["static", "server"]
+
+
 @pytest.mark.parametrize(("unreachable_from", "queued"), [(0, None), (1, "raises")])
 def test_an_unreachable_coordinator_is_told_apart_before_and_after_the_first_job(
     fleet: ModuleType,
@@ -108,6 +143,47 @@ def test_an_unreachable_coordinator_is_told_apart_before_and_after_the_first_job
     assert fake.cancelled == ([] if queued is None else ["static"])
 
 
+# Spec: the signed-off shape (S8, 31 Oct 2026) and Sol r1 on slice 2: once a job ends other than
+# done the set can't pass, so the jobs still running are cancelled at once, each once, and their
+# ends come back as cancelled.
+def test_a_job_that_ends_other_than_done_cancels_the_rest(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeFleet(fleet, monkeypatch)
+    fake.states = {"static": "failed"}
+    fake.until_cancelled = {"server", "packaged"}
+    jobs = fleet.JobSet("fleet")
+    jobs.submit(specs("static", "server", "packaged"))
+
+    ended = jobs.wait_all(fleet.time.monotonic() + 60)
+
+    assert {job_id: answer["state"] for job_id, answer in ended.items()} == {
+        "static": "failed",
+        "server": "cancelled",
+        "packaged": "cancelled",
+    }
+    assert sorted(fake.cancelled) == ["packaged", "server"]
+
+
+# Spec: Sol r1 on slice 2: a wait that fails (its deadline passed) ends the set; every job still
+# open is cancelled, and the error names them.
+def test_a_wait_that_fails_cancels_the_open_jobs_and_names_them(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeFleet(fleet, monkeypatch)
+    fake.wait_fails_at = "server"
+    fake.until_cancelled = {"static"}
+    jobs = fleet.JobSet("fleet")
+    jobs.submit(specs("static", "server"))
+
+    with pytest.raises(
+        fleet.FleetError, match=r"The set's open jobs are cancelled: static, server\.$"
+    ):
+        jobs.wait_all(fleet.time.monotonic() + 60)
+
+    assert fake.cancelled == ["static", "server"]
+
+
 def test_an_interrupt_while_waiting_cancels_the_jobs_still_open(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -119,9 +195,9 @@ def test_an_interrupt_while_waiting_cancels_the_jobs_still_open(
     with pytest.raises(KeyboardInterrupt):
         jobs.wait_all(fleet.time.monotonic() + 60)
 
-    # static ended before the interrupt was read; the rest are cancelled, nothing twice.
-    assert "static" not in fake.cancelled
-    assert set(fake.cancelled) == {"server", "packaged"} - set(jobs.ended)
+    # A job that ended is never cancelled; every other one is, once.
+    assert set(fake.cancelled) == set(fake.submitted) - set(jobs.ended)
+    assert "server" in fake.cancelled
     assert len(fake.cancelled) == len(set(fake.cancelled))
 
 

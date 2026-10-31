@@ -300,42 +300,60 @@ def test_the_report_names_what_the_checks_left_to_apply(
 
 
 # Spec: S8 slice 2 (31 Oct 2026): a gate's lanes are fleet jobs waited for together; each job's
-# summary is read back, a failed lane included, then one last line names the lanes that failed;
-# the gate passes only when every lane passed.
-@pytest.mark.parametrize("failing", [(), ("server",)])
+# summary is read back, a failed lane included, then one last line names the lanes that failed and
+# those the set cancelled once one had (JobSet); the gate passes only when every lane passed.
+@pytest.mark.parametrize(
+    ("failing", "cancelled", "verdict"),
+    [
+        ((), (), "GATE PASSED at {}: lanes static, server, packaged passed."),
+        (("server",), (), "GATE FAILED at {}: lanes server failed."),
+        (
+            ("static",),
+            ("server", "packaged"),
+            "GATE FAILED at {}: lanes static failed; lanes server, packaged cancelled.",
+        ),
+    ],
+)
 def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
     fleet: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    *,
     failing: tuple[str, ...],
+    cancelled: tuple[str, ...],
+    verdict: str,
 ) -> None:
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    monkeypatch.setattr(fleet, "submit", lambda _cli, spec: spec["id"])
-    monkeypatch.setattr(
-        fleet, "wait", lambda _cli, job_id, _deadline: {"id": job_id, "state": "done"}
-    )
+    def lane(job_id: str) -> str:
+        return job_id.split("-")[2]
+
+    def wait(_cli: str, job_id: str, _deadline: float) -> dict[str, str]:
+        state = "done"
+        if lane(job_id) in failing:
+            state = "failed"
+        elif lane(job_id) in cancelled:
+            state = "cancelled"
+        return {"id": job_id, "state": state}
+
     reported: list[str] = []
 
     def report(job_id: str, _ended: dict[str, str]) -> int:
-        lane = job_id.split("-")[2]
-        reported.append(lane)
-        return 1 if lane in failing else 0
+        reported.append(lane(job_id))
+        return 1 if lane(job_id) in failing + cancelled else 0
 
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    monkeypatch.setattr(fleet, "submit", lambda _cli, spec: spec["id"])
+    monkeypatch.setattr(fleet, "wait", wait)
+    monkeypatch.setattr(fleet, "capture", lambda _argv, **_kwargs: completed(0))
     monkeypatch.setattr(fleet, "report", report)
     units = [gate_unit("static"), gate_unit("server"), gate_unit("packaged")]
 
     code = fleet.run_set("fleet", units, Path("/c"), 60)
 
     assert reported == ["static", "server", "packaged"]
+    assert code == (1 if failing else 0)
     printed = capsys.readouterr()
     last = (printed.out + printed.err).strip().splitlines()[-1]
-    if failing:
-        assert code == 1
-        assert last == f"GATE FAILED at {FICTIONAL_COMMIT[:9]}: lanes server failed."
-    else:
-        assert code == 0
-        passed = "lanes static, server, packaged passed."
-        assert last == f"GATE PASSED at {FICTIONAL_COMMIT[:9]}: {passed}"
+    assert last == verdict.format(FICTIONAL_COMMIT[:9])
 
 
 def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(

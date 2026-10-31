@@ -22,7 +22,7 @@ import sys
 import tempfile
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final, TextIO, override
@@ -40,6 +40,9 @@ if TYPE_CHECKING:
 CLI_VARIABLE: Final = "FLEET_CLI"
 # The CLI's exit status when it can't reach the coordinator; during `wait` it means "wait again".
 COORDINATOR_UNREACHABLE: Final = 4
+# The state of a job whose steps all ended well; `fleet wait --json` names any other end.
+DONE: Final = "done"
+CANCELLED: Final = "cancelled"
 # DMW's jobs stay at or below 550, after OWL-RS's (the fleet's owner, 26 Oct 2026).
 PRIORITY: Final = 540
 PRIORITY_REASON: Final = "DMW's gate before a push (`just gate`); DMW stays at or below 550"
@@ -147,8 +150,9 @@ def run_set(
     cli: str, units: Sequence[GateUnit], checkout: Path, deadline_minutes: float
 ) -> int | None:
     """One job for each unit, waited for together within the deadline; each job's log line and
-    then one verdict naming the lanes that failed. The gate's exit status, or None when the
-    coordinator can't be reached before any job was queued."""
+    then one verdict naming the lanes that failed, and those cancelled once one had (JobSet).
+    The gate's exit status, or None when the coordinator can't be reached before any job was
+    queued."""
     jobs = JobSet(cli)
     if jobs.submit([job(unit, checkout) for unit in units]) is None:
         return None
@@ -157,11 +161,15 @@ def run_set(
         print(f"Gate lane {lane}: fleet job {job_id}; `fleet why {job_id}` says what it waits for.")
     print(f"Waiting up to {deadline_minutes:g} min for {len(lanes)} jobs.", flush=True)
     ended = jobs.wait_all(time.monotonic() + deadline_minutes * 60)
-    failed = [lanes[job_id] for job_id in jobs.ids if report(job_id, ended[job_id]) != 0]
+    not_passed = [job_id for job_id in jobs.ids if report(job_id, ended[job_id]) != 0]
+    cancelled = [lanes[job] for job in not_passed if ended[job].get("state") == CANCELLED]
+    failed = [lanes[job] for job in not_passed if lanes[job] not in cancelled]
     revision = units[0].revision[:9]
     sys.stdout.flush()  # the verdict stays the last line, also when stderr is not stdout
-    if failed:
-        print(f"\nGATE FAILED at {revision}: lanes {', '.join(failed)} failed.", file=sys.stderr)
+    if not_passed:
+        named = [f"lanes {', '.join(failed)} failed"] if failed else []
+        named += [f"lanes {', '.join(cancelled)} cancelled"] if cancelled else []
+        print(f"\nGATE FAILED at {revision}: {'; '.join(named)}.", file=sys.stderr)
         return 1
     print(f"\nGATE PASSED at {revision}: lanes {', '.join(lanes.values())} passed.")
     return 0
@@ -199,8 +207,8 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
 
     Every few minutes, say why the job still waits. A coordinator restart ends a wait with
     exit 4, or with an answer that isn't one (empty or not JSON, as after the restart of
-    29 Oct 2026, 02:07): wait again. Past the deadline the job keeps its place, and the gate
-    fails here, naming the last answer it couldn't read."""
+    29 Oct 2026, 02:07): wait again. Past the deadline the wait fails, naming the last answer
+    it couldn't read; whoever waits decides the job's fate (JobSet cancels it)."""
     last_reason, unread = "", ""
     while time.monotonic() < deadline:
         with subprocess.Popen(  # noqa: S603 - argv built here, no shell
@@ -229,10 +237,7 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
         else:
             print(f"  {job_id}: `fleet wait` gave no answer ({unread}); waiting again.", flush=True)
         time.sleep(max(0.0, min(RETRY_SECONDS, deadline - time.monotonic())))
-    message = (
-        f"fleet job {job_id} did not end before the deadline. It keeps its place: "
-        f"`fleet wait {job_id}`, then `fleet results {job_id}`; or `fleet cancel {job_id}`."
-    )
+    message = f"fleet job {job_id} did not end before the deadline."
     if unread:
         message += f" The last `fleet wait` answer could not be read ({unread})."
     raise FleetError(message)
@@ -242,42 +247,52 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
 class JobSet:
     """Fleet jobs submitted and waited for together: the gate's lanes, or `just sandbox`'s jobs.
     The fleet has no wait or cancel for a set yet (its F63), so the set waits on each job as
-    `wait` does, side by side, and cancels the ones still open when it is interrupted."""
+    `wait` does, side by side. Once the set can't pass, it cancels the jobs still open: on a
+    refusal, a job that ends other than done, a wait that fails, or an interrupt (the signed-off
+    shape, 31 Oct 2026; Sol r1 on slice 2)."""
 
     cli: str
     ids: list[str] = field(default_factory=list)
     ended: dict[str, dict[str, str]] = field(default_factory=dict)
+    cancelled: list[str] = field(default_factory=list)
 
     def submit(self, specs: Sequence[dict[str, object]]) -> list[str] | None:
         """Each spec as a job, in order; None when the coordinator can't be reached before any
-        was queued. A refusal, or the coordinator gone after some were queued, cancels those."""
-        for spec in specs:
-            try:
-                job_id = submit(self.cli, spec)
-            except FleetError:
-                self.cancel_open()
-                raise
-            if job_id is None:
-                if not self.ids:
-                    return None
-                self.cancel_open()
-                message = f"the coordinator went away after {len(self.ids)} jobs were queued"
-                raise FleetError(message)
-            self.ids.append(job_id)
+        was queued. A refusal, the coordinator gone after some were queued, or an interrupt
+        cancels those queued."""
+        try:
+            for spec in specs:
+                if (job_id := submit(self.cli, spec)) is None:
+                    if not self.ids:
+                        return None
+                    message = f"the coordinator went away after {len(self.ids)} jobs were queued"
+                    raise FleetError(message)  # noqa: TRY301 - cancelled with the others below
+                self.ids.append(job_id)
+        except BaseException:
+            self.cancel_open()
+            raise
         return list(self.ids)
 
     def wait_all(self, deadline: float) -> dict[str, dict[str, str]]:
-        """Each job's end (state, note, results path), every job waited for until `deadline`;
-        an interrupt cancels the jobs still open."""
+        """Each job's end (state, note, results path), taken as it comes, until `deadline`. The
+        first that ends other than done cancels the rest, whose waits then end as cancelled; a
+        wait that fails, or an interrupt, cancels those still open and ends the set."""
         waiting = [job_id for job_id in self.ids if job_id not in self.ended]
         with ThreadPoolExecutor(max_workers=max(1, len(waiting))) as pool:
-            futures = {job_id: pool.submit(wait, self.cli, job_id, deadline) for job_id in waiting}
+            futures = {pool.submit(wait, self.cli, job_id, deadline): job_id for job_id in waiting}
             try:
-                for job_id, future in futures.items():
-                    self.ended[job_id] = future.result()
-            except KeyboardInterrupt:
+                for future in as_completed(futures):
+                    self.ended[futures[future]] = answer = future.result()
+                    if answer.get("state") != DONE:
+                        self.cancel_open()
+            except FleetError as error:
+                message = (
+                    f"{error} The set's open jobs are cancelled: {', '.join(self.cancel_open())}."
+                )
+                raise FleetError(message) from error
+            finally:
+                # An interrupt or any other error: nothing of the set runs on unwatched.
                 self.cancel_open()
-                raise
         return dict(self.ended)
 
     def results(self, to: Path) -> dict[str, Path]:
@@ -291,11 +306,13 @@ class JobSet:
             copied[job_id] = to / job_id
         return copied
 
-    def cancel_open(self) -> None:
-        """Cancel every job of the set that hasn't ended."""
-        for job_id in self.ids:
-            if job_id not in self.ended:
-                capture([self.cli, "cancel", job_id])
+    def cancel_open(self) -> list[str]:
+        """Cancel every job of the set that hasn't ended, each once; the ones cancelled now."""
+        now = [job for job in self.ids if job not in self.ended and job not in self.cancelled]
+        for job_id in now:
+            capture([self.cli, "cancel", job_id])
+            self.cancelled.append(job_id)
+        return now
 
 
 def ended_answer(stdout: str) -> dict[str, str] | None:
