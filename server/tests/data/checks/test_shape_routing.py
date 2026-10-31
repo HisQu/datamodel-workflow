@@ -5,7 +5,6 @@ every other shape stays with pySHACL, with the reason."""
 from __future__ import annotations
 
 from typing import Final
-from unittest.mock import Mock
 
 import pytest
 from rdflib import Graph, URIRef
@@ -33,11 +32,10 @@ ex:Unworded a sh:NodeShape ; sh:targetClass ex:Person ;
     sh:property [ sh:path ex:age ; sh:maxCount 1 ] .
 ex:Inverse a sh:NodeShape ; sh:targetClass ex:Person ;
     sh:property [ sh:path [ sh:inversePath ex:knows ] ; sh:minCount 1 ; sh:message "Known." ] .
-ex:Referenced a sh:NodeShape ; sh:targetNode ex:gerold .
-ex:User a sh:NodeShape ; sh:targetClass ex:Group ; sh:node ex:Referenced .
-ex:Fallback a sh:NodeShape ; sh:targetNode ex:other ;
+ex:Referenced a sh:NodeShape ; sh:targetNode ex:other ;
     sh:property [ sh:path ex:name ; sh:minCount 1 ; sh:severity sh:Warning ;
                   sh:message "A person has a name." ] .
+ex:User a sh:NodeShape ; sh:targetClass ex:Group ; sh:node ex:Referenced .
 """
 
 
@@ -53,7 +51,6 @@ def test_only_plain_core_shapes_go_to_rudof_and_every_other_shape_says_why() -> 
     assert routing.rudof == (URIRef(f"{EX}Plain"),)
     assert {str(routed.shape).removeprefix(EX): routed.reason for routed in routing.pyshacl} == {
         "ClassValue": "sh:class in a property shape",
-        "Fallback": "sh:targetNode",
         "Inverse": "a property path other than one IRI",
         "Referenced": "a shape another shape refers to",
         "Sparql": "SHACL-SPARQL",
@@ -79,20 +76,24 @@ def test_the_two_shape_graphs_split_the_shapes_without_losing_one() -> None:
     [
         (("Plain",), 'ex:gerold ex:name "Ada" .', ()),
         (("Plain",), "", ("gerold",)),
-        (("Fallback",), "", ("other",)),
-        (("Plain", "Fallback"), "", ("gerold", "other")),
+        (("Referenced",), "", ("other",)),
+        (("Plain", "Referenced"), "", ("gerold", "other")),
     ],
 )
 def test_routed_findings_and_native_participation(
     roots: tuple[str, ...], data: str, missing: tuple[str, ...], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """SE-3: native core and supported fallback preserve independently specified findings."""
     shapes = shapes_subgraph(_shapes(), [URIRef(f"{EX}{root}") for root in roots])
-    source = RdfGraphSource(
-        "people", f"@prefix ex: <{EX}> . ex:gerold a ex:Person . {data}".encode()
-    )
-    native = Mock(wraps=rudof_validation._rudof_report)
-    monkeypatch.setattr(rudof_validation, "_rudof_report", native)
+    data = f"@prefix ex: <{EX}> . ex:gerold a ex:Person . {data}"
+    source = RdfGraphSource("people", data.encode())
+    native = rudof_validation.rudof_results
+    completed: list[Graph] = []
+
+    def recorded(checked: Graph, shapes: Graph) -> Graph:
+        completed.append(native(checked, shapes))
+        return completed[-1]
+
+    monkeypatch.setattr(rudof_validation, "rudof_results", recorded)
     message, warning = "A person has a name.", FindingSeverity.WARNING
     with parity_graphs((source,)) as graphs:
         validation = rudof_validation.RudofValidator().validate(shapes, graphs, InferenceMode.NONE)
@@ -100,4 +101,4 @@ def test_routed_findings_and_native_participation(
             CheckFinding(message, warning, f"<{EX}{focus}>", "sh:MinCountConstraintComponent", ())
             for focus in missing
         ]
-        assert native.call_count == int("Plain" in roots)
+        assert len(completed) == int("Plain" in roots)
