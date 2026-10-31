@@ -5,7 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS
+from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.thread_status import folded_status, folded_steps
+from dmw.threads.preparation.wiring_facts import person_inputs
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -16,7 +19,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, ThreadId
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.thread_records import ThreadRecord
@@ -25,7 +28,7 @@ if TYPE_CHECKING:
     from dmw.threads.preparation.tool_turns import ToolTurnBuilder
     from dmw.threads.preparation.turn_builder import TurnBuilder
     from dmw.threads.services.thread_log.log import ThreadLog
-    from dmw.threads.services.turns.outlines import OutlineReader
+    from dmw.threads.services.turns.outlines import OutlineReader, PlannedOutline
     from dmw.threads.services.turns.sessions import SessionPolicy
 
 
@@ -62,11 +65,31 @@ class LoadedThread:
     path: tuple[ThreadEntry, ...]
     outline: WorkflowOutline | None
     view: PathView
+    person_inputs: PersonInputs
+    """What a person still gives each step first, planned once for this path: its status and
+    the runner's decision read the same."""
+
+    @classmethod
+    def of(
+        cls, thread: ThreadRecord, path: tuple[ThreadEntry, ...], planned: PlannedOutline | None
+    ) -> LoadedThread:
+        """The path folded with the outline of the Workflow it follows, and planned."""
+        outline = None if planned is None else planned.outline
+        view = fold_path(path, outline, first_own_number=thread.first_own_number)
+        return cls(
+            thread=thread,
+            path=path,
+            outline=outline,
+            view=view,
+            person_inputs=(
+                NO_PERSON_INPUTS if planned is None else person_inputs(planned.planner, view)
+            ),
+        )
 
     @property
     def steps(self) -> tuple[FoldedStep, ...]:
         """The Workflow's steps with their folded progress (W-22)."""
-        return folded_steps(self.view, self.outline)
+        return folded_steps(self.view, self.outline, self.person_inputs)
 
     @property
     def status(self) -> FoldedStatus:

@@ -1,4 +1,4 @@
-import type { ActionRefusal, ThreadViewer, ViewerActionName } from "../../../api/threads/liveMessages";
+import type { ActionRefusal, ThreadViewer, ViewerAction, ViewerActionName } from "../../../api/threads/liveMessages";
 
 /**
  * What the viewer may do in the Run, as module C decides it for them (W-22 slice 2): the same rules its commands
@@ -13,8 +13,12 @@ export interface ActionDecision {
 
 const NOT_LISTED: ActionDecision = { allowed: false, refusal: null };
 
+function listed(viewer: ThreadViewer, action: ViewerActionName, target: string | null): ViewerAction | undefined {
+  return (viewer.actions ?? []).find((candidate) => candidate.action === action && (target === null || candidate.target === target));
+}
+
 export function actionDecision(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): ActionDecision {
-  const found = (viewer.actions ?? []).find((candidate) => candidate.action === action && (target === null || candidate.target === target));
+  const found = listed(viewer, action, target);
   if (found === undefined) return NOT_LISTED;
   const refusal = found.refusal ?? null;
   return { allowed: refusal === null, refusal };
@@ -24,18 +28,17 @@ export function allows(viewer: ThreadViewer, action: ViewerActionName, target: s
   return actionDecision(viewer, action, target).allowed;
 }
 
-/** Refusals for who the viewer is (P-B): the action stays in view and says why. One for where the Run is now (a step
- * that ran, no active Workflow) leaves it out, as the plans' reach does. */
-const FOR_THE_VIEWER: ReadonlySet<ActionRefusal> = new Set<ActionRefusal>(["closed", "saved_not_host", "not_host", "not_own_route", "no_comment_permission"]);
-
 /** An action the screen shows: with the reason it is refused to this viewer, if it is. */
 export interface ActionOffer {
   readonly refusal: ActionRefusal | null;
 }
 
-/** The action as the screen offers it; `null` when it isn't shown. */
+/** The action as the screen offers it; `null` when it isn't shown. Module C says what a refusal is about (P-B): one
+ * about who the viewer is keeps the action in view with its reason; one about where the Run is now leaves it out. */
 export function actionOffer(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): ActionOffer | null {
-  const { allowed, refusal } = actionDecision(viewer, action, target);
-  if (allowed) return { refusal: null };
-  return refusal !== null && FOR_THE_VIEWER.has(refusal) ? { refusal } : null;
+  const found = listed(viewer, action, target);
+  if (found === undefined) return null;
+  const refusal = found.refusal ?? null;
+  if (refusal === null) return { refusal: null };
+  return found.concern === "viewer" ? { refusal } : null;
 }

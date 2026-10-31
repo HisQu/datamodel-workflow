@@ -31,7 +31,9 @@ class Scope(StrEnum):
     """What a passed gate job ran: one lane of the gate (plan.py)."""
 
     FULL = "full"
-    """The whole server suite against the databases and the exchange stack (the server lane)."""
+    """The whole server suite but the exchange test, in one job: a server unit without a shard."""
+    SHARD = "shard"
+    """One declared shard of the server suite (plan.SHARDS)."""
     SELECTED_SERVER = "selected-server"
     """Only the named or mirrored server test paths."""
     STATIC_ONLY = "static-only"

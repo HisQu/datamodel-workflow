@@ -31,7 +31,6 @@ from dmw.threads.domain.entries import (
     UserAuthor,
     user_author,
 )
-from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import (
     NoDecision,
     RecordWorkflowEvent,
@@ -126,9 +125,7 @@ class Runner:
                 "No Thread has this ID yet.",
                 details={"resource_kind": "thread", "thread_id": str(thread_id)},
             )
-        outline = await self._parts.outlines.path_outline(path)
-        view = fold_path(path, outline, first_own_number=thread.first_own_number)
-        return LoadedThread(thread=thread, path=path, outline=outline, view=view)
+        return LoadedThread.of(thread, path, await self._parts.outlines.path_planned(path))
 
     async def take_over_server_turns(self) -> None:
         """At startup and every sweep: take over each built-in turn whose lease ran out, in
@@ -198,7 +195,9 @@ class Runner:
                 return False
             loaded = await self.refresh(thread_id)
             serves = await self.route_sharing.serves_participants(loaded.view)
-            decision = decide(loaded.view, loaded.outline, serves_participants=serves)
+            decision = decide(
+                loaded.view, loaded.outline, loaded.person_inputs, serves_participants=serves
+            )
             match decision:
                 case NoDecision():
                     return False

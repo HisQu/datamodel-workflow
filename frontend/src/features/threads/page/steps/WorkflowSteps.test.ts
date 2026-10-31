@@ -58,6 +58,7 @@ const openViewer = (stepKeys: readonly string[]): ThreadViewer => ({
   actions: [
     ...stepKeys.flatMap((target) => (["run_step", "skip_step", "run_to"] as const).map((action) => ({ action, target, refusal: null }))),
     { action: "stop_run_to", target: null, refusal: null },
+    { action: "switch_workflow", target: null, refusal: null },
   ],
 });
 
@@ -117,14 +118,18 @@ it("runs all steps through the server's run to the last step, and Stop ends that
   expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", null);
 });
 
-it("keeps Run all, Run to here and Stop in view for a participant who doesn't host, says why, and runs nothing (W-22 slice 2)", async () => {
+it("keeps Run all, Run to here, Stop and Switch Workflow in view for a participant who doesn't host, says why, and runs nothing (W-22 slices 2 and 4)", async () => {
   const notHost = (stepKeys: readonly string[]): ThreadViewer => ({
-    actions: [...stepKeys.map((target) => ({ action: "run_to" as const, target, refusal: "not_host" as const })), { action: "stop_run_to", target: null, refusal: "not_host" }],
+    actions: [
+      ...stepKeys.map((target) => ({ action: "run_to" as const, target, refusal: "not_host" as const, concern: "viewer" as const })),
+      { action: "stop_run_to", target: null, refusal: "not_host", concern: "viewer" },
+      { action: "switch_workflow", target: null, refusal: "not_host", concern: "viewer" },
+    ],
   });
   await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" }, null, undefined, notHost(["slice", "plan", "propose"]));
-  const offered = [...button("threads.steps.runAll"), ...button("threads.steps.runToHere")];
-  expect(offered).toHaveLength(3);
-  expect(offered.map((element) => element.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"]);
+  const offered = [...button("threads.steps.runAll"), ...button("threads.steps.runToHere"), ...button("threads.switch.open")];
+  expect(offered).toHaveLength(4);
+  expect(offered.map((element) => element.getAttribute("aria-disabled"))).toEqual(["true", "true", "true", "true"]);
   expect(container.textContent).toContain("threads.refusals.not_host");
   await click(offered[0]);
   expect(runner.act).not.toHaveBeenCalled();
@@ -138,7 +143,7 @@ it("lets the current step run again only earlier steps this viewer may run, each
   const viewer: ThreadViewer = {
     actions: [
       { action: "run_step", target: "check", refusal: null },
-      { action: "run_step", target: "annotate", refusal: "not_own_route" },
+      { action: "run_step", target: "annotate", refusal: "not_own_route", concern: "viewer" },
       { action: "run_step", target: "slice", refusal: null },
     ],
   };

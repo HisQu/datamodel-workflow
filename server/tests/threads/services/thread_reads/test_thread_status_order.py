@@ -253,7 +253,7 @@ async def test_startup_writes_the_waiting_requests_audience_into_shape_3_and_cou
     for thread_id in runs.values():
         stored = await collection.find_one({"_id": thread_id.value})
         assert stored is not None
-        assert stored["projection_version"] == PROJECTION_VERSION == 3
+        assert stored["projection_version"] == PROJECTION_VERSION
     asked = await restarted.reads.listing(runs["asking"])
     assert asked is not None
     assert asked.projection.open_human_step == waiting
@@ -261,3 +261,51 @@ async def test_startup_writes_the_waiting_requests_audience_into_shape_3_and_cou
     assert needed is not None
     assert needed.projection.current_step == needs
     assert f"{older} Threads written in shape {PROJECTION_VERSION}" in caplog.messages
+
+
+async def test_startup_writes_a_shape_3_record_again_with_module_bs_missing_inputs(
+    processes_world: World,
+) -> None:
+    """WD-1+3 S1b: from shape 4, a step's missing inputs are module B's plan with what has run.
+    W-22 landing 3's code wrote shape 3 with the old rule, which kept an input that was already
+    filled in some cases (F-1: a fork point's result; D-5: a wire that gave nothing). A record of
+    shape 3 is written again at startup with the planned inputs."""
+    world = processes_world
+    _asking, needing, version = await _merged_steps(world)
+    started = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional run, needing",
+        workflow=VersionRef.parse(needing),
+        bindings=world.bindings.model_copy(update={"content_version": version}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="needing-shape-3",
+    )
+    thread_id = started.thread.thread_id
+    needs = (await _line(world, thread_id)).projection.current_step
+    assert needs is not None
+    assert needs.missing_inputs == ["note"]
+    collection = world.connection.document_collection(THREADS_COLLECTION_NAME)
+    # Shape 3 as the old rule wrote it: landing 3's fields, with an input B's plan finds filled.
+    await collection.update_many(
+        {"_id": thread_id.value},
+        {
+            "$set": {
+                "projection_version": 3,
+                "current_step.missing_inputs": ["instance_data", "note"],
+            }
+        },
+    )
+    stale = (await _line(world, thread_id)).projection.current_step
+    assert stale is not None
+    assert stale.missing_inputs == ["instance_data", "note"]
+
+    restarted = world.restarted()
+    await restarted.recover()
+
+    stored = await collection.find_one({"_id": thread_id.value})
+    assert stored is not None
+    assert stored["projection_version"] == PROJECTION_VERSION == 4
+    rewritten = await restarted.reads.listing(thread_id)
+    assert rewritten is not None
+    assert rewritten.projection.current_step == needs
