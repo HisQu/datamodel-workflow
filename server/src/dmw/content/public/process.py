@@ -9,10 +9,13 @@ from dmw.content.process.artifacts import (
 )
 from dmw.content.process.batch_artifacts import (
     AboxBatchContent,
+    BatchBudget,
     BatchParameters,
     BatchPlanContent,
     BatchSource,
     BatchUnit,
+    BatchUnitVita,
+    UnplannableVita,
 )
 from dmw.content.process.bindings import (
     BINDINGS_SCHEMA,
@@ -281,10 +284,12 @@ __all__ = [
     "AskedInput",
     "AtLeastRequirement",
     "BaseType",
+    "BatchBudget",
     "BatchParameters",
     "BatchPlanContent",
     "BatchSource",
     "BatchUnit",
+    "BatchUnitVita",
     "BuiltinToolRef",
     "BundledArtifact",
     "BundledTool",
@@ -429,6 +434,7 @@ __all__ = [
     "TypeLineage",
     "TypeModel",
     "TypeRef",
+    "UnplannableVita",
     "UploadedFile",
     "ValueKind",
     "ValueSource",

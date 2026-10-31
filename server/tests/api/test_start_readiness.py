@@ -10,18 +10,17 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.seeding import DmwApiClient
-from tests.api.library_extraction import bind_library, seed_library
-from tests.api.routes.data.test_instance_data_routes import _ok, api_world
+from tests.api.library_extraction import bind_library
+from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import facts_of
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
 
 pytestmark = pytest.mark.mongo_integration
-__all__ = ["api_world"]
 
 MODELLING_MODE: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
 PREPARE_THE_ENTRY: Final = "01a15806-d722-75c5-a78e-28bfc594d292"
@@ -29,15 +28,15 @@ SELECT_SIMILAR_EXAMPLES: Final = "01a159eb-e1b1-76d3-b59a-d054324eba18"
 MATCH_EQUIVALENT_TERMS: Final = "01a15be9-5843-739a-a993-1f42b251e033"
 
 
-def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: ApiWorld) -> None:
-    world = api_world
-    library = seed_library(world)
-    bind_library(world, library)
+def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    world = library_world
+    library = seeded_library.library_project_id
+    bindings = bind_library(world, library)
     api = DmwApiClient(TestClientTransport(world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     workflow = api.item_reference(library, MODELLING_MODE)
-    bindings = facts_of(world.thread_body)["bindings"]
-    assert isinstance(bindings, dict)
     assert bindings["subject"] is not None
 
     def prepared(bound: dict[str, JsonValue]) -> dict[str, JsonValue]:
