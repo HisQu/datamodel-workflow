@@ -92,6 +92,14 @@ describe("nodeText", () => {
     expect(words("selection:label_list:role:label_list")).toEqual({ kind: "Label list", fact: "Version 2.1.0 · 14 labels, with guidelines, examples that match the entry" });
   });
 
+  // Spec: W-22 P7, audit C2-02: a screen reader hears the Run's state as module C shows it, in the one word map.
+  it("announces a step's state on the run graph with C's word: a person's wait as Input", () => {
+    const step = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set()).nodes.find((node) => node.kind === "step");
+    if (step === undefined) throw new Error("the fixture has a step");
+    expect(nodeText(step, "input", t).label).toContain('workflows.node.state{"state":"threads.stepStates.input"}');
+    expect(nodeText(step, null, t).label).not.toContain("workflows.node.state");
+  });
+
   it("writes an annotation property's name out", () => {
     expect(propertyName("http://example.invalid/petitions#triggerPhrase")).toBe("trigger phrase");
     expect(propertyName("http://www.w3.org/2004/02/skos/core#editorialNote")).toBe("editorial note");

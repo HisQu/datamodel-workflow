@@ -1,55 +1,36 @@
-import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import { FLATTENED_KEY_SEPARATOR, type WorkflowGraph } from "./workflowGraph";
+import type { StepAttempt, StepDisplayState, ThreadDetail } from "../../../api/threads/liveMessages";
+import type { WorkflowGraph } from "./workflowGraph";
 
-/**
- * A Thread's step progress (T-7 step machine) on the graph's nodes (P-14 "Thread
- * overlay"). A step node shows its own state; a sub-workflow shows the state of its inner
- * steps taken together, so a collapsed input still says whether it ran, runs or failed.
- */
-export function graphProgress(graph: WorkflowGraph, progress: Readonly<Record<string, StepProgressState>>): ReadonlyMap<string, StepProgressState> {
-  const states = new Map<string, StepProgressState>();
-  const entries = Object.entries(progress);
-  for (const node of graph.nodes) {
-    if ((node.kind !== "step" && node.kind !== "sub_workflow") || node.progressKey === null) {
-      continue;
-    }
-    if (node.kind === "step") {
-      const state = progress[node.progressKey];
-      if (state !== undefined) {
-        states.set(node.id, state);
-      }
-      continue;
-    }
-    const innerPrefix = node.progressKey + FLATTENED_KEY_SEPARATOR;
-    const inner = entries.filter(([key]) => key.startsWith(innerPrefix)).map(([, state]) => state);
-    const combined = combinedState(inner);
-    if (combined !== null) {
-      states.set(node.id, combined);
-    }
-  }
-  return states;
+/** What a node shows of one Run (WD-4): its state as module C shows it, a step's latest attempt, a group's count. */
+export interface NodeRun {
+  readonly state: StepDisplayState;
+  /** `null` for a sub-workflow, and for a step before its first request. */
+  readonly attempt: StepAttempt | null;
+  /** A sub-workflow's steps done or skipped, of all of them; `null` for a step. */
+  readonly group: { readonly settled: number; readonly steps: number } | null;
 }
 
-/** The state of several steps run as one: a failure or a running step shows first. */
-export function combinedState(states: readonly StepProgressState[]): StepProgressState | null {
-  if (states.length === 0) {
-    return null;
+/** A Run on the graph's nodes, by node ID. */
+export type GraphRun = ReadonlyMap<string, NodeRun>;
+
+/**
+ * Module C's step detail and sub-workflow states (W-22, WD-4) on the graph's nodes: a step
+ * node takes its step's, a sub-workflow node its group's. Only a lookup by key; C decides
+ * every state, so a collapsed group says what C says of it.
+ */
+export function graphRun(graph: WorkflowGraph, detail: ThreadDetail): GraphRun {
+  const steps = new Map((detail.steps ?? []).map((step) => [step.step_key, step] as const));
+  const groups = new Map((detail.groups ?? []).map((group) => [group.group_key, group] as const));
+  const run = new Map<string, NodeRun>();
+  for (const node of graph.nodes) {
+    if ((node.kind !== "step" && node.kind !== "sub_workflow") || node.progressKey === null) continue;
+    if (node.kind === "step") {
+      const step = steps.get(node.progressKey);
+      if (step !== undefined) run.set(node.id, { state: step.display_state, attempt: step.attempt ?? null, group: null });
+      continue;
+    }
+    const group = groups.get(node.progressKey);
+    if (group !== undefined) run.set(node.id, { state: group.display_state, attempt: null, group: { settled: group.settled_steps, steps: group.steps } });
   }
-  const has = (state: StepProgressState) => states.includes(state);
-  if (has("failed")) {
-    return "failed";
-  }
-  if (has("in_progress")) {
-    return "in_progress";
-  }
-  if (has("due")) {
-    return "due";
-  }
-  if (states.every((state) => state === "skipped")) {
-    return "skipped";
-  }
-  if (states.every((state) => state === "done" || state === "skipped")) {
-    return "done";
-  }
-  return has("done") || has("skipped") ? "in_progress" : "not_due";
+  return run;
 }

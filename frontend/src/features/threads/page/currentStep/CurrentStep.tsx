@@ -7,7 +7,6 @@ import { THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
 import { usePaneQuery } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
-import type { ChipTone } from "../../../../ui/styles/chipStyles";
 import { classNames } from "../../../../ui/styles/classNames";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import WorkflowEditButtons from "../../../versions/workflowEdit/WorkflowEditButtons";
@@ -22,22 +21,14 @@ import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
 import EntryQuestion from "./EntryQuestion";
-import type { LabelledStepState } from "./stepFocus";
 import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
 import { mayRunStep } from "./stepRunPermission";
 import StepReads from "../steps/StepReads";
-import { currentStepStateText } from "../../status/stepStateWords";
-
-/** The tone of each state the step names in a chip (`LABELLED_STEP_STATES`). */
-const STATE_TONE: Readonly<Record<LabelledStepState, ChipTone>> = {
-  waitingForYou: "warning",
-  waitingForApproval: "warning",
-  running: "info",
-  failed: "danger",
-};
+import { STEP_STATE_TONE } from "../../status/stepStateTone";
+import { stepStateText } from "../../status/stepStateWords";
 
 interface CurrentStepProps {
   focus: StepFocusView;
@@ -82,7 +73,8 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
   const inputs = basePlan === undefined || plan === undefined ? null : stepInputs(basePlan, plan);
   const busy = runner.state.status === "submitting" || openTurn !== null;
   const mayRun = mayRunStep(mayWrite, overview.state, summary?.kind ?? null);
-  const labelled = current.state === "ready" || current.state === "needsInput" ? null : current.state;
+  // Ready says itself by Run, and Needs input by its question; the other states name C's word, as the graph does.
+  const labelled = current.state === "ready" || current.state === "needsInput" ? null : current.shown;
   // A step a run skipped runs again from here too (PC-4).
   const earlier = Object.entries(progress).flatMap(([stepKey, state]) => (state === "done" || state === "skipped" ? [stepKey] : []));
 
@@ -134,7 +126,7 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
             <h3 className="app-title text-sm font-semibold">{step?.number ?? current.position}. {stepName(current.stepKey)}</h3>
             {summary === null ? null : <StepKindMark kind={summary.kind} />}
             {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
-            {labelled === null ? null : <Chip tone={STATE_TONE[labelled]} size="compact">{currentStepStateText(labelled, t)}</Chip>}
+            {labelled === null ? null : <Chip tone={STEP_STATE_TONE[labelled]} size="compact">{stepStateText(labelled, t)}</Chip>}
           </div>
           {summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>}
           {step === undefined ? null : <StepReads reads={step.reads} bindings={focus.bindings} />}

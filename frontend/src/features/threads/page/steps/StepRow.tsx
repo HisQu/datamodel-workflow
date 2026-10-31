@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { StepPlan } from "../../../../api/content/stepPlans";
-import type { StepProgressState } from "../../../../api/threads/threadDecoders";
+import type { StepDisplayState } from "../../../../api/threads/liveMessages";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import AppButton from "../../../../ui/buttons/AppButton";
 import { classNames } from "../../../../ui/styles/classNames";
@@ -11,7 +11,7 @@ import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText } from "../../stepPlans/planText";
-import StepReadiness, { type ProducerProgress } from "../../stepPlans/StepReadiness";
+import StepReadiness from "../../stepPlans/StepReadiness";
 import type { StepInWorkflow } from "../currentStep/stepUses";
 import { useThreadContext } from "../threadPageContext";
 import { useRunDraft } from "../currentStep/useRunDraft";
@@ -22,7 +22,8 @@ interface StepRowProps {
   /** The step's number in its Workflow, as the graph numbers it; its place while the Workflow is unread. */
   readonly number: string;
   readonly step: StepInWorkflow | undefined;
-  readonly state: StepProgressState | undefined;
+  /** Its state as module C shows it (W-22). */
+  readonly state: StepDisplayState | undefined;
   readonly plan: ThreadStepPlan | undefined;
   readonly plans: ReadonlyMap<string, StepPlan>;
   readonly bindings: string | null;
@@ -39,8 +40,8 @@ interface StepRowProps {
   /** Opened: one row at a time beside the current step (F100, TR-B1-04). */
   readonly open: boolean;
   readonly onToggle: (open: boolean) => void;
-  /** Where each step it waits for is in this run (TR-B1-02). */
-  readonly progressOf: (stepKey: string) => ProducerProgress | null;
+  /** Each step it waits for as module C shows it in this Run (TR-B1-02, W-22). */
+  readonly stateOf: (stepKey: string) => StepDisplayState | null;
 }
 
 const NO_CHANGE = () => undefined;
@@ -52,11 +53,11 @@ const NO_CHANGE = () => undefined;
  * takes, and what it still lacks (TR-B1-04); its prompt and how each input is wired, from
  * module B's plan, fold under one detail. Looking at one runs nothing.
  */
-export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, onRun = null, busy, runBusy = busy, open, onToggle, progressOf }: StepRowProps) {
+export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, onRun = null, busy, runBusy = busy, open, onToggle, stateOf }: StepRowProps) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
   // A skipped step runs with what is typed in its row, as the current step does (PC-3, PC-4).
-  const draft = useRunDraft(threadId, onRun === null ? null : { stepKey, position: 0, state: "ready" }, overview.lastEntryNumber);
+  const draft = useRunDraft(threadId, onRun === null ? null : { stepKey, position: 0, state: "ready", shown: "ready" }, overview.lastEntryNumber);
   const shownPlan = draft.plan ?? plan;
   const definitionKind = step?.step?.kind ?? null;
   const kind = definitionKind === null ? null : stepKindOfDefinition(definitionKind);
@@ -72,7 +73,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
           <span className="app-text">{stepName(stepKey)}</span>
           {definitionKind === null ? null : <StepKindMark kind={definitionKind} />}
           {optional ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
-          {state === undefined || state === "not_due" ? null : <StepStateChip state={state} />}
+          {state === undefined || state === "upcoming" ? null : <StepStateChip state={state} />}
           {onRun === null ? null : (
             <AppButton
               variant="secondary"
@@ -115,7 +116,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
                 {shownPlan.inputs.length === 0 ? null : (
                   <p className={FORM_HELP_TEXT_CLASS}>{t("threads.steps.takes", { inputs: namesText(shownPlan.inputs.map((input) => input.label), t) })}</p>
                 )}
-                <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} progressOf={progressOf} />
+                <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} stateOf={stateOf} />
                 {editsInputs ? <PlannedInputsList inputs={shownPlan.inputs} stepName={stepName} values={draft.values} onChange={draft.change} /> : null}
                 {shownPlan.prompt === null && (editsInputs || shownPlan.inputs.length === 0) ? null : (
                   <details>

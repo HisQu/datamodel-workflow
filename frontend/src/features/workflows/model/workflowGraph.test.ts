@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
-import { combinedState, graphProgress } from "./graphProgress";
+import type { ThreadDetail } from "../../../api/threads/liveMessages";
+import { graphRun } from "./graphRun";
 import {
   ANNOTATE_AND_MODEL,
   BUILD_GUIDELINE,
@@ -193,23 +194,29 @@ describe("workflowGraph", () => {
   });
 });
 
-describe("graphProgress", () => {
-  it("puts a Thread's step states on step nodes and combines a collapsed sub-workflow's", () => {
-    const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
-    const states = graphProgress(graph, { "prepare_subject.expand": "done", annotate: "in_progress", review_annotations: "not_due" });
-    expect(states.get("prepare_subject")).toBe("done");
-    expect(states.get("annotate")).toBe("in_progress");
-    expect(states.has(ARTIFACT_NODE)).toBe(false);
+describe("graphRun", () => {
+  const attempt = { request_entry: 7, outputs: [{ name: "result", kind: "annotations", entry: 9, count: 3 }] } as const;
+  const detail: ThreadDetail = {
+    steps: [
+      { step_key: "prepare_subject.expand", progress: "done", display_state: "done" },
+      { step_key: "annotate", progress: "in_progress", display_state: "input", attempt },
+      { step_key: "review_annotations", progress: "not_due", display_state: "upcoming" },
+    ],
+    // C's group state, which the graph shows as it is, even where its own steps read otherwise.
+    groups: [{ group_key: "prepare_subject", display_state: "failed", settled_steps: 1, steps: 1 }],
+  };
+
+  it("puts module C's states and a step's attempt on the nodes, the group's on a collapsed sub-workflow (W-22 P7)", () => {
+    const run = graphRun(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()), detail);
+    expect(run.get("prepare_subject")).toEqual({ state: "failed", attempt: null, group: { settled: 1, steps: 1 } });
+    expect(run.get("annotate")).toEqual({ state: "input", attempt, group: null });
+    expect(run.has(ARTIFACT_NODE)).toBe(false);
   });
 
-  it("combines step states with failures and running steps first", () => {
-    expect(combinedState([])).toBeNull();
-    expect(combinedState(["done", "failed", "in_progress"])).toBe("failed");
-    expect(combinedState(["done", "due"])).toBe("due");
-    expect(combinedState(["done", "not_due"])).toBe("in_progress");
-    expect(combinedState(["skipped", "done"])).toBe("done");
-    expect(combinedState(["skipped"])).toBe("skipped");
-    expect(combinedState(["not_due", "not_due"])).toBe("not_due");
+  it("gives an opened sub-workflow's steps their own states", () => {
+    const run = graphRun(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject"])), detail);
+    const inner = [...run.entries()].find(([id]) => id !== "prepare_subject" && id.startsWith("prepare_subject"));
+    expect(inner?.[1].state).toBe("done");
   });
 });
 

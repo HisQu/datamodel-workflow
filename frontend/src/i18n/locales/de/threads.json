@@ -449,9 +449,12 @@
     "list": "{{first}} und {{last}}",
     "producer": {
       "failed": "„{{step}}“ ist fehlgeschlagen und braucht einen neuen Versuch",
+      "input": "„{{step}}“ wartet auf eine Antwort",
       "needs": "„{{step}}“ braucht zuerst Eingaben",
+      "queued": "„{{step}}“ wartet auf den Start",
       "ready": "„{{step}}“ kann jetzt laufen",
       "running": "„{{step}}“ läuft",
+      "waiting": "„{{step}}“ wartet auf einen freien Platz",
       "waitingForApproval": "„{{step}}“ wartet auf die Freigabe seines Werkzeugs",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
@@ -600,6 +603,24 @@
     "working": "Der Agent arbeitet …"
   },
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
+  "runGraph": {
+    "count": {
+      "annotations_one": "{{count}} Annotation",
+      "annotations_other": "{{count}} Annotationen",
+      "instance_data_one": "{{count}} Aussage",
+      "instance_data_other": "{{count}} Aussagen",
+      "other_one": "{{count}} Eintrag",
+      "other_other": "{{count}} Einträge",
+      "text_units_one": "{{count}} Texteinheit",
+      "text_units_other": "{{count}} Texteinheiten"
+    },
+    "groupSettled": "{{settled}} von {{steps}} Schritten erledigt",
+    "label": "Graph des Durchlaufs",
+    "noWorkflow": "Dieser Durchlauf folgt keinem Workflow.",
+    "openRun": "Den Durchlauf daneben öffnen",
+    "tabTitle": "Graph: {{title}}",
+    "workflow": "Workflow: {{name}}"
+  },
   "search": {
     "entry": "Eintrag #{{number}}",
     "label": "Durchläufe durchsuchen",
@@ -645,10 +666,12 @@
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",
     "input": "Eingabe",
+    "queued": "Wartet auf den Start",
     "ready": "Bereit",
     "running": "Läuft",
     "skipped": "Übersprungen",
     "upcoming": "Anstehend",
+    "waiting": "Wartet",
     "waitingForApproval": "Wartet auf Freigabe"
   },
   "steps": {
@@ -659,7 +682,7 @@
     "changeBound": "Ändern",
     "changeBoundHint": "Andere Elemente für {{items}} in den Bindungen des Projekts wählen",
     "label": "Workflow-Schritte",
-    "openRun": "Diesen Lauf neben dem Durchlauf öffnen",
+    "openRun": "Den Graph des Durchlaufs daneben öffnen",
     "reads": "Liest",
     "runAll": "Alle ausführen",
     "runToHere": "Bis hier ausführen",

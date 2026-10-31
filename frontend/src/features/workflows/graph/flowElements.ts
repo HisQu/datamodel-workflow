@@ -1,6 +1,6 @@
 import type { Edge, Node } from "@xyflow/react";
-import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { CardGeometry, Point } from "../model/cardGeometry";
+import type { NodeRun } from "../model/graphRun";
 import { absoluteOrigins, type EdgeRoute } from "../model/edgeRoutes";
 import type { NodeBox } from "../model/graphLayout";
 import { isExpandable, type GraphEdge, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
@@ -18,7 +18,8 @@ import type { NodeText } from "./nodeText";
 
 /** What the view knows about each node beyond the graph model. */
 export interface NodeDescription {
-  readonly state: StepProgressState | null;
+  /** What it shows of the Run on the run graph; `null` on the Workflow graph, or before C names it. */
+  readonly run: NodeRun | null;
   readonly text: NodeText;
   /** A card's geometry; `null` for an open frame, which holds other nodes. */
   readonly geometry: CardGeometry | null;

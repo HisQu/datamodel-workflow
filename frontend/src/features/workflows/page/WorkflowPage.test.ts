@@ -9,7 +9,7 @@ import WorkflowPage from "./WorkflowPage";
 
 interface ShownView { readonly view: "read"; readonly density: WorkflowGraphDensity; readonly layout: WorkflowGraphLayout }
 
-const shown = vi.hoisted(() => ({ views: [] as ShownView[], redirects: [] as { reference: string; carry: string | null }[] }));
+const shown = vi.hoisted(() => ({ views: [] as ShownView[], redirects: [] as { reference: string; carry: string | null }[], replaced: [] as string[] }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
 // The account's default differs from the density the address chooses.
@@ -21,9 +21,7 @@ vi.mock("../data/useProcess", () => ({
   useProcess: () => ({ state: { status: "loaded", value: { workflow: { name: "Fictional Workflow", description: "" }, catalogue: {} } }, reload: () => undefined }),
 }));
 vi.mock("./WorkflowActions", () => ({ default: () => null }));
-// A Thread's live state reaches the page through the app shell's provider.
-vi.mock("../../threads/live/threadLiveContext", () => ({ useLiveThread: () => undefined }));
-vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined }));
+vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined, usePaneRedirect: () => (route: string) => { shown.replaced.push(route); } }));
 vi.mock("../view/ProcessView", () => ({
   default: ({ density, layout }: { density: WorkflowGraphDensity; layout: WorkflowGraphLayout }) => { shown.views.push({ view: "read", density, layout }); return null; },
 }));
@@ -39,6 +37,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   shown.views = [];
   shown.redirects = [];
+  shown.replaced = [];
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -85,5 +84,15 @@ it("opens edit mode's old address as the edit's preparation, with the item it ca
   });
   await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
   expect(shown.redirects).toEqual([{ reference: REFERENCE, carry: "step-1@a" }]);
+  expect(shown.views).toEqual([]);
+});
+
+// Spec: F131, WD-4: a Run's graph is its own page, never the Workflow graph with states; the old address opens it.
+it("opens a Run's old address on the Workflow page as that Run's graph, without the Workflow graph", async () => {
+  const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], {
+    initialEntries: [`/workflows/${REFERENCE}?thread=fictional-run`],
+  });
+  await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+  expect(shown.replaced).toEqual(["/threads/fictional-run/graph"]);
   expect(shown.views).toEqual([]);
 });
