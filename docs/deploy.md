@@ -270,27 +270,37 @@ Memory at its highest, with RG loaded and searched: mongo 861 MB, server 760 MB,
 **After loading RG, run one search** (any word, in the app's search) before people arrive, so
 nobody waits for mongot's first index build.
 
-## D-12 · Rehearse a deploy on a PC
+## D-12 · Rehearse a deploy
 
-Before a deploy, rehearse the commit on the PC that holds DMW's local stacks:
+Before a deploy, rehearse the commit as a fleet job on a sandbox host:
 
 ```sh
-FLEET_OWNER=t3:<your thread> just deploy-rehearse <commit>     # --hours 2, --keep
-just deploy-rehearse-stop dmw-rehearse-<commit>
+FLEET_OWNER=t3:<your thread> just deploy-rehearse <commit> --from <deployed commit> --hours 0
+FLEET_OWNER=t3:<your thread> just deploy-rehearse <commit>      # held 2 h for clients
 ```
 
 A rehearsal that a deploy waits on names that deploy, `--decides "batch 8 deploy: W-22 shape 3"`:
 it then ranks with merge gates (the fleet's deploy-check class), as a sandbox walk with
 `--decides` does.
 
-It submits one fleet hold job (`scripts/deploy_rehearse.py`). The fleet checks the commit out
-and starts this production stack there for `localhost` with Caddy's own CA on
-`https://localhost:18443` (ports that clash with no developer server, on loopback only), every
-container labelled with the job. Once all are healthy, `.local/rehearsals/<name>/ready.json` names the
-origin, Caddy's root certificate and the installation's folder (`DEPLOY_DIRECTORY` for the
-`deploy-*` recipes). It samples memory every 30 s and takes the stack down at the deadline,
-on `deploy-rehearse-stop`, or when the PC runs short of memory: with its volumes and built
-images, or with `--keep` only its containers. `result.json` then lists each container's peak.
+It submits one fleet job (`scripts/deploy_rehearse.py`) with one step, on a Linux host that may
+build images. The step writes an installation for `localhost` with Caddy's own CA on
+`https://localhost:18443` (loopback only) and starts the production stack, every container
+labelled with the job and capped as the job declares to the fleet.
+
+**Stored data.** With `--from <deployed commit>`, the step first proves the deploy on a
+disposable copy: that commit's stack starts, a world is staged on it (`--stage
+tests.e2e.<world>`, a `staged-over-api:` world of that commit's own, or else Ada and Konrad),
+and it stops with its volumes kept. Then the commit's stack starts on those volumes, and every
+person staged must sign in. A package that changes stored data proves its migration so; the job
+fails when the new stack doesn't start on the old data or someone can't sign in.
+
+**Holding it.** Once up, the stack is held for `--hours` (default 2; 0: not at all) or until
+`fleet cancel <job>`, and each container's memory is sampled every 30 s. Clients reach it after
+`fleet forward <job> 18443 --local 18443`. When it ends, the stack goes with its volumes and
+built images, and `fleet results <job> --to <folder>` brings back `summary.json` (the outcome,
+each phase, each container's peak), `ready.json`, Caddy's root certificate `caddy-root.crt`,
+the staged people (`seed/`) and the logs.
 
 **A certificate no public authority signed** (a rehearsal's, or any self-signed or internal
 CA) must be trusted by every client, or agents run without DMW's tools: they reach
