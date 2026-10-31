@@ -126,7 +126,7 @@ class BatchTools:
         )
         plan = plan_batches(vitae, budget)
         content = BatchPlanContent(
-            format="dmw-batch-plan/1",
+            format=plan.format,
             budget=BatchBudget(
                 context_tokens=budget.context_tokens,
                 prefix_tokens=budget.prefix_tokens,
