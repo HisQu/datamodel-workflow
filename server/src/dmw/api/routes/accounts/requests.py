@@ -14,6 +14,7 @@ from dmw.accounts import (
     CurationScope,
     DisplayName,
     EmailAddress,
+    GroupId,
     InvitationTerms,
     InvitedMembership,
     ItemKindName,
@@ -59,6 +60,11 @@ class InvitationBody(RequestBody):
     email: str
     account_role: AccountRole
     membership: InvitedMembershipBody | None
+    groups: list[str] = Field(
+        default_factory=list,
+        description="The groups the person joins once active: installation groups from an "
+        "administrator, or the invited project's own groups (F133).",
+    )
 
     def terms(self) -> InvitationTerms:
         return InvitationTerms(
@@ -69,6 +75,7 @@ class InvitationBody(RequestBody):
                 if self.membership is not None
                 else None
             ),
+            groups=frozenset(GroupId.parse(group) for group in self.groups),
         )
 
 
@@ -76,6 +83,12 @@ class InvitationAcceptanceBody(RequestBody):
     acceptance_token: SecretStr
     password: SecretStr
     display_name: str
+
+
+class InvitationPreviewBody(RequestBody):
+    """In a body, not the URL, so the token stays out of logs and history."""
+
+    acceptance_token: SecretStr
 
 
 class ProjectCreationBody(RequestBody):

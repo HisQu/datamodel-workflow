@@ -69,7 +69,11 @@ class PermissionEventBody(ResponseBody):
         description="Why the rules were changed; empty for a project's first rules."
     )
     group: HistoryGroupBody | None = Field(
-        default=None, description="For a group's role (F18): the group and its name then."
+        default=None,
+        description="For a group's role (F18) or curation (F133): the group and its name then.",
+    )
+    curated_kinds: list[str] | None = Field(
+        default=None, description="For a group's curation: the kinds it curates from then on."
     )
 
 
@@ -186,6 +190,7 @@ def person_body(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
 def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionEventBody:
     curation = event.curation
     settings = event.settings
+    group = event.group or event.group_curation
     return PermissionEventBody(
         id=str(event.id),
         change=event.change,
@@ -205,7 +210,10 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
         reconstructed=event.reconstructed,
         changed_rules=sorted(settings.changed) if settings is not None else None,
         reason=settings.reason if settings is not None else None,
-        group=HistoryGroupBody(group_id=str(event.group.group_id), name=event.group.group_name)
-        if event.group is not None
+        group=HistoryGroupBody(group_id=str(group.group_id), name=group.group_name)
+        if group is not None
+        else None,
+        curated_kinds=sorted(kind.name for kind in event.group_curation.kinds)
+        if event.group_curation is not None
         else None,
     )
