@@ -1156,10 +1156,14 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "A tool run the agent asked for (`run_tool`) that has not finished (W2-6).",
       "properties": {
+        "display_state": {
+          "$ref": "#/$defs/StepDisplayState",
+          "description": "What it shows, by the same rule as the open turn (D2-6), at read time."
+        },
         "request_entry": {"title": "Request Entry", "type": "integer"},
         "turn_id": {"title": "Turn Id", "type": "string"}
       },
-      "required": ["turn_id", "request_entry"],
+      "required": ["turn_id", "request_entry", "display_state"],
       "title": "OpenRun",
       "type": "object"
     },
@@ -1588,6 +1592,10 @@ export const serverToBrowserSchema: object = {
     "ProjectedTurn": {
       "additionalProperties": false,
       "properties": {
+        "display_state": {
+          "$ref": "#/$defs/StepDisplayState",
+          "description": "What it shows, by C's one turn rule (`turn_display_state`; WD-4 L-2a, D2-6): worked out\nat read time from its record and waits, never stored."
+        },
         "executor": {
           "$ref": "#/$defs/TurnExecutor",
           "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
@@ -1623,7 +1631,8 @@ export const serverToBrowserSchema: object = {
         "step_key",
         "request_entry",
         "requested_at",
-        "state"
+        "state",
+        "display_state"
       ],
       "title": "ProjectedTurn",
       "type": "object"
@@ -2103,6 +2112,7 @@ export const serverToBrowserSchema: object = {
         "needs_input",
         "input",
         "approval",
+        "offline",
         "slot",
         "queued",
         "running",

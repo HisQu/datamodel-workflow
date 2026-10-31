@@ -11775,6 +11775,8 @@ export interface components {
          * @description A tool run the agent asked for (`run_tool`) that has not finished (W2-6).
          */
         OpenRun: {
+            /** @description What it shows, by the same rule as the open turn (D2-6), at read time. */
+            display_state: components["schemas"]["StepDisplayState"];
             /** Request Entry */
             request_entry: number;
             /** Turn Id */
@@ -13049,6 +13051,11 @@ export interface components {
         };
         /** ProjectedTurn */
         ProjectedTurn: {
+            /**
+             * @description What it shows, by C's one turn rule (`turn_display_state`; WD-4 L-2a, D2-6): worked out
+             *     at read time from its record and waits, never stored.
+             */
+            display_state: components["schemas"]["StepDisplayState"];
             /** @description Who runs it: the agent, or a tool (no agent works on a tool step). */
             executor: components["schemas"]["TurnExecutor"];
             /** Request Entry */
@@ -15717,7 +15724,7 @@ export interface components {
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */

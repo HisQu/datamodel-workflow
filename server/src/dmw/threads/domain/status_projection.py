@@ -180,6 +180,9 @@ class ProjectedTurn(ThreadsModel):
     """When it was requested: what the step's elapsed time counts from."""
     state: TurnState | None
     """`None` while its record is being written."""
+    display_state: StepDisplayState
+    """What it shows, by C's one turn rule (`turn_display_state`; WD-4 L-2a, D2-6): worked out
+    at read time from its record and waits, never stored."""
 
 
 class OpenRun(ThreadsModel):
@@ -187,6 +190,8 @@ class OpenRun(ThreadsModel):
 
     turn_id: str
     request_entry: int
+    display_state: StepDisplayState
+    """What it shows, by the same rule as the open turn (D2-6), at read time."""
 
 
 class ThreadDetail(ThreadsModel):

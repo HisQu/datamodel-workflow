@@ -19,7 +19,7 @@ from dmw.threads.domain.workflow_outcome import workflow_outcome
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
     from datetime import datetime
 
     from dmw.threads.domain.path_types import (
@@ -61,6 +61,9 @@ class StepDisplayState(StrEnum):
     INPUT = "input"
     """Its person step waits for an answer."""
     APPROVAL = "approval"
+    OFFLINE = "offline"
+    """Its turn waits for the host's PC to reconnect: the Run is saved, so it can't start yet,
+    a free slot or not (WD-4 L-2a, taste r1 T1-2; built provisionally)."""
     SLOT = "slot"
     """Its turn waits for a free slot on the host's PC."""
     QUEUED = "queued"
@@ -247,6 +250,24 @@ _SETTLED: dict[StepProgressState, StepDisplayState] = {
 }
 
 
+def turn_display_state(
+    record_state: TurnState | None, waits: Collection[WaitKind], *, host_offline: bool
+) -> StepDisplayState:
+    """What one open turn shows: the one rule for a step's turns, the Run's open turn and the
+    tool runs an agent asked for (WD-4 L-2a, D2-6). Its tool's approval first, as a person has
+    to act; then the host's PC offline, which keeps it from starting, a free slot or not
+    (taste r1 T1-2); then a free slot; then whether it was sent on. `record_state`: its
+    record's, `None` while that is written."""
+    if WaitKind.APPROVAL in waits:
+        return StepDisplayState.APPROVAL
+    if host_offline:
+        return StepDisplayState.OFFLINE
+    if WaitKind.SLOT in waits:
+        return StepDisplayState.SLOT
+    queued = record_state in {None, TurnState.QUEUED}
+    return StepDisplayState.QUEUED if queued else StepDisplayState.RUNNING
+
+
 def step_display_state(
     step: FoldedStep,
     folded: FoldedStatus,
@@ -254,23 +275,22 @@ def step_display_state(
     open_turn_state: TurnState | None,
     waits: Sequence[TurnWait],
 ) -> StepDisplayState:
-    """A step in progress reads what its own turns wait for (`FoldedStatus.step_of`): an
-    approval, then a free slot; else its open turn's record, or its person's answer."""
+    """A step in progress reads its own turns (`FoldedStatus.step_of`) by the one turn rule
+    (`turn_display_state`): its open turn's record and what they wait for; else its person's
+    answer."""
     settled = _SETTLED.get(step.progress)
     if settled is not None:
         return settled
     if step.progress is StepProgressState.DUE:
         return StepDisplayState.NEEDS_INPUT if step.lacks_input else StepDisplayState.READY
     own = {wait.kind for wait in waits if folded.step_of(wait.turn_id) == step.step_key}
-    for kind, shown in (
-        (WaitKind.APPROVAL, StepDisplayState.APPROVAL),
-        (WaitKind.SLOT, StepDisplayState.SLOT),
-    ):
-        if kind in own:
-            return shown
-    if folded.open_turn_id is not None and step.step_key == folded.open_turn_step:
-        queued = open_turn_state in {None, TurnState.QUEUED}
-        return StepDisplayState.QUEUED if queued else StepDisplayState.RUNNING
+    turn_open = folded.open_turn_id is not None and step.step_key == folded.open_turn_step
+    if own or turn_open:
+        return turn_display_state(
+            open_turn_state if turn_open else TurnState.RUNNING,
+            own,
+            host_offline=folded.state is ThreadState.SAVED,
+        )
     human = folded.open_human_step
     if human is not None and human.step_key == step.step_key:
         return StepDisplayState.INPUT

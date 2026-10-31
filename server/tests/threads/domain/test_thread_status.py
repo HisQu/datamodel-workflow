@@ -23,6 +23,7 @@ from dmw.threads.domain.thread_status import (
     folded_status,
     folded_steps,
     step_display_state,
+    turn_display_state,
 )
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.protocol.turns import TurnOutcome
@@ -219,6 +220,47 @@ def test_the_open_turn_reads_slot_queued_or_running_by_its_record() -> None:
     assert read(TurnState.QUEUED, (slot,)) == (ThreadDisplayStatus.WAITING, StepDisplayState.SLOT)
     assert read(None) == (ThreadDisplayStatus.WORKING, StepDisplayState.QUEUED)
     assert read(TurnState.RUNNING) == (ThreadDisplayStatus.WORKING, StepDisplayState.RUNNING)
+
+
+def test_the_host_offline_comes_before_a_free_slot_and_an_approval_before_both() -> None:
+    """WD-4 L-2a, taste r1 T1-2 (built provisionally): C states one cause for a waiting turn.
+    The Run saved because the host's PC went offline, its turn can't start, a free slot or
+    not; the header says Saved, the step Offline. An approval still comes first, as a person has
+    to act."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    turn = TurnId.generate()
+    request = log.requested(turn, step_key="annotate")
+    log.went_offline()
+    folded, steps = _status(log)
+    slot = TurnWait(
+        kind=WaitKind.SLOT, turn_id=str(turn), request_entry=request, since=SINCE, approval=None
+    )
+
+    def step(state: TurnState | None, waits: tuple[TurnWait, ...]) -> StepDisplayState:
+        return step_display_state(steps["annotate"], folded, open_turn_state=state, waits=waits)
+
+    assert step(TurnState.QUEUED, (slot,)) is StepDisplayState.OFFLINE
+    assert step(None, ()) is StepDisplayState.OFFLINE
+    assert display_status(folded, open_turn_state=TurnState.QUEUED, waits=(slot,)) is (
+        ThreadDisplayStatus.SAVED
+    )
+    assert step(TurnState.QUEUED, (_approval(turn, request),)) is StepDisplayState.APPROVAL
+
+
+def test_one_rule_names_every_open_turn_a_step_its_run_and_an_agents_tool_run() -> None:
+    """WD-4 L-2a, D2-6: the Run's open turn and an agent's tool runs read by the same rule as a
+    step's turn, from their record and waits."""
+    assert turn_display_state(None, (), host_offline=False) is StepDisplayState.QUEUED
+    assert turn_display_state(TurnState.DISPATCHED, (), host_offline=False) is (
+        StepDisplayState.RUNNING
+    )
+    assert turn_display_state(TurnState.QUEUED, {WaitKind.SLOT}, host_offline=False) is (
+        StepDisplayState.SLOT
+    )
+    assert turn_display_state(TurnState.QUEUED, {WaitKind.SLOT}, host_offline=True) is (
+        StepDisplayState.OFFLINE
+    )
 
 
 def test_closed_wins_a_saved_thread_does_not_work_and_input_comes_before_a_failure() -> None:

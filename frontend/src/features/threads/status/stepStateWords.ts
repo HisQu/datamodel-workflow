@@ -8,7 +8,7 @@ import type { StepDisplayState } from "../../../api/threads/liveMessages";
  * reads Input, as one whose person step waits does; a turn waiting for a free slot reads
  * Waiting, as the Run's own status does.
  */
-export const STEP_STATE_WORDS = ["upcoming", "ready", "input", "waitingForApproval", "waiting", "queued", "running", "done", "skipped", "failed"] as const;
+export const STEP_STATE_WORDS = ["upcoming", "ready", "input", "waitingForApproval", "offline", "waiting", "queued", "running", "done", "skipped", "failed"] as const;
 export type StepStateWord = (typeof STEP_STATE_WORDS)[number];
 
 const DISPLAY_WORD: Readonly<Record<StepDisplayState, StepStateWord>> = {
@@ -17,6 +17,7 @@ const DISPLAY_WORD: Readonly<Record<StepDisplayState, StepStateWord>> = {
   needs_input: "input",
   input: "input",
   approval: "waitingForApproval",
+  offline: "offline",
   slot: "waiting",
   queued: "queued",
   running: "running",

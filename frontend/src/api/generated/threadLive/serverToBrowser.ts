@@ -912,6 +912,7 @@ export type StepDisplayState =
   | "needs_input"
   | "input"
   | "approval"
+  | "offline"
   | "slot"
   | "queued"
   | "running"
@@ -931,9 +932,42 @@ export type Steps = number;
  * Each sub-workflow of it, outer before inner, in the order of its first step.
  */
 export type Groups = ProjectedGroup[];
+/**
+ * What it shows, by the same rule as the open turn (D2-6), at read time.
+ */
+export type StepDisplayState1 =
+  | "upcoming"
+  | "ready"
+  | "needs_input"
+  | "input"
+  | "approval"
+  | "offline"
+  | "slot"
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
 export type RequestEntry2 = number;
 export type TurnId7 = string;
 export type OpenRuns = OpenRun[];
+/**
+ * What one Workflow step shows: its progress (T-7), split where a person sees a
+ * difference that progress alone does not name.
+ */
+export type StepDisplayState2 =
+  | "upcoming"
+  | "ready"
+  | "needs_input"
+  | "input"
+  | "approval"
+  | "offline"
+  | "slot"
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
 /**
  * Who runs it: the agent, or a tool (no agent works on a tool step).
  */
@@ -2438,10 +2472,12 @@ export interface ProjectedGroup {
  * A tool run the agent asked for (`run_tool`) that has not finished (W2-6).
  */
 export interface OpenRun {
+  display_state: StepDisplayState1;
   request_entry: RequestEntry2;
   turn_id: TurnId7;
 }
 export interface ProjectedTurn {
+  display_state: StepDisplayState2;
   executor: TurnExecutor;
   request_entry: RequestEntry3;
   requested_at: RequestedAt;
