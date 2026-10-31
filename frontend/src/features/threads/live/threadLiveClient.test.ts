@@ -8,12 +8,12 @@ import { ThreadLiveClient } from "./threadLiveClient";
 // for, read in pages the server serves whole and that adjoin, also when it asks while a read runs.
 const SERVER_PAGE = 200;
 
-/** A server holding entries 1 to `last`: each read gives those after `after`, at most its page. */
-function server(last: number) {
+/** A server holding entries 1 to `last`: each read gives those after `after`, at most its page (configurable, `ThreadsSettings`). */
+function server(last: number, page = SERVER_PAGE) {
   const reads: [number, number][] = [];
   const readEntries = vi.fn((_thread: string, after: number, limit: number): Promise<EntriesPage> => {
     reads.push([after, limit]);
-    const count = Math.max(0, Math.min(limit, SERVER_PAGE, last - after));
+    const count = Math.max(0, Math.min(limit, page, last - after));
     const entries = Array.from({ length: count }, (_, index) => ({ number: after + index + 1 }) as ThreadEntry);
     return Promise.resolve({ entries, lastEntryNumber: last });
   });
@@ -40,6 +40,18 @@ describe("a second watcher of a Run", () => {
     expect(live.thread("run-1")?.log.base).toBe(750);
     expect(numbers(live)).toEqual(Array.from({ length: 250 }, (_, index) => 751 + index));
     expect(reads.every(([, limit]) => limit <= SERVER_PAGE)).toBe(true);
+    expect(live.thread("run-1")?.log.violations).toEqual([]);
+  });
+
+  it("gets them whole from a server whose page is smaller than a read asks for (Sol c3, C3-01)", async () => {
+    const { readEntries } = server(1000, 50);
+    const live = client(readEntries);
+    live.watch("run-1", 1000);
+
+    live.watch("run-1", 750);
+
+    await vi.waitFor(() => { expect(live.thread("run-1")?.loadingEarlier).toBe(false); });
+    expect(numbers(live)).toEqual(Array.from({ length: 250 }, (_, index) => 751 + index));
     expect(live.thread("run-1")?.log.violations).toEqual([]);
   });
 

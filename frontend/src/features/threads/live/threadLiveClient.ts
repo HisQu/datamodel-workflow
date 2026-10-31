@@ -21,6 +21,7 @@ import {
   subscribingProjectList,
   type ProjectThreadList,
 } from "../list/projectThreads";
+import { EarlierReads } from "./earlierEntries";
 import { appendEntries, emptyThreadLog, lastNumberOf, prependEntries, type LogUpdate, type ThreadLog } from "./threadLog";
 import { applyTurnProgress, applyTurnSnapshot, type TurnProgressView } from "./turnProgress";
 
@@ -45,13 +46,10 @@ export interface ThreadLiveClientOptions {
 }
 
 const REFILL_PAGE = 200;
-const EARLIER_PAGE = 100;
 
 interface WatchedThread {
   watchers: number;
   snapshot: LiveThreadSnapshot;
-  /** The earliest entry a watcher wants the log to start after, while earlier entries are read; `null` otherwise. */
-  earliestWanted: number | null;
 }
 
 type ProjectMessage = Extract<ServerToBrowserMessage, { type: "thread_list" | "thread_listed" | "thread_placements_changed" | "error" }>;
@@ -78,6 +76,18 @@ export class ThreadLiveClient {
   private connection: LiveConnectionState = INITIAL_LIVE_CONNECTION_STATE;
   private socket: WebSocket | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Earlier entries a watcher wants, read into its Thread's log (WD-4). */
+  private readonly earlier = new EarlierReads({
+    baseOf: (threadId) => this.threads.get(threadId)?.snapshot.log.base ?? null,
+    read: (threadId, after, limit) => this.options.readEntries(threadId, after, limit),
+    prepend: (threadId, block) => {
+      const log = this.threads.get(threadId)?.snapshot.log;
+      if (log === undefined) return null;
+      this.applyLogUpdate(threadId, prependEntries(log, block), {});
+      return this.threads.get(threadId)?.snapshot.log.base ?? null;
+    },
+    loading: (threadId, loading, error) => { this.update(threadId, error === null ? { loadingEarlier: loading } : { loadingEarlier: loading, error }); },
+  });
 
   constructor(private readonly options: ThreadLiveClientOptions) {}
 
@@ -95,7 +105,6 @@ export class ThreadLiveClient {
       this.threads.set(threadId, {
         watchers: 1,
         snapshot: { log: emptyThreadLog(threadId, startAfter), state: null, progress: null, delivery: "subscribing", error: null, loadingEarlier: false },
-        earliestWanted: null,
       });
       this.sendSubscribe(threadId);
       this.notify();
@@ -147,51 +156,9 @@ export class ThreadLiveClient {
     return () => this.listeners.delete(listener);
   }
 
-  /**
-   * Read the page of entries before the first one held, or with `from`, every entry after it.
-   * The earliest start any watcher asked for is kept, also while a read runs, and read in
-   * adjoining pages of at most `EARLIER_PAGE` entries until the log holds it (WD-4).
-   */
-  async loadEarlier(threadId: string, from: number | null = null): Promise<void> {
-    const watched = this.threads.get(threadId);
-    if (watched === undefined || watched.snapshot.log.base === 0) {
-      return;
-    }
-    const wanted = Math.max(0, from ?? watched.snapshot.log.base - EARLIER_PAGE);
-    watched.earliestWanted = Math.min(watched.earliestWanted ?? wanted, wanted);
-    if (watched.snapshot.loadingEarlier) {
-      return;
-    }
-    this.update(threadId, { loadingEarlier: true });
-    try {
-      for (;;) {
-        const current = this.threads.get(threadId);
-        if (current === undefined) return;
-        const base = current.snapshot.log.base;
-        const target = current.earliestWanted ?? base;
-        if (base <= target) break;
-        const after = Math.max(target, base - EARLIER_PAGE);
-        const page = await this.options.readEntries(threadId, after, base - after);
-        const now = this.threads.get(threadId);
-        if (now === undefined) return;
-        this.applyLogUpdate(threadId, prependEntries(now.snapshot.log, page.entries), {});
-        // A page that doesn't adjoin the log is a broken server order, logged above; stop there.
-        if (this.threads.get(threadId)?.snapshot.log.base === base) break;
-      }
-      this.settleEarlier(threadId, { loadingEarlier: false });
-    } catch (caught) {
-      const error = toUiError(caught);
-      reportUiError(error);
-      this.settleEarlier(threadId, { loadingEarlier: false, error });
-    }
-  }
-
-  /** The earlier entries' read ended: no start is wanted any more until a watcher asks again. */
-  private settleEarlier(threadId: string, changes: Partial<LiveThreadSnapshot>): void {
-    const watched = this.threads.get(threadId);
-    if (watched === undefined) return;
-    watched.earliestWanted = null;
-    this.update(threadId, changes);
+  /** Read the page of entries before the first one held, or with `from`, every entry after it (`EarlierReads`). */
+  loadEarlier(threadId: string, from: number | null = null): Promise<void> {
+    return this.earlier.load(threadId, from);
   }
 
   /** Try to connect at once, for example after signing in again. */

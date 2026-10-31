@@ -269,15 +269,21 @@ def _check_staged(client: TestClient, world: ApiWorld, run1: str, run2: str, run
 
     assert at(facts(run1), "projection", "open_human_step", "step_key") == "confirm"
     assert at(facts(run2), "projection", "workflow", "completed") is True
+    # Run 3 stopped part way: nothing asked, open or running; its agent step waits to be started.
     stopped = facts(run3)
-    projection = at(stopped, "projection")
+    projection, detail = at(stopped, "projection"), at(stopped, "detail")
     assert isinstance(projection, dict)
+    assert isinstance(detail, dict)
     assert projection.get("open_human_step") is None
-    groups = at(stopped, "detail", "groups")
+    assert detail.get("open_turn") is None
+    assert not detail.get("open_runs")
+    groups, steps = detail["groups"], detail["steps"]
     assert isinstance(groups, list)
+    assert isinstance(steps, list)
     (check,) = (group for group in groups if at(group, "group_key") == "check")
+    (annotate,) = (step for step in steps if at(step, "step_key") == "check.annotate")
     assert (at(check, "settled_steps"), at(check, "steps")) == (1, 2)
-    assert at(check, "display_state") != "running"
+    assert at(annotate, "display_state") == at(check, "display_state") == "ready"
 
 
 def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
