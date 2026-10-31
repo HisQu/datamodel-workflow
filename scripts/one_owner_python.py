@@ -46,7 +46,11 @@ def _names_version_reference(pattern: str) -> bool:
 def version_reference_sites(path: Path) -> Iterator[int]:
     if path.suffix != ".py":
         return
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except SyntaxError:
+        return  # no Python calls to read; the server's lint owns the syntax
+    for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         method = node.func.attr if isinstance(node.func, ast.Attribute) else ""
