@@ -16,16 +16,16 @@ if TYPE_CHECKING:
     from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.ports import PersonalMemoryPolicyName
-    from dmw.threads.protocol.turns import InputBlock, TurnTools
+    from dmw.threads.protocol.turns import InputBlock
 
 REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
 TOOLS_REQUIREMENT: Final = EqualsRequirement(capability="tools", equals=True)
 """What a turn that may call DMW's tools requires of its LLM."""
 
 
-def reply_requirements(tools: TurnTools) -> tuple[CapabilityRequirement, ...]:
+def reply_requirements(dmw_tools: Sequence[str]) -> tuple[CapabilityRequirement, ...]:
     """What a `reply` turn requires: text, and tools when it may call DMW's."""
-    if not tools.dmw:
+    if not dmw_tools:
         return REPLY_REQUIREMENTS
     return (*REPLY_REQUIREMENTS, TOOLS_REQUIREMENT)
 

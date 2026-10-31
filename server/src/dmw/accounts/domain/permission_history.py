@@ -37,6 +37,8 @@ class PermissionChange(StrEnum):
     """The project gave a group a role (F18, built provisionally)."""
     GROUP_ROLE_CHANGED = "group_role_changed"
     GROUP_ROLE_REVOKED = "group_role_revoked"
+    GROUP_CURATION_CHANGED = "group_curation_changed"
+    """The item kinds a group curates in the project changed (F133); none once taken."""
     PROJECT_DELETED = "project_deleted"
     """Someone deleted the project; an administrator can restore it (F121)."""
     PROJECT_RESTORED = "project_restored"
@@ -80,6 +82,17 @@ class GroupRoleRecord:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class GroupCurationRecord:
+    """What a group curation event says: the group, its name then, and the kinds it curates
+    from then on (empty once taken). A review decision's `group:<id>:<kind>` grant points
+    here."""
+
+    group_id: GroupId
+    group_name: str
+    kinds: frozenset[ItemKindName]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PermissionEvent:
     """One grant, revocation or rule change in one project. Immutable once recorded."""
 
@@ -98,6 +111,8 @@ class PermissionEvent:
     group: GroupRoleRecord | None = None
     """For the `GROUP_ROLE_…` changes. `permissions_at` replays people's own roles and
     curations only; what groups held is in these events (F18 seam)."""
+    group_curation: GroupCurationRecord | None = None
+    """For `GROUP_CURATION_CHANGED`."""
     actor: UserId | None
     """Who made the change; None only for events reconstructed from older records."""
     at: datetime

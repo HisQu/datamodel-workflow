@@ -213,6 +213,7 @@ class ProjectLifecycle:
         await storage.memberships.delete_all_in(project_id)
         await storage.curator_assignments.delete_all_in(project_id)
         await storage.group_grants.delete_all_in(project_id)
+        await storage.group_curations.delete_all_in(project_id)
         for group in await storage.groups.list_project_groups(project_id):
             await storage.group_members.delete_all_in(group.id)
             await storage.groups.delete(group.id)

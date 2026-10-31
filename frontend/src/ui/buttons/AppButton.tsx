@@ -33,7 +33,8 @@ export default function AppButton({
 }
 
 /** An unavailable action with its reason, through the shared anchored tooltip (`useAnchoredTooltip`). */
-function UnavailableButton({ reason, onClick: _ignored, "aria-describedby": describedBy, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { reason: ReactNode }) {
+// A caller's `disabled` is dropped too: natively disabled, it couldn't take focus to say why (W-22, Sol r1 S2).
+function UnavailableButton({ reason, onClick: _ignored, disabled: _focusable, "aria-describedby": describedBy, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { reason: ReactNode }) {
   const reasonId = useId();
   const tooltip = useAnchoredTooltip();
   return (

@@ -22,6 +22,7 @@ import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
@@ -261,6 +262,7 @@ def _graph(versions: tuple[ProcessItemVersion, ...], *, pins_library: bool) -> b
             content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40)),
             project_id=ProjectId.generate(),
             versions=versions,
+            types=core_types(),
             curators=kinds,
             libraries=(library,) if pins_library else (),
             builtin_tools=BUILTIN_TOOLS,

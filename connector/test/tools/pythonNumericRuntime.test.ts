@@ -28,7 +28,7 @@ describe.skipIf(!enabled)("numeric wheels in the confined Python tool runtime (s
       uvCacheDirectory: null, directory: path.join(dataDirectory, "environments"), logger: silentLogger });
     const runtime = PythonToolRuntime.offer(uv, environments);
     if (runtime === null) throw new Error("uv could not start");
-    const runner = new ToolRunner({ dataDirectory, runtimes: [runtime], stderrLogBytes: 16000, logger: silentLogger });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [runtime], stderrLogBytes: 16000, logger: silentLogger });
     const body = `import numpy as np
 import faiss
 import torch

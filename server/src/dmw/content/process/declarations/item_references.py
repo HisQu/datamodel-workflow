@@ -55,10 +55,14 @@ def listed_references(
     if not isinstance(value, list) or not _takes_many_items(declaration, types):
         return None
     texts_are_references = not value_fits(declaration, value, types)
-    return tuple(_named_version(element, texts_are_references) for element in value)
+    return tuple(
+        named_version(element, texts_are_references=texts_are_references) for element in value
+    )
 
 
-def _named_version(element: JsonValue, texts_are_references: bool) -> VersionRef | None:  # noqa: FBT001
+def named_version(element: JsonValue, *, texts_are_references: bool) -> VersionRef | None:
+    """The version one value names where its input takes items: an item value's `ref`, or a
+    reference text where texts are references; `None` for any other value."""
     if isinstance(element, dict) and not value_problems(ValueKind.ITEM, element):
         named = ItemValue.model_validate(element).ref
         return None if named is None else VersionRef.parse(named)

@@ -161,26 +161,31 @@ export class TurnResultBuilder {
   }
 }
 
-/** Sums what is known; a total is `null` when no record knows it (threads.md T-12). */
+/**
+ * A total only when every record knows the value: unknown usage is never 0 (Q-50, threads.md
+ * T-12), so one unknown record makes the total unknown; the records keep what they know. The
+ * rule is module C's; `schema/usage-totals/golden.json` pins it for this adapter and the server's.
+ */
 export function totalUsage(records: readonly UsageRecord[]): UsageTotals {
   return {
-    input_tokens: sumKnown(records.map((record) => record.input_tokens)),
-    output_tokens: sumKnown(records.map((record) => record.output_tokens)),
-    cached_input_tokens: sumKnown(records.map((record) => record.cached_input_tokens)),
-    cache_write_input_tokens: sumKnown(records.map((record) => record.cache_write_input_tokens ?? null)),
-    reasoning_tokens: sumKnown(records.map((record) => record.reasoning_tokens)),
-    cost: sumCosts(records.map((record) => record.cost)),
+    input_tokens: sumOfAll(records.map((record) => record.input_tokens)),
+    output_tokens: sumOfAll(records.map((record) => record.output_tokens)),
+    cached_input_tokens: sumOfAll(records.map((record) => record.cached_input_tokens)),
+    cache_write_input_tokens: sumOfAll(records.map((record) => record.cache_write_input_tokens ?? null)),
+    reasoning_tokens: sumOfAll(records.map((record) => record.reasoning_tokens)),
+    cost: costOfAll(records.map((record) => record.cost)),
   };
 }
 
-function sumKnown(values: readonly (number | null)[]): number | null {
+function sumOfAll(values: readonly (number | null)[]): number | null {
   const known = values.filter((value): value is number => value !== null);
-  return known.length === 0 ? null : known.reduce((sum, value) => sum + value, 0);
+  return known.length === 0 || known.length < values.length ? null : known.reduce((sum, value) => sum + value, 0);
 }
 
-function sumCosts(costs: readonly (UsageCost | null)[]): UsageCost | null {
+/** Every record's cost, in one currency; otherwise unknown. */
+function costOfAll(costs: readonly (UsageCost | null)[]): UsageCost | null {
   const known = costs.filter((cost): cost is UsageCost => cost !== null);
   const first = known[0];
-  if (first === undefined || known.some((cost) => cost.currency !== first.currency)) return null;
+  if (first === undefined || known.length < costs.length || known.some((cost) => cost.currency !== first.currency)) return null;
   return { amount: known.reduce((sum, cost) => sum + cost.amount, 0), currency: first.currency };
 }

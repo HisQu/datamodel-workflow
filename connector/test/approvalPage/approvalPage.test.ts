@@ -219,6 +219,8 @@ describe("the approval page server", () => {
       setProgram: (agentId, program) => { calls.push(`${agentId} ${program}`); return agentId === "claude-code"; },
       downloadProgram: (agentId) => { calls.push(`download ${agentId}`); return agentId === "claude-code"; },
       setPermissionMode: (agentId, mode) => { calls.push(`${agentId} mode ${mode}`); return mode === "default"; },
+      agentsAtOnce: () => 5,
+      setAgentsAtOnce: (value) => { calls.push(`at once ${String(value)}`); return true; },
     };
     const { page: target } = await started(agents);
     const json = { "content-type": "application/json", origin: target.origin };
@@ -242,7 +244,12 @@ describe("the approval page server", () => {
     expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "default" })).status).toBe(200);
     expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "not-offered" })).status).toBe(400);
     expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "" })).status).toBe(400);
-    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false", "check again", "claude-code own", "download claude-code", "claude-code mode default", "claude-code mode not-offered"]);
+    // Agents at once (CN-14): a number from 1, or no limit; nothing else is written.
+    const atOnce = await request(target, "POST", "/api/agents/at-once", bearer, { agents_at_once: 8 });
+    expect([atOnce.status, JSON.parse(atOnce.body)]).toMatchObject([200, { agents_at_once: 5 }]);
+    expect((await request(target, "POST", "/api/agents/at-once", bearer, { agents_at_once: "unlimited" })).status).toBe(200);
+    for (const refused of [0, 2.5, "8", null]) expect((await request(target, "POST", "/api/agents/at-once", bearer, { agents_at_once: refused })).status).toBe(400);
+    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false", "check again", "claude-code own", "download claude-code", "claude-code mode default", "claude-code mode not-offered", "at once 8", "at once unlimited"]);
   });
 
   it("shows whether Python tools can run here, and sets them up only for the owner signed in (plan CI-4.6)", async () => {

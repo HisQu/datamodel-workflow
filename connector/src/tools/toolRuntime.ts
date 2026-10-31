@@ -1,6 +1,6 @@
 import type { ProcessLaunch } from "../childProcess/processTree.js";
 import type { RunFolder } from "./runFolder.js";
-import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "./toolRunTypes.js";
+import type { ToolModelIdentity, ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "./toolRunTypes.js";
 
 /** A file the runtime puts into every run folder beside the tool: its SDK. */
 export interface RunFolderSupportFile {
@@ -37,6 +37,12 @@ export interface PreparedRuntime {
    * limit. Its environment must come from `toolEnvironment` (empty, invariant 3).
    */
   launch(folder: RunFolder, limits: ToolRunLimits, access: RunAccess): ProcessLaunch;
+  /**
+   * The process that fetches a local model the tool names into `modelDirectory`, and runs
+   * there, outside the tool's confinement, with the Embedding component's own fetch (NFR-17);
+   * `null` where this runtime has none.
+   */
+  modelFetch(model: ToolModelIdentity, modelDirectory: string): ProcessLaunch | null;
 }
 
 export type RuntimePreparation =

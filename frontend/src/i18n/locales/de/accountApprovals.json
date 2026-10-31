@@ -2,8 +2,12 @@
   "approve": "Freigeben",
   "emailConfirmed": "E-Mail bestätigt",
   "emailNotConfirmed": "E-Mail nicht bestätigt",
-  "empty": "Keine Registrierung wartet.",
   "registeredAt": "registriert {{time}}",
   "reject": "Ablehnen",
-  "title": "Ausstehende Konten"
+  "title": "Ausstehende Konten",
+  "waitsFor": {
+    "approval": "Wartet auf Ihre Freigabe.",
+    "confirm_email": "Wartet darauf, die E-Mail-Adresse zu bestätigen; dann ist das Konto aktiv.",
+    "confirm_email_then_approval": "Wartet darauf, die E-Mail-Adresse zu bestätigen; dann auf Ihre Freigabe."
+  }
 }

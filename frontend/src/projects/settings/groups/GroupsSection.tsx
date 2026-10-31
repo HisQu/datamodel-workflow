@@ -17,19 +17,21 @@ import { groupPathName } from "./groupNames";
 
 interface GroupsSectionProps {
   projectId: string;
+  curatableKinds: readonly string[];
   permitted: ReadonlySet<PermittedAction>;
-  /** A group's role changed: what people may do changed. */
+  /** A group's role or curation changed: what people may do changed. */
   onChanged: () => void;
 }
 
 /**
- * The groups this project gives a role, and its own groups (F18, built provisionally,
- * awaiting acceptance), as GitHub's teams beside the people with access. A role reaches
- * everyone in the group and in the groups inside it; a person holds the strongest role their
- * membership or a group gives. Who may manage members gives roles and keeps the project's
- * own groups; everyone else reads it, and sees nothing while there are none.
+ * The groups this project gives a role or curation, and its own groups (F18, F133, built
+ * provisionally, awaiting acceptance), as GitHub's teams beside the people with access. A role
+ * and curation reach everyone in the group and in the groups inside it; a person holds the
+ * strongest role their membership or a group gives. Who may manage members gives roles and
+ * keeps the project's own groups, who may manage curators sets what a group curates; everyone
+ * else reads it, and sees nothing while there are none.
  */
-export default function GroupsSection({ projectId, permitted, onChanged }: GroupsSectionProps) {
+export default function GroupsSection({ projectId, curatableKinds, permitted, onChanged }: GroupsSectionProps) {
   const { t } = useTranslation();
   const mayManage = permitted.has("manage_members");
   const loadGroups = useCallback((signal: AbortSignal) => listProjectGroups(projectId, signal), [projectId]);
@@ -45,7 +47,7 @@ export default function GroupsSection({ projectId, permitted, onChanged }: Group
   // Hidden from someone who can't add a group while there are none (P-B, W-09b); loading and errors still show.
   if (!mayManage && groups.status === "loaded" && groups.value.length === 0) return null;
   return (
-    <Section title={t("projects.settings.groups.title")} hint={t("projects.settings.groups.hint")}>
+    <Section title={t("projects.settings.groups.title")}>
       <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={refresh} />
       {groups.status === "loaded" ? (
         groups.value.length === 0 ? (
@@ -56,13 +58,14 @@ export default function GroupsSection({ projectId, permitted, onChanged }: Group
               <tr className="app-text-muted text-xs">
                 <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.groups.group")}</th>
                 <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.members.role")}</th>
+                <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.members.curates")}</th>
                 <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.groups.people")}</th>
                 <th scope="col" className="py-1 font-semibold"><span className="sr-only">{t("projects.settings.members.actions")}</span></th>
               </tr>
             </thead>
             <tbody className="app-divide-y">
               {groups.value.map((group) => (
-                <GroupRow key={group.groupId} projectId={projectId} group={group} pathName={groupPathName(group, known)} mayManage={mayManage} onChanged={changed} />
+                <GroupRow key={group.groupId} projectId={projectId} group={group} pathName={groupPathName(group, known)} curatableKinds={curatableKinds} mayManage={mayManage} mayManageCurators={permitted.has("manage_curators")} onChanged={changed} />
               ))}
             </tbody>
           </table>
@@ -129,7 +132,7 @@ function NewProjectGroupForm({ projectId, onCreated }: { projectId: string; onCr
   };
   return (
     <form onSubmit={create} className="flex flex-wrap items-end gap-2">
-      <Field label={t("projects.settings.groups.newGroup")} hint={t("projects.settings.groups.newGroupHint")}>
+      <Field label={t("projects.settings.groups.newGroup")}>
         {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={name} onChange={(event) => { setName(event.target.value); }} />}
       </Field>
       <AppButton type="submit" variant="secondary" size="sm" disabled={name.trim() === "" || state.status === "submitting"}>{t("projects.settings.groups.create")}</AppButton>

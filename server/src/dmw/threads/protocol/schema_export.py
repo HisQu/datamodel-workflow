@@ -42,9 +42,10 @@ def without_openapi_discriminators(schema: object) -> object:
     return schema
 
 
-def _message_schema(
+def connector_protocol_schema(
     adapter: TypeAdapter[object], *, name: str, title: str, description: str
 ) -> dict[str, object]:
+    """One file of `schema/connector-protocol/`: the adapter's schema with its ID and title."""
     schema = without_openapi_discriminators(adapter.json_schema(mode="validation", by_alias=True))
     if not isinstance(schema, dict):
         message = "a JSON Schema is an object"
@@ -61,13 +62,13 @@ def _message_schema(
 def connector_protocol_schemas() -> dict[str, dict[str, object]]:
     """File name → schema, for every file of `schema/connector-protocol/`."""
     return {
-        SERVER_TO_CONNECTOR_SCHEMA_FILE_NAME: _message_schema(
+        SERVER_TO_CONNECTOR_SCHEMA_FILE_NAME: connector_protocol_schema(
             SERVER_TO_CONNECTOR_ADAPTER,  # type: ignore[arg-type]
             name="server-to-connector",
             title="ServerToConnectorMessage",
             description="Any message the DMW server sends to a connector (dmw-connector/1).",
         ),
-        CONNECTOR_TO_SERVER_SCHEMA_FILE_NAME: _message_schema(
+        CONNECTOR_TO_SERVER_SCHEMA_FILE_NAME: connector_protocol_schema(
             CONNECTOR_TO_SERVER_ADAPTER,  # type: ignore[arg-type]
             name="connector-to-server",
             title="ConnectorToServerMessage",

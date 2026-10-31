@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
+import { holdServedKindAxes } from "../model/processFixtures";
 import GraphLegend from "./GraphLegend";
 
 // Spec: G-S2: editing the Help glossary changes the legend's explanation too.
@@ -20,6 +21,7 @@ let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
+  holdServedKindAxes();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -43,6 +45,19 @@ describe("the Workflow graph's legend (F112)", () => {
   it("starts with the three step kinds' marks, the marks a reader meets first", () => {
     const kinds = entries().slice(0, 3).map((entry) => entry.querySelector(".app-step-kind-mark")?.className ?? "");
     expect(kinds.map((name) => /app-step-kind-(person|agent|tool)/.exec(name)?.[1])).toEqual(["person", "agent", "tool"]);
+  });
+
+  it("says beside each kind's mark what the kind implies on both step axes (WD-1+3)", () => {
+    const axes = entries().slice(0, 3).map((entry) => entry.querySelector(".app-flow-legend-axes")?.textContent);
+    expect(axes).toEqual(["Person input needed · Without LLM", "With LLM", "Without LLM"]);
+  });
+
+  it("says the person mark once, after the kinds: a step that needs a person's input (WD-1+3)", async () => {
+    const person = entries()[3];
+    expect(person?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(i18n.t("workflows.axes.needsPerson"));
+    expect(entries().filter((entry) => entry.querySelector(".app-step-person-input") !== null)).toHaveLength(1);
+    await open();
+    expect(entries()[3]?.querySelector(".app-flow-legend-meaning")?.textContent).toBe(i18n.t("workflows.legend.meanings.personInput"));
   });
 
   it("shows each meaning inside the entry of its own mark once opened, in one list", async () => {

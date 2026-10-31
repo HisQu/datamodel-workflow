@@ -183,14 +183,19 @@ def run_skips(outline: WorkflowOutline) -> dict[str, tuple[str, ...]]:
 
 
 def asks_person_first(view: PathView, step: OutlineStep) -> bool:
-    """A person gives one of the step's required inputs first, then runs it (F33, point 8):
-    neither the start, the run's values nor an output a switch carried in (F126) gave it."""
+    """A person gives one of the step's required inputs first, then runs it (F33, point 8)."""
+    return bool(inputs_a_person_gives(view, step))
+
+
+def inputs_a_person_gives(view: PathView, step: OutlineStep) -> frozenset[str]:
+    """The step's required inputs a person gives first: neither the start, the run's values nor
+    an output a switch carried in (F126) gave them."""
     given = (
         at_step(view.start_values, step.key).keys()
         | view.run_values_for(step.key).keys()
         | view.carried_slots(step.key)
     )
-    return not step.asks_person <= given
+    return step.asks_person - given
 
 
 def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:

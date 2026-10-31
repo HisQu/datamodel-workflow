@@ -9,6 +9,7 @@ import { cardGeometry, frameAnchors, THEN_Y, type CardGeometry, type GraphDensit
 import { absoluteOrigins, edgeRoutes } from "../model/edgeRoutes";
 import { layoutWorkflowGraph, type GraphOrientation, type NodeBox } from "../model/graphLayout";
 import { bindingOfConnection, type DrawnConnection } from "../model/graphPorts";
+import type { PlacementAxes } from "../model/placementAxes";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
 import { connectionAllowed, type CanvasEditing } from "./canvasEditing";
 import { cardInteraction } from "./cardInteraction";
@@ -46,7 +47,11 @@ interface WorkflowCanvasProps {
   editing?: CanvasEditing;
   /** In a Thread: the address of a step's latest entry, which its state chip opens. */
   stepLinkInThread?: ((progressKey: string) => string | null) | null;
+  /** Each step card's placement axes by node ID (`placementAxes`); the editor's draft has none yet (WD-1+3 D-4). */
+  axes?: ReadonlyMap<string, PlacementAxes>;
 }
+
+const NO_AXES: ReadonlyMap<string, PlacementAxes> = new Map();
 
 /**
  * The Workflow as a graph (P-14), for reading and for editing (component audit G10): the
@@ -66,7 +71,7 @@ export default function WorkflowCanvas(props: WorkflowCanvasProps) {
   );
 }
 
-function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, orientation = "horizontal", opened, cardLines, editing, stepLinkInThread = null }: WorkflowCanvasProps) {
+function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, orientation = "horizontal", opened, cardLines, editing, stepLinkInThread = null, axes = NO_AXES }: WorkflowCanvasProps) {
   // The context map's line on each card is its information: compact cards keep one line for it.
   const density = cardLines !== undefined && chosenDensity === "compact" ? "standard" : chosenDensity;
   const { t } = useTranslation();
@@ -103,7 +108,7 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
       }, orientation),
     [graph, boxes, geometries, orientation],
   );
-  const detailContexts = useMemo(() => detailContextsOf(graph, catalogue, opened), [graph, catalogue, opened]);
+  const detailContexts = useMemo(() => detailContextsOf(graph, catalogue, opened, axes), [graph, catalogue, opened, axes]);
   const { nodes, edges } = useMemo(
     () =>
       flowElements(graph, boxes, routes, (node) => {
@@ -114,6 +119,7 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
         return {
           text: line === undefined ? text : { ...text, fact: line, label: `${text.label}. ${line}` },
           state: states.get(node.id) ?? null,
+          axes: axes.get(node.id) ?? null,
           geometry,
           frameAnchors: geometry === null && box !== undefined ? frameAnchors(node, box.width, box.height) : null,
           open: opened.has(node.id),
@@ -121,7 +127,7 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
           interaction: interactions.get(node.id) ?? cardInteraction(node, text.title, editing, { stepLinkInThread, edits }),
         };
       }),
-    [graph, boxes, routes, geometries, texts, interactions, states, t, cardLines, opened, detailContexts, editing, stepLinkInThread, edits],
+    [graph, boxes, routes, geometries, texts, interactions, states, axes, t, cardLines, opened, detailContexts, editing, stepLinkInThread, edits],
   );
   // In the editor React Flow moves a dragged card in its own state. A new layout replaces
   // it before the next paint, never during a drag; the read view draws the layout as it is.
@@ -301,7 +307,7 @@ function editGestures(
 }
 
 /** What each open card's settings say about its level: its siblings' numbers and its predecessor. */
-function detailContextsOf(graph: WorkflowGraph, catalogue: ProcessCatalogue, opened: ReadonlySet<string>): ReadonlyMap<string, Omit<DetailContext, "promptSections">> {
+function detailContextsOf(graph: WorkflowGraph, catalogue: ProcessCatalogue, opened: ReadonlySet<string>, axes: ReadonlyMap<string, PlacementAxes>): ReadonlyMap<string, Omit<DetailContext, "promptSections">> {
   const contexts = new Map<string, Omit<DetailContext, "promptSections">>();
   for (const id of opened) {
     const node = graph.nodes.find((candidate) => candidate.id === id);
@@ -317,6 +323,7 @@ function detailContextsOf(graph: WorkflowGraph, catalogue: ProcessCatalogue, ope
       catalogue,
       numberOf: (stepKey) => numbers.get(stepKey) ?? null,
       previousStep: previous !== undefined && stepNode(previous) ? previous.stepKey : null,
+      axes: axes.get(id) ?? null,
     });
   }
   return contexts;

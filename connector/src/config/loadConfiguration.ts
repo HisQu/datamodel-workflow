@@ -81,7 +81,28 @@ function withRetiredKeysRead(table: Record<string, unknown>): Record<string, unk
     : table["agents"];
   const consent = table["tool_consent"];
   const toolConsent = isTable(consent) ? Object.fromEntries(Object.entries(consent).filter(([key]) => !["mode", "trusted_projects", "auto_approve"].includes(key))) : consent;
-  return { ...table, ...(agents === undefined ? {} : { agents }), ...(toolConsent === undefined ? {} : { tool_consent: toolConsent }) };
+  const limits = isTable(table["limits"]) ? withRetiredLimitsRead(table["limits"]) : table["limits"];
+  return {
+    ...table,
+    ...(agents === undefined ? {} : { agents }),
+    ...(toolConsent === undefined ? {} : { tool_consent: toolConsent }),
+    ...(limits === undefined ? {} : { limits }),
+  };
+}
+
+/**
+ * A `[limits]` table written before `agents_at_once` (PK-2, 31 Oct) is read into it, the
+ * PC owner's file left as it is: a limit the owner changed is kept, `maximum_agent_processes`
+ * before `maximum_concurrent_turns`; unchanged ones give the new default. With
+ * `agents_at_once` written, the old keys are ignored. The PC's page comments them out when it
+ * writes the setting (`ConfigurationWriter.setAgentsAtOnce`).
+ */
+function withRetiredLimitsRead(limits: Record<string, unknown>): Record<string, unknown> {
+  const { maximum_agent_processes: processes, maximum_concurrent_turns: turns, ...rest } = limits;
+  if ("agents_at_once" in rest) return rest;
+  // Their defaults before PK-2: 4 agent processes, 2 turns.
+  const changed = processes !== undefined && processes !== 4 ? processes : turns !== undefined && turns !== 2 ? turns : undefined;
+  return changed === undefined ? rest : { ...rest, agents_at_once: changed };
 }
 
 function crossReferenceProblems(configuration: ConnectorConfiguration): string[] {

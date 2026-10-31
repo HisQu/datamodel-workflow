@@ -25,8 +25,8 @@ vi.mock("../../search", async () => {
 
 const LIVE_AND_IDLE: ComposerFacts = {
   threadState: "live",
-  viewerIsHost: true,
-  servesParticipants: false,
+  posting: { allowed: true, refusal: null },
+  replying: { allowed: true, refusal: null },
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
@@ -75,7 +75,7 @@ const sentMentions = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].mention
 describe("references sent to the chat while this Thread takes no messages (TR-B3-01)", () => {
   it("stay in view in the saved Thread's composer, beside its Fork, and can be dropped", async () => {
     const onFork = vi.fn();
-    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, threadState: "saved", viewerIsHost: false }, onFork })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, threadState: "saved", posting: { allowed: false, refusal: "saved_not_host" } }, onFork })); await Promise.resolve(); });
     await act(async () => {
       sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: "A written message" });
       await Promise.resolve();

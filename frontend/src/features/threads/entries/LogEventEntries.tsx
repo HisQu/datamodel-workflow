@@ -28,6 +28,8 @@ import BoundVersions from "../../versions/labels/BoundVersions";
 import { workflowEventKey } from "./workflowEventWords";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeUiError } from "../../../errors/errorDescriptions";
+import RouteNotReady from "./RouteNotReady";
+import { routeNotReadyOf } from "./routeReadiness";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { recordedProblemError } from "./recordedProblems";
 import { routeLabel } from "./routeLabels";
@@ -132,12 +134,17 @@ export function ProblemBody({ payload }: { payload: ProblemPayload }) {
   const description = describeUiError(recordedProblemError(payload.problem));
   const missing = payload.problem.details["missing"];
   const needsRoute = Array.isArray(missing) && missing.includes("route");
+  const notReady = routeNotReadyOf(payload.problem);
   return (
-    <p className="flex flex-wrap items-center gap-x-2 text-sm">
+    <div className="flex flex-wrap items-center gap-x-2 text-sm">
       <span className="app-status-text-error font-semibold">{t(description.titleKey, description.messageValues)}</span>
-      <span>{payload.problem.detail === "" ? t(description.messageKey, description.messageValues) : payload.problem.detail}</span>
+      {notReady !== null ? (
+        <RouteNotReady problem={notReady} />
+      ) : (
+        <span>{payload.problem.detail === "" ? t(description.messageKey, description.messageValues) : payload.problem.detail}</span>
+      )}
       {needsRoute ? <ChooseAgent /> : null}
-    </p>
+    </div>
   );
 }
 

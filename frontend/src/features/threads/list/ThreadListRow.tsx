@@ -56,6 +56,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
   const woke = place === "woke";
   // The requests the line's waits carry, as the host's PC reports them (W-22).
   const approvals = (summary.projection.waits ?? []).flatMap((wait) => (wait.approval == null ? [] : [wait.approval]));
+  const waiting = summary.projection.open_human_step;
 
   return (
     <li
@@ -114,7 +115,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           {woke ? (
             <Chip tone="warning" size="compact" title={t("threads.list.placement.wokeTitle")}>{t("threads.list.placement.woke")}</Chip>
           ) : null}
-          <ThreadStatusBadge status={facts.status} compact={true} />
+          <ThreadStatusBadge status={facts.status} request={waiting == null ? null : { step: waiting, hostName }} compact={true} />
           {place === "snoozed" && snoozedUntil !== null ? (
             <span className="app-text-muted text-xs">{t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}</span>
           ) : null}

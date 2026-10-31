@@ -208,7 +208,6 @@ describe("a continued session keeps its setup (AP-6)", () => {
       serverOrigin: parseServerOrigin("https://dmw.example.invalid"),
       sessions,
       agentIsReady: () => true,
-      runningTurnCount: 0,
       agentSlotAvailable: true,
     });
 

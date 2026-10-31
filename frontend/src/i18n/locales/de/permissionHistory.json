@@ -5,6 +5,7 @@
   "changes": {
     "curation_granted": "ist Kuratorin oder Kurator {{scope}}",
     "curation_revoked": "ist nicht mehr Kuratorin oder Kurator {{scope}}",
+    "group_curation_changed": "Die Gruppe {{group}} kuratiert jetzt {{kinds}}",
     "group_role_changed": "Die Gruppe {{group}} hat jetzt die Rolle {{role}}",
     "group_role_granted": "Die Gruppe {{group}} hat die Rolle {{role}} bekommen",
     "group_role_revoked": "Die Gruppe {{group}} hat hier keine Rolle mehr",
@@ -18,6 +19,7 @@
   },
   "empty": "Noch hat sich keine Berechtigung geändert.",
   "everyItemOf": "jedes Elements der Art {{kind}}",
+  "groupCurationTaken": "Die Gruppe {{group}} kuratiert hier nichts mehr",
   "oneItemOf": "eines einzelnen Elements der Art {{kind}}",
   "reason": "Begründung: {{reason}}",
   "reconstructed": "aus Einträgen, die älter sind als der Verlauf",

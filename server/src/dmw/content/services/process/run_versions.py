@@ -26,6 +26,7 @@ from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.project.item_files import ItemFileCodec
@@ -59,18 +60,20 @@ def flatten_in(
 
 
 def run_versions(
-    flat: FlatWorkflow, modules: SearchedModules, codec: ItemFileCodec
+    flat: FlatWorkflow, modules: SearchedModules, codec: ItemFileCodec, types: TypeModel
 ) -> frozenset[VersionRef]:
     """The flattened Workflow's own versions and every version their definitions pin, read
-    as a run reads them through `modules`."""
+    as a run reads them through `modules`; `types` are the data types a declared default is
+    read against."""
     found = {flat.workflow, *flat.sub_workflows.values(), *(step.step for step in flat.steps)}
     pending = list(found)
     while pending and len(found) < MAXIMUM_RUN_VERSIONS:
         item = item_version_from(modules.read_blob, pending.pop(), codec)
         if not isinstance(item, ProcessItemVersion):
             continue
-        fields = item.content.model_dump(mode="json")
-        for _path, text in structured_references(fields, {}, purpose=ReferencePurpose.RUN):
+        for _path, text in structured_references(
+            item.content, {}, purpose=ReferencePurpose.RUN, types=types
+        ):
             pinned = VersionRef.parse(text)
             if (
                 pinned not in found
@@ -82,16 +85,15 @@ def run_versions(
 
 
 def run_reads(
-    flat: FlatWorkflow, modules: SearchedModules, codec: ItemFileCodec
+    flat: FlatWorkflow, modules: SearchedModules, codec: ItemFileCodec, types: TypeModel
 ) -> frozenset[ItemId]:
     """Every item a run of the flattened Workflow reads: the items of its pinned versions,
     and the items their floating `item` selectors name, which resolve at the run's content
     version (W-5)."""
     reads: set[ItemId] = set()
-    for pinned in run_versions(flat, modules, codec):
+    for pinned in run_versions(flat, modules, codec, types):
         reads.add(pinned.item_id)
         item = item_version_from(modules.read_blob, pinned, codec)
         if isinstance(item, ProcessItemVersion):
-            content = item.content.model_dump(mode="json")
-            reads.update(ItemId.parse(text) for text in floating_items(content))
+            reads.update(ItemId.parse(text) for text in floating_items(item.content))
     return frozenset(reads)

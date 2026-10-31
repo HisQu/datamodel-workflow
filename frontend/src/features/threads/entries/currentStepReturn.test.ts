@@ -14,7 +14,7 @@ const payload = { kind: "human_step_requested", step_key: "review", instructions
 function Thread({ name }: { name: string }) {
   const [section, setSection] = useState<HTMLElement | null>(null);
   const currentStep = useMemo(() => ({ current: section }), [section]);
-  const context = { threadId: name, requestInStep: 7, openHumanStepEntry: 7, supersededRequests: new Set(), mayWrite: true, currentStep } as unknown as ThreadContextValue;
+  const context = { threadId: name, requestInStep: 7, openHumanStepEntry: 7, supersededRequests: new Set(), overview: { viewer: { actions: [{ action: "answer_request", target: "7", refusal: null }] }, projection: {} }, nameOf: () => "Hanna", currentStep } as unknown as ThreadContextValue;
   return createElement(
     ThreadContext.Provider,
     { value: context },

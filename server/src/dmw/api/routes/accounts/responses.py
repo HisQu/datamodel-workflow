@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.accounts import (
     AccountRole,
     AccountState,
+    AccountWait,
     Action,
     InvitationState,
     ProjectRole,
@@ -26,11 +27,14 @@ from dmw.api.dmw_library import DmwLibraryState
 if TYPE_CHECKING:
     from dmw.accounts import (
         AcceptedInvitation,
+        AccessSource,
         AccountStateChange,
         AccountSuggestion,
         CuratorAssignment,
         Invitation,
+        InvitationOffer,
         IssuedInvitation,
+        PersonAccess,
         Project,
         ProjectMember,
         ProjectOverview,
@@ -160,6 +164,10 @@ class InvitationResponseBody(ResponseBody):
     invited_at: datetime
     expires_at: datetime
     finished_at: datetime | None
+    group_ids: list[str] = Field(description="The groups the person joins once active (F133).")
+    approves_account: bool = Field(
+        description="An account administrator's invitation: the person waits for no approval."
+    )
 
     @classmethod
     def of(cls, invitation: Invitation, *, now: datetime) -> InvitationResponseBody:
@@ -180,6 +188,30 @@ class InvitationResponseBody(ResponseBody):
             invited_at=invitation.invited_at,
             expires_at=invitation.expires_at,
             finished_at=invitation.finished_at,
+            group_ids=sorted(str(group) for group in invitation.group_ids),
+            approves_account=invitation.approves_account,
+        )
+
+
+class InvitationOfferBody(InvitationResponseBody):
+    """An invitation with the names of what it offers (F133)."""
+
+    invited_by_name: str = Field(description="Empty if the inviter's account is gone.")
+    project_name: str | None
+    group_names: list[str]
+    needs_approval: bool = Field(
+        description="The account it makes waits for an administrator (installation policy and "
+        "who issued it)."
+    )
+
+    @classmethod
+    def of_offer(cls, offer: InvitationOffer, *, now: datetime) -> InvitationOfferBody:
+        return cls(
+            **InvitationResponseBody.of(offer.invitation, now=now).model_dump(),
+            invited_by_name=offer.invited_by,
+            project_name=offer.project_name,
+            group_names=list(offer.group_names),
+            needs_approval=offer.needs_approval,
         )
 
 
@@ -199,11 +231,17 @@ class IssuedInvitationBody(ResponseBody):
 class AcceptedInvitationBody(ResponseBody):
     user: UserBody
     membership: InvitedMembershipResponseBody | None
+    waits_for: AccountWait | None = Field(
+        description="What the new account waits for; None: it is active, sign in (F133)."
+    )
 
     @classmethod
-    def of(cls, accepted: AcceptedInvitation) -> AcceptedInvitationBody:
+    def of(
+        cls, accepted: AcceptedInvitation, *, waits_for: AccountWait | None
+    ) -> AcceptedInvitationBody:
         membership = accepted.membership
         return cls(
+            waits_for=waits_for,
             user=UserBody.of(accepted.user),
             membership=(
                 InvitedMembershipResponseBody(
@@ -316,6 +354,60 @@ class ProjectMemberBody(ResponseBody):
             ),
             role=member.role,
             last_project_administrator=member.last_project_administrator,
+        )
+
+
+class AccessSourceBody(ResponseBody):
+    group_id: str
+    name: str
+    role: ProjectRole | None = Field(description="None: the group only curates here.")
+    curated_kinds: list[str]
+
+    @classmethod
+    def of(cls, source: AccessSource) -> AccessSourceBody:
+        return cls(
+            group_id=str(source.group.id),
+            name=source.group.name.text,
+            role=source.role,
+            curated_kinds=sorted(kind.name for kind in source.curated_kinds),
+        )
+
+
+class PersonAccessBody(ResponseBody):
+    """A person with access to the project: what they hold, from where, and what they may do
+    there now (F133). The web app shows these as they come."""
+
+    user: MemberUserBody
+    role: ProjectRole = Field(description="The strongest of their own role and their groups'.")
+    own_role: ProjectRole | None = Field(description="None: only groups give them access.")
+    sources: list[AccessSourceBody] = Field(
+        description="The groups reaching them that give a role or curation here."
+    )
+    curated_kinds: list[str] = Field(description="The kinds they curate, their own and groups'.")
+    single_item_curations: int
+    last_project_administrator: bool
+    account_state: AccountState = Field(
+        description="Anything but active: they hold their access and may do nothing until active."
+    )
+    actions: list[Action] = Field(description="What they may do in the project now.")
+
+    @classmethod
+    def of(cls, person: PersonAccess) -> PersonAccessBody:
+        holding = person.holding
+        return cls(
+            user=MemberUserBody(
+                id=str(person.user.id),
+                email=str(person.user.email),
+                display_name=str(person.user.display_name),
+            ),
+            role=holding.role,
+            own_role=holding.own_role,
+            sources=[AccessSourceBody.of(source) for source in holding.sources],
+            curated_kinds=sorted(kind.name for kind in holding.curated_kinds),
+            single_item_curations=holding.single_item_curations,
+            last_project_administrator=holding.last_project_administrator,
+            account_state=person.user.state,
+            actions=sorted(person.actions),
         )
 
 

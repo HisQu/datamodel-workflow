@@ -13,6 +13,7 @@ import type { PendingToolApproval, ServerMessageOfType, ToolTurnStart } from "..
 import { runConnector } from "../../src/runtime/connectorRuntime.js";
 import { FakeHubServer } from "../fakes/fakeHubServer.js";
 import { builtInAgentsOffToml, eventually, protocolExamplesDirectory, temporaryDirectory } from "../support/fixtures.js";
+import { holdLock } from "../support/heldLock.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
@@ -192,13 +193,12 @@ describe("a waiting tool version answered in the web app, through the running co
     const { hub, serverDirectory } = await runningConnector();
     const turn = toolTurnStartMessage({ variant: "busy lock" }).payload;
     const pending = await waitingOn(hub, turn);
-    // A lock a moment old, as one left by a process that just ended: not stale yet, so the answer waits and gives up.
-    const lock = path.join(serverDirectory, "tool-consent.lock");
-    fs.writeFileSync(lock, "999999");
+    // Another process holds the store's lock past the answer's wait: the answer gives up.
+    const holder = await holdLock(path.join(serverDirectory, "tool-consent-lock.sqlite"));
     hub.send("tool_approval.answer", { request_id: pending.request_id, turn_id: turn.turn_id, tool_ref: pending.tool.tool_ref, input_digest: pending.input_digest, answer: "approved", answered_by: pairedUserId });
     await new Promise((resolve) => setTimeout(resolve, 3000));
     expect(hub.messagesOfType("tool_approval.answered")).toEqual([]);
-    fs.rmSync(lock);
+    await holder.kill();
     expect(await relay(hub, turn, pending, "approved")).toBe("recorded");
   }, 60_000);
 });

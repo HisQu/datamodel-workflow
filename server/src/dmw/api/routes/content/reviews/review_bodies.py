@@ -182,8 +182,8 @@ class DecisionBody(_Body):
     covered_items: list[ItemLocationBody]
     reviewer_grants: list[str] = Field(
         description=(
-            "The curator assignments that let the reviewer decide, as they were then; see "
-            "the project's permission history."
+            "What let the reviewer decide then: curator assignment IDs, or `group:<group id>:"
+            "<item kind>` for a group's curation; see the project's permission history."
         )
     )
     comment: str
