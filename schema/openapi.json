@@ -12641,6 +12641,10 @@
             "title": "Joins",
             "type": "array"
           },
+          "kind_words": {
+            "$ref": "#/components/schemas/ProcessTermsBody",
+            "description": "The process ontology's words for the kinds they will curate, and only those: the holder isn't signed in, so their app has no words yet (F133)."
+          },
           "membership": {
             "anyOf": [
               {"$ref": "#/components/schemas/InvitedMembershipResponseBody"},
@@ -12678,7 +12682,8 @@
           "group_names",
           "needs_approval",
           "holding",
-          "joins"
+          "joins",
+          "kind_words"
         ],
         "title": "PreviewedInvitationBody",
         "type": "object"

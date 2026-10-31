@@ -75,9 +75,10 @@ describe("an invitation (F-11)", () => {
           curated_kinds: ["step", "tool"],
         },
         joins: ["Everyone", "Historians"],
+        kind_words: NO_WORDS,
       },
     } satisfies ApiSchema<"InvitationLinkBody">;
-    const decoded = decodeInvitationLink({ ...pending, preview: { ...pending.preview, kind_words: NO_WORDS } });
+    const decoded = decodeInvitationLink(pending);
     expect(decoded.preview?.holding).toEqual({ role: "contributor", roleThrough: ["Historians"], curatedKinds: ["step", "tool"] });
     expect(decoded.preview?.joins).toEqual(["Everyone", "Historians"]);
     expect(decodeInvitationLink({ state: "revoked", preview: null } satisfies ApiSchema<"InvitationLinkBody">)).toEqual({ state: "revoked", preview: null });
@@ -90,7 +91,7 @@ describe("an invitation (F-11)", () => {
       terms: [{ iri: tool, labels: [{ text: "tool", language: "en" }, { text: "Werkzeug", language: "de" }], definitions: [] }],
       item_kinds: { tool },
     };
-    const link = { state: "pending", preview: { ...OFFER, holding: null, joins: [], kind_words: kindWords } };
+    const link = { state: "pending", preview: { ...OFFER, holding: null, joins: [], kind_words: kindWords } } satisfies ApiSchema<"InvitationLinkBody">;
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json(link))));
     try {
       await previewInvitation("fictional-token");

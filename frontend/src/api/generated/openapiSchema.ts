@@ -12632,6 +12632,8 @@ export interface components {
              * @description Every group they join, the default ones included.
              */
             joins: string[];
+            /** @description The process ontology's words for the kinds they will curate, and only those: the holder isn't signed in, so their app has no words yet (F133). */
+            kind_words: components["schemas"]["ProcessTermsBody"];
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
             /**
              * Needs Approval
