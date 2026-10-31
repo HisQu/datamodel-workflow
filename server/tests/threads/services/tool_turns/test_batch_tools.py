@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+from hashlib import sha256
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from pydantic import ValidationError
 
-from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.corpus import (
+    CorpusDocument,
+    CorpusImportRecord,
+    CorpusImportRequest,
+    DocumentVersion,
+    ImportMode,
+    Segment,
+)
 from dmw.content.public.process import (
     AboxBatchContent,
     ArtifactContent,
@@ -17,7 +26,8 @@ from dmw.content.public.process import (
 )
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import TurnId, generate_uuid7
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.json_forms import readable_json_bytes
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import SYSTEM_AUTHOR, ThreadEntry
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
@@ -39,6 +49,7 @@ from tests.content.process.test_process_item_checks import _paths, _step, _tool_
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _entries, _start
+from tests.threads.tool_turn_log import built_in_tool_request
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -68,6 +79,52 @@ def test_batch_tools_are_library_independent() -> None:
         parameters={"vita": "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40},
     )
     assert _paths(_step(assembly)) == set()
+
+
+@pytest.mark.asyncio
+async def test_batch_adapter_preserves_the_stored_canonical_artifact() -> None:
+    # Spec: QL-7 / T1-10: preserve stored readable_json_bytes and the canonical plan digest.
+    ref = "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40
+    budget: dict[str, JsonValue] = {
+        "context_tokens": 10,
+        "prefix_tokens": 1,
+        "output_tokens": 2,
+        "earlier_context_tokens": 3,
+        "batch_size": 1,
+    }
+    digest = "sha256-jcs:9a14d4f1c3feabc5f31a68dd3c86c70d1993189a5fceeb6efcc98af5061269c0"
+    turn_id = TurnId.parse(ref.partition("@")[0])
+    base = built_in_tool_request(turn_id, step_key=None, based_on_entry=1)
+    scope: JsonValue = {
+        "scope": {},
+        "scope_digest": "sha256:" + "b" * 64,
+        "unit_count": 1,
+        "content_version": ref,
+        "corpus_version": None,
+    }
+    inputs = {"units": ToolValue(kind=ValueKind.TEXT_UNITS, value=scope, digest=digest)}
+    run = base.run.model_copy(update={"parameters": budget, "inputs": inputs})
+    versions = base.versions_used.model_copy(update={"content_version": ref})
+    request = base.model_copy(update={"run": run, "versions_used": versions})
+    segments = (Segment("head", None, 0, 4, ()), Segment("subentry", 1, 4, 8, ()))
+    root = Segment("entry", None, 0, 8, segments)
+    document = CorpusDocument(VersionRef.parse(ref).item_id, "fictional", {}, "HeadText", root)
+    content = Mock()
+    content.corpora.open_document = AsyncMock(
+        return_value=DocumentVersion(VersionRef.parse(ref), document)
+    )
+    sources = Mock(page=AsyncMock(return_value=Mock(units=[Mock(kind="document", unit=ref)])))
+    tools = BatchTools(content, Mock(), sources)
+    output = (await tools.run(PLAN_BATCHES, Mock(), request))["plan"]
+    assert sha256(readable_json_bytes(output.value)).hexdigest() == (
+        "cd2c5d200ed2cb183fa1855b435a49a5f7bf99136847f32975c98980786e1fb7"
+    )
+    plan = BatchPlanContent.model_validate(_content(output))
+    assert plan.plan_digest == digest
+    assert all(v.head_role == "context" for u in plan.units for v in u.vitae)
+    assert (plan.planner, plan.estimator) == ("plan_batches@1", "chars_div_4@1")
+    assert (plan.scope_digest, plan.model) == ("sha256:" + "b" * 64, ref)
+    assert plan.corpus_version is plan.workflow is None
 
 
 async def _plan(world: World) -> tuple[LoadedThread, ToolTurnRequestedPayload, ToolValue]:
