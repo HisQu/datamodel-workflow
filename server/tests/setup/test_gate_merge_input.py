@@ -155,6 +155,72 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     assert git(shared, "show-ref") == refs
 
 
+# Spec: the orchestrator, 31 Oct 2026, from S4's witness (a branch's older gate submitted a job
+# shape origin/v2 had retired): a fleet gate refuses, before any job, naming the merge to do,
+# when HEAD lacks origin/v2 and the gate code this checkout runs differs from origin/v2's; once
+# HEAD holds origin/v2, or that code is the same, it goes ahead.
+@pytest.mark.parametrize(
+    ("state", "refused"), [("behind", True), ("contains", False), ("same", False)]
+)
+def test_a_gate_whose_own_code_is_behind_origin_is_refused_before_any_job(
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    state: str,
+    *,
+    refused: bool,
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    fleet = importlib.import_module("gate_runner.fleet")
+    code = "scripts/gate_runner/fictional_planner.py"
+    (shared / code).parent.mkdir(parents=True)
+    commit(shared, code, "plans the old way\n")
+    base = git(shared, "rev-parse", "HEAD").strip()
+    commit(shared, "notes.txt" if state == "same" else code, "plans the new way\n")
+    integration = git(shared, "rev-parse", "HEAD").strip()
+    git(shared, "update-ref", "refs/remotes/origin/v2", integration)
+    git(shared, "checkout", "-q", "-b", "builder", integration if state == "contains" else base)
+    commit(shared, "builder.txt", "builder change\n")
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    inputs: list[str] = []
+
+    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+        inputs.append(unit.revision)
+        return {}
+
+    monkeypatch.setattr(cli, "ROOT", shared)
+    monkeypatch.setattr(cli, "head", lambda **_: tip)
+    monkeypatch.setattr(cli, "gate_code", lambda: [code])
+    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
+    monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "job", job)
+
+    code_returned = cli.main(["--dry-run", "--purpose", "build"])
+
+    if refused:
+        assert code_returned == 1
+        error = capsys.readouterr().err
+        assert "merge origin/v2 first: HEAD lacks it" in error
+        assert error.strip().endswith(f"differs from its: {code}")
+        assert inputs == []
+    else:
+        assert code_returned == 0
+        assert inputs
+
+
+def test_the_gate_code_compared_is_what_this_process_loaded_from_scripts() -> None:
+    running = importlib.import_module("gate_runner.cli").gate_code()
+
+    planner = {
+        "scripts/gate_runner/cli.py",
+        "scripts/gate_runner/plan.py",
+        "scripts/mongo_search.py",
+    }
+    assert planner <= set(running)
+    assert all(path.startswith("scripts/") for path in running)
+
+
 # Spec: PI-4/5 Sol r4 R4-1: a merge gate checks HEAD as it is, also when origin/v2 moves after it
 # was read (a fetch while the gate plans): it never swaps in a merge commit.
 def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_preflight(

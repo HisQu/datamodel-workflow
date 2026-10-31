@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import sys
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import fleet, levels, plan
@@ -128,6 +129,12 @@ def routed(arguments: argparse.Namespace) -> int:
     if (cli := fleet.fleet_cli()) is None:
         print(f"No fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH): the gate runs on this PC.")
         return here(units, dry_run=arguments.dry_run)
+    if stale := stale_gate_code(tip, integration):
+        message = (
+            f"merge {levels.INTEGRATION_REF} first: HEAD lacks it, and the gate code this checkout "
+            f"runs differs from its: {', '.join(stale)}"
+        )
+        raise GateError(message)
     gated = gated_commit(request.purpose, tip, integration)
     units = tuple(replace(unit, revision=gated) for unit in units)
     if arguments.dry_run:
@@ -140,6 +147,32 @@ def routed(arguments: argparse.Namespace) -> int:
         print("The fleet's coordinator can't be reached: the gate runs on this PC.")
         return here(units)
     return code
+
+
+def stale_gate_code(tip: str, integration: str | None) -> list[str]:
+    """The files of the gate's own code that differ from the integration commit's while `tip`
+    lacks it: such a checkout would plan and submit with code the integration has replaced (S4's
+    branch submitted a retired job shape, 31 Oct 2026). A branch's own changes to that code
+    pass once it holds the integration commit."""
+    if integration is None or contains(tip, integration) or not (running := gate_code()):
+        return []
+    differing = run(
+        [tool("git"), "diff", "--name-only", integration, "--", *running], ROOT, quiet=True
+    )
+    return differing.split()
+
+
+def gate_code() -> list[str]:
+    """The files under scripts/ this process loaded, relative to the repository."""
+    scripts = ROOT / "scripts"
+    return sorted(
+        {
+            path.relative_to(ROOT).as_posix()
+            for module in tuple(sys.modules.values())
+            if (name := getattr(module, "__file__", None))
+            and (path := Path(name).resolve()).is_relative_to(scripts)
+        }
+    )
 
 
 def here(units: tuple[plan.GateUnit, ...], *, dry_run: bool = False) -> int:

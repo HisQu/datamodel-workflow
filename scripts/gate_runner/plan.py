@@ -73,15 +73,17 @@ class Lane:
 
 # How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
 # (WSL and Docker included; every fleet run prints it, `Host memory during the gate`), plus the
-# host's eviction floor and a sampling margin; est_min is the measured run time plus a margin.
+# host's eviction floor and a sampling margin; est_min is the measured average run, started to
+# ended, times 1.5 (the fleet owner's journal, 31 Oct 2026: overseer and reservations read it).
 # Until a lane has a measurement, its ask stays the unmeasured first guess and says so.
 LANES: Final = {
     # The checks that need no database. Measured in dmw-gate-linux-8175497d-0afe (31 Oct 2026,
     # every static leaf and 2,765 database-free server tests): 4.4 GB peak rise, 5.6 min; ram_gb 5
-    # since 29 Oct (the fleet owner's sizing of the same checks); est_min 5.6 plus a little.
+    # since 29 Oct (the fleet owner's sizing of the same checks). est_min: 70 runs of the night of
+    # 31 Oct averaged 5.4 min.
     "static": Lane(
         needs=frozenset(),
-        ask=Ask(cores=4, ram_gb=5, est_min=7),
+        ask=Ask(cores=4, ram_gb=5, est_min=8),
         stages=frozenset({Stage.STATIC, Stage.DB_FREE_TESTS}),
         ships_gta=True,
         node=True,
@@ -90,10 +92,10 @@ LANES: Final = {
     # per container), no exchange stack. ram_gb: 1.6 GB on the focused profile in
     # dmw-gate-docker-pytest-fbc8a0ce-b745 and 1.5 GB in dmw-gate-docker-pytest-2c3a7723-a6b3
     # (31 Oct 2026, 294 tests); the containers' caps, 2 GiB together, are what they may grow to,
-    # which the ask covers: 3. est_min: unmeasured for larger selections; those proofs ran 1.3 min.
+    # which the ask covers: 3. est_min: 12 runs of the night of 31 Oct averaged 2.9 min.
     "focused": Lane(
         needs=frozenset({Need.DOCKER}),
-        ask=Ask(cores=2, ram_gb=3, est_min=15),
+        ask=Ask(cores=2, ram_gb=3, est_min=5),
         stages=frozenset({Stage.SERVER_TESTS}),
         profile="focused",
         ships_gta=True,
