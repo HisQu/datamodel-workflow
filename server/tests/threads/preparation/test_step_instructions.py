@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
+RUN: Final = PromptContent(kind="prompt", name="Short answers", text="Answer in short sentences.")
+"""The Run's agent instructions."""
 PLACE: Final = "Nirgendwo"
 """The place the world's subject document names, which the fake agent marks."""
 CAREFUL: Final = PromptContent(
@@ -86,6 +88,33 @@ async def test_a_steps_own_instructions_go_in_its_turn_and_a_later_step_gets_non
     assert careful_turn.versions_used.step_instructions == str(careful)
     assert plain_turn.versions_used.step_instructions is None
     assert "step_instructions" not in plain_turn.versions_used.model_dump(mode="json")
+
+
+async def test_an_isolated_session_opens_with_the_runs_instructions_too(world: World) -> None:
+    """Spec: F-4, the product lead 31 Oct: every session of a Run opens with the Run's agent
+    instructions, isolated or shared. An isolated step's turn starts with them, then its own
+    instructions and its task; it sees no history, and records the Run's instructions as the
+    opener."""
+    loaded, careful = await _started(world, ("careful",), isolated=True, run=True)
+    thread_id = loaded.thread.thread_id
+
+    async with connected(world, features=[STEP_INSTRUCTIONS_FEATURE]) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = started_turns(socket)[0]
+
+    assert at(start, "agent_session", "mode") == AgentSessionMode.ISOLATED.value
+    blocks = _blocks(start)
+    assert [purpose for purpose, _text in blocks] == [
+        InputPurpose.AGENT_INSTRUCTIONS,
+        InputPurpose.STEP_INSTRUCTIONS,
+        InputPurpose.STEP_PROMPT,
+        InputPurpose.TURN_NOTE,
+    ], "the Run's instructions open it; an isolated session gets no history"
+    assert [text for _purpose, text in blocks[:2]] == [RUN.text, CAREFUL.text]
+    (turn,) = turn_requests(list((await world.threads.runner.load(thread_id)).path))
+    assert turn.versions_used.agent_instructions == loaded.view.settings.agent_instructions
+    assert turn.versions_used.step_instructions == str(careful)
 
 
 async def test_a_connector_without_the_feature_is_sent_no_turn_with_step_instructions(
@@ -170,30 +199,40 @@ def _blocks(start: dict[str, object]) -> list[tuple[str, str]]:
 
 
 async def _started(
-    world: World, keys: tuple[str, ...], *, talk: bool = False
+    world: World,
+    keys: tuple[str, ...],
+    *,
+    talk: bool = False,
+    isolated: bool = False,
+    run: bool = False,
 ) -> tuple[LoadedThread, VersionRef]:
-    """A Thread running the annotation step in the Run's session under each key, with its own
-    instructions on the first only, then (with `talk`) a review of the first's output that
-    offers a talk with its agent; the Thread and those instructions' version."""
+    """A Thread running the annotation step under each key, in the Run's session (or, with
+    `isolated`, each in its own), with its own instructions on the first only, then (with
+    `talk`) a review of the first's output that offers a talk with its agent; with `run`, the
+    Run has agent instructions of its own. The Thread and the step's instructions' version."""
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)
     labels = (await proposal.add(LABELS)).split("@")[0]
     careful = await proposal.add(CAREFUL)
-    isolated = annotation_step(prompt, labels, required=True, destination="content_change_set")
-    assert isinstance(isolated.definition, AgentStepDefinition)
-    session = isolated.definition.session.model_copy(update={"mode": SessionMode.THREAD})
-    shared = isolated.definition.model_copy(update={"session": session})
+    settings = world.settings()
+    if run:
+        settings = settings.model_copy(update={"agent_instructions": await proposal.add(RUN)})
+    step = annotation_step(prompt, labels, required=True, destination="content_change_set")
+    assert isinstance(step.definition, AgentStepDefinition)
+    mode = SessionMode.ISOLATED if isolated else SessionMode.THREAD
+    session = step.definition.session.model_copy(update={"mode": mode})
+    placed = step.definition.model_copy(update={"session": session})
     instructed = await proposal.add(
-        isolated.model_copy(
+        step.model_copy(
             update={
-                "definition": shared.model_copy(
+                "definition": placed.model_copy(
                     update={"name": "Annotate carefully", "agent_instructions": careful}
                 )
             }
         )
     )
     uninstructed = (
-        await proposal.add(isolated.model_copy(update={"definition": shared}))
+        await proposal.add(step.model_copy(update={"definition": placed}))
         if len(keys) > 1
         else instructed
     )
@@ -211,7 +250,7 @@ async def _started(
         title="Annotate a fictional entry carefully",
         workflow=VersionRef.parse(pipeline),
         bindings=world.bindings.model_copy(update={"content_version": str(version)}),
-        settings=world.settings(),
+        settings=settings,
         actor=world.host,
         client_key="start",
     )

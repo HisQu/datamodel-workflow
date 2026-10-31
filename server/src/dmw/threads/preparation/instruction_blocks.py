@@ -1,7 +1,8 @@
 """The blocks that instruct a turn's agent (threads.md T-4; WD-1+3 VA-05, D-2).
 
-A fresh session opens with the run's agent instructions and the history preamble; on an API
-route the run's instructions become the session's system message. A step's own agent
+Every session of a Run, shared or isolated, opens with the run's agent instructions (F-4); the
+Run's own session also with the history preamble. On an API route the run's instructions become
+the session's system message. A step's own agent
 instructions go in that step's turn as a block of their own, in every session mode, so they
 never become the shared session's: a later step without its own doesn't inherit them. A talk, a
 run of the reviewed step, sends the reviewed turn's block again only where its session opens
@@ -15,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.refs import VersionRef
 from dmw.threads.preparation.preamble import history_preamble
-from dmw.threads.protocol.turns import InputBlock, InputPurpose
+from dmw.threads.protocol.turns import AgentSessionMode, InputBlock, InputPurpose
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -58,22 +59,27 @@ def reviewed_instructions(request: TurnRequestedPayload) -> StepInstructions | N
     return StepInstructions(VersionRef.parse(pin), blocks[0])
 
 
-async def session_opening_blocks(
+async def session_opening_blocks(  # noqa: PLR0913 - what opens a session, by keyword
     content: ContentModule,
     settings: ThreadSettings,
     path: Sequence[ThreadEntry],
+    mode: AgentSessionMode,
     *,
     excluded: frozenset[int],
     names: Mapping[str, str],
 ) -> list[InputBlock]:
-    """What opens a fresh session: the run's instructions, then the history so far without the
-    messages this turn answers (`excluded`)."""
+    """What opens a conversation this turn starts: the run's instructions, in every session of
+    the Run (F-4); then, in the Run's own session, the history so far without the messages this
+    turn answers (`excluded`). An isolated session sees only its step's input."""
+    if not mode.starts_conversation:
+        return []
     blocks: list[InputBlock] = []
     if settings.agent_instructions is not None:
         prompt = await content.process_items.open_prompt(
             VersionRef.parse(settings.agent_instructions)
         )
         blocks.append(InputBlock(purpose=InputPurpose.AGENT_INSTRUCTIONS, text=prompt.text))
-    preamble = history_preamble(settings.history_preamble, path, excluded=excluded, names=names)
-    blocks.append(InputBlock(purpose=InputPurpose.HISTORY_PREAMBLE, text=preamble))
+    if mode is AgentSessionMode.FRESH:
+        preamble = history_preamble(settings.history_preamble, path, excluded=excluded, names=names)
+        blocks.append(InputBlock(purpose=InputPurpose.HISTORY_PREAMBLE, text=preamble))
     return blocks

@@ -196,14 +196,10 @@ class TurnBuilder:
         fresh = session.mode is AgentSessionMode.FRESH
         # A talk's reviewed instructions go again only into a session that opens fresh.
         instructions = body.instructions if body.talk is None or fresh else None
-        blocks: list[InputBlock] = []
-        if fresh:
-            excluded = frozenset(message.number for message in plan.covers)
-            blocks.extend(
-                await session_opening_blocks(
-                    self._content, view.settings, path, excluded=excluded, names=names
-                )
-            )
+        excluded = frozenset(message.number for message in plan.covers)
+        blocks = await session_opening_blocks(
+            self._content, view.settings, path, session.mode, excluded=excluded, names=names
+        )
         if body.history is not None:
             blocks.append(body.history)
         if instructions is not None:
@@ -245,7 +241,9 @@ class TurnBuilder:
                 selection=view.bindings.selection,
                 placeholders=body.placeholder_uses,
                 input_entries=body.input_entries,
-                agent_instructions=settings.agent_instructions if fresh else None,
+                agent_instructions=(
+                    settings.agent_instructions if session.mode.starts_conversation else None
+                ),
                 step_instructions=(
                     str(instructions.reference) if instructions is not None else None
                 ),

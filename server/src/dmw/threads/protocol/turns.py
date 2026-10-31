@@ -57,6 +57,13 @@ class AgentSessionMode(StrEnum):
         return self is not AgentSessionMode.CONTINUE
 
     @property
+    def starts_conversation(self) -> bool:
+        """Whether the agent's conversation starts with this turn, so the Run's agent instructions
+        open it, isolated or shared (WD-1+3 F-4); a resumed one goes on from its earlier
+        session's."""
+        return self in {AgentSessionMode.FRESH, AgentSessionMode.ISOLATED}
+
+    @property
     def closes_after_turn(self) -> bool:
         return self in {AgentSessionMode.ISOLATED, AgentSessionMode.RESUME}
 

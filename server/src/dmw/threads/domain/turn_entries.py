@@ -162,7 +162,8 @@ class VersionsUsed(ThreadsModel):
     placeholders: tuple[PlaceholderUse, ...]
     input_entries: tuple[EntryNumber, ...]
     agent_instructions: VersionRefText | None
-    """The run's agent instructions that opened the session: set for a fresh session only."""
+    """The run's agent instructions that opened the agent's conversation: set where the turn
+    started one, fresh or isolated (F-4; isolated ones before it opened without)."""
     step_instructions: VersionRefText | None = Field(
         default=None, exclude_if=lambda value: value is None
     )

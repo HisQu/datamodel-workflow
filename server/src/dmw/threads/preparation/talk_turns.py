@@ -287,8 +287,11 @@ def earlier_exchange(path: Sequence[ThreadEntry], earlier: EarlierTurn) -> str:
 
 
 def _exchange(turn: EarlierTurn) -> str:
+    # The run's instructions opened that session; the rebuilt one opens with them itself (F-4).
     given = "\n\n".join(
-        block.text for block in turn.request.input if block.purpose is not InputPurpose.TURN_NOTE
+        block.text
+        for block in turn.request.input
+        if block.purpose not in {InputPurpose.TURN_NOTE, InputPurpose.AGENT_INSTRUCTIONS}
     )
     messages = turn.finished.agent_messages if turn.finished is not None else ()
     answer = messages[-1] if messages else "(no answer)"
