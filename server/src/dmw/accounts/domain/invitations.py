@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId, InvitationId
+    from dmw.accounts.domain.project_access import PersonHolding
     from dmw.accounts.domain.projects import ProjectRole
     from dmw.accounts.domain.users import AccountRole
     from dmw.accounts.domain.values import EmailAddress
@@ -104,3 +105,15 @@ class InvitationOffer:
     needs_approval: bool
     """The account it makes waits for an administrator, by the installation's policy and who
     issued it (`AccountOnboarding.invitation_needs_approval`)."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InvitationPreview:
+    """What the holder of an invitation's link gets once active (F133): the offer, what they
+    will hold in the invited project, and every group they join, the default ones included."""
+
+    offer: InvitationOffer
+    holding: PersonHolding | None
+    """In the invited project, by the people list's fold; None without a project."""
+    joins: tuple[str, ...]
+    """The groups they join, by name."""

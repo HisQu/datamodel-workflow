@@ -78,12 +78,27 @@ export function readProcessTerms(value: unknown): ProcessTerms {
 /** Holds the served words; a language-less text counts as English. */
 export function holdProcessTerms(terms: ProcessTerms): void {
   kindClasses = { itemKinds: terms.itemKinds, stepKinds: terms.stepKinds, stepKindAxes: terms.stepKindAxes };
+  holdWords(terms.terms);
+}
+
+/** Adds the words of a few terms to those held, keeping theirs: an invitation's preview carries
+ * the words for the kinds its holder will curate, before they sign in and read all of them (F133). */
+export function addProcessTerms(terms: ProcessTerms): void {
+  kindClasses = {
+    itemKinds: { ...terms.itemKinds, ...kindClasses.itemKinds },
+    stepKinds: { ...terms.stepKinds, ...kindClasses.stepKinds },
+    stepKindAxes: { ...terms.stepKindAxes, ...kindClasses.stepKindAxes },
+  };
+  holdWords(terms.terms);
+}
+
+function holdWords(terms: readonly ProcessTermWords[]): void {
   for (const [namespace, texts] of [
     [LABELS, (term: ProcessTermWords) => term.labels],
     [DEFINITIONS, (term: ProcessTermWords) => term.definitions],
   ] as const) {
     const byLanguage = new Map<string, Record<string, string>>();
-    for (const term of terms.terms) {
+    for (const term of terms) {
       for (const { text, language } of texts(term)) {
         const bundle = byLanguage.get(language ?? "en") ?? {};
         bundle[term.iri] = text;

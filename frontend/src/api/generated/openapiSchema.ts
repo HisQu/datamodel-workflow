@@ -4904,6 +4904,26 @@ export interface components {
             /** @description None: the group only curates here. */
             role: components["schemas"]["ProjectRole"] | null;
         };
+        /** AccountBody */
+        AccountBody: {
+            account_role: components["schemas"]["AccountRole"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Invited */
+            invited: boolean;
+            state: components["schemas"]["AccountState"];
+            /** @description What a pending account waits for now (F133); None for the others. */
+            waits_for: components["schemas"]["AccountWait"] | null;
+        };
         /**
          * AccountPermissionEvent
          * @description An installation permission transition in the same append-only history.
@@ -10323,6 +10343,16 @@ export interface components {
             membership: components["schemas"]["InvitedMembershipBody"] | null;
         };
         /**
+         * InvitationLinkBody
+         * @description What an invitation's link says to whoever holds it: its state, and while it is pending,
+         *     what they get (F133). A finished invitation shows nothing it offered.
+         */
+        InvitationLinkBody: {
+            /** @description None once it is finished. */
+            preview: components["schemas"]["PreviewedInvitationBody"] | null;
+            state: components["schemas"]["InvitationState"];
+        };
+        /**
          * InvitationOfferBody
          * @description An invitation with the names of what it offers (F133).
          */
@@ -11653,6 +11683,21 @@ export interface components {
             /** Effort Id */
             effort_id: string;
         };
+        /**
+         * OfferedHoldingBody
+         * @description What an invitation's account will hold in the invited project (F133).
+         */
+        OfferedHoldingBody: {
+            /** Curated Kinds */
+            curated_kinds: string[];
+            /** @description The strongest of the invitation's role and its groups'. */
+            role: components["schemas"]["ProjectRole"];
+            /**
+             * Sources
+             * @description The groups that give a role or curation.
+             */
+            sources: components["schemas"]["AccessSourceBody"][];
+        };
         /** OfferedModel */
         OfferedModel: {
             /** Display Name */
@@ -12134,6 +12179,8 @@ export interface components {
              */
             sources: components["schemas"]["AccessSourceBody"][];
             user: components["schemas"]["MemberUserBody"];
+            /** @description What a pending account waits for. */
+            waits_for: components["schemas"]["AccountWait"] | null;
         };
         /** PersonBody */
         PersonBody: {
@@ -12545,6 +12592,67 @@ export interface components {
             unit_key: string | null;
             /** User Id */
             user_id: string;
+        };
+        /**
+         * PreviewedInvitationBody
+         * @description A pending invitation as its link's holder sees it before accepting: what they get once
+         *     active.
+         */
+        PreviewedInvitationBody: {
+            account_role: components["schemas"]["AccountRole"];
+            /**
+             * Approves Account
+             * @description An account administrator's invitation: the person waits for no approval.
+             */
+            approves_account: boolean;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Group Ids
+             * @description The groups the person joins once active (F133).
+             */
+            group_ids: string[];
+            /** Group Names */
+            group_names: string[];
+            /** @description None: the invitation names no project. */
+            holding: components["schemas"]["OfferedHoldingBody"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Invited At
+             * Format: date-time
+             */
+            invited_at: string;
+            /** Invited By */
+            invited_by: string;
+            /**
+             * Invited By Name
+             * @description Empty if the inviter's account is gone.
+             */
+            invited_by_name: string;
+            /**
+             * Joins
+             * @description Every group they join, the default ones included.
+             */
+            joins: string[];
+            /** @description The process ontology's words for the kinds they will curate, and only those: the holder isn't signed in, so their app has no words yet (F133). */
+            kind_words: components["schemas"]["ProcessTermsBody"];
+            membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
+            /**
+             * Needs Approval
+             * @description The account it makes waits for an administrator (installation policy and who issued it).
+             */
+            needs_approval: boolean;
+            /** Project Name */
+            project_name: string | null;
+            state: components["schemas"]["InvitationState"];
         };
         /**
          * Problem
@@ -20232,7 +20340,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationOfferBody"];
+                    "application/json": components["schemas"]["InvitationLinkBody"];
                 };
             };
             /** @description `resource_not_found`: unknown token. */
@@ -20733,7 +20841,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserBody"][];
+                    "application/json": components["schemas"]["AccountBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */

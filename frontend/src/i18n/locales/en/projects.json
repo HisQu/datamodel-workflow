@@ -75,8 +75,7 @@
       "singleItemsStay_one": "They also curate {{count}} single item. That stays as it is.",
       "singleItemsStay_other": "They also curate {{count}} single items. Those stay as they are.",
       "singleItems_one": "{{count}} single item",
-      "singleItems_other": "{{count}} single items",
-      "throughGroup": "through {{group}}"
+      "singleItems_other": "{{count}} single items"
     },
     "danger": {
       "confirm": "Delete project",
@@ -143,7 +142,7 @@
       "role": "Role",
       "roleOf": "Role of {{name}}",
       "ruled": {"make_release": "make releases", "use_server_keys": "use the server's API keys"},
-      "throughGroup": "{{role}} through {{group}}",
+      "throughGroup": "through {{group}}",
       "title": "People",
       "yourRole": "Your role here: {{role}}."
     },
