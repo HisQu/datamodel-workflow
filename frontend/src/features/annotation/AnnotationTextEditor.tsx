@@ -17,6 +17,8 @@ import AnnotationEditControls from "./AnnotationEditControls";
 import AnnotationSpanList, { AnnotationTooltipText } from "./AnnotationSpanList";
 import { useTextEvidence, type EvidenceLayer } from "./textEvidence";
 import {
+  ANNOTATION_LABEL_FONT_PX,
+  ANNOTATION_LABEL_RISE_REM,
   ANNOTATION_LANE_GAP_REM,
   ANNOTATION_LANE_OFFSET_REM,
   ANNOTATION_LANE_PADDING_REM,
@@ -169,7 +171,7 @@ export default function AnnotationTextEditor({
 
     const style = window.getComputedStyle(containerRef.current);
     const nextFont = `${style.fontStyle} ${style.fontVariant} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const nextLabelFont = `${style.fontStyle} ${style.fontVariant} 600 9px ${style.fontFamily}`;
+    const nextLabelFont = `${style.fontStyle} ${style.fontVariant} 600 ${ANNOTATION_LABEL_FONT_PX}px ${style.fontFamily}`;
     setAnnotationFont(nextFont);
     setAnnotationLabelFont(nextLabelFont);
   }, []);
@@ -271,14 +273,14 @@ export default function AnnotationTextEditor({
     );
     const style = {
       left: `${anchorPercent}%`,
-      top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM - 0.55}rem`,
+      top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM - ANNOTATION_LABEL_RISE_REM}rem`,
       maxWidth: getAnnotationLabelMaxWidth(annotation.value, annotationFont),
       ...getAnnotationLabelColorStyle(labelOption),
     };
     const hasSay = noteIdOf(annotation) !== undefined;
     const className = classNames(
       // Not selectable, so a copied passage holds the text without its label tags.
-      "absolute z-10 box-border inline-flex min-w-0 -translate-x-1/2 select-none items-center justify-center truncate rounded-sm border px-0.5 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
+      "absolute z-10 box-border inline-flex min-w-0 -translate-x-1/2 select-none items-center justify-center truncate rounded-sm border px-0.5 py-0.5 text-[11px] font-semibold leading-none shadow-sm ring-1",
       selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
       selectedId !== annotation.id && (annotation.problems?.length ?? 0) > 0 && "outline outline-2 outline-offset-1 outline-[var(--app-danger)]",
       !editable && (hasSay ? "cursor-help underline decoration-dotted" : "cursor-default")
@@ -358,7 +360,7 @@ export default function AnnotationTextEditor({
                 </span>
               );
             }
-            const followed = textEvidence.segmentProps(segment.start);
+            const { className: followedClass, ...followed } = textEvidence.segmentProps(segment.start);
 
             return (
               <span
@@ -370,12 +372,12 @@ export default function AnnotationTextEditor({
               >
                 <span
                   data-annotation-source="true"
-                  data-evidence-at={followed["data-evidence-at"]}
+                  {...followed}
                   onClick={(event) => { selectMostSpecificAnnotation(event, segment.annotations); }}
                   {...tooltip.hoverProps(segment.annotations)}
                   className={classNames(
                     "relative z-0 px-0.5 py-0.5",
-                    followed.className,
+                    followedClass,
                     editable && "cursor-pointer",
                     selectedAnnotation &&
                       "rounded-sm ring-1 ring-inset outline outline-2 outline-offset-1 outline-blue-500",

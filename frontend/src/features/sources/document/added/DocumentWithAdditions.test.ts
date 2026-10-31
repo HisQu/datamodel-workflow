@@ -124,6 +124,29 @@ it("leads from a statement to its words and from the words back to the statement
   expect(host.querySelector("[data-statements]")?.className).toContain("app-evidence-focused");
 });
 
+// Spec: R1-01, R1-02 (O-1 round 1): the link works from the keyboard both ways. A statement's button
+// keeps its words highlighted, shows it pressed and offers to ask about its result; Enter on the words
+// keeps their statement; Escape lets go.
+it("follows the link from the keyboard both ways, and offers to ask about a kept statement", async () => {
+  vi.mocked(listAcceptedStatements).mockResolvedValue(ACCEPTED);
+  await render();
+  const keep = () => host.querySelector("[data-statements] button[aria-pressed]");
+  expect(keep()?.getAttribute("aria-pressed")).toBe("false");
+  expect(host.textContent).not.toContain("asks about thread#4");
+
+  await act(async () => { keep()?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+  expect(keep()?.getAttribute("aria-pressed")).toBe("true");
+  expect([...host.querySelectorAll(".app-evidence-highlighted")].map((words) => words.textContent).join("")).toContain("Asks for a benefice");
+  expect(host.textContent).toContain("asks about thread#4");
+
+  await act(async () => { keep()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
+  expect(keep()?.getAttribute("aria-pressed")).toBe("false");
+
+  const words = host.querySelector("[data-evidence-at][tabindex='0']");
+  await act(async () => { words?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
+  expect(keep()?.getAttribute("aria-pressed")).toBe("true");
+});
+
 // Spec: P-B, O-1: a document nothing was added to shows its text alone, with no empty heading or hint;
 // the header's start action is where work on it begins.
 it("shows only the text when nothing was added", async () => {

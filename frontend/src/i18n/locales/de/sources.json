@@ -47,6 +47,7 @@
       "openThread": "Durchlauf öffnen",
       "otherVersion": "Auf",
       "proposeEdits": "Änderungen vorschlagen",
+      "showInText": "Im Text zeigen",
       "showOthers_one": "{{count}} Vorschlag oder abgeschlossenes Ergebnis zeigen",
       "showOthers_other": "{{count}} Vorschläge und abgeschlossene Ergebnisse zeigen",
       "statementCount_one": "{{count}} Aussage",

@@ -1,4 +1,4 @@
-import { useMemo, type MouseEvent } from "react";
+import { useMemo, type KeyboardEvent, type MouseEvent } from "react";
 import { classNames } from "../../ui/styles/classNames";
 
 /** Words that support something said about the text, such as a statement; offsets as the spans' (O-1). */
@@ -14,8 +14,10 @@ export interface EvidenceMark {
  * same on the text's words and on what they support, so either side leads to the other.
  */
 export interface EvidenceFocus {
-  /** The keys whose words, and what they support, show highlighted. */
+  /** The keys whose words, and what they support, show highlighted: those pointed at, else those chosen. */
   readonly highlighted: ReadonlySet<string>;
+  /** The keys chosen, which stay highlighted until chosen again or let go. */
+  readonly selected: ReadonlySet<string>;
   /** Pointing at it previews; `null` once the pointer leaves. */
   readonly onPoint: (keys: readonly string[] | null) => void;
   /** Clicking it chooses. */
@@ -27,12 +29,25 @@ export interface EvidenceLayer extends EvidenceFocus {
   readonly marks: readonly EvidenceMark[];
 }
 
+/** What the element drawing a piece of the text takes to show and follow the evidence there. */
+export interface EvidenceSegmentProps {
+  readonly "data-evidence-at"?: number;
+  readonly className?: string;
+  /** Where a piece of evidence starts: one keyboard stop for it, which previews on focus and chooses on Enter or Space. */
+  readonly tabIndex?: number;
+  readonly role?: "button";
+  readonly "aria-pressed"?: boolean;
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
+  readonly onFocus?: () => void;
+  readonly onBlur?: () => void;
+}
+
 /** How a text view draws its evidence and follows it (`useTextEvidence`). */
 export interface TextEvidence {
   /** Offsets the text splits at, so each piece of evidence starts and ends a drawn segment. */
   readonly boundaries: readonly number[];
   /** For the element that draws the text from `start`: marked as evidence, highlighted while its keys are. */
-  readonly segmentProps: (start: number) => { readonly "data-evidence-at"?: number; readonly className?: string };
+  readonly segmentProps: (start: number) => EvidenceSegmentProps;
   /** For the element around the text: pointing at evidence previews what it supports. */
   readonly followProps: { readonly onMouseOver?: (event: MouseEvent) => void; readonly onMouseLeave?: () => void };
   /** A click on `target` chooses the evidence there, if it is evidence. */
@@ -58,10 +73,23 @@ export function useTextEvidence(evidence: EvidenceLayer | undefined): TextEviden
     boundaries,
     segmentProps: (start) => {
       const keys = evidenceKeysAt(marks, start);
-      if (keys.length === 0) return {};
+      if (keys.length === 0 || evidence === undefined) return {};
+      const highlighted = keys.some((key) => evidence.highlighted.has(key));
+      const drawn = { "data-evidence-at": start, className: classNames("app-evidence cursor-pointer rounded-sm", highlighted && "app-evidence-highlighted") };
+      // A piece of evidence split by spans is one stop for the keyboard, at its start.
+      if (!marks.some((mark) => mark.start === start)) return drawn;
       return {
-        "data-evidence-at": start,
-        className: classNames("cursor-pointer rounded-sm", keys.some((key) => evidence?.highlighted.has(key)) && "app-evidence-highlighted"),
+        ...drawn,
+        tabIndex: 0,
+        role: "button",
+        "aria-pressed": keys.some((key) => evidence.selected.has(key)),
+        onKeyDown: (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          evidence.onSelect(keys);
+        },
+        onFocus: () => { evidence.onPoint(keys); },
+        onBlur: () => { evidence.onPoint(null); },
       };
     },
     followProps: evidence === undefined ? {} : {

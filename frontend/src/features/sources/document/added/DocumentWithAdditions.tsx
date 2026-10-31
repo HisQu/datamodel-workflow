@@ -120,7 +120,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     <div className="space-y-2">
       {state.status === "loaded" ? null : <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} compact />}
       {chosen === null && resultSources.length === 0 && waiting === 0 ? null : (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm">
+        // The results' links stand over the statements' column where there is one, else beside the set's actions (R1-04).
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm pane-lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             {chosen === null ? null : (
               <>

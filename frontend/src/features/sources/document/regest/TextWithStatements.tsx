@@ -50,6 +50,7 @@ export default function TextWithStatements({ document, results, annotations, ask
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
     highlighted: new Set(pointed ?? selected ?? []),
+    selected: new Set(selected ?? []),
     onPoint: (keys: readonly string[] | null) => { setPointed(keys === null ? null : linesOf(keys)); },
     onSelect: (keys: readonly string[]) => {
       const lines = linesOf(keys);

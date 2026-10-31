@@ -1,8 +1,11 @@
+import { EyeIcon } from "@heroicons/react/24/outline";
+import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
-import { SelectionToChat } from "../../../chatReferences";
+import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
 import type { Individual, ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import StatementSummary from "../../../knowledgeData/abox/StatementSummary";
+import IconButton from "../../../../ui/buttons/IconButton";
 import { classNames } from "../../../../ui/styles/classNames";
 import { itemKeys, type PlacedStatement } from "./regestParts";
 
@@ -17,9 +20,9 @@ interface PartStatementsProps {
 
 /**
  * What the data says about one part of the text, beside it (O-1): each statement once, compact.
- * Pointing at one, or focusing it, highlights its words in the text; clicking keeps them
- * highlighted. Selecting its words asks the agent about the result it belongs to (F96).
- * `data-statements` lets a click on the words find it again.
+ * Pointing at one highlights its words in the text; its button, or a click on the line, keeps
+ * them highlighted, and a kept statement offers to ask about its result (F96). `data-statements`
+ * lets a click on the words find it again.
  */
 export default function PartStatements({ items, individuals, focus, askInProject }: PartStatementsProps) {
   const { t } = useTranslation();
@@ -28,22 +31,38 @@ export default function PartStatements({ items, individuals, focus, askInProject
       {items.map((item) => {
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
+        const kept = keys.some((key) => focus.selected.has(key));
         const summary = <StatementSummary statement={item.shown.statement} individuals={individuals} modelCommit={item.shown.modelCommit} />;
+        const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
+        // A click on the line keeps it; one on a term or an action inside it does only that.
+        const keepOnClick = (event: MouseEvent) => {
+          if (event.target instanceof Element && event.target.closest("a, button") !== null) return;
+          focus.onSelect(keys);
+        };
         return (
           <li
             key={item.shown.key}
             data-statements={keys.join(" ")}
-            tabIndex={0}
             onMouseEnter={() => { focus.onPoint(keys); }}
             onMouseLeave={() => { focus.onPoint(null); }}
-            onFocus={() => { focus.onPoint(keys); }}
-            onBlur={() => { focus.onPoint(null); }}
-            onClick={() => { focus.onSelect(keys); }}
-            className={classNames("cursor-pointer rounded px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-focus-ring)]", highlighted && "app-evidence-focused")}
+            onClick={keepOnClick}
+            className={classNames("group flex cursor-pointer items-start gap-2 rounded px-2 py-1", highlighted && "app-evidence-focused")}
           >
-            {askInProject === undefined ? summary : (
-              <SelectionToChat projectId={askInProject} subject={{ reference: item.shown.source, name: t("chatReferences.statements") }}>{summary}</SelectionToChat>
-            )}
+            <div className="min-w-0 flex-1 space-y-1">
+              {askInProject === undefined ? summary : <SelectionToChat projectId={askInProject} subject={subject}>{summary}</SelectionToChat>}
+              {kept && askInProject !== undefined ? <AskInChatButton projectId={askInProject} subject={subject} /> : null}
+            </div>
+            <IconButton
+              label={t("sources.document.added.showInText")}
+              title={t("sources.document.added.showInText")}
+              aria-pressed={kept}
+              onClick={() => { focus.onSelect(keys); }}
+              onFocus={() => { focus.onPoint(keys); }}
+              onBlur={() => { focus.onPoint(null); }}
+              className={classNames("h-7 w-7 shrink-0", !kept && "opacity-50 group-hover:opacity-100 focus-visible:opacity-100")}
+            >
+              <EyeIcon className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
           </li>
         );
       })}

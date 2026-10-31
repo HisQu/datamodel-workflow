@@ -47,6 +47,7 @@
       "openThread": "Open its Run",
       "otherVersion": "On",
       "proposeEdits": "Propose the changes",
+      "showInText": "Show in the text",
       "showOthers_one": "Show {{count}} proposal or closed result",
       "showOthers_other": "Show {{count}} proposals and closed results",
       "statementCount_one": "{{count}} statement",
