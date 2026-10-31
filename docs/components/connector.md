@@ -519,11 +519,12 @@ was working (X-2, the workflow walks of 29 Oct).
 - **Reported.** The capability report's `maximum_concurrent_turns` is the setting: a number,
   or `null` for unlimited. A Thread whose turn waits says on which PC, how many agents run
   there at once, and links to that PC's own page.
-- **An older configuration** keeps working. A file with the old keys and no `agents_at_once`
-  is rewritten once, at the connector's start: if neither old key differs from its old default,
-  the new default applies; otherwise `agents_at_once` takes `maximum_agent_processes` if the
-  owner changed it, else `maximum_concurrent_turns`. The old lines stay in the file as a
-  comment, and the log says what was read.
+- **An older configuration** keeps working, and the PC owner's file stays as it is. A
+  `[limits]` table with the old keys and no `agents_at_once` is read into it: if neither old
+  key differs from its old default, the new default applies; otherwise `agents_at_once` takes
+  `maximum_agent_processes` if the owner changed it, else `maximum_concurrent_turns`. Once
+  `agents_at_once` is written, the old keys are ignored; the PC's own page comments them out
+  when it writes the setting.
 - **Installed connectors 0.1.2 to 0.1.4** never evict and never send `evicted`. A turn they
   refuse as busy waits in the server's queue and is offered again every few seconds; the Thread
   says it waits for a free slot on that PC, and it starts by itself once one is free, for

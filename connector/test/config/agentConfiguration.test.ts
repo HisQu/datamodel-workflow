@@ -36,6 +36,16 @@ describe("the agents a connector offers without configuration (F49)", () => {
     expect(configuration.tool_consent).toEqual({ page: { enabled: true, port: 0, open_browser: "never" }, web_app_answers: "accepted" });
   });
 
+  it("read a [limits] table written before agents_at_once into it: a limit the owner changed is kept, unchanged ones give the default (CN-14)", () => {
+    const agentsAtOnce = (limits: string) => parseConfiguration(`[limits]\n${limits}\n`, "before.toml").limits.agents_at_once;
+    expect(agentsAtOnce("maximum_concurrent_turns = 2\nmaximum_agent_processes = 4")).toBe(5);
+    expect(agentsAtOnce("maximum_concurrent_turns = 2\nmaximum_agent_processes = 8")).toBe(8);
+    expect(agentsAtOnce("maximum_concurrent_turns = 1")).toBe(1);
+    expect(agentsAtOnce("maximum_concurrent_turns = 3\nmaximum_agent_processes = 6")).toBe(6);
+    expect(agentsAtOnce('agents_at_once = "unlimited"\nmaximum_agent_processes = 8')).toBe("unlimited");
+    expect(parseConfiguration("", "empty.toml").limits.agents_at_once).toBe(5);
+  });
+
   it("know the one mode of Claude Code and Codex that never asks, and none of an agent run by a command (TA-3)", () => {
     const { agents } = parseConfiguration("", "empty.toml");
     expect(["claude-code", "codex", "opencode"].map((agentId) => neverAskingModeOf(agents[agentId] ?? {}))).toEqual(["bypassPermissions", "agent-full-access", null]);
@@ -50,7 +60,7 @@ describe("the one writer of connector.toml (F49, F57)", () => {
   }
 
   it("adds the paired server once, keeping the owner's comments", () => {
-    const file = fileWith("# my notes\n[limits]\nmaximum_concurrent_turns = 2 # two at most\n");
+    const file = fileWith("# my notes\n[limits]\nagents_at_once = 2 # two at most\n");
     const writer = new ConfigurationWriter(file);
     expect(writer.addServer("http://localhost:5173/")).toBe("changed");
     expect(writer.addServer("http://localhost:5173")).toBe("unchanged");
@@ -61,7 +71,7 @@ describe("the one writer of connector.toml (F49, F57)", () => {
   });
 
   it("removes a forgotten server's entry and nothing else, or leaves a file it can't edit safely (F118)", () => {
-    const file = fileWith("# my notes\n[limits]\nmaximum_concurrent_turns = 2\n");
+    const file = fileWith("# my notes\n[limits]\nagents_at_once = 2\n");
     const writer = new ConfigurationWriter(file);
     writer.addServer("http://localhost:5173");
     writer.addServer("https://dmw.example.invalid");
@@ -70,9 +80,9 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).servers.map((server) => server.origin)).toEqual(["https://dmw.example.invalid"]);
     expect(fs.readFileSync(file, "utf8")).toContain("# my notes");
 
-    const followed = fileWith('[[servers]]\r\norigin = "https://a.example.invalid"\r\n\r\n# keep this limit comment\r\n[limits]\r\nmaximum_concurrent_turns = 2\r\n');
+    const followed = fileWith('[[servers]]\r\norigin = "https://a.example.invalid"\r\n\r\n# keep this limit comment\r\n[limits]\r\nagents_at_once = 2\r\n');
     expect(new ConfigurationWriter(followed).removeServer("https://a.example.invalid")).toBe("changed");
-    expect(fs.readFileSync(followed, "utf8")).toBe("\r\n# keep this limit comment\r\n[limits]\r\nmaximum_concurrent_turns = 2\r\n");
+    expect(fs.readFileSync(followed, "utf8")).toBe("\r\n# keep this limit comment\r\n[limits]\r\nagents_at_once = 2\r\n");
 
     const inline = fileWith('servers = [{ origin = "https://dmw.example.invalid" }]\n');
     expect(() => new ConfigurationWriter(inline).removeServer("https://dmw.example.invalid")).toThrow(ConfigurationError);
@@ -86,7 +96,7 @@ describe("the one writer of connector.toml (F49, F57)", () => {
   });
 
   it("turns a built-in agent off and on again, in its own table, keeping Windows line ends", () => {
-    const file = fileWith(`[agents.codex]\r\nprofile = "user" # mine\r\n\r\n[limits]\r\nmaximum_concurrent_turns = 1\r\n`);
+    const file = fileWith(`[agents.codex]\r\nprofile = "user" # mine\r\n\r\n[limits]\r\nagents_at_once = 1\r\n`);
     const writer = new ConfigurationWriter(file);
     expect(writer.setAgentEnabled("codex", false)).toBe("changed");
     expect(writer.setAgentEnabled("claude-code", false)).toBe("changed");

@@ -23,15 +23,15 @@ const noObservations: AgentObservations = {
 };
 
 /**
- * One connector with the scripted fake agent, at most two agent processes, and room for more
- * turns than that (X-2): as the runtime wires it, with the real ACP route and session registry.
+ * One connector with the scripted fake agent and two agents at once unless `agentsAtOnce` says
+ * otherwise (X-2, CN-14): as the runtime wires it, with the real ACP route and session registry.
  * The fake agent answers no prompt until the turn is cancelled, so a session is busy until then.
  * `evictionAgreed`: the server agreed to `agent_session_eviction/1`.
  */
-function setUp({ evictionAgreed = true } = {}) {
+function setUp({ evictionAgreed = true, agentsAtOnce = "2" } = {}) {
   useFakeAgent("honour_cancel");
   const directory = temporaryDirectory("agent-slots");
-  const configuration = testConfiguration("maximum_agent_processes = 2\nmaximum_concurrent_turns = 4");
+  const configuration = testConfiguration(`agents_at_once = ${agentsAtOnce}`);
   const sent: ConnectorToServerMessage[] = [];
   let runner: TurnRunner | null = null;
   const registry = new AcpSessionRegistry((key, reason) => runner?.reportSessionClosed(key, reason), configuration.limits, () => evictionAgreed);
@@ -188,6 +188,15 @@ describe("agent process slots (X-2)", () => {
     expect(test.answerTo(third)).toMatchObject({ type: "turn.rejected", payload: { retriable: true, problem: { code: "connector_busy" } } });
     expect(test.ofType("agent_session.closed")).toEqual([]);
     expect(test.registry.processCount).toBe(2);
+  });
+
+  it("gives every new Thread its own session where the PC owner set agents at once unlimited: none gives way", async () => {
+    const test = setUp({ agentsAtOnce: '"unlimited"' });
+    cleanUp = test.stop;
+    for (const thread of [1, 2, 3]) await test.runToIdle(test.freshTurn(thread));
+    expect(test.registry.processCount).toBe(3);
+    expect(test.registry.free()).toBeNull();
+    expect(test.ofType("agent_session.closed")).toEqual([]);
   });
 
   it("never gives up a busy session: with every slot busy the turn waits, and runs once one is idle", async () => {

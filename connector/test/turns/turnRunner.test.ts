@@ -7,7 +7,8 @@ import { silentLogger } from "../../src/logging/logger.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
 import type { ConnectorToServerMessage, ServerMessageOfType } from "../../src/protocol/messages.js";
 import { checkOutbound } from "../../src/protocol/validation.js";
-import { CombinedSessionDirectory, type LiveSessionSummary, type SessionDirectory } from "../../src/routes/sessionDirectory.js";
+import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
+import { CombinedSessionDirectory, type AgentSlots, type LiveSessionSummary, type SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnExecution, TurnRoute } from "../../src/routes/turnRoute.js";
 import type { ApprovalLevel, ToolConsentGate } from "../../src/tools/consent/toolConsent.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
@@ -50,6 +51,7 @@ function setUp(
   extraToml = "",
   sessions = noSessions,
   toolConsent: ToolConsentGate = { check: () => ({ decision: "run" }) },
+  agentSlots: AgentSlots = everySlotFree,
 ) {
   const sent: ConnectorToServerMessage[] = [];
   const route = new ScriptedRoute();
@@ -62,7 +64,7 @@ function setUp(
     routes: { agent: route, apiKey: route },
     sessions,
     agentIsReady: () => true,
-    agentSlots: everySlotFree,
+    agentSlots,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
     tools: new ToolRunner({ dataDirectory: temporaryDirectory("runner-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
@@ -145,14 +147,19 @@ describe("the turn runner", () => {
     expect(test.ofType("turn.rejected")[0]?.payload.problem.code).toBe("turn_input_digest_mismatch");
   });
 
-  it("rejects a turn over the concurrency limit as busy and retriable", () => {
-    const test = setUp(undefined, "maximum_concurrent_turns = 1");
-    test.runner.handleTurnStart(turnStartMessage());
-    const second = turnStartMessage();
-    test.runner.handleTurnStart(second);
-    expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ turn_id: second.payload.turn_id, retriable: true, problem: { code: "connector_busy" } });
-    expect(test.runner.freeTurnSlots()).toBe(0);
+  it("holds an agent slot for a new session and a running API-key turn: over agents_at_once a turn is busy and retriable, and the slot is free again once the turn ends (CN-14)", async () => {
+    const slots = new AcpSessionRegistry(() => undefined, testConfiguration("agents_at_once = 1").limits, () => true);
+    const test = setUp(undefined, "", noSessions, undefined, slots);
+    const apiKeyTurn = turnStartMessage({ route: { kind: "api_key", route_id: "local", model_id: "fake-model" } });
+    test.runner.handleTurnStart(apiKeyTurn);
+    const agentTurn = turnStartMessage();
+    test.runner.handleTurnStart(agentTurn);
+    expect(test.ofType("turn.rejected").map((message) => message.payload)).toMatchObject([{ turn_id: agentTurn.payload.turn_id, retriable: true, problem: { code: "connector_busy" } }]);
+    expect(slots.free()).toBe(0);
+    await eventually(() => test.route.runs.length === 1);
     test.route.finishAll();
+    await eventually(() => test.ofType("turn.finished").length === 1);
+    expect(slots.free()).toBe(1);
   });
 
   it("drains before an update: a new turn is busy and retriable, the running one finishes, none is cancelled", async () => {
@@ -196,53 +203,20 @@ describe("the turn runner", () => {
     expect(checkOutbound(buildConnectorMessage("turn.progress", required(test.ofType("turn.progress")[0], "progress").payload))).toEqual([]);
   });
 
-  it("runs each agent's run_tool run in its agent turn's slot: two parents holding both slots both get their runs (W2-6)", async () => {
-    const test = setUp();
-    const parents = [turnStartMessage(), turnStartMessage()];
-    for (const parent of parents) test.runner.handleTurnStart(parent);
-    await eventually(() => test.route.runs.length === 2);
-    expect(test.runner.freeTurnSlots()).toBe(0);
-
-    const untagged = toolTurnStartMessage();
-    test.runner.handleTurnStart(untagged);
-    const runs = parents.map((parent) => {
-      const run = toolTurnStartMessage();
-      return { ...run, payload: { ...run.payload, called_in: parent.payload.turn_id } };
-    });
+  it("gives tool runs no agent slot: with every agent slot held, an agent's run_tool run and any other tool run still run (CN-14, W2-6)", async () => {
+    const slots = new AcpSessionRegistry(() => undefined, testConfiguration("agents_at_once = 1").limits, () => true);
+    const test = setUp(undefined, "", noSessions, undefined, slots);
+    const parent = turnStartMessage();
+    test.runner.handleTurnStart(parent);
+    await eventually(() => test.route.runs.length === 1);
+    expect(slots.free()).toBe(0);
+    const tagged = toolTurnStartMessage();
+    const runs = [toolTurnStartMessage(), { ...tagged, payload: { ...tagged.payload, called_in: parent.payload.turn_id } }];
     for (const run of runs) test.runner.handleTurnStart(run);
-
-    expect(test.ofType("turn.rejected").map((message) => message.payload)).toMatchObject([
-      { turn_id: untagged.payload.turn_id, retriable: true, problem: { code: "connector_busy" } },
-    ]);
     await eventually(() => runs.every((run) => test.ofType("turn.finished").some((message) => message.payload.turn_id === run.payload.turn_id)), 15_000);
-    const outcomes = runs.map((run) => test.ofType("turn.finished").find((message) => message.payload.turn_id === run.payload.turn_id)?.payload.outcome);
-    expect(outcomes).toEqual(["completed", "completed"]);
-    expect(test.runner.freeTurnSlots()).toBe(0);
+    expect(test.ofType("turn.rejected")).toEqual([]);
     test.route.finishAll();
     for (const message of test.sent) expect(checkOutbound(message)).toEqual([]);
-  });
-
-  it("counts a run_tool run as its own turn once its agent turn ends, so no limit is bypassed (W2-6)", async () => {
-    const test = setUp();
-    const parents = [turnStartMessage(), turnStartMessage()];
-    for (const parent of parents) test.runner.handleTurnStart(parent);
-    await eventually(() => test.route.runs.length === 2);
-    for (const parent of parents) {
-      const run = toolTurnStartMessage({ behaviour: "sleep" });
-      test.runner.handleTurnStart({ ...run, payload: { ...run.payload, called_in: parent.payload.turn_id } });
-    }
-    await eventually(() => test.runner.runningTurns().length === 4);
-
-    test.route.finishAll();
-    await eventually(() => test.runner.runningTurns().length === 2);
-    const later = turnStartMessage();
-    test.runner.handleTurnStart(later);
-
-    expect(test.runner.freeTurnSlots()).toBe(0);
-    expect(test.ofType("turn.rejected").map((message) => message.payload)).toMatchObject([
-      { turn_id: later.payload.turn_id, retriable: true, problem: { code: "connector_busy" } },
-    ]);
-    await test.runner.stopAll();
   });
 
   it("asks before a run_tool run unless its agent's session is in the agent's mode that never asks (TA-3)", async () => {
@@ -250,7 +224,7 @@ describe("the turn runner", () => {
     const consent: ToolConsentGate = { check: (turn, level) => { levels.push(level); return askingCheck(turn); } };
     const parentSessions = new Map<string, LiveSessionSummary>();
     const sessions: SessionDirectory = { ...noSessions, find: (key) => parentSessions.get(key) };
-    const test = setUp(undefined, "maximum_concurrent_turns = 3", sessions, consent);
+    const test = setUp(undefined, "", sessions, consent);
     const neverAsks = [true, false];
     const parents = neverAsks.map(() => turnStartMessage());
     for (const parent of parents) test.runner.handleTurnStart(parent);

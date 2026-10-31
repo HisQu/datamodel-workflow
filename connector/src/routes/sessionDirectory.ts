@@ -20,15 +20,18 @@ export interface LiveSessionSummary {
 export type SessionClosedListener = (sessionKey: string, reason: AgentSessionClosedReason) => void;
 
 /**
- * The PC's agent process slots, at most `maximum_agent_processes` (connector.md CN-14, X-2):
- * one per live agent session and one per session being opened. Where the server agreed to
- * `agent_session_eviction/1`, a new session takes the slot of the least recently used idle
- * one, which closes; a session a turn runs in, or is about to, never gives way.
+ * The PC's agent slots, at most `agents_at_once` unless the PC owner set it unlimited
+ * (connector.md CN-14, X-2): one per live agent session, one per session being opened and one
+ * per running API-key turn. Where the server agreed to `agent_session_eviction/1`, a new one
+ * takes the slot of the least recently used idle session, which closes; a session a turn runs
+ * in, or is about to, never gives way.
  */
 export interface AgentSlots {
-  /** Whether a new agent session can have a slot now; `inUse`: the sessions turns run in here. */
+  /** Whether a turn that needs a slot can have one now; `inUse`: the sessions turns run in here. */
   available(inUse: ReadonlySet<string>): boolean;
-  /** Takes a slot for a new session's key, closing an idle session for it if one must give way; only while `available`. */
+  /** Slots free now; `null` when unlimited. */
+  free(): number | null;
+  /** Takes a slot for a turn's session key, closing an idle session for it if one must give way; only while `available`. */
   claim(sessionKey: string, inUse: ReadonlySet<string>): void;
   /** Gives back a slot claimed for this key that no session took; does nothing once one did. */
   release(sessionKey: string): void;

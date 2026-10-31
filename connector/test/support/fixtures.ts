@@ -31,8 +31,8 @@ export function fakeToolSource(): string {
   return fs.readFileSync(fakeToolScript, "utf8");
 }
 
-/** Agent process slots that are never full, for tests about something else. */
-export const everySlotFree: AgentSlots = { available: () => true, claim: () => undefined, release: () => undefined };
+/** Agent slots that are never full, for tests about something else. */
+export const everySlotFree: AgentSlots = { available: () => true, free: () => null, claim: () => undefined, release: () => undefined };
 
 /** The paired server of the test fixtures: their MCP and upload URLs are on it. */
 export const testServerOrigin = parseServerOrigin("https://dmw.example.invalid");

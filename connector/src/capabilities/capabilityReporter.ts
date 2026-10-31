@@ -333,7 +333,8 @@ export class CapabilityReporter implements AgentObservations {
             }],
       ),
       skill_servers: Object.keys(configuration.skill_servers),
-      maximum_concurrent_turns: configuration.limits.maximum_concurrent_turns,
+      // The PC owner's agents at once (CN-14); `null`: unlimited.
+      maximum_concurrent_turns: configuration.limits.agents_at_once === "unlimited" ? null : configuration.limits.agents_at_once,
       facts: assembled.facts,
       gta: this.dependencies.gta.identity,
       approval_page: this.dependencies.approvalPageUrl == null ? null : { url: this.dependencies.approvalPageUrl },

@@ -6005,8 +6005,12 @@ export interface components {
             facts?: components["schemas"]["CapabilityFact"][];
             /** @description The GTA sidecar of the API-key routes; `null` before it first started. */
             gta?: components["schemas"]["GtaComponent"] | null;
-            /** Maximum Concurrent Turns */
-            maximum_concurrent_turns: number;
+            /**
+             * Maximum Concurrent Turns
+             * @description The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before
+             *     PK-2 report their turn limit.
+             */
+            maximum_concurrent_turns: number | null;
             /** Permission Profiles */
             permission_profiles: components["schemas"]["ProfileReport"][];
             platform: components["schemas"]["Platform"];

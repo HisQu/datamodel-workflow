@@ -42,8 +42,9 @@ interface SlotClaim {
 }
 
 /**
- * The live ACP sessions and the agent process slots they hold (connector.md CN-14). One
- * adapter process per session. A closing session is no longer found, so no turn starts in it.
+ * The live ACP sessions and the PC's agent slots (connector.md CN-14). One adapter process
+ * per session. A running API-key turn holds a slot it claimed and gives it back when it ends.
+ * A closing session is no longer found, so no turn starts in it.
  */
 export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   /** Every session with a process, the least recently used first: a session moves to the end when a turn in it ends. */
@@ -54,9 +55,10 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   private readonly claims = new Map<string, SlotClaim>();
 
   /**
-   * `limits`: `maximum_agent_processes`, and `cancel_grace_seconds` for how long a closing
-   * adapter may take to answer `session/close` before it is ended anyway (AUD-22). `mayEvict`:
-   * whether an idle session may give way, as the server agreed to `agent_session_eviction/1`.
+   * `limits`: `agents_at_once`, read at each check so the PC owner's change applies at once,
+   * and `cancel_grace_seconds` for how long a closing adapter may take to answer
+   * `session/close` before it is ended anyway (AUD-22). `mayEvict`: whether an idle session
+   * may give way, as the server agreed to `agent_session_eviction/1`.
    */
   constructor(
     private readonly onSessionLost: SessionClosedListener,
@@ -116,11 +118,16 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   }
 
   available(inUse: ReadonlySet<string>): boolean {
-    return this.slotsHeld() < this.limits.maximum_agent_processes || this.givesWayNext(inUse) !== undefined;
+    return this.slotsHeld() < this.slotLimit() || this.givesWayNext(inUse) !== undefined;
+  }
+
+  free(): number | null {
+    const limit = this.slotLimit();
+    return limit === Number.POSITIVE_INFINITY ? null : Math.max(0, limit - this.slotsHeld());
   }
 
   claim(sessionKey: string, inUse: ReadonlySet<string>): void {
-    if (this.slotsHeld() < this.limits.maximum_agent_processes) {
+    if (this.slotsHeld() < this.slotLimit()) {
       this.claims.set(sessionKey, { ready: Promise.resolve(), givingWay: null });
       return;
     }
@@ -167,6 +174,11 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   private slotsHeld(): number {
     const stillGivingWay = [...this.claims.values()].filter((claim) => claim.givingWay !== null && this.sessions.has(claim.givingWay)).length;
     return this.sessions.size + this.claims.size - stillGivingWay;
+  }
+
+  private slotLimit(): number {
+    const setting = this.limits.agents_at_once;
+    return setting === "unlimited" ? Number.POSITIVE_INFINITY : setting;
   }
 
   /** The idle session that gives way first, the least recently used; none while eviction is not agreed. */

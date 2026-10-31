@@ -299,7 +299,11 @@ export type EnvironmentDigest = string;
  */
 export type Revision = string | null;
 export type Version2 = string | null;
-export type MaximumConcurrentTurns = number;
+/**
+ * The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before
+ * PK-2 report their turn limit.
+ */
+export type MaximumConcurrentTurns = number | null;
 export type AccessSetting = "allow" | "deny";
 export type HasWorkspace = boolean;
 /**
@@ -779,7 +783,10 @@ export type InReplyTo13 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId13 = string;
-export type FreeTurnSlots = number;
+/**
+ * Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.
+ */
+export type FreeTurnSlots = number | null;
 export type RunningTurnIds = string[];
 export type Protocol13 = "dmw-connector/1";
 /**

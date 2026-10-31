@@ -271,7 +271,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       }),
       heartbeat: () => ({
         running_turn_ids: turnRunner.runningTurns().map((turn) => turn.turn_id),
-        free_turn_slots: turnRunner.freeTurnSlots(),
+        free_turn_slots: acpSessions.free(),
       }),
       resendPendingResults: () => { turnRunner.resendPendingResults(); },
       handle: (message) => {

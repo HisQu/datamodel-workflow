@@ -627,9 +627,12 @@
           "description": "The GTA sidecar of the API-key routes; `null` before it first started."
         },
         "maximum_concurrent_turns": {
-          "minimum": 1,
-          "title": "Maximum Concurrent Turns",
-          "type": "integer"
+          "anyOf": [
+            {"minimum": 1, "type": "integer"},
+            {"type": "null"}
+          ],
+          "description": "The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before\nPK-2 report their turn limit.",
+          "title": "Maximum Concurrent Turns"
         },
         "permission_profiles": {
           "items": {"$ref": "#/$defs/ProfileReport"},
@@ -862,7 +865,14 @@
     },
     "Heartbeat": {
       "properties": {
-        "free_turn_slots": {"minimum": 0, "title": "Free Turn Slots", "type": "integer"},
+        "free_turn_slots": {
+          "anyOf": [
+            {"minimum": 0, "type": "integer"},
+            {"type": "null"}
+          ],
+          "description": "Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.",
+          "title": "Free Turn Slots"
+        },
         "running_turn_ids": {
           "items": {
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",

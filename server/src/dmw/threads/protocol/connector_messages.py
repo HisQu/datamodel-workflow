@@ -143,7 +143,8 @@ class AgentSessionClosed(ProtocolModel):
 
 class Heartbeat(ProtocolModel):
     running_turn_ids: list[UuidV7]
-    free_turn_slots: Annotated[int, Field(ge=0)]
+    free_turn_slots: Annotated[int, Field(ge=0)] | None
+    """Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit."""
 
 
 class AuthResponseMessage(ProtocolMessage):

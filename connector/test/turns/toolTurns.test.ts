@@ -169,7 +169,7 @@ describe("tool turns on the connector", () => {
   });
 
   it("is refused as busy, retriable, when every tool run slot is taken", () => {
-    const test = setUp(undefined, "maximum_concurrent_tool_runs = 1\nmaximum_concurrent_turns = 4");
+    const test = setUp(undefined, "maximum_concurrent_tool_runs = 1");
     test.runner.handleTurnStart(toolTurnStartMessage({ behaviour: "sleep" }));
     test.runner.handleTurnStart(toolTurnStartMessage());
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: true, problem: { code: "connector_busy" } });

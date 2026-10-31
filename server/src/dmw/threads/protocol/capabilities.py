@@ -323,7 +323,9 @@ class CapabilityReport(ProtocolModel):
     api_routes: list[ApiRouteReport]
     permission_profiles: list[ProfileReport]
     skill_servers: list[LocalName]
-    maximum_concurrent_turns: Annotated[int, Field(ge=1)]
+    maximum_concurrent_turns: Annotated[int, Field(ge=1)] | None
+    """The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before
+    PK-2 report their turn limit."""
     facts: list[CapabilityFact] = Field(default_factory=list, max_length=MAXIMUM_REPORTED_FACTS)
     """Empty from connectors that predate capability facts."""
     gta: GtaComponent | None = None
