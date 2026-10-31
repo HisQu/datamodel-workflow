@@ -6,12 +6,9 @@
 // serves the app and runs this with its plan; never the owner's browser or data.
 //
 //   node scripts/check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]
-//     [--pages <name,...>] [--widths <px,...>]
 //
 // The plan names the session cookie and the pages: `{"cookie": "name=value", "pages": [[name, path]]}`.
-// `--pages` reads only the pages named, against their baseline entries only; `--widths` takes
-// each screenshot at each window width (1440 by default), named `<page>-<width>-<language>.png`.
-/* global document, window -- the functions passed to page.evaluate and page.waitForFunction run in the page */
+/* global document -- the functions passed to page.evaluate and page.waitForFunction run in the page */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,15 +21,9 @@ if (origin === undefined || planFile === undefined) {
   console.error("Usage: check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]");
   process.exit(2);
 }
-const optionValue = (name) => (options.includes(name) ? options[options.indexOf(name) + 1] : undefined);
-const shots = optionValue("--shots");
-const widths = optionValue("--widths")?.split(",").map(Number) ?? [1440];
-const chosen = optionValue("--pages")?.split(",");
+const shots = options.includes("--shots") ? options[options.indexOf("--shots") + 1] : undefined;
 const plan = JSON.parse(fs.readFileSync(planFile, "utf8"));
-const pages = chosen === undefined ? plan.pages : plan.pages.filter(([name]) => chosen.includes(name));
-const baseline = Object.fromEntries(
-  Object.entries(JSON.parse(fs.readFileSync(BASELINE, "utf8"))).filter(([key]) => pages.some(([name]) => key.startsWith(`${name} `))),
-);
+const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
 const [cookieName, cookieValue] = plan.cookie.split("=");
 if (shots !== undefined) fs.mkdirSync(shots, { recursive: true });
 
@@ -43,12 +34,12 @@ const browser = await chromium.launch({ headless: true, ...(chromiumPath ? { exe
 const found = new Map();
 const broken = [];
 try {
-  for (const [language, width] of (shots === undefined ? ["en"] : ["en", "de"]).flatMap((language) => widths.map((width) => [language, width]))) {
-    const context = await browser.newContext({ viewport: { width, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
+  for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
     await context.addCookies([{ name: cookieName, value: cookieValue, url: origin }]);
     const page = await context.newPage();
     page.on("pageerror", (error) => { broken.push(`${language}: ${error.message}`); });
-    for (const [name, address] of pages) {
+    for (const [name, address] of plan.pages) {
       await page.goto(origin + address);
       await page.waitForLoadState("networkidle");
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
@@ -58,15 +49,7 @@ try {
         broken.push(`${language}: ${name} still loading after 15 s`);
       }
       await page.waitForTimeout(1000);
-      if (shots !== undefined) {
-        // The app scrolls inside its panes, not the page: the window grows to the tallest pane's content for the shot.
-        const height = await page.evaluate(() => Math.max(...[...document.querySelectorAll("*")].map((element) => element.scrollHeight - element.clientHeight + window.innerHeight)));
-        await page.setViewportSize({ width, height: Math.min(Math.max(height, 1000), 8000) });
-        await page.waitForTimeout(300);
-        const shot = widths.length === 1 ? `${name}-${language}.png` : `${name}-${String(width)}-${language}.png`;
-        await page.screenshot({ path: path.join(shots, shot), fullPage: true });
-        await page.setViewportSize({ width, height: 1000 });
-      }
+      if (shots !== undefined) await page.screenshot({ path: path.join(shots, `${name}-${language}.png`), fullPage: true });
       // What a person reads: the rendered text, and the values of the fields shown. A copy
       // control's value is the exact ID on purpose (CP-02) and is left out.
       const text = await page.evaluate(() => {
@@ -76,7 +59,7 @@ try {
           ...[...document.querySelectorAll("input, textarea")].filter((field) => field.checkVisibility()).map((field) => field.value),
         ].join("\n");
       });
-      if (language === "en" && width === widths[0]) found.set(name, rawIdentifiers(text));
+      if (language === "en") found.set(name, rawIdentifiers(text));
     }
     await context.close();
   }
