@@ -11,30 +11,6 @@ reason = "real: fake Python child must stay alive in sleep and wait_for_connecto
 
 [[entries]]
 language = "python"
-path = "server/tests/accounts/external_connections/test_connection_credentials.py"
-symbol = "test_a_revocation_waits_for_a_publication_holding_the_grant"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W002: disconnect is blocked by credentials.lock; instrument disconnect's lock-acquisition attempt before asserting revocation.done() is false."
-
-[[entries]]
-language = "python"
-path = "server/tests/accounts/test_passwords.py"
-symbol = "test_a_cancelled_caller_holds_its_permit_until_its_worker_ends"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W003: native.first_started and native.release already control the worker; add a second-call permit-attempt signal before reading native.started."
-
-[[entries]]
-language = "python"
-path = "server/tests/api/companion_live.py"
-symbol = "serve_dmw"
-kind = "time.sleep"
-count = 1
-reason = "removable: QLR1-W004: poll the in-process serving thread's server.started condition with a literal step under 100 ms, retaining the existing 30 s deadline."
-
-[[entries]]
-language = "python"
 path = "server/tests/api/routes/server_keys/test_server_keys_end_to_end.py"
 symbol = "_until"
 kind = "time.sleep"
