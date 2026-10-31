@@ -24,7 +24,8 @@ def answered(code: int = 0, stderr: str = "") -> subprocess.CompletedProcess[str
 
 class FakeFleet:
     """`fleet submit`, `wait`, `cancel` and `results` for a set, recording what was asked. A job
-    in `until_cancelled` ends only once it is cancelled, as a running job does."""
+    in `until_cancelled` ends only once it is cancelled, as a running job does; one whose cancel
+    the fleet refuses (`cancel_refused`) runs on to its end, done."""
 
     def __init__(self, fleet: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
         self.submitted: list[str] = []
@@ -38,6 +39,8 @@ class FakeFleet:
         self.wait_fails_once_cancelled: str | None = None
         self.states: dict[str, str] = {}
         self.until_cancelled: set[str] = set()
+        self.cancel_refused: set[str] = set()
+        self.refused: list[str] = []
         self._ends = {job_id: threading.Event() for job_id in ("static", "server", "packaged")}
         monkeypatch.setattr(fleet, "submit", self.submit)
         monkeypatch.setattr(fleet, "wait", self.wait)
@@ -65,12 +68,18 @@ class FakeFleet:
             raise self.error(message)
         if job_id in self.until_cancelled:
             assert self._ends[job_id].wait(5), f"{job_id} was never cancelled"
+            if job_id in self.cancel_refused:
+                return {"id": job_id, "state": "done", "note": "", "results": f"R/{job_id}"}
             return {"id": job_id, "state": "cancelled", "note": "", "results": ""}
         state = self.states.get(job_id, "done")
         return {"id": job_id, "state": state, "note": "", "results": f"R/{job_id}"}
 
     def capture(self, argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         verb, job_id = argv[1], argv[2]
+        if verb == "cancel" and job_id in self.cancel_refused:
+            self.refused.append(job_id)
+            self._ends[job_id].set()  # not cancelled: it runs on to its end
+            return answered(4, "the coordinator is not answering")
         if verb == "cancel":
             self.cancelled.append(job_id)
             self._ends[job_id].set()
@@ -228,6 +237,47 @@ def test_a_wait_that_fails_after_a_cancellation_names_every_job_cancelled(
         jobs.wait_all(fleet.time.monotonic() + 60)
 
     assert fake.cancelled == ["server"]
+
+
+# Spec: Sol r3 on slice 2: a cancel the fleet doesn't confirm (the coordinator gone) is not taken
+# for one. The job stays open, is said aloud with the command to repeat, and the set reads its end.
+def test_a_cancel_the_fleet_refuses_leaves_the_job_open_and_said(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake = FakeFleet(fleet, monkeypatch)
+    fake.states = {"static": "failed"}
+    fake.until_cancelled = fake.cancel_refused = {"server"}
+    jobs = fleet.JobSet("fleet")
+    jobs.submit(specs("static", "server"))
+
+    ended = jobs.wait_all(fleet.time.monotonic() + 60)
+
+    assert fake.refused == ["server"]
+    assert jobs.cancelled == []
+    assert ended["server"]["state"] == "done"
+    assert (
+        "`fleet cancel server` failed (the coordinator is not answering)" in capsys.readouterr().err
+    )
+
+
+# Spec: Sol r3 on slice 2: when a wait fails, the error names the jobs cancelled and, apart, those
+# whose cancel the fleet didn't confirm, which may still run.
+def test_a_wait_that_fails_names_the_jobs_not_confirmed_cancelled(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeFleet(fleet, monkeypatch)
+    fake.wait_fails_at = "server"
+    fake.until_cancelled = fake.cancel_refused = {"static"}
+    jobs = fleet.JobSet("fleet")
+    jobs.submit(specs("static", "server"))
+
+    with pytest.raises(
+        fleet.FleetError,
+        match=r"cancelled: server\. Not confirmed cancelled, so they may still run: static\.$",
+    ):
+        jobs.wait_all(fleet.time.monotonic() + 60)
+
+    assert (fake.refused, fake.cancelled) == (["static"], ["server"])
 
 
 def test_an_interrupt_while_waiting_cancels_the_jobs_still_open(

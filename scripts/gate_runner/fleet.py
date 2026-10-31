@@ -297,12 +297,19 @@ class JobSet:
             except FleetError as error:
                 record_ended()
                 self.cancel_open()
-                # The ledger, never empty here: the job whose wait failed is cancelled at least.
-                message = f"{error} The set's jobs cancelled: {', '.join(self.cancelled)}."
+                message = (
+                    f"{error} The set's jobs cancelled: {', '.join(self.cancelled) or 'none'}."
+                )
+                if left := self.still_open():
+                    message += (
+                        f" Not confirmed cancelled, so they may still run: {', '.join(left)}."
+                    )
                 raise FleetError(message) from error
-            finally:
-                # An interrupt or any other error: nothing of the set runs on unwatched.
+            except BaseException:
+                # An interrupt or any other error: nothing of the set runs on unwatched. Once
+                # every wait has answered, as when the loop ends, nothing is open.
                 self.cancel_open()
+                raise
         return dict(self.ended)
 
     def results(self, to: Path) -> dict[str, Path]:
@@ -317,12 +324,27 @@ class JobSet:
         return copied
 
     def cancel_open(self) -> list[str]:
-        """Cancel every job of the set that hasn't ended, each once; the ones cancelled now."""
-        now = [job for job in self.ids if job not in self.ended and job not in self.cancelled]
-        for job_id in now:
-            capture([self.cli, "cancel", job_id])
+        """Cancel every job still open; the ones the fleet confirms cancelled now. A cancel it
+        doesn't confirm (the coordinator gone, say) leaves its job open: said aloud with the
+        command to repeat, and tried again by the next call (Sol r3 on slice 2)."""
+        now: list[str] = []
+        for job_id in self.still_open():
+            answer = capture([self.cli, "cancel", job_id])
+            if answer.returncode != 0:
+                detail = answer.stderr.strip() or f"exit {answer.returncode}"
+                print(
+                    f"  `fleet cancel {job_id}` failed ({detail}): it may still run.",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                continue
             self.cancelled.append(job_id)
+            now.append(job_id)
         return now
+
+    def still_open(self) -> list[str]:
+        """The set's jobs neither ended nor confirmed cancelled."""
+        return [job for job in self.ids if job not in self.ended and job not in self.cancelled]
 
 
 def ended_answer(stdout: str) -> dict[str, str] | None:
