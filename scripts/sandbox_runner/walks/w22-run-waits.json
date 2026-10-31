@@ -2,71 +2,129 @@
   "seed": "staged-over-api:tests.e2e.run_waits_world",
   "segments": [
     {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@waiting",
+          "shot": "waiting-contributor-de-wide",
+          "wait": 3000
+        }
+      ],
+      "as": "contributor",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@waiting",
+          "shot": "waiting-contributor-en-wide",
+          "wait": 3000
+        },
+        {"full": true, "goto": "@left", "shot": "left-contributor-en-wide", "wait": 3000}
+      ],
+      "as": "contributor",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@waiting", "shot": "waiting-contributor-de-narrow", "wait": 3000}
+      ],
       "as": "contributor",
       "locale": "de-DE",
+      "width": 700
+    },
+    {
       "actions": [
-        {"goto": "@waiting", "wait": 3000, "shot": "waiting-contributor-de-wide", "full": true, "dump": true},
-        {"hover": "/Bis hier ausf/i", "wait": 600, "shot": "run-to-refused-contributor-de"}
-      ]
-    },
-    {
-      "as": "contributor",
-      "locale": "en-GB",
-      "actions": [
-        {"goto": "@waiting", "wait": 3000, "shot": "waiting-contributor-en-wide", "full": true, "dump": true},
-        {"hover": "Run to here", "wait": 600, "shot": "run-to-refused-contributor-en"},
-        {"goto": "@left", "wait": 3000, "shot": "left-contributor-en-wide", "full": true}
-      ]
-    },
-    {
-      "as": "contributor",
-      "locale": "de-DE",
-      "width": 700,
-      "actions": [{"goto": "@waiting", "wait": 3000, "shot": "waiting-contributor-de-narrow", "full": true}]
-    },
-    {
-      "as": "contributor",
-      "locale": "en-GB",
-      "width": 700,
-      "actions": [{"goto": "@waiting", "wait": 3000, "shot": "waiting-contributor-en-narrow", "full": true}]
-    },
-    {
+        {"dump": true, "full": true, "goto": "@left", "shot": "left-host-de-wide", "wait": 3000},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@waiting",
+          "shot": "waiting-host-de-wide",
+          "wait": 3000
+        }
+      ],
       "as": "administrator",
-      "locale": "de-DE",
-      "actions": [
-        {"goto": "@left", "wait": 3000, "shot": "left-host-de-wide", "full": true, "dump": true},
-        {"goto": "@waiting", "wait": 3000, "shot": "waiting-host-de-wide", "full": true, "dump": true}
-      ]
+      "locale": "de-DE"
     },
     {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@left", "shot": "left-host-en-wide", "wait": 3000},
+        {"full": true, "goto": "@waiting", "shot": "waiting-host-en-wide", "wait": 3000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@left", "shot": "left-host-en-narrow", "wait": 3000}
+      ],
       "as": "administrator",
       "locale": "en-GB",
+      "width": 700
+    },
+    {
       "actions": [
-        {"goto": "@left", "wait": 3000, "shot": "left-host-en-wide", "full": true, "dump": true},
-        {"goto": "@waiting", "wait": 3000, "shot": "waiting-host-en-wide", "full": true}
-      ]
-    },
-    {
-      "as": "administrator",
-      "locale": "en-GB",
-      "width": 700,
-      "actions": [{"goto": "@left", "wait": 3000, "shot": "left-host-en-narrow", "full": true}]
-    },
-    {
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@waiting",
+          "shot": "waiting-reader-de-wide",
+          "wait": 3000
+        }
+      ],
       "as": "reader",
-      "locale": "de-DE",
-      "actions": [{"goto": "@waiting", "wait": 3000, "shot": "waiting-reader-de-wide", "full": true, "dump": true}]
+      "locale": "de-DE"
     },
     {
+      "actions": [
+        {"full": true, "goto": "@waiting", "shot": "waiting-reader-en-wide", "wait": 3000}
+      ],
       "as": "reader",
-      "locale": "en-GB",
-      "actions": [{"goto": "@waiting", "wait": 3000, "shot": "waiting-reader-en-wide", "full": true}]
+      "locale": "en-GB"
     },
     {
+      "actions": [
+        {"full": true, "goto": "@waiting", "shot": "waiting-reader-en-narrow", "wait": 3000}
+      ],
       "as": "reader",
       "locale": "en-GB",
-      "width": 700,
-      "actions": [{"goto": "@waiting", "wait": 3000, "shot": "waiting-reader-en-narrow", "full": true}]
+      "width": 700
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@ready", "shot": "ready-contributor-en-narrow", "wait": 3000}
+      ],
+      "as": "contributor",
+      "locale": "en-GB",
+      "width": 700
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@ready",
+          "shot": "ready-contributor-de-wide",
+          "wait": 3000
+        },
+        {"hover": "/^Ausführen$/", "shot": "run-refused-contributor-de", "wait": 600},
+        {"click": "Schritt ändern", "shot": "skip-refused-contributor-de", "wait": 600}
+      ],
+      "as": "contributor",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@ready", "shot": "ready-contributor-en-wide", "wait": 3000},
+        {"hover": "/^Run$/", "shot": "run-refused-contributor-en", "wait": 600},
+        {"click": "Change step", "shot": "skip-refused-contributor-en", "wait": 600}
+      ],
+      "as": "contributor",
+      "locale": "en-GB"
     }
   ]
 }

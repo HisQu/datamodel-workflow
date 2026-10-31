@@ -6,6 +6,7 @@ started app (`staged-over-api:tests.e2e.run_waits_world`, scripts/sandbox_runner
   may write but hosts none; Rita Lesefeld is a reader, who may read the project but not write.
 - "waiting": a saved Run whose person step waits for Ada's answer; a later step starts on request.
 - "left": a saved Run that left its Workflow while its person step waited.
+- "ready": a saved Run whose first step starts on request, ready to run: only Ada may.
 
 Fictional people, project and texts only; passwords are made for one seed and never printed.
 
@@ -175,18 +176,23 @@ STEP: Final = StepContent.model_validate(
 )
 
 
-def _workflow(step: str) -> WorkflowContent:
-    """The step twice: once at the start, once later on request, so a later step can be run to."""
+WAITING: Final = "Confirm a register entry"
+READY: Final = "Confirm a register entry on request"
+
+
+def _workflow(step: str, name: str, first: str) -> WorkflowContent:
+    """The step twice: first as `first` starts it, then on request. Started at once, the Run
+    waits for its answer; on request, its first step is ready to run."""
     return WorkflowContent.model_validate(
         {
             "kind": "workflow",
-            "name": "Confirm a register entry",
+            "name": name,
             "description": "A participant confirms the entry, then notes the outcome.",
             "structure": {"kind": "sequence"},
             "exports": {},
             "derived_from": None,
             "steps": [
-                _use("confirm", step, "automatic"),
+                _use("confirm", step, first),
                 _use("note", step, "on_request"),
             ],
         }
@@ -203,16 +209,17 @@ def _stage(api: SandboxApi, setup_token: str) -> Seed:
     project = str(admin.call("POST", "/projects", {"name": "Fictional register"})["id"])
     konrad = admin.approved_member(KONRAD, project=project, role="contributor")
     rita = admin.approved_member(RITA, project=project, role="reader")
-    workflow, content_version = _publish(admin, project)
+    waiting, ready, content_version = _publish(admin, project)
     pages = {
-        "waiting": f"/threads/{_start(admin, project, workflow, content_version, 'waiting')}",
-        "left": f"/threads/{_left(admin, project, workflow, content_version)}",
+        "waiting": f"/threads/{_start(admin, project, waiting, content_version, 'waiting')}",
+        "left": f"/threads/{_left(admin, project, waiting, content_version)}",
+        "ready": f"/threads/{_start(admin, project, ready, content_version, 'ready')}",
     }
     return Seed({"administrator": ada, "contributor": konrad, "reader": rita}, pages)
 
 
-def _publish(admin: SandboxApi, project: str) -> tuple[str, str]:
-    """The step and its Workflow in one change set; a Run pins its head, as the API tests do."""
+def _publish(admin: SandboxApi, project: str) -> tuple[str, str, str]:
+    """The step and its two Workflows in one change set; a Run pins its head, as API tests do."""
     view = admin.call(
         "POST",
         f"/projects/{project}/content/change-sets",
@@ -224,21 +231,32 @@ def _publish(admin: SandboxApi, project: str) -> tuple[str, str]:
     view = admin.call(
         "POST",
         f"/content/change-sets/{change_set['change_set_id']}/commits",
-        {"expected_head": view["head"], "edits": [_created(_workflow(step))]},
+        {
+            "expected_head": view["head"],
+            "edits": [
+                _created(_workflow(step, WAITING, "automatic")),
+                _created(_workflow(step, READY, "on_request")),
+            ],
+        },
     )
     content = admin.call("GET", f"/projects/{project}/content")
-    return _new(view, "workflow"), f"{content['collection_id']}@{view['head']}"
+    version = f"{content['collection_id']}@{view['head']}"
+    return _new(view, "workflow", WAITING), _new(view, "workflow", READY), version
 
 
 def _created(item: StepContent | WorkflowContent) -> dict[str, object]:
     return {"operation": "create", "content": item.model_dump(mode="json")}
 
 
-def _new(view: dict[str, object], kind: str) -> str:
+def _new(view: dict[str, object], kind: str, name: str | None = None) -> str:
     items = view["items"]
     assert isinstance(items, list)
     (reference,) = (
-        item["new"] for item in items if isinstance(item, dict) and item["kind"] == kind
+        item["new"]
+        for item in items
+        if isinstance(item, dict)
+        and item["kind"] == kind
+        and (name is None or item.get("name") == name)
     )
     return str(reference)
 
