@@ -104,6 +104,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
             gate_run,
             phase_log(),
             rerun=["rerun"],
+            profile=gate.mongo_search.PROFILES["full-suite"],
             with_exchange=True,
         )
     assert "MongoDB was not ready" in str(caught.value)
@@ -149,6 +150,7 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
         sample_run(),
         phase_log(),
         rerun=["rerun"],
+        profile=gate.mongo_search.PROFILES["full-suite"],
         with_exchange=with_exchange,
     )
 
@@ -312,6 +314,7 @@ def test_failed_server_tests_rerun_once_before_cleanup_and_the_gate_stays_failed
             sample_run(),
             phases,
             rerun=["rerun"],
+            profile=gate.mongo_search.PROFILES["full-suite"],
             with_exchange=False,
         )
     verdict = str(caught.value)

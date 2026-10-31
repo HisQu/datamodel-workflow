@@ -27,13 +27,15 @@ vi.mock("../../../processAuthoring/ItemEditForm", () => ({
   },
 }));
 
+/** The step version the edit names: an exact item version (`schema/edited-items/golden.json`). */
+const EDITED = "019a1111-0000-7000-8000-000000000001@3333333333333333333333333333333333333333";
 const entry = { number: 12 } as ThreadEntry;
 const payload = {
   kind: "human_step_requested",
   step_key: "edit",
   instructions: "",
   response: { kind: "propose_change" },
-  inputs: [{ slot: "item", from_entry: null, text: "step-1@v3", value: { output_kind: "value", value_kind: "text", value: "step-1@v3" } }],
+  inputs: [{ slot: "item", from_entry: null, text: EDITED, value: { output_kind: "value", value_kind: "text", value: EDITED } }],
 } as unknown as HumanStepRequestedPayload;
 
 let container: HTMLDivElement;

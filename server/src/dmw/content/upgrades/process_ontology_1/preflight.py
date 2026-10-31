@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import project_bindings_of
-from dmw.content.process.definition_references import repinned
+from dmw.content.process.definition_references import ReferencePurpose, repinned
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
 from dmw.content.project.item_files import display_name, read_item_file
@@ -376,14 +376,16 @@ def _repin_to_fixpoint(
 
 def _with_pins(content: AnyItemContent, pins: Mapping[str, str]) -> AnyItemContent:
     """The item with what it depends on moved as `pins` maps it: its exact pins in structured
-    fields (`repinned`, which `_pins_of` reads), and a bindings artifact's library versions
-    through its schema. Prose, code and an artifact's own `content` stay as they are."""
+    fields (`repinned`, which `exact_pins` reads), and a bindings artifact's library versions
+    through its schema. Prose, code, an artifact's own `content` and the lineage an item
+    records (`derived_from`, `kind_of`: the exact versions it comes from, FR-WF-7) stay as
+    they are."""
     if isinstance(content, OntologyModuleContent | ShapesContent):
         return content
     if isinstance(content, ArtifactContent):
         content = _with_library_pins(content, pins)
     fields = content.model_dump(mode="json", by_alias=True)
-    moved = repinned(fields, pins)
+    moved = repinned(fields, pins, purpose=ReferencePurpose.RUN)
     return content if moved == fields else type(content).model_validate(moved)
 
 

@@ -77,7 +77,7 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
         ("linux-full", "build", "dmw.gate-full"),
         ("linux-full", "merge", "dmw.gate-full-merge"),
         ("linux", None, "dmw.gate"),
-        ("docker-pytest", None, "dmw.gate-full"),
+        ("docker-pytest", None, "dmw.gate-docker"),
     ],
 )
 def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
@@ -144,8 +144,9 @@ def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docke
     assert static["steps"][0][-2:] == ["--workers", "3"]
 
 
-# Spec: fleet owner, 30 Oct 2026: focused MongoDB tests inherit dmw.gate-full's
-# host requirements, without overriding its eligible hosts.
+# Spec: the fleet owner, 31 Oct 2026: focused MongoDB tests go to dmw.gate-docker, which needs
+# Docker alone (dmw.gate-full's chromium-deps held them to one host), on the focused profile, with
+# an ask of about 3 GB from the proof's 1.2 GB peak; no exchange stack.
 def test_focused_pytest_is_a_docker_job_for_the_named_tests_without_the_exchange_stack(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -153,11 +154,29 @@ def test_focused_pytest_is_a_docker_job_for_the_named_tests_without_the_exchange
     spec = fleet.job("docker-pytest", COMMIT, Path("/c"), ["--tests", "tests/api/a.py"], None)
     step = spec["steps"][0]
 
-    assert spec["kind"] == "dmw.gate-full"
-    assert spec["requires"] == {"cores": 2, "ram_gb": 8}
+    assert spec["kind"] == "dmw.gate-docker"
+    assert spec["requires"] == {"cores": 2, "ram_gb": 3}
     assert "--only-mongo" in step
+    assert step[step.index("--stack-profile") :][:2] == ["--stack-profile", "focused"]
     assert step[step.index("--tests") :][:2] == ["--tests", "tests/api/a.py"]
+    assert step[-2:] == ["--workers", "2"]
     assert "--static-only" not in step
+
+
+# Spec: the fleet owner, 31 Oct 2026: on dmw.gate-docker every container's --memory and --cpus
+# fit within the job's ask, the containers together too.
+def test_the_focused_stacks_containers_fit_within_the_jobs_ask(fleet: ModuleType) -> None:
+    mongo_search = importlib.import_module("mongo_search")
+    target = fleet.TARGETS["docker-pytest"]
+    options = list(target.gate_options)
+    profile = mongo_search.PROFILES[options[options.index("--stack-profile") + 1]]
+    gibibytes = [
+        float(memory.removesuffix("g")) for memory in (profile.mongod_memory, profile.mongot_memory)
+    ]
+
+    assert all(memory.endswith("g") for memory in (profile.mongod_memory, profile.mongot_memory))
+    assert sum(gibibytes) * 2**30 <= target.ram_gb * 10**9
+    assert 2 * float(profile.cpus) <= target.cores
 
 
 def test_a_focused_target_without_named_tests_is_refused_before_any_job(
