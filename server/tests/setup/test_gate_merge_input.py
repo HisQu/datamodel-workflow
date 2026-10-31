@@ -28,38 +28,44 @@ REFUSALS = {
 }
 
 
-# Spec: F2 refuses, before any work, a full gate that would run the tray stage on a Linux host:
-# a Linux lane, or this host when it runs Linux (F2 Sol r1 S1). The database-free lane has no
-# tray stage, so it goes ahead, as does a full gate without tray changes or on Windows.
+# Spec: F2 (F2 Sol r1 S1) and S8 slice 2: the tray runs only on Windows. On the fleet its lane
+# asks for a Windows host; a gate run here on another platform refuses, before any lane runs, a
+# change whose units include the tray, and runs those without it.
 @pytest.mark.parametrize(
-    ("lane", "tray", "linux_here", "refused"),
+    ("platform", "tray", "refused"),
     [
-        ("linux-full", True, False, True),
-        ("linux-full", False, False, False),
-        ("linux", True, False, False),
-        ("this-pc", True, True, True),
-        ("this-pc", True, False, False),
+        ("linux", True, True),
+        ("linux", False, False),
+        ("win32", True, False),
     ],
 )
-def test_a_linux_host_never_runs_the_tray_stage(
-    monkeypatch: pytest.MonkeyPatch, lane: str, *, tray: bool, linux_here: bool, refused: bool
+def test_a_gate_run_here_runs_the_tray_lane_only_on_windows(
+    monkeypatch: pytest.MonkeyPatch, platform: str, *, tray: bool, refused: bool
 ) -> None:
+    cli = importlib.import_module("gate_runner.cli")
     plan = importlib.import_module("gate_runner.plan")
-    here = dataclasses.replace(plan.LANES["this-pc"], linux=linux_here)
-    monkeypatch.setitem(plan.LANES, "this-pc", here)
     found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=tray)
-    request = plan.Request(lane=lane)
+    units = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found)
+    ran: list[str] = []
+
+    def local_gate(unit: Unit, **_kwargs: object) -> int:
+        ran.append(unit.lane)
+        return 0
+
+    monkeypatch.setattr(cli.sys, "platform", platform)
+    monkeypatch.setattr(cli, "local_gate", local_gate)
+
     if refused:
-        with pytest.raises(plan.GateError, match="--on this-pc"):
-            plan.unit_for(request, FICTIONAL_COMMIT, found)
+        with pytest.raises(plan.GateError, match="tray"):
+            cli.here(units)
+        assert ran == []
     else:
-        unit = plan.unit_for(request, FICTIONAL_COMMIT, found)
-        assert (plan.Stage.TRAY in unit.stages) == (tray and lane == "this-pc")
+        assert cli.here(units) == 0
+        assert ("tray" in ran) is tray
 
 
 # Spec: GR-1 (31 Oct 2026): the submitting checkout plans the stages, and the fleet job runs the
-# unit it was given; on a Linux host whose snapshot has no origin/v2 it never plans again, so a
-# fleet gate without tray changes is not refused there.
+# unit it was given; on a Linux host whose snapshot has no origin/v2 it never plans again.
 def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -68,9 +74,8 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     plan = importlib.import_module("gate_runner.plan")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {"name": "gta"})
     found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
-    submitted = plan.unit_for(
-        plan.Request(lane="linux-full", purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found
-    )
+    units = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found)
+    (submitted,) = (unit for unit in units if unit.lane == "server")
     spec = fleet.job(submitted, tmp_path)
     (step,) = spec["steps"]
     on_the_worker = step[step.index("scripts/gate.py") + 1 :]
@@ -89,7 +94,32 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
 
     assert cli.main(on_the_worker) == 0
     assert ran == [dataclasses.replace(submitted, workers=spec["requires"]["cores"])]
-    assert plan.Stage.TRAY not in submitted.stages
+
+
+# Spec: the orchestrator, 31 Oct 2026: QL-3's dmw-gate-docker-pytest-27443d84-7511 and QL-12's
+# dmw-gate-linux-c23267e2-72cb, planned by a `just gate` older than the gated commit's, died with
+# argparse's exit 2 and no gate summary. Such a job, with options this gate no longer reads or
+# with no unit, runs nothing and ends its log with a summary that names the fix.
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--local", "--fleet-job", "--only-mongo", "--stack-profile", "focused", "--workers", "2"],
+        ["--local", "--fleet-job", "--workers", "2"],
+    ],
+)
+def test_a_job_an_older_gate_planned_ends_with_a_summary_naming_the_fix(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, argv: list[str]
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    monkeypatch.setenv("FLEET_OUT", str(tmp_path))
+    monkeypatch.delenv(cli.plan.UNIT_VARIABLE, raising=False)
+    monkeypatch.setattr(cli, "local_gate", lambda *_a, **_k: pytest.fail("it runs no plan"))
+
+    assert cli.main(argv) == 1
+
+    log = (tmp_path / cli.fleet.LOG_NAME).read_text(encoding="utf-8")
+    (summary,) = [line for line in log.splitlines() if line.startswith("GATE FAILED")]
+    assert summary.endswith("Merge origin/v2 into the branch and run `just gate` again.")
 
 
 # Spec: PI-5 gates the merge tree without refs; a HEAD containing origin/v2 is gated as it is;
@@ -138,7 +168,8 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
         assert inputs == []
     else:
         assert cli.main(argv) == 0
-        (gated,) = inputs
+        # Every lane's job gates the one commit.
+        (gated,) = set(inputs)
         if state == "contains":
             assert gated == tip
         else:
@@ -148,6 +179,72 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
             assert git(shared, "show", f"{gated}:notes.txt") == "integration fix\n"
     assert git(shared, "rev-parse", "HEAD").strip() == tip
     assert git(shared, "show-ref") == refs
+
+
+# Spec: the orchestrator, 31 Oct 2026, from S4's witness (a branch's older gate submitted a job
+# shape origin/v2 had retired): a fleet gate refuses, before any job, naming the merge to do,
+# when HEAD lacks origin/v2 and the gate code this checkout runs differs from origin/v2's; once
+# HEAD holds origin/v2, or that code is the same, it goes ahead.
+@pytest.mark.parametrize(
+    ("state", "refused"), [("behind", True), ("contains", False), ("same", False)]
+)
+def test_a_gate_whose_own_code_is_behind_origin_is_refused_before_any_job(
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    state: str,
+    *,
+    refused: bool,
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    fleet = importlib.import_module("gate_runner.fleet")
+    code = "scripts/gate_runner/fictional_planner.py"
+    (shared / code).parent.mkdir(parents=True)
+    commit(shared, code, "plans the old way\n")
+    base = git(shared, "rev-parse", "HEAD").strip()
+    commit(shared, "notes.txt" if state == "same" else code, "plans the new way\n")
+    integration = git(shared, "rev-parse", "HEAD").strip()
+    git(shared, "update-ref", "refs/remotes/origin/v2", integration)
+    git(shared, "checkout", "-q", "-b", "builder", integration if state == "contains" else base)
+    commit(shared, "builder.txt", "builder change\n")
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    inputs: list[str] = []
+
+    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+        inputs.append(unit.revision)
+        return {}
+
+    monkeypatch.setattr(cli, "ROOT", shared)
+    monkeypatch.setattr(cli, "head", lambda **_: tip)
+    monkeypatch.setattr(cli, "gate_code", lambda: [code])
+    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
+    monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "job", job)
+
+    code_returned = cli.main(["--dry-run", "--purpose", "build"])
+
+    if refused:
+        assert code_returned == 1
+        error = capsys.readouterr().err
+        assert "merge origin/v2 first: HEAD lacks it" in error
+        assert error.strip().endswith(f"differs from its: {code}")
+        assert inputs == []
+    else:
+        assert code_returned == 0
+        assert inputs
+
+
+def test_the_gate_code_compared_is_what_this_process_loaded_from_scripts() -> None:
+    running = importlib.import_module("gate_runner.cli").gate_code()
+
+    planner = {
+        "scripts/gate_runner/cli.py",
+        "scripts/gate_runner/plan.py",
+        "scripts/mongo_search.py",
+    }
+    assert planner <= set(running)
+    assert all(path.startswith("scripts/") for path in running)
 
 
 # Spec: PI-4/5 Sol r4 R4-1: a merge gate checks HEAD as it is, also when origin/v2 moves after it
@@ -177,7 +274,7 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
     monkeypatch.setattr(fleet, "job", job)
 
     assert cli.main(["--dry-run", "--purpose", "merge", "--decides", "a fictional batch"]) == 0
-    assert inputs == [tip]
+    assert set(inputs) == {tip}
 
 
 # Spec: Sol r1 on slice 1 (31 Oct 2026): HEAD and the integration commit are read once, so the
@@ -209,7 +306,8 @@ def test_the_commit_classified_is_the_commit_gated(
     monkeypatch.setattr(fleet, "job", job)
 
     assert cli.main(["--dry-run", "--purpose", "build"]) == 0
-    assert gated == classified_at == [first]
+    assert classified_at == [first]
+    assert set(gated) == {first}
 
 
 # Spec: Sol r1 and r2 on slice 1 (31 Oct 2026): the GTA a fleet job is given is the one the

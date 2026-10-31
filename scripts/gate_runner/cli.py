@@ -1,12 +1,13 @@
 # ruff: noqa: T201
-"""Gate command line: the options, read once into a typed request, and the routing of its unit
-(plan.py) to a fleet job or this host."""
+"""Gate command line: the options, read once into a typed request, and the routing of its units
+(plan.py), one for each lane, to fleet jobs or this host."""
 
 from __future__ import annotations
 
 import argparse
 import sys
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import fleet, levels, plan
@@ -30,11 +31,12 @@ def positive_integer(text: str) -> int:
 def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "The gate before a push: `just check` on a clean snapshot of HEAD, with every "
-            "database and\nrequired exchange test run once, with explicit opt-in exclusions. "
-            "It runs as a fleet job\n(scripts/gate_runner/fleet.py), here only with --local or "
-            "when the fleet can't be reached.\nA fleet gate whose HEAD lacks origin/v2 checks "
-            "HEAD merged onto it; --purpose merge refuses such a HEAD."
+            "The gate before a push, on clean snapshots of HEAD, one fleet job for each lane "
+            "(scripts/gate_runner/plan.py):\nwithout --purpose, a builder's checks (the static "
+            "lane, the server tests the change mirrors, the\nstages its paths select); with "
+            "--purpose build or merge, every lane the change selects. Here only\nwith --local "
+            "or when the fleet can't be reached. A gate whose HEAD lacks origin/v2 checks HEAD\n"
+            "merged onto it; --purpose merge refuses such a HEAD."
         )
     )
     parser.add_argument("--dry-run", action="store_true", help="print the plan, start nothing")
@@ -52,7 +54,6 @@ def parser() -> argparse.ArgumentParser:
         help="with --plan and --reason: raise the computed level, never lower it",
     )
     parser.add_argument("--reason", help="with --raise: why the change asks more than its paths")
-    parser.add_argument("--only-mongo", action="store_true", help="leave out the exchange stack")
     parser.add_argument(
         "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
     )
@@ -66,24 +67,22 @@ def parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--local", action="store_true", help="run the lane here, not as a fleet job"
+        "--local",
+        action="store_true",
+        help="run the lanes here, one after another, not on the fleet",
     )
     parser.add_argument(
-        "--purpose", choices=list(plan.Purpose), help="required for full fleet gates"
+        "--purpose",
+        choices=list(plan.Purpose),
+        help="a full gate: every lane the change selects (build: a builder's L3 proof; merge)",
     )
     parser.add_argument("--decides", help="with --purpose merge: what this gate decides")
-    parser.add_argument(
-        "--on",
-        choices=plan.LANES,
-        default="this-pc",
-        help="the lane: " + "; ".join(f"{name}: {lane.where}" for name, lane in plan.LANES.items()),
-    )
     parser.add_argument(
         "--deadline",
         type=positive_integer,
         default=DEFAULT_DEADLINE_MINUTES,
         metavar="MINUTES",
-        help="how long to wait for the fleet job, queue time included (default %(default)s)",
+        help="how long to wait for the fleet jobs, queue time included (default %(default)s)",
     )
     # The step of a fleet job fleet.job builds: its unit is in the environment, not in options.
     parser.add_argument("--fleet-job", action="store_true", help=argparse.SUPPRESS)
@@ -92,15 +91,29 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
-    arguments = parser().parse_args(argv)
-    if arguments.plan or arguments.raise_to or arguments.reason:
-        return change_plan(arguments)
+    options = parser()
+    arguments, unknown = options.parse_known_args(argv)
     if arguments.fleet_job:
         # Decided where it was submitted: the job runs its unit, deciding nothing (GR-1). Its
-        # verdict stays inside the log the waiting side reads.
+        # verdict stays inside the log the waiting side reads, also when it can't read its plan.
         with fleet.logged_to_job_results():
-            return verdict(lambda: local_gate(plan.GateUnit.from_environment(), fleet_job=True))
+            return verdict(lambda: local_gate(job_unit(unknown), fleet_job=True))
+    if unknown:
+        options.error(f"unrecognized arguments: {' '.join(unknown)}")
+    if arguments.plan or arguments.raise_to or arguments.reason:
+        return change_plan(arguments)
     return verdict(lambda: routed(arguments))
+
+
+def job_unit(unknown: list[str]) -> plan.GateUnit:
+    """Inside a fleet job: the unit it was given. An older `just gate` passed options instead,
+    which this gate no longer reads (`--stack-profile`, `--packaged-install` and others)."""
+    if unknown:
+        message = (
+            f"this job's options {' '.join(unknown)} are no longer read: {plan.OLDER_SUBMITTER}"
+        )
+        raise GateError(message)
+    return plan.GateUnit.from_environment()
 
 
 def verdict(gate: Callable[[], int]) -> int:
@@ -112,8 +125,8 @@ def verdict(gate: Callable[[], int]) -> int:
 
 
 def routed(arguments: argparse.Namespace) -> int:
-    """Plan the unit once, in this checkout, refused before anything is queued or claimed; then
-    run it as a fleet job or, without the fleet, here. HEAD and the integration commit are read
+    """Plan the units once, in this checkout, refused before anything is queued or claimed; then
+    run them as fleet jobs or, without the fleet, here. HEAD and the integration commit are read
     once: the commit classified is the one gated (Sol r1, 31 Oct 2026)."""
     request = requested(arguments)
     tip = head(short=False)
@@ -122,60 +135,119 @@ def routed(arguments: argparse.Namespace) -> int:
     if request.purpose is plan.Purpose.MERGE and not contains(tip, integration):
         message = f"merge {levels.INTEGRATION_REF} first: a merge gate's tip must contain it"
         raise GateError(message)
-    # Without an integration commit there is no change to classify: the scoped stages run.
+    # Without an integration commit there is no change to classify: every lane runs.
     found = None if integration is None else levels.classified(ROOT, tip, integration)
-    unit = plan.unit_for(request, tip, found)
+    units = plan.units_for(request, tip, found)
     if arguments.local:
-        return local_gate(unit, fleet_job=False, dry_run=arguments.dry_run)
+        return here(units, dry_run=arguments.dry_run)
     if (cli := fleet.fleet_cli()) is None:
         print(f"No fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH): the gate runs on this PC.")
-        return local_gate(unit, fleet_job=False, dry_run=arguments.dry_run)
-    unit = replace(unit, revision=gated_commit(unit.purpose, tip, integration))
-    spec = fleet.job(unit, ROOT)
+        return here(units, dry_run=arguments.dry_run)
+    if stale := stale_gate_code(tip, integration):
+        message = (
+            f"merge {levels.INTEGRATION_REF} first: HEAD lacks it, and the gate code this checkout "
+            f"runs differs from its: {', '.join(stale)}"
+        )
+        raise GateError(message)
+    gated = gated_commit(request.purpose, tip, integration)
+    units = tuple(replace(unit, revision=gated) for unit in units)
     if arguments.dry_run:
-        print(f"Fleet job ({unit.lane}):\n{fleet.job_text(spec)}")
+        for unit in units:
+            print(f"Fleet job ({unit.lane}):\n{fleet.job_text(fleet.job(unit, ROOT))}")
         return 0
-    code = fleet.run_on_fleet(cli, plan.LANES[unit.lane].where, spec, arguments.deadline)
+    code = fleet.run_set(cli, units, ROOT, arguments.deadline)
     if code is None:
-        # Said aloud to run here instead: the same unit, at the same commit.
+        # Said aloud to run here instead: the same units, at the same commit.
         print("The fleet's coordinator can't be reached: the gate runs on this PC.")
-        return local_gate(unit, fleet_job=False)
+        return here(units)
     return code
+
+
+def stale_gate_code(tip: str, integration: str | None) -> list[str]:
+    """The files of the gate's own code that differ from the integration commit's while `tip`
+    lacks it: such a checkout would plan and submit with code the integration has replaced (S4's
+    branch submitted a retired job shape, 31 Oct 2026). A branch's own changes to that code
+    pass once it holds the integration commit."""
+    if integration is None or contains(tip, integration) or not (running := gate_code()):
+        return []
+    differing = run(
+        [tool("git"), "diff", "--name-only", integration, "--", *running], ROOT, quiet=True
+    )
+    return differing.split()
+
+
+def gate_code() -> list[str]:
+    """The files under scripts/ this process loaded, relative to the repository."""
+    scripts = ROOT / "scripts"
+    return sorted(
+        {
+            path.relative_to(ROOT).as_posix()
+            for module in tuple(sys.modules.values())
+            if (name := getattr(module, "__file__", None))
+            and (path := Path(name).resolve()).is_relative_to(scripts)
+        }
+    )
+
+
+def here(units: tuple[plan.GateUnit, ...], *, dry_run: bool = False) -> int:
+    """Each unit on this PC, one after another; the first that fails ends the gate. A lane that
+    runs only on Windows (the tray, F2) is refused elsewhere before any lane runs."""
+    windows_only = [unit.lane for unit in units if not plan.LANES[unit.lane].linux]
+    if windows_only and sys.platform != "win32":
+        message = f"lanes {', '.join(windows_only)} run only on Windows: gate on the fleet."
+        raise GateError(message)
+    for unit in units:
+        if (code := local_gate(unit, fleet_job=False, dry_run=dry_run)) != 0:
+            return code
+    return 0
 
 
 def requested(arguments: argparse.Namespace) -> plan.Request:
     """The options as a typed request; combinations no run can honour are refused here, the
-    purpose first, then what the lane can't run (plan.Request)."""
+    purpose first, then what no commit changes (plan.Request)."""
     purpose = None if arguments.purpose is None else plan.Purpose(arguments.purpose)
-    if arguments.plan or arguments.local or not plan.LANES[arguments.on].whole:
-        if purpose or arguments.decides is not None:
-            message = "--purpose and --decides apply only to full fleet gates."
-            raise GateError(message)
-    elif not purpose or (purpose is plan.Purpose.MERGE and not (arguments.decides or "").strip()):
-        message = "full fleet gates require --purpose build or --purpose merge --decides TEXT."
+    if arguments.plan and (purpose or arguments.decides is not None):
+        message = "--plan takes no --purpose or --decides: it prints what each one runs."
         raise GateError(message)
-    elif arguments.decides is not None and purpose is not plan.Purpose.MERGE:
+    if arguments.local and purpose is plan.Purpose.MERGE:
+        message = "--purpose merge runs on the fleet, not with --local."
+        raise GateError(message)
+    if purpose is plan.Purpose.MERGE and not (arguments.decides or "").strip():
+        message = "--purpose merge requires --decides TEXT: what this gate decides."
+        raise GateError(message)
+    if arguments.decides is not None and purpose is not plan.Purpose.MERGE:
         message = "--decides requires --purpose merge."
         raise GateError(message)
     return plan.Request(
-        lane=arguments.on,
         purpose=purpose,
         decides=arguments.decides,
         tests=tuple(arguments.tests or ()),
-        only_mongo=arguments.only_mongo,
         workers=arguments.workers,
         clean=arguments.clean,
     )
 
 
 def change_plan(arguments: argparse.Namespace) -> int:
-    """`--plan`: HEAD's change level and what it asks, computed in this checkout."""
+    """`--plan`: HEAD's change level, what it asks, and the lanes each gate runs, computed in
+    this checkout."""
     try:
-        print(levels.plan_text(planned(arguments)))
+        found = planned(arguments)
+        print(levels.plan_text(found))
+        for name, request in (
+            ("`just gate`", plan.Request()),
+            ("`just gate --purpose merge`", plan.Request(purpose=plan.Purpose.MERGE)),
+        ):
+            units = plan.units_for(request, found.change.head, found)
+            print(f"{name} runs: {'; '.join(lane_text(unit) for unit in units)}.")
     except GateError as error:
         print(f"\nPLAN FAILED: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def lane_text(unit: plan.GateUnit) -> str:
+    named = f": {' '.join(unit.tests)}" if unit.tests else ""
+    return f"{unit.lane} ({', '.join(sorted(unit.stages))}{named})"
 
 
 def planned(arguments: argparse.Namespace) -> levels.Classification:

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import importlib
 import subprocess
 from pathlib import Path
@@ -187,8 +186,8 @@ def test_the_stage_scopes(path: str, *, broad: bool, at_tip: set[str]) -> None:
     assert {str(stage) for stage in found.stages_at_tip} == at_tip
 
 
-# Spec: F2 selects tray code, not its docs, names the Windows gate at the tip, and the unit
-# planned in this checkout carries the stage (GR-1).
+# Spec: F2 selects tray code, not its docs, and S8 slice 2 runs it at a builder's tip as the tray
+# lane of its own, planned in this checkout (GR-1).
 @pytest.mark.parametrize(
     ("path", "selected"),
     [
@@ -197,7 +196,7 @@ def test_the_stage_scopes(path: str, *, broad: bool, at_tip: set[str]) -> None:
         ("frontend/src/a.ts", False),
     ],
 )
-def test_tray_changes_select_the_windows_gate(
+def test_tray_changes_select_the_tray_lane(
     path: str, monkeypatch: pytest.MonkeyPatch, *, selected: bool
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
@@ -206,17 +205,9 @@ def test_tray_changes_select_the_windows_gate(
     # A snapshot runs these tests, no git work tree: HEAD and origin/v2 are given.
     monkeypatch.setattr(cli, "head", lambda **_: "0" * 40)
     monkeypatch.setattr(levels, "resolved", lambda *_args: "1" * 40)
+    monkeypatch.setattr(cli.sys, "platform", "win32")
     assert found.tray_in_full_gate is selected
     assert ("tray" in found.stages_at_tip) is selected
-    if selected:
-        assert (
-            "tray: `just gate --on this-pc --purpose build`, a full gate; "
-            "its tray stage runs `just check-tray`"
-        ) in levels.plan_text(found)
-
-    # Run from Windows; a Linux host refuses the stage (test_gate_merge_input.py).
-    windows = dataclasses.replace(cli.plan.LANES["this-pc"], linux=False)
-    monkeypatch.setitem(cli.plan.LANES, "this-pc", windows)
     planned: list[Unit] = []
 
     def local_gate(unit: Unit, **_kwargs: object) -> int:
@@ -225,8 +216,7 @@ def test_tray_changes_select_the_windows_gate(
 
     monkeypatch.setattr(cli, "local_gate", local_gate)
     assert cli.main(["--local", "--dry-run"]) == 0
-    (unit,) = planned
-    assert (cli.plan.Stage.TRAY in unit.stages) is selected
+    assert ("tray" in [unit.lane for unit in planned]) is selected
 
 
 def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
@@ -310,14 +300,18 @@ def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(tmp_path: Pat
     assert (found.level, found.packaged_in_full_gate) == (levels.Level.L1, True)
 
 
-# Spec: BV-2 (orchestrator, 30 Oct): `just gate --plan` prints the level, its triggers and each
-# selected stage's existing command, and starts nothing; --raise needs --plan.
-def test_plan_prints_the_level_and_the_existing_stage_commands(
+# Spec: BV-2 (orchestrator, 30 Oct) and S8 slice 2: `just gate --plan` prints the level, its
+# triggers and the lanes a builder's gate and a merge gate run, and starts nothing; --raise
+# needs --plan.
+def test_plan_prints_the_level_and_the_lanes_each_gate_runs(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     paths = (("server/src/dmw/kernel/dmw-terms.ttl", 4), ("connector/packaging/unix/install.sh", 2))
-    monkeypatch.setattr(levels, "classified", lambda: levels.classify(change(*paths), RULES))
+    # The units name the full commit the change's tip is.
+    files = tuple(levels.ChangedFile(*file) for file in paths)
+    at_tip = levels.Change("1" * 40, "0" * 40, files)
+    monkeypatch.setattr(levels, "classified", lambda: levels.classify(at_tip, RULES))
     monkeypatch.setattr(cli, "local_gate", lambda _arguments: pytest.fail("--plan runs no gate"))
     monkeypatch.setattr(cli, "routed", lambda _arguments: pytest.fail("--plan submits no job"))
 
@@ -325,9 +319,14 @@ def test_plan_prints_the_level_and_the_existing_stage_commands(
     printed = capsys.readouterr().out
     assert "Level L3." in printed
     assert "contract: server/src/dmw/kernel/dmw-terms.ttl" in printed
-    exchange = f"`just gate --on this-pc --purpose build --tests {common.EXCHANGE_TEST}`"
-    assert f"exchange: {exchange}" in printed
-    assert "packaged-narrow: `just gate --on this-pc --purpose build`, a full gate" in printed
+    exchange = f"server (exchange, server-tests: {common.EXCHANGE_TEST})"
+    builder = f"static (db-free-tests, static-checks); {exchange}; packaged (packaged-install)"
+    assert f"`just gate` runs: {builder}.\n" in printed
+    merge = (
+        "static (static-checks); server (exchange, server-tests); "
+        "visible-ids (check-visible-ids); packaged (packaged-install)"
+    )
+    assert f"`just gate --purpose merge` runs: {merge}.\n" in printed
     assert cli.main(["--plan", "--raise", "L1", "--reason", "smaller than it looks"]) == 1
     assert "computed level L3 stands" in capsys.readouterr().err
     assert cli.main(["--raise", "L3", "--reason", "riskier than its paths"]) == 1

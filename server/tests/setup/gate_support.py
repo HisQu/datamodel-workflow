@@ -34,9 +34,7 @@ class Unit(Protocol):
     def to_json(self) -> str: ...
 
 
-def gate_unit(
-    lane: str = "this-pc", stages: Iterable[str] | None = None, **options: object
-) -> Unit:
+def gate_unit(lane: str = "server", stages: Iterable[str] | None = None, **options: object) -> Unit:
     """A unit (gate_runner/plan.py) at a fictional commit: the lane's stages unless named."""
     plan = importlib.import_module("gate_runner.plan")
     chosen = plan.LANES[lane].stages if stages is None else {plan.Stage(name) for name in stages}
