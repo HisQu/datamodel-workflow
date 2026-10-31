@@ -7981,6 +7981,16 @@ export interface components {
         };
         /** DefinitionProblemBody */
         DefinitionProblemBody: {
+            /**
+             * Check
+             * @description The field check that failed, by its validator's name, such as `missing`, `too_short` or `string_pattern_mismatch`, for a form to say in the reader's language; null for a rule, which `message` says in a sentence.
+             */
+            check?: string | null;
+            /**
+             * Limit
+             * @description A length check's bound: the least or most characters or entries.
+             */
+            limit?: number | null;
             /** Message */
             message: string;
             /**
@@ -18111,7 +18121,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory" | "result";
         /**
          * ValueSource
          * @enum {string}
@@ -35711,6 +35721,8 @@ export interface operations {
             query?: {
                 /** @description Only results in this state. */
                 state?: components["schemas"]["CurationState"] | null;
+                /** @description Only the results the caller may start a run deciding now, as "Accept the knowledge data" picks one (A8): undecided, asked of no acceptance step yet, and curated by the caller. */
+                decidable?: boolean;
             };
             header?: never;
             path: {
