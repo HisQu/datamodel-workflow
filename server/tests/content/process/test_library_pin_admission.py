@@ -61,7 +61,7 @@ async def test_a_workflow_pinning_a_library_draft_is_refused_when_proposed(
     problems = refused.value.details["problems"]
     assert isinstance(problems, list)
     assert [problem["path"] for problem in problems if isinstance(problem, dict)] == [
-        "edits.0.content.steps[0].step"
+        "edits.0.content.steps.0.step"
     ]
     latest = await content_module.project_content.latest_version(project)
     assert not await content_module.process_discovery.usages(latest, draft)

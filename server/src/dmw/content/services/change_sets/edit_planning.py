@@ -1,9 +1,9 @@
 """Item edits planned as tree changes on a commit of a project's content (D-11, D-12):
 derivations expanded into ordinary edits first (ADR-0037 D7), the kinds they write admitted,
-then new pins admitted and checked, no required library unpinned (ADR-0037 D2), every pin a
-definition writes one the project may name (`pin_admission.py`, C1-01), every edit validated
-against the bindings the commit leaves, and no new item may take an ID another project's
-content holds (D-3)."""
+then new pins admitted and checked, no required library unpinned (ADR-0037 D2), every edit
+validated against the bindings the commit leaves, no new item may take an ID another
+project's content holds (D-3), and every pin a definition writes is one the project may name
+(`pin_admission.py`, C1-01)."""
 
 from __future__ import annotations
 
@@ -126,7 +126,6 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
                 },
             )
     await libraries.require_valid_pins(collection_id, item_edits)
-    await require_admitted_edits(context, collection_id, edit_context, item_edits)
 
     try:
         plan = await in_worker_thread(lambda: plan_item_edits(item_edits, edit_context))
@@ -134,6 +133,9 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
         edited = CollectionVersionRef(collection_id, at_commit)
         raise await _held_by_a_pinned_library(context, edited, error) from error
     await _refuse_ids_of_other_collections(context, collection_id, plan.created_item_ids)
+    await require_admitted_edits(
+        context, collection_id, edit_context, item_edits, plan.created_item_ids
+    )
     return plan
 
 

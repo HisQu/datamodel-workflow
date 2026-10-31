@@ -56,10 +56,12 @@ async def require_admitted_edits(
     collection_id: CollectionId,
     edit_context: ItemEditContext,
     edits: Sequence[ItemEdit],
+    created: Sequence[ItemId],
 ) -> None:
     """Refuse a commit whose definitions pin what the project may not name, with the
-    libraries the commit leaves pinned. An item the commit creates is the project's own: a
-    definition can pin it only by the ID its edit gives it."""
+    libraries the commit leaves pinned. The items the commit creates (`created`) are the
+    project's own. Asked once the definitions are checked, so a pin they refuse is theirs to
+    name."""
     written: _Written = [
         (f"edits.{index}.content", edit.content)
         for index, edit in enumerate(edits)
@@ -70,10 +72,7 @@ async def require_admitted_edits(
     record = await context.collection(collection_id, CollectionKind.PROJECT_CONTENT)
     bindings = bindings_after(edit_context.stored_bindings, edits).bindings
     libraries = await in_worker_thread(lambda: bindings_closure(context, bindings, collection_id))
-    created = frozenset(
-        edit.item_id for edit in edits if isinstance(edit, CreateItem) and edit.item_id
-    )
-    await _require_admitted(context, record.project_id, written, libraries, created)
+    await _require_admitted(context, record.project_id, written, libraries, frozenset(created))
 
 
 async def require_admitted_merge(

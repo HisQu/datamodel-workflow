@@ -104,9 +104,10 @@ def possible_pins(content: BaseModel, *, purpose: ReferencePurpose) -> Iterator[
     """Each `(path, <id>@<version>)` the item could name for `purpose`, whatever data types it
     is read with: its exact references, and in each declared default every value a type could
     make an item reference (C1-01 item 4). A type can change after the item is written, so a
-    write is admitted by this reading, never by today's types."""
+    write is admitted by this reading, never by today's types. The path is named as a
+    definition problem names a field (`steps.0.step`)."""
     for path, reference in _references(content, {}, purpose=purpose, types=None):
-        yield _path_text(path), reference
+        yield ".".join(str(step) for step in path), reference
 
 
 def floating_items(content: BaseModel) -> frozenset[str]:
