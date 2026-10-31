@@ -96,13 +96,17 @@ function addStep(definition: WorkflowContent, use: { readonly kind: "step" | "wo
   return { ...definition, steps };
 }
 
-/** A removed step takes the bindings and exports that named it with it. */
+/** A removed step takes the bindings, exports and outcome conditions that named it with it. */
 function removeStep(definition: WorkflowContent, key: string): WorkflowContent {
   const steps = definition.steps
     .filter((step) => step.key !== key)
     .map((step) => (isStepUse(step) ? { ...step, input_bindings: Object.fromEntries(Object.entries(step.input_bindings).filter(([, binding]) => binding.from_step !== key)) } : step));
   const exports = Object.fromEntries(Object.entries(definition.exports).filter(([, binding]) => binding.from_step !== key));
-  return { ...definition, steps, exports };
+  const conditions = definition.outcome_conditions?.filter((condition) => condition.step !== key);
+  if (conditions === undefined || conditions.length > 0) return { ...definition, steps, exports, ...(conditions === undefined ? {} : { outcome_conditions: conditions }) };
+  // The last condition gone, the Workflow declares none (W-22): B refuses an empty declaration.
+  const { outcome_conditions: _removed, ...declaresNone } = definition;
+  return { ...declaresNone, steps, exports };
 }
 
 function moveStep(definition: WorkflowContent, key: string, before: string | null): WorkflowContent {

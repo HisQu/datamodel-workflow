@@ -15,16 +15,19 @@ if TYPE_CHECKING:
 
     from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.threads.ports import PersonalMemoryPolicyName
     from dmw.threads.protocol.turns import InputBlock, TurnTools
 
 REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
+TOOLS_REQUIREMENT: Final = EqualsRequirement(capability="tools", equals=True)
+"""What a turn that may call DMW's tools requires of its LLM."""
 
 
 def reply_requirements(tools: TurnTools) -> tuple[CapabilityRequirement, ...]:
     """What a `reply` turn requires: text, and tools when it may call DMW's."""
     if not tools.dmw:
         return REPLY_REQUIREMENTS
-    return (*REPLY_REQUIREMENTS, EqualsRequirement(capability="tools", equals=True))
+    return (*REPLY_REQUIREMENTS, TOOLS_REQUIREMENT)
 
 
 def reply_context_requirement(
@@ -54,6 +57,25 @@ READ_MEMORIES_TOOL: Final = "read_memories"
 SAVE_MEMORY_TOOL: Final = "save_memory"
 READ_THREAD_ENTRIES_TOOL: Final = "read_thread_entries"
 READ_SOURCE_TEXT_TOOL: Final = "read_source_text"
+
+
+def effective_dmw_tools(
+    frozen: Sequence[str], personal_policy: PersonalMemoryPolicyName
+) -> list[str]:
+    """D-4: the host's current preference supersedes the frozen save-memory opt-in."""
+    tools = [tool for tool in frozen if tool != SAVE_MEMORY_TOOL]
+    if personal_policy != "off":
+        tools.append(SAVE_MEMORY_TOOL)
+    return tools
+
+
+def with_saving_requirement(
+    requirements: Sequence[CapabilityRequirement], dmw_tools: Sequence[str]
+) -> tuple[CapabilityRequirement, ...]:
+    """D-4: a turn offered `save_memory` needs tool calls of its LLM, whatever its step declares."""
+    if SAVE_MEMORY_TOOL not in dmw_tools or TOOLS_REQUIREMENT in requirements:
+        return tuple(requirements)
+    return (*requirements, TOOLS_REQUIREMENT)
 
 
 class MemoryIndex(Protocol):

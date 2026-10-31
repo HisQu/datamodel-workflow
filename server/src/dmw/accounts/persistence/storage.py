@@ -2,14 +2,17 @@
 
 Indexes carry invariants (unique emails, one pending invitation per email, one first
 administrator), so nothing reads or writes before they exist. `ensure_ready` creates them
-once; the API calls it before every accounts request, and it does nothing once done.
+once and applies the PK-10 preference reset. The API calls it before accounts requests;
+it does nothing once done.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.accounts.domain.preferences import PersonalMemoryPolicy
 from dmw.accounts.persistence.avatars import (
     AVATAR_INDEXES,
     AVATARS_COLLECTION_NAME,
@@ -123,11 +126,12 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
 )
 
 ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES)
+_logger: Final = logging.getLogger(__name__)
 
 
 @final
 class MongoAccountRecords:
-    """The repositories, built without I/O, and the one-time index setup."""
+    """The repositories, built without I/O, and their index and upgrade readiness."""
 
     __slots__ = (
         "_collections",
@@ -215,7 +219,7 @@ class MongoAccountRecords:
         return self._ready
 
     async def ensure_ready(self) -> None:
-        """Create every index once. Raises the database's `DmwError` while it is down."""
+        """Create indexes and apply the preference reset once; raise `DmwError` if down."""
         # An uncontended lock costs next to nothing; it keeps concurrent first requests
         # from creating the indexes twice.
         async with self._ready_lock:
@@ -223,4 +227,21 @@ class MongoAccountRecords:
                 return
             for name, indexes in _COLLECTION_INDEXES:
                 await self._collections[name].ensure_indexes(indexes)
+            # PK10-R option A, accepted 30 Oct: one atomic update per
+            # matching account; a later explicit KEEP carries the marker and stays KEEP.
+            reset = await self._collections[USERS_COLLECTION_NAME].update_many(
+                {
+                    "preferences.personal_memory_policy": PersonalMemoryPolicy.KEEP.value,
+                    "personal_memory_policy_reset": {"$exists": False},
+                },
+                {
+                    "$set": {
+                        "preferences.personal_memory_policy": PersonalMemoryPolicy.OFF.value,
+                        "personal_memory_policy_reset": True,
+                    }
+                },
+            )
+            _logger.info(
+                "Personal memory preference reset: %s stored keep values set to off", reset
+            )
             self._ready = True

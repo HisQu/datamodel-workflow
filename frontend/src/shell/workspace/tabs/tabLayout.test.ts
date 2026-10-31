@@ -43,7 +43,7 @@ describe("the tab layout (F90)", () => {
     await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
     await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="Tab auswählen"]')?.click(); await Promise.resolve(); });
     expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual([
-      "Neuer Thread", "Dokumente", "Workflows", "Datenmodell",
+      "Neuer Durchlauf", "Dokumente", "Workflows", "Datenmodell",
     ]);
     expect(document.querySelector('[role="menu"] [role="separator"]')).toBeNull();
     await act(async () => { document.querySelector('[role="menu"]')?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
@@ -71,7 +71,7 @@ describe("the tab layout (F90)", () => {
     const chooser = host.querySelectorAll<HTMLButtonElement>('button[aria-label="Choose a tab"]');
     await act(async () => { chooser[1]?.click(); await Promise.resolve(); });
     const menu = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-    expect(menu.map((item) => item.textContent)).toEqual(["New Thread", "Documents", "Workflows", "Data model", "Recently closed", "New tab"]);
+    expect(menu.map((item) => item.textContent)).toEqual(["New run", "Documents", "Workflows", "Data model", "Recently closed", "New tab"]);
     await act(async () => { menu[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
     expect(document.activeElement).toBe(chooser[1]);
     await act(async () => { await i18n.changeLanguage("de"); chooser[1]?.click(); });

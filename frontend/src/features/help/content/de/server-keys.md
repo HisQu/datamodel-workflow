@@ -38,9 +38,9 @@ Gruppen:
    unter **Wer die API-Schlüssel des Servers nutzen darf** an. Wählbar sind nur freigegebene
    Gruppen.
 
-Jede dieser Personen bekommt einen **DMW-Server** unter ihren Connectoren und kann Threads
+Jede dieser Personen bekommt einen **DMW-Server** unter ihren Connectoren und kann Durchläufe
 darauf live schalten. Alle anderen nutzen den Connector auf ihrem eigenen PC. In einem
-geteilten Thread laufen die Nachrichten jeder Person als ihre eigenen: Auf einem DMW-Server
+geteilten Durchlauf laufen die Nachrichten jeder Person als ihre eigenen: Auf einem DMW-Server
 wird abgelehnt, wer nicht in den freigegebenen Gruppen ist, und nutzt stattdessen den eigenen
 Connector.
 

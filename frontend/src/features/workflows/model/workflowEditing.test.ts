@@ -105,6 +105,19 @@ describe("workflowDraft", () => {
     expect(draft.exports).toEqual({});
   });
 
+  // Spec: W-22. A condition naming a removed step goes with it, so the save is not refused.
+  it("removes a step with the outcome conditions that named it, and the declaration with the last one", () => {
+    const declared: WorkflowContent = {
+      ...BASE,
+      outcome_conditions: [
+        { kind: "check_passes", step: "gather_links", part: "report" },
+        { kind: "choice_made", step: "decide_links", choice: "keep" },
+      ],
+    };
+    expect(apply(declared, { type: "remove", key: "gather_links" }).outcome_conditions).toEqual([{ kind: "choice_made", step: "decide_links", choice: "keep" }]);
+    expect(apply(declared, { type: "remove", key: "gather_links" }, { type: "remove", key: "decide_links" })).not.toHaveProperty("outcome_conditions");
+  });
+
   it("moves, re-pins and unbinds", () => {
     const draft = apply(BASE, { type: "move", key: "decide_links", before: "gather_links" }, { type: "repin", key: "gather_links", reference: GATHER_NEXT }, { type: "unbind", key: "decide_links", slot: "links" });
     expect(draft.steps.map((step) => step.key)).toEqual(["decide_links", "gather_links"]);

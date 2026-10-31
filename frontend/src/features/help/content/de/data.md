@@ -6,7 +6,7 @@ zeigt seine Verwendung **In den Daten**, jedes Ergebnis mit seinem Zustand.
 
 ## Extrahierte Daten annehmen {#accept}
 
-Bestätigte Ergebnisse warten als Vorschläge. Sie anzunehmen ist ein Schritt in einem Thread,
+Bestätigte Ergebnisse warten als Vorschläge. Sie anzunehmen ist ein Schritt in einem Durchlauf,
 wie ein Review: Er wartet unter **Wartet auf Sie** auf eine Kuratorin oder einen Kurator.
 
 **Prüfung öffnen** öffnet ihn, wo immer das Ergebnis erscheint. Jede Aussage zeigt die genaue
@@ -16,7 +16,7 @@ Wissensdaten übernehmen** oder **Ablehnen**, mit Begründung.
 ## Provenienz {#provenance}
 
 Die **Herkunft** eines Ergebnisses sagt, woher es stammt: der Schritt und seine Version, der
-Thread-Eintrag, das LLM und wer es geprüft und entschieden hat. DMW hält das fest, wenn es geschieht; der
+Durchlauf-Eintrag, das LLM und wer es geprüft und entschieden hat. DMW hält das fest, wenn es geschieht; der
 Agent schreibt es nie.
 
 ## Veröffentlichen und exportieren {#export}

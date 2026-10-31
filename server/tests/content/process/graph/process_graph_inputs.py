@@ -43,6 +43,7 @@ from dmw.content.process.steps import ChangeSetOutput, HumanStepDefinition, Step
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.work_areas import WorkArea
+from dmw.content.process.workflow_outcomes import ChangeSetMerged, CheckPasses, ChoiceMade
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.data import build_check_engine
@@ -95,8 +96,8 @@ def _every_work_area(seed: list[ProcessItemVersion]) -> list[ProcessContent]:
 
 def fictional_versions() -> list[ProcessItemVersion]:
     """Seed items in every lifecycle state, a step that may propose every item kind, a corpus
-    import of each mode, a person step of each response kind, and a Workflow of each work
-    area (P-20)."""
+    import of each mode, a person step of each response kind, a Workflow of each work
+    area (P-20), and one declaring an outcome of each kind of condition (W-22)."""
     seed = seed_versions()
     replacement = str(seed[0].reference.item_id)
     states = [
@@ -175,6 +176,7 @@ def fictional_versions() -> list[ProcessItemVersion]:
         ("a", segment_typed),
         *(("9", corpus_import) for corpus_import in corpus_imports),
         ("e", _derived(seed)),
+        ("e", _declared_outcome(seed)),
         ("f", _annotation_set()),
         *(("6", person_step) for person_step in _every_response(seed)),
         *(("7", themed) for themed in _every_work_area(seed)),
@@ -281,6 +283,20 @@ def _derived(seed: list[ProcessItemVersion]) -> WorkflowContent:
     return source.content.model_copy(
         update={"derived_from": (str(source.reference),), "types": (DERIVED_TYPE,)}
     )
+
+
+def _declared_outcome(seed: list[ProcessItemVersion]) -> WorkflowContent:
+    """A seed Workflow declaring an outcome condition of each kind on its first step; the
+    graph writes what the Workflow declares, which the definition checks validate."""
+    source = seed_workflow(seed).content
+    assert isinstance(source, WorkflowContent)
+    first = source.steps[0].key
+    conditions = (
+        CheckPasses(kind="check_passes", step=first, part="report"),
+        ChangeSetMerged(kind="change_set_merged", step=first, part="result"),
+        ChoiceMade(kind="choice_made", step=first, choice="keep"),
+    )
+    return source.model_copy(update={"outcome_conditions": conditions})
 
 
 def seed_workflow(seed: list[ProcessItemVersion]) -> ProcessItemVersion:

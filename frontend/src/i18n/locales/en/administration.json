@@ -17,7 +17,7 @@
     "none": "No project has been deleted.",
     "purge": "Purge",
     "purgeMessage": "Everything the project holds is erased and can't be brought back. Only its name and who deleted and purged it stay in this list.",
-    "purgeNotBuilt": "Erasing a project's Threads, content and knowledge data isn't built yet. The project stays restorable.",
+    "purgeNotBuilt": "Erasing a project's Runs, content and knowledge data isn't built yet. The project stays restorable.",
     "purgeNotYet": "It can still be restored. It can be purged from {{time}}.",
     "purgeTitle": "Purge {{project}} for good?",
     "purgeableFrom": "Can be purged from {{time}}",

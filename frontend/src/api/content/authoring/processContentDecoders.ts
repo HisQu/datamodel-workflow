@@ -122,8 +122,24 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
       purpose: (purpose) => readOneOf({ purpose }, "purpose", WORKFLOW_PURPOSES),
       theme: (theme) => readOneOf({ theme }, "theme", WORK_AREAS),
       translations: decodeTranslations,
+      outcome_conditions: (conditions) => readArray(conditions, "outcome conditions", decodeOutcomeCondition),
     }),
   };
+}
+
+/** What a run must show (W-22), kept as the server sent it so saving keeps it. */
+function decodeOutcomeCondition(value: unknown): ApiSchema<"OutcomeCondition"> {
+  const condition = readObject(value, "outcome condition");
+  const step = readString(condition, "step");
+  switch (condition["kind"]) {
+    case "check_passes":
+    case "change_set_merged":
+      return { kind: condition["kind"], step, part: readString(condition, "part") };
+    case "choice_made":
+      return { kind: "choice_made", step, choice: readString(condition, "choice") };
+    default:
+      throw new JsonContractError("Unknown outcome condition kind.");
+  }
 }
 
 function decodeWorkflowStep(value: unknown): ApiSchema<"WorkflowStep"> {

@@ -32,6 +32,7 @@ from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.translations import Translations
 from dmw.content.process.vocabulary_types import DerivationSources, KindOf, ProjectTypes
 from dmw.content.process.work_areas import WorkArea
+from dmw.content.process.workflow_outcomes import MAXIMUM_OUTCOME_CONDITIONS, OutcomeCondition
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -126,6 +127,11 @@ class WorkflowContent(DefinitionModel):
     (processes.md P-20, F123); `None`, left out of the file, for none."""
     translations: Translations = None
     """Its name and description in more languages, by language (processes.md P-21)."""
+    outcome_conditions: tuple[OutcomeCondition, ...] | None = Field(
+        default=None, min_length=1, max_length=MAXIMUM_OUTCOME_CONDITIONS, exclude_if=is_unset
+    )
+    """What a run must show to have done what the Workflow promises (W-22): every condition
+    met. `None`, left out of the file, declares none: a run then shows its completion only."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:
@@ -146,6 +152,11 @@ class WorkflowContent(DefinitionModel):
         for name, export in self.exports.items():
             if export.from_step not in earlier:
                 message = f"export '{name}' reads step '{export.from_step}', which is no step"
+                raise ValueError(message)
+        steps = {step.key for step in self.steps if isinstance(step, StepUse)}
+        for condition in self.outcome_conditions or ():
+            if condition.step not in steps:
+                message = f"an outcome condition reads '{condition.step}', which is no step"
                 raise ValueError(message)
         return self
 

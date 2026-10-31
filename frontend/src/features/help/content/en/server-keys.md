@@ -31,8 +31,8 @@ organization settings do; each project then chooses among those groups:
 3. A project administrator ticks the group in the project's **Settings › Rules**, under **Who
    may use the server's API keys**. Only approved groups can be chosen there.
 
-Each of them gets a **DMW server** among their connectors and can put Threads live on it.
-Everyone else runs on their own PC's connector. In a shared Thread, each person's messages
+Each of them gets a **DMW server** among their connectors and can put Runs live on it.
+Everyone else runs on their own PC's connector. In a shared Run, each person's messages
 run as their own: on a DMW server, a participant outside the approved groups is refused and
 runs on their own connector instead.
 
