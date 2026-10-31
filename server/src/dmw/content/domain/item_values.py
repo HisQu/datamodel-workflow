@@ -23,22 +23,24 @@ class ContentModel(BaseModel):
         `missing` and an optional one takes its default."""
         if not isinstance(data, dict):
             return data
-        empty = {key for key in _pattern_keys(cls) if data.get(key) == ""}
+        # Only the key validation reads for a field; a key it shadows stays, and stays an extra.
+        read = (next((key for key in keys if key in data), None) for keys in _pattern_keys(cls))
+        empty = {key for key in read if key is not None and data[key] == ""}
         return {key: value for key, value in data.items() if key not in empty} if empty else data
 
 
 @cache
-def _pattern_keys(model: type[BaseModel]) -> frozenset[str]:
-    """The input keys of `model`'s fields whose pattern refuses an empty string: the alias, and
-    the name too where the model accepts names (Sol r7, T1-02)."""
+def _pattern_keys(model: type[BaseModel]) -> tuple[tuple[str, ...], ...]:
+    """For each field of `model` whose pattern refuses an empty string, its input keys in the
+    order validation reads them: the alias, then the name where the model accepts names (Sol r7
+    T1-02, r8 T1-03)."""
     by_name = bool(
         model.model_config.get("populate_by_name") or model.model_config.get("validate_by_name")
     )
-    return frozenset(
-        key
+    return tuple(
+        (field.alias, name) if field.alias and by_name else (field.alias or name,)
         for name, field in model.model_fields.items()
         if _refuses_empty((field.annotation, *field.metadata))
-        for key in ({field.alias, name} if field.alias and by_name else {field.alias or name})
     )
 
 

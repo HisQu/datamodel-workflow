@@ -55,6 +55,25 @@ def test_a_field_with_its_own_pattern_is_missing_when_empty() -> None:
     ]
 
 
+def test_an_empty_key_that_another_key_shadows_stays_an_extra() -> None:
+    """Sol r8, T1-03: with the alias given, the name is an extra key, empty or not."""
+    artifact = {
+        "kind": "artifact",
+        "name": "Fictional",
+        "media_type": "text/markdown",
+        "schema": "markdown",
+        "schema_name": "",
+        "derived_from": [],
+        "content": "",
+    }
+    with pytest.raises(ValidationError) as raised:
+        ArtifactContent.model_validate(artifact)
+
+    assert [(problem["type"], problem["loc"]) for problem in raised.value.errors()] == [
+        ("extra_forbidden", ("schema_name",))
+    ]
+
+
 @pytest.mark.parametrize("key", ["schema", "schema_name"])
 def test_an_empty_field_is_missing_by_either_name_a_model_accepts(key: str) -> None:
     """Sol r7, T1-02: an artifact accepts its schema by alias and by field name."""
