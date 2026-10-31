@@ -449,9 +449,12 @@
     "list": "{{first}} and {{last}}",
     "producer": {
       "failed": "“{{step}}” failed and needs another try",
+      "input": "“{{step}}” waits for an answer",
       "needs": "“{{step}}” needs input first",
+      "queued": "“{{step}}” waits to start",
       "ready": "“{{step}}” can run now",
       "running": "“{{step}}” is running",
+      "waiting": "“{{step}}” waits for a free slot",
       "waitingForApproval": "“{{step}}” waits for its tool’s approval",
       "waits": "“{{step}}” waits for {{steps}}"
     },
@@ -617,6 +620,24 @@
     "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
     "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there."
   },
+  "runGraph": {
+    "count": {
+      "annotations_one": "{{count}} annotation",
+      "annotations_other": "{{count}} annotations",
+      "instance_data_one": "{{count}} statement",
+      "instance_data_other": "{{count}} statements",
+      "other_one": "{{count}} item",
+      "other_other": "{{count}} items",
+      "text_units_one": "{{count}} text unit",
+      "text_units_other": "{{count}} text units"
+    },
+    "groupSettled": "{{settled}} of {{steps}} steps done",
+    "label": "Run graph",
+    "noWorkflow": "No Workflow",
+    "openRun": "Open the Run beside",
+    "tabTitle": "Graph: {{title}}",
+    "workflow": "Workflow: {{name}}"
+  },
   "search": {
     "entry": "Entry #{{number}}",
     "label": "Search Runs",
@@ -662,10 +683,12 @@
     "done": "Done",
     "failed": "Failed",
     "input": "Input",
+    "queued": "Waiting to start",
     "ready": "Ready",
     "running": "Running",
     "skipped": "Skipped",
     "upcoming": "Upcoming",
+    "waiting": "Waiting",
     "waitingForApproval": "Waiting for approval"
   },
   "steps": {
@@ -675,8 +698,9 @@
     "boundBy": "{{slot}}: the project's {{role}}",
     "changeBound": "Change",
     "changeBoundHint": "Choose other items for {{items}} in the project's bindings",
+    "graph": "Graph",
     "label": "Workflow steps",
-    "openRun": "Open this run beside the Run",
+    "openRun": "Open the run graph beside",
     "reads": "Reads",
     "runAll": "Run all",
     "runToHere": "Run to here",

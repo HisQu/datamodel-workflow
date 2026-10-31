@@ -10384,11 +10384,6 @@
           "entry": {"description": "The entry that holds it.", "title": "Entry", "type": "integer"},
           "kind": {"$ref": "#/components/schemas/ValueKind"},
           "part": {"title": "Part", "type": "string"},
-          "preview": {
-            "description": "What it gave, as far as it is shown before its entry.",
-            "title": "Preview",
-            "type": "string"
-          },
           "step_key": {
             "description": "The step that made it, in `workflow`.",
             "title": "Step Key",
@@ -10402,13 +10397,17 @@
             "description": "That step's name; `null` when its version no longer reads.",
             "title": "Step Name"
           },
+          "value": {
+            "$ref": "#/components/schemas/ProjectedValue",
+            "description": "What it gave, as a person reads it at a glance; its entry shows all of it."
+          },
           "workflow": {
             "description": "The Workflow version the step ran under.",
             "title": "Workflow",
             "type": "string"
           }
         },
-        "required": ["entry", "part", "step_key", "step_name", "workflow", "kind", "preview"],
+        "required": ["entry", "part", "step_key", "step_name", "workflow", "kind", "value"],
         "title": "MadeOutputBody",
         "type": "object"
       },
@@ -13598,6 +13597,27 @@
         "title": "ProjectState",
         "type": "string"
       },
+      "ProjectedGroup": {
+        "additionalProperties": false,
+        "description": "A sub-workflow of the Workflow the Thread follows: its steps taken together.",
+        "properties": {
+          "display_state": {"$ref": "#/components/schemas/StepDisplayState"},
+          "group_key": {
+            "description": "Its flattened key: the prefix of its steps' keys.",
+            "title": "Group Key",
+            "type": "string"
+          },
+          "settled_steps": {
+            "description": "How many of its steps are done or skipped: a group that stopped part way says so.",
+            "title": "Settled Steps",
+            "type": "integer"
+          },
+          "steps": {"title": "Steps", "type": "integer"}
+        },
+        "required": ["group_key", "display_state", "settled_steps", "steps"],
+        "title": "ProjectedGroup",
+        "type": "object"
+      },
       "ProjectedHumanStep": {
         "additionalProperties": false,
         "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
@@ -13678,6 +13698,38 @@
           "state"
         ],
         "title": "ProjectedTurn",
+        "type": "object"
+      },
+      "ProjectedValue": {
+        "additionalProperties": false,
+        "description": "A value a step's attempt made, as a person reads it at a glance: how a text begins, or\nhow many a set holds. The entry that holds it shows all of it.",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "How many a set holds: annotations, statements, text units, a list.",
+            "title": "Count"
+          },
+          "entry": {
+            "description": "The entry that holds it, where the Run view opens it.",
+            "title": "Entry",
+            "type": "integer"
+          },
+          "kind": {"$ref": "#/components/schemas/ValueKind"},
+          "name": {"description": "The output part.", "title": "Name", "type": "string"},
+          "text": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A text's or a choice's beginning, cut to `VALUE_TEXT_CHARACTERS`.",
+            "title": "Text"
+          }
+        },
+        "required": ["name", "kind", "entry"],
+        "title": "ProjectedValue",
         "type": "object"
       },
       "ProjectedWait": {
@@ -17635,6 +17687,32 @@
         "title": "StatementBody",
         "type": "object"
       },
+      "StepAttempt": {
+        "additionalProperties": false,
+        "description": "A step's latest attempt in the Workflow the Thread follows now (WD-4); what it shows\nis that attempt's own, never an earlier one's (W-22).",
+        "properties": {
+          "outputs": {
+            "description": "The latest output of each part it made so far.",
+            "items": {"$ref": "#/components/schemas/ProjectedValue"},
+            "title": "Outputs",
+            "type": "array"
+          },
+          "outputs_omitted": {
+            "default": 0,
+            "description": "Its outputs left out once the detail carries `DETAIL_VALUES`; the Run view shows them.",
+            "title": "Outputs Omitted",
+            "type": "integer"
+          },
+          "request_entry": {
+            "description": "Where it starts.",
+            "title": "Request Entry",
+            "type": "integer"
+          }
+        },
+        "required": ["request_entry"],
+        "title": "StepAttempt",
+        "type": "object"
+      },
       "StepCatalogueBody": {
         "additionalProperties": false,
         "description": "What steps may name. Lists keep the catalogue's order.",
@@ -17702,6 +17780,31 @@
           {"$ref": "#/components/schemas/ToolStepDefinition"},
           {"$ref": "#/components/schemas/TalkStepDefinition"}
         ]
+      },
+      "StepDetail": {
+        "additionalProperties": false,
+        "description": "A step with its latest attempt: the detail the overview and the live state carry; a\nlist line carries `ProjectedStep` only.",
+        "properties": {
+          "attempt": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StepAttempt"},
+              {"type": "null"}
+            ],
+            "description": "`None` before the step's first request."
+          },
+          "display_state": {"$ref": "#/components/schemas/StepDisplayState"},
+          "missing_inputs": {
+            "description": "The inputs a person gives first, while it needs input.",
+            "items": {"type": "string"},
+            "title": "Missing Inputs",
+            "type": "array"
+          },
+          "progress": {"$ref": "#/components/schemas/StepProgressState"},
+          "step_key": {"title": "Step Key", "type": "string"}
+        },
+        "required": ["step_key", "progress", "display_state"],
+        "title": "StepDetail",
+        "type": "object"
       },
       "StepDisplayState": {
         "description": "What one Workflow step shows: its progress (T-7), split where a person sees a\ndifference that progress alone does not name.",
@@ -19144,6 +19247,12 @@
         "additionalProperties": false,
         "description": "The step and turn detail of the same projection: on the overview and the live state.",
         "properties": {
+          "groups": {
+            "description": "Each sub-workflow of it, outer before inner, in the order of its first step.",
+            "items": {"$ref": "#/components/schemas/ProjectedGroup"},
+            "title": "Groups",
+            "type": "array"
+          },
           "open_runs": {
             "items": {"$ref": "#/components/schemas/OpenRun"},
             "title": "Open Runs",
@@ -19174,7 +19283,7 @@
           },
           "steps": {
             "description": "Every step of the Workflow the Thread follows, in its order.",
-            "items": {"$ref": "#/components/schemas/ProjectedStep"},
+            "items": {"$ref": "#/components/schemas/StepDetail"},
             "title": "Steps",
             "type": "array"
           },

@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import type { StepPlan } from "../../../api/content/stepPlans";
-import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import type { CanvasEditing } from "../graph/canvasEditing";
 import GraphLegend from "../graph/GraphLegend";
@@ -13,7 +12,6 @@ import { definitionOfDraft, type Binding, type WorkflowRole } from "../model/wor
 import { paletteDrop, type PaletteItem } from "./paletteDrag";
 
 const NO_EXPANSION = new Set<string>();
-const NO_STATES = new Map<string, StepProgressState>();
 const NONE_OPEN = new Set<string>();
 
 interface EditGraphProps {
@@ -72,7 +70,7 @@ export default function EditGraph({ draft, reference, catalogue, density, select
       <WorkflowCanvas
         graph={graph}
         catalogue={catalogue}
-        states={NO_STATES}
+        run={null}
         className="app-card overflow-hidden"
         sizing="content"
         density={density}

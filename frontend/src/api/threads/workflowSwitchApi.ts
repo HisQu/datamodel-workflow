@@ -3,7 +3,7 @@ import { VALUE_KINDS, type ValueKind } from "../content/authoring/selectorDecode
 import { readPreparedWorkflow, type PreparedWorkflow } from "../content/stepPlans";
 import { jsonBody, requestJson } from "../http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
-import { readThreadEntry, type ThreadEntry } from "./liveMessages";
+import { readProjectedValue, readThreadEntry, type ProjectedValue, type ThreadEntry } from "./liveMessages";
 import { threadPath } from "./threadsApi";
 
 /**
@@ -27,7 +27,8 @@ export interface MadeOutput {
   /** The Workflow version the step ran under. */
   readonly workflow: string;
   readonly kind: ValueKind;
-  readonly preview: string;
+  /** What it gave, at a glance, as module C sums it up (WD-4). */
+  readonly value: ProjectedValue;
 }
 
 /** An input an output made so far fills: by index into `made`. */
@@ -101,7 +102,7 @@ export function decodeSwitchOptions(object: JsonObject): WorkflowSwitchOptions {
         stepName: readNullableString(made, "step_name"),
         workflow: readString(made, "workflow"),
         kind: readOneOf(made, "kind", VALUE_KINDS),
-        preview: readString(made, "preview"),
+        value: readProjectedValue(made["value"]),
       };
     }),
     refused: object["refused"] === null || object["refused"] === undefined ? null : readOneOf(object, "refused", SWITCH_REFUSALS),

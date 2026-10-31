@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { MadeOutput } from "../../../../api/threads/workflowSwitchApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
+import { valueText } from "../../status/valueText";
 import { useThreadContext } from "../threadPageContext";
 import { madeText, withProducerNames } from "./switchWords";
 
@@ -25,7 +26,7 @@ export default function OutputsSoFar({ made }: { made: readonly MadeOutput[] }) 
             <ul className="space-y-0.5 pl-3">
               {outputs.map((output) => (
                 <li key={`${String(output.entry)}:${output.part}`}>
-                  <Link className="app-link" to={appPaths.thread(threadId, output.entry)} title={output.preview}>{madeText(output, t)}</Link>
+                  <Link className="app-link" to={appPaths.thread(threadId, output.entry)} title={valueText(output.value, t)}>{madeText(output, t)}</Link>
                 </li>
               ))}
             </ul>

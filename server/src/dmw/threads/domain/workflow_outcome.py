@@ -138,17 +138,8 @@ def _condition_outcome(condition: OutcomeCondition, view: PathView) -> Condition
 
 
 def _current_output(view: PathView, step: str, part: str) -> PartOutput | None:
-    """The part's output of the step's current attempt: the step is done, and the output came
-    after the step's latest request."""
+    """The part's output of the step's current attempt, once the step is done."""
     progress = view.step_progress.get(step)
-    requested = view.step_requests.get(step)
-    output = view.outputs.get((step, part))
-    if (
-        progress is None
-        or progress.state is not StepProgressState.DONE
-        or requested is None
-        or output is None
-        or output.entry < requested
-    ):
+    if progress is None or progress.state is not StepProgressState.DONE:
         return None
-    return output
+    return view.attempt_output(step, part)
