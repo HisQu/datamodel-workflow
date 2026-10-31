@@ -72,11 +72,18 @@ def test_l2_from_100_hand_written_lines_or_a_dependency() -> None:
 
 # Spec: the orchestrator, 31 Oct 2026: the security tag's sandbox is the connector's tool sandbox,
 # by its paths or a name under the connector; `just sandbox`'s disposable stacks and walks are
-# not (S7's `just gate --plan` at 3ef29fd05 was L3 security by name alone).
+# not (S7's `just gate --plan` at 3ef29fd05 was L3 security by name alone). Sol S2-1: the files
+# that enforce it are tagged by their paths, since their names don't say sandbox (removing
+# `--permission` from nodeToolRuntime.ts was L1).
 @pytest.mark.parametrize(
     ("path", "security"),
     [
         ("connector/tool-sdk/python/dmw_tool_launcher.py", True),
+        ("connector/src/tools/node/nodeToolRuntime.ts", True),
+        ("connector/src/tools/python/pythonToolRuntime.ts", True),
+        ("connector/src/tools/toolRunner.ts", True),
+        ("connector/src/tools/toolEnvironment.ts", True),
+        ("connector/src/childProcess/environment.ts", True),
         ("connector/test/tools/libraryToolSandbox.test.ts", True),
         ("connector/src/tools/python/sandboxPolicy.ts", True),
         ("scripts/sandbox.py", False),

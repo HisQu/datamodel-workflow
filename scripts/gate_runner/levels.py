@@ -115,12 +115,17 @@ class PathRules:
 
 
 def _matching(table: Table, path: str) -> frozenset[Tag]:
-    """The tags one of whose paths or globs matches the path or a folder above it."""
+    """The tags one of whose paths or globs matches the path or a folder above it, both in lower
+    case, so a table entry keeps its file's own spelling (and the table's existence check holds
+    on case-sensitive hosts)."""
     lowered = PurePosixPath(path.lower())
     return frozenset(
         tag
         for tag, globs in table.items()
-        if any(lowered.full_match(glob) or lowered.full_match(f"{glob}/**") for glob in globs)
+        if any(
+            lowered.full_match(glob.lower()) or lowered.full_match(f"{glob.lower()}/**")
+            for glob in globs
+        )
     )
 
 
