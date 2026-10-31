@@ -36,6 +36,7 @@ from tests.threads.log_builder import OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
     import pytest
+    from pydantic import JsonValue
 
 
 def test_a_rerun_shows_only_what_its_own_attempt_made() -> None:
@@ -66,7 +67,7 @@ def test_a_value_says_how_a_text_begins_or_how_many_a_set_holds() -> None:
         "answer", PartOutput(entry=5, kind=ValueKind.TEXT, text="x" * 500, structured=None)
     )
     assert (text.text, text.count) == ("x" * VALUE_TEXT_CHARACTERS, None)
-    units: list[object] = [
+    units: list[JsonValue] = [
         {"unit": f"u{number}", "text": "A fictional unit."} for number in range(3)
     ]
     listed = ToolValueOutput(
