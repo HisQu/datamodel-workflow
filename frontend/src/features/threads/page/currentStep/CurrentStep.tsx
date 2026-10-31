@@ -27,7 +27,7 @@ import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
-import { actionDecision, allows } from "../viewerActions";
+import { actionDecision, actionOffer } from "../viewerActions";
 import StepReads from "../steps/StepReads";
 import { currentStepStateText } from "../../status/stepStateWords";
 
@@ -59,7 +59,7 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, progress, runner, draft }: CurrentStepProps) {
   const { t } = useTranslation();
-  const { overview, openTurn, stepName, currentStep: section } = useThreadContext();
+  const { overview, viewerIsHost, openTurn, stepName, currentStep: section } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [editing, setEditing] = useState(false);
@@ -86,6 +86,8 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
   const mayRun = running.allowed;
   // An open turn already shows as busy; any other refusal says why on the button.
   const runUnavailable = running.refusal === null || running.refusal === "turn_open" ? undefined : t(`threads.refusals.${running.refusal}`);
+  // Skip refused for who the viewer is stays under Change step and says why; edit and swap stay the host's.
+  const skipping = actionOffer(overview.viewer, "skip_step", current.stepKey);
   const labelled = current.state === "ready" || current.state === "needsInput" ? null : current.state;
   // A step a run skipped runs again from here too (PC-4).
   const earlier = Object.entries(progress).flatMap(([stepKey, state]) => (state === "done" || state === "skipped" ? [stepKey] : []));
@@ -178,10 +180,12 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
                   {t("threads.current.run")}
                 </AppButton>
               )}
-              {allows(overview.viewer, "skip_step", current.stepKey) ? (
+              {skipping !== null || viewerIsHost ? (
               <ChangeStepMenu
                 failed={current.state === "failed"}
                 busy={busy}
+                skip={skipping === null ? null : { unavailable: skipping.refusal === null ? undefined : t(`threads.refusals.${skipping.refusal}`) }}
+                hostChanges={viewerIsHost}
                 earlier={mayRun ? earlier : []}
                 stepName={stepName}
                 onSkip={() => { runner.act("skipped", current.stepKey); }}
