@@ -79,13 +79,14 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const loaded = state.status === "loaded" ? state.value : null;
   const annotations = loaded?.annotations ?? NO_ANNOTATIONS;
   // A set on another version of the document can't be drawn on this text; it is listed instead.
-  const drawable = annotations.filter((item) => item.set.document === shown && (showAll || isShownFirst(item.state)));
-  const chosen = drawable.find((item) => item.identity === chosenSet) ?? drawable[0] ?? null;
+  const { drawable, chosen } = useMemo(() => {
+    const onThisVersion = annotations.filter((item) => item.set.document === shown && (showAll || isShownFirst(item.state)));
+    return { drawable: onThisVersion, chosen: onThisVersion.find((item) => item.identity === chosenSet) ?? onThisVersion[0] ?? null };
+  }, [annotations, shown, showAll, chosenSet]);
   const labels = useLabelListNames(chosen?.set.label_list ?? null);
-  const chosenSetContent = chosen?.set ?? null;
   const drawn = useMemo(
-    () => (chosenSetContent === null ? null : { annotations: groupByDocument(chosenSetContent).get(shown) ?? [], labelNames: labels?.labels ?? NO_LABEL_NAMES }),
-    [chosenSetContent, shown, labels],
+    () => (chosen === null ? null : { annotations: groupByDocument(chosen.set).get(shown) ?? [], labelNames: labels?.labels ?? NO_LABEL_NAMES }),
+    [chosen, shown, labels],
   );
   const accepted = loaded?.accepted ?? NO_ACCEPTED;
 

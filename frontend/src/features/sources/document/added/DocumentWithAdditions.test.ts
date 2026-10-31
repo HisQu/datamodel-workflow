@@ -78,7 +78,7 @@ async function render() {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 }
 const button = (text: string) => [...host.querySelectorAll("button")].find((each) => each.textContent === text);
-const occurrences = (text: string) => (host.textContent ?? "").split(text).length - 1;
+const occurrences = (text: string) => host.textContent.split(text).length - 1;
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

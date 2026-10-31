@@ -207,6 +207,6 @@ describe("Thread annotation entries", () => {
     };
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output: twoDocuments } }));
     expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
-    expect(host.textContent).toContain("Not shown in the text:Person: Eve (head)");
+    expect(host.textContent).toContain("Not shown in the text:Person: Eve (Head)");
   });
 });
