@@ -6,9 +6,10 @@ Run from `server/`:
     uv run python seed/annual-reports/repin.py           # rewrite files in place
     uv run python seed/annual-reports/repin.py --check   # report only; exit 1 if anything is off
 
-The rules are those of MVP 1's seed (`seed/processes/repin.py`): a pin is
-`<item id>@<blob id>`, the Git blob ID of the pinned item's file, and the server stores
-every definition in one canonical byte form. This seed has two layers:
+The rules are those of MVP 1's seed (`seed/processes/repin.py`, whose pin reading this
+reuses): a pin is `<item id>@<blob id>`, the Git blob ID of the pinned item's file, as the
+server reads it in a definition, and the server stores every definition in one canonical
+byte form. This seed has two layers:
 
 - `items/`, the starter project, pins only starter items;
 - `prepared/`, what the demo makes live, loaded on top of the starter as a fallback. It
@@ -27,13 +28,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import re
 import sys
 import tomllib
 from dataclasses import fields
 from importlib.resources import files
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.definition_files import (
     DefinitionLimits,
@@ -42,6 +44,9 @@ from dmw.content.process.definition_files import (
 )
 from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parent
 STARTER_DIRECTORY: Final = SEED_DIRECTORY / "items"
@@ -58,7 +63,6 @@ DEFINITION_DIRECTORIES: Final = (
     "artifacts",
 )
 ITEM_ID: Final = r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
-PIN: Final = re.compile(rf"(?P<item>{ITEM_ID})@(?P<blob>[0-9a-f]{{40}})")
 DECLARED_ITEM_ID: Final = re.compile(rf"item_id\W+(?P<item>{ITEM_ID})")
 """The first `item_id` of a file, in any of the formats' headers."""
 _CONTENT_DEFAULTS: Final = tomllib.loads(
@@ -77,6 +81,22 @@ SOURCE_LIST_DESCRIPTION: Final = (
 )
 """One sentence of at most 200 characters (process shape PS-1)."""
 SOURCE_LIST_ITEM_ID: Final = "01a154bc-e3a7-75d5-ab6d-330955333a46"
+
+
+def _mvp_1_repin() -> ModuleType:
+    """MVP 1's repin module, whose pin reading this seed's is."""
+    specification = importlib.util.spec_from_file_location(
+        "mvp_1_repin", SEED_DIRECTORY.parent / "processes" / "repin.py"
+    )
+    if specification is None or specification.loader is None:
+        message = "seed/processes/repin.py is missing"
+        raise FileNotFoundError(message)
+    module = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(module)
+    return module
+
+
+REPIN: Final = _mvp_1_repin()
 
 
 class SeedFileInvalidError(Exception):
@@ -119,11 +139,7 @@ def versions_seen_from(layer: Path) -> dict[str, str]:
 
 def fixed(path: Path, content: bytes, versions: dict[str, str]) -> bytes:
     """`content` in canonical form, with every pin to a seed item at its current version."""
-
-    def current(match: re.Match[str]) -> str:
-        return f"{match.group('item')}@{versions.get(match.group('item'), match.group('blob'))}"
-
-    pinned = PIN.sub(current, content.decode()).encode()
+    pinned = REPIN.repinned(content, versions)
     try:
         stored = parse_definition(pinned)
         return serialise_definition(stored.item_id, stored.content, LIMITS)

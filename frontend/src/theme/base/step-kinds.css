@@ -24,6 +24,11 @@
   color: var(--app-step-kind);
 }
 
+/* A step that needs a person's input, beside an agent's or a tool's kind (WD-1+3): the person's colour. */
+.app-step-person-input {
+  color: var(--app-step-person);
+}
+
 .app-step-strip {
   border-left: 3px solid var(--app-step-kind, var(--app-border));
 }

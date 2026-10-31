@@ -24,6 +24,7 @@ from dmw.seeding import DmwApiClient
 from dmw.seeding.loader_change_sets import merge_loader_change_set
 from tests.api.library_extraction import LIBRARY
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryStarts
+from tests.content.fictional_definitions import note_step
 from tests.content.upgrades.release_2 import (
     QUESTION_FILE,
     QUESTION_ID,
@@ -318,13 +319,16 @@ def test_a_project_that_keeps_system_changes_for_its_curators_waits_for_them(
 
 CITATION_ID: Final = "019a1111-0000-7000-8000-000000000021"
 DERIVED_ID: Final = "019a1111-0000-7000-8000-000000000022"
+NOTE_ID: Final = "019a1111-0000-7000-8000-000000000023"
 
 
 def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClient) -> None:
     """PG-5: the system change moves the pins a definition's structured fields name, so the
     project is current afterwards. A description and a value an artifact records that name the
     replaced version keep it, and so does the lineage an item records, an artifact's
-    `derived_from` among them (FR-WF-7, PK-12 Sol R3-3): neither artifact gets a next version."""
+    `derived_from` among them (FR-WF-7, PK-12 Sol R3-3), and a text a step declares as an
+    input's default, read against the release 2 project's own data types (C1-01): neither
+    artifact nor that step gets a next version."""
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project_id = new_project(api, "Fictional citations")
@@ -362,9 +366,17 @@ def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClie
                     "item_id": DERIVED_ID,
                     "content": {**citation, "name": "Fictional notes", "derived_from": [step]},
                 },
+                {
+                    "operation": "create",
+                    "item_id": NOTE_ID,
+                    "content": note_step("Note the step", "text", step).model_dump(
+                        mode="json", by_alias=True
+                    ),
+                },
             ],
         )
     cited = api.item_reference(project_id, CITATION_ID)
+    noted = api.item_reference(project_id, NOTE_ID)
 
     assert run(client, project_id, user.id).state is UpgradeState.CURRENT
 
@@ -377,6 +389,7 @@ def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClie
     derived = api.item_reference(project_id, DERIVED_ID)
     assert derived is not None
     assert json.loads(api.item_file(derived))["derived_from"] == [step]
+    assert api.item_reference(project_id, NOTE_ID) == noted
 
 
 @pytest.mark.library_install
