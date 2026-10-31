@@ -7,6 +7,7 @@ from __future__ import annotations
 import dataclasses
 import importlib
 import json
+import subprocess
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -211,25 +212,41 @@ def test_the_commit_classified_is_the_commit_gated(
     assert gated == classified_at == [first]
 
 
-# Spec: Sol r1 on slice 1 (31 Oct 2026): the GTA a fleet job is given is the one the commit it
-# gates pins, not the one this checkout pins now.
+# Spec: Sol r1 and r2 on slice 1 (31 Oct 2026): the GTA a fleet job is given is the one the
+# commit it gates pins, fetched from the repository that pin names, not from this checkout's.
 def test_the_pinned_gta_is_read_at_the_gated_commit(
-    shared: Path, monkeypatch: pytest.MonkeyPatch
+    shared: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     gta_input = importlib.import_module("gate_runner.gta_input")
 
-    def pin(gta_commit: str) -> None:
-        requirement = f"gta @ git+ssh://git@github.com/HisQu/GTA.git@{gta_commit}"
+    def pin(gta_commit: str, repository: str = "HisQu/GTA") -> None:
+        requirement = f"gta @ git+ssh://git@example.invalid/{repository}.git@{gta_commit}"
         schema = {
             "$defs": {"GtaConfiguration": {"properties": {"requirement": {"default": requirement}}}}
         }
         (shared / gta_input.SCHEMA_PATH).parent.mkdir(parents=True, exist_ok=True)
         commit(shared, gta_input.SCHEMA_PATH, json.dumps(schema))  # noqa: TID251 - a fictional schema
 
-    pin("a" * 40)
+    pin("a" * 40, "HisQu/GTA-committed")
     gated = git(shared, "rev-parse", "HEAD").strip()
-    pin("b" * 40)
+    pin("b" * 40, "HisQu/GTA-later")
     monkeypatch.setattr(gta_input, "ROOT", shared)
+    monkeypatch.setattr(gta_input, "MIRROR", tmp_path / "gta.git")
+    fetched: list[list[str]] = []
+    capture = gta_input.capture
+
+    def fetch(argv: list[str], **kwargs: object) -> object:
+        if "fetch" in argv:
+            fetched.append(argv[argv.index("fetch") + 2 :])
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        return capture(argv, **kwargs)
+
+    monkeypatch.setattr(gta_input, "capture", fetch)
 
     assert gta_input.pinned_commit(gated) == "a" * 40
     assert gta_input.pinned_commit(git(shared, "rev-parse", "HEAD").strip()) == "b" * 40
+    assert gta_input.fleet_input(gated)["source"] == {
+        "git": (tmp_path / "gta.git").as_posix(),
+        "rev": "a" * 40,
+    }
+    assert fetched == [["git@example.invalid:HisQu/GTA-committed.git", "a" * 40]]

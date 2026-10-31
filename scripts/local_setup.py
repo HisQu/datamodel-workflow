@@ -395,10 +395,10 @@ def gta_requirement(schema_text: str | None = None) -> str:
     return requirement
 
 
-def gta_repository() -> str:
-    """The SSH address of the pinned requirement's repository, for `git ls-remote`:
+def gta_repository(requirement: str | None = None) -> str:
+    """The SSH address of `requirement`'s repository, else of this checkout's pin: for example
     `… @ git+ssh://git@github.com/HisQu/GTA.git@<commit>` gives `git@github.com:HisQu/GTA.git`."""
-    url = gta_requirement().split(" @ git+ssh://", 1)[1].rsplit("@", 1)[0]
+    url = (requirement or gta_requirement()).split(" @ git+ssh://", 1)[1].rsplit("@", 1)[0]
     host, _, path = url.partition("/")
     return f"{host}:{path}"
 

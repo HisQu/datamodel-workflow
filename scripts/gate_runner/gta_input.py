@@ -32,24 +32,32 @@ SCHEMA_PATH: Final = CONNECTOR_CONFIGURATION_SCHEMA.relative_to(REPOSITORY_ROOT)
 def pinned_commit(revision: str | None = None) -> str:
     """The GTA commit the checkout here pins, or the one `revision` pins (Sol r1, 31 Oct 2026:
     a builder's checkout and the commit it gates may pin different ones)."""
-    if revision is None:
-        return gta_requirement().rsplit("@", 1)[1]
+    requirement = gta_requirement() if revision is None else pinned_requirement(revision)
+    return requirement.rsplit("@", 1)[1]
+
+
+def pinned_requirement(revision: str) -> str:
+    """The GTA requirement, repository and commit, that `revision` pins."""
     shown = capture([tool("git"), "show", f"{revision}:{SCHEMA_PATH}"], cwd=ROOT)
     if shown.returncode != 0:
         message = f"{revision[:9]} has no {SCHEMA_PATH} to read the pinned GTA from"
         raise GateError(message)
-    return gta_requirement(shown.stdout).rsplit("@", 1)[1]
+    return gta_requirement(shown.stdout)
 
 
 def fleet_input(revision: str) -> dict[str, object]:
-    """The job input holding the GTA commit that `revision`, the commit the job gates, pins."""
-    commit = pinned_commit(revision)
-    return {"name": INPUT_NAME, "source": {"git": mirrored(commit).as_posix(), "rev": commit}}
+    """The job input holding the GTA commit that `revision`, the commit the job gates, pins,
+    fetched from the repository that same pin names (Sol r2, 31 Oct 2026)."""
+    requirement = pinned_requirement(revision)
+    commit = requirement.rsplit("@", 1)[1]
+    mirror = mirrored(commit, gta_repository(requirement))
+    return {"name": INPUT_NAME, "source": {"git": mirror.as_posix(), "rev": commit}}
 
 
-def mirrored(commit: str) -> Path:
-    """This PC's mirror, holding the GTA `commit`, fetched if missing; the deploy archive
-    takes GTA's tree from it too (scripts/deploy_archive.py)."""
+def mirrored(commit: str, repository: str | None = None) -> Path:
+    """This PC's mirror, holding the GTA `commit`, fetched if missing from `repository`, else
+    from the one this checkout pins; the deploy archive takes GTA's tree from it too
+    (scripts/deploy_archive.py)."""
     git, mirror = tool("git"), MIRROR.expanduser()
     if (
         not (mirror / "HEAD").is_file()
@@ -58,7 +66,8 @@ def mirrored(commit: str) -> Path:
         message = f"could not make the GTA mirror {mirror}"
         raise GateError(message)
     if capture([git, "-C", str(mirror), "cat-file", "-e", f"{commit}^{{commit}}"]).returncode:
-        fetched = capture([git, "-C", str(mirror), "fetch", "-q", gta_repository(), commit])
+        source = repository or gta_repository()
+        fetched = capture([git, "-C", str(mirror), "fetch", "-q", source, commit])
         if fetched.returncode:
             message = f"could not fetch the pinned GTA {commit}: {fetched.stderr.strip()}"
             raise GateError(message)
