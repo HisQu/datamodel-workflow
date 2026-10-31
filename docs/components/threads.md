@@ -188,14 +188,15 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
   idle session when a new one needs its agent process slot, the least recently used first,
   and reports it `evicted`; the Thread's next turn is `fresh`
   ([connector.md CN-14](connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct);
-  built provisionally, awaiting acceptance).
+  accepted by Johannes, 30 Oct, with the limit as the PC owner's setting).
 - A turn the host's connector refuses as busy (`connector_busy`, retriable) stays queued and
   is offered again. Its record keeps since when it has waited for a free slot
   (`waiting_for_slot_since`), next to the approval wait (`awaiting_approval`, TR-B1-01): one
   reason at a time, written where the refusal is handled and cleared once the connector
-  accepts the turn. The Thread shows it as waiting for a free slot on the host's PC (a busy
-  connector doesn't say which of its limits is full), with the time waited and Cancel, never
-  as the agent working (X-2).
+  accepts the turn. The Thread shows it as waiting for a free slot on the host's PC, with the
+  time waited and Cancel, never as the agent working (X-2). For an agent turn it also names
+  how many agents run there at once, as the connector reports it, and links to that PC's own
+  page, where the setting is changed (CN-14).
 
 ### T-6 · Whose messages the agent answers
 

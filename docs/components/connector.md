@@ -188,8 +188,7 @@ skill_servers = ["zotero"]
 command = ["zotero-mcp"]                    # or url = "https://…" with key = "<name>"
 
 [limits]
-maximum_concurrent_turns = 2
-maximum_agent_processes = 4
+agents_at_once = 5                          # or "unlimited" (CN-14)
 cancel_grace_seconds = 10
 ```
 
@@ -482,16 +481,22 @@ before writing, as a second line of defence.
 
 ### CN-14 · Agent process slots: an idle session gives way (X-2, 29 Oct)
 
-Status: built provisionally, awaiting acceptance; it amends
+Status: accepted by Johannes, 30 Oct, with the limit as a connector setting (PK-2); it amends
 [ADR-0007](../adr/0007-thread-log-and-agent-sessions.md#amendment-2026-10-29-idle-sessions-give-way-x-2).
 Before it, a live Thread kept its agent session, and so its adapter process, until the Thread
-was saved, closed or handed off. With `maximum_agent_processes` (default 4) idle sessions
-held, a fifth live Thread's agent turns were refused as busy for as long as the others stayed
-live, and the app said the agent was working (X-2, the workflow walks of 29 Oct).
+was saved, closed or handed off. With four idle sessions held, a fifth live Thread's agent
+turns were refused as busy for as long as the others stayed live, and the app said the agent
+was working (X-2, the workflow walks of 29 Oct).
 
+- **The setting.** `[limits] agents_at_once` is a number of slots, 5 by default, or
+  `"unlimited"` ("limited or unlimited and have a medium default limited like 5", Johannes,
+  30 Oct). The PC owner changes it on the PC's own page. It replaces the two limits before it,
+  `maximum_concurrent_turns` (2) and `maximum_agent_processes` (4); tool runs keep their own
+  limit, `maximum_concurrent_tool_runs`.
 - **Slots.** Every live agent session holds one slot, and so does a session being opened
-  from the moment its turn is accepted. At most `maximum_agent_processes` are held: a new
-  adapter starts only once the one giving way to it has ended.
+  from the moment its turn is accepted, and an API-key turn while it runs. At most
+  `agents_at_once` are held: a new adapter starts only once the one giving way to it has
+  ended. Unlimited, every turn gets a slot and no session gives way.
 - **Who gives way.** When a turn needs a new session (`fresh`, `isolated`, `resume`) and no
   slot is free, the idle session used least recently gives way: the one whose last turn
   ended longest ago. Admission decides it in the same step as accepting the turn, so the slot
@@ -510,11 +515,20 @@ live, and the app said the agent was working (X-2, the workflow walks of 29 Oct)
   slot. An evicted Thread continues from its log; its next turn starts a new session with its
   preamble. The Thread used last keeps its session longest, so the steps of one Workflow
   running one after another keep theirs. A PC owner who runs more Threads at once raises
-  `maximum_agent_processes`.
+  `agents_at_once`.
+- **Reported.** The capability report's `maximum_concurrent_turns` is the setting: a number,
+  or `null` for unlimited. A Thread whose turn waits says on which PC, how many agents run
+  there at once, and links to that PC's own page.
+- **An older configuration** keeps working. A file with the old keys and no `agents_at_once`
+  is rewritten once, at the connector's start: if neither old key differs from its old default,
+  the new default applies; otherwise `agents_at_once` takes `maximum_agent_processes` if the
+  owner changed it, else `maximum_concurrent_turns`. The old lines stay in the file as a
+  comment, and the log says what was read.
 - **Installed connectors 0.1.2 to 0.1.4** never evict and never send `evicted`. A turn they
   refuse as busy waits in the server's queue and is offered again every few seconds; the Thread
   says it waits for a free slot on that PC, and it starts by itself once one is free, for
-  example when another Thread is saved or closed.
+  example when another Thread is saved or closed. Connectors before PK-2 report their turn
+  limit, 2 by default.
 
 ## States and lifecycle
 
@@ -553,9 +567,9 @@ override nothing local; the connector takes the smaller frame limit of the two.
 - **NFR-5:** every failure becomes a `turn.rejected` or `turn.finished` with a problem
   using the shared codes; nothing is dropped, an unknown provider outcome is reported as
   `provider_contact: possible`.
-- **Memory:** one adapter process per active session, at most `maximum_agent_processes`;
-  an idle session gives way to a new one (CN-14); turns over `maximum_concurrent_turns`, and
-  new sessions while every slot is busy, are rejected as busy and re-sent by the server.
+- **Memory:** one adapter process per active session, at most `agents_at_once` unless the
+  PC owner set it unlimited; an idle session gives way to a new one (CN-14); turns while every
+  slot is busy are rejected as busy and re-sent by the server.
 
 ## Testing
 
