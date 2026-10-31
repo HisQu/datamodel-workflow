@@ -17,7 +17,8 @@ import WorkflowSteps from "./WorkflowSteps";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("react-router", () => ({ Link: ({ to, children }: { to: string; children: unknown }) => createElement("a", { href: to }, children as never) }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
-vi.mock("../currentStep/CurrentStep", () => ({ default: () => "the-current-step" }));
+// It shows the earlier steps the step list lets this viewer run again.
+vi.mock("../currentStep/CurrentStep", () => ({ default: ({ earlier }: { earlier: readonly string[] }) => `the-current-step ${earlier.join(",")}` }));
 vi.mock("./StepReads", () => ({ default: () => null }));
 // F126: the switch reads its options from the server; here they are known at once.
 vi.mock("../switch/useWorkflowSwitch", () => ({ useSwitchOptions: () => ({ options: { made: [], refused: null, workflows: [] }, error: null }) }));
@@ -130,6 +131,20 @@ it("keeps Run all, Run to here and Stop in view for a participant who doesn't ho
 
   await show({ slice: "in_progress", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "running" }, "propose", undefined, notHost(["slice", "plan", "propose"]));
   expect(button("threads.steps.stop")[0]?.getAttribute("aria-disabled")).toBe("true");
+});
+
+it("lets the current step run again only earlier steps this viewer may run, each by its own decision (W-22, Sol r3)", async () => {
+  // A participant on the host's route: the failed tool step may run, the earlier agent step runs on the host's own route only.
+  const viewer: ThreadViewer = {
+    actions: [
+      { action: "run_step", target: "check", refusal: null },
+      { action: "run_step", target: "annotate", refusal: "not_own_route" },
+      { action: "run_step", target: "slice", refusal: null },
+    ],
+  };
+  await show({ annotate: "done", slice: "done", check: "failed" }, { stepKey: "check", position: 3, state: "failed" }, null, undefined, viewer);
+  expect(container.textContent).toContain("the-current-step slice");
+  expect(container.textContent).not.toContain("annotate,");
 });
 
 it("still offers Run again from an earlier step once no step is current, as when the Workflow is done", async () => {

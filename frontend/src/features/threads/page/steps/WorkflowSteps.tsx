@@ -215,7 +215,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
           <ol className="mt-1 space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
         </details>
       )}
-      <CurrentStep focus={focus} progress={progress} runner={runner} draft={draft} />
+      <CurrentStep focus={focus} runner={runner} draft={draft} earlier={earlier} />
       {after.length === 0 ? null : (
         <ol className="space-y-0.5">
           {after.map((stepKey) => row(stepKey, runTo !== stepKey && reach.runTo.has(stepKey) ? runToOffer(stepKey) : null))}
