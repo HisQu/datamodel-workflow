@@ -85,7 +85,8 @@ def test_a_failed_field_check_is_named_with_its_bound_for_the_readers_language(
     client: TestClient,
 ) -> None:
     """Spec: TB2-02, PK-4+5 D-4: a form says a field's problem in the reader's language from
-    the check that failed and its bound, never pydantic's English."""
+    the check that failed and its bound, never pydantic's English; an empty required field is
+    missing, never checked against its pattern (the 1a taste round, T1)."""
     project, headers = _project(client)
     content = {**deepcopy(LABELS), "name": "", "labels": []}
     response = client.post(
@@ -98,7 +99,7 @@ def test_a_failed_field_check_is_named_with_its_bound_for_the_readers_language(
         problem["path"].rpartition(".")[2]: (problem["check"], problem["limit"])
         for problem in response.json()["problems"]
     }
-    assert checks["name"] == ("string_pattern_mismatch", None)
+    assert checks["name"] == ("missing", None)
     assert checks["labels"] == ("too_short", 1)
 
 

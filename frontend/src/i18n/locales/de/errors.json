@@ -7,7 +7,7 @@
   "definition": {
     "invalid": "Dieser Wert ist hier nicht gültig.",
     "missing": "Erforderlich.",
-    "string_pattern_mismatch": "Nicht in der Form, die dieses Feld nimmt.",
+    "string_pattern_mismatch": "Ungültiges Format.",
     "string_too_long_one": "Höchstens {{count}} Zeichen.",
     "string_too_long_other": "Höchstens {{count}} Zeichen.",
     "string_too_short_one": "Darf nicht leer sein.",

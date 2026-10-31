@@ -64,6 +64,7 @@
       "required": "erforderlich",
       "reset": "Zurücksetzen",
       "results": {
+        "choose": "Wählen Sie ein Ergebnis aus.",
         "loading": "Zu entscheidende Ergebnisse werden geladen…",
         "none": "Kein Ergebnis wartet auf Ihre Entscheidung."
       }

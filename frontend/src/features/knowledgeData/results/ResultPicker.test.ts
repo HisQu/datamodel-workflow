@@ -37,9 +37,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function render(onPick: (key: string) => void): Promise<void> {
+async function render(onPick: (key: string) => void, value?: string): Promise<void> {
   await act(async () => {
-    root.render(createElement(ResultPicker, { projectId: "fictional-project", label: "Result to review", value: undefined, onPick }));
+    root.render(createElement(ResultPicker, { projectId: "fictional-project", label: "Result to review", value, required: true, onPick }));
     await Promise.resolve();
   });
 }
@@ -59,8 +59,17 @@ it("lists the results to decide by their document and size, and picks one by its
   expect(onPick).toHaveBeenCalledExactlyOnceWith(`${THREAD}#11/r2`);
 });
 
-it("says so when no result waits for this person's decision", async () => {
+// Spec: the 1a taste round (T2): with nothing to pick, the picker says only that; a required input asks for a pick until one is made.
+it("says so when no result waits for this person's decision, and asks for nothing else", async () => {
   vi.mocked(listDecidableResults).mockResolvedValue([]);
   await render(vi.fn());
   expect(container.textContent).toBe("threads.current.inputs.results.none");
+});
+
+it("asks for a pick while none is made, and not once one is", async () => {
+  vi.mocked(listDecidableResults).mockResolvedValue([summary(`${THREAD}#7`, "instance_data", 1)]);
+  await render(vi.fn());
+  expect(container.textContent).toContain("threads.current.inputs.results.choose");
+  await render(vi.fn(), `${THREAD}#7`);
+  expect(container.textContent).not.toContain("threads.current.inputs.results.choose");
 });

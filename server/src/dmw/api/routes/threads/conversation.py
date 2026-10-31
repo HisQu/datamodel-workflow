@@ -10,6 +10,7 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
+from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
 from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
@@ -112,14 +113,14 @@ async def start_presentation(
     responses=THREAD_RESPONSES,
 )
 async def prepare_start(
-    project_id: str, body: StartPreparationBody, caller: Caller
+    project_id: str, body: StartPreparationBody, caller: Caller, language: RequestLanguage
 ) -> PreparedWorkflowBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     prepared = await caller.threads.starts.prepare_start(
         project, VersionRef.parse(body.workflow), body.bindings, body.input_values
     )
-    return PreparedWorkflowBody.of(prepared)
+    return PreparedWorkflowBody.of(prepared, language)
 
 
 @threads_router.post(
@@ -217,13 +218,13 @@ async def read_entries(
     responses=THREAD_RESPONSES,
 )
 async def read_step_plans(
-    thread_id: str, body: StepPlansBody, caller: Caller
+    thread_id: str, body: StepPlansBody, caller: Caller, language: RequestLanguage
 ) -> list[ThreadStepPlanBody]:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     plans = await caller.threads.reads.step_plans(
         thread.thread_id, step_key=body.step_key, values=body.input_values
     )
-    return [ThreadStepPlanBody.of_thread(plan) for plan in plans]
+    return [ThreadStepPlanBody.of_thread(plan, language) for plan in plans]
 
 
 @threads_router.get(
