@@ -10,15 +10,18 @@ from pydantic import ValidationError
 from dmw.content.public.process import (
     AboxBatchContent,
     ArtifactContent,
+    BatchBudget,
     BatchParameters,
     BatchPlanContent,
     BatchSource,
+    BatchUnit,
+    BatchUnitVita,
     BuiltinToolRef,
+    UnplannableVita,
     ValueKind,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.kernel.json_forms import jcs_text
 from dmw.kernel.refs import SegmentPath, SegmentRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload, TurnFinishedPayload
@@ -122,24 +125,48 @@ class BatchTools:
             settings.batch_size,
         )
         plan = plan_batches(vitae, budget)
-        plain = json.loads(jcs_text(plan.plain_value()))  # a copy to add the head roles to
-        for unit in plain["units"]:
-            for vita in unit["vitae"]:
-                vita["head_role"] = "context"
-        content = BatchPlanContent.model_validate(
-            {
-                **plain,
-                "sources": [s.model_dump(mode="json") for s in sources],
-                "source_refs": source_refs,
-                "scope_digest": scope.scope_digest,
-                "estimator": "chars_div_4@1",
-                "planner": "plan_batches@1",
-                "parameters": settings.model_dump(mode="json"),
-                "plan_digest": plan.digest,
-                "model": request.versions_used.content_version,
-                "corpus_version": request.versions_used.corpus_version,
-                "workflow": request.versions_used.workflow,
-            }
+        content = BatchPlanContent(
+            format="dmw-batch-plan/1",
+            budget=BatchBudget(
+                context_tokens=budget.context_tokens,
+                prefix_tokens=budget.prefix_tokens,
+                output_tokens=budget.output_tokens,
+                earlier_context_tokens=budget.earlier_context_tokens,
+                batch_size=budget.batch_size,
+            ),
+            units=tuple(
+                BatchUnit(
+                    unit=u.unit,
+                    vitae=tuple(
+                        BatchUnitVita(
+                            vita=v.vita,
+                            head=v.head,
+                            regests=v.regests,
+                            part=v.part,
+                            parts=v.parts,
+                            head_role="context",
+                        )
+                        for v in u.vitae
+                    ),
+                    depends_on=u.depends_on,
+                    estimated_tokens=u.estimated_tokens,
+                    reason=u.reason,
+                )
+                for u in plan.units
+            ),
+            unplannable=tuple(
+                UnplannableVita(vita=v.vita, reason=v.reason) for v in plan.unplannable
+            ),
+            sources=tuple(sources),
+            source_refs=tuple(source_refs),
+            scope_digest=scope.scope_digest,
+            estimator="chars_div_4@1",
+            planner="plan_batches@1",
+            parameters=settings,
+            plan_digest=plan.digest,
+            model=request.versions_used.content_version,
+            corpus_version=request.versions_used.corpus_version,
+            workflow=request.versions_used.workflow,
         )
         return _artifact("Batch plan", "dmw-batch-plan/1", content.model_dump(mode="json"))
 
