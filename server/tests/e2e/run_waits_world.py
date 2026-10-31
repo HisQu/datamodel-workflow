@@ -1,12 +1,6 @@
 """A fictional world of Runs that wait, for the sandbox's walks (W-22 landing 3, slices 1 and 2:
 what a Run waits for, and who may act). Staged through the app's own API against a sandbox's
-started app:
-
-    python -m tests.e2e.run_waits_world --sandbox-stage
-
-with `SANDBOX_ORIGIN`, `SANDBOX_SETUP_TOKEN` and `SANDBOX_SEED_OUT` set (`staged-over-api:` in
-scripts/sandbox_runner/README.md). It writes `accounts.json` (the people a walk signs in as) and
-`pages.json` (the Runs a walk opens) into `SANDBOX_SEED_OUT`.
+started app (`staged-over-api:tests.e2e.run_waits_world`, scripts/sandbox_runner/README.md).
 
 - Ada Curator, the first administrator, hosts every Run; Konrad Quellenfeld is a contributor who
   may write but hosts none; Rita Lesefeld is a reader, who may read the project but not write.
@@ -14,6 +8,10 @@ scripts/sandbox_runner/README.md). It writes `accounts.json` (the people a walk 
 - "left": a saved Run that left its Workflow while its person step waited.
 
 Fictional people, project and texts only; passwords are made for one seed and never printed.
+
+The first part stands in for S7's shared `tests/e2e/sandbox_seed.py` (its P-1), by its names and
+order, until that lands: then it goes, and the world imports them. It reaches no batch before
+(the product lead, 31 Oct).
 """
 
 from __future__ import annotations
@@ -24,22 +22,143 @@ import secrets
 import sys
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.steps import StepContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.json_forms import compact_json_text, readable_json_text
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+# ---------------------------------------------------------------- stand-in for sandbox_seed (P-1)
+
 REQUEST_SECONDS: Final = 60
-PEOPLE: Final = {
-    "administrator": ("ada.curator@example.invalid", "Ada Curator"),
-    "contributor": ("konrad.quellenfeld@example.invalid", "Konrad Quellenfeld"),
-    "reader": ("rita.lesefeld@example.invalid", "Rita Lesefeld"),
-}
-"""The walk's people by role: the file form scripts/sandbox_runner/accounts.py reads."""
-ROLES: Final = {"contributor": "contributor", "reader": "reader"}
-"""Each invited person's project role."""
+
+
+@dataclass(frozen=True, slots=True)
+class Person:
+    email: str
+    name: str
+
+
+ADA: Final = Person("ada.curator@example.invalid", "Ada Curator")
+KONRAD: Final = Person("konrad.quellenfeld@example.invalid", "Konrad Quellenfeld")
+RITA: Final = Person("rita.lesefeld@example.invalid", "Rita Lesefeld")
+
+
+@dataclass(frozen=True, slots=True)
+class Account:
+    person: Person
+    password: str
+    user_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class Seed:
+    accounts: Mapping[str, Account]
+    pages: Mapping[str, str]
+
+
+class SandboxApi:
+    """The stack's API, signed out or as one person."""
+
+    def __init__(self, origin: str, token: str | None = None) -> None:
+        self._origin = origin
+        self._token = token
+
+    def call(self, method: str, path: str, body: object = None) -> dict[str, object]:
+        headers = {"Content-Type": "application/json"}
+        if self._token is not None:
+            headers["Authorization"] = f"Bearer {self._token}"
+        request = urllib.request.Request(  # noqa: S310 - the sandbox's own loopback origin
+            f"{self._origin}/api{path}",
+            method=method,
+            data=None if body is None else compact_json_text(body).encode("utf-8"),
+            headers=headers,
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=REQUEST_SECONDS) as response:  # noqa: S310
+                raw = response.read()
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode("utf-8", "replace")[:600]
+            message = f"{method} {path}: {error.code} {detail}"
+            raise SystemExit(message) from error
+        answer = json.loads(raw) if raw else {}
+        if not isinstance(answer, dict):
+            message = f"{method} {path}: not an object"
+            raise SystemExit(message)
+        return answer
+
+    def signed_in(self, account: Account) -> SandboxApi:
+        body = {"email": account.person.email, "password": account.password, "transport": "bearer"}
+        session = self.call("POST", "/accounts/sessions", body)
+        return SandboxApi(self._origin, str(session["session_token"]))
+
+    def first_administrator(self, person: Person, setup_token: str) -> Account:
+        password = _password()
+        made = self.call(
+            "POST",
+            "/accounts/first-administrator",
+            {
+                "setup_token": setup_token,
+                "email": person.email,
+                "password": password,
+                "display_name": person.name,
+            },
+        )
+        user = made.get("user", made)
+        return Account(person, password, str(user["id"]) if isinstance(user, dict) else "")
+
+    def approved_member(self, person: Person, *, project: str, role: str) -> Account:
+        """Invited into `project` with `role`, accepted, approved; called as an administrator."""
+        password = _password()
+        invited = self.call(
+            "POST",
+            "/accounts/invitations",
+            {
+                "email": person.email,
+                "account_role": "member",
+                "membership": {"project_id": project, "role": role},
+            },
+        )
+        accepted = SandboxApi(self._origin).call(
+            "POST",
+            "/accounts/invitations/acceptance",
+            {
+                "acceptance_token": invited["acceptance_token"],
+                "password": password,
+                "display_name": person.name,
+            },
+        )
+        user = accepted["user"]
+        assert isinstance(user, dict)
+        self.call("POST", f"/accounts/users/{user['id']}/approve", {})
+        return Account(person, password, str(user["id"]))
+
+
+def _password() -> str:
+    return f"Fictional-{secrets.token_hex(8)}-Walk!"
+
+
+def main(*, over_api: Callable[[SandboxApi, str], Seed]) -> int:
+    if sys.argv[1:] != ["--sandbox-stage"]:
+        sys.stderr.write("usage: python -m tests.e2e.run_waits_world --sandbox-stage\n")
+        return 2
+    out = Path(os.environ["SANDBOX_SEED_OUT"])
+    seed = over_api(SandboxApi(os.environ["SANDBOX_ORIGIN"]), os.environ["SANDBOX_SETUP_TOKEN"])
+    people = {
+        role: {"email": a.person.email, "name": a.person.name, "password": a.password}
+        for role, a in seed.accounts.items()
+    }
+    (out / "accounts.json").write_text(readable_json_text(people), encoding="utf-8")
+    (out / "pages.json").write_text(readable_json_text(dict(seed.pages)), encoding="utf-8")
+    return 0
+
+
+# ---------------------------------------------------------------- the world: its Runs
 
 STEP: Final = StepContent.model_validate(
     {
@@ -78,102 +197,25 @@ def _use(key: str, step: str, start: str) -> dict[str, object]:
     return {"key": key, "step": step, "role": "main", "start": start, "input_bindings": {}}
 
 
-class Api:
-    """The sandbox's own API, as one person or signed out."""
-
-    def __init__(self, origin: str, token: str | None = None) -> None:
-        self._origin = origin
-        self._token = token
-
-    def call(self, method: str, path: str, body: object = None) -> dict[str, object]:
-        headers = {"Content-Type": "application/json"}
-        if self._token is not None:
-            headers["Authorization"] = f"Bearer {self._token}"
-        request = urllib.request.Request(  # noqa: S310 - the sandbox's own loopback origin
-            f"{self._origin}/api{path}",
-            method=method,
-            data=None if body is None else compact_json_text(body).encode("utf-8"),
-            headers=headers,
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=REQUEST_SECONDS) as response:  # noqa: S310
-                raw = response.read()
-        except urllib.error.HTTPError as error:
-            detail = error.read().decode("utf-8", "replace")[:600]
-            message = f"{method} {path}: {error.code} {detail}"
-            raise SystemExit(message) from error
-        answer = json.loads(raw) if raw else {}
-        if not isinstance(answer, dict):
-            message = f"{method} {path}: not an object"
-            raise SystemExit(message)
-        return answer
-
-    def signed_in(self, email: str, password: str) -> Api:
-        body = {"email": email, "password": password, "transport": "bearer"}
-        session = self.call("POST", "/accounts/sessions", body)
-        return Api(self._origin, str(session["session_token"]))
-
-
-def _password() -> str:
-    return f"Fictional-{secrets.token_hex(8)}-Walk!"
-
-
-def stage(origin: str, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
-    """The people and the pages of the world, made through the API."""
-    accounts = {
-        role: {"email": email, "name": name, "password": _password()}
-        for role, (email, name) in PEOPLE.items()
-    }
-    ada = accounts["administrator"]
-    signed_out = Api(origin)
-    signed_out.call(
-        "POST",
-        "/accounts/first-administrator",
-        {
-            "setup_token": setup_token,
-            "email": ada["email"],
-            "password": ada["password"],
-            "display_name": ada["name"],
-        },
-    )
-    admin = signed_out.signed_in(ada["email"], ada["password"])
-    project_id = str(admin.call("POST", "/projects", {"name": "Fictional register"})["id"])
-    for role, project_role in ROLES.items():
-        person = accounts[role]
-        invited = admin.call(
-            "POST",
-            "/accounts/invitations",
-            {
-                "email": person["email"],
-                "account_role": "member",
-                "membership": {"project_id": project_id, "role": project_role},
-            },
-        )
-        accepted = signed_out.call(
-            "POST",
-            "/accounts/invitations/acceptance",
-            {
-                "acceptance_token": invited["acceptance_token"],
-                "password": person["password"],
-                "display_name": person["name"],
-            },
-        )
-        user = accepted["user"]
-        assert isinstance(user, dict)
-        admin.call("POST", f"/accounts/users/{user['id']}/approve", {})
-    workflow, content_version = _publish(admin, project_id)
+def _stage(api: SandboxApi, setup_token: str) -> Seed:
+    ada = api.first_administrator(ADA, setup_token)
+    admin = api.signed_in(ada)
+    project = str(admin.call("POST", "/projects", {"name": "Fictional register"})["id"])
+    konrad = admin.approved_member(KONRAD, project=project, role="contributor")
+    rita = admin.approved_member(RITA, project=project, role="reader")
+    workflow, content_version = _publish(admin, project)
     pages = {
-        "waiting": f"/threads/{_start(admin, project_id, workflow, content_version, 'waiting')}",
-        "left": f"/threads/{_left(admin, project_id, workflow, content_version)}",
+        "waiting": f"/threads/{_start(admin, project, workflow, content_version, 'waiting')}",
+        "left": f"/threads/{_left(admin, project, workflow, content_version)}",
     }
-    return accounts, pages
+    return Seed({"administrator": ada, "contributor": konrad, "reader": rita}, pages)
 
 
-def _publish(admin: Api, project_id: str) -> tuple[str, str]:
+def _publish(admin: SandboxApi, project: str) -> tuple[str, str]:
     """The step and its Workflow in one change set; a Run pins its head, as the API tests do."""
     view = admin.call(
         "POST",
-        f"/projects/{project_id}/content/change-sets",
+        f"/projects/{project}/content/change-sets",
         {"title": "Add the fictional confirmation Workflow", "edits": [_created(STEP)]},
     )
     change_set = view["change_set"]
@@ -184,7 +226,7 @@ def _publish(admin: Api, project_id: str) -> tuple[str, str]:
         f"/content/change-sets/{change_set['change_set_id']}/commits",
         {"expected_head": view["head"], "edits": [_created(_workflow(step))]},
     )
-    content = admin.call("GET", f"/projects/{project_id}/content")
+    content = admin.call("GET", f"/projects/{project}/content")
     return _new(view, "workflow"), f"{content['collection_id']}@{view['head']}"
 
 
@@ -201,11 +243,11 @@ def _new(view: dict[str, object], kind: str) -> str:
     return str(reference)
 
 
-def _start(admin: Api, project_id: str, workflow: str, content_version: str, key: str) -> str:
+def _start(admin: SandboxApi, project: str, workflow: str, content_version: str, key: str) -> str:
     """A saved Run of the Workflow, hosted by Ada: its first step asks her at once."""
     started = admin.call(
         "POST",
-        f"/projects/{project_id}/threads",
+        f"/projects/{project}/threads",
         {
             "title": f"Confirm the fictional entry ({key})",
             "workflow": workflow,
@@ -221,9 +263,9 @@ def _start(admin: Api, project_id: str, workflow: str, content_version: str, key
     return str(started["thread_id"])
 
 
-def _left(admin: Api, project_id: str, workflow: str, content_version: str) -> str:
+def _left(admin: SandboxApi, project: str, workflow: str, content_version: str) -> str:
     """A Run that left its Workflow while its first step waited: the request stays open (W22-D2)."""
-    thread_id = _start(admin, project_id, workflow, content_version, "left")
+    thread_id = _start(admin, project, workflow, content_version, "left")
     facts = admin.call("GET", f"/threads/{thread_id}")["facts"]
     assert isinstance(facts, dict)
     projection = facts["projection"]
@@ -236,16 +278,5 @@ def _left(admin: Api, project_id: str, workflow: str, content_version: str) -> s
     return thread_id
 
 
-def main() -> int:
-    if sys.argv[1:] != ["--sandbox-stage"]:
-        sys.stderr.write("usage: python -m tests.e2e.run_waits_world --sandbox-stage\n")
-        return 2
-    out = Path(os.environ["SANDBOX_SEED_OUT"])
-    accounts, pages = stage(os.environ["SANDBOX_ORIGIN"], os.environ["SANDBOX_SETUP_TOKEN"])
-    (out / "accounts.json").write_text(readable_json_text(accounts), encoding="utf-8")
-    (out / "pages.json").write_text(readable_json_text(pages), encoding="utf-8")
-    return 0
-
-
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main(over_api=_stage))
