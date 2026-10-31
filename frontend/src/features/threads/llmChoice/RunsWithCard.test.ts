@@ -21,7 +21,8 @@ import type { StepPlan } from "../../../api/content/stepPlans";
  */
 
 const thread = vi.hoisted(() => ({
-  viewerIsHost: true,
+  /** Module C lets the viewer change the Run's settings (W-22 slice 4): its host, here. */
+  mayChoose: true,
   overview: {
     threadId: "thread-1",
     state: "live",
@@ -31,7 +32,12 @@ const thread = vi.hoisted(() => ({
     settings: { route: null, step_routes: {}, permission_profile: "reviewed-b", fallback_routes: [], reply_tools: { dmw: [], skill_servers: [], agent_skills: [] } },
   },
 }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "thread-1", overview: thread.overview, viewerIsHost: thread.viewerIsHost }) }));
+vi.mock("../page/threadPageContext", () => ({
+  useThreadContext: () => ({
+    threadId: "thread-1",
+    overview: { ...thread.overview, viewer: { actions: [{ action: "change_settings", target: null, refusal: thread.mayChoose ? null : "not_host", concern: thread.mayChoose ? null : "viewer" }] } },
+  }),
+}));
 vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
 vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn(), listStartRouteOptions: vi.fn() }));
 vi.mock("../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
@@ -85,9 +91,9 @@ it("says nothing on a step that runs with the Thread's default; its host may giv
   expect(container.textContent).not.toContain("Model A");
   expect(button("Own LLM for this step")).toBeDefined();
 
-  thread.viewerIsHost = false;
+  thread.mayChoose = false;
   await render(createElement(RunsWithCard, { plan: plan(false) }));
-  thread.viewerIsHost = true;
+  thread.mayChoose = true;
   expect(container.textContent).toBe("");
 });
 
@@ -109,10 +115,10 @@ afterEach(() => { threadAs("live", "pc-b", null); });
 
 // Spec: Sol R1 S2: only the host's PCs answer route options; anyone else isn't told the LLM is gone.
 it("tells a viewer who isn't the host nothing about whether the PC offers the LLM", async () => {
-  thread.viewerIsHost = false;
+  thread.mayChoose = false;
   threadAs("live", "pc-b", modelA);
   await render(createElement(ThreadDefaultRunsWith));
-  thread.viewerIsHost = true;
+  thread.mayChoose = true;
 
   expect(container.textContent).toContain("model-a");
   expect(container.textContent).not.toContain("no longer offers");
@@ -152,9 +158,9 @@ it("brings a step's button back when its host cancels the picker", async () => {
 
 // Spec: Sol R3 S9: a step's own LLM, seen by someone who isn't the host, is named, never judged.
 it("tells a viewer who isn't the host nothing about whether the PC offers a step's own LLM", async () => {
-  thread.viewerIsHost = false;
+  thread.mayChoose = false;
   await render(createElement(RunsWithCard, { plan: plan(true) }));
-  thread.viewerIsHost = true;
+  thread.mayChoose = true;
 
   expect(container.textContent).toContain("model-a");
   expect(container.textContent).not.toContain("no longer offers");

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ViewerActionName } from "../../../api/threads/liveMessages";
 import { reopenThread } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
@@ -11,9 +12,9 @@ import SaveAsWorkflowDialog from "../../workflowSaving/SaveAsWorkflowDialog";
 import type { MemberCandidate } from "../hosting/HandOffDialog";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import HandOffDialog from "../hosting/HandOffDialog";
-import type { ProjectedWorkflow } from "../../../api/threads/liveMessages";
-import { threadActionLayout, type ThreadAction, type WorkflowPresence } from "./threadActionLayout";
+import { threadActionLayout, type ThreadAction } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
+import { allows } from "./viewerActions";
 import type { StepRunner } from "./useStepRunner";
 
 interface ThreadActionsProps {
@@ -31,21 +32,17 @@ type OpenDialog = "handOff" | "batch" | "saveAsWorkflow" | null;
  * Where it runs, and on which agent, is the hosting line's (F55); what shows beside the
  * Thread is the split view's, through the top bar (F34, WA-10).
  */
-/** The Workflow the Thread follows, as module C folds it (W-22). */
-function workflowPhase(workflow: ProjectedWorkflow | null): WorkflowPresence {
-  if (workflow === null) return "none";
-  return workflow.completed ? "completed" : workflow.active ? "active" : "left";
-}
-
 export default function ThreadActions({ lastEntryNumber, members, runner }: ThreadActionsProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, onForkAt, mayWrite } = useThreadContext();
+  const { threadId, overview, onForkAt } = useThreadContext();
+  // Module C's decisions for this viewer (W-22 slice 4).
+  const may = (action: ViewerActionName) => allows(overview.viewer, action);
   const projects = useProjects();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const { state, submit } = useSubmission();
   // A batch runs this Thread's vetted Workflow, route and profile on its connector (UC-8).
   const batchSource =
-    viewerIsHost && overview.workflow !== null && overview.attachedConnector !== null && overview.bindings.corpus_version !== null && overview.settings.route !== null
+    may("run_on_many") && overview.workflow !== null && overview.attachedConnector !== null && overview.bindings.corpus_version !== null && overview.settings.route !== null
       ? {
           projectId: overview.projectId,
           threadId,
@@ -58,13 +55,14 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
         }
       : null;
   const layout = threadActionLayout({
-    state: overview.state,
-    viewerIsHost,
-    mayWrite,
-    mayFork: onForkAt !== null,
-    maySaveAsWorkflow: chosenProjectPermits(projects, "propose_change"),
-    mayRunOnManyDocuments: batchSource !== null,
-    workflow: workflowPhase(overview.projection.workflow ?? null),
+    reopen: may("reopen"),
+    fork: onForkAt !== null,
+    saveAsWorkflow: chosenProjectPermits(projects, "propose_change"),
+    runOnManyDocuments: batchSource !== null,
+    handOff: may("offer_hosting"),
+    leaveWorkflow: may("leave_workflow"),
+    resumeWorkflow: may("resume_workflow"),
+    mayWrite: may("post_message"),
   });
   const runnerBusy = runner.state.status === "submitting";
 

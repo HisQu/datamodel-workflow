@@ -11,6 +11,7 @@ import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { isAnotherPc, readThisPcMark } from "../../connectors/thisPc/thisPc";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { useThreadContext } from "../page/threadPageContext";
+import { actionOffer, allows } from "../page/viewerActions";
 import AttachConnectorDialog from "./AttachConnectorDialog";
 import { runOnOwnConnector } from "./automaticHosting";
 import HostingRow from "./HostingRow";
@@ -27,9 +28,11 @@ import TakeOver from "./TakeOver";
  * decline. Someone else's Thread: `TakeOver`.
  */
 export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: number }) {
-  const { overview, viewerIsHost, currentUserId } = useThreadContext();
-  if (overview.state === "closed") return null;
-  if (!viewerIsHost) return <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} />;
+  const { overview, currentUserId } = useThreadContext();
+  // Module C's decisions for this viewer (W-22 slice 4): the host runs it; someone else may ask to.
+  if (!allows(overview.viewer, "attach")) {
+    return actionOffer(overview.viewer, "request_hosting") === null ? null : <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} />;
+  }
   return (
     <>
       <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} currentUserId={currentUserId} />

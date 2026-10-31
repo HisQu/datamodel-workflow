@@ -46,8 +46,6 @@ export interface ThreadContextValue {
   readonly requestInStep: number | null;
   /** Human step requests a newer output superseded: asked again, answers settle nothing. */
   readonly supersededRequests: ReadonlySet<number>;
-  /** Whether the viewer may append now (T-8). */
-  readonly mayWrite: boolean;
   readonly openTurn: OpenTurnView | null;
   /** The turns running now, as module C says (W-22): the open turn and its agent's tool runs. */
   readonly openRuns: ReadonlySet<string>;

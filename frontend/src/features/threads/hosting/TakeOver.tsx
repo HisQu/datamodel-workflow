@@ -8,6 +8,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
+import { actionOffer } from "../page/viewerActions";
 import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
 import HostOfferPanel from "./HostOfferPanel";
@@ -39,8 +40,15 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
   const fork = onForkAt === null ? null : (
     <AppButton variant="primary" size="xs" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
   );
+  // Module C's decision (W-22 slice 4): asking needs permission to propose changes, which it names when missing.
+  const asking = actionOffer(overview.viewer, "request_hosting");
   const takeOver = (
-    <AppButton variant={request.ended ? "secondary" : "primary"} size="xs" onClick={() => { setConfirming(true); }}>
+    <AppButton
+      variant={request.ended ? "secondary" : "primary"}
+      size="xs"
+      unavailable={asking?.refusal == null ? undefined : t(`threads.refusals.${asking.refusal}`)}
+      onClick={() => { setConfirming(true); }}
+    >
       {t(request.ended ? "threads.header.askAgain" : "threads.header.takeOver")}
     </AppButton>
   );
