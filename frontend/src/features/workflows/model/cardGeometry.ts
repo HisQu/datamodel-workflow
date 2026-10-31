@@ -80,6 +80,8 @@ export const CARD = {
     icon: 18,
     /** Between a row's two names. */
     rowGap: 16,
+    /** Characters a line leaves for a word that wraps whole to the next. */
+    wrapSlack: 8,
     maxWiden: 104,
   },
 } as const;
@@ -148,6 +150,8 @@ export interface CardWords {
   readonly edit?: boolean;
   /** Each port's words, purpose and type, by port ID. */
   readonly ports: ReadonlyMap<string, number>;
+  /** On the run graph: the characters of the card's line (what it waits for, or made), which it shows whole in two lines (taste r2, T1-1). */
+  readonly line?: number;
 }
 
 /** The key fact's lines on a collapsed card: none, one fact, or the fact and what it does. */
@@ -222,7 +226,9 @@ function wordsNeed(words: CardWords, left: readonly GraphPort[], right: readonly
     const [input, output] = [left[index], right[index]];
     return input !== undefined && output !== undefined ? name(input) + name(output) + 2 * CARD.paddingX + rowGap : Math.max(name(input), name(output)) + 2 * CARD.paddingX;
   });
-  return { width: Math.min(widest, Math.ceil(Math.max(header, ...rows))), headerLines };
+  // Half the line on each of its two lines, and room for a word that wraps whole to the next.
+  const line = words.line === undefined ? 0 : 2 * CARD.paddingX + Math.ceil(words.line / 2 + CARD.words.wrapSlack) * characterWidth;
+  return { width: Math.min(widest, Math.ceil(Math.max(header, line, ...rows))), headerLines };
 }
 
 /**

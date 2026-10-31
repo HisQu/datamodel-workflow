@@ -46,6 +46,19 @@ describe("cardGeometry's words", () => {
     expect(withIcons.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 16 * characterWidth + 2 * icon + 2 * chevron - 1);
   });
 
+  // Spec: taste r2, T1-1 (WD-4): on the run graph a card's line says what its step waits for, so it shows whole in its two
+  // lines: "Waits for an answer from someone who may write in this Run." was cut after "thi…" at the base width.
+  it("widens a run graph card so its line fits its two lines, up to the widest card", () => {
+    const review = node("review_annotations");
+    const waits = "Waits for an answer from someone who may write in this Run.";
+    const { characterWidth } = CARD.words;
+    const widened = cardGeometry(review, { density: "standard", open: false, words: { ...words(review, 13, []), line: waits.length } });
+    expect(widened.width).toBeGreaterThan(CARD.mainWidth);
+    expect((widened.width - 2 * CARD.paddingX) / characterWidth).toBeGreaterThanOrEqual(waits.length / 2);
+    const endless = cardGeometry(review, { density: "standard", open: false, words: { ...words(review, 13, []), line: 400 } });
+    expect(endless.width).toBe(CARD.mainWidth + CARD.words.maxWiden);
+  });
+
   it("puts the chips on a second line when the header outgrows the widest card, and moves the ports down with it", () => {
     const assess = node("assess");
     const oneLine = cardGeometry(assess, { density: "standard", open: false, words: words(assess, 14, [15]) });
