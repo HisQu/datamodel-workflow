@@ -212,9 +212,10 @@ function segments(walk: unknown): Segment[] {
   return planned;
 }
 
+/** The people the seed made, by role; a seed may make only the roles its walks name. */
 function accounts(file: string): Map<Role, Account> {
   const people = fieldsOf(JSON.parse(fs.readFileSync(file, "utf8")), "the accounts");
-  return new Map(ROLES.map((role) => {
+  return new Map(ROLES.filter((role) => role in people).map((role) => {
     const person = fieldsOf(people[role], `the ${role}'s account`);
     return [role, { email: text(person, "email"), password: text(person, "password") }];
   }));
@@ -354,6 +355,8 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
   const planned = segments(JSON.parse(fs.readFileSync(given.file, "utf8")));
   const people = accounts(given.accounts);
   const named = pages(given.pages);
+  const unseeded = planned.find((segment) => !people.has(segment.role));
+  if (unseeded !== undefined) throw new Error(`the seed made no ${unseeded.role}, and this walk signs in as one`);
   const shots = path.join(given.out, "shots");
   fs.mkdirSync(shots, { recursive: true });
   const browser = await chromium.launch({ headless: true, ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}) });

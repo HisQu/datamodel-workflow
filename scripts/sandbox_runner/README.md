@@ -65,7 +65,8 @@ starts. It reads the server's configuration as the server does (`DMW_LOCAL_CONFI
 `DMW_DATA__IDENTIFIERS__IRI_BASE`), stages through the real modules, and writes into
 `SANDBOX_SEED_OUT`:
 - `accounts.json`: `{"administrator": {"email", "name", "password"}, "historian": {…}}`, the
-  people a walk signs in as;
+  people a walk signs in as; only the roles its walks name (a walk naming another fails before
+  its browser starts);
 - `pages.json`: `{"<name>": "<path>"}`, the pages a walk names as `"@<name>"` in a `goto`.
 
 ## How it works
