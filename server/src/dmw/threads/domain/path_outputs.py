@@ -128,7 +128,9 @@ class PathOutputs:
         """A branch whose progress starts over keeps the attempts of the steps it keeps, by
         key. Another step's attempt is the parent's history, never the branch's current
         attempt (WD-4); its outputs stay what wired inputs read."""
-        self.step_requests = {key: entry for key, entry in self.step_requests.items() if key in kept}
+        self.step_requests = {
+            key: entry for key, entry in self.step_requests.items() if key in kept
+        }
 
     def switched(self, left: str | None, carried: tuple[CarriedOutput, ...]) -> None:
         """The Thread left the Workflow `left` (none on a free Thread) for another: what its

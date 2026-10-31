@@ -9,9 +9,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from types import MappingProxyType
-from typing import Final
-
-import pytest
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import OutputPartName, ValueKind
 from dmw.kernel.ids import TurnId
@@ -35,6 +33,9 @@ from dmw.threads.domain.thread_status import (
 )
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from tests.threads.log_builder import OUTLINE, LogBuilder
+
+if TYPE_CHECKING:
+    import pytest
 
 
 def test_a_rerun_shows_only_what_its_own_attempt_made() -> None:
@@ -61,18 +62,33 @@ def test_a_rerun_shows_only_what_its_own_attempt_made() -> None:
 
 
 def test_a_value_says_how_a_text_begins_or_how_many_a_set_holds() -> None:
-    text = projected_value("answer", PartOutput(entry=5, kind=ValueKind.TEXT, text="x" * 500, structured=None))
+    text = projected_value(
+        "answer", PartOutput(entry=5, kind=ValueKind.TEXT, text="x" * 500, structured=None)
+    )
     assert (text.text, text.count) == ("x" * VALUE_TEXT_CHARACTERS, None)
-    units: list[object] = [{"unit": f"u{number}", "text": "A fictional unit."} for number in range(3)]
-    listed = ToolValueOutput(output_kind="value", value_kind=ValueKind.TEXT_UNITS, value=units, digest=jcs_digest(units))
-    made = projected_value("units", PartOutput(entry=6, kind=ValueKind.TEXT_UNITS, text=None, structured=listed))
+    units: list[object] = [
+        {"unit": f"u{number}", "text": "A fictional unit."} for number in range(3)
+    ]
+    listed = ToolValueOutput(
+        output_kind="value", value_kind=ValueKind.TEXT_UNITS, value=units, digest=jcs_digest(units)
+    )
+    made = projected_value(
+        "units", PartOutput(entry=6, kind=ValueKind.TEXT_UNITS, text=None, structured=listed)
+    )
     assert (made.text, made.count, made.entry) == (None, 3, 6)
 
 
 def test_an_identifier_never_shows_as_a_values_text() -> None:
     """Sol design review r1-F3: a kept memory's result is its ID; the card names its kind."""
-    memory = ToolValueOutput(output_kind="value", value_kind=ValueKind.MEMORY, value="mem-0001", digest=jcs_digest("mem-0001"))
-    made = projected_value("result", PartOutput(entry=7, kind=ValueKind.MEMORY, text="mem-0001", structured=memory))
+    memory = ToolValueOutput(
+        output_kind="value",
+        value_kind=ValueKind.MEMORY,
+        value="mem-0001",
+        digest=jcs_digest("mem-0001"),
+    )
+    made = projected_value(
+        "result", PartOutput(entry=7, kind=ValueKind.MEMORY, text="mem-0001", structured=memory)
+    )
     assert (made.text, made.count, made.kind) == (None, None, ValueKind.MEMORY)
 
 
@@ -94,7 +110,9 @@ def test_the_detail_carries_at_most_its_budget_of_values_and_counts_the_rest(
     )
 
     attempts = [step.attempt for step in details if step.attempt is not None]
-    assert [value.name for attempt in attempts for value in attempt.outputs] == [OutputPartName.ANSWER]
+    assert [value.name for attempt in attempts for value in attempt.outputs] == [
+        OutputPartName.ANSWER
+    ]
     assert sum(attempt.outputs_omitted for attempt in attempts) == made - 1 > 0
 
 
@@ -124,7 +142,9 @@ def test_each_sub_workflow_takes_its_own_steps_nested_groups_included() -> None:
             _step("release", StepDisplayState.UPCOMING),
         ]
     )
-    assert [(group.group_key, group.display_state, group.settled_steps, group.steps) for group in groups] == [
+    assert [
+        (group.group_key, group.display_state, group.settled_steps, group.steps) for group in groups
+    ] == [
         ("model", StepDisplayState.RUNNING, 1, 3),
         ("model.examples", StepDisplayState.RUNNING, 0, 2),
     ]
@@ -140,7 +160,11 @@ def test_a_group_that_stopped_part_way_says_so_and_never_reads_running() -> None
             _step("change.merge", StepDisplayState.UPCOMING),
         ]
     )
-    assert (group.display_state, group.settled_steps, group.steps) == (StepDisplayState.UPCOMING, 2, 3)
+    assert (group.display_state, group.settled_steps, group.steps) == (
+        StepDisplayState.UPCOMING,
+        2,
+        3,
+    )
 
 
 GROUPED: Final = WorkflowOutline(
