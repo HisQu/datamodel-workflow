@@ -7,7 +7,8 @@ a fake connector, with no LLM:
 - `run1`: "Check a register entry", its first person step answered, the second waiting;
 - `run2`: the one-step annotation Workflow, its agent turn finished with an answer;
 - `run3`: "Check and sign off", whose sub-workflow stopped part way: its person step answered,
-  its agent step starting only on request.
+  its agent step starting only on request;
+- `run4`: the annotation Workflow again, its agent turn waiting for a free slot on the host's PC.
 Staging checks each Run's projection, prints the Runs' pages and leaves the administrator and
 those pages to the walk (`tests/e2e/sandbox_seed.py`). Fictional people and texts only.
 """
@@ -30,12 +31,13 @@ from tests.api.threads_setup import (
     receive_until,
 )
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
-from tests.support import at, facts_of
+from tests.support import at, facts_of, workflow_of
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
+    from starlette.testclient import WebSocketTestSession
 
     from tests.api.threads_setup import ApiWorld
 
@@ -250,7 +252,52 @@ def _answer_waiting(client: TestClient, world: ApiWorld, thread_id: str, comment
     )
 
 
-def _check_staged(client: TestClient, world: ApiWorld, run1: str, run2: str, run3: str) -> None:
+def _waiting_for_a_slot(
+    client: TestClient, world: ApiWorld, connector: WebSocketTestSession
+) -> str:
+    """A Run of the world's annotation Workflow whose agent turn the host's PC has no free slot
+    for (X-2): the connector turns it down for now, so it waits and says so."""
+    bindings = at(facts_of(world.thread_body), "bindings")
+    run = _started(
+        client,
+        world,
+        key="run4",
+        title="Annotate entry 1/1",
+        workflow=str(workflow_of(world.thread_body)),
+        version=str(at(bindings, "content_version")),
+    )
+    start = receive_until(connector, "turn.start")["payload"]
+    assert isinstance(start, dict)
+    turn_id = str(start["turn_id"])
+    busy = "connector_busy"
+    connector.send_text(
+        message(
+            "turn.rejected",
+            {
+                "turn_id": turn_id,
+                "attempt": start["attempt"],
+                "retriable": True,
+                "problem": {
+                    "type": f"urn:dmw:error:{busy}",
+                    "title": busy,
+                    "status": 503,
+                    "detail": "No free agent process slot.",
+                    "instance": f"urn:dmw:connector-message:{turn_id}",
+                    "code": busy,
+                    "request_id": turn_id,
+                    "details": {},
+                },
+            },
+        )
+    )
+    connector.send_text(message("heartbeat", {"running_turn_ids": [], "free_turn_slots": 0}))
+    receive_until(connector, "heartbeat.ack")
+    return run
+
+
+def _check_staged(
+    client: TestClient, world: ApiWorld, *, run1: str, run2: str, run3: str, run4: str
+) -> None:
     """Each Run reads as the screenshots need it, from module C's own projection (Sol c2, C2-02)."""
 
     def facts(thread_id: str) -> dict[str, JsonValue]:
@@ -275,6 +322,8 @@ def _check_staged(client: TestClient, world: ApiWorld, run1: str, run2: str, run
     (annotate,) = (step for step in steps if at(step, "step_key") == "check.annotate")
     assert (at(check, "settled_steps"), at(check, "steps")) == (1, 2)
     assert at(annotate, "display_state") == at(check, "display_state") == "ready"
+    # Run 4's step waits for a slot: C shows `slot`, never running (PK-2 T5).
+    assert at(facts(run4), "projection", "current_step", "display_state") == "slot"
 
 
 def _stage(client: TestClient) -> Seed:
@@ -310,13 +359,16 @@ def _stage(client: TestClient) -> Seed:
             version=content_version,
         )
         _answer_waiting(client, world, run3, "Read; the dispensation is still to check.")
+        run4 = _waiting_for_a_slot(client, world, connector)
     run2 = world.thread_id
-    _check_staged(client, world, run1, run2, run3)
+    _check_staged(client, world, run1=run1, run2=run2, run3=run3, run4=run4)
     pages = {
         "run1-graph": f"/threads/{run1}/graph",
         "run1": f"/threads/{run1}",
         "run2-graph": f"/threads/{run2}/graph",
         "run3-graph": f"/threads/{run3}/graph",
+        "run4-graph": f"/threads/{run4}/graph",
+        "run4": f"/threads/{run4}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
     return Seed({"administrator": administrator(world)}, pages)
