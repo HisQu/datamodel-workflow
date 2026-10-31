@@ -17,6 +17,10 @@ describe("the readable JSON layout (schema/readable-json/golden.json)", () => {
     expect(readableJsonText(JSON.parse(testCase.input), { sortKeys: testCase.sort_keys })).toBe(testCase.expected);
   });
 
+  it("writes the golden file itself as it is stored", () => {
+    expect(`${readableJsonText(JSON.parse(fs.readFileSync(goldenFile, "utf8")))}\n`).toBe(fs.readFileSync(goldenFile, "utf8"));
+  });
+
   it("leaves out what JSON.stringify leaves out, and refuses NaN", () => {
     expect(readableJsonText({ b: undefined, a: [undefined, () => 1] })).toBe('{\n  "a": [null, null]\n}');
     expect(readableJsonText({ at: new Date(0) })).toBe('{"at": "1970-01-01T00:00:00.000Z"}');
