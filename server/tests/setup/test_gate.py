@@ -5,7 +5,6 @@ test_gate_databases.py."""
 
 from __future__ import annotations
 
-import argparse
 import importlib
 import io
 import os
@@ -20,9 +19,11 @@ import pytest
 from tests.setup.gate_support import (
     REPOSITORY,
     QuietWatch,
+    gate_unit,
     phase_log,
     sample_run,
 )
+from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -47,17 +48,18 @@ class FakeArchive:
         return 0
 
 
-# Spec: F2's full gate plan runs check-tray only when selected and explains its skip.
+# Spec: F2's full gate plan runs check-tray only when its unit names it and explains its skip.
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 @pytest.mark.parametrize("selected", [True, False])
 def test_full_gate_plans_the_scoped_tray_stage(
     gate: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str], *, selected: bool
 ) -> None:
-    arguments = importlib.import_module("gate_runner.cli").parser().parse_args(["--dry-run"])
-    arguments.check_tray = "run" if selected else "skip"
+    stages = {"static-checks", "server-tests", "check-visible-ids", *(["check-tray"] * selected)}
+    unit = gate_unit(stages=stages)
+    body = lambda *_: None  # noqa: E731 - a dry run starts no body
     assert (
         gate.run_in_snapshot(
-            arguments, tmp_path, tmp_path, phase_log(), [], "full gate", lambda *_: None, node=False
+            unit, tmp_path, tmp_path, phase_log(), [], "full", body, node=False, dry_run=True
         )
         == 0
     )
@@ -218,6 +220,31 @@ def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     assert not kept.exists()
 
 
+# Spec: C3-06 (audit, 31 Oct 2026): the gate resolves its commit once; a commit landing after
+# the unit was planned changes neither the snapshot's files, its tracked-file list, its recorded
+# commit nor the configuration the gate reads.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+def test_a_head_that_moves_after_planning_changes_nothing_the_gate_reads(
+    gate: ModuleType, shared: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    planned = git(shared, "rev-parse", "HEAD").strip()
+    commit(shared, "later.txt", "landed after planning\n")
+    commit(shared, "notes.txt", "changed after planning\n")
+    monkeypatch.setattr(gate, "ROOT", shared)
+    snapshot = tmp_path / "gate"
+
+    gate.prepare_snapshot(snapshot, planned)
+
+    assert (snapshot / "notes.txt").read_text(encoding="utf-8") == "fictional\n"
+    assert not (snapshot / "later.txt").exists()
+    tracked = (snapshot / gate.TRACKED_FILES).read_bytes().split(b"\0")
+    assert tracked == [b".gitignore", b"notes.txt", b""]
+    assert (snapshot / ".gate-head").read_text(encoding="utf-8") == planned
+    assert gate.git_show(shared, planned, "notes.txt") == "fictional\n"
+    assert gate.tracked_at(planned, "notes.txt")
+    assert not gate.tracked_at(planned, "later.txt")
+
+
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange(
     gate: ModuleType,
@@ -226,12 +253,19 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     pytest_command = ["uv", "run", "pytest"]
 
     def steps(*, only_mongo: bool, tests: list[str] | None, build_nrese: bool = False) -> list[str]:
-        arguments = argparse.Namespace(only_mongo=only_mongo, tests=tests)
+        named = ["server-tests"]
+        if not tests:
+            named += ["static-checks", "check-visible-ids"]
+        if not only_mongo:
+            named.append("exchange")
+        # Named tests alone run on the focused lane, the whole gate on this PC's.
+        lane = "docker-pytest" if tests else "this-pc"
+        unit = gate_unit(lane, named, tests=tuple(tests or ()))
         exclusions = dict(gate.OPT_IN_EXCLUSIONS)
         if only_mongo:
             exclusions[gate.EXCHANGE_TEST] = "--only-mongo leaves the exchange stack out"
         result: list[str] = gate.plan(
-            arguments,
+            unit,
             gate_run,
             "mongo@sha256:x",
             "mongodb/mongodb-community-search@sha256:y",
@@ -240,7 +274,6 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
             exclusions,
             with_exchange=not only_mongo,
             build_nrese=build_nrese,
-            profile=importlib.import_module("mongo_search").PROFILES["focused"],
         )
         return result
 
@@ -256,7 +289,8 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     assert full.index(gate.CHECK_RECIPE) < full.index("disposable MongoDB mongo@sha256:x")
     assert "dmw-gate-0000abcd-mongo" in full
     assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
-    assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in full
+    assert "(mongod 2g with a 512 MB oplog, mongot 2g; 2 cpus each)" in full
+    assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in limited
     assert "project dmw-gate-0000abcd-exchange" in full
     assert "remove exactly what carries dmw-gate-0000abcd" in full
     assert "exchange stack" in full
@@ -349,7 +383,8 @@ def test_static_failure_is_the_gate_verdict_without_server_rerun(
     assert reruns == []
 
 
-# Spec: BV-3(c): static-only runs the justfile's server-test leaf with its pytest worker budget.
+# Spec: BV-3(c): the database-free lane runs the justfile's server-test leaf with its pytest
+# worker budget.
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 @pytest.mark.parametrize("workers", [None, 2])
 def test_static_only_keeps_server_tests_and_supplies_workers(
@@ -359,7 +394,6 @@ def test_static_only_keeps_server_tests_and_supplies_workers(
     recipes = checks.check_recipes(REPOSITORY)
     assert "check-server-tests" in recipes
     monkeypatch.setattr(checks, "check_recipes", lambda _root: recipes)
-    monkeypatch.setattr(gate, "head", lambda **_kw: "0000abc")
     monkeypatch.setattr(gate, "default_workers", lambda: 1)
     monkeypatch.setattr(
         gate, "run_in_snapshot", lambda *args, **_kw: args[6](tmp_path, phase_log()) or 0
@@ -367,9 +401,8 @@ def test_static_only_keeps_server_tests_and_supplies_workers(
     seen: dict[str, dict[str, str] | None] = {}
     monkeypatch.setattr(checks, "run", lambda cmd, _cwd, env, **_kw: seen.update({cmd[-1]: env}))
     monkeypatch.delenv("CHECK_WORKERS", raising=False)
-    arguments = importlib.import_module("gate_runner.cli").parser().parse_args(["--static-only"])
-    arguments.workers = workers
-    assert gate.gate(arguments, tmp_path, tmp_path, sample_run()) == 0
+    unit = gate_unit("linux", workers=workers)
+    assert gate.gate(unit, tmp_path, tmp_path, sample_run()) == 0
     environment = seen["check-server-tests"]
     assert environment is not None
     assert environment["CHECK_WORKERS"] == str(workers or 1)
@@ -385,11 +418,11 @@ def test_the_gate_runs_without_the_hosts_no_sync_flag(
     monkeypatch.setenv("UV_NO_SYNC", "1")
     monkeypatch.setattr(gate, "ROOT", tmp_path)
 
-    def gate_body(*_args: object) -> int:
+    def gate_body(*_args: object, **_kwargs: object) -> int:
         seen.append(os.environ.get("UV_NO_SYNC"))
         return 0
 
     monkeypatch.setattr(gate, "gate", gate_body)
 
-    assert gate.local_gate(argparse.Namespace(fleet_job=False, gta_from_fleet_input=False)) == 0
+    assert gate.local_gate(gate_unit(), fleet_job=False) == 0
     assert seen == [None]

@@ -14,6 +14,8 @@ import pytest
 if TYPE_CHECKING:
     from types import ModuleType
 
+    from tests.setup.gate_support import Unit
+
 REPOSITORY: Final = Path(__file__).resolve().parents[3]
 levels: ModuleType = importlib.import_module("gate_runner.levels")
 common: ModuleType = importlib.import_module("gate_runner.common")
@@ -72,11 +74,18 @@ def test_l2_from_100_hand_written_lines_or_a_dependency() -> None:
 
 # Spec: the orchestrator, 31 Oct 2026: the security tag's sandbox is the connector's tool sandbox,
 # by its paths or a name under the connector; `just sandbox`'s disposable stacks and walks are
-# not (S7's `just gate --plan` at 3ef29fd05 was L3 security by name alone).
+# not (S7's `just gate --plan` at 3ef29fd05 was L3 security by name alone). Sol S2-1: the files
+# that enforce it are tagged by their paths, since their names don't say sandbox (removing
+# `--permission` from nodeToolRuntime.ts was L1).
 @pytest.mark.parametrize(
     ("path", "security"),
     [
         ("connector/tool-sdk/python/dmw_tool_launcher.py", True),
+        ("connector/src/tools/node/nodeToolRuntime.ts", True),
+        ("connector/src/tools/python/pythonToolRuntime.ts", True),
+        ("connector/src/tools/toolRunner.ts", True),
+        ("connector/src/tools/toolEnvironment.ts", True),
+        ("connector/src/childProcess/environment.ts", True),
         ("connector/test/tools/libraryToolSandbox.test.ts", True),
         ("connector/src/tools/python/sandboxPolicy.ts", True),
         ("scripts/sandbox.py", False),
@@ -178,8 +187,8 @@ def test_the_stage_scopes(path: str, *, broad: bool, at_tip: set[str]) -> None:
     assert {str(stage) for stage in found.stages_at_tip} == at_tip
 
 
-# Spec: F2 selects tray code, not its docs, names the Windows gate at the tip and forwards
-# run/skip.
+# Spec: F2 selects tray code, not its docs, names the Windows gate at the tip, and the unit
+# planned in this checkout carries the stage (GR-1).
 @pytest.mark.parametrize(
     ("path", "selected"),
     [
@@ -193,8 +202,11 @@ def test_tray_changes_select_the_windows_gate(
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     found = levels.classify(change((path, 1)), RULES)
-    monkeypatch.setattr(levels, "classified", lambda: found)
-    assert levels.tray_in_full_gate() is selected
+    monkeypatch.setattr(levels, "classified", lambda *_args: found)
+    # A snapshot runs these tests, no git work tree: HEAD and origin/v2 are given.
+    monkeypatch.setattr(cli, "head", lambda **_: "0" * 40)
+    monkeypatch.setattr(levels, "resolved", lambda *_args: "1" * 40)
+    assert found.tray_in_full_gate is selected
     assert ("tray" in found.stages_at_tip) is selected
     if selected:
         assert (
@@ -202,15 +214,19 @@ def test_tray_changes_select_the_windows_gate(
             "its tray stage runs `just check-tray`"
         ) in levels.plan_text(found)
 
-    def job(arguments: object) -> int:
-        assert cli.forwarded(arguments)[-2:] == ["--check-tray", "run" if selected else "skip"]
+    # Run from Windows; a Linux host refuses the stage (test_gate_merge_input.py).
+    windows = dataclasses.replace(cli.plan.LANES["this-pc"], linux=False)
+    monkeypatch.setitem(cli.plan.LANES, "this-pc", windows)
+    planned: list[Unit] = []
+
+    def local_gate(unit: Unit, **_kwargs: object) -> int:
+        planned.append(unit)
         return 0
 
-    # Submitted from Windows; a Linux host refuses the stage (test_gate_merge_input.py).
-    windows = dataclasses.replace(cli.fleet.TARGETS["this-pc"], linux=False)
-    monkeypatch.setitem(cli.fleet.TARGETS, "this-pc", windows)
-    monkeypatch.setattr(cli, "fleet_gate", job)
-    assert cli.main(["--purpose", "build"]) == 0
+    monkeypatch.setattr(cli, "local_gate", local_gate)
+    assert cli.main(["--local", "--dry-run"]) == 0
+    (unit,) = planned
+    assert (cli.plan.Stage.TRAY in unit.stages) is selected
 
 
 def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
@@ -303,7 +319,7 @@ def test_plan_prints_the_level_and_the_existing_stage_commands(
     paths = (("server/src/dmw/kernel/dmw-terms.ttl", 4), ("connector/packaging/unix/install.sh", 2))
     monkeypatch.setattr(levels, "classified", lambda: levels.classify(change(*paths), RULES))
     monkeypatch.setattr(cli, "local_gate", lambda _arguments: pytest.fail("--plan runs no gate"))
-    monkeypatch.setattr(cli, "fleet_gate", lambda _arguments: pytest.fail("--plan submits no job"))
+    monkeypatch.setattr(cli, "routed", lambda _arguments: pytest.fail("--plan submits no job"))
 
     assert cli.main(["--plan"]) == 0
     printed = capsys.readouterr().out
