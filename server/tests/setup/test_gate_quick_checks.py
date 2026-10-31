@@ -88,8 +88,9 @@ def test_quick_checks_run_on_the_committed_tip_and_refuse_on_a_failure(
     ("argv", "checked"),
     [([], True), (["--purpose", "build"], True), (["--purpose", "merge", "--decides", "x"], False)],
 )
+@pytest.mark.parametrize("fails", [False, True])
 def test_a_builders_fleet_gate_checks_before_it_submits(
-    cli: ModuleType, monkeypatch: pytest.MonkeyPatch, argv: list[str], *, checked: bool
+    cli: ModuleType, monkeypatch: pytest.MonkeyPatch, argv: list[str], *, checked: bool, fails: bool
 ) -> None:
     events: list[str] = []
     monkeypatch.setattr(cli, "head", lambda **_: FICTIONAL_COMMIT)
@@ -102,7 +103,14 @@ def test_a_builders_fleet_gate_checks_before_it_submits(
     monkeypatch.setattr(cli.levels, "classified", lambda *_args: found)
     monkeypatch.setattr(cli, "gated_commit", lambda *_args: FICTIONAL_COMMIT)
     monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: "fleet")
-    monkeypatch.setattr(cli, "quick_checks", lambda _tip: events.append("quick checks"))
+
+    def quick_checks(_tip: str) -> None:
+        events.append("quick checks")
+        if fails:
+            message = "the quick checks failed on this PC, so nothing was submitted"
+            raise cli.GateError(message)
+
+    monkeypatch.setattr(cli, "quick_checks", quick_checks)
 
     def run_set(*_args: object) -> int:
         events.append("submitted")
@@ -110,5 +118,9 @@ def test_a_builders_fleet_gate_checks_before_it_submits(
 
     monkeypatch.setattr(cli.fleet, "run_set", run_set)
 
-    assert cli.main(argv) == 0
-    assert events == (["quick checks", "submitted"] if checked else ["submitted"])
+    refused = checked and fails
+    assert cli.main(argv) == (1 if refused else 0)
+    if refused:
+        assert events == ["quick checks"]
+    else:
+        assert events == (["quick checks", "submitted"] if checked else ["submitted"])
