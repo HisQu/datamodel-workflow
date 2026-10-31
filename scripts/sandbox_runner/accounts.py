@@ -83,7 +83,10 @@ def create(origin: str, setup_token: str) -> Accounts:
         },
     )
     historian_id = text_at(accepted, "user", "id")
-    api(origin, "POST", f"/accounts/users/{historian_id}/approve", {}, token)
+    # Where accepting an administrator's invitation activates the account already, it needs no
+    # approval; an account still pending does.
+    if text_at(accepted, "user", "state") != "active":
+        api(origin, "POST", f"/accounts/users/{historian_id}/approve", {}, token)
     return Accounts(administrator=administrator, historian=historian, historian_id=historian_id)
 
 

@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Final
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from dmw.accounts import AccountState
 from dmw.api.application import create_app
 from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, load_settings
 from dmw.kernel.json_forms import readable_json_bytes
@@ -130,7 +131,10 @@ def approved_member(
         "POST", "/accounts/invitations/acceptance", json_body=acceptance
     )
     user_id = text_at(accepted, "user", "id")
-    administrator.json("POST", f"/accounts/users/{user_id}/approve", json_body={})
+    # Where accepting an administrator's invitation activates the account already, it needs no
+    # approval; an account still pending does.
+    if text_at(accepted, "user", "state") != AccountState.ACTIVE:
+        administrator.json("POST", f"/accounts/users/{user_id}/approve", json_body={})
     return Account(person, password, user_id)
 
 
