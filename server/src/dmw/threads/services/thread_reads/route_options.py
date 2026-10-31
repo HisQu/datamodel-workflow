@@ -240,7 +240,7 @@ class RouteOptions:
         only_default_tools = bool(tools) and set(tools) <= set(
             self._context.policy.default_reply_tools
         )
-        without_tools = reply_requirements(settings.reply_tools.model_copy(update={"dmw": []}))
+        without_tools = reply_requirements(())
         options: list[RouteOption] = []
         for route in offered_routes(report):
             checks = [
@@ -328,7 +328,7 @@ def _default_route_requirements(
     outline: WorkflowOutline | None, settings: ThreadSettings
 ) -> list[tuple[str | None, tuple[CapabilityRequirement, ...]]]:
     requirements: list[tuple[str | None, tuple[CapabilityRequirement, ...]]] = [
-        (None, reply_requirements(settings.reply_tools))
+        (None, reply_requirements(settings.reply_tools.dmw))
     ]
     if outline is not None:
         requirements.extend(

@@ -4889,6 +4889,12 @@ export interface components {
          * @enum {string}
          */
         Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "manage_server_keys" | "use_server_keys" | "delete_project" | "manage_deleted_projects";
+        /**
+         * ActionRefusal
+         * @description Why an action is not open to a person now; the web says it, and where it can be done.
+         * @enum {string}
+         */
+        ActionRefusal: "closed" | "saved_not_host" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "no_comment_permission" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -12698,14 +12704,29 @@ export interface components {
          *     Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
          */
         ProjectedHumanStep: {
+            /** @description Who may answer it (W-22 slice 1). */
+            audience: components["schemas"]["RequestAudience"];
             /** Request Entry */
             request_entry: number;
+            /** Response Kind */
+            response_kind: string;
             /** Step Key */
             step_key: string;
+            /**
+             * Workflow Left
+             * @description The Run left its Workflow while it waits; the request stays open.
+             * @default false
+             */
+            workflow_left: boolean;
         };
         /** ProjectedStep */
         ProjectedStep: {
             display_state: components["schemas"]["StepDisplayState"];
+            /**
+             * Missing Inputs
+             * @description The inputs a person gives first, while it needs input.
+             */
+            missing_inputs?: string[];
             progress: components["schemas"]["StepProgressState"];
             /** Step Key */
             step_key: string;
@@ -13691,6 +13712,13 @@ export interface components {
              */
             status: "accepted";
         };
+        /**
+         * RequestAudience
+         * @description Who may answer a person step's request (W-22 slice 1): the one its response kind names,
+         *     whoever hosts, or else whoever may write in the Run.
+         * @enum {string}
+         */
+        RequestAudience: "host" | "participants" | "change_set_curators" | "result_curators" | "memory_owner";
         /** RequestStateChangeBody */
         RequestStateChangeBody: {
             /** Actor */
@@ -16109,6 +16137,7 @@ export interface components {
             project_id: string;
             /** Thread Id */
             thread_id: string;
+            viewer: components["schemas"]["ThreadViewer"];
         };
         /**
          * ThreadDetail
@@ -16469,6 +16498,14 @@ export interface components {
              * @description The earlier steps that fill its pending inputs when they run, in order.
              */
             waits_for: string[];
+        };
+        /**
+         * ThreadViewer
+         * @description What the person reading may do now, by the Run's rules and their project permission.
+         */
+        ThreadViewer: {
+            /** Actions */
+            actions?: components["schemas"]["ViewerAction"][];
         };
         /**
          * TitleChangedPayload
@@ -17882,6 +17919,22 @@ export interface components {
             /** Workflow */
             workflow: string | null;
         };
+        /** ViewerAction */
+        ViewerAction: {
+            action: components["schemas"]["ViewerActionName"];
+            /** @description Why it is not open to this person now; `None` when it is. */
+            refusal?: components["schemas"]["ActionRefusal"] | null;
+            /**
+             * Target
+             * @description The open turn's ID, the waiting request's entry number, or a step key.
+             */
+            target?: string | null;
+        };
+        /**
+         * ViewerActionName
+         * @enum {string}
+         */
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to";
         /**
          * WaitKind
          * @enum {string}

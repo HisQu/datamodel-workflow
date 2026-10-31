@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.data import AgentGeneration, CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
+from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 
@@ -28,7 +29,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
-DECIDE_RESULTS_RESPONSE: Final = "decide_results"
 DECISIONS: Final = {
     kind.value: kind for kind in (CurationDecisionKind.ACCEPT, CurationDecisionKind.REJECT)
 }

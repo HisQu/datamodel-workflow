@@ -11,6 +11,8 @@ import pytest
 from pydantic import TypeAdapter
 
 from dmw.kernel.events import EventBus
+from dmw.kernel.ids import UserId
+from dmw.threads.domain.action_rules import ActionRefusal
 from dmw.threads.domain.entries import user_author
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.events import ThreadEntryAppended, ThreadStateChanged
@@ -27,7 +29,9 @@ from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ThreadId
+    from collections.abc import Collection
+
+    from dmw.kernel.ids import ProjectId, ThreadId
     from dmw.threads.services.thread_reads.reads import ThreadOverview
     from tests.threads.support import World
 
@@ -223,3 +227,55 @@ async def test_every_follower_gets_a_threads_states_in_the_order_they_were_read(
         assert len(numbers) == 2
         revisions = [projection.revision for projection in projections]
         assert revisions == sorted(revisions)
+
+
+class _OnlyHostComments:
+    """Module A's COMMENT, as the hub asks it: here only the host may write in the project."""
+
+    def __init__(self, host: UserId) -> None:
+        self._host = host
+
+    async def may_comment(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        del project_id
+        return frozenset(person for person in people if person == self._host)
+
+    async def curating(
+        self, project_id: ProjectId, people: Collection[UserId], items: object
+    ) -> frozenset[UserId]:
+        del project_id, people, items
+        return frozenset()
+
+
+async def test_each_follower_gets_its_own_viewer_section(world: World) -> None:
+    """Spec: W-22 landing 3 slice 2 (the map's option A): the viewer section is built for each
+    caller and never broadcast; a reader who may not comment is offered no writing."""
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Fictional discussion",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="start",
+    )
+    thread_id = loaded.thread.thread_id
+    hub = LiveHub(
+        world.threads.reads,
+        LivePolicy(maximum_backfill_entries=1000, maximum_subscriptions_per_connection=5),
+        _OnlyHostComments(world.host),
+    )
+    host, reader = Browser(), Browser()
+    await hub.subscribe(hub.open(host, world.host), thread_id, 1)
+    await hub.subscribe(hub.open(reader, UserId.generate()), thread_id, 1)
+
+    def posting(browser: Browser) -> ActionRefusal | None:
+        (state,) = browser.of_type("thread_state")
+        assert isinstance(state, ThreadStateMessage)
+        return next(
+            action.refusal for action in state.viewer.actions if action.action == "post_message"
+        )
+
+    assert posting(host) is None
+    assert posting(reader) is ActionRefusal.NO_COMMENT_PERMISSION

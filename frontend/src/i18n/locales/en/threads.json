@@ -7,6 +7,7 @@
     "cancelling": "Cancelling…",
     "cannotWrite": {
       "closed": "This Run is closed. Fork it to continue.",
+      "noCommentPermission": "You can read this project's Runs but not write in them. Its administrators can give you access.",
       "savedNotHost": "This Run is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
@@ -316,7 +317,6 @@
   "humanStep": {
     "answerInCurrentStep": "Answer it in the current step, above the message box.",
     "answered": "Answers #{{entry}}",
-    "cannotAnswer": "Only participants who may write now can answer.",
     "choose": "Your choice",
     "chose": "chose {{choice}}",
     "comment": "Comment (optional)",
@@ -594,6 +594,18 @@
     },
     "working": "The agent is working…"
   },
+  "refusals": {
+    "closed": "This Run is closed. Fork it to go on.",
+    "no_active_workflow": "This Run follows no Workflow now.",
+    "no_comment_permission": "You can read this project's Runs but not write in them. Its administrators can give you access.",
+    "not_host": "Only the Run's host can do this.",
+    "not_own_route": "This runs on your own agent: take over the Run to run it.",
+    "request_waiting": "A person step is waiting for its answer. Answer it first.",
+    "saved_not_host": "This Run is saved: only its host can do this until it is live again.",
+    "step_already_ran": "The Workflow runs only to a step that hasn't run yet.",
+    "step_not_skippable": "This step can't be skipped now.",
+    "turn_open": "The agent is working. Wait for it or stop it."
+  },
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "search": {
     "entry": "Entry #{{number}}",
@@ -705,6 +717,7 @@
     "send": "Send to the agent"
   },
   "toolApproval": {
+    "agentsTool": "A tool the agent asked for",
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve.",
     "answerHere": "Answer here or on {{pc}}; the first answer counts. The step runs by itself once approved.",
     "apiEmbedding": "Over an API",
@@ -919,6 +932,16 @@
     "step": "Step",
     "subject": "Document",
     "workflow": "Workflow"
+  },
+  "waits": {
+    "changeSetCurators": "Waits for a curator of the change.",
+    "host": "Waits for {{name}}'s answer.",
+    "memoryOwner": "Waits for the memory's owner.",
+    "participants": "Waits for an answer from someone who may write in this Run.",
+    "resultCurators": "Waits for a curator of the result.",
+    "workflowLeft": "Left the Workflow; this step waits until {{name}} resumes the Workflow.",
+    "workflowLeftHost": "Left the Workflow; this step still waits. Resume the Workflow to answer it.",
+    "yours": "Waits for your answer."
   },
   "workflow": {
     "completed": "Completed",

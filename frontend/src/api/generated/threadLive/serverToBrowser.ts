@@ -938,6 +938,10 @@ export type StepDisplayState =
   | "done"
   | "failed"
   | "skipped";
+/**
+ * The inputs a person gives first, while it needs input.
+ */
+export type MissingInputs = string[];
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
 export type StepKey9 = string;
 /**
@@ -959,8 +963,18 @@ export type KeptInputChanges1 = KeptInputChange[];
  */
 export type ThreadDisplayStatus =
   "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
+/**
+ * Who may answer it (W-22 slice 1).
+ */
+export type RequestAudience =
+  "host" | "participants" | "change_set_curators" | "result_curators" | "memory_owner";
 export type RequestEntry4 = number;
+export type ResponseKind = string;
 export type StepKey10 = string;
+/**
+ * The Run left its Workflow while it waits; the request stays open.
+ */
+export type WorkflowLeft = boolean;
 /**
  * The server's order of what is said about the Thread (see the module).
  */
@@ -1087,6 +1101,34 @@ export type Title5 = string;
 export type WaitingForSender = number[];
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
+export type ViewerActionName =
+  | "post_message"
+  | "request_reply"
+  | "cancel_turn"
+  | "answer_request"
+  | "run_step"
+  | "skip_step"
+  | "run_to"
+  | "stop_run_to";
+/**
+ * Why an action is not open to a person now; the web says it, and where it can be done.
+ */
+export type ActionRefusal =
+  | "closed"
+  | "saved_not_host"
+  | "not_host"
+  | "not_own_route"
+  | "turn_open"
+  | "request_waiting"
+  | "no_comment_permission"
+  | "no_active_workflow"
+  | "step_not_skippable"
+  | "step_already_ran";
+/**
+ * The open turn's ID, the waiting request's entry number, or a step key.
+ */
+export type Target = string | null;
+export type Actions = ViewerAction[];
 export type Kind31 = "message_delta";
 export type MessageIndex = number;
 export type Text3 = string;
@@ -2266,6 +2308,7 @@ export interface ThreadStateMessage {
   facts: ThreadFacts;
   thread_id: ThreadId4;
   type: Type2;
+  viewer: ThreadViewer;
 }
 /**
  * What a Thread's overview and its live state both say of it now. The newer of the two
@@ -2335,6 +2378,7 @@ export interface RunSkips {
 }
 export interface ProjectedStep {
   display_state: StepDisplayState;
+  missing_inputs?: MissingInputs;
   progress: StepProgressState;
   step_key: StepKey9;
 }
@@ -2358,8 +2402,11 @@ export interface ThreadProjection {
  * Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
  */
 export interface ProjectedHumanStep {
+  audience: RequestAudience;
   request_entry: RequestEntry4;
+  response_kind: ResponseKind;
   step_key: StepKey10;
+  workflow_left?: WorkflowLeft;
 }
 /**
  * An open turn that waits: the open turn, or a tool run its agent asked for.
@@ -2467,6 +2514,20 @@ export interface ChoiceMade {
   choice: Choice1;
   kind: Kind30;
   step: Step7;
+}
+/**
+ * What this follower may do now (W-22 slice 2); built for each connection, never shared.
+ */
+export interface ThreadViewer {
+  actions?: Actions;
+}
+export interface ViewerAction {
+  action: ViewerActionName;
+  /**
+   * Why it is not open to this person now; `None` when it is.
+   */
+  refusal?: ActionRefusal | null;
+  target?: Target;
 }
 /**
  * Ephemeral: kept in memory only; the result is the entry.

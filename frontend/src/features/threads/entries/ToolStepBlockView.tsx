@@ -51,7 +51,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const wait = (overview.projection.waits ?? []).find((candidate) => candidate.turn_id === turnId)?.kind;
   const activity = finished !== null || !openRuns.has(turnId) ? null : wait === "approval" ? "awaitingApproval" : wait === "slot" ? "waitingForSlot" : "running";
   // Live approvals appear once, beside the composer's activity indicator (RL-1, F104).
-  const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin);
+  const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin, turnStep.stepKey ?? null);
 
   return (
     <li className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">

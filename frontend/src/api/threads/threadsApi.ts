@@ -10,6 +10,7 @@ import {
   decodeThreadSummaries,
   decodeTurnSummary,
   readKeptInputNotes,
+  STEP_PROGRESS_STATES,
   type EntriesPage,
   type KeptInputNote,
   type ThreadOverview,
@@ -291,7 +292,7 @@ export function previewFork(threadId: string, choice: ForkChoice, signal?: Abort
         continueWithStep: readNullableString(preview, "continue_with_step"),
         steps: readArray(preview["steps"], "fork preview steps", (item) => {
           const step = readObject(item, "fork preview step");
-          return { stepKey: readString(step, "step_key"), step: readString(step, "step"), state: readString(step, "state") as ApiSchema<"StepProgressState">, kept: readBoolean(step, "kept") };
+          return { stepKey: readString(step, "step_key"), step: readString(step, "step"), state: readOneOf(step, "state", STEP_PROGRESS_STATES), kept: readBoolean(step, "kept") };
         }),
         notes: readKeptInputNotes(preview["kept_input_changes"]),
       };
