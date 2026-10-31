@@ -35,7 +35,7 @@ import pinned_versions
 
 from . import SandboxError
 from .accounts import add_member, create
-from .stack import SERVER_TEMPLATE
+from .stack import SERVER_TEMPLATE, own_environment
 
 if TYPE_CHECKING:
     from .stack import Stack
@@ -221,7 +221,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
         case StagedSeed(over_api=True):
             stack.start_app()
             environment = {
-                **os.environ,
+                **own_environment(),
                 "SANDBOX_ORIGIN": stack.origin,
                 "SANDBOX_SETUP_TOKEN": stack.setup_token,
                 SEED_OUT_VARIABLE: str(seed_files),
@@ -233,7 +233,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
             accounts = create(stack.origin, stack.setup_token)
             (seed_files / ACCOUNTS_FILE).write_text(accounts.to_json(), encoding="utf-8")
             environment = {
-                **os.environ,
+                **own_environment(),
                 "LOCAL_ORIGIN": stack.origin,
                 "RG_DATA_DIRECTORY": str(rg_data),
             }
