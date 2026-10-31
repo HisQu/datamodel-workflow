@@ -15,7 +15,7 @@ import AnchoredTooltip from "../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../ui/overlays/useAnchoredTooltip";
 import AnnotationEditControls from "./AnnotationEditControls";
 import AnnotationSpanList, { AnnotationTooltipText } from "./AnnotationSpanList";
-import { evidenceKeysAt, type EvidenceLayer, type EvidenceMark } from "./textEvidence";
+import { useTextEvidence, type EvidenceLayer } from "./textEvidence";
 import {
   ANNOTATION_LANE_GAP_REM,
   ANNOTATION_LANE_OFFSET_REM,
@@ -79,8 +79,6 @@ interface PendingSelection {
   type: string;
 }
 
-const NO_EVIDENCE: readonly EvidenceMark[] = [];
-
 
 export default function AnnotationTextEditor({
   title,
@@ -108,24 +106,9 @@ export default function AnnotationTextEditor({
   const noteIdPrefix = useId();
   const [annotationFont, setAnnotationFont] = useState("");
   const [annotationLabelFont, setAnnotationLabelFont] = useState("");
-  const evidenceMarks = editable ? NO_EVIDENCE : evidence?.marks ?? NO_EVIDENCE;
-  const segments = useMemo(
-    () => buildAnnotationTextSegments(text, entities, evidenceMarks.flatMap((mark) => [mark.start, mark.end])),
-    [entities, evidenceMarks, text]
-  );
-  const evidenceAt = (offset: number) => evidenceKeysAt(evidenceMarks, offset);
-  const evidenceProps = (segment: { start: number }): { "data-evidence-at"?: number; className?: string } => {
-    const keys = evidenceAt(segment.start);
-    if (keys.length === 0) return {};
-    return {
-      "data-evidence-at": segment.start,
-      className: classNames("cursor-pointer rounded-sm", keys.some((key) => evidence?.highlighted.has(key)) && "app-evidence-highlighted"),
-    };
-  };
-  const evidenceUnder = (target: EventTarget) => {
-    const at = target instanceof Element ? target.closest("[data-evidence-at]")?.getAttribute("data-evidence-at") : null;
-    return at == null ? null : evidenceAt(Number(at));
-  };
+  // The span editor uses clicks and selections itself, so only a read-only view follows evidence.
+  const textEvidence = useTextEvidence(editable ? undefined : evidence);
+  const segments = useMemo(() => buildAnnotationTextSegments(text, entities, textEvidence.boundaries), [entities, textEvidence.boundaries, text]);
   const renderSegments = useMemo(() => splitAnnotationTextSegments(segments), [segments]);
   const annotationLanes = useMemo(() => assignAnnotationSpanLanes(entities), [entities]);
   const laneByAnnotation = useMemo(
@@ -334,13 +317,8 @@ export default function AnnotationTextEditor({
 
       <div
         ref={containerRef}
-        onClick={(event) => {
-          onSelectAnnotation?.(null);
-          const keys = evidenceUnder(event.target);
-          if (keys !== null) evidence?.onSelect(keys);
-        }}
-        onMouseOver={evidence === undefined ? undefined : (event) => { evidence.onPoint(evidenceUnder(event.target)); }}
-        onMouseLeave={evidence === undefined ? undefined : () => { evidence.onPoint(null); }}
+        onClick={(event) => { onSelectAnnotation?.(null); textEvidence.select(event.target); }}
+        {...textEvidence.followProps}
         onMouseUp={handleMouseUp}
         className={classNames("app-text whitespace-pre-wrap break-words text-sm leading-8", framed ? "app-card-muted min-h-20 p-4" : "py-1")}
       >
@@ -375,12 +353,12 @@ export default function AnnotationTextEditor({
 
             if (!segmentCanShowBars) {
               return (
-                <span key={`${segment.start}-${segment.end}`} data-annotation-source="true" {...(segmentIsAnnotated ? tooltip.hoverProps(segment.annotations) : {})} {...evidenceProps(segment)}>
+                <span key={`${segment.start}-${segment.end}`} data-annotation-source="true" {...(segmentIsAnnotated ? tooltip.hoverProps(segment.annotations) : {})} {...textEvidence.segmentProps(segment.start)}>
                   {segment.text}
                 </span>
               );
             }
-            const followed = evidenceProps(segment);
+            const followed = textEvidence.segmentProps(segment.start);
 
             return (
               <span
