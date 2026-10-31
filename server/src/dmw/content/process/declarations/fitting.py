@@ -60,12 +60,7 @@ from dmw.content.process.tools import (
     ToolParameter,
     parameter_value_problem,
 )
-from dmw.content.process.value_kinds import (
-    ItemValue,
-    ValueKind,
-    given_value_problems,
-    value_problems,
-)
+from dmw.content.process.value_kinds import ItemValue, ValueKind, given_value_problems
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 
@@ -459,7 +454,7 @@ def _fits_item(reference: TypeRef, value: JsonValue, types: TypeModel) -> bool:
     """An item value one of whose classes is the type or extends it: its kind's class, a
     step's kind class and its P-18 `types`. A value that names a version is the version
     the server read (`picked_reference`), so its classes are the version's own."""
-    if value_problems(ValueKind.ITEM, value):
+    if given_value_problems(ValueKind.ITEM, value):
         return False
     return any(
         types.is_a(iri, reference.type) for iri in _item_classes(ItemValue.model_validate(value))
