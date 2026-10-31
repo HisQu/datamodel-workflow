@@ -8,30 +8,19 @@ a fake connector, with no LLM:
 - `run2`: the one-step annotation Workflow, its agent turn finished with an answer;
 - `run3`: "Check and sign off", whose sub-workflow stopped part way: its person step answered,
   its agent step starting only on request.
-Staging checks each Run's projection before it writes the files.
-Then writes who signs in (`accounts.json`) and the Runs' pages (`pages.json`) into
-`SANDBOX_SEED_OUT`, and prints the Run ids. Fictional people and texts only.
+Staging checks each Run's projection, prints the Runs' pages and leaves the administrator and
+those pages to the walk (`tests/e2e/sandbox_seed.py`). Fictional people and texts only.
 """
 
 from __future__ import annotations
 
-import os
 import sys
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from fastapi.testclient import TestClient
-from pydantic import SecretStr
-
-from dmw.api.application import create_app
-from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, load_settings
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.threads_setup import (
-    EMAIL,
-    PASSWORD,
-    SERVER_ORIGIN,
     _new,
     _ok,
     accept_turn,
@@ -40,11 +29,12 @@ from tests.api.threads_setup import (
     message,
     receive_until,
 )
-from tests.content.mongo_support import SETUP_TOKEN
+from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
 from tests.support import at, facts_of
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
     from tests.api.threads_setup import ApiWorld
@@ -287,7 +277,7 @@ def _check_staged(client: TestClient, world: ApiWorld, run1: str, run2: str, run
     assert at(annotate, "display_state") == at(check, "display_state") == "ready"
 
 
-def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
+def _stage(client: TestClient) -> Seed:
     world = build_api_world(client)
     check, sign_off, content_version = _publish(client, world)
     with connected_connector(world) as connector:
@@ -322,44 +312,15 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
         _answer_waiting(client, world, run3, "Read; the dispensation is still to check.")
     run2 = world.thread_id
     _check_staged(client, world, run1, run2, run3)
-    return world, {
+    pages = {
         "run1-graph": f"/threads/{run1}/graph",
         "run1": f"/threads/{run1}",
         "run2-graph": f"/threads/{run2}/graph",
         "run3-graph": f"/threads/{run3}/graph",
     }
-
-
-def sandbox_stage() -> int:
-    """`--sandbox-stage`: the world in the sandbox's database, with the files its walk reads."""
-    configuration = Path(os.environ[LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE])
-    out = Path(os.environ["SANDBOX_SEED_OUT"])
-    settings = load_settings(local_configuration_file=configuration)
-    # The world builder signs its administrator up with the test token, and its fake connector
-    # signs in for the test origin; only staging uses them, never the sandbox's own server.
-    accounts = settings.accounts.model_copy(
-        update={"first_administrator_setup_token": SecretStr(SETUP_TOKEN)}
-    )
-    hub = settings.threads.connector_hub.model_copy(update={"public_origin": SERVER_ORIGIN})
-    threads = settings.threads.model_copy(update={"connector_hub": hub})
-    staging = settings.model_copy(update={"accounts": accounts, "threads": threads})
-    with TestClient(create_app(staging)) as client:
-        world, pages = _stage(client)
-        current = _ok(client.get("/api/accounts/sessions/current", headers=world.headers))
-    administrator = {
-        "email": EMAIL,
-        "name": str(at(current, "user", "display_name")),
-        "password": PASSWORD,
-    }
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "accounts.json").write_text(
-        compact_json_text({"administrator": administrator}), encoding="utf-8"
-    )
-    (out / "pages.json").write_text(compact_json_text(pages), encoding="utf-8")
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
-    return 0
+    return Seed({"administrator": administrator(world)}, pages)
 
 
 if __name__ == "__main__":
-    usage = "usage: python -m tests.e2e.run_graph_world --sandbox-stage"
-    sys.exit(sandbox_stage() if sys.argv[1:] == ["--sandbox-stage"] else usage)
+    sys.exit(staged_in_process(_stage))
