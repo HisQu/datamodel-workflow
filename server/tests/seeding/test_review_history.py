@@ -15,6 +15,7 @@ from dmw.content.public.project import read_item_file
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.saved_runs import recorded_change_set
 from dmw.seeding.seed_export import ItemSelection, export_items
+from tests.api.account_signup import verify_and_approve
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
@@ -75,7 +76,14 @@ def _reviewer(client: TestClient, api: DmwApiClient, project: str) -> DmwApiClie
     )
     assert accepted.status_code == 201, accepted.text
     bo_id = accepted.json()["user"]["id"]
-    api.json("POST", f"/accounts/users/{bo_id}/approve")
+    started = client.post(
+        "/api/accounts/sessions",
+        json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
+    )
+    assert started.status_code == 201, started.text
+    administrator = {"Authorization": f"Bearer {started.json()['session_token']}"}
+    # An administrator's invitation needs no approval (F133, PP-D1): Bo confirms the email.
+    verify_and_approve(client, "bo.reviewer@example.invalid", administrator)
     api.assign_curator(project, bo_id, "artifact")
     bo = DmwApiClient(TestClientTransport(client))
     bo.log_in("bo.reviewer@example.invalid", PASSWORD)
