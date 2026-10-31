@@ -259,7 +259,7 @@
       "message": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz.",
       "reasons": {
         "held_by_library": {
-          "message": "Leiten Sie eine eigene Fassung dieses Projekts ab, um es zu ändern.",
+          "message": "Ändern Sie es in dieser Bibliothek.",
           "title": "Gehört zur Bibliothek {{project}}"
         }
       },

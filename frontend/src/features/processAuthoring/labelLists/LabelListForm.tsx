@@ -8,7 +8,7 @@ import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
-import { itemEditAt, itemTargetOf, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
+import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
@@ -30,8 +30,7 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
   const [content, setContent] = useState(() => base?.content ?? NEW_LABEL_LIST);
   // Row identities stay with their editors when labels move or their keys change.
   const [rowIds, setRowIds] = useState(() => content.labels.map(() => newItemId()));
-  const chosenWithin = useDerivationRoot();
-  const [target] = useState<ItemTarget>(() => itemTargetOf(base, chosenWithin));
+  const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
 
   const { connectSaver, markSaved } = useUnsavedDraft(content);
   const check = useDefinitionCheck(projectId, content, base === null ? null : target.itemId);

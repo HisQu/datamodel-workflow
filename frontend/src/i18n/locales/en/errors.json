@@ -259,7 +259,7 @@
       "message": "What you asked for does not exist, or not in this version. Check the link or the reference.",
       "reasons": {
         "held_by_library": {
-          "message": "Derive this project's own version to change it.",
+          "message": "Change it in that library.",
           "title": "Belongs to the library {{project}}"
         }
       },

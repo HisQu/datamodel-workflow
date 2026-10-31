@@ -11,7 +11,7 @@ import AddToChangeSet from "../draft/AddToChangeSet";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
-import { itemEditAt, itemTargetOf, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
+import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
@@ -65,8 +65,7 @@ function emptyContent(mediaType: ArtifactContent["media_type"], schema: string):
 export default function ArtifactForm({ projectId, options, base }: { projectId: string; options: AuthoringOptions; base: ArtifactBase | null }) {
   const { t } = useTranslation();
   const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? NEW_ARTIFACT);
-  const chosenWithin = useDerivationRoot();
-  const [target] = useState<ItemTarget>(() => itemTargetOf(base, chosenWithin));
+  const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const labelLists = itemsOfKind(options, "label_list");

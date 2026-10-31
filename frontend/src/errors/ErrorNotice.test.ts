@@ -49,7 +49,7 @@ const notice = (compact: boolean) => createElement(ErrorNotice, { error: { kind:
 it("names the library a refused item belongs to, in German and English, without its ID or the server's English", async () => {
   const german = await show("de", createElement(ProjectContext.Provider, { value: PROJECTS }, notice(false)));
   expect(german).toContain("Gehört zur Bibliothek Fictional basis");
-  expect(german).toContain("Leiten Sie eine eigene Fassung dieses Projekts ab");
+  expect(german).toContain("Ändern Sie es in dieser Bibliothek.");
   expect(german).not.toContain(LIBRARY_ID);
   expect(german).not.toContain("which this project pins");
   const english = await show("en", createElement(ProjectContext.Provider, { value: PROJECTS }, notice(false)));
