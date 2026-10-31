@@ -51,10 +51,25 @@ async def list_extractions(
     project_id: str,
     caller: Caller,
     state: Annotated[CurationState | None, Query(description="Only results in this state.")] = None,
+    *,
+    decidable: Annotated[
+        bool,
+        Query(
+            description="Only the results the caller may start a run deciding now, as "
+            '"Accept the knowledge data" picks one (A8): undecided, asked of no '
+            "acceptance step yet, and curated by the caller."
+        ),
+    ] = False,
 ) -> ExtractionListBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    records = await caller.knowledge.extractions.list_of_project(project, state=state)
+    records = await caller.knowledge.extractions.list_of_project(
+        project, state=CurationState.PROPOSED if decidable else state
+    )
+    if decidable:
+        acceptance = caller.threads.knowledge.acceptance_threads
+        actor = caller.principal.user_id
+        records = [record for record in records if await acceptance.startable(record, actor)]
     iris = caller.knowledge.iris
     return ExtractionListBody(items=[ExtractionSummaryBody.of(record, iris) for record in records])
 

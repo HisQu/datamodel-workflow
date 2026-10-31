@@ -39553,6 +39553,18 @@
               "description": "Only results in this state.",
               "title": "State"
             }
+          },
+          {
+            "description": "Only the results the caller may start a run deciding now, as \"Accept the knowledge data\" picks one (A8): undecided, asked of no acceptance step yet, and curated by the caller.",
+            "in": "query",
+            "name": "decidable",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only the results the caller may start a run deciding now, as \"Accept the knowledge data\" picks one (A8): undecided, asked of no acceptance step yet, and curated by the caller.",
+              "title": "Decidable",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
