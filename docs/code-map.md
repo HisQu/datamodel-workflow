@@ -223,6 +223,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
 | `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |
 | `threads-services-layers` | layers | Threads' services: use cases on the shared wiring and tool turns, on turns, on the Thread log |
+| `api-route-independence` | independence | Route packages never import one another; shared dependencies and bodies live under dmw.api (S4's import cycle, 5851464e5) |
 | `api-content-routes-layers` | layers | Content routes: review on change sets, on the project content and corpus routes, on shared bodies |
 | `kernel-layers` | layers | Shared kernel: modules import only layers below them, down to errors and digests |
 | `http-framework-only-in-api` | forbidden | FastAPI, Starlette and uvicorn are used only by the API and the entry point |
