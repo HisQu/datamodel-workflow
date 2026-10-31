@@ -10,8 +10,10 @@ from typing import TYPE_CHECKING, override
 import pytest
 from pydantic import TypeAdapter
 
+from dmw.api.mcp.tools.item_tools import RunTool, RunToolInput
 from dmw.kernel.events import EventBus
-from dmw.kernel.ids import UserId
+from dmw.kernel.ids import AgentSessionKey, UserId
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.domain.action_rules import ActionRefusal
 from dmw.threads.domain.entries import user_author
 from dmw.threads.domain.message_entries import MessagePayload
@@ -22,11 +24,21 @@ from dmw.threads.live.messages import (
     ThreadStateMessage,
     TurnSnapshotMessage,
 )
+from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE as TOOL_RUNS_IN_TURN
 from dmw.threads.services.thread_log.log import EntryDraft, ThreadLog
 from dmw.threads.services.thread_reads.reads import ThreadReads
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
+from tests.threads.process_support import TOOL_RUNS
+from tests.threads.services.mcp_calls.run_tool_support import (
+    finish_run,
+    nth_turn_start,
+    reached,
+    tool_context,
+    tool_thread,
+    units,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -103,6 +115,54 @@ async def test_a_finished_turns_progress_is_gone_for_a_browser_that_returns_late
     await hub.subscribe(connection, thread_id, await _last_number(world, thread_id))
     assert after.snapshot_turns() == []
     assert len(after.of_type("thread_state")) == 1
+
+
+# Spec: WD-4 L-2a, R3-2 (a); Sol design review r0, F1: a tool run the agent asks for is its own
+# turn, not the Run's open turn; a browser that follows while it runs still gets its progress.
+async def test_a_late_follower_gets_the_progress_of_a_tool_run_the_agent_asked_for(
+    processes_world: World,
+) -> None:
+    world = processes_world
+    loaded, tool, _other = await tool_thread(world, start="automatic")
+    thread_id = loaded.thread.thread_id
+    hub = world.threads.live
+    expanded = units(world, "Brother Ortwin")
+    async with connected(world, features=[TOOL_RUNS, TOOL_RUNS_IN_TURN]) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        agent_start = await nth_turn_start(socket, 1)
+        socket.push("turn.accepted", {"turn_id": at(agent_start, "turn_id"), "attempt": 1})
+        await reached(world, agent_start)
+        context = await tool_context(
+            world, loaded, AgentSessionKey.parse(str(at(agent_start, "agent_session", "key")))
+        )
+        call = asyncio.create_task(
+            RunTool().run(context, RunToolInput(tool=tool, inputs={"units": units(world, "Br.")}))
+        )
+        tool_start = await nth_turn_start(socket, 2)
+        tool_turn = str(at(tool_start, "turn_id"))
+        socket.push("turn.accepted", {"turn_id": tool_turn, "attempt": 1})
+        socket.push(
+            "turn.progress",
+            {
+                "turn_id": tool_turn,
+                "progress_sequence": 1,
+                "events": [{"kind": "work_progress", "done": 2, "total": 5}],
+            },
+        )
+        await socket.until_handled()
+
+        late = Browser()
+        connection = hub.open(late, world.host)
+        await hub.subscribe(connection, thread_id, await _last_number(world, thread_id))
+        hub.close(connection)
+        assert tool_turn in late.snapshot_turns()
+
+        finish_run(
+            socket,
+            tool_start,
+            {"expanded": {"kind": "text_units", "value": expanded, "digest": jcs_digest(expanded)}},
+        )
+        await asyncio.wait_for(call, timeout=10)
 
 
 async def test_one_thread_event_is_folded_once_for_all_its_followers(
