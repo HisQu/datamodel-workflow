@@ -174,6 +174,13 @@ def routed(arguments: argparse.Namespace) -> int:
     return code
 
 
+def posix_test(test: str) -> str:
+    """A --tests path with `/` between its parts, as git's tree and a Linux job's pytest read it,
+    also when written on Windows with `\\` (Sol r1 on QL-G1); a node id keeps its test part."""
+    path, separator, name = test.partition("::")
+    return path.replace("\\", "/") + separator + name
+
+
 def unknown_tests(tip: str, tests: tuple[str, ...]) -> list[str]:
     """Each --tests path that names nothing under server/ at `tip`, which pytest under server/
     would collect nothing from (QL-G1, dmw-gate-focused-a3d4c5a6-da02: exit 5 after a fleet
@@ -273,7 +280,7 @@ def requested(arguments: argparse.Namespace) -> plan.Request:
     return plan.Request(
         purpose=purpose,
         decides=arguments.decides,
-        tests=tuple(arguments.tests or ()),
+        tests=tuple(posix_test(test) for test in arguments.tests or ()),
         workers=arguments.workers,
         clean=arguments.clean,
     )

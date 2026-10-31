@@ -135,6 +135,7 @@ def test_a_builders_fleet_gate_checks_before_it_submits(
     [
         (["tests/api/test_a.py"], False, None),
         (["tests/api/test_a.py::test_one", "tests/api"], False, None),
+        (["tests\\api\\test_a.py"], False, None),
         (["server/tests/api/test_a.py"], True, "relative to server/: tests/api/test_a.py"),
         (["tests/api/test_nowhere.py"], True, None),
     ],
@@ -157,6 +158,8 @@ def test_named_tests_that_name_nothing_under_server_are_refused_first(
 
     def local_gate(unit: SimpleNamespace, **_kwargs: object) -> int:
         ran.append(unit.lane)
+        # What pytest gets: paths with `/`, as a Linux job reads them (Sol r1 on QL-G1).
+        assert all("\\" not in test for test in unit.tests)
         return 0
 
     monkeypatch.setattr(cli, "local_gate", local_gate)
