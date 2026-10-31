@@ -22,7 +22,7 @@ from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     RETIRE_STALE_MEMORIES,
 )
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
-from tests.content.process.test_process_item_checks import _paths, _step, _tool_step
+from tests.content.process.item_checks import support
 from tests.threads.memories.test_memories import _draft, _passage, _save, _thread
 
 if TYPE_CHECKING:
@@ -72,10 +72,12 @@ def test_the_four_cleanup_operations_are_catalogue_tools_with_a_period_each() ->
 @pytest.mark.parametrize("tool", list(CLEANUP_TOOLS.values()), ids=lambda tool: tool.reference.name)
 def test_a_step_may_name_a_cleanup_tool_with_its_period_and_no_inputs(tool: CleanupTool) -> None:
     def cleanup_step(days: int) -> dict[str, JsonValue]:
-        return _tool_step(tool=str(tool.reference), inputs={}, parameters={tool.parameter: days})
+        return support.tool_step(
+            tool=str(tool.reference), inputs={}, parameters={tool.parameter: days}
+        )
 
-    assert _paths(_step(cleanup_step(tool.default_days))) == set()
-    assert _paths(_step(cleanup_step(0))) != set(), "a period is at least one day"
+    assert support.paths(support.step(cleanup_step(tool.default_days))) == set()
+    assert support.paths(support.step(cleanup_step(0))) != set(), "a period is at least one day"
 
 
 @pytest.mark.mongo_integration

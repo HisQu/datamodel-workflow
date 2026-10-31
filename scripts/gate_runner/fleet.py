@@ -20,15 +20,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, Final, TextIO, override
+from typing import TYPE_CHECKING, Final, TextIO, override
 
 from . import gta_input
 from .common import CHECK_OUTPUTS_RESULT, GateError, capture
+from .memory import memory_sampled
 from .plan import LANES, UNIT_VARIABLE, Need, Purpose
 
 if TYPE_CHECKING:
@@ -56,7 +56,6 @@ SUMMARY_PREFIX: Final = "GATE "
 # How often the waiting side says why the job still waits.
 WAIT_SLICE_SECONDS: Final = 300
 RETRY_SECONDS: Final = 15
-MEMORY_SAMPLE_SECONDS: Final = 2
 LINUX_STEP: Final = 'eval "$(sh scripts/fleet/install-toolchain.sh env)" && exec python "$@"'
 
 
@@ -80,6 +79,8 @@ CAPABILITIES: Final = {
 }
 # Lifts a kind's ceiling for a gate that decides a merge (fleet F64); the grant sets its height.
 MERGE_GATE_CLASS: Final = "merge-gate"
+# Ranks with merge gates for a job that decides a deploy: a sandbox, a rehearsal (fleet's class).
+DEPLOY_CHECK_CLASS: Final = "deploy-check"
 
 
 class FleetError(GateError):
@@ -390,57 +391,6 @@ def report(job_id: str, ended: dict[str, str]) -> int:
     return 0 if ended["state"] == "done" and summary.startswith("GATE PASSED") else 1
 
 
-def available_memory_gb() -> float:
-    """The host's available memory: what the fleet's own probe reads (MemAvailable; on Windows,
-    free and standby pages), so Docker's and WSL's VMs count as used."""
-    if sys.platform == "win32":
-        import ctypes  # noqa: PLC0415 - platform-specific
-
-        class MemoryStatus(ctypes.Structure):
-            _fields_: ClassVar = [
-                ("length", ctypes.c_ulong),
-                ("load", ctypes.c_ulong),
-                ("total_physical", ctypes.c_ulonglong),
-                ("available_physical", ctypes.c_ulonglong),
-                ("rest", ctypes.c_ulonglong * 5),
-            ]
-
-        status = MemoryStatus(length=ctypes.sizeof(MemoryStatus))
-        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
-        available_bytes = float(status.available_physical)
-    else:
-        with Path("/proc/meminfo").open(encoding="ascii") as meminfo:
-            line = next(line for line in meminfo if line.startswith("MemAvailable:"))
-        available_bytes = float(line.split()[1]) * 1024
-    return available_bytes / 2**30
-
-
-@contextlib.contextmanager
-def host_memory_sampled() -> Iterator[None]:
-    """Sample the host's available memory while the gate runs, then print its peak rise: the
-    measurement a lane's ram_gb comes from (plan.py). Other work on the host counts too."""
-    samples = [available_memory_gb()]
-    stop = threading.Event()
-
-    def sample() -> None:
-        while not stop.wait(MEMORY_SAMPLE_SECONDS):
-            samples.append(available_memory_gb())
-
-    sampler = threading.Thread(target=sample, daemon=True)
-    sampler.start()
-    try:
-        yield
-    finally:
-        stop.set()
-        sampler.join()
-        print(
-            f"\nHost memory during the gate: {samples[0] - min(samples):.1f} GB peak rise "
-            f"(available {samples[0]:.1f} GB at the start, {min(samples):.1f} GB at the lowest; "
-            f"{len(samples)} samples, every {MEMORY_SAMPLE_SECONDS} s).",
-            flush=True,
-        )
-
-
 class Tee(io.TextIOBase):
     """A text stream that writes to its stream and to the job's log."""
 
@@ -472,7 +422,7 @@ def logged_to_job_results() -> Iterator[None]:
     with (Path(results) / LOG_NAME).open("w", encoding="utf-8") as log:
         sys.stdout, sys.stderr = Tee(streams[0], log), Tee(streams[1], log)
         try:
-            with host_memory_sampled():
+            with memory_sampled():
                 yield
         finally:
             sys.stdout, sys.stderr = streams

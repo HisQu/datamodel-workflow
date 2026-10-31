@@ -304,7 +304,7 @@ nrese-down:
 # Run every test and check, as CI does.
 check: check-leaves
 
-# The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors.
+# The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
 _static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
@@ -389,6 +389,7 @@ code-map:
     python scripts/code_map.py
 
 # Fail if a package lacks its purpose statement or docs/code-map.md is stale (run `just code-map`).
+[group('quick')]
 check-code-map:
     python scripts/code_map.py --check
 
@@ -397,10 +398,12 @@ check-core-boundary:
     python scripts/check_core_boundary.py
 
 # Fail if AGENTS.md passes 200 lines: every agent reads it whole (Johannes, 26 Oct 2026).
+[group('quick')]
 check-agents-size:
     python scripts/check_agents_size.py
 
 # Fail if a hand-written file passes 500 lines (Python anywhere, the web app's and the connector's TypeScript and CSS; the table in scripts/check_file_size.py) or a file over the limit grows (scripts/file_size_baseline.toml lists today's).
+[group('quick')]
 check-file-size:
     python scripts/check_file_size.py
 
@@ -412,6 +415,7 @@ check-test-waits:
     python scripts/check_test_waits.py
 
 # Fail if a script the fleet runs on a Linux host doesn't parse (`sh -n` on scripts/fleet/*.sh), so a quote slip fails here and not in every Linux fleet job.
+[group('quick')]
 check-fleet-scripts:
     python scripts/check_fleet_scripts.py
 
@@ -421,6 +425,7 @@ check-scripts-types:
     uv run --directory server mypy --platform linux --exclude /demo/ ../scripts
 
 # Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
+[group('quick')]
 check-one-owner:
     python scripts/check_one_owner.py
 
