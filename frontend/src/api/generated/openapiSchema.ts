@@ -6312,15 +6312,17 @@ export interface components {
             /** Edit */
             edit: components["schemas"]["ReplaceItemBody"] | components["schemas"]["DeriveItemBody"];
             /**
-             * Opened
-             * @description The Workflow version the editor opened: a placement the draft changed since is never continued in an earlier save's copy.
-             */
-            opened: string;
-            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             operation: "carry";
+            /**
+             * Submitted
+             * @description The draft's placements by key as the editor last saved them, or as it opened them before any save: a placement changed since is never continued in an earlier save's copy.
+             */
+            submitted: {
+                [key: string]: string;
+            };
         };
         /** ChangeCountsBody */
         ChangeCountsBody: {

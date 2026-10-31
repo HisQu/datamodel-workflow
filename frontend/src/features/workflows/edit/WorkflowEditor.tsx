@@ -20,7 +20,7 @@ import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
-import { carrying, NO_CARRIED_COPIES, withSavedStep, type CarriedCopies } from "../model/carriedCopies";
+import { carrying, NO_CARRIED_COPIES, placementsOf, withSavedStep, type CarriedCopies } from "../model/carriedCopies";
 import { workflowChanges } from "../model/workflowChanges";
 import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
@@ -71,6 +71,9 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const [message, setMessage] = useState("");
   const [drawer, setDrawer] = useState<StepDrawer | null>(null);
   const [copies, setCopies] = useState<CarriedCopies>(NO_CARRIED_COPIES);
+  /** The placements the last successful save sent, or as opened: a save's copy continues only where the draft kept them (D-8b). */
+  const [submitted, setSubmitted] = useState(() => placementsOf(base.content));
+  const sending = useRef(submitted);
   const preparation = useThreadPreparation();
   const here = useHerePath();
   /** The change set a step made in the step form went into: the Workflow is suggested there too. */
@@ -171,7 +174,14 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   // Derived within the Run's Workflow where the person chose Derive; a Workflow this project doesn't hold is derived as the root itself.
   const chosenWithin = useDerivationRoot();
   const [derivation] = useState(() => derivationOf(chosenWithin, base.reference));
-  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [carrying(await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft), copies, base.reference)]], [projectId, base, draft, derivation, copies]);
+  const commits = useCallback((): readonly CommitBuilder[] => {
+    sending.current = placementsOf(draft);
+    return [async (head) => [carrying(await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft), copies, submitted)]];
+  }, [projectId, base, draft, derivation, copies, submitted]);
+  const workflowAdded = (changeSetId: string) => {
+    setSessionChangeSetId(changeSetId);
+    setSubmitted(sending.current);
+  };
 
   return (
     <div className="space-y-3">
@@ -245,7 +255,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           commits={commits}
           blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : null}
           onSaved={markSaved}
-          onAdded={setSessionChangeSetId}
+          onAdded={workflowAdded}
           initialChangeSetId={stepChangeSetId}
           notice={<p className="app-help-text text-xs">{t(problems.count > 0 ? "workflows.edit.problemsNotice" : "workflows.edit.reviewNotice")}</p>}
         />

@@ -187,16 +187,17 @@ class CarryCopiesBody(_Body):
     operation: Literal["carry"]
     edit: Annotated[ReplaceItemBody | DeriveItemBody, Field(discriminator="operation")]
     copies: list[CarriedCopyBody] = Field(min_length=1)
-    opened: VersionRefText = Field(
-        description="The Workflow version the editor opened: a placement the draft changed "
-        "since is never continued in an earlier save's copy."
+    submitted: dict[str, VersionRefText] = Field(
+        description="The draft's placements by key as the editor last saved them, or as it "
+        "opened them before any save: a placement changed since is never continued in an "
+        "earlier save's copy."
     )
 
     def to_edit(self) -> ProjectEdit:
         return CarryCopies(
             edit=self.edit.to_edit(),
             copies=tuple(copy.to_copy() for copy in self.copies),
-            opened=VersionRef.parse(self.opened),
+            submitted={key: VersionRef.parse(pin) for key, pin in self.submitted.items()},
         )
 
 

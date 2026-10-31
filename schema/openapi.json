@@ -2647,14 +2647,15 @@
             ],
             "title": "Edit"
           },
-          "opened": {
-            "description": "The Workflow version the editor opened: a placement the draft changed since is never continued in an earlier save's copy.",
-            "title": "Opened",
-            "type": "string"
-          },
-          "operation": {"const": "carry", "title": "Operation", "type": "string"}
+          "operation": {"const": "carry", "title": "Operation", "type": "string"},
+          "submitted": {
+            "additionalProperties": {"type": "string"},
+            "description": "The draft's placements by key as the editor last saved them, or as it opened them before any save: a placement changed since is never continued in an earlier save's copy.",
+            "title": "Submitted",
+            "type": "object"
+          }
         },
-        "required": ["operation", "edit", "copies", "opened"],
+        "required": ["operation", "edit", "copies", "submitted"],
         "title": "CarryCopiesBody",
         "type": "object"
       },

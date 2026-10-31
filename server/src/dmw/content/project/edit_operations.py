@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.ids import ItemId
@@ -100,10 +102,10 @@ class CarryCopies:
     edit: ReplaceItem | DeriveItem
     """The Workflow's own edit: its content is the editor's draft."""
     copies: tuple[CarriedCopy, ...]
-    opened: VersionRef
-    """The Workflow version the editor opened, which the draft started from: a placement the
-    draft kept as opened may continue in the copy an earlier save made; one it changed is the
-    person's choice and is never continued."""
+    submitted: Mapping[str, VersionRef]
+    """The draft's placements by key as the editor last saved them, or as it opened them before
+    any save: a placement the draft still has as submitted may continue in the copy that save
+    made; one changed since is the person's choice and is never continued."""
 
 
 type ItemEdit = CreateItem | ReplaceItem | PatchRdfItem | RemoveItem
