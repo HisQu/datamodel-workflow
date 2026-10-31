@@ -2,7 +2,8 @@
 
 A package worktree is `.local/wt/<package>` beside the shared checkout (the worktree on branch v2),
 on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` moves one to
-`.local/wt-retired`, keeping its branch, only when nothing in it can be lost (worktree_guards.py);
+`.local/wt-retired`, keeping its branch, only when nothing in it can be lost (worktree_guards.py),
+Lords Command's copies set aside in `<package>.scratch` first (worktree_lords.py);
 `purge` removes what was retired before the retention, after the same guards again, so what they
 can't see stays recoverable until then. Every `new` and `retire --yes` also retires one package
 merged and past its owner file's date, and purges one that is due, so nobody has to run either
@@ -27,10 +28,8 @@ import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 import tomllib
 from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -42,7 +41,6 @@ from worktree_guards import (
     beside_of,
     git,
     ignored,
-    is_link,
     merged,
     refuse_links,
     retirement,
@@ -52,6 +50,8 @@ from worktree_guards import (
 )
 from worktree_leftovers import left_behind
 from worktree_lock import acting
+from worktree_lords import LORDS_COPIES, held_aside, set_aside
+from worktree_marks import Stage, read_mark, write_mark
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -74,20 +74,6 @@ GIT_RULES: Final = (".gitignore", ".gitattributes")
 LOCK_FILE: Final = "wt.lock"
 # How long a command waits for another's to end before it refuses.
 LOCK_WAIT_SECONDS: Final = 600
-
-
-class Stage(StrEnum):
-    """A retired package's state, in its mark with the date it began."""
-
-    RETIRING = "retiring"
-    """Moving aside; if it stopped, `retire` finishes it."""
-    RETIRED = "retired"
-    """Aside; `purge` removes it once the retention has passed."""
-    PURGING = "purging"
-    """Being removed after its guards passed; if it stopped, `purge` finishes it."""
-
-
-MARK_TEXT: Final = re.compile(r"(retiring|retired|purging) (\d{4}-\d{2}-\d{2})")
 
 
 def today() -> datetime.date:
@@ -143,31 +129,6 @@ def new(repository: Path, package: str, owner: str, expires: datetime.date) -> N
     )
 
 
-def read_mark(mark: Path) -> tuple[Stage, datetime.date] | None:
-    """The mark's stage and date; None for a link, a folder, a file that can't be read or text
-    `retire` didn't write, which is never shown."""
-    try:
-        if is_link(mark) or not mark.is_file():
-            return None
-        found = MARK_TEXT.fullmatch(mark.read_text(encoding="utf-8", errors="replace").strip())
-        return (Stage(found[1]), datetime.date.fromisoformat(found[2])) if found else None
-    except (OSError, ValueError):
-        return None
-
-
-def write_mark(mark: Path, stage: Stage, since: datetime.date) -> None:
-    """Replace the mark whole: a write that fails leaves the stage it had. The draft is a new
-    file under a random name beside it, never an existing one (a hard link could lead out)."""
-    descriptor, name = tempfile.mkstemp(dir=mark.parent, prefix=f".{mark.name}.")
-    draft = Path(name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(f"{stage} {since.isoformat()}\n")
-        draft.replace(mark)
-    finally:
-        draft.unlink(missing_ok=True)
-
-
 def remove(path: Path) -> None:
     """Remove a folder or file, long paths and read-only files included."""
     long = Path("\\\\?\\" + str(path)) if sys.platform == "win32" else path
@@ -186,6 +147,22 @@ def remove(path: Path) -> None:
             long.unlink()
 
 
+def aside_into(scratch: Path, copies: list[str], moving: list[Path]) -> list[Path]:
+    """The scratch folder a retire sets Lords' copies aside in, when it doesn't move already;
+    refused where it holds one of them, before anything moves."""
+    if held := held_aside(scratch, copies):
+        message = f"{scratch / LORDS_COPIES} holds already:\n  " + "\n  ".join(held)
+        raise Refused(message)
+    return [scratch] if copies and scratch not in moving else []
+
+
+def say_aside(scratch: Path, copies: list[str]) -> None:
+    """A dry run's line for each of Lords' copies a retire would set aside, and where."""
+    if copies:
+        aside = "".join(f"\n  {path}" for path in copies)
+        print(f"Would set aside Lords' copies in {scratch / LORDS_COPIES}:{aside}")  # noqa: T201
+
+
 def retire(repository: Path, package: str, *, act: bool) -> None:
     """Move a guarded worktree and what sits beside it to .local/wt-retired, keeping its branch:
     whatever the guards can't see (an object store another repository borrows, an NTFS stream)
@@ -199,17 +176,18 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
     if os.path.lexists(mark) and (stage is None or stage[0] is not Stage.RETIRING):
         message = f"{package} is retired already: `just wt purge` removes it"
         raise Refused(message)
-    tree, destination = root / package, retired / package
+    tree, destination, scratch = root / package, retired / package, root / f"{package}.scratch"
     if stage is None or os.path.lexists(tree):
-        tree, beside, size = retirement(repository, root, package)
-        moving = [tree, *beside]
+        found = retirement(repository, root, package)
+        moving, size, copies = [tree, *found.beside], found.size, found.lords_copies
     else:  # the tree moved before the retire stopped: what was beside it follows
         refuse_links([destination])
         if worktrees(repository).get(destination) is None:
             message = f"{package}'s tree is in neither {root} nor {retired}: `git worktree list`"
             raise Refused(message)
-        moving, size = beside_of(root, package), 0
+        moving, size, copies = beside_of(root, package), 0, []
         refuse_links(moving)
+    moving += aside_into(scratch, copies, moving)
     if taken := [
         str(retired / path.name) for path in moving if os.path.lexists(retired / path.name)
     ]:
@@ -217,6 +195,7 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
         raise Refused(message)
     names = ", ".join(map(str, moving))
     if not act:
+        say_aside(scratch, copies)
         print(  # noqa: T201
             f"Would move {names} to {retired}, keeping branch wt/{package}: {size / 2**30:.2f} GiB."
         )
@@ -226,6 +205,7 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
     try:
         retired.mkdir(exist_ok=True)
         write_mark(mark, Stage.RETIRING, today())
+        set_aside(tree, scratch, copies)
         for path in moving:
             if path == tree:
                 git(repository, "worktree", "move", str(tree), str(destination))
@@ -301,12 +281,12 @@ def purge_one(repository: Path, retired: Path, package: str, days: int, *, act: 
         return kept or Purged("")
     stopped = stage[0] is Stage.PURGING
     try:
-        tree, beside, size = retirement(repository, retired, package, purge_stopped=stopped)
+        found = retirement(repository, retired, package, purge_stopped=stopped)
     except (Refused, OSError, subprocess.CalledProcessError) as error:
         # A guard that can't be checked keeps the package as a refusal does.
         hint = f" (`just wt purge --finish {package}`)" if stopped else ""
         return Purged(f"kept: {error}{hint}")
-    removal = f"with branch wt/{package}: {size / 2**30:.2f} GiB"
+    removal = f"with branch wt/{package}: {found.size / 2**30:.2f} GiB"
     if not act:
         return Purged(f"would {'finish its stopped purge' if stopped else 'remove'}, {removal}")
     try:
@@ -315,7 +295,7 @@ def purge_one(repository: Path, retired: Path, package: str, days: int, *, act: 
         why = f"its mark couldn't be written ({error}); nothing was removed, so purge again"
         return Purged(f"kept: {why}")
     try:
-        remove_all(repository, tree, beside, package)
+        remove_all(repository, found.tree, found.beside, package)
         remove(mark)  # last, so a stop leaves it at `purging`
     except (OSError, subprocess.CalledProcessError) as error:
         why = f"stopped part way through ({error}); the next purge finishes it"
