@@ -41,6 +41,9 @@ if TYPE_CHECKING:
 
 SEED_CACHE: Final = Path("~/fleet/cache/dmw-sandbox/seeds")
 KEPT_PER_HOST: Final = 3
+# A world may hold what times out (an invitation lasts 168 hours): a snapshot older than this is
+# built again, so what it holds is as fresh as a seed made that day.
+MOST_AGE_HOURS: Final = 24
 # A build that stopped part way leaves a hidden folder; none takes this long to finish.
 UNFINISHED_HOURS: Final = 6
 DATABASE_ARCHIVE: Final = "database.archive.gz"
@@ -177,8 +180,13 @@ def snapshot_key(recipe: SeedRecipe, checkout: Path, app_commit: str, files: Pat
 
 
 def stored(recipe: SeedRecipe, key: str) -> Snapshot | None:
+    """The recipe's snapshot for this key, unless there is none or it is past MOST_AGE_HOURS."""
     folder = SEED_CACHE.expanduser() / folder_name(recipe, key)
-    return Snapshot(folder) if (folder / MANIFEST_FILE).is_file() else None
+    try:
+        made = float(json.loads((folder / MANIFEST_FILE).read_text(encoding="utf-8"))["made"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return Snapshot(folder) if time.time() - made < MOST_AGE_HOURS * 3600 else None
 
 
 def restore(stack: Stack, snapshot: Snapshot, seed_files: Path) -> None:
@@ -277,7 +285,8 @@ def stop_group(process: subprocess.Popen[str]) -> None:
 
 def store(recipe: SeedRecipe, key: str, stack: Stack, seed_files: Path) -> None:
     """Write the snapshot beside the cache and move it in whole, so a job never meets half of
-    one; another job's snapshot of the same key, stored first, is kept instead."""
+    one; another job's snapshot of the same key, stored first and still young, is kept instead,
+    and one past its age is replaced."""
     cache = SEED_CACHE.expanduser()
     cache.mkdir(parents=True, exist_ok=True)
     final = cache / folder_name(recipe, key)
@@ -289,8 +298,10 @@ def store(recipe: SeedRecipe, key: str, stack: Stack, seed_files: Path) -> None:
         for name in SEED_FILES:
             if (seed_files / name).is_file():
                 shutil.copyfile(seed_files / name, building / name)
-        manifest = {"recipe": recipe.name, "key": key, "stored": time.strftime("%Y-%m-%dT%H:%M")}
+        manifest = {"recipe": recipe.name, "key": key, "made": time.time()}
         (building / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")  # noqa: TID251
+        if final.exists() and stored(recipe, key) is None:
+            shutil.rmtree(final, ignore_errors=True)
         if not final.exists():
             building.rename(final)
     finally:

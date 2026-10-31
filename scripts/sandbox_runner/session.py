@@ -149,6 +149,9 @@ def held(cli: str, session: Session, queue_deadline: float) -> int:
     started = Started(origin=f"http://127.0.0.1:{port}")
     try:
         spec = job.held_spec(session.seed, session.sources, port, session.minutes)
+        # The spec names the job, so a stop while it is submitted, or an answer that can't be
+        # read, still cancels it.
+        started.job_id = str(spec["id"])
         if (job_id := fleet.submit(cli, spec)) is None:
             message = "the fleet's coordinator can't be reached; nothing runs here instead"
             raise SandboxError(message)

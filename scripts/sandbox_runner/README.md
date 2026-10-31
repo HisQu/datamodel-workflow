@@ -118,7 +118,8 @@ job, and the job's own logs come back into `job/`.
   `~/fleet/cache/dmw-sandbox/seeds/`. Later jobs restore it in seconds, and each walks with its
   own copy of the seed files. Its key covers the code that writes it (the recipe's app paths, this
   folder), RG_data's commit and the MongoDB image, so every walk at one commit restores and a
-  change to that code builds it once more. A host keeps the three most recently used.
+  change to that code builds it once more. A snapshot older than a day is built again, since a
+  world may hold what times out (invitations). A host keeps the three most recently used.
 - **The walk** ([drive.ts](../../frontend/scripts/sandbox/drive.ts)): headless Chromium from the
   app's pinned playwright-core, signed in through the app's own `POST /api/accounts/sessions`.
 
