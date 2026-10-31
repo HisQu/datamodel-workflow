@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
+PLACE: Final = "Nirgendwo"
+"""The place the world's subject document names, which the fake agent marks."""
 CAREFUL: Final = PromptContent(
     kind="prompt",
     name="Careful marking",
@@ -63,7 +65,7 @@ async def test_a_steps_own_instructions_go_in_its_turn_and_a_later_step_gets_non
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         first = started_turns(socket)[0]
-        await annotate_and_finish(world, socket, first)
+        await annotate_and_finish(world, socket, first, place=PLACE)
         await settle(world, socket)
         await socket.wait_for("turn.start", count=2)
         second = started_turns(socket)[1]
@@ -120,11 +122,11 @@ async def test_a_talk_whose_shared_session_opens_fresh_sends_the_reviewed_steps_
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         first = started_turns(socket)[0]
-        await annotate_and_finish(world, socket, first)
+        await annotate_and_finish(world, socket, first, place=PLACE)
         await settle(world, socket)
         continued = await _talk(world, thread_id, "talk-continued")
         await socket.wait_for("turn.start", count=2)
-        await annotate_and_finish(world, socket, started_turns(socket)[1], place="Irgendwo")
+        await annotate_and_finish(world, socket, started_turns(socket)[1], place=PLACE)
         await settle(world, socket)
         evicted = {"session_key": str(at(first, "agent_session", "key")), "reason": "evicted"}
         socket.push("agent_session.closed", evicted)
