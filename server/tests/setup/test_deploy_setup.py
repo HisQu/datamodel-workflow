@@ -149,16 +149,12 @@ def test_the_front_is_one_choice(tmp_path: Path) -> None:
     assert not (tmp_path / "deploy.env").exists()
 
 
-def _labels() -> list[str]:
-    """The proof's own owner label, or the gate run's labels when a gate runs it."""
-    labels: list[str] = docker_labels.label_arguments(docker_labels.owned(BACKUP_PROOF_OWNER))
-    return labels
-
-
 @pytest.fixture
 def backup_restore_volumes() -> Iterator[tuple[str, str]]:
     docker = shutil.which("docker")
     assert docker is not None, "Docker CLI is required for the real-volume backup proof"
+    # The proof's own owner label, or the gate run's labels when a gate runs it.
+    labels = docker_labels.label_arguments(docker_labels.owned(BACKUP_PROOF_OWNER))
     prefix = f"{BACKUP_PROOF_OWNER}-{uuid4().hex}"
     names = (f"{prefix}-backup", f"{prefix}-restore")
     created: list[str] = []
@@ -166,7 +162,7 @@ def backup_restore_volumes() -> Iterator[tuple[str, str]]:
         for name in names:
             volume = f"{name}_server-data"
             subprocess.run(  # noqa: S603 - unique test-owned named volume
-                [docker, "volume", "create", *_labels(), volume],
+                [docker, "volume", "create", *labels, volume],
                 check=True,
                 timeout=30,
             )
@@ -189,8 +185,9 @@ def test_backup_and_restore_preserve_server_files_and_replace_old_files(
     # _compose_config_passes stands in for mongodump, dropDatabase and mongorestore execs.
     monkeypatch.setattr(deploy_setup, "compose", lambda *_: 0)
     image = deploy_setup.pinned_versions.load().images["mongo"].reference
+    labels = docker_labels.label_arguments(docker_labels.owned(BACKUP_PROOF_OWNER))
     docker = ["docker", "run", "--rm", "--network", "none"]
-    docker.extend(["--memory", "128m", "--cpus", "1", *_labels()])
+    docker.extend(["--memory", "128m", "--cpus", "1", *labels])
     installations = [deploy_installation.Installation(tmp_path / name) for name in ("a", "b")]
     seeds = (
         "mkdir /fixture/nested && printf 'alpha\\n' > /fixture/note.txt"
