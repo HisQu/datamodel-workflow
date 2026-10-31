@@ -1,5 +1,6 @@
 """Routes of process authoring for the web forms (authoring-ui AU-9): definition validation
-and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove."""
+and the step catalogue. Its MCP catalogue and content route body coupling is baselined
+debt to remove."""
 
 from __future__ import annotations
 
