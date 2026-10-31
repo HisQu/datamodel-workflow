@@ -42,7 +42,7 @@ One rule of the kernel's references (C1-01), over the server's code (`server/src
   (the field types built on them) read a version reference, `<id>@<object id>`. A regular
   expression or a field's `pattern=` that names `@` with a 40- or 64-character hash, or a
   `split`, `rsplit`, `partition` or `rpartition` on `"@"`, elsewhere is a finding; one on an
-  e-mail address is not.
+  e-mail address is not. Building a reference by pasting text is not checked here.
 
 Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed
 file may not gain sites, and the list only shrinks. Test files are not checked. Run from the
