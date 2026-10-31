@@ -42,6 +42,25 @@ def test_a_project_gives_groups_roles(tmp_path: Path) -> None:
         release_test_database(settings)
 
 
+def test_an_invitation_link_says_what_it_gives(tmp_path: Path) -> None:
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            project_id, administrator, _, _ = _project_with_reader(client)
+            editors = _group_id(
+                client.post("/api/accounts/groups", headers=administrator, json={"name": "Editors"})
+            )
+            given = client.put(
+                f"/api/projects/{project_id}/groups/{editors}/role",
+                headers=administrator,
+                json={"role": "contributor"},
+            )
+            assert given.status_code == 204, given.text
+            _invitation_preview(client, administrator, project_id, editors)
+    finally:
+        release_test_database(settings)
+
+
 def _groups(client: TestClient) -> None:
     project_id, administrator, _, reader = _project_with_reader(client)
     outsider, outsider_id = _account_without_project(client, administrator)
@@ -89,7 +108,6 @@ def _groups(client: TestClient) -> None:
     assert [(at(item, "name"), at(item, "role")) for item in groups] == [("Editors", "contributor")]
     reached = {at(person, "user_id") for person in each(groups[0], "people_reached")}
     assert reached == {outsider_id, reader_id}
-    _invitation_preview(client, administrator, project_id, editors)
 
     # A project's own group is given roles in that project only.
     own = _group_id(
@@ -155,6 +173,23 @@ def _invitation_preview(
     (term,) = each(words, "terms")
     assert at(term, "iri") == tool
     assert "de" in {at(label, "language") for label in each(term, "labels")}
+    assert (at(words, "step_kinds"), at(words, "step_kind_axes")) == ({}, {})
+    # An invitation whose holder curates nothing carries no words at all.
+    nothing = client.post(
+        "/api/accounts/invitations",
+        headers=administrator,
+        json={
+            "email": "eli.fictional@example.invalid",
+            "account_role": "member",
+            "membership": None,
+        },
+    )
+    bare = {"acceptance_token": at(_ok(nothing, 201), "acceptance_token")}
+    bare_words = at(_ok(client.post("/api/accounts/invitations/preview", json=bare)), "preview")
+    assert {
+        field: at(bare_words, "kind_words", field)
+        for field in ("terms", "item_kinds", "step_kinds", "step_kind_axes")
+    } == {"terms": [], "item_kinds": {}, "step_kinds": {}, "step_kind_axes": {}}
 
     revoked = client.post(
         f"/api/accounts/invitations/{at(_ok(invitation, 201), 'invitation', 'id')}/revoke",

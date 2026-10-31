@@ -68,5 +68,6 @@ class ProcessTermsBody(_Body):
             step_kind_axes={
                 kind: StepKindAxesBody(needs_person=axes.needs_person, uses_llm=axes.uses_llm)
                 for kind, axes in KIND_AXES.items()
+                if kind in words.step_kinds
             },
         )
