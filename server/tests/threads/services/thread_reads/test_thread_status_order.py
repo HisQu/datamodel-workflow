@@ -153,3 +153,41 @@ async def test_startup_adds_the_completion_entry_and_outcome_to_w22s_first_shape
     assert upgraded is not None
     assert upgraded.projection.workflow == current.projection.workflow
     assert upgraded.projection == thread_facts(await restarted.reads.overview(thread_id)).projection
+
+
+async def test_startup_writes_the_waiting_requests_audience_into_shape_3_and_counts_it(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """W-22 landing 3 slice 1: a record of shape 2 has no response kind for its open request and
+    no missing inputs for its current step; it reads with their defaults, `recover` writes them,
+    and logs how many records it wrote, which is how many were of an older shape."""
+    started = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional Workflow run",
+        workflow=world.workflow,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="shape-2",
+    )
+    thread_id = started.thread.thread_id
+    current = await _line(world, thread_id)
+    collection = world.connection.document_collection(THREADS_COLLECTION_NAME)
+    await collection.update_one(
+        {"_id": thread_id.value},
+        {"$unset": {"open_human_step_response_kind": ""}, "$set": {"projection_version": 2}},
+    )
+    older = await collection.count({"projection_version": {"$not": {"$gte": PROJECTION_VERSION}}})
+
+    restarted = world.restarted()
+    with caplog.at_level("INFO", logger="dmw.threads.module.facade"):
+        await restarted.recover()
+
+    stored = await collection.find_one({"_id": thread_id.value})
+    assert stored is not None
+    assert stored["projection_version"] == PROJECTION_VERSION == 3
+    upgraded = await restarted.reads.listing(thread_id)
+    assert upgraded is not None
+    assert upgraded.projection.open_human_step == current.projection.open_human_step
+    assert upgraded.projection.current_step == current.projection.current_step
+    assert f"{older} Threads written in shape {PROJECTION_VERSION}" in caplog.messages
