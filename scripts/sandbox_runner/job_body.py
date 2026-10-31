@@ -211,7 +211,9 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> di
     driver: Service | None = None
     try:
         log = stack.logs / f"drive-{walk.name}.log"
-        driver = Service(argv, stack.files / "frontend", dict(os.environ), log)
+        # The browser's own stderr in the walk's log too: a stall shows what Chromium said (D2b).
+        environment = {**os.environ, "DEBUG": "pw:browser"}
+        driver = Service(argv, stack.files / "frontend", environment, log)
         code = driver.wait()
     finally:
         if driver is not None:
