@@ -15,7 +15,7 @@ from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.ids import ChangeSetId, TurnId, UserId
 from dmw.threads.domain.entries import SYSTEM_AUTHOR, OutcomeNoticePayload
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.domain.path_types import WorkflowOutline
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import NoDecision, RequestAgentTurn, decide
 from dmw.threads.domain.turn_entries import ChangeSetResult
@@ -72,7 +72,7 @@ def test_an_approval_leaves_the_review_waiting_and_a_merge_makes_the_merge_step_
     assert _states(log)["review"] is StepProgressState.DONE
     assert view.outputs[("review", OutputPartName.CHOICE)].text == "merge"
     assert view.outputs[("review", OutputPartName.RESULT)].structured == CHANGE_SET
-    decision = decide(view, REVIEW_OUTLINE, serves_participants=False)
+    decision = decide(view, REVIEW_OUTLINE, NO_PERSON_INPUTS, serves_participants=False)
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "merge"
 
@@ -91,7 +91,9 @@ def test_a_send_back_makes_the_proposing_step_due_on_request() -> None:
     }
     assert not view.step_progress["propose"].automatic_eligible
     assert view.open_human_step is None
-    assert isinstance(decide(view, REVIEW_OUTLINE, serves_participants=False), NoDecision)
+    assert isinstance(
+        decide(view, REVIEW_OUTLINE, NO_PERSON_INPUTS, serves_participants=False), NoDecision
+    )
 
 
 def test_a_scrap_settles_the_review_and_nothing_after_it_runs() -> None:
@@ -100,7 +102,9 @@ def test_a_scrap_settles_the_review_and_nothing_after_it_runs() -> None:
     view = fold_path(log.entries, REVIEW_OUTLINE, first_own_number=1)
     assert _states(log)["review"] is StepProgressState.DONE
     assert _states(log)["merge"] is StepProgressState.NOT_DUE
-    assert isinstance(decide(view, REVIEW_OUTLINE, serves_participants=False), NoDecision)
+    assert isinstance(
+        decide(view, REVIEW_OUTLINE, NO_PERSON_INPUTS, serves_participants=False), NoDecision
+    )
     assert not view.workflow_completed
 
 

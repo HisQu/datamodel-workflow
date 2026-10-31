@@ -1219,6 +1219,11 @@
             "title": "Accepts",
             "type": "array"
           },
+          "asks_entry": {
+            "description": "With what has run, a person picks the entry it reads: it takes a corpus entry, not a value, and nothing fills it, as the Thread works on none.",
+            "title": "Asks Entry",
+            "type": "boolean"
+          },
           "asks_person": {
             "description": "With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.",
             "title": "Asks Person",
@@ -1293,6 +1298,7 @@
           "takes_value",
           "takes_item",
           "asks_person",
+          "asks_entry",
           "step_key",
           "destination"
         ],
@@ -12168,6 +12174,11 @@
             "title": "Accepts",
             "type": "array"
           },
+          "asks_entry": {
+            "description": "With what has run, a person picks the entry it reads: it takes a corpus entry, not a value, and nothing fills it, as the Thread works on none.",
+            "title": "Asks Entry",
+            "type": "boolean"
+          },
           "asks_person": {
             "description": "With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.",
             "title": "Asks Person",
@@ -12231,7 +12242,8 @@
           "wired_from",
           "takes_value",
           "takes_item",
-          "asks_person"
+          "asks_person",
+          "asks_entry"
         ],
         "title": "PlannedInputBody",
         "type": "object"

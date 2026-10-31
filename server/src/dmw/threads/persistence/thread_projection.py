@@ -23,10 +23,11 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.persistence.thread_records import ThreadRecord
 
-PROJECTION_VERSION: Final = 3
+PROJECTION_VERSION: Final = 4
 """0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status;
 2: with the Workflow's completion entry and outcome; 3: with the open request's response kind
-and the current step's missing inputs."""
+and the current step's missing inputs; 4: those missing inputs from module B's plan with what
+has run (WD-1+3 S1b), so a Run whose missing inputs changed with it is written again."""
 
 
 class StoredStep(BaseModel):

@@ -22,6 +22,7 @@ function input(changes: Partial<PlannedInput>): PlannedInput {
     lineages: [],
     itemKinds: [],
     asksPerson: true,
+    asksEntry: false,
     ...changes,
   };
 }

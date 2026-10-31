@@ -23,7 +23,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.threads.domain.path_types import PartOutput, PathView
+    from dmw.content.public.process import WorkflowPlanner
+    from dmw.threads.domain.path_types import PartOutput, PathView, PersonInputs
     from dmw.threads.domain.settings import ThreadBindings
 
 _SETTLED = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
@@ -94,6 +95,25 @@ def output_preview(output: PartOutput) -> str:
         else output.text or ""
     )
     return text if len(text) <= PREVIEW_CHARACTERS else f"{text[:PREVIEW_CHARACTERS]}…"
+
+
+def person_inputs(planner: WorkflowPlanner, view: PathView) -> PersonInputs:
+    """Each step's required inputs a person still gives first, as module B plans them with
+    what has run (F33, point 8): neither the start's values, the values a run to a step sent,
+    an output on the path, the fork point's included, nor one a switch carried in fills
+    them."""
+    run = view.run_values
+    facts = wiring_facts(view)
+    if run is not None:
+        facts = with_run_values(facts, run.step_key, run.values)
+    return MappingProxyType(
+        {
+            plan.key: frozenset(
+                planned.declaration.name for planned in plan.inputs if planned.asks_person
+            )
+            for plan in planner.plans(facts)
+        }
+    )
 
 
 def with_run_values(

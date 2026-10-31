@@ -20,10 +20,12 @@ resolves its values by them (`step_values.py`). Pure.
   for, and of the steps those wait for, recursively, are asked at the step that waits. The
   person fills them once there; each value goes to the step that takes it, by destination
   (`<flat step key>.<input>`). A step is visited once, so a cycle ends.
-- **A person** gives a required input a run's value fills when no source does. A placement
-  needs a person when one of its inputs asks one before anything ran, or when a person
-  answers it; otherwise its inputs are covered by wires, defaults and the Thread's data
-  (Johannes, 30 Oct 11:35; "Yes", 14:20).
+- **A person** gives a required input a run's value fills when no source does, and picks
+  the entry an input reads when nothing at hand fills it. A placement needs a person when
+  one of its inputs asks one before anything ran, or when a person answers it; otherwise
+  its inputs are covered by wires, defaults and the Thread's data (Johannes, 30 Oct 11:35;
+  "Yes", 14:20). A Thread plans with what has run (`WorkflowPlanner`), and its runner
+  waits for what a person still gives.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.declarations.fitting import (
     GIVEN_SOURCES,
     DisabledCode,
@@ -137,6 +140,9 @@ class PlannedInput:
     asks_person: bool = False
     """With this plan's facts, a person gives it: it is required, a run's value fills it, and
     nothing else does (`_asks_person`)."""
+    asks_entry: bool = False
+    """With this plan's facts, a person picks the entry it reads: it takes a corpus entry, not
+    a value, and nothing fills it, as the Thread works on none (`_reads_entry`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +228,25 @@ def step_plans(
     return tuple(replace(plan, asked=_asked(plan, own, types)) for plan in own.values())
 
 
+@dataclass(frozen=True, slots=True)
+class WorkflowPlanner:
+    """What a Workflow version's steps are planned from, read once, as a version never
+    changes (W-5): its flat steps, each one's declarations by flat key, its defaults by
+    destination and the closure's type model. A Thread keeps it with its outline and plans
+    its steps with what has run."""
+
+    flat: FlatWorkflow
+    declarations: Mapping[str, StepDeclarations]
+    workflow_defaults: Mapping[str, JsonValue]
+    types: TypeModel
+
+    def plans(self, facts: WiringFacts) -> tuple[StepPlan, ...]:
+        """Every flat step's plan with `facts` (`step_plans`)."""
+        return step_plans(
+            self.flat, self.declarations, self.workflow_defaults, facts, types=self.types
+        )
+
+
 def with_prompts(
     plans: tuple[StepPlan, ...], flat: FlatWorkflow, read: DefinitionReader
 ) -> tuple[StepPlan, ...]:
@@ -295,6 +320,9 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 item_kinds=item_kinds_of(declaration, types) if takes else (),
                 takes_output=target is InputTarget.SLOT,
                 asks_person=_asks_person(declaration, source, takes=takes),
+                asks_entry=source is ValueSource.MISSING
+                and not takes
+                and _reads_entry(declaration, types),
             )
         )
         if source is ValueSource.WIRED_PENDING and wire is not None and wire[0] not in waits_for:
@@ -318,6 +346,13 @@ def _asks_person(declaration: InputDeclaration, source: ValueSource, *, takes: b
     A binding takes the Thread's and a slot only a ranking reads takes an entry, so neither
     asks a person; a default of `false`, `0` or `""` is a value."""
     return source is ValueSource.MISSING and takes and declaration.required
+
+
+def _reads_entry(declaration: InputDeclaration, types: TypeModel) -> bool:
+    """It accepts an entry of a corpus: a document, a segment, or a class that extends one."""
+    return any(
+        types.is_a(accepted.type, BaseType.CORPUS_ENTRY.value) for accepted in declaration.accepts
+    )
 
 
 def _source(  # noqa: PLR0913 - one input and everything that may fill it

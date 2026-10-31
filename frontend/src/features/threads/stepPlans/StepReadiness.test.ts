@@ -24,6 +24,7 @@ const asked: AskedInput = {
   lineages: [],
   itemKinds: [],
   asksPerson: true,
+  asksEntry: false,
   stepKey: "extract",
   destination: "extract.notes",
 };

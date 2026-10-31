@@ -8,6 +8,7 @@ from __future__ import annotations
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.threads.domain.answering import RequestAudience, request_audience
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.status_projection import ProjectedHumanStep, thread_projection
 from dmw.threads.domain.thread_status import folded_status, folded_steps
@@ -27,7 +28,7 @@ def _annotated(*, live: bool) -> LogBuilder:
 
 def _waiting(log: LogBuilder) -> ProjectedHumanStep:
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
-    folded = folded_status(view, folded_steps(view, OUTLINE), OUTLINE)
+    folded = folded_status(view, folded_steps(view, OUTLINE, NO_PERSON_INPUTS), OUTLINE)
     projected = thread_projection(folded, revision=1, open_turn_state=None, waits=())
     assert projected.open_human_step is not None
     return projected.open_human_step

@@ -15,7 +15,6 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
-from dmw.threads.domain.runner import inputs_a_person_gives
 from dmw.threads.domain.workflow_outcome import workflow_outcome
 from dmw.threads.protocol.turns import TurnOutcome
 
@@ -23,7 +22,12 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from datetime import datetime
 
-    from dmw.threads.domain.path_types import OpenHumanStep, PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import (
+        OpenHumanStep,
+        PathView,
+        PersonInputs,
+        WorkflowOutline,
+    )
     from dmw.threads.domain.workflow_outcome import WorkflowOutcome
     from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
 
@@ -77,7 +81,7 @@ class FoldedStep:
     step_key: str
     progress: StepProgressState
     missing_inputs: tuple[str, ...]
-    """Due, and the runner waits for a person to give these inputs (`inputs_a_person_gives`)."""
+    """Due, and the runner waits for a person to give these inputs (`PersonInputs`)."""
 
     @property
     def lacks_input(self) -> bool:
@@ -136,15 +140,18 @@ class TurnWait:
     """The request the PC's connector holds, when it reports one (connector.md TA-6)."""
 
 
-def folded_steps(view: PathView, outline: WorkflowOutline | None) -> tuple[FoldedStep, ...]:
-    """The steps of the Workflow the path follows, in order, with their progress."""
+def folded_steps(
+    view: PathView, outline: WorkflowOutline | None, person_inputs: PersonInputs
+) -> tuple[FoldedStep, ...]:
+    """The steps of the Workflow the path follows, in order, with their progress;
+    `person_inputs`, as the runner decides with them."""
     if outline is None:
         return ()
     return tuple(
         FoldedStep(
             step_key=step.key,
             progress=progress.state,
-            missing_inputs=tuple(sorted(inputs_a_person_gives(view, step)))
+            missing_inputs=tuple(sorted(person_inputs.get(step.key, ())))
             if progress.state is StepProgressState.DUE
             else (),
         )
