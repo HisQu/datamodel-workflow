@@ -250,14 +250,32 @@ _SETTLED: dict[StepProgressState, StepDisplayState] = {
 }
 
 
+def turn_wait_kinds(
+    turn_id: str, waits: Sequence[TurnWait], asked: Collection[str] = ()
+) -> frozenset[WaitKind]:
+    """What one open turn waits for: its own waits, and the approval its own open tool runs
+    wait for (`asked`, the `run_tool` runs it asked for), as a person has to act before it can go
+    on (W-22 X02, TR-B1-01; Sol code review c1, C1-01). A run's slot stays the run's."""
+    return frozenset(
+        wait.kind
+        for wait in waits
+        if wait.turn_id == turn_id or (wait.turn_id in asked and wait.kind is WaitKind.APPROVAL)
+    )
+
+
 def turn_display_state(
     record_state: TurnState | None, waits: Collection[WaitKind], *, host_offline: bool
 ) -> StepDisplayState:
     """What one open turn shows: the one rule for a step's turns, the Run's open turn and the
     tool runs an agent asked for (WD-4 L-2a, D2-6). Its tool's approval first, as a person has
     to act; then the host's PC offline, which keeps it from starting, a free slot or not
-    (taste r1 T1-2); then a free slot; then whether it was sent on. `record_state`: its
-    record's, `None` while that is written."""
+    (taste r1 T1-2); then a free slot; then whether it was sent on. A record that already ended
+    while the path still names the turn open (a cancel publishes before its result entry) reads
+    as it ended, a cancelled one failed as a step's does, never running (Sol code review c1,
+    C1-03). `record_state`: its record's, `None` while that is written."""
+    if record_state is not None and record_state.is_final:
+        completed = record_state is TurnState.COMPLETED
+        return StepDisplayState.DONE if completed else StepDisplayState.FAILED
     if WaitKind.APPROVAL in waits:
         return StepDisplayState.APPROVAL
     if host_offline:

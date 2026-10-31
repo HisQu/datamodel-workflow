@@ -13054,10 +13054,18 @@ export interface components {
          * @description A tool run an agent's `run_tool` call asked for in a step's latest attempt.
          */
         ProjectedToolRun: {
-            /** @description By C's one turn rule while open (D2-6); done or failed once finished; at read time. */
-            display_state: components["schemas"]["StepDisplayState"];
+            /**
+             * @description By C's one turn rule while open (D2-6); done or failed once finished; at read time.
+             *     `None` for a run left open on the path a fork came from: not finished here (`left_open`).
+             */
+            display_state: components["schemas"]["StepDisplayState"] | null;
             /** Finished Entry */
             finished_entry?: number | null;
+            /**
+             * Left Open
+             * @default false
+             */
+            left_open: boolean;
             /** Request Entry */
             request_entry: number;
             /**

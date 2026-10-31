@@ -149,9 +149,11 @@ class ProjectedToolRun(ThreadsModel):
     tool: str
     """The tool version it runs."""
     tool_name: str
-    display_state: StepDisplayState
-    """By C's one turn rule while open (D2-6); done or failed once finished; at read time."""
+    display_state: StepDisplayState | None
+    """By C's one turn rule while open (D2-6); done or failed once finished; at read time.
+    `None` for a run left open on the path a fork came from: not finished here (`left_open`)."""
     finished_entry: int | None = None
+    left_open: bool = False
 
 
 class StepDetail(ProjectedStep):
@@ -372,7 +374,8 @@ def step_details(
             kept = outputs[:room]
             room -= len(kept)
             calls = sorted(
-                called.get(step.step_key, []), key=lambda call: call.finished_entry is not None
+                called.get(step.step_key, []),
+                key=lambda call: call.finished_entry is not None or call.left_open,
             )
             kept_calls = calls[:room]
             room -= len(kept_calls)
@@ -394,8 +397,12 @@ def _projected_run(
     turn_states: Mapping[str, TurnState],
 ) -> ProjectedToolRun:
     """A call as its step shows it: by its outcome once finished, a cancelled one failed as a
-    step's is; else by C's one turn rule from its record and waits."""
-    if call.finished_entry is not None:
+    step's is; one left open before a fork with no state, never active and never read from the
+    parent's record (C1-02); else by C's one turn rule from its record and waits."""
+    state: StepDisplayState | None
+    if call.left_open:
+        state = None
+    elif call.finished_entry is not None:
         state = (
             StepDisplayState.DONE
             if call.outcome is TurnOutcome.COMPLETED
@@ -414,6 +421,7 @@ def _projected_run(
         tool_name=call.tool_name,
         display_state=state,
         finished_entry=call.finished_entry,
+        left_open=call.left_open,
     )
 
 

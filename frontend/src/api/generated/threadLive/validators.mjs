@@ -21908,7 +21908,7 @@ function validate156(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!(key0 === "display_state" || key0 === "finished_entry" || key0 === "request_entry" || key0 === "tool" || key0 === "tool_name" || key0 === "turn_id")) {
+          if (!(key0 === "display_state" || key0 === "finished_entry" || key0 === "left_open" || key0 === "request_entry" || key0 === "tool" || key0 === "tool_name" || key0 === "turn_id")) {
             validate156.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -21918,13 +21918,60 @@ function validate156(data, { instancePath = "", parentData, parentDataProperty, 
           if (data.display_state !== void 0) {
             let data0 = data.display_state;
             const _errs2 = errors;
+            const _errs3 = errors;
+            let valid1 = false;
+            const _errs4 = errors;
             if (typeof data0 !== "string") {
-              validate156.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-              return false;
+              const err0 = { instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (vErrors === null) {
+                vErrors = [err0];
+              } else {
+                vErrors.push(err0);
+              }
+              errors++;
             }
             if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped")) {
-              validate156.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/enum", keyword: "enum", params: { allowedValues: schema197.enum }, message: "must be equal to one of the allowed values" }];
+              const err1 = { instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/enum", keyword: "enum", params: { allowedValues: schema197.enum }, message: "must be equal to one of the allowed values" };
+              if (vErrors === null) {
+                vErrors = [err1];
+              } else {
+                vErrors.push(err1);
+              }
+              errors++;
+            }
+            var _valid0 = _errs4 === errors;
+            valid1 = valid1 || _valid0;
+            const _errs7 = errors;
+            if (data0 !== null) {
+              const err2 = { instancePath: instancePath + "/display_state", schemaPath: "#/properties/display_state/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+              if (vErrors === null) {
+                vErrors = [err2];
+              } else {
+                vErrors.push(err2);
+              }
+              errors++;
+            }
+            var _valid0 = _errs7 === errors;
+            valid1 = valid1 || _valid0;
+            if (!valid1) {
+              const err3 = { instancePath: instancePath + "/display_state", schemaPath: "#/properties/display_state/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+              if (vErrors === null) {
+                vErrors = [err3];
+              } else {
+                vErrors.push(err3);
+              }
+              errors++;
+              validate156.errors = vErrors;
               return false;
+            } else {
+              errors = _errs3;
+              if (vErrors !== null) {
+                if (_errs3) {
+                  vErrors.length = _errs3;
+                } else {
+                  vErrors = null;
+                }
+              }
             }
             var valid0 = _errs2 === errors;
           } else {
@@ -21933,101 +21980,113 @@ function validate156(data, { instancePath = "", parentData, parentDataProperty, 
           if (valid0) {
             if (data.finished_entry !== void 0) {
               let data1 = data.finished_entry;
-              const _errs5 = errors;
-              const _errs6 = errors;
-              let valid2 = false;
-              const _errs7 = errors;
-              if (!(typeof data1 == "number" && (!(data1 % 1) && !isNaN(data1)))) {
-                const err0 = { instancePath: instancePath + "/finished_entry", schemaPath: "#/properties/finished_entry/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
-                if (vErrors === null) {
-                  vErrors = [err0];
-                } else {
-                  vErrors.push(err0);
-                }
-                errors++;
-              }
-              var _valid0 = _errs7 === errors;
-              valid2 = valid2 || _valid0;
               const _errs9 = errors;
-              if (data1 !== null) {
-                const err1 = { instancePath: instancePath + "/finished_entry", schemaPath: "#/properties/finished_entry/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+              const _errs10 = errors;
+              let valid3 = false;
+              const _errs11 = errors;
+              if (!(typeof data1 == "number" && (!(data1 % 1) && !isNaN(data1)))) {
+                const err4 = { instancePath: instancePath + "/finished_entry", schemaPath: "#/properties/finished_entry/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
                 if (vErrors === null) {
-                  vErrors = [err1];
+                  vErrors = [err4];
                 } else {
-                  vErrors.push(err1);
+                  vErrors.push(err4);
                 }
                 errors++;
               }
-              var _valid0 = _errs9 === errors;
-              valid2 = valid2 || _valid0;
-              if (!valid2) {
-                const err2 = { instancePath: instancePath + "/finished_entry", schemaPath: "#/properties/finished_entry/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+              var _valid1 = _errs11 === errors;
+              valid3 = valid3 || _valid1;
+              const _errs13 = errors;
+              if (data1 !== null) {
+                const err5 = { instancePath: instancePath + "/finished_entry", schemaPath: "#/properties/finished_entry/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                 if (vErrors === null) {
-                  vErrors = [err2];
+                  vErrors = [err5];
                 } else {
-                  vErrors.push(err2);
+                  vErrors.push(err5);
+                }
+                errors++;
+              }
+              var _valid1 = _errs13 === errors;
+              valid3 = valid3 || _valid1;
+              if (!valid3) {
+                const err6 = { instancePath: instancePath + "/finished_entry", schemaPath: "#/properties/finished_entry/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                if (vErrors === null) {
+                  vErrors = [err6];
+                } else {
+                  vErrors.push(err6);
                 }
                 errors++;
                 validate156.errors = vErrors;
                 return false;
               } else {
-                errors = _errs6;
+                errors = _errs10;
                 if (vErrors !== null) {
-                  if (_errs6) {
-                    vErrors.length = _errs6;
+                  if (_errs10) {
+                    vErrors.length = _errs10;
                   } else {
                     vErrors = null;
                   }
                 }
               }
-              var valid0 = _errs5 === errors;
+              var valid0 = _errs9 === errors;
             } else {
               var valid0 = true;
             }
             if (valid0) {
-              if (data.request_entry !== void 0) {
-                let data2 = data.request_entry;
-                const _errs11 = errors;
-                if (!(typeof data2 == "number" && (!(data2 % 1) && !isNaN(data2)))) {
-                  validate156.errors = [{ instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+              if (data.left_open !== void 0) {
+                const _errs15 = errors;
+                if (typeof data.left_open !== "boolean") {
+                  validate156.errors = [{ instancePath: instancePath + "/left_open", schemaPath: "#/properties/left_open/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                   return false;
                 }
-                var valid0 = _errs11 === errors;
+                var valid0 = _errs15 === errors;
               } else {
                 var valid0 = true;
               }
               if (valid0) {
-                if (data.tool !== void 0) {
-                  const _errs13 = errors;
-                  if (typeof data.tool !== "string") {
-                    validate156.errors = [{ instancePath: instancePath + "/tool", schemaPath: "#/properties/tool/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                if (data.request_entry !== void 0) {
+                  let data3 = data.request_entry;
+                  const _errs17 = errors;
+                  if (!(typeof data3 == "number" && (!(data3 % 1) && !isNaN(data3)))) {
+                    validate156.errors = [{ instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                     return false;
                   }
-                  var valid0 = _errs13 === errors;
+                  var valid0 = _errs17 === errors;
                 } else {
                   var valid0 = true;
                 }
                 if (valid0) {
-                  if (data.tool_name !== void 0) {
-                    const _errs15 = errors;
-                    if (typeof data.tool_name !== "string") {
-                      validate156.errors = [{ instancePath: instancePath + "/tool_name", schemaPath: "#/properties/tool_name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  if (data.tool !== void 0) {
+                    const _errs19 = errors;
+                    if (typeof data.tool !== "string") {
+                      validate156.errors = [{ instancePath: instancePath + "/tool", schemaPath: "#/properties/tool/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
-                    var valid0 = _errs15 === errors;
+                    var valid0 = _errs19 === errors;
                   } else {
                     var valid0 = true;
                   }
                   if (valid0) {
-                    if (data.turn_id !== void 0) {
-                      const _errs17 = errors;
-                      if (typeof data.turn_id !== "string") {
-                        validate156.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    if (data.tool_name !== void 0) {
+                      const _errs21 = errors;
+                      if (typeof data.tool_name !== "string") {
+                        validate156.errors = [{ instancePath: instancePath + "/tool_name", schemaPath: "#/properties/tool_name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                         return false;
                       }
-                      var valid0 = _errs17 === errors;
+                      var valid0 = _errs21 === errors;
                     } else {
                       var valid0 = true;
+                    }
+                    if (valid0) {
+                      if (data.turn_id !== void 0) {
+                        const _errs23 = errors;
+                        if (typeof data.turn_id !== "string") {
+                          validate156.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          return false;
+                        }
+                        var valid0 = _errs23 === errors;
+                      } else {
+                        var valid0 = true;
+                      }
                     }
                   }
                 }

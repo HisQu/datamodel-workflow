@@ -17,7 +17,11 @@ from dmw.threads.domain.status_projection import (
     step_details,
     thread_projection,
 )
-from dmw.threads.domain.thread_status import StepDisplayState, turn_display_state
+from dmw.threads.domain.thread_status import (
+    StepDisplayState,
+    turn_display_state,
+    turn_wait_kinds,
+)
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 
 if TYPE_CHECKING:
@@ -39,13 +43,16 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
     turn_states = {turn_id: found.state for turn_id, found in overview.open_records.items()}
     steps = step_details(loaded.steps, folded, view, turn_states=turn_states, waits=waits)
     host_offline = folded.state is ThreadState.SAVED
+    # The open turn waits for its own tool runs' approval too (C1-01).
+    asked = frozenset() if open_turn is None else view.open_calls_of(open_turn.request_entry)
 
     def shown(turn_id: str) -> StepDisplayState:
         """An open turn's display state by C's one rule (D2-6), from its record and waits."""
         found = overview.open_records.get(turn_id)
+        own_calls = asked if open_turn is not None and turn_id == open_turn.turn_id else ()
         return turn_display_state(
             found.state if found is not None else None,
-            {wait.kind for wait in waits if wait.turn_id == turn_id},
+            turn_wait_kinds(turn_id, waits, own_calls),
             host_offline=host_offline,
         )
 

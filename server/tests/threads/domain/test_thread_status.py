@@ -24,6 +24,7 @@ from dmw.threads.domain.thread_status import (
     folded_steps,
     step_display_state,
     turn_display_state,
+    turn_wait_kinds,
 )
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.protocol.turns import TurnOutcome
@@ -261,6 +262,40 @@ def test_one_rule_names_every_open_turn_a_step_its_run_and_an_agents_tool_run() 
     assert turn_display_state(TurnState.QUEUED, {WaitKind.SLOT}, host_offline=True) is (
         StepDisplayState.OFFLINE
     )
+
+
+def test_a_record_that_ended_before_its_result_reads_as_it_ended_never_running() -> None:
+    """Sol code review c1, C1-03: a cancel publishes the state before its result entry; the
+    turn, still open on the path, reads failed as a cancelled step does."""
+    assert turn_display_state(TurnState.CANCELLED, (), host_offline=False) is (
+        StepDisplayState.FAILED
+    )
+    assert turn_display_state(TurnState.FAILED, (), host_offline=True) is StepDisplayState.FAILED
+    assert turn_display_state(TurnState.COMPLETED, (), host_offline=False) is (
+        StepDisplayState.DONE
+    )
+
+
+def test_an_open_agent_turn_waits_for_its_own_tool_runs_approval_not_their_slot() -> None:
+    """Sol code review c1, C1-01 (W-22 X02): a person has to approve the run before the agent
+    goes on; a run's free slot stays the run's."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    agent, run = TurnId.generate(), TurnId.generate()
+    request = log.requested(agent, step_key="annotate")
+    run_request = log.appended(
+        built_in_tool_request(run, step_key=None, based_on_entry=request, called_in=agent)
+    )
+    view = fold_path(log.entries, OUTLINE, first_own_number=1)
+    asked = view.open_calls_of(request)
+    slot = TurnWait(
+        kind=WaitKind.SLOT, turn_id=str(run), request_entry=run_request, since=SINCE, approval=None
+    )
+
+    assert asked == {str(run)}
+    assert turn_wait_kinds(str(agent), [_approval(run, run_request)], asked) == {WaitKind.APPROVAL}
+    assert turn_wait_kinds(str(agent), [slot], asked) == frozenset()
+    assert turn_wait_kinds(str(agent), [_approval(run, run_request)]) == frozenset()
 
 
 def test_closed_wins_a_saved_thread_does_not_work_and_input_comes_before_a_failure() -> None:

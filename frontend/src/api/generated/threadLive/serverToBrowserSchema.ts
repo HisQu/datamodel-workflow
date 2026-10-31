@@ -1594,8 +1594,11 @@ export const serverToBrowserSchema: object = {
       "description": "A tool run an agent's `run_tool` call asked for in a step's latest attempt.",
       "properties": {
         "display_state": {
-          "$ref": "#/$defs/StepDisplayState",
-          "description": "By C's one turn rule while open (D2-6); done or failed once finished; at read time."
+          "anyOf": [
+            {"$ref": "#/$defs/StepDisplayState"},
+            {"type": "null"}
+          ],
+          "description": "By C's one turn rule while open (D2-6); done or failed once finished; at read time.\n`None` for a run left open on the path a fork came from: not finished here (`left_open`)."
         },
         "finished_entry": {
           "anyOf": [
@@ -1605,6 +1608,7 @@ export const serverToBrowserSchema: object = {
           "default": null,
           "title": "Finished Entry"
         },
+        "left_open": {"default": false, "title": "Left Open", "type": "boolean"},
         "request_entry": {"title": "Request Entry", "type": "integer"},
         "tool": {"description": "The tool version it runs.", "title": "Tool", "type": "string"},
         "tool_name": {"title": "Tool Name", "type": "string"},

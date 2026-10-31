@@ -55,7 +55,7 @@ class PathToolCalls:
 
     def forked(self) -> None:
         """A branch: the parent's open calls finish on the parent's path, never on this one, so
-        they are no call of the branch's; finished ones stay its history."""
+        they stay its history marked left open, never active (Sol code review c1, C1-02)."""
         for turn_id in self.open:
-            self.history.pop(turn_id, None)
+            self.history[turn_id] = replace(self.history[turn_id], left_open=True)
         self.open.clear()

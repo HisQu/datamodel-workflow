@@ -153,6 +153,9 @@ class ToolCall:
     tool_name: str
     finished_entry: int | None = None
     outcome: TurnOutcome | None = None
+    left_open: bool = False
+    """Asked on the path this branch forked from and not finished there before the fork: it
+    finishes on that path, never on this one, so it is history here, never active (L2-C2)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -321,6 +324,14 @@ class PathView:
             if self._of_attempt(step_key, output):
                 grouped.setdefault(step_key, {})[part] = output
         return grouped
+
+    def open_calls_of(self, agent_request: int) -> frozenset[str]:
+        """The open `run_tool` runs that the agent turn requested at `agent_request` asked for."""
+        return frozenset(
+            call.turn_id
+            for call in self.tool_calls
+            if call.agent_request == agent_request and call.turn_id in self.open_called_runs
+        )
 
     def attempts_calls(self) -> dict[str, list[ToolCall]]:
         """Step key → the `run_tool` calls of its current attempt, in the order asked: those

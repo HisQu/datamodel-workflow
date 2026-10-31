@@ -1013,24 +1013,8 @@ export type OutputsOmitted = number;
  * Where it starts.
  */
 export type RequestEntry4 = number;
-/**
- * What one Workflow step shows: its progress (T-7), split where a person sees a
- * difference that progress alone does not name.
- */
-export type StepDisplayState3 =
-  | "upcoming"
-  | "ready"
-  | "needs_input"
-  | "input"
-  | "approval"
-  | "offline"
-  | "slot"
-  | "queued"
-  | "running"
-  | "done"
-  | "failed"
-  | "skipped";
 export type FinishedEntry = number | null;
+export type LeftOpen = boolean;
 export type RequestEntry5 = number;
 /**
  * The tool version it runs.
@@ -2569,8 +2553,13 @@ export interface ProjectedValue {
  * A tool run an agent's `run_tool` call asked for in a step's latest attempt.
  */
 export interface ProjectedToolRun {
-  display_state: StepDisplayState3;
+  /**
+   * By C's one turn rule while open (D2-6); done or failed once finished; at read time.
+   * `None` for a run left open on the path a fork came from: not finished here (`left_open`).
+   */
+  display_state: StepDisplayState | null;
   finished_entry?: FinishedEntry;
+  left_open?: LeftOpen;
   request_entry: RequestEntry5;
   tool: Tool4;
   tool_name: ToolName1;

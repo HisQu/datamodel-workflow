@@ -78,7 +78,7 @@ def test_an_attempt_lists_its_own_agents_tool_runs_and_a_rerun_only_its_own() ->
         built_in_tool_request(open_run, step_key=None, based_on_entry=request, called_in=agent)
     )
 
-    def runs(builder: LogBuilder) -> list[tuple[str, StepDisplayState, int | None]]:
+    def runs(builder: LogBuilder) -> list[tuple[str, StepDisplayState | None, int | None]]:
         view = fold_path(builder.entries, OUTLINE, first_own_number=1)
         steps = folded_steps(view, OUTLINE, NO_PERSON_INPUTS)
         folded = folded_status(view, steps, OUTLINE)
