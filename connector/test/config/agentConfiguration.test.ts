@@ -89,6 +89,22 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(inline).servers).toHaveLength(1);
   });
 
+  it("sets agents at once in [limits], keeps the owner's comments and the limits it replaced as comments (CN-14)", () => {
+    const file = fileWith("# my notes\r\n[limits]\r\nmaximum_agent_processes = 8 # mine\r\ncancel_grace_seconds = 3\r\n");
+    const writer = new ConfigurationWriter(file);
+    expect(loadConfiguration(file).limits.agents_at_once).toBe(8);
+    expect(writer.setAgentsAtOnce("unlimited")).toBe("changed");
+    expect(fs.readFileSync(file, "utf8")).toBe("# my notes\r\n[limits]\r\nagents_at_once = \"unlimited\"\r\n# maximum_agent_processes = 8 # mine  (agents_at_once replaces it)\r\ncancel_grace_seconds = 3\r\n");
+    expect(loadConfiguration(file).limits).toMatchObject({ agents_at_once: "unlimited", cancel_grace_seconds: 3 });
+    expect(writer.setAgentsAtOnce("unlimited")).toBe("unchanged");
+    expect(writer.setAgentsAtOnce(3)).toBe("changed");
+    expect(loadConfiguration(file).limits.agents_at_once).toBe(3);
+
+    const without = fileWith('[[servers]]\norigin = "https://dmw.example.invalid"\n');
+    expect(new ConfigurationWriter(without).setAgentsAtOnce(2)).toBe("changed");
+    expect(loadConfiguration(without).limits.agents_at_once).toBe(2);
+  });
+
   it("creates the file for the first server", () => {
     const file = fileWith(null);
     new ConfigurationWriter(file).addServer("https://dmw.example.invalid");

@@ -77,6 +77,11 @@ export class CapabilityReporter implements AgentObservations {
     this.changeListeners.push(listener);
   }
 
+  /** The PC owner changed a setting the report carries (agents at once, CN-14): the server hears of it. */
+  settingsChanged(): void {
+    this.notifyChange();
+  }
+
   agentIsReady(agentId: string): boolean {
     const state = this.agents.get(agentId);
     return state?.probe?.kind === "initialized" && state.observedStatus === null;
