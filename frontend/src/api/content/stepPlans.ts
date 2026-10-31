@@ -1,4 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
+import { jsonBody, requestJson } from "../http/httpClient";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readTypeLineage, type TypeLineage } from "./typeLineage";
 import { readTypeRef, type DataTypeRef } from "./workflowsApi";
@@ -132,6 +133,27 @@ export interface PreparedWorkflow {
   readonly steps: readonly StepPlan[];
   /** Step inputs no exposed input fills that the start asks for, sent by destination. */
   readonly asked: readonly AskedInput[];
+}
+
+/**
+ * Each step's plan of one Workflow version before anything ran, by flat step key, as module B's `prepare` gives it at
+ * the project's content version (`commit`; the latest with `null`): what the graph shows each placement's axes from
+ * (WD-1+3). Writes nothing. A Workflow the project can't use at that version is an error, never an empty plan.
+ */
+export function readWorkflowPlans(projectId: string, workflow: string, commit: string | null, signal?: AbortSignal): Promise<ReadonlyMap<string, StepPlan>> {
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(projectId)}/content/prepare`,
+    body: jsonBody({ version: commit, workflow } satisfies ApiSchema<"PrepareBody">),
+    signal,
+    decodeResponse: (body) => {
+      // Asked for one Workflow, `prepare` answers with that one only, eligible or not.
+      const prepared = readArray(readObject(body, "preparation")["workflows"], "prepared workflows", (item) => readPreparedWorkflow(readObject(item, "prepared workflow")));
+      const [picked, ...others] = prepared;
+      if (picked === undefined || others.length > 0) throw new JsonContractError("Expected the preparation to hold exactly the Workflow it was asked for.");
+      return new Map(picked.steps.map((plan) => [plan.stepKey, plan]));
+    },
+  });
 }
 
 export function readPreparedWorkflow(object: JsonObject): PreparedWorkflow {

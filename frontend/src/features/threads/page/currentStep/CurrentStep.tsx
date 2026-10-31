@@ -132,7 +132,7 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
       <>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="app-title text-sm font-semibold">{step?.number ?? current.position}. {stepName(current.stepKey)}</h3>
-            {summary === null ? null : <StepKindMark kind={summary.kind} />}
+            {summary === null ? null : <StepKindMark kind={summary.kind} needsPerson={basePlan?.needsPerson === true} />}
             {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
             {labelled === null ? null : <Chip tone={STATE_TONE[labelled]} size="compact">{currentStepStateText(labelled, t)}</Chip>}
           </div>

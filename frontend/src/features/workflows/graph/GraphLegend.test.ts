@@ -45,6 +45,14 @@ describe("the Workflow graph's legend (F112)", () => {
     expect(kinds.map((name) => /app-step-kind-(person|agent|tool)/.exec(name)?.[1])).toEqual(["person", "agent", "tool"]);
   });
 
+  it("says the person mark once, after the kinds: a step that needs a person's input (WD-1+3)", async () => {
+    const person = entries()[3];
+    expect(person?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(i18n.t("workflows.axes.needsPerson"));
+    expect(entries().filter((entry) => entry.querySelector(".app-step-person-input") !== null)).toHaveLength(1);
+    await open();
+    expect(entries()[3]?.querySelector(".app-flow-legend-meaning")?.textContent).toBe(i18n.t("workflows.legend.meanings.personInput"));
+  });
+
   it("shows each meaning inside the entry of its own mark once opened, in one list", async () => {
     expect(container.querySelector(".app-flow-legend-meaning")).toBeNull();
     await open();

@@ -7,12 +7,13 @@ import type { GraphEdgeKind } from "../model/workflowGraph";
 import { EDGE_KIND_ORDER, EDGE_KINDS } from "./edgeKinds";
 import { InputTab, PortMark, PortType } from "./NodePorts";
 import { EdgeLine } from "./PortEdge";
-import StepKindMark from "./StepKindMark";
+import StepKindMark, { PersonInputMark } from "./StepKindMark";
 import type { StepDefinitionKind } from "./stepKind";
 
 /**
  * What every mark on the graph means (P-14, D14; F40, R-10, F112), said once each (F60): the
- * step kinds' icons first, the marks a reader meets first, then the three edges and the
+ * step kinds' icons first, the marks a reader meets first, and the raised hand of a step that
+ * needs a person's input (WD-1+3), then the three edges and the
  * dotted line into a step that waits for Run, an input's required and optional outlines in
  * one entry, a port's name and data type, and the hollow output no later step uses. Each
  * mark is drawn by the canvas's own components (`StepKindMark`, `EdgeLine`, `PortMark`,
@@ -50,6 +51,7 @@ export default function GraphLegend() {
   });
   const entries: readonly LegendEntry[] = [
     ...STEP_KINDS.map((kind) => ({ key: kind, mark: <StepKindMark kind={kind} />, meaning: helpSection(language, "glossary", `step-${kind}`).body })),
+    { key: "personInput", mark: <><PersonInputMark words={t("workflows.axes.needsPerson")} />{t("workflows.axes.needsPerson")}</>, meaning: t("workflows.legend.meanings.personInput") },
     ...EDGE_KIND_ORDER.map((kind) => sampled(EDGE_KINDS[kind].sample, <LineSample kind={kind} waitsForRun={false} />)),
     sampled("waitsForRun", <LineSample kind="then" waitsForRun={true} />),
     sampled("inputNeed", <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></>),
