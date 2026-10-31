@@ -22,7 +22,7 @@ from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain.entries import HumanInputPayload, OutcomeNoticePayload
-from dmw.threads.domain.path_types import PathView, WorkflowOutline
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS, PathView, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.thread_status import folded_status, folded_steps
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolValueOutput
@@ -134,7 +134,7 @@ def test_a_run_whose_workflow_declares_nothing_shows_its_completion_never_succes
     completed = log.completed()
 
     view = _view(log, outline)
-    workflow = folded_status(view, folded_steps(view, outline), outline).workflow
+    workflow = folded_status(view, folded_steps(view, outline, NO_PERSON_INPUTS), outline).workflow
 
     assert workflow is not None
     assert (workflow.completed, workflow.completed_entry) == (True, completed)

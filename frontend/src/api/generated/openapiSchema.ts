@@ -5406,6 +5406,11 @@ export interface components {
              */
             accepts: components["schemas"]["TypeRef"][];
             /**
+             * Asks Entry
+             * @description With what has run, a person picks the entry it reads: it takes a corpus entry, not a value, and nothing fills it, as the Thread works on none.
+             */
+            asks_entry: boolean;
+            /**
              * Asks Person
              * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
              */
@@ -12067,6 +12072,11 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Asks Entry
+             * @description With what has run, a person picks the entry it reads: it takes a corpus entry, not a value, and nothing fills it, as the Thread works on none.
+             */
+            asks_entry: boolean;
             /**
              * Asks Person
              * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.

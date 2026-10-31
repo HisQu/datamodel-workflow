@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 from dmw.content.public.process import DESTINATION_SEPARATOR, OutputPartName
 
@@ -57,11 +57,15 @@ class OutlineStep:
     placement: StepPlacement | None = None
     """Where the step is placed: the Workflow version that places it itself and its key
     there (`FlatWorkflow.placement`)."""
-    asks_person: frozenset[str] = frozenset()
-    """The step's required inputs a person gives, as module B plans them before anything ran:
-    nothing binds them and no default fills them (W-7 as amended, option B, accepted by
-    Johannes, 27 Oct). The step does not start by itself until the start gave them; the
-    person runs it with them (F33)."""
+
+
+type PersonInputs = Mapping[str, frozenset[str]]
+"""Step key → the required inputs a person still gives first, as module B plans them with
+what has run (`wiring_facts.person_inputs`; W-7 as amended, option B, accepted by Johannes,
+27 Oct). Such a step does not start by itself; the person runs it with them (F33)."""
+
+NO_PERSON_INPUTS: Final[PersonInputs] = MappingProxyType({})
+"""A path that follows no Workflow."""
 
 
 @dataclass(frozen=True, slots=True)

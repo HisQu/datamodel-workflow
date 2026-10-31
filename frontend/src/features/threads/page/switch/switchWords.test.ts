@@ -17,7 +17,7 @@ const made: MadeOutput[] = [
 ];
 
 function planned(name: string, label: string): PlannedInput {
-  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true };
+  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false };
 }
 
 function exposed(name: string, destination: string, label: string): ExposedInput {

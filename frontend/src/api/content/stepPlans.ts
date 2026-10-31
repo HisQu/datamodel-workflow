@@ -67,6 +67,8 @@ export interface PlannedInput {
   readonly itemKinds: readonly ItemKind[];
   /** With what has run and this run's values, a person gives it: required, a value fills it, and nothing else does. */
   readonly asksPerson: boolean;
+  /** With what has run, a person picks the entry it reads: it takes a corpus entry, not a value, and the Thread works on none. */
+  readonly asksEntry: boolean;
 }
 
 /** A required input of a step this one waits for, asked here: its value goes to `stepKey`. */
@@ -212,7 +214,7 @@ function readReason(value: unknown): DisabledReason {
   };
 }
 
-/** A prepared Workflow input has no `wired_from`, `takes_value` or `asks_person`: it is filled at the start. */
+/** A prepared Workflow input has no `wired_from`, `takes_value`, `asks_person` or `asks_entry`: it is filled at the start. */
 function readPlannedInput(object: JsonObject): PlannedInput {
   const wire = object["wired_from"] === undefined || object["wired_from"] === null ? null : readObject(object["wired_from"], "wired_from");
   return {
@@ -230,6 +232,7 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     lineages: object["lineages"] === undefined ? [] : readArray(object["lineages"], "type lineages", readTypeLineage),
     itemKinds: object["item_kinds"] === undefined ? [] : readArray(object["item_kinds"], "item kinds", (kind) => readOneOf({ kind }, "kind", ITEM_KINDS)),
     asksPerson: object["asks_person"] === undefined ? false : readBoolean(object, "asks_person"),
+    asksEntry: object["asks_entry"] === undefined ? false : readBoolean(object, "asks_entry"),
   };
 }
 

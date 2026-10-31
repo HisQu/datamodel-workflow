@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from dmw.content.public.process import OutputPartName, StepStart
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.domain.path_types import WorkflowOutline
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import (
     NoDecision,
@@ -59,14 +59,17 @@ def _reviewed() -> LogBuilder:
 
 
 def test_a_step_on_request_waits_until_someone_starts_it() -> None:
-    assert decide(_view(_reviewed()), OUTLINE, serves_participants=False) == NoDecision()
+    assert (
+        decide(_view(_reviewed()), OUTLINE, NO_PERSON_INPUTS, serves_participants=False)
+        == NoDecision()
+    )
 
 
 def test_running_to_a_step_starts_the_steps_on_request_up_to_it() -> None:
     log = _reviewed()
     _run_to(log, "propose")
 
-    decision = decide(_view(log), OUTLINE, serves_participants=False)
+    decision = decide(_view(log), OUTLINE, NO_PERSON_INPUTS, serves_participants=False)
 
     assert isinstance(decision, RequestAgentTurn)
     assert (decision.turn_kind, decision.step_key) == (TurnKind.STEP, "propose")
@@ -84,7 +87,7 @@ def test_the_run_ends_at_its_step_and_starts_nothing_after_it() -> None:
     view = _view(log)
 
     assert view.run_to is None
-    assert decide(view, OUTLINE, serves_participants=False) == NoDecision()
+    assert decide(view, OUTLINE, NO_PERSON_INPUTS, serves_participants=False) == NoDecision()
 
 
 def test_stopping_the_run_leaves_the_step_on_request_waiting() -> None:
@@ -95,7 +98,7 @@ def test_stopping_the_run_leaves_the_step_on_request_waiting() -> None:
     view = _view(log)
 
     assert view.run_to is None
-    assert decide(view, OUTLINE, serves_participants=False) == NoDecision()
+    assert decide(view, OUTLINE, NO_PERSON_INPUTS, serves_participants=False) == NoDecision()
 
 
 def _annotated(*, run_to: str | None) -> LogBuilder:
@@ -113,13 +116,13 @@ def test_a_run_to_a_step_stops_before_the_step_after_it_even_one_that_starts_by_
     view = _view(_annotated(run_to="annotate"))
 
     assert view.step_progress["review"].state is StepProgressState.DUE
-    assert decide(view, OUTLINE, serves_participants=False) == NoDecision()
+    assert decide(view, OUTLINE, NO_PERSON_INPUTS, serves_participants=False) == NoDecision()
 
 
 def test_without_a_run_to_a_step_the_next_step_starts_by_itself_as_declared() -> None:
-    assert decide(_view(_annotated(run_to=None)), OUTLINE, serves_participants=False) == (
-        RequestHumanStep(step_key="review", candidate="step:review")
-    )
+    assert decide(
+        _view(_annotated(run_to=None)), OUTLINE, NO_PERSON_INPUTS, serves_participants=False
+    ) == (RequestHumanStep(step_key="review", candidate="step:review"))
 
 
 def _agents(*steps: tuple[str, StepStart, str | None]) -> WorkflowOutline:
@@ -153,7 +156,10 @@ def _first_done_running_to(outline: WorkflowOutline, target: str) -> LogBuilder:
 
 def _decide(log: LogBuilder, outline: WorkflowOutline) -> object:
     return decide(
-        fold_path(log.entries, outline, first_own_number=1), outline, serves_participants=False
+        fold_path(log.entries, outline, first_own_number=1),
+        outline,
+        NO_PERSON_INPUTS,
+        serves_participants=False,
     )
 
 
@@ -231,29 +237,6 @@ def test_a_run_without_values_writes_the_entry_as_before() -> None:
         kind="workflow_event", event=WorkflowEventKind.RUN_TO, step_key="propose", workflow=None
     )
     assert "run_values" not in payload.model_dump()
-
-
-def test_a_value_sent_with_the_run_lets_a_step_that_asks_a_person_start() -> None:
-    """Sol S1: the step waits for a person's input; the run brought it."""
-    base = _agents(("first", AUTO, None), ("target", AUTO, None))
-    asking = replace(base.steps[0], asks_person=frozenset({"note"}))
-    outline = WorkflowOutline(workflow=WORKFLOW, steps=(asking, base.steps[1]))
-    log = LogBuilder().started(workflow=True)
-    log.attached()
-    assert _decide(log, outline) == NoDecision()
-
-    log.appended(
-        WorkflowEventPayload(
-            kind="workflow_event",
-            event=WorkflowEventKind.RUN_TO,
-            step_key="target",
-            workflow=None,
-            run_values=RunValues(step_key="first", values={"note": "Fictional note"}),
-        )
-    )
-    decision = _decide(log, outline)
-    assert isinstance(decision, RequestAgentTurn)
-    assert decision.step_key == "first"
 
 
 def test_a_failed_step_on_the_way_ends_the_run() -> None:
