@@ -153,7 +153,7 @@ def routed(arguments: argparse.Namespace) -> int:
     units = tuple(replace(unit, revision=gated) for unit in units)
     if arguments.dry_run:
         for unit in units:
-            print(f"Fleet job ({unit.lane}):\n{fleet.job_text(fleet.job(unit, ROOT))}")
+            print(f"Fleet job ({unit.label}):\n{fleet.job_text(fleet.job(unit, ROOT))}")
         return 0
     code = fleet.run_set(cli, units, ROOT, arguments.deadline)
     if code is None:
@@ -247,7 +247,7 @@ def change_plan(arguments: argparse.Namespace) -> int:
 
 def lane_text(unit: plan.GateUnit) -> str:
     named = f": {' '.join(unit.tests)}" if unit.tests else ""
-    return f"{unit.lane} ({', '.join(sorted(unit.stages))}{named})"
+    return f"{unit.label} ({', '.join(sorted(unit.stages))}{named})"
 
 
 def planned(arguments: argparse.Namespace) -> levels.Classification:

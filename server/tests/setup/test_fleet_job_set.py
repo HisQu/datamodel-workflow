@@ -40,6 +40,7 @@ class FakeFleet:
         self.states: dict[str, str] = {}
         self.until_cancelled: set[str] = set()
         self.cancel_refused: set[str] = set()
+        self.ends_late: set[str] = set()  # still running when the others' ends are read
         self.refused: list[str] = []
         self._ends = {job_id: threading.Event() for job_id in ("static", "server", "packaged")}
         monkeypatch.setattr(fleet, "submit", self.submit)
@@ -70,6 +71,8 @@ class FakeFleet:
             assert self._ends[job_id].wait(5), f"{job_id} was never cancelled"
             if job_id in self.cancel_refused:
                 return {"id": job_id, "state": "done", "note": "", "results": f"R/{job_id}"}
+            return {"id": job_id, "state": "cancelled", "note": "", "results": ""}
+        if job_id in self.ends_late and self._ends[job_id].wait(0.3):
             return {"id": job_id, "state": "cancelled", "note": "", "results": ""}
         state = self.states.get(job_id, "done")
         return {"id": job_id, "state": state, "note": "", "results": f"R/{job_id}"}
@@ -278,6 +281,27 @@ def test_a_wait_that_fails_names_the_jobs_not_confirmed_cancelled(
         jobs.wait_all(fleet.time.monotonic() + 60)
 
     assert (fake.refused, fake.cancelled) == (["static"], ["server"])
+
+
+# Spec: the orchestrator, 31 Oct 2026 (PK-4+5: a focused failure cancelled the static and
+# server lanes, so the next round reran all three): without cancel_on_failure, as a builder's
+# gate waits, a failed job leaves the others running to their own ends.
+def test_without_cancel_on_failure_the_other_jobs_run_to_their_ends(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeFleet(fleet, monkeypatch)
+    fake.states = {"static": "failed"}
+    fake.ends_late = {"server"}
+    jobs = fleet.JobSet("fleet", cancel_on_failure=False)
+    jobs.submit(specs("static", "server"))
+
+    ended = jobs.wait_all(fleet.time.monotonic() + 60)
+
+    assert {job_id: answer["state"] for job_id, answer in ended.items()} == {
+        "static": "failed",
+        "server": "done",
+    }
+    assert fake.cancelled == []
 
 
 def test_an_interrupt_while_waiting_cancels_the_jobs_still_open(

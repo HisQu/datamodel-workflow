@@ -319,12 +319,14 @@ def test_plan_prints_the_level_and_the_lanes_each_gate_runs(
     printed = capsys.readouterr().out
     assert "Level L3." in printed
     assert "contract: server/src/dmw/kernel/dmw-terms.ttl" in printed
-    exchange = f"server (exchange, server-tests: {common.EXCHANGE_TEST})"
+    exchange = f"exchange (exchange, server-tests: {common.EXCHANGE_TEST})"
     builder = f"static (db-free-tests, static-checks); {exchange}; packaged (packaged-install)"
     assert f"`just gate` runs: {builder}.\n" in printed
     merge = (
-        "static (static-checks); server (exchange, server-tests); "
-        "visible-ids (check-visible-ids); packaged (packaged-install)"
+        "static (static-checks); server-api (server-tests: tests/api); "
+        "server-seeding (server-tests: tests/seeding tests/seed); "
+        "server-threads (server-tests: tests/threads); server-rest (server-tests); "
+        f"{exchange}; visible-ids (check-visible-ids); packaged (packaged-install)"
     )
     assert f"`just gate --purpose merge` runs: {merge}.\n" in printed
     assert cli.main(["--plan", "--raise", "L1", "--reason", "smaller than it looks"]) == 1

@@ -1,15 +1,17 @@
+# ruff: noqa: T201
 """The justfile's static checks, one phase each: the static lane's stage (plan.py), and
 `just check-leaves`."""
 
 from __future__ import annotations
 
 import json
-import sys
-from typing import TYPE_CHECKING, Final, TextIO
+from typing import TYPE_CHECKING, Final
 
 from .common import CHECK_RECIPE, GateError, run, tool
+from .phases import PhaseStatus
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from .phases import PhaseLog
@@ -36,30 +38,44 @@ def check_recipes(snapshot: Path) -> list[str]:
     return list(dict.fromkeys(leaves(CHECK_RECIPE)))
 
 
-def run_static_checks(  # noqa: PLR0913 - the one way the static checks run, gate and check-leaves
+def run_static_checks(
     snapshot: Path,
     phases: PhaseLog,
-    output: TextIO | None = None,
     environment: dict[str, str] | None = None,
     *,
     keep_going: bool = False,
     recipes: list[str] | None = None,
 ) -> None:
     """Each recipe as its own phase, in order; the first failure ends them, as in just. With
-    `keep_going` (`just check-leaves`), every recipe runs and the failures end the run after.
-    `recipes`, a subset in their order, leaves out those `just check-leaves` may reuse; the gate
-    runs every applicable leaf."""
+    `keep_going` (the gate's static lane, `just check-leaves`), every recipe runs and the
+    failures end the run after. `recipes`, a subset in their order, leaves out those `just
+    check-leaves` may reuse; the gate runs every applicable leaf."""
     recipes = check_recipes(snapshot) if recipes is None else recipes
     failed: list[str] = []
     for recipe in recipes:
         try:
             with phases.phase(recipe) as phase:
-                run([tool("just"), recipe], snapshot, environment, output=output, phase=phase)
+                run([tool("just"), recipe], snapshot, environment, phase=phase)
         except GateError as failure:
             if not keep_going:
                 raise
-            print(failure, file=sys.stdout if output is None else output, flush=True)
+            print(failure, flush=True)
             failed.append(recipe)
     if failed:
         message = f"{len(failed)} of {len(recipes)} recipes failed: {', '.join(failed)}"
         raise GateError(message)
+
+
+def leaf_table(leaves: list[str], phases: PhaseLog, reused: Mapping[str, str] | None = None) -> str:
+    """Each leaf in its order, with its exit code and seconds, or the commit a reused one passed
+    at: what `just check-leaves` and the gate's static lane end with."""
+    reused = reused or {}
+    ran = {phase.name: phase for phase in phases.phases}
+    lines = [f"{'exit':>4}  {'seconds':>7}  recipe"]
+    for leaf in leaves:
+        if leaf in reused:
+            lines.append(f"{'-':>4}  {'-':>7}  {leaf}  skipped, passed at {reused[leaf]}")
+        elif (phase := ran.get(leaf)) is not None:
+            failed = "  FAILED" if phase.status is PhaseStatus.FAILED else ""
+            lines.append(f"{phase.exit_code!s:>4}  {phase.wall_seconds or 0:>7.0f}  {leaf}{failed}")
+    return "\n".join(lines)

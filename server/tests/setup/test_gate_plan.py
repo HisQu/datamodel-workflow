@@ -44,7 +44,7 @@ def found(
 
 
 def lanes(units: tuple[Unit, ...]) -> list[tuple[str, set[str], tuple[str, ...]]]:
-    return [(unit.lane, {str(stage) for stage in unit.stages}, unit.tests) for unit in units]
+    return [(unit.label, {str(stage) for stage in unit.stages}, unit.tests) for unit in units]
 
 
 # Spec: the signed-off shape (S8 sketch, 31 Oct 2026): a builder's gate runs the static check
@@ -58,7 +58,7 @@ def lanes(units: tuple[Unit, ...]) -> list[tuple[str, set[str], tuple[str, ...]]
             found(focused=("tests/a/test_b.py",)),
             [("focused", {"server-tests"}, ("tests/a/test_b.py",))],
         ),
-        (found({"exchange"}), [("server", {"server-tests", "exchange"}, (EXCHANGE_TEST,))]),
+        (found({"exchange"}), [("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,))]),
         (found({"packaged-narrow"}), [("packaged", {"packaged-install"}, ())]),
         (found({"tray"}), [("tray", {"check-tray"}, ())]),
     ],
@@ -75,10 +75,10 @@ def test_a_builders_gate_runs_the_static_lane_and_what_the_change_selects(
     }
 
 
-# Spec: the signed-off shape and BV-7 Purpose: a full gate (build or merge) runs the static
-# checks, the whole server suite with the exchange stack and the visible-ids check, the packaged
-# install and the tray when the change touches them; without origin/v2 there is no change to
-# classify, so every lane runs (fail closed).
+# Spec: the signed-off shape, BV-7 Purpose and slice 3: a full gate (build or merge) runs the
+# static checks, the server suite as its declared shards, the exchange test with its stack and the
+# visible-ids check, the packaged install and the tray when the change touches them; without
+# origin/v2 there is no change to classify, so every lane runs (fail closed).
 @pytest.mark.parametrize(
     ("purpose", "change", "extra"),
     [
@@ -97,12 +97,36 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
 
     whole = [
         ("static", {"static-checks"}, ()),
-        ("server", {"server-tests", "exchange"}, ()),
+        ("server-api", {"server-tests"}, ("tests/api",)),
+        ("server-seeding", {"server-tests"}, ("tests/seeding", "tests/seed")),
+        ("server-threads", {"server-tests"}, ("tests/threads",)),
+        ("server-rest", {"server-tests"}, ()),
+        ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
         ("visible-ids", {"check-visible-ids"}, ()),
     ]
     stages = {"packaged": {"packaged-install"}, "tray": {"check-tray"}}
     assert lanes(units) == [*whole, *((lane, stages[lane], ()) for lane in extra)]
     assert {(unit.purpose, unit.decides) for unit in units} == {(purpose, decides)}
+    # The rest shard runs every test outside the other shards' folders.
+    (rest,) = (unit for unit in units if unit.label == "server-rest")
+    assert rest.ignores == ("tests/api", "tests/seeding", "tests/seed", "tests/threads")
+
+
+# Spec: slice 3 (S8, 31 Oct 2026): each declared shard folder exists under server/, and none holds
+# another, so every test runs in exactly one shard; only the rest shard declares no folder.
+def test_every_shard_folder_exists_and_none_holds_another() -> None:
+    server = Path(__file__).resolve().parents[2]
+    folders = [folder for folders in plan.SHARDS.values() for folder in folders]
+
+    assert [name for name, declared in plan.SHARDS.items() if not declared] == ["rest"]
+    assert [folder for folder in folders if not (server / folder).is_dir()] == []
+    assert len(set(folders)) == len(folders)
+    assert not [
+        (outer, inner)
+        for outer in folders
+        for inner in folders
+        if outer != inner and Path(inner).is_relative_to(outer)
+    ]
 
 
 # Spec: the fleet owner, 31 Oct 2026: named MongoDB tests go to dmw.gate-docker on the focused
