@@ -203,6 +203,9 @@ export class TurnRunner {
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
       });
     }
+    // A turn that continues an open session claims no slot: a lowered limit reaches the open
+    // sessions here instead (CN-14). One that takes a slot waits in its claim for those giving way.
+    if (!takesAgentSlot(turn)) this.dependencies.agentSlots.fitLimit(this.sessionsInUse());
     return admitTurn(turn, {
       configuration,
       serverOrigin: this.dependencies.serverOrigin,

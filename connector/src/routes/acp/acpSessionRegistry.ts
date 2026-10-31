@@ -126,6 +126,16 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
     return limit === Number.POSITIVE_INFINITY ? null : Math.max(0, limit - this.slotsHeld());
   }
 
+  fitLimit(inUse: ReadonlySet<string>): void {
+    const over = this.slotsHeld() - this.slotLimit();
+    if (over <= 0) return;
+    for (const idle of this.mayGiveWay(inUse).slice(0, over)) {
+      // As for a new session (`claim`): the server stops continuing it at once (T-5).
+      this.onSessionLost(idle.key, "evicted");
+      void this.end(idle, { askToClose: true });
+    }
+  }
+
   claim(sessionKey: string, inUse: ReadonlySet<string>): void {
     // As many idle sessions give way as the slots over the limit, the least recently used first:
     // one, or more after the PC owner lowered the limit.

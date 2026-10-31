@@ -29,6 +29,11 @@ export type SessionClosedListener = (sessionKey: string, reason: AgentSessionClo
 export interface AgentSlots {
   /** Whether a turn that needs a slot can have one now; `inUse`: the sessions turns run in here. */
   available(inUse: ReadonlySet<string>): boolean;
+  /**
+   * Over the limit, as after the PC owner lowered it: idle sessions give way until it fits, the
+   * least recently used first; a busy one keeps its slot until its turn has ended.
+   */
+  fitLimit(inUse: ReadonlySet<string>): void;
   /** Slots free now; `null` when unlimited. */
   free(): number | null;
   /** Takes a slot for a turn's session key, closing an idle session for it if one must give way; only while `available`. */

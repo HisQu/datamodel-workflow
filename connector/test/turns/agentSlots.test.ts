@@ -232,6 +232,24 @@ describe("agent process slots (X-2)", () => {
     expect(await apiKeyTurnAfterIdleSessions("3", 3, 1)).toEqual({ adaptersWhenItStarted: [0], evicted: ["evicted", "evicted", "evicted"] });
   });
 
+  it("fits a lowered limit before a Thread continues its open session: the idle ones used longest ago give way (Sol r3 R2-1)", async () => {
+    const test = setUp({ agentsAtOnce: "3" });
+    cleanUp = test.stop;
+    const first = test.freshTurn(1);
+    const second = test.freshTurn(2);
+    const third = test.freshTurn(3);
+    for (const start of [first, second, third]) await test.runToIdle(start);
+    test.limits.agents_at_once = 1;
+    const continued = turnStartMessage({ thread_id: third.payload.thread_id, agent_session: { mode: "continue", key: third.payload.agent_session.key }, mcp: null });
+    test.runner.handleTurnStart(continued);
+    expect(test.ofType("agent_session.closed").map((message) => message.payload)).toEqual([
+      { session_key: first.payload.agent_session.key, reason: "evicted" },
+      { session_key: second.payload.agent_session.key, reason: "evicted" },
+    ]);
+    expect(test.answerTo(continued)?.type).toBe("turn.accepted");
+    await eventually(() => test.registry.processCount === 1);
+  });
+
   it("never gives up a busy session: with every slot busy the turn waits, and runs once one is idle", async () => {
     const test = setUp();
     cleanUp = test.stop;

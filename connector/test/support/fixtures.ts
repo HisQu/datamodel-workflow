@@ -32,7 +32,7 @@ export function fakeToolSource(): string {
 }
 
 /** Agent slots that are never full, for tests about something else. */
-export const everySlotFree: AgentSlots = { available: () => true, free: () => null, claim: () => undefined, release: () => undefined, givingWay: () => null };
+export const everySlotFree: AgentSlots = { available: () => true, fitLimit: () => undefined, free: () => null, claim: () => undefined, release: () => undefined, givingWay: () => null };
 
 /** The paired server of the test fixtures: their MCP and upload URLs are on it. */
 export const testServerOrigin = parseServerOrigin("https://dmw.example.invalid");

@@ -496,7 +496,10 @@ was working (X-2, the workflow walks of 29 Oct).
 - **Slots.** Every live agent session holds one slot, and so does a session being opened
   from the moment its turn is accepted, and an API-key turn while it runs. At most
   `agents_at_once` are held: a new adapter starts only once the one giving way to it has
-  ended. Unlimited, every turn gets a slot and no session gives way.
+  ended. Unlimited, every turn gets a slot and no session gives way. Lowered, it applies to the
+  sessions already open: before a turn continues one, idle sessions beyond the limit give way,
+  the least recently used first, and a turn that needs a slot waits for as many as it takes; a
+  busy session keeps its slot until its turn has ended.
 - **Who gives way.** When a turn needs a new session (`fresh`, `isolated`, `resume`) and no
   slot is free, the idle session used least recently gives way: the one whose last turn
   ended longest ago. Admission decides it in the same step as accepting the turn, so the slot
