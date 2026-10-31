@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.accounts.domain.identifiers import InvitationId
+from dmw.accounts.domain.identifiers import GroupId, InvitationId
 from dmw.accounts.domain.invitations import Invitation, InvitationState, InvitedMembership
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.accounts.domain.users import AccountRole
@@ -57,6 +57,10 @@ class _InvitationDocument(StoredDocument):
     expires_at: datetime
     finished_at: datetime | None
     accepted_user_id: uuid.UUID | None
+    group_ids: list[uuid.UUID] = Field(default_factory=list)
+    """Absent from invitations made before they carried groups: none (F133)."""
+    approves_account: bool = False
+    """Absent from invitations made before they could approve: they don't (M-7)."""
 
 
 def _invitation_from(document: Document) -> Invitation:
@@ -71,6 +75,8 @@ def _invitation_from(document: Document) -> Invitation:
         email=EmailAddress(stored.email),
         account_role=stored.account_role,
         membership=membership,
+        group_ids=frozenset(GroupId(group) for group in stored.group_ids),
+        approves_account=stored.approves_account,
         stored_state=stored.stored_state,
         invited_by=UserId(stored.invited_by),
         invited_at=stored.invited_at,
@@ -108,6 +114,8 @@ class InvitationRepository:
                 if invitation.accepted_user_id is not None
                 else None
             ),
+            group_ids=sorted(group.value for group in invitation.group_ids),
+            approves_account=invitation.approves_account,
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
@@ -117,6 +125,13 @@ class InvitationRepository:
 
     async def find_by_id(self, invitation_id: InvitationId) -> Invitation | None:
         document = await self._collection.find_one({"_id": invitation_id.value})
+        return _invitation_from(document) if document is not None else None
+
+    async def find_accepted_by(self, user_id: UserId) -> Invitation | None:
+        """The invitation whose acceptance made this account, if one did."""
+        document = await self._collection.find_one(
+            {"accepted_user_id": user_id.value, "stored_state": InvitationState.ACCEPTED.value}
+        )
         return _invitation_from(document) if document is not None else None
 
     async def find_stored_pending_for(self, email: EmailAddress) -> Invitation | None:

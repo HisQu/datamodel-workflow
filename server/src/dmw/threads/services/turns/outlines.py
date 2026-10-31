@@ -16,7 +16,6 @@ from dmw.content.public.process import (
     HumanStepDefinition,
     ReviewOutputResponse,
     ToolStepDefinition,
-    ValueSource,
     WiringFacts,
     WorkspaceFileResponse,
 )
@@ -111,15 +110,6 @@ class OutlineReader:
         return outline
 
 
-def _asks_person(plan: StepPlan) -> frozenset[str]:
-    """The required inputs a person gives: before anything ran, nothing fills them."""
-    return frozenset(
-        item.declaration.name
-        for item in plan.inputs
-        if item.source is ValueSource.MISSING and item.takes_value and item.declaration.required
-    )
-
-
 def _outline_step(
     step: FlatStep,
     plan: StepPlan | None = None,
@@ -159,7 +149,7 @@ def _outline_step(
             and isinstance(definition.response, ReviewOutputResponse)
             else None
         ),
-        asks_person=frozenset() if plan is None else _asks_person(plan),
+        asks_person=frozenset() if plan is None else frozenset(plan.person_inputs),
         placement=(
             None
             if placement is None

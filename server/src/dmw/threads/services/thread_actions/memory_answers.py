@@ -19,7 +19,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 KEEP_MEMORY_RESPONSE: Final = "keep_memory"
-REVIEW_MEMORY_RESPONSE: Final = "review_memory"
 
 
 @dataclass(frozen=True, slots=True)

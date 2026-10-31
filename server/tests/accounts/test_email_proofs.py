@@ -35,6 +35,7 @@ from tests.accounts.signup_support import (
 from tests.accounts.support import (
     CLIENT_ADDRESS,
     PASSWORD,
+    DeliveringEmailSender,
     email,
     principal_of,
     set_up_administrator,
@@ -106,8 +107,11 @@ async def test_an_email_proof_never_carries_across_an_invitation_claim(
 ) -> None:
     """Spec: second review of the seed format: the placeholder's owner confirms a verification
     link while an invitation holder claims the placeholder. Whichever comes first, the claimed
-    account is never verified or activated by the owner's link."""
-    async with signup_accounts(tmp_path, clock, self_registration="open") as accounts:
+    account is never verified or activated by the owner's link. With mail sent, as proving an
+    email needs; without it, an administrator's invitation is the activation (F133)."""
+    async with signup_accounts(
+        tmp_path, clock, self_registration="open", email_sender=DeliveringEmailSender()
+    ) as accounts:
         admin = principal_of(await set_up_administrator(accounts))
         actor = await placeholder_in(accounts, admin, "pending")
         issued = await accounts.invitations.invite(
@@ -173,8 +177,10 @@ async def test_a_link_issued_just_before_a_claim_never_proves_the_claim(
     """Spec: orchestrator decision after the second review: the millisecond window. A link
     is issued for the placeholder right before the claim's write and used right after it,
     before the claim mails its own verification link. It neither verifies nor sets a
-    password on the claimed account."""
-    async with signup_accounts(tmp_path, clock, self_registration="open") as accounts:
+    password on the claimed account. With mail sent, as proving an email needs."""
+    async with signup_accounts(
+        tmp_path, clock, self_registration="open", email_sender=DeliveringEmailSender()
+    ) as accounts:
         admin = principal_of(await set_up_administrator(accounts))
         actor, invitation = await _invited_placeholder(accounts, admin)
         original = UserRepository.claim_invited

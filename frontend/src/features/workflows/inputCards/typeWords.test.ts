@@ -27,6 +27,7 @@ beforeAll(() => {
     ],
     itemKinds: { step: processTerm("StepDefinition") },
     stepKinds: { human: processTerm("HumanStepDefinition") },
+    stepKindAxes: {},
   });
 });
 

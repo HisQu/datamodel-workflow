@@ -57,6 +57,7 @@
     "revoking": "Wird widerrufen …",
     "saveName": "Namen speichern",
     "startOn": "Starten Sie ihn über das Symbol des DMW Connectors in der Taskleiste von {{pc}}; sein Menü sagt, warum er nicht verbunden ist.",
+    "startService": "Starten Sie ihn auf {{pc}} mit systemctl --user start dmw-connector; dmw-connector status sagt dort, warum er nicht verbunden ist.",
     "thisPc": "Dieser PC",
     "title": "Diesen PC verbinden",
     "useComputerName": "Den Computernamen verwenden ({{name}})",

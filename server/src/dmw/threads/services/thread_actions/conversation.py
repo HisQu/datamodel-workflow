@@ -13,7 +13,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.domain.answering import own_messages
+from dmw.threads.domain.answering import (
+    DECIDE_RESULTS_RESPONSE,
+    REVIEW_MEMORY_RESPONSE,
+    own_messages,
+    request_audience,
+)
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.message_entries import MessagePayload
@@ -33,17 +38,13 @@ from dmw.threads.services.thread_actions.human_responses import (
     check_response,
     workspace_file_result,
 )
-from dmw.threads.services.thread_actions.memory_answers import (
-    KEEP_MEMORY_RESPONSE,
-    REVIEW_MEMORY_RESPONSE,
-)
+from dmw.threads.services.thread_actions.memory_answers import KEEP_MEMORY_RESPONSE
 from dmw.threads.services.thread_actions.mentions import check_mentions
 from dmw.threads.services.thread_actions.release_parts import (
     RELEASE_PART_RESPONSE,
     release_part_result,
 )
 from dmw.threads.services.thread_actions.rerun_rules import names_human_step, withdrawn_by_rerun
-from dmw.threads.services.thread_actions.result_acceptances import DECIDE_RESULTS_RESPONSE
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -52,10 +53,7 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.turns.review_subjects import (
-    PROPOSE_CHANGE_RESPONSE,
-    proposed_change_set,
-)
+from dmw.threads.services.turns.review_subjects import PROPOSE_CHANGE_RESPONSE, proposed_change_set
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -380,12 +378,12 @@ class Conversation:
                 details={"entry_number": answers_entry},
             )
         response_kind = request.payload.response.get("kind")
-        if response_kind in {REVIEW_MEMORY_RESPONSE, DECIDE_RESULTS_RESPONSE}:
+        if request_audience(str(response_kind), loaded.view.state).writes:
+            require_writer(loaded.view, actor)
+        else:
             # The memories service, or the result's curators, decide who answers (ADR-0031
             # D5, ADR-0026 slice 3a), not the host.
             require_not_closed(loaded.view)
-        else:
-            require_writer(loaded.view, actor)
         if response_kind == WORKSPACE_FILE_RESPONSE:
             result = workspace_file_result(request.payload, workspace_file, result)
         elif workspace_file is not None:

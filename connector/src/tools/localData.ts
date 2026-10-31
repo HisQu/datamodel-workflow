@@ -11,9 +11,9 @@ import type { ToolModelIdentity } from "../protocol/messages.js";
  *   manifest has a digest lives in `entries/<hex>/`, so a later run, in another turn or
  *   Thread, finds it again by the digest a `derived` value records; `work/<name>/` holds a
  *   tool's state between runs, such as the base an incremental build updates.
- * - `models/`: model files fetched once at install time (for example with
- *   `just embedding-model-fetch`), read only, so a tool that runs a local model needs no
- *   network.
+ * - `models/`: model files fetched once per PC by the first run that needs them, after the
+ *   PC owner's consent (`ModelProvisioner`), read only for tools, so a tool that runs a local
+ *   model needs no network.
  *
  * The server never sees these paths: only `request.json` names them (dmw-tool-io/1).
  */

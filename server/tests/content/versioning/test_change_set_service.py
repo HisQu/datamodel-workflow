@@ -145,11 +145,13 @@ async def test_merge_that_git_finished_but_the_record_missed_is_completed(
     store = version_store_provider(content_settings.repositories_root_directory).open(
         record.collection_id
     )
+    main = branch_reference(content_settings.main_branch_name)
     merged_in_git = merge_change_set_branch(
         store,
         change_set_id=record.change_set_id,
-        target_branch=branch_reference(content_settings.main_branch_name),
+        target_branch=main,
         expected_change_set_head=head,
+        expected_target_head=store.read_reference(main),
         description=CommitDescription(message="Merge", author=CURATOR),
     )
 

@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from dmw.accounts import (
     AccountRole,
+    AccountState,
     ClientAddress,
     DisplayName,
     EmailAddress,
@@ -36,7 +37,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, EmailSender, Project, User
+    from dmw.accounts import AccountsModule, EmailSender, Project, RenderedEmail, User
     from dmw.kernel.config import DmwSettings
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
@@ -68,6 +69,20 @@ time_cost = 1
 memory_cost_kibibytes = 8192
 parallelism = 1
 """
+
+
+class DeliveringEmailSender:
+    """Stands in for Resend: a sender whose mail really leaves the server, kept for the test
+    to read. Where mail is delivered, an email can be proven and invitations work as on a
+    server with mail (F133)."""
+
+    delivers = True
+
+    def __init__(self) -> None:
+        self.recorded: list[RenderedEmail] = []
+
+    async def send(self, email: RenderedEmail) -> None:
+        self.recorded.append(email)
 
 
 class ControlledClock:
@@ -169,14 +184,17 @@ async def invite_and_accept(
             membership=InvitedMembership(project.id, role) if project is not None else None,
         ),
     )
-    await accounts.invitations.accept(
+    accepted = await accounts.invitations.accept(
         issued.acceptance_token,
         password=PASSWORD,
         display_name=DisplayName(local_part.replace(".", " ").title()),
     )
+    if accepted.user.state is AccountState.ACTIVE:
+        # An administrator's invitation where no mail is sent: active at once (F133, PP-D2).
+        return accepted.user
     await accounts.email_outbox.wait_until_sent()
     sender = accounts.email_sender
-    assert isinstance(sender, RecordingEmailSender)
+    assert isinstance(sender, RecordingEmailSender | DeliveringEmailSender)
     mail = next(
         mail
         for mail in reversed(sender.recorded)
@@ -186,6 +204,9 @@ async def invite_and_accept(
     verified = await accounts.registration.confirm_verification(
         SecretToken(parse_qs(urlsplit(mail.link).query)["token"][0])
     )
+    if verified.state is AccountState.ACTIVE:
+        # An administrator's invitation where mail is sent: confirming was all (PP-D1).
+        return verified
     return await accounts.users.approve(principal_of(inviter), verified.id)
 
 

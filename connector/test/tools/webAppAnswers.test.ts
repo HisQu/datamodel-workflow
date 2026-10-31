@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -10,6 +9,7 @@ import { ToolConsentStore } from "../../src/tools/consent/consentStore.js";
 import { toolConsentGate, type ToolConsentCheck } from "../../src/tools/consent/toolConsent.js";
 import { answerFromWebApp, webAppAnswerLifetimeMilliseconds, type WebAppAnswerContext } from "../../src/tools/consent/webAppAnswers.js";
 import { temporaryDirectory } from "../support/fixtures.js";
+import { holdLock } from "../support/heldLock.js";
 import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
 const owner = "0192f0d0-7777-7000-8000-000000000007";
@@ -23,7 +23,8 @@ function pendingOf(check: ToolConsentCheck): PendingToolApproval {
 
 /** A store and gate on this PC, and the first turn's waiting request. */
 function waitingVersion(webAppAnswers: "accepted" | "off" = "accepted") {
-  const store = new ToolConsentStore(temporaryDirectory("web-app-answers"));
+  const directory = temporaryDirectory("web-app-answers");
+  const store = new ToolConsentStore(directory);
   let now = askedAt;
   const gate = toolConsentGate(store, { onRequest: () => undefined }, webAppAnswers, () => now);
   const turn = toolTurnStartMessage().payload;
@@ -32,7 +33,7 @@ function waitingVersion(webAppAnswers: "accepted" | "off" = "accepted") {
     now = new Date(askedAt.getTime() + milliseconds);
     return now;
   };
-  return { store, gate, turn, pending, later };
+  return { directory, store, gate, turn, pending, later };
 }
 
 function answerTo(turn: ToolTurnStart, pending: PendingToolApproval, answer: "approved" | "denied" = "approved", answeredBy = owner): ToolApprovalAnswer {
@@ -120,23 +121,32 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
     const gate = toolConsentGate(store, { onRequest: () => undefined }, "accepted", () => askedAt);
     const turn = toolTurnStartMessage().payload;
     const pending = pendingOf(gate.check(turn, "asks"));
-    // The `tools` command in another terminal: it takes the lock, then records a decline after the
+    // The `tools` command in another terminal: it holds the lock, records a decline after the
     // web app's answer has seen the version waiting, and releases the lock.
-    const terminal = spawn(process.execPath, ["-e", `
-      const fs = require("node:fs"), path = require("node:path");
-      const dir = ${JSON.stringify(directory)};
-      fs.writeFileSync(path.join(dir, "tool-consent.lock"), String(process.pid), { flag: "wx" });
-      console.log("locked");
-      setTimeout(() => {
-        fs.writeFileSync(path.join(dir, "tool-consent.json"), JSON.stringify({ format: "dmw-tool-consent/1", answers: [{ tool_ref: ${JSON.stringify(turn.tool.tool.ref)}, tool_name: "fake_tool", answer: "denied", answered_at: new Date().toISOString(), via: "terminal" }] }));
-        fs.rmSync(path.join(dir, "tool-consent.lock"));
-      }, 300);
-    `]);
-    await new Promise<void>((resolve) => { terminal.stdout.once("data", () => { resolve(); }); });
+    const declined = { format: "dmw-tool-consent/1", answers: [{ tool_ref: turn.tool.tool.ref, tool_name: "fake_tool", answer: "denied", answered_at: askedAt.toISOString(), via: "terminal" }] };
+    const terminal = await holdLock(path.join(directory, "tool-consent-lock.sqlite"), {
+      afterMilliseconds: 300,
+      script: `fs.writeFileSync(${JSON.stringify(path.join(directory, "tool-consent.json"))}, ${JSON.stringify(JSON.stringify(declined))})`,
+    });
     expect(answerFromWebApp(store, answerTo(turn, pending), context(new Date(askedAt.getTime() + 1000)))).toBe("not_pending");
-    await new Promise((resolve) => terminal.once("exit", resolve));
+    await terminal.ended;
     expect(store.answerFor(turn.tool.tool.ref)).toBe("denied");
-    expect(fs.existsSync(path.join(directory, "tool-consent.lock"))).toBe(false);
+  });
+
+  it("never takes the lock from a holder, however long it holds it; a holder that ends releases it (C3-11)", async () => {
+    const { directory, store, turn, pending, later } = waitingVersion();
+    const lockFile = path.join(directory, "tool-consent-lock.sqlite");
+    const paused = await holdLock(lockFile);
+    try {
+      // An hour old: the age a lock taken over as stale used to have.
+      const hourAgo = new Date(Date.now() - 3_600_000);
+      fs.utimesSync(lockFile, hourAgo, hourAgo);
+      expect(() => answerFromWebApp(store, answerTo(turn, pending), context(later(1000)))).toThrow(/try again/);
+      expect(store.answerFor(turn.tool.tool.ref)).toBeNull();
+    } finally {
+      await paused.kill();
+    }
+    expect(answerFromWebApp(store, answerTo(turn, pending), context(later(2000)))).toBe("recorded");
   });
 
   it("asks with a new request once the owner forgets an answer, so an answer to the old one finds nothing", () => {

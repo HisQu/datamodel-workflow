@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.content_annotations import ContentAnnotations
     from dmw.threads.domain.turn_entries import AnnotationSet, TurnRequestedPayload
     from dmw.threads.events import ThreadEntryAppended
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
 

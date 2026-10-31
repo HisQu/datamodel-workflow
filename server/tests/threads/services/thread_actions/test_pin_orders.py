@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.events import EventBus
     from dmw.threads.domain.placements import ThreadPlacement
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
 
 

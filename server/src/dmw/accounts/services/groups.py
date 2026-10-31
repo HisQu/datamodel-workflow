@@ -1,10 +1,11 @@
 """Permission groups (F18, built provisionally, awaiting acceptance): set up groups, put
-people in them, and give a group a role in a project.
+people in them, and give a group a role and curation in a project.
 
 Administrators manage installation groups (`manage_accounts`); a project's administrators
-manage its own groups and which groups hold which role there (`manage_members`). Every
-grant, change and revocation of a group's role is recorded in the project's permission
-history. What a person then holds is `GroupAccess`'s answer.
+manage its own groups and which groups hold which role there (`manage_members`), and those
+who manage its curators which kinds a group curates (`manage_curators`, F133). Every change
+of a group's role or curation is recorded in the project's permission history. What a
+person then holds is `GroupAccess`'s answer.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import (
     Group,
+    GroupCuration,
     GroupGrant,
     GroupMember,
     check_grantable,
@@ -21,7 +23,11 @@ from dmw.accounts.domain.groups import (
     with_inner_groups,
 )
 from dmw.accounts.domain.identifiers import GroupId
-from dmw.accounts.domain.permission_history import GroupRoleRecord, PermissionChange
+from dmw.accounts.domain.permission_history import (
+    GroupCurationRecord,
+    GroupRoleRecord,
+    PermissionChange,
+)
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.values import invalid_value
 from dmw.accounts.services.shared_lookups import (
@@ -37,6 +43,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.projects import ProjectRole
     from dmw.accounts.domain.users import User
+    from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
@@ -60,10 +67,12 @@ class ProjectGroup:
 
     group: Group
     role: ProjectRole | None
+    curated_kinds: frozenset[ItemKindName]
+    """The item kinds the project lets the group curate (F133)."""
     members: tuple[User, ...]
     """The people put into the group themselves."""
     people_reached: tuple[User, ...]
-    """Everyone the role reaches: the members, and those of the groups inside it."""
+    """Everyone the role and curation reach: the members, and those of the groups inside."""
 
 
 @final
@@ -151,6 +160,10 @@ class GroupService:
             )
         for grant in await self._storage.group_grants.list_for_groups([group_id]):
             await self._take_role(grant.project_id, group, actor=principal.user_id)
+        for curation in await self._storage.group_curations.list_for_groups([group_id]):
+            await self._put_curation(
+                curation.project_id, group, frozenset(), actor=principal.user_id
+            )
         await self._storage.group_members.delete_all_in(group_id)
         await self._storage.groups.delete(group_id)
 
@@ -189,12 +202,16 @@ class GroupService:
             grant.group_id: grant
             for grant in await self._storage.group_grants.list_for_project(project_id)
         }
+        curations = {
+            curation.group_id: curation.kinds
+            for curation in await self._storage.group_curations.list_for_project(project_id)
+        }
         groups = {group.id: group for group in await self._scope_groups(None)}
         groups |= {group.id: group for group in await self._scope_groups(project_id)}
         shown = [
             group
             for group in groups.values()
-            if group.id in grants or group.project_id == project_id
+            if group.id in grants or group.id in curations or group.project_id == project_id
         ]
         reached = {group.id: with_inner_groups([group.id], groups) for group in shown}
         group_members = await self._storage.group_members.list_for(
@@ -212,6 +229,7 @@ class GroupService:
             ProjectGroup(
                 group=group,
                 role=grants[group.id].role if group.id in grants else None,
+                curated_kinds=curations.get(group.id, frozenset()),
                 members=people_in(frozenset({group.id})),
                 people_reached=people_in(reached[group.id]),
             )
@@ -259,7 +277,53 @@ class GroupService:
         await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))
         await self._take_role(project_id, await self._existing(group_id), actor=principal.user_id)
 
+    async def set_curation(
+        self,
+        principal: Principal,
+        project_id: ProjectId,
+        group_id: GroupId,
+        kinds: frozenset[ItemKindName],
+    ) -> None:
+        """Let the group curate these item kinds in the project; none takes its curation."""
+        await self._access.require(principal, Action.MANAGE_CURATORS, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
+        group = await self._existing(group_id)
+        check_grantable(group, project_id)
+        current = await self._storage.group_curations.find(project_id, group_id)
+        if kinds == (current.kinds if current is not None else frozenset()):
+            raise invalid_value(
+                field="kinds", rule="changed", message="The group curates these kinds already."
+            )
+        await self._put_curation(project_id, group, kinds, actor=principal.user_id)
+
     # ---------------------------------------------------------------- helpers
+
+    async def _put_curation(
+        self,
+        project_id: ProjectId,
+        group: Group,
+        kinds: frozenset[ItemKindName],
+        *,
+        actor: UserId,
+    ) -> None:
+        """Write the group's curation, or take it when `kinds` is empty, and record it."""
+        if kinds:
+            await self._storage.group_curations.put(
+                GroupCuration(
+                    project_id=project_id,
+                    group_id=group.id,
+                    kinds=kinds,
+                    granted_by=actor,
+                    granted_at=self._clock.now(),
+                )
+            )
+        else:
+            await self._storage.group_curations.delete(project_id, group.id)
+        await self._history.group_curation_recorded(
+            project_id,
+            GroupCurationRecord(group_id=group.id, group_name=group.name.text, kinds=kinds),
+            actor=actor,
+        )
 
     async def _take_role(self, project_id: ProjectId, group: Group, *, actor: UserId) -> None:
         if not await self._storage.group_grants.delete(project_id, group.id):

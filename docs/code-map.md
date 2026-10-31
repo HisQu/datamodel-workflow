@@ -167,7 +167,7 @@ Owner: Connector.
 - **`runtime/`** `runConnector`, which wires every part into the running process, and the single-instance lock.
 - **`secrets/`** The OS keychain behind the `SecretStore` port, and finding the API key a route needs.
 - **`stateMachine/`** A small table-driven state machine that refuses illegal transitions.
-- **`storage/`** Atomic JSON file writes and safe folder removal.
+- **`storage/`** Atomic JSON file writes, safe folder removal, and the one lock between processes that the operating system releases when its holder ends (`exclusiveLock.ts`).
 - **`timing/`** Backoff delays and timeouts: small timing helpers that any layer may use.
 - **`tools/`** Runs reviewed item tools: run folders, the Node and Python runtimes, per-version consent, source inputs and output uploads.
 - **`turns/`** Admits each `turn.start`, runs it on its route or tool runtime, and builds and sends the result.

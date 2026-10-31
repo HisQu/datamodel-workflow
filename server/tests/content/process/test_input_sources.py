@@ -19,13 +19,13 @@ from dmw.content.process.declarations.input_sources import (
     NOTHING_RAN,
     WiringFacts,
     step_plans,
-    step_values,
 )
 from dmw.content.process.declarations.item_references import (
     picked_reference,
 )
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.declarations.step_values import step_values
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.graph.vocabulary import DMWP
