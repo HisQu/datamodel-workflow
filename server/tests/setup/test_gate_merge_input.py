@@ -250,3 +250,17 @@ def test_the_pinned_gta_is_read_at_the_gated_commit(
         "rev": "a" * 40,
     }
     assert fetched == [["git@example.invalid:HisQu/GTA-committed.git", "a" * 40]]
+
+
+# Spec: Sol r3 on slice 1 (31 Oct 2026): a gated commit whose schema is empty is refused; its
+# pin is never taken from this checkout's file instead.
+def test_an_empty_schema_at_the_gated_commit_is_refused(
+    shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gta_input = importlib.import_module("gate_runner.gta_input")
+    (shared / gta_input.SCHEMA_PATH).parent.mkdir(parents=True, exist_ok=True)
+    commit(shared, gta_input.SCHEMA_PATH, "")
+    monkeypatch.setattr(gta_input, "ROOT", shared)
+
+    with pytest.raises(gta_input.GateError, match="to read the pinned GTA from"):
+        gta_input.pinned_requirement(git(shared, "rev-parse", "HEAD").strip())

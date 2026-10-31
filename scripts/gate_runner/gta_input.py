@@ -37,9 +37,11 @@ def pinned_commit(revision: str | None = None) -> str:
 
 
 def pinned_requirement(revision: str) -> str:
-    """The GTA requirement, repository and commit, that `revision` pins."""
+    """The GTA requirement, repository and commit, that `revision` pins. An empty schema at
+    that commit is refused, never read as "no text" (Sol r3: gta_requirement would then take
+    this checkout's file)."""
     shown = capture([tool("git"), "show", f"{revision}:{SCHEMA_PATH}"], cwd=ROOT)
-    if shown.returncode != 0:
+    if shown.returncode != 0 or not shown.stdout.strip():
         message = f"{revision[:9]} has no {SCHEMA_PATH} to read the pinned GTA from"
         raise GateError(message)
     return gta_requirement(shown.stdout)
