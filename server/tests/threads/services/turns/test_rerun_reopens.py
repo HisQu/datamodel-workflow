@@ -162,11 +162,14 @@ def test_batch_observation_sees_a_rerun_running_and_failing_after_completion() -
     turn = TurnId.generate()
     request = log.requested(turn, step_key="annotate")
     for view in (_view(log), replace(_view(log), completed_entry=log.entries[-1].number)):
-        assert observe_child(view, OUTLINE, log.entries).status is ChildStatus.RUNNING
+        assert (
+            observe_child(view, OUTLINE, NO_PERSON_INPUTS, log.entries).status
+            is ChildStatus.RUNNING
+        )
 
     log.finished(turn, request, outcome=TurnOutcome.FAILED)
     for view in (_view(log), replace(_view(log), completed_entry=log.entries[-1].number)):
-        failed = observe_child(view, OUTLINE, log.entries)
+        failed = observe_child(view, OUTLINE, NO_PERSON_INPUTS, log.entries)
         assert failed.status is ChildStatus.FAILED
         assert failed.problem is not None
         assert failed.problem.step_key == "annotate"
@@ -174,7 +177,9 @@ def test_batch_observation_sees_a_rerun_running_and_failing_after_completion() -
 
 def test_batch_observation_reports_a_completed_child_done() -> None:
     log = _completed()
-    assert observe_child(_view(log), OUTLINE, log.entries).status is ChildStatus.DONE
+    assert (
+        observe_child(_view(log), OUTLINE, NO_PERSON_INPUTS, log.entries).status is ChildStatus.DONE
+    )
 
 
 def test_batch_observation_puts_a_waiting_human_step_before_a_legacy_completion() -> None:
@@ -183,4 +188,7 @@ def test_batch_observation_puts_a_waiting_human_step_before_a_legacy_completion(
     log = _completed()
     log.human_step("review")
     stale = replace(_view(log), completed_entry=log.entries[-1].number)
-    assert observe_child(stale, OUTLINE, log.entries).status is ChildStatus.WAITING_FOR_HUMAN
+    assert (
+        observe_child(stale, OUTLINE, NO_PERSON_INPUTS, log.entries).status
+        is ChildStatus.WAITING_FOR_HUMAN
+    )

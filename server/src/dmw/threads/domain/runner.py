@@ -9,8 +9,9 @@ Order: an open turn or a closed Thread means nothing. With an active Workflow, t
 due step is considered: one a person still gives an input to waits for them, as module B
 plans it with what has run (F33, point 8); a human step is requested; an `automatic` agent
 step is requested with the host's own uncovered messages, but only if it became due
-through progress in this Thread. Otherwise the next sender's messages give a `reply` turn for that sender (T-6, R2:
-one sender per turn, on a route that may run it); a waiting human step or `on_request` step
+through progress in this Thread. Otherwise the next sender's messages give a `reply` turn
+for that sender (T-6, R2: one sender per turn, on a route that may run it); a waiting human
+step or `on_request` step
 does not hold the conversation up, and neither does a participant whose messages wait until
 they hold the Thread. A candidate the log already records a problem
 for (`blocked_candidates`) is not tried again until something changes. A Thread without

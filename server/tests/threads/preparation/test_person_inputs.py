@@ -1,6 +1,7 @@
 """Spec: F33 and point 8 (Johannes, 27 Oct; W-7 as amended, option B, accepted), as one
 answer (WD-1+3 D-3): what a person still gives a step first is module B's plan with what has
-run (`wiring_facts.person_inputs`), and the runner and the Thread's status both read it. The
+run (`wiring_facts.person_inputs`), and the runner, the Thread's status and a batch's view of
+its item all read it. The
 start's values, the values a run to a step sent, an output on the path, the fork point's
 included, and an output a switch carried in each fill an input. A wired input whose step
 settled without it, with no default, is the person's to give, as an unwired one is (D-5,
@@ -15,6 +16,7 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.public.process import FORK_POINT_STEP, OutputPartName, StepContent, StepStart
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.threads.batches.domain.observation import ChildStatus, observe_child
 from dmw.threads.domain.entries import CorrectionBase, ThreadEntry
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import NoDecision, RequestAgentTurn, RequestHumanStep, decide
@@ -89,7 +91,9 @@ def test_a_value_sent_with_a_run_to_a_step_fills_the_input_it_asked_for() -> Non
 
 
 def test_a_wired_input_waits_for_its_step_and_is_the_persons_once_it_was_skipped() -> None:
-    """D-5 (a): a skipped step gave nothing, and no default fills its wire."""
+    """D-5 (a): a skipped step gave nothing, and no default fills its wire. A batch that
+    skipped that step, as it skips steps that wait for a person, sees the next one waiting
+    for one too (Sol S1b-1 S1), so its item neither runs on nor holds its slot."""
     workflow = planned(
         ("outline", agent_step(), StepStart.ON_REQUEST, {}),
         ("draft", agent_step(text_input("feedback")), AUTO, {"feedback": ("outline", "result")}),
@@ -99,8 +103,11 @@ def test_a_wired_input_waits_for_its_step_and_is_the_persons_once_it_was_skipped
 
     log.skipped("outline")
     view = _view(log, workflow)
-    assert person_inputs(workflow.planner, view)["draft"] == frozenset({"feedback"})
+    asked = person_inputs(workflow.planner, view)
+    assert asked["draft"] == frozenset({"feedback"})
     assert isinstance(_decide(view, workflow), NoDecision)
+    observed = observe_child(view, workflow.outline, asked, log.entries)
+    assert (observed.status, observed.waiting_step) == (ChildStatus.WAITING_FOR_HUMAN, "draft")
 
 
 def test_a_correction_forks_result_fills_the_review_so_running_to_it_requests_it() -> None:
