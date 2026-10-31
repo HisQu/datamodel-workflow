@@ -38,9 +38,14 @@ const FULL_HEIGHT_CAP = 8000;
 // How long a click waits for its target, and a screenshot for its capture.
 const CLICK_TIMEOUT = 10000;
 const SHOT_TIMEOUT = 60000;
-// Software rendering only. A fleet host's WSL hands Chromium its GPU (/dev/dxg), and there the
-// first capture after a window resize stalled for a minute (D2b: five hangs, all on that host).
-const BROWSER_ARGS = ["--disable-gpu"];
+// No GPU process at all. Fleet hosts' WSL hands Chromium the host's GPU (/dev/dxg). There the
+// GPU process stopped the page's frames (D2b), and with --disable-gpu alone it still started for
+// software rendering and crashed at launch. Chromium's switches: --disable-gpu disables hardware
+// acceleration, and "if software renderer is not in place, then the GPU process won't launch";
+// --disable-software-rasterizer takes that renderer (SwiftShader) away. The app uses no WebGL.
+const BROWSER_ARGS = ["--disable-gpu", "--disable-software-rasterizer"];
+// How long the browser's report on its rendering may take before the walk goes on without it.
+const REPORT_TIMEOUT = 10000;
 
 /** Where a fill types: the field by its label, or a CSS selector. */
 type Field =
@@ -258,16 +263,38 @@ async function controls(page: Page): Promise<void> {
   say(`CONTROLS: ${JSON.stringify([...new Set(found)])}`);
 }
 
-/** How the browser composites, by Chromium's own report: the log shows a walk's rendering path. */
+/** How the browser composites, by Chromium's own report within REPORT_TIMEOUT: the log shows a
+ * walk's rendering path. */
 async function compositing(browser: Browser): Promise<string> {
-  try {
+  const report = async (): Promise<string> => {
     const session = await browser.newBrowserCDPSession();
     const { gpu } = await session.send("SystemInfo.getInfo");
     await session.detach();
     return gpu.featureStatus?.["gpu_compositing"] ?? "not reported";
+  };
+  const late = new Promise<string>((resolve) => setTimeout(() => { resolve(`not read within ${String(REPORT_TIMEOUT)} ms`); }, REPORT_TIMEOUT));
+  try {
+    return await Promise.race([report(), late]);
   } catch (error) {
-    return `not read (${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)})`;
+    return `not read (${firstLine(error)})`;
   }
+}
+
+function firstLine(error: unknown): string {
+  return error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
+}
+
+/** Rejects with a named failure if the browser goes away before `closing()` says the walk closes
+ * it: a crash, or its GPU process taking it down. Without it, a dead browser left the walk's
+ * calls pending and node exited with no verdict (D2b). */
+function lostBrowser(browser: Browser, closing: () => boolean): Promise<never> {
+  const lost = new Promise<never>((_resolve, reject) => {
+    browser.on("disconnected", () => {
+      if (!closing()) reject(new Error("BROWSER GONE: Chromium exited during the walk; its stderr is in this log"));
+    });
+  });
+  lost.catch(() => undefined);
+  return lost;
 }
 
 /** One capture of the window, still: animations stopped and the caret hidden, so a page that
@@ -308,7 +335,7 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
         await aimed(page, todo.aim).click({ timeout: CLICK_TIMEOUT });
       } catch (error) {
         if (!todo.optional) throw error;
-        say(`optional click went on: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`);
+        say(`optional click went on: ${firstLine(error)}`);
       }
       return;
     case "hover": await aimed(page, todo.aim).hover(); return;
@@ -339,7 +366,9 @@ interface Walk {
   readonly out: string;
 }
 
-async function walk(given: Walk): Promise<SegmentResult[]> {
+/** The walk's segments in one browser, each segment's result into `results` as it ends; throws
+ * when the walk can't go on at all (no browser, or the browser gone). */
+async function walk(given: Walk, results: SegmentResult[]): Promise<void> {
   const planned = segments(JSON.parse(fs.readFileSync(given.file, "utf8")));
   const people = accounts(given.accounts);
   const named = pages(given.pages);
@@ -348,50 +377,64 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
   const shots = path.join(given.out, "shots");
   fs.mkdirSync(shots, { recursive: true });
   const browser = await chromium.launch({ headless: true, args: BROWSER_ARGS, ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}) });
-  say(`GPU COMPOSITING: ${await compositing(browser)}`);
-  const opened = new Map<string, Page>();
-  const results: SegmentResult[] = [];
+  let closing = false;
+  const lost = lostBrowser(browser, () => closing);
   try {
-    for (const [index, segment] of planned.entries()) {
-      const account = segment.person === undefined ? undefined : people.get(segment.person);
-      const context = `${segment.person ?? "signed out"} ${segment.locale} ${String(segment.width)}x${String(segment.height)}`;
-      const page = opened.get(context) ?? await openedPage(browser, given.origin, account, segment);
-      opened.set(context, page);
-      say(`SEGMENT ${String(index + 1)}: ${context}`);
-      let completed = 0;
-      try {
-        for (const planned of segment.actions) {
-          await run(page, given.origin, named, planned.step);
-          if (planned.pause > 0) await page.waitForTimeout(planned.pause);
-          if (planned.dump) await controls(page);
-          if (planned.shot !== undefined) await shoot(page, path.join(shots, `${planned.shot}.png`), planned.full, segment);
-          completed += 1;
-        }
-        results.push({ person: segment.person ?? null, actions: segment.actions.length, completed });
-      } catch (error) {
-        const message = error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
-        say(`ACTION FAILED: ${message}`);
-        // Playwright's call log, below the first line, names the stage a timeout hung in (D2b).
-        if (error instanceof Error) {
-          for (const line of error.message.split("\n").slice(1)) say(`  ${line}`);
-        }
-        results.push({ person: segment.person ?? null, actions: segment.actions.length, completed, failed: { action: completed + 1, error: message } });
-        // The failure's evidence, as far as the page still gives it: it never hides the verdict.
-        try {
-          await capture(page, path.join(shots, `failed-${String(index + 1)}.png`));
-          await controls(page);
-        } catch (evidence) {
-          say(`NO FAILURE SHOT: ${evidence instanceof Error ? (evidence.message.split("\n")[0] ?? "") : String(evidence)}`);
-        }
-        break;
-      } finally {
-        say(`URL: ${page.url()}`);
-      }
-    }
+    await Promise.race([segmentsIn(browser, { origin: given.origin, segments: planned, people, named, shots }, results), lost]);
   } finally {
+    closing = true;
     await browser.close();
   }
-  return results;
+}
+
+/** A walk read and checked before its browser starts. */
+interface Prepared {
+  readonly origin: string;
+  readonly segments: readonly Segment[];
+  readonly people: Map<string, Account>;
+  readonly named: Map<string, string>;
+  readonly shots: string;
+}
+
+async function segmentsIn(browser: Browser, prepared: Prepared, results: SegmentResult[]): Promise<void> {
+  say(`GPU COMPOSITING: ${await compositing(browser)} (launched with ${BROWSER_ARGS.join(" ")})`);
+  const opened = new Map<string, Page>();
+  for (const [index, segment] of prepared.segments.entries()) {
+    const account = segment.person === undefined ? undefined : prepared.people.get(segment.person);
+    const context = `${segment.person ?? "signed out"} ${segment.locale} ${String(segment.width)}x${String(segment.height)}`;
+    const page = opened.get(context) ?? await openedPage(browser, prepared.origin, account, segment);
+    opened.set(context, page);
+    say(`SEGMENT ${String(index + 1)}: ${context}`);
+    let completed = 0;
+    try {
+      for (const planned of segment.actions) {
+        await run(page, prepared.origin, prepared.named, planned.step);
+        if (planned.pause > 0) await page.waitForTimeout(planned.pause);
+        if (planned.dump) await controls(page);
+        if (planned.shot !== undefined) await shoot(page, path.join(prepared.shots, `${planned.shot}.png`), planned.full, segment);
+        completed += 1;
+      }
+      results.push({ person: segment.person ?? null, actions: segment.actions.length, completed });
+    } catch (error) {
+      const message = firstLine(error);
+      say(`ACTION FAILED: ${message}`);
+      // Playwright's call log, below the first line, names the stage a timeout hung in (D2b).
+      if (error instanceof Error) {
+        for (const line of error.message.split("\n").slice(1)) say(`  ${line}`);
+      }
+      results.push({ person: segment.person ?? null, actions: segment.actions.length, completed, failed: { action: completed + 1, error: message } });
+      // The failure's evidence, as far as the page still gives it: it never hides the verdict.
+      try {
+        await capture(page, path.join(prepared.shots, `failed-${String(index + 1)}.png`));
+        await controls(page);
+      } catch (evidence) {
+        say(`NO FAILURE SHOT: ${firstLine(evidence)}`);
+      }
+      break;
+    } finally {
+      say(`URL: ${page.url()}`);
+    }
+  }
 }
 
 const { values, positionals } = parseArgs({
@@ -403,7 +446,15 @@ if (walkFile === undefined || values.origin === undefined || values.accounts ===
   console.error("usage: node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder> [--pages <pages.json>]");
   process.exit(2);
 }
-const results = await walk({ file: walkFile, origin: values.origin, accounts: values.accounts, pages: values.pages, out: values.out });
-fs.writeFileSync(path.join(values.out, "walk.json"), JSON.stringify({ segments: results }));
-const passed = results.length > 0 && results.every((result) => result.failed === undefined);
+// The verdict is written whatever ends the walk: a walk that couldn't go on says why.
+const results: SegmentResult[] = [];
+let walkFailure: string | undefined;
+try {
+  await walk({ file: walkFile, origin: values.origin, accounts: values.accounts, pages: values.pages, out: values.out }, results);
+} catch (error) {
+  walkFailure = firstLine(error);
+  say(`WALK FAILED: ${walkFailure}`);
+}
+fs.writeFileSync(path.join(values.out, "walk.json"), JSON.stringify({ segments: results, ...(walkFailure === undefined ? {} : { failed: walkFailure }) }));
+const passed = walkFailure === undefined && results.length > 0 && results.every((result) => result.failed === undefined);
 process.exit(passed ? 0 : 1);
