@@ -1,8 +1,9 @@
 """Item edits planned as tree changes on a commit of a project's content (D-11, D-12):
 derivations expanded into ordinary edits first (ADR-0037 D7), the kinds they write admitted,
-then new pins admitted and checked, no required library unpinned (ADR-0037 D2), every edit
-validated against the bindings the commit leaves, and no new item may take an ID another
-project's content holds (D-3)."""
+then new pins admitted and checked, no required library unpinned (ADR-0037 D2), every pin a
+definition writes one the project may name (`pin_admission.py`, C1-01), every edit validated
+against the bindings the commit leaves, and no new item may take an ID another project's
+content holds (D-3)."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from dmw.content.project.item_derivations import derived_edits
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import held_derivations, ontology_module_files
+from dmw.content.services.change_sets.pin_admission import require_admitted_edits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import types_at
 from dmw.content.services.process.project_libraries import (
@@ -81,7 +83,8 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     `admit_kinds` is asked about the kinds they write. Pins next: definitions may use them.
     `admit_pins` is asked about the pins the edits write anew compared with `at_commit`,
     the commit they are written on, so a pin kept at its version is not asked again. An edit
-    that drops the pin of a required library is `DEFINITION_INVALID`."""
+    that drops the pin of a required library is `DEFINITION_INVALID`, and so is a definition
+    pin the project may not name with the libraries the commit leaves pinned."""
 
     def expand() -> tuple[ItemEditContext, tuple[ItemEdit, ...]]:
         store = context.open_store(collection_id)
@@ -123,6 +126,7 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
                 },
             )
     await libraries.require_valid_pins(collection_id, item_edits)
+    await require_admitted_edits(context, collection_id, edit_context, item_edits)
 
     try:
         plan = await in_worker_thread(lambda: plan_item_edits(item_edits, edit_context))

@@ -20,9 +20,11 @@ from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import LABELS, new_reference, note_step
 from tests.content.process.library_derivation_support import (
+    CHECK_STEP,
     by_kind,
     changed_step,
     merged,
+    pinning,
     proposed,
     sequence,
 )
@@ -34,20 +36,6 @@ if TYPE_CHECKING:
 
 LOOK_ALIKE: Final = "-" * 36 + "@" + "a" * 40
 """Text the old shape check took for a version reference, and `VersionRef.parse` refuses."""
-CHECK_STEP: Final = StepContent.model_validate(
-    {
-        "kind": "step",
-        "definition": {
-            "kind": "human",
-            "name": "Check the entry",
-            "description": "A participant checks the entry.",
-            "instructions": "Check the entry.",
-            "inputs": {},
-            "response": {"kind": "text"},
-        },
-    }
-)
-"""The step a project derives: it takes no inputs, so a Workflow runs it unbound."""
 
 
 async def _library_with(
@@ -66,18 +54,6 @@ async def _library_with(
     root = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Root"))
     version = await content.project_content.latest_version(library)
     return library, version, source, other, flow, root
-
-
-async def _pinning(
-    content: ContentModule, library: ProjectId, version: CollectionVersionRef
-) -> ProjectId:
-    project = ProjectId.generate()
-    await merged(
-        content,
-        project,
-        [CreateItem(bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)}))],
-    )
-    return project
 
 
 @pytest.mark.asyncio
@@ -100,7 +76,7 @@ async def test_a_text_default_shaped_like_a_version_is_no_dependency(
     _, version, _, other, flow, root = await _library_with(content_module, library, source, typed)
 
     usages = await content_module.process_discovery.usages(version, str(source.item_id))
-    project = await _pinning(content_module, library, version)
+    project = await pinning(content_module, library, version)
     view = await proposed(
         content_module,
         project,
@@ -178,7 +154,7 @@ async def test_a_default_naming_an_item_version_still_moves_with_a_derivation(
     )
     flow = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Read labels"))
     version = await content_module.project_content.latest_version(library)
-    project = await _pinning(content_module, library, version)
+    project = await pinning(content_module, library, version)
     changed = LABELS.model_copy(update={"description": "The fictional entities, revised."})
 
     view = await proposed(

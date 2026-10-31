@@ -6,13 +6,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.process.bindings import BINDINGS_SCHEMA, ProjectBindings
+from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind, ProjectBindings
 from dmw.content.public.process import ArtifactContent, StepContent, WorkflowContent
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import LABELS, new_reference
-from tests.content.process.test_project_libraries import ROLE, fictional_library
+from tests.content.process.test_project_libraries import (
+    ROLE,
+    bindings_artifact,
+    fictional_library,
+)
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
@@ -23,6 +27,20 @@ if TYPE_CHECKING:
 
 AUTHOR: Final = UserId.generate()
 CHANGED: Final = "Mark the place names of one document with labels from the label list."
+CHECK_STEP: Final = StepContent.model_validate(
+    {
+        "kind": "step",
+        "definition": {
+            "kind": "human",
+            "name": "Check the entry",
+            "description": "A participant checks the entry.",
+            "instructions": "Check the entry.",
+            "inputs": {},
+            "response": {"kind": "text"},
+        },
+    }
+)
+"""A person step that takes no inputs, so a Workflow runs it unbound."""
 
 
 async def proposed(
@@ -45,6 +63,19 @@ async def merged(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Fictional."
     )
     return view
+
+
+async def pinning(
+    content: ContentModule, library: ProjectId, version: CollectionVersionRef
+) -> ProjectId:
+    """A project whose bindings pin `library` at `version` and nothing else."""
+    project = ProjectId.generate()
+    await merged(
+        content,
+        project,
+        [CreateItem(bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)}))],
+    )
+    return project
 
 
 def sequence(name: str, *uses: dict[str, str]) -> WorkflowContent:

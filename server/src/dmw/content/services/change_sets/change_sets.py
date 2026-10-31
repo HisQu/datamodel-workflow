@@ -30,6 +30,7 @@ from dmw.content.domain.change_sets import (
 )
 from dmw.content.reviews.model import REVIEW_OUTCOMES, ReviewDecisionKind
 from dmw.content.services.change_sets.change_set_heads import branch_closed_as_scrapped
+from dmw.content.services.change_sets.pin_admission import require_admitted_merge
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.branch_operations import (
     close_change_set_branch_as_scrapped,
@@ -317,6 +318,7 @@ class ChangeSetService:
             _require_fence(record, fence)
         if self._admit_merge is not None:
             await self._admit_merge(record)
+        await require_admitted_merge(self._context, record, reviewed_head)
         target_branch = branch_reference(record.target_branch_name)
 
         def merge_in_git() -> ChangeSetMergeFacts:
