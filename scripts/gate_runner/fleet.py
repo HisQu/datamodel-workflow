@@ -1,13 +1,13 @@
 # ruff: noqa: T201
 """The gate as a job on the fleet (OWL-RS's fleet-scheduler), through its CLI.
 
-`just gate` submits one commit as one job, built here from a target below, never from a
+`just gate` submits one commit as one job, built here from its gate unit (plan.py), never from a
 hand-written job file: the committed HEAD, or, when HEAD lacks origin/v2, HEAD merged onto it
-(`cli.gated_commit`, as a pull request's merge ref). The job runs this same gate on its host
-(`--local --fleet-job`) and writes its output to the job's results; this side waits, reads them
-back and ends with the gate's own summary line. Without a fleet CLI, or when its coordinator
-can't be reached, the caller runs the gate here instead and says so; a job the fleet holds back
-(a host's RAM guard, a busy queue) is waited for, never run around."""
+(`cli.gated_commit`, as a pull request's merge ref). The job runs that unit on its host
+(`--fleet-job`, the unit in its environment) and writes its output to the job's results; this
+side waits, reads them back and ends with the gate's own summary line. Without a fleet CLI, or
+when its coordinator can't be reached, the caller runs the same unit here instead and says so; a
+job the fleet holds back (a host's RAM guard, a busy queue) is waited for, never run around."""
 
 from __future__ import annotations
 
@@ -22,20 +22,27 @@ import sys
 import tempfile
 import threading
 import time
-from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final, TextIO, override
 
 from . import gta_input
-from .common import GateError, capture
+from .common import CHECK_OUTPUTS_RESULT, GateError, capture
+from .plan import LANES, UNIT_VARIABLE, Need, Purpose
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterator, Mapping, Sequence
+
+    from .plan import GateUnit
 
 # The fleet CLI: `FLEET_CLI`, else `fleet` on PATH (fleet-scheduler/skills/fleet-jobs/SKILL.md).
 CLI_VARIABLE: Final = "FLEET_CLI"
 # The CLI's exit status when it can't reach the coordinator; during `wait` it means "wait again".
 COORDINATOR_UNREACHABLE: Final = 4
+# The state of a job whose steps all ended well; `fleet wait --json` names any other end.
+DONE: Final = "done"
+CANCELLED: Final = "cancelled"
 # DMW's jobs stay at or below 550, after OWL-RS's (the fleet's owner, 26 Oct 2026).
 PRIORITY: Final = 540
 PRIORITY_REASON: Final = "DMW's gate before a push (`just gate`); DMW stays at or below 550"
@@ -53,186 +60,79 @@ MEMORY_SAMPLE_SECONDS: Final = 2
 LINUX_STEP: Final = 'eval "$(sh scripts/fleet/install-toolchain.sh env)" && exec python "$@"'
 
 
-@dataclass(frozen=True, slots=True)
-class Target:
-    """Where a fleet gate runs: the job kind, what it asks of its host, and what it runs there."""
-
-    kind: str
-    where: str
-    cores: int
-    ram_gb: int
-    est_min: int
-    # Minutes without progress after which the fleet calls the job stalled; None: its default.
-    stall_after_min: int | None = None
-    # Full gates choose between the builder kind above and the merge kind here.
-    merge_kind: str | None = None
-    packaged_has: tuple[str, ...] = ()
-    # Added to the requirements the kind already sets (tables merge key by key).
-    requires: Mapping[str, object] = field(default_factory=dict)
-    gate_options: tuple[str, ...] = ()
-    # Hosts the fleet should try first, best first.
-    prefer: tuple[str, ...] = ()
-    linux: bool = True
-    # Ship the pinned GTA as a second git input, for hosts that can't read its repository.
-    ships_gta: bool = False
-    # Runs only the server tests the caller names (`--tests`), never the whole gate.
-    focused: bool = False
-
-
-# How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
-# (WSL and Docker included; every fleet run prints it, `Host memory during the gate`), plus the
-# host's eviction floor and a sampling margin; est_min is the measured run time plus a margin.
-# Until a target has a measurement, its ask stays the unmeasured first guess and says so.
-# The database targets count MongoDB Search's mongot beside mongod (capped at the gate's 2 GiB
-# like mongod): 1 GiB added on 27 Oct 2026, from its measured peak in the gate's stack, 0.6 GiB
-# of container memory (0.33 GiB RSS) after 2,000 searches.
-TARGETS: Final = {
-    # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
-    # est_min: 20.8-24.7 min without packaged install on 29 Oct 2026 (dmw-gate-this-pc-
-    # fe42893d-88d8, 061b3315-089d, 814c5062-0642): 25 min. With it: 24.3-27.1 min
-    # (5d2d23d2-bf29, 064d13c9-7b3a, a74277d4-1cf5); job() adds 6 min when selected.
-    # ram_gb, provisional: 8.1 GB peak
-    # rise in the full gate at 6209f1491 (dmw-gate-4b385287, 29 Oct 2026 05:03-05:25: 25.3 GB
-    # available at the start, 17.2 GB at the lowest) and 8.0 GB at 067f607e5, as 8.4 and 8.0 GB on
-    # 27 Oct (dmw-gate-this-pc-36698b18-acad, dmw-gate-this-pc-44f404b7-f0c2); plus this PC's 4 GB
-    # eviction floor, plus about a fifth of the peak for spikes between samples: 14. The 17.4 GB
-    # of dmw-gate-this-pc-060bfd15-d3d5-re1 is the outlier, to be measured again; at 25 the job
-    # can't be admitted while about 26 GB are available.
-    "this-pc": Target(
-        kind="dmw.gate-local",
-        merge_kind="dmw.gate-local-merge",
-        where="this PC",
-        cores=8,
-        ram_gb=14,
-        est_min=25,
-        linux=sys.platform != "win32",
-    ),
-    # BV-7/F45, admitted on khaleesi-wsl on 30 Oct; only it has role dmw-full, so one ask serves
-    # dmw.gate-full and dmw.gate-full-merge. ram_gb: 8.7 GB peak rise in the proof
-    # (dmw-gate-khaleesi-proof-cf27844b-09f7, without the exchange stack) and 7.8 GB with the
-    # one-time NRESE build (dmw-gate-linux-full-e4e189f4-b82d); plus khaleesi-wsl's eviction floor,
-    # 0 (fleet config 120bfca), plus a fifth for spikes: 10.4, so 11 (the fleet owner, 30 Oct).
-    # It is also the step's own limit there: its slice gets the ask plus max(10 %, 1 GB); the
-    # containers run under Docker's cgroups. A host that gets dmw-full works it out again from
-    # the largest floor among them. est_min: 16.0 min measured with the packaged stage and the
-    # NRESE build: 15 + 6 for the packaged stage = 21 approved. The browser check needs
-    # Chromium's system libraries: the host's chromium-deps.
-    "linux-full": Target(
-        kind="dmw.gate-full",
-        merge_kind="dmw.gate-full-merge",
-        where="a Linux test host with Docker",
-        cores=8,
-        ram_gb=11,
-        est_min=15,
-        stall_after_min=30,
-        requires={"has": ["docker", "chromium-deps"], "os": "linux"},
-        packaged_has=("docker", "docker-privileged", "chromium-deps"),
-        ships_gta=True,
-    ),
-    # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
-    # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026). The connector's tests install
-    # GTA from the private HisQu/GTA repository, which these hosts can't read: the job brings the
-    # pinned commit along (gta_input.py). Measured on gamergrill (dmw-gate-linux-7b8dc735-0d5d,
-    # 27 Oct 2026, a warm host-cache snapshot): 2.1 GB peak rise, 4.4 min. gamergrill sets no
-    # eviction floor. ram_gb: the peak about doubled, since a cold first run (`npm ci`) went
-    # unsampled and a Linux step's slice cap is hard; est_min: 4.4 min plus a third. 29 Oct 2026:
-    # ram_gb 4 to 5, the fleet owner's sizing of the same checks for its proofs on four hosts.
-    "linux": Target(
-        kind="dmw.gate",
-        where="a Linux test host, database-free checks only",
-        cores=4,
-        ram_gb=5,
-        est_min=6,
-        requires={"os": "linux"},
-        gate_options=("--static-only",),
-        prefer=("khaleesi-wsl", "gamergrill"),
-        ships_gta=True,
-    ),
-    # The server tests a builder names (`--tests`), on dmw.gate-full's admitted hosts: the gate's
-    # disposable MongoDB and mongot stack (scripts/mongo_search.py), no exchange stack, no other
-    # check. Same installed-package slots as the gate, so a job doesn't install the server's
-    # packages again. The kind owns host requirements and the clean-Docker readiness rule
-    # (fleet owner, 30 Oct 2026). cores and ram_gb: a generous first ask (two pytest workers
-    # plus mongod plus mongot, each capped at 2 GiB),
-    # unmeasured until its first proof job prints `Host memory during the gate`; then peak plus
-    # a margin replaces it, as for the targets above. est_min: unmeasured too.
-    "docker-pytest": Target(
-        kind="dmw.gate-full",
-        where="an admitted full-gate host, only the server tests named by --tests",
-        cores=2,
-        ram_gb=8,
-        est_min=15,
-        gate_options=("--only-mongo",),
-        ships_gta=True,
-        focused=True,
-    ),
+# One kind for each set of needs (the fleet owner, 31 Oct 2026); the kind owns its hosts, roles
+# and sweeps, so a job adds only the capabilities it needs beyond them.
+KINDS: Final[Mapping[frozenset[Need], str]] = {
+    frozenset(): "dmw.gate",
+    frozenset({Need.DOCKER}): "dmw.gate-docker",
+    frozenset({Need.DOCKER, Need.CHROMIUM}): "dmw.gate-full",
+    frozenset({Need.DOCKER, Need.DOCKER_PRIVILEGED}): "dmw.gate-full",
+    frozenset({Need.WINDOWS_RUST}): "dmw.gate-windows",
 }
+# Merge gates of this kind take its twin until the fleet folds it in (its F64).
+MERGE_TWINS: Final = {"dmw.gate-full": "dmw.gate-full-merge"}
+# A job-level `has` replaces its kind's, so it names every capability the lane needs.
+CAPABILITIES: Final = {
+    Need.DOCKER: "docker",
+    Need.CHROMIUM: "chromium-deps",
+    Need.DOCKER_PRIVILEGED: "docker-privileged",
+    Need.WINDOWS_RUST: "rust",
+}
+# Lifts a kind's ceiling for a gate that decides a merge (fleet F64); the grant sets its height.
+MERGE_GATE_CLASS: Final = "merge-gate"
+
+
+class FleetError(GateError):
+    """The fleet refused a job, answered what can't be read, or a job didn't end in time: the
+    name a tool other than the gate catches (`just sandbox`); a GateError, so the gate's own
+    handling stays as it is."""
 
 
 def fleet_cli() -> str | None:
     return os.environ.get(CLI_VARIABLE) or shutil.which("fleet")
 
 
-def job(  # noqa: PLR0913 - the existing job inputs plus the explicit gate purpose and decision
-    target_name: str,
-    commit: str,
-    checkout: Path,
-    gate_options: list[str],
-    workers: int | None,
-    *,
-    purpose: str | None = None,
-    decides: str | None = None,
-) -> dict[str, object]:
-    """The fleet job that runs the gate on `commit` of `checkout`, on the target's host. Without
-    a worker count, the gate uses as many workers as the job asks cores."""
-    target = TARGETS[target_name]
-    argv = ["scripts/gate.py", "--local", "--fleet-job", *target.gate_options, *gate_options]
+def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
+    """The fleet job that runs `unit` on its lane's host: the commit as its first git input, the
+    unit in its environment (plan.py), and what the lane asks. Without a worker count, the gate
+    uses as many workers as the job asks cores."""
+    lane = LANES[unit.lane]
+    needs, ask = lane.needs, lane.ask
+    kind = KINDS[needs]
+    if unit.purpose is Purpose.MERGE:
+        kind = MERGE_TWINS.get(kind, kind)
+    unit = replace(unit, workers=unit.workers or ask.cores)
     inputs: list[dict[str, object]] = [
-        {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": commit}}
+        {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": unit.revision}}
     ]
-    if target.ships_gta:
+    if lane.ships_gta:
         # After the checkout: the fleet runs the job in its first git input.
-        inputs.append(gta_input.fleet_input())
-        argv.append("--gta-from-fleet-input")
-    argv += ["--workers", str(workers or target.cores)]
-    step = ["sh", "-c", LINUX_STEP, "gate", *argv] if target.linux else ["python", *argv]
+        inputs.append(gta_input.fleet_input(unit.revision))
+    argv = ["scripts/gate.py", "--fleet-job"]
+    step = ["sh", "-c", LINUX_STEP, "gate", *argv] if lane.linux else ["python", *argv]
+    capabilities = sorted(CAPABILITIES[need] for need in needs if need in CAPABILITIES)
     requirements: dict[str, object] = {
-        **target.requires,
-        "cores": target.cores,
-        "ram_gb": target.ram_gb,
+        **({"os": "linux"} if lane.linux else {}),
+        **({"has": capabilities} if capabilities else {}),
+        "cores": ask.cores,
+        "ram_gb": ask.ram_gb,
     }
     spec: dict[str, object] = {
-        "id": f"dmw-gate-{target_name}-{commit[:8]}-{secrets.token_hex(2)}",
+        "id": f"dmw-gate-{unit.lane}-{unit.revision[:8]}-{secrets.token_hex(2)}",
         "group": GROUP,
-        "kind": target.merge_kind if purpose == "merge" else target.kind,
+        "kind": kind,
         "priority": PRIORITY,
-        "priority_reason": decides if purpose == "merge" else PRIORITY_REASON,
-        "est_min": target.est_min,
+        "priority_reason": unit.decides if unit.purpose is Purpose.MERGE else PRIORITY_REASON,
+        "est_min": ask.est_min,
         "steps": [step],
         "requires": requirements,
         "inputs": inputs,
+        "env": {UNIT_VARIABLE: unit.to_json()},
     }
-    if target.stall_after_min is not None:
-        spec["stall_after_min"] = target.stall_after_min
-    if (
-        "--packaged-install" in gate_options
-        and gate_options[gate_options.index("--packaged-install") + 1] == "run"
-        and not target.focused
-        and "--tests" not in gate_options
-        and "--static-only" not in target.gate_options
-    ):
-        # Serialized after the other checks. PK-0 proof on this PC (29 Oct): 216 s,
-        # release build 3 GiB cgroup peak, then install-stack peaks totaling 1.39 GiB.
-        # 5 GB covers the larger peak plus over a third; six minutes leaves two minutes
-        # beyond the measured run for cold Docker layers and network variation. Linux also asks
-        # for privileged Docker. This PC keeps dmw.gate-local's own `has`: a job-level `has`
-        # would replace its host pin, letting a shared envelope host take it.
-        if target.packaged_has:
-            requirements["has"] = list(target.packaged_has)
-        spec["requires"] = {**requirements, "ram_gb": max(target.ram_gb, 5)}
-        spec["est_min"] = target.est_min + 6
-    if target.prefer:
-        spec["prefer"] = list(target.prefer)
+    if unit.purpose is Purpose.MERGE:
+        spec["priority_class"] = MERGE_GATE_CLASS
+    if lane.stall_after_min is not None:
+        spec["stall_after_min"] = lane.stall_after_min
     if owner := os.environ.get("FLEET_OWNER"):
         spec["owner"] = owner
     elif thread_id := os.environ.get("T3CODE_THREAD_ID"):
@@ -246,25 +146,33 @@ def job_text(spec: dict[str, object]) -> str:
     return json.dumps(spec, indent=2)  # noqa: TID251
 
 
-def run_on_fleet(
-    cli: str, target_name: str, spec: dict[str, object], deadline_minutes: float
+def run_set(
+    cli: str, units: Sequence[GateUnit], checkout: Path, deadline_minutes: float
 ) -> int | None:
-    """Submit the job, wait for it within the deadline, print its log; the gate's exit status,
-    or None when the coordinator can't be reached."""
-    job_id = submit(cli, spec)
-    if job_id is None:
+    """One job for each unit, waited for together within the deadline; each job's log line and
+    then one verdict naming the lanes that failed, and those cancelled once one had (JobSet).
+    The gate's exit status, or None when the coordinator can't be reached before any job was
+    queued."""
+    jobs = JobSet(cli)
+    if jobs.submit([job(unit, checkout) for unit in units]) is None:
         return None
-    print(
-        f"Gate submitted as fleet job {job_id} ({spec['kind']}, {TARGETS[target_name].where}); "
-        f"waiting up to {deadline_minutes:g} min. `fleet why {job_id}` says what it waits for.",
-        flush=True,
-    )
-    try:
-        ended = wait(cli, job_id, time.monotonic() + deadline_minutes * 60)
-    except KeyboardInterrupt:
-        capture([cli, "cancel", job_id])
-        raise
-    return report(job_id, ended)
+    lanes = dict(zip(jobs.ids, (unit.lane for unit in units), strict=True))
+    for job_id, lane in lanes.items():
+        print(f"Gate lane {lane}: fleet job {job_id}; `fleet why {job_id}` says what it waits for.")
+    print(f"Waiting up to {deadline_minutes:g} min for {len(lanes)} jobs.", flush=True)
+    ended = jobs.wait_all(time.monotonic() + deadline_minutes * 60)
+    not_passed = [job_id for job_id in jobs.ids if report(job_id, ended[job_id]) != 0]
+    cancelled = [lanes[job] for job in not_passed if ended[job].get("state") == CANCELLED]
+    failed = [lanes[job] for job in not_passed if lanes[job] not in cancelled]
+    revision = units[0].revision[:9]
+    sys.stdout.flush()  # the verdict stays the last line, also when stderr is not stdout
+    if not_passed:
+        named = [f"lanes {', '.join(failed)} failed"] if failed else []
+        named += [f"lanes {', '.join(cancelled)} cancelled"] if cancelled else []
+        print(f"\nGATE FAILED at {revision}: {'; '.join(named)}.", file=sys.stderr)
+        return 1
+    print(f"\nGATE PASSED at {revision}: lanes {', '.join(lanes.values())} passed.")
+    return 0
 
 
 def submit(cli: str, spec: dict[str, object]) -> str | None:
@@ -279,7 +187,7 @@ def submit(cli: str, spec: dict[str, object]) -> str | None:
         message = (
             f"the fleet refused the gate job: {answer.stderr.strip() or answer.stdout.strip()}"
         )
-        raise GateError(message)
+        raise FleetError(message)
     try:
         submitted = json.loads(answer.stdout).get("submitted") or []
     except (json.JSONDecodeError, AttributeError):
@@ -290,7 +198,7 @@ def submit(cli: str, spec: dict[str, object]) -> str | None:
             f"the fleet answered the gate job with {answer.stdout.strip()!r}; "
             "`fleet list --mine` says whether it was queued"
         )
-        raise GateError(message)
+        raise FleetError(message)
     return str(submitted[0])
 
 
@@ -299,8 +207,8 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
 
     Every few minutes, say why the job still waits. A coordinator restart ends a wait with
     exit 4, or with an answer that isn't one (empty or not JSON, as after the restart of
-    29 Oct 2026, 02:07): wait again. Past the deadline the job keeps its place, and the gate
-    fails here, naming the last answer it couldn't read."""
+    29 Oct 2026, 02:07): wait again. Past the deadline the wait fails, naming the last answer
+    it couldn't read; whoever waits decides the job's fate (JobSet cancels it)."""
     last_reason, unread = "", ""
     while time.monotonic() < deadline:
         with subprocess.Popen(  # noqa: S603 - argv built here, no shell
@@ -329,13 +237,114 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
         else:
             print(f"  {job_id}: `fleet wait` gave no answer ({unread}); waiting again.", flush=True)
         time.sleep(max(0.0, min(RETRY_SECONDS, deadline - time.monotonic())))
-    message = (
-        f"fleet job {job_id} did not end before the deadline. It keeps its place: "
-        f"`fleet wait {job_id}`, then `fleet results {job_id}`; or `fleet cancel {job_id}`."
-    )
+    message = f"fleet job {job_id} did not end before the deadline."
     if unread:
         message += f" The last `fleet wait` answer could not be read ({unread})."
-    raise GateError(message)
+    raise FleetError(message)
+
+
+@dataclass(slots=True)
+class JobSet:
+    """Fleet jobs submitted and waited for together: the gate's lanes, or `just sandbox`'s jobs.
+    The fleet has no wait or cancel for a set yet (its F63), so the set waits on each job as
+    `wait` does, side by side. Once the set can't pass, it cancels the jobs still open: on a
+    refusal, a job that ends other than done, a wait that fails, or an interrupt (the signed-off
+    shape, 31 Oct 2026; Sol r1 on slice 2)."""
+
+    cli: str
+    ids: list[str] = field(default_factory=list)
+    ended: dict[str, dict[str, str]] = field(default_factory=dict)
+    cancelled: list[str] = field(default_factory=list)
+
+    def submit(self, specs: Sequence[dict[str, object]]) -> list[str] | None:
+        """Each spec as a job, in order; None when the coordinator can't be reached before any
+        was queued. A refusal, the coordinator gone after some were queued, or an interrupt
+        cancels those queued."""
+        try:
+            for spec in specs:
+                if (job_id := submit(self.cli, spec)) is None:
+                    if not self.ids:
+                        return None
+                    message = f"the coordinator went away after {len(self.ids)} jobs were queued"
+                    raise FleetError(message)  # noqa: TRY301 - cancelled with the others below
+                self.ids.append(job_id)
+        except BaseException:
+            self.cancel_open()
+            raise
+        return list(self.ids)
+
+    def wait_all(self, deadline: float) -> dict[str, dict[str, str]]:
+        """Each job's end (state, note, results path), taken as it comes, until `deadline`. The
+        first that ends other than done cancels the rest, whose waits then end as cancelled; a
+        wait that fails, or an interrupt, cancels those still open and ends the set."""
+        waiting = [job_id for job_id in self.ids if job_id not in self.ended]
+        with ThreadPoolExecutor(max_workers=max(1, len(waiting))) as pool:
+            futures = {pool.submit(wait, self.cli, job_id, deadline): job_id for job_id in waiting}
+
+            def record_ended() -> None:
+                """Every wait that has already answered, before anything is chosen to cancel:
+                a job that ended while another's end was read is not open (Sol r2)."""
+                for future, job_id in futures.items():
+                    if future.done() and future.exception() is None:
+                        self.ended.setdefault(job_id, future.result())
+
+            try:
+                for future in as_completed(futures):
+                    self.ended[futures[future]] = answer = future.result()
+                    if answer.get("state") != DONE:
+                        record_ended()
+                        self.cancel_open()
+            except FleetError as error:
+                record_ended()
+                self.cancel_open()
+                message = (
+                    f"{error} The set's jobs cancelled: {', '.join(self.cancelled) or 'none'}."
+                )
+                if left := self.still_open():
+                    message += (
+                        f" Not confirmed cancelled, so they may still run: {', '.join(left)}."
+                    )
+                raise FleetError(message) from error
+            except BaseException:
+                # An interrupt or any other error: nothing of the set runs on unwatched. Once
+                # every wait has answered, as when the loop ends, nothing is open.
+                self.cancel_open()
+                raise
+        return dict(self.ended)
+
+    def results(self, to: Path) -> dict[str, Path]:
+        """Each ended job's results copied to `to/<id>` (`fleet results <id> --to`)."""
+        copied: dict[str, Path] = {}
+        for job_id in self.ended:
+            answer = capture([self.cli, "results", job_id, "--to", str(to)])
+            if answer.returncode != 0:
+                message = f"`fleet results {job_id}` failed: {answer.stderr.strip()}"
+                raise FleetError(message)
+            copied[job_id] = to / job_id
+        return copied
+
+    def cancel_open(self) -> list[str]:
+        """Cancel every job still open; the ones the fleet confirms cancelled now. A cancel it
+        doesn't confirm (the coordinator gone, say) leaves its job open: said aloud with the
+        command to repeat, and tried again by the next call (Sol r3 on slice 2)."""
+        now: list[str] = []
+        for job_id in self.still_open():
+            answer = capture([self.cli, "cancel", job_id])
+            if answer.returncode != 0:
+                detail = answer.stderr.strip() or f"exit {answer.returncode}"
+                print(
+                    f"  `fleet cancel {job_id}` failed ({detail}): it may still run.",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                continue
+            self.cancelled.append(job_id)
+            now.append(job_id)
+        return now
+
+    def still_open(self) -> list[str]:
+        """The set's jobs neither ended nor confirmed cancelled."""
+        return [job for job in self.ids if job not in self.ended and job not in self.cancelled]
 
 
 def ended_answer(stdout: str) -> dict[str, str] | None:
@@ -365,6 +374,9 @@ def report(job_id: str, ended: dict[str, str]) -> int:
     print(f"\nFleet job {job_id}: {ended['state']} ({ended.get('note') or 'no note'}).")
     if log is not None:
         print(f"Gate log: {log}")
+        # What a check left to apply, such as check-generated's patch of the fresh files.
+        if (outputs := log.parent / CHECK_OUTPUTS_RESULT).is_dir():
+            print(f"Check outputs: {outputs}")
     if summary is None:
         summary = f"GATE FAILED: fleet job {job_id} ended {ended['state']} without a gate summary."
     sys.stdout.flush()  # the summary stays the last line, also when stderr is not stdout
@@ -400,7 +412,7 @@ def available_memory_gb() -> float:
 @contextlib.contextmanager
 def host_memory_sampled() -> Iterator[None]:
     """Sample the host's available memory while the gate runs, then print its peak rise: the
-    measurement a target's ram_gb comes from. Other work on the host counts too."""
+    measurement a lane's ram_gb comes from (plan.py). Other work on the host counts too."""
     samples = [available_memory_gb()]
     stop = threading.Event()
 
@@ -449,7 +461,7 @@ def logged_to_job_results() -> Iterator[None]:
     results = os.environ.get("FLEET_OUT")
     if not results:
         message = "--fleet-job runs only inside a fleet job, which sets FLEET_OUT."
-        raise GateError(message)
+        raise FleetError(message)
     streams = sys.stdout, sys.stderr
     with (Path(results) / LOG_NAME).open("w", encoding="utf-8") as log:
         sys.stdout, sys.stderr = Tee(streams[0], log), Tee(streams[1], log)

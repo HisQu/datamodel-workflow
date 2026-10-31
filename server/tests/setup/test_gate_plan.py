@@ -1,0 +1,246 @@
+"""What a gate runs and where (scripts/gate_runner/plan.py, fleet.py): the units a builder's
+gate, a full gate and an unclassified one plan, one for each lane; each lane as the fleet job
+that runs it, one kind for each set of needs, the unit in the job's environment and nothing as
+option text, an ask that covers the lane's containers; and a unit that doesn't read failing the
+job closed (S8 slices 1 and 2, 31 Oct 2026)."""
+
+from __future__ import annotations
+
+import importlib
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+    from tests.setup.gate_support import Unit
+
+# The fleet's owner set DMW's band: at or below 550, after OWL-RS's work (26 Oct 2026).
+DMW_PRIORITY_CEILING: Final = 550
+plan: ModuleType = importlib.import_module("gate_runner.plan")
+EXCHANGE_TEST: Final = importlib.import_module("gate_runner.common").EXCHANGE_TEST
+
+
+def found(
+    at_tip: set[str] | None = None,
+    focused: tuple[str, ...] = (),
+    *,
+    packaged: bool = False,
+    tray: bool = False,
+) -> SimpleNamespace:
+    """What levels.classify found that the planner reads."""
+    return SimpleNamespace(
+        stages_at_tip=at_tip or set(),
+        focused_tests=focused,
+        packaged_in_full_gate=packaged,
+        tray_in_full_gate=tray,
+    )
+
+
+def lanes(units: tuple[Unit, ...]) -> list[tuple[str, set[str], tuple[str, ...]]]:
+    return [(unit.lane, {str(stage) for stage in unit.stages}, unit.tests) for unit in units]
+
+
+# Spec: the signed-off shape (S8 sketch, 31 Oct 2026): a builder's gate runs the static check
+# (the database-free server tests included), the server tests the change mirrors on the focused
+# profile, and each stage the change's paths select at the tip, each a lane of its own.
+@pytest.mark.parametrize(
+    ("change", "added"),
+    [
+        (found(), []),
+        (
+            found(focused=("tests/a/test_b.py",)),
+            [("focused", {"server-tests"}, ("tests/a/test_b.py",))],
+        ),
+        (found({"exchange"}), [("server", {"server-tests", "exchange"}, (EXCHANGE_TEST,))]),
+        (found({"packaged-narrow"}), [("packaged", {"packaged-install"}, ())]),
+        (found({"tray"}), [("tray", {"check-tray"}, ())]),
+    ],
+)
+def test_a_builders_gate_runs_the_static_lane_and_what_the_change_selects(
+    change: SimpleNamespace, added: list[tuple[str, set[str], tuple[str, ...]]]
+) -> None:
+    units = plan.units_for(plan.Request(workers=3), FICTIONAL_COMMIT, change)
+
+    static = ("static", {"static-checks", "db-free-tests"}, ())
+    assert lanes(units) == [static, *added]
+    assert {(unit.revision, unit.workers, unit.purpose) for unit in units} == {
+        (FICTIONAL_COMMIT, 3, None)
+    }
+
+
+# Spec: the signed-off shape and BV-7 Purpose: a full gate (build or merge) runs the static
+# checks, the whole server suite with the exchange stack and the visible-ids check, the packaged
+# install and the tray when the change touches them; without origin/v2 there is no change to
+# classify, so every lane runs (fail closed).
+@pytest.mark.parametrize(
+    ("purpose", "change", "extra"),
+    [
+        (plan.Purpose.MERGE, found(), []),
+        (plan.Purpose.BUILD, found(packaged=True), ["packaged"]),
+        (plan.Purpose.MERGE, found(tray=True), ["tray"]),
+        (None, None, ["packaged", "tray"]),
+    ],
+)
+def test_a_full_gate_runs_every_lane_the_change_selects(
+    purpose: object, change: SimpleNamespace | None, extra: list[str]
+) -> None:
+    decides = "batch C at e8fc21ae7" if purpose is plan.Purpose.MERGE else None
+    request = plan.Request(purpose=purpose, decides=decides)
+    units = plan.units_for(request, FICTIONAL_COMMIT, change)
+
+    whole = [
+        ("static", {"static-checks"}, ()),
+        ("server", {"server-tests", "exchange"}, ()),
+        ("visible-ids", {"check-visible-ids"}, ()),
+    ]
+    stages = {"packaged": {"packaged-install"}, "tray": {"check-tray"}}
+    assert lanes(units) == [*whole, *((lane, stages[lane], ()) for lane in extra)]
+    assert {(unit.purpose, unit.decides) for unit in units} == {(purpose, decides)}
+
+
+# Spec: the fleet owner, 31 Oct 2026: named MongoDB tests go to dmw.gate-docker on the focused
+# profile, about 3 GB from the proof's 1.2 GB peak; no exchange stack; no full gate takes them.
+def test_named_tests_are_one_focused_docker_job_without_the_exchange_stack(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    (unit,) = plan.units_for(plan.Request(tests=("tests/api/a.py",)), FICTIONAL_COMMIT, found())
+    spec = fleet.job(unit, Path("/c"))
+
+    assert spec["kind"] == "dmw.gate-docker"
+    assert spec["requires"] == {"os": "linux", "has": ["docker"], "cores": 2, "ram_gb": 3}
+    assert unit.stages == {plan.Stage.SERVER_TESTS}
+    assert unit.tests == ("tests/api/a.py",)
+    assert plan.LANES[unit.lane].profile == "focused"
+    with pytest.raises(plan.GateError, match="--tests"):
+        plan.Request(tests=("tests/api/a.py",), purpose=plan.Purpose.BUILD)
+
+
+# Spec: S8 slices 1 and 2 (31 Oct 2026): a lane's needs pick one kind each (the fleet owner: one
+# kind per need set, merge purpose on the job, F64); until F64 folds them, merge gates of the full
+# kind take its twin. The static lane asks for no Docker, so any host can take it; only the
+# packaged lane asks for privileged Docker (BV-7 D6); the visible-ids check needs Chromium's
+# libraries; the tray needs Windows with Rust (the fleet owner: capability `rust`). The job's
+# requested priority stays 540 (the fleet owns effective priority); the unit travels in the job's
+# environment, its worker count filled from the ask.
+@pytest.mark.parametrize(
+    ("lane", "purpose", "kind", "has"),
+    [
+        ("static", None, "dmw.gate", None),
+        ("focused", None, "dmw.gate-docker", ["docker"]),
+        ("server", "build", "dmw.gate-docker", ["docker"]),
+        ("server", "merge", "dmw.gate-docker", ["docker"]),
+        ("packaged", "merge", "dmw.gate-full-merge", ["docker", "docker-privileged"]),
+        ("visible-ids", "build", "dmw.gate-full", ["chromium-deps", "docker"]),
+        ("tray", "merge", "dmw.gate-windows", ["rust"]),
+    ],
+)
+def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
+    fleet: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    lane: str,
+    purpose: str | None,
+    *,
+    kind: str,
+    has: list[str] | None,
+) -> None:
+    monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
+    gta: dict[str, object] = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
+    pinned_at: list[str] = []
+
+    def fleet_input(revision: str) -> dict[str, object]:
+        pinned_at.append(revision)
+        return gta
+
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", fleet_input)
+    decides = "batch C at e8fc21ae7" if purpose == "merge" else None
+    tests = ("tests/api/a.py",) if lane == "focused" else ()
+    unit = gate_unit(lane, tests=tests, purpose=purpose, decides=decides)
+    spec = fleet.job(unit, Path("C:/checkout"))
+    (step,) = spec["steps"]
+
+    assert spec["kind"] == kind
+    assert spec["requires"].get("has") == has
+    linux = fleet.LANES[lane].linux
+    assert spec["requires"].get("os") == ("linux" if linux else None)
+    if linux:
+        # The Linux lanes load the fleet's toolchain first.
+        assert step[:2] == ["sh", "-c"]
+        assert "install-toolchain.sh env" in step[2]
+    assert (spec["group"], spec["owner"]) == ("dmw", "t3:sample-thread")
+    assert spec["priority"] <= DMW_PRIORITY_CEILING
+    assert spec["priority"] == 540
+    assert spec["priority_reason"] == (decides if purpose == "merge" else fleet.PRIORITY_REASON)
+    assert spec.get("priority_class") == ("merge-gate" if purpose == "merge" else None)
+    # The job runs in its first git input; a host that can't read GTA gets the pinned one too.
+    ships_gta = fleet.LANES[lane].ships_gta
+    checkout = {"name": "checkout", "source": {"git": "C:/checkout", "rev": FICTIONAL_COMMIT}}
+    assert spec["inputs"] == ([checkout, gta] if ships_gta else [checkout])
+    # Sol r1: the pinned GTA is the gated commit's, not this checkout's.
+    assert pinned_at == ([FICTIONAL_COMMIT] if ships_gta else [])
+    assert spec["id"].startswith(f"dmw-gate-{lane}-{FICTIONAL_COMMIT[:8]}-")
+    # No option travels as text: the step names the gate, the unit is in the environment.
+    assert step[step.index("scripts/gate.py") :] == ["scripts/gate.py", "--fleet-job"]
+    sent = plan.GateUnit.from_json(spec["env"][fleet.UNIT_VARIABLE])
+    cores = spec["requires"]["cores"]
+    filled = gate_unit(lane, tests=tests, purpose=purpose, decides=decides, workers=cores)
+    assert sent == filled
+    # The kind owns roles and hosts; a job only adds to them and names no host.
+    assert "roles" not in spec["requires"]
+    assert "hosts" not in spec["requires"]
+    assert "prefer" not in spec
+
+
+# Spec: Sol r1 on slice 1 (31 Oct 2026): every lane's needs are a set one fleet kind takes.
+def test_every_lanes_needs_have_a_kind(fleet: ModuleType) -> None:
+    for name, lane in plan.LANES.items():
+        assert lane.needs in fleet.KINDS, name
+
+
+# Spec: the fleet owner, 31 Oct 2026: on dmw.gate-docker every container's --memory and --cpus
+# fit within the job's ask, the containers together too; every lane of that kind is held to it.
+def test_each_docker_lanes_containers_fit_within_its_ask(fleet: ModuleType) -> None:
+    mongo_search = importlib.import_module("mongo_search")
+    docker_lanes = {
+        name: lane
+        for name, lane in fleet.LANES.items()
+        if fleet.KINDS[lane.needs] == "dmw.gate-docker"
+    }
+    assert docker_lanes  # the focused lane, at least
+    for name, lane in docker_lanes.items():
+        profile = mongo_search.PROFILES[lane.profile]
+        memories = (profile.mongod_memory, profile.mongot_memory)
+        assert all(memory.endswith("g") for memory in memories), name
+        gibibytes = sum(float(memory.removesuffix("g")) for memory in memories)
+        assert gibibytes * 2**30 <= lane.ask.ram_gb * 10**9, name
+        assert 2 * float(profile.cpus) <= lane.ask.cores, name
+
+
+# Spec: GR-1: a fleet job runs only the unit it was given; a unit that doesn't read, names
+# another format or a short commit, or a stage its lane can't run, fails the job closed.
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"format": "dmw-gate-unit/0"}, "doesn't read"),
+        ({"revision": "0123abc"}, "full commit"),
+        ({"stages": ["check-tray"], "lane": "server"}, "can't run"),
+        ({"stages": ["a-stage-nobody-knows"]}, "doesn't read"),
+        ({"workers": 0}, "doesn't read"),
+    ],
+)
+def test_a_unit_that_does_not_read_fails_the_job_closed(
+    change: dict[str, object], error: str
+) -> None:
+    unit = gate_unit("server", ["server-tests"], workers=2)
+    assert plan.GateUnit.from_json(unit.to_json()) == unit
+    text = json.dumps({**json.loads(unit.to_json()), **change})  # noqa: TID251 - the unit's wire form
+
+    with pytest.raises(plan.GateError, match=error):
+        plan.GateUnit.from_json(text)

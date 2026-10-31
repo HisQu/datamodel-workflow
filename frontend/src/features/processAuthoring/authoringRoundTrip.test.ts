@@ -7,16 +7,18 @@ import type { CommitBuilder } from "../changeSets/changeSetChoice";
 import ArtifactForm from "./artifacts/ArtifactForm";
 import type { AuthoringOptions } from "./draft/authoringOptions";
 import LabelListForm from "./labelLists/LabelListForm";
+import SkillForm from "./skills/SkillForm";
 import StepForm from "./steps/StepForm";
 import { newStepDefinition } from "./steps/stepDefinitions";
 
-const observed = vi.hoisted<{ commits: (() => readonly CommitBuilder[]) | null }>(() => ({ commits: null }));
+/** What a form last gave its save and the similar-items panel: the forms' side of those seams (each has its own test). */
+const observed = vi.hoisted<{ commits: (() => readonly CommitBuilder[]) | null; similar: Record<string, unknown> | null }>(() => ({ commits: null, similar: null }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../threads/prepare", () => ({ useHerePath: () => "/fictional", useThreadPreparation: () => ({ prepare: vi.fn() }) }));
 vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], shapes: { status: "checked", shapes: null } }) }));
 vi.mock("./draft/DefinitionPanel", () => ({ default: () => null }));
 vi.mock("./draft/FieldProblems", () => ({ default: () => null }));
-vi.mock("./similar/SimilarItemsPanel", () => ({ default: () => null }));
+vi.mock("./similar/SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>) => { observed.similar = props; return null; } }));
 vi.mock("./steps/AgentStepBehaviour", () => ({ default: () => null }));
 vi.mock("./steps/ToolStepFields", () => ({ default: () => null }));
 vi.mock("./draft/AddToChangeSet", () => ({ default: (props: { commits: () => readonly CommitBuilder[] }) => { observed.commits = props.commits; return null; } }));
@@ -33,6 +35,7 @@ let container: HTMLDivElement;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   observed.commits = null;
+  observed.similar = null;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -103,6 +106,19 @@ describe("authoring round trips", () => {
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: withoutDescription });
   });
 
+  // Spec: AU-3 (draft/itemEdits.ts): a new item is saved under the ID its form chose, so a save after another edit is the same item.
+  it("saves a new label list as one item across edits", async () => {
+    await mount(createElement(LabelListForm, { projectId: "fictional-project", base: null }));
+    await change("authoring.labelList.name", "Fictional letter labels");
+    const first = await savedEdit();
+    await change("authoring.labelList.description", "For fictional letters.");
+    const second = await savedEdit();
+    expect(first).toMatchObject({ operation: "create", content: { kind: "label_list", name: "Fictional letter labels", description: "", labels: [] } });
+    // A create without an ID gets a new one from the server each time.
+    expect(first?.item_id).toBeTypeOf("string");
+    expect(second).toEqual({ operation: "create", item_id: first?.item_id, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
+  });
+
   it("keeps label-list metadata when editing its description", async () => {
     const stored = { kind: "label_list", name: "Fictional labels", description: "Original description.", labels: [], ...METADATA };
     const decoded = decodeProcessItemContent("label_list", stored);
@@ -138,5 +154,22 @@ describe("authoring round trips", () => {
     await change("authoring.step.agent.promptDescription", "Edited prompt description. ");
     await change("authoring.step.agent.promptText", "Changed prompt.\n");
     expect(await savedEdit()).toMatchObject({ operation: "create", content: { kind: "prompt", name: "Fictional step", description: "Edited prompt description. ", text: "Changed prompt.\n" } });
+  });
+});
+
+// Spec: processes.md, Reuse first: new step, artifact, skill and label-list forms show similar existing items, by name and description, while the author types.
+describe("authoring similarity", () => {
+  const listContent = { kind: "label_list" as const, name: "", description: "", labels: [] };
+  it.each([
+    { kind: "step", form: () => createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: null }), field: "step", passed: {} },
+    { kind: "artifact", form: () => createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: null }), field: "artifact", passed: {} },
+    { kind: "skill", form: () => createElement(SkillForm, { projectId: "fictional-project", options: OPTIONS }), field: "skill", passed: {} },
+    // A label list being edited leaves itself out of what it is like.
+    { kind: "label_list", form: () => createElement(LabelListForm, { projectId: "fictional-project", base: { ...BASE, content: listContent } }), field: "labelList", passed: { excludeItemId: ITEM_ID } },
+  ])("gives the similar search what is typed into the $kind form", async ({ kind, form, field, passed }) => {
+    await mount(form());
+    await change(`authoring.${field}.name`, "fictional-letters");
+    await change(`authoring.${field}.description`, "Find people");
+    expect(observed.similar).toMatchObject({ projectId: "fictional-project", kind, name: "fictional-letters", description: "Find people", ...passed });
   });
 });

@@ -1,7 +1,8 @@
-"""The existing Linux packaged-install recipe as a scoped gate phase.
+"""The existing Linux packaged-install recipe as the packaged lane's phase.
 
-Its scope is levels.py's: decided in the Git checkout before the fleet snapshots it. The snapshot
-runs the same recipe as a developer, building its own release in a clean container.
+Whether a gate runs it is levels.py's scope, decided in the Git checkout before the fleet
+snapshots it (plan.units_for). The snapshot runs the same recipe as a developer, building its own
+release in a clean container.
 """
 
 from __future__ import annotations
@@ -20,11 +21,8 @@ if TYPE_CHECKING:
 RECIPE = "test-connector-install-linux"
 
 
-def check(snapshot: Path, phases: PhaseLog, gate_run: GateRun, *, selected: bool) -> None:
-    """A failed install or tool result fails the gate; unrelated work has a named skip."""
-    if not selected:
-        print(f"SKIP {RECIPE}: no connector, packaging, pins or library-tool changes", flush=True)  # noqa: T201
-        return
+def check(snapshot: Path, phases: PhaseLog, gate_run: GateRun) -> None:
+    """A failed install or tool result fails the gate."""
     docker = tool("docker")
     failure: BaseException | None = None
     try:
