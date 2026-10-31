@@ -33,7 +33,7 @@ from .common import (
     run,
     tool,
 )
-from .containers import TEST_STACK, Exchange, test_against_databases
+from .containers import Exchange, test_against_databases
 from .outcomes import RERUN_LIMIT, forbidden_outcomes
 from .phases import PhaseLog, Scope
 from .runs import GateRun, remove_run
@@ -104,6 +104,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
     mongo_image = versions.images["mongo"].reference
     exchange = Exchange.read(git_show(ROOT, "compose.exchange.yml"))
     nrese_image = nrese_image_tag()
+    profile = mongo_search.PROFILES[arguments.stack_profile]
     exclusions = dict(OPT_IN_EXCLUSIONS)
     if stale := [path for path in exclusions if not (ROOT / "server" / path).is_file()]:
         raise GateError("opt-in exclusions name missing test files: " + ", ".join(stale))
@@ -152,6 +153,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         exclusions,
         with_exchange=with_exchange,
         build_nrese=build_nrese,
+        profile=profile,
     )
 
     def server_tests(checkout: Path, phases: PhaseLog) -> None:
@@ -181,6 +183,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
                     phases,
                     rerun=rerun,
                     with_exchange=with_exchange,
+                    profile=profile,
                 )
             skipped = forbidden_outcomes(checkout / "server" / OUTCOME_REPORT)
             if skipped:
@@ -329,6 +332,7 @@ def plan(  # noqa: PLR0913
     *,
     with_exchange: bool,
     build_nrese: bool = False,
+    profile: mongo_search.Profile,
 ) -> list[str]:
     """The steps after the snapshot."""
     steps = []
@@ -350,8 +354,8 @@ def plan(  # noqa: PLR0913
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
         f"single-node replica set, with mongot {mongot_image} as {stack.mongot} beside it on "
         f"network {stack.network} (MongoDB Search); data and index in memory "
-        f"(mongod {TEST_STACK.mongod_memory} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog, "
-        f"mongot {TEST_STACK.mongot_memory}; {TEST_STACK.cpus} cpus each)"
+        f"(mongod {profile.mongod_memory} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog, "
+        f"mongot {profile.mongot_memory}; {profile.cpus} cpus each)"
     )
     if with_exchange:
         steps.append(

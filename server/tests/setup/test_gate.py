@@ -240,6 +240,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
             exclusions,
             with_exchange=not only_mongo,
             build_nrese=build_nrese,
+            profile=importlib.import_module("mongo_search").PROFILES["focused"],
         )
         return result
 
@@ -255,6 +256,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     assert full.index(gate.CHECK_RECIPE) < full.index("disposable MongoDB mongo@sha256:x")
     assert "dmw-gate-0000abcd-mongo" in full
     assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
+    assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in full
     assert "project dmw-gate-0000abcd-exchange" in full
     assert "remove exactly what carries dmw-gate-0000abcd" in full
     assert "exchange stack" in full
@@ -342,6 +344,7 @@ def test_static_failure_is_the_gate_verdict_without_server_rerun(
             phases,
             rerun=["rerun"],
             with_exchange=False,
+            profile=importlib.import_module("mongo_search").PROFILES["focused"],
         )
     assert reruns == []
 

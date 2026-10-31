@@ -35,7 +35,6 @@ if TYPE_CHECKING:
     from .phases import PhaseLog
     from .runs import GateRun
 
-TEST_STACK: Final = mongo_search.PROFILES["full-suite"]
 EXCHANGE_SERVICES: Final = ("qlever", "nrese")
 
 
@@ -134,10 +133,11 @@ def test_against_databases(
     *,
     rerun: list[str],
     with_exchange: bool,
+    profile: mongo_search.Profile,
 ) -> str:
-    """Start the run's databases, run the server tests against them while watching them
-    (watch.py), rerun the failed ones once (`rerun`: the same pytest without xdist or a report),
-    and remove what carries the run's ID on every exit."""
+    """Start the run's databases on `profile`, run the server tests against them while watching
+    them (watch.py), rerun the failed ones once (`rerun`: the same pytest without xdist or a
+    report), and remove what carries the run's ID on every exit."""
     docker = tool("docker")
     environment = {
         **os.environ,
@@ -166,6 +166,7 @@ def test_against_databases(
                 environment,
                 compose,
                 with_exchange=with_exchange,
+                profile=profile,
             )
         watch.observe_server(snapshot)
         (snapshot / "server" / TEST_OUTCOMES).unlink(missing_ok=True)
@@ -236,6 +237,7 @@ def start_databases(
     compose: list[str],
     *,
     with_exchange: bool,
+    profile: mongo_search.Profile,
 ) -> None:
     """Start the run's stacks and wait until they answer; their addresses go into `environment`.
     The exchange stack comes up while the MongoDB stack starts (scripts/mongo_search.py)."""
@@ -279,7 +281,7 @@ def start_databases(
     print(f"\nStarting {stack.mongo} and {stack.mongot} (MongoDB Search).", flush=True)  # noqa: T201
     try:
         environment["DMW_TEST_MONGO_URL"] = mongo_search.start_disposable(
-            docker, stack, gate_run.labels, TEST_STACK, snapshot
+            docker, stack, gate_run.labels, profile, snapshot
         )
     except SearchStackError as error:
         raise GateError(str(error)) from error
