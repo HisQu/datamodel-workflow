@@ -12,14 +12,15 @@ just sandbox walk scripts/sandbox_runner/walks/smoke.json   # one walk
 just sandbox walk a.json b.json --commit 4010b984b           # the app at any commit (default HEAD)
 just sandbox walk a.json --results DIR                       # results there instead of a new run folder
 just sandbox walk a.json --dry-run                           # print the jobs, submit nothing
-just sandbox walk a.json --decides "batch 9's deploy"         # a walk that decides a deploy
+just sandbox walk a.json --decides "deploy batch 8 (ec645b9f5): F133 taste round"
 ```
 
-`--decides TEXT` is only for a walk whose verdict decides a deploy, as `just gate --purpose merge
---decides` is for a merge. Its job is a deploy check: it ranks with merge gates under the fleet's
-grant (class `deploy-check`), one per host (kind `dmw.sandbox-deploy`), and gives TEXT as its
-reason. Every other walk, taste rounds and critique walks included, runs without it as
-`dmw.sandbox` at DMW's own priority.
+`--decides TEXT` is for a walk that a pushed batch's deploy waits on, that batch's taste-round
+walks included; TEXT names the deploy, as `just gate --purpose merge --decides` names a merge.
+Its job is a deploy check: it ranks with merge gates under the fleet's grant (class
+`deploy-check`), one per host (kind `dmw.sandbox-deploy`), so it can't crowd out other work. A
+builder's own walks before hand-over, critique rounds on an unpushed branch and exploratory walks
+run without it, as `dmw.sandbox` at DMW's own priority.
 
 The walks that share a seed run as one job: one stack, one seed restore, the walks one after
 another in the order given, each seeing what the ones before it did. Walks of several seeds make

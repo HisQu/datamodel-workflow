@@ -71,7 +71,7 @@ def parser() -> argparse.ArgumentParser:
         "--decides",
         type=decision,
         metavar="TEXT",
-        help="what the walk decides, for a walk that decides a deploy: it ranks with merge gates",
+        help="the deploy that waits on this walk, for a pushed batch's: it ranks with merge gates",
     )
     up = commands.add_parser("up", help="a held stack for walkers and connectors on this PC")
     up.add_argument("--run", required=True, help="the run folder's name")
