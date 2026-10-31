@@ -8,9 +8,10 @@ type MarkdownView = "write" | "preview";
 
 /**
  * A Markdown text with a preview of how participants and agents will read it. `labelHidden`
- * where a section title above already names it; `lang` where the text is in a given language.
+ * where a section title above already names it; `lang` where the text is in a given language;
+ * `placeholder` what readers see while it is empty.
  */
-export default function MarkdownField({ label, labelHidden = false, lang, value, rows, onChange }: { label: string; labelHidden?: boolean; lang?: string; value: string; rows: number; onChange: (value: string) => void }) {
+export default function MarkdownField({ label, labelHidden = false, lang, placeholder, value, rows, onChange }: { label: string; labelHidden?: boolean; lang?: string; placeholder?: string; value: string; rows: number; onChange: (value: string) => void }) {
   const { t } = useTranslation();
   const [view, setView] = useState<MarkdownView>("write");
   return (
@@ -29,7 +30,7 @@ export default function MarkdownField({ label, labelHidden = false, lang, value,
           {value.trim() === "" ? <p className="app-text-muted text-sm">{t("authoring.markdown.empty")}</p> : <MarkdownRenderer content={value} className="app-markdown text-sm" />}
         </div>
       ) : (
-        <textarea aria-label={label} lang={lang} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`} rows={rows} value={value} onChange={(event) => { onChange(event.target.value); }} />
+        <textarea aria-label={label} lang={lang} placeholder={placeholder} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`} rows={rows} value={value} onChange={(event) => { onChange(event.target.value); }} />
       )}
     </Tabs>
   );

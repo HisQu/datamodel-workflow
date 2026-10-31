@@ -68,18 +68,33 @@ export function withItemText<T extends TextedItem>(item: T, language: FormLangua
   return field === "name" ? { ...item, name: value, translations } : { ...item, description: value, translations };
 }
 
-/** The translations after a choice's key became `to`, or the choice went (`null`): its labels move with it or go. */
+/** What a reader of `language` sees where its column is blank: the item's own text, which the server falls back to (Sol 4c r1 C3); `undefined` where the column says it. */
+export function columnFallback(translations: Translations | null | undefined, language: FormLanguage, text: TranslatedText, source: string): string | undefined {
+  return language !== "en" && translatedText(translations, language, text) === undefined ? source : undefined;
+}
+
+/** The translations after a choice's key became `to`, or the choice went (`null`): its labels move with it or go, and an entry left with nothing goes. The caller renames only to a free key. */
 export function withChoiceKey(translations: Translations | null | undefined, from: string, to: string | null): Translations | undefined {
   if (translations === null || translations === undefined) return undefined;
-  return Object.fromEntries(
-    Object.entries(translations).map(([language, entry]) => {
-      const labels = entry.choice_labels;
-      if (labels === null || labels === undefined || !(from in labels)) return [language, entry];
-      const { [from]: label, ...others } = labels;
-      const next = to === null || label === undefined ? others : { ...others, [to]: label };
-      return [language, { ...entry, choice_labels: Object.keys(next).length === 0 ? null : next }];
-    }),
-  );
+  const entries = Object.entries(translations).flatMap(([language, entry]): [string, Translation][] => {
+    const labels = entry.choice_labels;
+    if (labels === null || labels === undefined || !(from in labels)) return [[language, entry]];
+    const { [from]: label, ...others } = labels;
+    const next = to === null || label === undefined ? others : { ...others, [to]: label };
+    const moved = { ...entry, choice_labels: Object.keys(next).length === 0 ? null : next };
+    return isEmpty(moved) ? [] : [[language, moved]];
+  });
+  return entries.length === 0 ? undefined : Object.fromEntries(entries);
+}
+
+/** Each language's name and description only: what a step keeps when its kind changes, as the rest belongs to one kind (Sol 4c r1 C1). */
+export function namesOnly(translations: Translations | null | undefined): Translations | undefined {
+  if (translations === null || translations === undefined) return undefined;
+  const entries = Object.entries(translations).flatMap(([language, entry]): [string, Translation][] => {
+    const names = { name: entry.name, description: entry.description };
+    return isEmpty(names) ? [] : [[language, names]];
+  });
+  return entries.length === 0 ? undefined : Object.fromEntries(entries);
 }
 
 /** The languages whose entry lacks its name or its description, which the format needs. */

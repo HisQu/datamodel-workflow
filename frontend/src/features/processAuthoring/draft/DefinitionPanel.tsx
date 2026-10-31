@@ -5,7 +5,7 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import FieldChangeList from "../../items/changes/FieldChangeList";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { fieldDiff } from "../../../shared/diff/fieldDiff";
-import type { DefinitionCheck, ShapesCheck } from "./useDefinitionCheck";
+import { definitionPath, type DefinitionCheck, type ShapesCheck } from "./useDefinitionCheck";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import Tabs from "../../../ui/navigation/Tabs";
 import SourceView from "../../../ui/content/source/SourceView";
@@ -76,7 +76,9 @@ export function CheckSummary({ check }: { check: DefinitionCheck }) {
             <summary>{t("authoring.check.showProblems")}</summary>
             <ul className="mt-1 space-y-1">
               {check.problems.map((problem) => (
-                <li key={`${problem.path} ${problem.message}`}>{problem.message}</li>
+                <li key={`${problem.path} ${problem.message}`}>
+                  {problem.message} <span className="app-text-muted font-mono">{definitionPath(problem)}</span>
+                </li>
               ))}
             </ul>
           </details>

@@ -6,12 +6,12 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import BilingualColumns from "../draft/BilingualColumns";
-import { columnText, formLanguages, LANGUAGE_NAMES, storedTranslations, withChoiceKey, withColumnText } from "../draft/bilingualTexts";
+import { columnFallback, columnText, formLanguages, LANGUAGE_NAMES, storedTranslations, withChoiceKey, withColumnText } from "../draft/bilingualTexts";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
 import MarkdownField from "../../../ui/forms/MarkdownField";
 import Section from "../../../ui/forms/Section";
-import { KEY_NAME_PATTERN, withHumanInput } from "./stepDefinitions";
+import { choiceKeyFree, KEY_NAME_PATTERN, withChoiceRenamed, withHumanInput } from "./stepDefinitions";
 import { NESTED_OPTIONS_CLASS, WIDE_CONTROL_ROW_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import Field from "../../../ui/forms/Field";
@@ -40,13 +40,17 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
       <Section title={t("authoring.step.human.instructions")} hint={t("authoring.step.human.instructionsHint")}>
         <BilingualColumns languages={languages}>
           {(language, languageName) => (
-            <MarkdownField
-              label={t("authoring.bilingual.field", { field: t("authoring.step.human.instructions"), language: languageName })}
-              lang={language}
-              value={columnText(step.translations, language, INSTRUCTIONS, step.instructions)}
-              rows={6}
-              onChange={(instructions) => { onChange({ ...step, ...(language === "en" ? { instructions } : {}), translations: storedTranslations(step.translations, withColumnText(step.translations, language, INSTRUCTIONS, instructions)) }); }}
-            />
+            <>
+              <MarkdownField
+                label={t("authoring.bilingual.field", { field: t("authoring.step.human.instructions"), language: languageName })}
+                lang={language}
+                value={columnText(step.translations, language, INSTRUCTIONS, step.instructions)}
+                placeholder={columnFallback(step.translations, language, INSTRUCTIONS, step.instructions)}
+                rows={6}
+                onChange={(instructions) => { onChange({ ...step, ...(language === "en" ? { instructions } : {}), translations: storedTranslations(step.translations, withColumnText(step.translations, language, INSTRUCTIONS, instructions)) }); }}
+              />
+              <FieldProblems check={check} path={`translations.${language}.instructions`} />
+            </>
           )}
         </BilingualColumns>
         <FieldProblems check={check} path="instructions" />
@@ -134,12 +138,7 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
           <ul className="space-y-1 border-l-2 pl-3">
             {response.options.map((option, index) => (
               <li key={index} className="flex items-center gap-2 text-xs">
-                <input
-                  className={`${FORM_COMPACT_CONTROL_CLASS} w-32 font-mono`}
-                  aria-label={t("authoring.step.human.optionKey")}
-                  value={option.key}
-                  onChange={(event) => { onChange({ ...step, response: { ...response, options: response.options.map((other, position) => (position === index ? { ...other, key: event.target.value } : other)) }, translations: storedTranslations(step.translations, withChoiceKey(step.translations, option.key, event.target.value)) }); }}
-                />
+                <ChoiceKeyInput key={option.key} step={step} index={index} label={t("authoring.step.human.optionKey")} onChange={onChange} />
                 {languages.map((language) => (
                   <input
                     key={language}
@@ -147,6 +146,7 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
                     className={`${FORM_COMPACT_CONTROL_CLASS} w-48`}
                     aria-label={t("authoring.bilingual.field", { field: t("authoring.step.human.optionLabel"), language: LANGUAGE_NAMES[language] })}
                     value={columnText(step.translations, language, { field: "choice_labels", key: option.key }, option.label)}
+                    placeholder={columnFallback(step.translations, language, { field: "choice_labels", key: option.key }, option.label)}
                     onChange={(event) => {
                       const label = event.target.value;
                       const options = language === "en" ? response.options.map((other, position) => (position === index ? { ...other, label } : other)) : response.options;
@@ -164,6 +164,7 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
                 {t("authoring.step.human.addOption")}
               </AppButton>
             </li>
+            {languages.map((language) => <li key={language}><FieldProblems check={check} path={`translations.${language}.choice_labels`} /></li>)}
           </ul>
         ) : null}
         {response.kind === "review_output" ? (
@@ -186,5 +187,27 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
         <FieldProblems check={check} path="response" />
       </Section>
     </>
+  );
+}
+
+/**
+ * A choice's key, taken when the field is left and only where it is free (Sol 4c r1 C2): a key
+ * typed through another choice's key never takes that choice's translated labels.
+ */
+function ChoiceKeyInput({ step, index, label, onChange }: { step: HumanStepDefinition; index: number; label: string; onChange: (step: HumanStepDefinition) => void }) {
+  const current = step.response.kind === "choice" ? (step.response.options[index]?.key ?? "") : "";
+  const [key, setKey] = useState(current);
+  return (
+    <input
+      className={`${FORM_COMPACT_CONTROL_CLASS} w-32 font-mono`}
+      aria-label={label}
+      aria-invalid={key !== current && !choiceKeyFree(step, index, key)}
+      value={key}
+      onChange={(event) => { setKey(event.target.value); }}
+      onBlur={() => {
+        if (key !== current && choiceKeyFree(step, index, key)) onChange(withChoiceRenamed(step, index, key));
+        else setKey(current);
+      }}
+    />
   );
 }

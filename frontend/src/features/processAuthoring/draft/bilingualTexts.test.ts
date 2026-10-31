@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnText, formLanguages, incompleteLanguages, withChoiceKey, withColumnText, withItemText, type Translations } from "./bilingualTexts";
+import { columnFallback, columnText, formLanguages, incompleteLanguages, withChoiceKey, withColumnText, withItemText, type Translations } from "./bilingualTexts";
 
 const NAME = { field: "name" } as const;
 const DESCRIPTION = { field: "description" } as const;
@@ -52,6 +52,20 @@ describe("both languages side by side (WD-1+3 D-9)", () => {
     const labelled: Translations = { de: { name: "Prüfen", description: "Prüft.", choice_labels: { yes: "Ja", no: "Nein" } } };
     expect(withChoiceKey(labelled, "yes", "accept")?.["de"]?.choice_labels).toEqual({ accept: "Ja", no: "Nein" });
     expect(withChoiceKey(labelled, "no", null)?.["de"]?.choice_labels).toEqual({ yes: "Ja" });
+  });
+
+  // Sol 4c r1 C3: what a reader sees meanwhile is never hidden behind a blank column.
+  it("shows a blank German column what German readers see meanwhile, the item's own text", () => {
+    const instructions = { field: "instructions" } as const;
+    const german: Translations = { de: { name: "Prüfen", description: "Prüft." } };
+    expect(columnFallback(german, "de", instructions, "Old rule")).toBe("Old rule");
+    expect(columnFallback({ de: { name: "Prüfen", description: "Prüft.", instructions: "Neue Regel" } }, "de", instructions, "Old rule")).toBeUndefined();
+    expect(columnFallback(german, "en", instructions, "Old rule")).toBeUndefined();
+  });
+
+  // Sol 4c r1 C4: an entry left with nothing doesn't block the save as a half translation.
+  it("drops a language's entry once removing a choice leaves it empty", () => {
+    expect(withChoiceKey({ de: { name: "", description: "", choice_labels: { yes: "Ja" } } }, "yes", null)).toBeUndefined();
   });
 
   it("names a language whose entry lacks its name or description, which the format needs both of", () => {
