@@ -492,7 +492,11 @@
       "title": "Werkzeug"
     },
     "unnamed": "ohne Namen",
-    "versionNotice": {"inRoot": "Als Kopie gespeichert; der Workflow, in dem er steht, nutzt sie nach der Übernahme.", "inWorkflow": "Dieser Workflow nutzt die neue Version, sobald Sie den Workflow speichern.", "pinned": "Workflows behalten die fixierte Version, bis sie aktualisiert werden."},
+    "versionNotice": {
+      "inRoot": "Als Kopie gespeichert; der Workflow, in dem er steht, nutzt sie nach der Übernahme.",
+      "inWorkflow": "Dieser Workflow nutzt die neue Version, sobald Sie den Workflow speichern.",
+      "pinned": "Workflows behalten die fixierte Version, bis sie aktualisiert werden."
+    },
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
   "unsaved": {

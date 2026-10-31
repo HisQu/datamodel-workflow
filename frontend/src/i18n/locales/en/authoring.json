@@ -492,7 +492,11 @@
       "title": "Tool"
     },
     "unnamed": "unnamed",
-    "versionNotice": {"inRoot": "Saved as a copy; the Workflow it is in uses it once the change is merged.", "inWorkflow": "This Workflow uses the new version once you save the Workflow.", "pinned": "Workflows keep the version they pin until they are updated."},
+    "versionNotice": {
+      "inRoot": "Saved as a copy; the Workflow it is in uses it once the change is merged.",
+      "inWorkflow": "This Workflow uses the new version once you save the Workflow.",
+      "pinned": "Workflows keep the version they pin until they are updated."
+    },
     "withAgent": "Write it with the agent instead"
   },
   "unsaved": {
