@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError
-from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
+from dmw.kernel.refs import SegmentRef, VersionRef
 from dmw.threads.services.output_checks.span_anchoring import AnchoredSpan, anchor_span
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.corpus import CorpusDocument
     from dmw.threads.domain.turn_entries import VersionsUsed
+    from dmw.threads.services.output_checks.span_anchoring import Admitted
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,22 +28,8 @@ class SelectionAnchors:
     ) -> AnchoredSpan | str:
         try:
             reference = VersionRef.parse(document) if document is not None else self.default
-            path = SegmentPath.parse(segment_path)
         except DmwError:
-            return "The document reference or segment path is invalid."
-        if self.selection:
-            permitted = False
-            for entry in self.selection:
-                segment = SegmentRef.parse(entry) if "#" in entry else None
-                selected_document = segment.document if segment else VersionRef.parse(entry)
-                if reference == selected_document and (
-                    segment is None
-                    or path.steps[: len(segment.segment_path.steps)] == segment.segment_path.steps
-                ):
-                    permitted = True
-                    break
-            if not permitted:
-                return "The anchor is outside the selected entries."
+            return "The document reference is invalid."
         source = self.documents.get(reference)
         if source is None:
             return "The anchor names a document outside the allowed sources."
@@ -52,8 +39,19 @@ class SelectionAnchors:
             segment_path=segment_path,
             quote=quote,
             occurrence=occurrence,
-            scope=None if self.selection else self.scope,
+            within=self.within,
         )
+
+    @property
+    def within(self) -> Admitted:
+        """Where a quote may lie: the selected entries, else the subject segment, else the
+        whole document."""
+        if self.selection:
+            return tuple(
+                SegmentRef.parse(entry) if "#" in entry else VersionRef.parse(entry)
+                for entry in self.selection
+            )
+        return () if self.scope is None else (self.scope,)
 
 
 async def selection_anchors(

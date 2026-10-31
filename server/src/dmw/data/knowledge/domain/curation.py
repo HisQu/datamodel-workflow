@@ -15,9 +15,8 @@ from typing import Annotated, Final, Self
 from pydantic import Field, StringConstraints, model_validator
 
 from dmw.data.knowledge.domain.facts import ExtractionFacts
-from dmw.data.knowledge.domain.result_keys import ResultKeyText
 from dmw.data.knowledge.domain.values import CurationDecisionIdText, Digest, KnowledgeModel
-from dmw.kernel.reference_texts import ThreadIdText, UserIdText
+from dmw.kernel.reference_texts import ResultKeyText, ThreadIdText, UserIdText
 from dmw.kernel.state_machine import StateMachine, Transition
 
 MAXIMUM_CURATION_COMMENT: Final = 10_000

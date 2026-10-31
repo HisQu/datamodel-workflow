@@ -1695,7 +1695,8 @@ export const serverToConnectorSchema: object = {
         "release_request",
         "release",
         "html_page",
-        "memory"
+        "memory",
+        "result"
       ],
       "title": "ValueKind",
       "type": "string"

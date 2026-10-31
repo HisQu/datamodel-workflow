@@ -75,8 +75,7 @@
       "singleItemsStay_one": "Die Person kuratiert außerdem {{count}} einzelnes Element. Das bleibt, wie es ist.",
       "singleItemsStay_other": "Die Person kuratiert außerdem {{count}} einzelne Elemente. Diese bleiben, wie sie sind.",
       "singleItems_one": "{{count}} einzelnes Element",
-      "singleItems_other": "{{count}} einzelne Elemente",
-      "throughGroup": "über {{group}}"
+      "singleItems_other": "{{count}} einzelne Elemente"
     },
     "danger": {
       "confirm": "Projekt löschen",
@@ -146,7 +145,7 @@
         "make_release": "Veröffentlichungen erstellen",
         "use_server_keys": "API-Schlüssel des Servers nutzen"
       },
-      "throughGroup": "{{role}} über {{group}}",
+      "throughGroup": "über {{group}}",
       "title": "Personen",
       "yourRole": "Ihre Rolle hier: {{role}}."
     },

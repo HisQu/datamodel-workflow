@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permissions import Action
     from dmw.accounts.domain.projects import CuratorAssignment, Membership
-    from dmw.accounts.domain.users import User
+    from dmw.accounts.domain.users import AccountWait, User
     from dmw.accounts.domain.values import ItemKindName
     from dmw.kernel.ids import UserId
 
@@ -59,6 +59,8 @@ class PersonAccess:
     user: User
     holding: PersonHolding
     actions: frozenset[Action]
+    waits_for: AccountWait | None
+    """What a pending account waits for (`AccountOnboarding.waits_for`); None for the others."""
 
 
 def project_holdings(  # noqa: PLR0913 - the project's records, by keyword

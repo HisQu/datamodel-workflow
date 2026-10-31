@@ -13,6 +13,7 @@ from fastapi import APIRouter, Query
 
 from dmw.accounts import Action, ProjectResource
 from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
+from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.threads.bodies import (
     AcceptForkOfferBody,
     AcceptHostOfferBody,
@@ -179,7 +180,7 @@ async def workflow_action(thread_id: str, body: WorkflowActionBody, caller: Call
     responses=THREAD_RESPONSES,
 )
 async def read_workflow_switch(
-    thread_id: str, body: WorkflowSwitchBody, caller: Caller
+    thread_id: str, body: WorkflowSwitchBody, caller: Caller, language: RequestLanguage
 ) -> WorkflowSwitchOptionsBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     options = await caller.threads.switches.options(
@@ -188,7 +189,7 @@ async def read_workflow_switch(
         carried=body.carried_choices(),
         values=body.input_values,
     )
-    return WorkflowSwitchOptionsBody.of(options)
+    return WorkflowSwitchOptionsBody.of(options, language)
 
 
 @hosting_router.post(

@@ -230,24 +230,39 @@ async def test_both_submission_tools_anchor_in_either_document_and_report_outsid
             AnnotationDraft("head", "Ortwin Fabelmann", 1, "person", ""),
             AnnotationDraft("head", "Imma Erfunden", 1, "person", "", second),
         ]
-        single, _ = await world.threads.tool_support.submit_annotations(
+        single = await world.threads.tool_support.submit_annotations(
             active, drafts[:1], document=None
         )
-        assert single.documents == ()
-        assert "documents" not in single.model_dump()
-        output, _ = await world.threads.tool_support.submit_annotations(
-            active, drafts, document=None
-        )
+        assert single.output.documents == ()
+        assert "documents" not in single.output.model_dump()
+        # A later submission in the same turn adds to its output; a span it holds isn't doubled.
+        output = (
+            await world.threads.tool_support.submit_annotations(active, drafts, document=None)
+        ).output
         assert output.document == first
         assert output.documents == tuple(sorted((first, second)))
+        assert len(output.annotations) == 2
         assert output.annotations[1].segment == f"{second}#head"
+        # A draft outside the selection is refused by its index; the others are recorded (TB3-03).
         outside = AnnotationDraft("subentry.1", "protection", 1, "person", "", second)
+        repaired = await world.threads.tool_support.submit_annotations(
+            active, [*drafts, outside], document=None
+        )
+        assert [at(item, "index") for item in repaired.refused] == [2]
+        assert (repaired.added, repaired.output.annotations) == (2, output.annotations)
         with pytest.raises(DmwError) as refused:
-            await world.threads.tool_support.submit_annotations(
-                active, [*drafts, outside], document=None
-            )
+            await world.threads.tool_support.submit_annotations(active, [outside], document=None)
         assert refused.value.code is ErrorCode.OUTPUT_INVALID
-        assert at(dict(refused.value.details), "problems", 0, "index") == 2
+        assert at(dict(refused.value.details), "problems", 0, "index") == 0
+        # Two submissions at once both reach the turn's output; an empty one keeps it (Sol S2, S5).
+        shorter = [
+            AnnotationDraft("head", "Ortwin", 1, "person", ""),
+            AnnotationDraft("head", "Imma", 1, "person", "", second),
+        ]
+        submit = world.threads.tool_support.submit_annotations
+        await asyncio.gather(*(submit(active, [draft], document=None) for draft in shorter))
+        kept = await submit(active, [], document=None)
+        assert (kept.added, kept.refused, len(kept.output.annotations)) == (0, (), 4)
         instance = ActiveTurn(
             active.turn,
             active.request.model_copy(

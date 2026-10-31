@@ -9,7 +9,6 @@ from pydantic import Field, StringConstraints
 
 from dmw.data.knowledge.domain.curation import CurationDecision
 from dmw.data.knowledge.domain.release_checks import ReleaseChecks
-from dmw.data.knowledge.domain.result_keys import ResultKeyText
 from dmw.data.knowledge.domain.values import (
     CurationDecisionIdText,
     DatasetIdText,
@@ -21,6 +20,7 @@ from dmw.kernel.checks import CheckStatus
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ProjectIdText,
+    ResultKeyText,
     UserIdText,
     VersionRefText,
 )

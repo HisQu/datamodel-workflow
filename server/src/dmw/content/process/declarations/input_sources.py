@@ -75,6 +75,7 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.step_declarations import LlmRequirements, StepDeclarations
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
+    from dmw.content.process.translations import Translation
     from dmw.content.project.item_kinds import ProjectItemKind
 
 type Wire = tuple[str, str]
@@ -133,6 +134,9 @@ class PlannedInput:
     """Each accepted type's lineage (`input_types.lineages_of`)."""
     item_kinds: tuple[ProjectItemKind, ...] = ()
     """With `takes_item`: the kinds whose versions may fill it (`input_types.item_kinds_of`)."""
+    translations: Mapping[str, Translation] | None = None
+    """The step's translations, whose input this is: its label in a language
+    (`translations.translated_label`)."""
     takes_output: bool = False
     """An output can fill it: an input slot (W-4), which a wire fills within the Workflow and
     a carried output across a switch (F126). A binding takes the Thread's, a tool parameter a
@@ -318,6 +322,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 takes_item=takes and takes_one_item(declaration, types),
                 lineages=lineages_of(declaration, types),
                 item_kinds=item_kinds_of(declaration, types) if takes else (),
+                translations=definition.translations,
                 takes_output=target is InputTarget.SLOT,
                 asks_person=_asks_person(declaration, source, takes=takes),
                 asks_entry=source is ValueSource.MISSING
