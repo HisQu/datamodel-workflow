@@ -280,15 +280,25 @@ class JobSet:
         waiting = [job_id for job_id in self.ids if job_id not in self.ended]
         with ThreadPoolExecutor(max_workers=max(1, len(waiting))) as pool:
             futures = {pool.submit(wait, self.cli, job_id, deadline): job_id for job_id in waiting}
+
+            def record_ended() -> None:
+                """Every wait that has already answered, before anything is chosen to cancel:
+                a job that ended while another's end was read is not open (Sol r2)."""
+                for future, job_id in futures.items():
+                    if future.done() and future.exception() is None:
+                        self.ended.setdefault(job_id, future.result())
+
             try:
                 for future in as_completed(futures):
                     self.ended[futures[future]] = answer = future.result()
                     if answer.get("state") != DONE:
+                        record_ended()
                         self.cancel_open()
             except FleetError as error:
-                message = (
-                    f"{error} The set's open jobs are cancelled: {', '.join(self.cancel_open())}."
-                )
+                record_ended()
+                self.cancel_open()
+                # The ledger, never empty here: the job whose wait failed is cancelled at least.
+                message = f"{error} The set's jobs cancelled: {', '.join(self.cancelled)}."
                 raise FleetError(message) from error
             finally:
                 # An interrupt or any other error: nothing of the set runs on unwatched.

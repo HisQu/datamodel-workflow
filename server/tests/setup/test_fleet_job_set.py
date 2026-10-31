@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import subprocess
 import threading
+from concurrent.futures import wait as wait_for_futures
 from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
+    from concurrent.futures import Future
     from pathlib import Path
     from types import ModuleType
 
@@ -33,6 +35,7 @@ class FakeFleet:
         self.interrupt_submitting: str | None = None
         self.interrupt_at: str | None = None
         self.wait_fails_at: str | None = None
+        self.wait_fails_once_cancelled: str | None = None
         self.states: dict[str, str] = {}
         self.until_cancelled: set[str] = set()
         self._ends = {job_id: threading.Event() for job_id in ("static", "server", "packaged")}
@@ -55,7 +58,9 @@ class FakeFleet:
     def wait(self, _cli: str, job_id: str, _deadline: float) -> dict[str, str]:
         if job_id == self.interrupt_at:
             raise KeyboardInterrupt
-        if job_id == self.wait_fails_at:
+        if job_id == self.wait_fails_once_cancelled:
+            assert self._ends[job_id].wait(5), f"{job_id} was never cancelled"
+        if job_id in {self.wait_fails_at, self.wait_fails_once_cancelled}:
             message = f"fleet job {job_id} did not end before the deadline."
             raise self.error(message)
         if job_id in self.until_cancelled:
@@ -176,12 +181,53 @@ def test_a_wait_that_fails_cancels_the_open_jobs_and_names_them(
     jobs = fleet.JobSet("fleet")
     jobs.submit(specs("static", "server"))
 
-    with pytest.raises(
-        fleet.FleetError, match=r"The set's open jobs are cancelled: static, server\.$"
-    ):
+    with pytest.raises(fleet.FleetError, match=r"The set's jobs cancelled: static, server\.$"):
         jobs.wait_all(fleet.time.monotonic() + 60)
 
     assert fake.cancelled == ["static", "server"]
+
+
+# Spec: Sol r2 on slice 2: a job whose wait had already answered when another's failed end was
+# read has ended; it is not cancelled. Both waits answer before the set reads either, the failed
+# one read first.
+def test_a_job_that_had_ended_when_another_failed_is_not_cancelled(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeFleet(fleet, monkeypatch)
+    fake.states = {"static": "failed"}
+
+    def both_answered_failed_first(futures: dict[Future[object], str]) -> list[Future[object]]:
+        wait_for_futures(futures)
+        return list(futures)  # in submission order: static's failed end first
+
+    monkeypatch.setattr(fleet, "as_completed", both_answered_failed_first)
+    jobs = fleet.JobSet("fleet")
+    jobs.submit(specs("static", "server"))
+
+    ended = jobs.wait_all(fleet.time.monotonic() + 60)
+
+    assert {job_id: answer["state"] for job_id, answer in ended.items()} == {
+        "static": "failed",
+        "server": "done",
+    }
+    assert fake.cancelled == []
+
+
+# Spec: Sol r2 on slice 2: a wait that fails after a failed lane cancelled the rest names every
+# job the set cancelled, not only those cancelled at that moment.
+def test_a_wait_that_fails_after_a_cancellation_names_every_job_cancelled(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeFleet(fleet, monkeypatch)
+    fake.states = {"static": "failed"}
+    fake.wait_fails_once_cancelled = "server"
+    jobs = fleet.JobSet("fleet")
+    jobs.submit(specs("static", "server"))
+
+    with pytest.raises(fleet.FleetError, match=r"The set's jobs cancelled: server\.$"):
+        jobs.wait_all(fleet.time.monotonic() + 60)
+
+    assert fake.cancelled == ["server"]
 
 
 def test_an_interrupt_while_waiting_cancels_the_jobs_still_open(
