@@ -93,7 +93,7 @@ export default function ProcessView({ process, plans, display, onDisplayChange, 
 
   return (
     <GraphActionsContext.Provider value={actions}>
-      <div className="space-y-2">
+      <div className="app-process-view space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <div className="app-page-switcher app-flow-display-tabs flex" role="tablist" aria-label={t("workflows.view.display")}>
             {PROCESS_DISPLAYS.map((candidate) => (

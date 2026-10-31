@@ -444,7 +444,8 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
-  | "memory";
+  | "memory"
+  | "result";
 /**
  * The talk step the review offers, pinned: its prompt frames the follow-up.
  */

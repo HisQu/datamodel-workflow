@@ -4904,6 +4904,26 @@ export interface components {
             /** @description None: the group only curates here. */
             role: components["schemas"]["ProjectRole"] | null;
         };
+        /** AccountBody */
+        AccountBody: {
+            account_role: components["schemas"]["AccountRole"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Invited */
+            invited: boolean;
+            state: components["schemas"]["AccountState"];
+            /** @description What a pending account waits for now (F133); None for the others. */
+            waits_for: components["schemas"]["AccountWait"] | null;
+        };
         /**
          * AccountPermissionEvent
          * @description An installation permission transition in the same append-only history.
@@ -7986,6 +8006,16 @@ export interface components {
         };
         /** DefinitionProblemBody */
         DefinitionProblemBody: {
+            /**
+             * Check
+             * @description The field check that failed, by its validator's name, such as `missing`, `too_short` or `string_pattern_mismatch`, for a form to say in the reader's language; null for a rule, which `message` says in a sentence.
+             */
+            check?: string | null;
+            /**
+             * Limit
+             * @description A length check's bound: the least or most characters or entries.
+             */
+            limit?: number | null;
             /** Message */
             message: string;
             /**
@@ -10313,6 +10343,16 @@ export interface components {
             membership: components["schemas"]["InvitedMembershipBody"] | null;
         };
         /**
+         * InvitationLinkBody
+         * @description What an invitation's link says to whoever holds it: its state, and while it is pending,
+         *     what they get (F133). A finished invitation shows nothing it offered.
+         */
+        InvitationLinkBody: {
+            /** @description None once it is finished. */
+            preview: components["schemas"]["PreviewedInvitationBody"] | null;
+            state: components["schemas"]["InvitationState"];
+        };
+        /**
          * InvitationOfferBody
          * @description An invitation with the names of what it offers (F133).
          */
@@ -11640,6 +11680,21 @@ export interface components {
             /** Effort Id */
             effort_id: string;
         };
+        /**
+         * OfferedHoldingBody
+         * @description What an invitation's account will hold in the invited project (F133).
+         */
+        OfferedHoldingBody: {
+            /** Curated Kinds */
+            curated_kinds: string[];
+            /** @description The strongest of the invitation's role and its groups'. */
+            role: components["schemas"]["ProjectRole"];
+            /**
+             * Sources
+             * @description The groups that give a role or curation.
+             */
+            sources: components["schemas"]["AccessSourceBody"][];
+        };
         /** OfferedModel */
         OfferedModel: {
             /** Display Name */
@@ -12121,6 +12176,8 @@ export interface components {
              */
             sources: components["schemas"]["AccessSourceBody"][];
             user: components["schemas"]["MemberUserBody"];
+            /** @description What a pending account waits for. */
+            waits_for: components["schemas"]["AccountWait"] | null;
         };
         /** PersonBody */
         PersonBody: {
@@ -12532,6 +12589,67 @@ export interface components {
             unit_key: string | null;
             /** User Id */
             user_id: string;
+        };
+        /**
+         * PreviewedInvitationBody
+         * @description A pending invitation as its link's holder sees it before accepting: what they get once
+         *     active.
+         */
+        PreviewedInvitationBody: {
+            account_role: components["schemas"]["AccountRole"];
+            /**
+             * Approves Account
+             * @description An account administrator's invitation: the person waits for no approval.
+             */
+            approves_account: boolean;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Group Ids
+             * @description The groups the person joins once active (F133).
+             */
+            group_ids: string[];
+            /** Group Names */
+            group_names: string[];
+            /** @description None: the invitation names no project. */
+            holding: components["schemas"]["OfferedHoldingBody"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Invited At
+             * Format: date-time
+             */
+            invited_at: string;
+            /** Invited By */
+            invited_by: string;
+            /**
+             * Invited By Name
+             * @description Empty if the inviter's account is gone.
+             */
+            invited_by_name: string;
+            /**
+             * Joins
+             * @description Every group they join, the default ones included.
+             */
+            joins: string[];
+            /** @description The process ontology's words for the kinds they will curate, and only those: the holder isn't signed in, so their app has no words yet (F133). */
+            kind_words: components["schemas"]["ProcessTermsBody"];
+            membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
+            /**
+             * Needs Approval
+             * @description The account it makes waits for an administrator (installation policy and who issued it).
+             */
+            needs_approval: boolean;
+            /** Project Name */
+            project_name: string | null;
+            state: components["schemas"]["InvitationState"];
         };
         /**
          * Problem
@@ -18217,7 +18335,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory" | "result";
         /**
          * ValueSource
          * @enum {string}
@@ -20312,7 +20430,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationOfferBody"];
+                    "application/json": components["schemas"]["InvitationLinkBody"];
                 };
             };
             /** @description `resource_not_found`: unknown token. */
@@ -20813,7 +20931,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserBody"][];
+                    "application/json": components["schemas"]["AccountBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -33160,7 +33278,9 @@ export interface operations {
     prepare_api_projects__project_id__content_prepare_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -33845,7 +33965,9 @@ export interface operations {
                 /** @description Commit ID of the model version. */
                 version?: string | null;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
                 workflow: string;
@@ -35819,6 +35941,8 @@ export interface operations {
             query?: {
                 /** @description Only results in this state. */
                 state?: components["schemas"]["CurationState"] | null;
+                /** @description Only the results the caller may start a run deciding now, as "Accept the knowledge data" picks one (A8): undecided, asked of no acceptance step yet, and curated by the caller. */
+                decidable?: boolean;
             };
             header?: never;
             path: {
@@ -38900,7 +39024,9 @@ export interface operations {
     prepare_start_api_projects__project_id__threads_start_preparation_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -42639,7 +42765,9 @@ export interface operations {
     read_step_plans_api_threads__thread_id__step_plans_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 thread_id: string;
             };
@@ -43394,7 +43522,9 @@ export interface operations {
     read_workflow_switch_api_threads__thread_id__workflow_switch_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 thread_id: string;
             };

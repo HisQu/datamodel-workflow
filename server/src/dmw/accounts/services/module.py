@@ -353,6 +353,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             access=access,
             clock=clock,
             history=history,
+            onboarding=onboarding,
             suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
         ),
         curators=curators,

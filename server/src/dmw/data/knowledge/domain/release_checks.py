@@ -21,7 +21,6 @@ from dmw.data.knowledge.domain.release_report_budget import (
     bounded,
     without_texts,
 )
-from dmw.data.knowledge.domain.result_keys import ResultKeyText
 from dmw.data.knowledge.domain.values import KnowledgeModel
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -32,7 +31,7 @@ from dmw.kernel.checks import (
     RuleSet,
     overall_status,
 )
-from dmw.kernel.reference_texts import CollectionVersionRefText
+from dmw.kernel.reference_texts import CollectionVersionRefText, ResultKeyText
 
 REPORT_CHECK_ID: Final = "release_report"
 """The ID of the one result of a release whose report cannot fit."""

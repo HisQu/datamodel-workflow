@@ -129,10 +129,10 @@ class ThreadStepPlanBody(StepPlanBody):
     )
 
     @classmethod
-    def of_thread(cls, planned: ThreadStepPlan) -> Self:
+    def of_thread(cls, planned: ThreadStepPlan, language: str | None) -> Self:
         runs_with = planned.runs_with
         return cls(
-            **StepPlanBody.of(planned.plan).model_dump(),
+            **StepPlanBody.of(planned.plan, language).model_dump(),
             runs_with=None
             if runs_with is None
             else StepRouteBody(route=runs_with.route, own=runs_with.own),

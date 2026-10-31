@@ -25,6 +25,7 @@ from dmw.kernel.ids import (
 from dmw.kernel.refs import (
     CollectionVersionRef,
     GitObjectId,
+    ResultKey,
     SegmentRef,
     ThreadEntryRef,
     VersionRef,
@@ -65,3 +66,5 @@ CollectionVersionRefText = Annotated[str, parsed_by(CollectionVersionRef.parse)]
 """`<collection id>@<commit id>`."""
 ThreadEntryRefText = Annotated[str, parsed_by(ThreadEntryRef.parse)]
 """`<thread id>#<entry number>`."""
+ResultKeyText = Annotated[str, parsed_by(ResultKey.parse)]
+"""`<thread id>#<entry number>`, with `/r<n>` for a carried revision."""

@@ -62,7 +62,12 @@
       "chooseSearch": "Element in der Bibliothek finden",
       "optional": "optional",
       "required": "erforderlich",
-      "reset": "Zurücksetzen"
+      "reset": "Zurücksetzen",
+      "results": {
+        "choose": "Wählen Sie ein Ergebnis aus.",
+        "loading": "Zu entscheidende Ergebnisse werden geladen…",
+        "none": "Kein Ergebnis wartet auf Ihre Entscheidung."
+      }
     },
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt…",
@@ -618,7 +623,7 @@
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "routeNotReady": {
     "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
-    "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an und versuchen Sie es erneut."
+    "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an."
   },
   "runGraph": {
     "count": {
@@ -865,6 +870,7 @@
       "memory": "Erinnerung",
       "release": "Veröffentlichung",
       "release_request": "Veröffentlichungsauftrag",
+      "result": "Ergebnis",
       "source_version": "Quellversion",
       "term_cards": "Begriffskarten",
       "text": "Text",
@@ -982,7 +988,7 @@
     "memoryOwner": "Wartet auf die Person, der die Erinnerung gehört.",
     "participants": "Wartet auf eine Antwort von jemandem, der in diesem Durchlauf schreiben darf.",
     "resultCurators": "Wartet auf die Kuration des Ergebnisses.",
-    "workflowLeft": "Workflow verlassen; dieser Schritt wartet, bis {{name}} den Workflow fortsetzt.",
+    "workflowLeft": "Wartet, bis {{name}} den Workflow fortsetzt.",
     "workflowLeftHost": "Workflow verlassen; dieser Schritt wartet weiter. Setzen Sie den Workflow fort, um ihn zu beantworten.",
     "yours": "Wartet auf Ihre Antwort."
   },

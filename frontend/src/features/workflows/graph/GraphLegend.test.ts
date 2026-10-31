@@ -47,9 +47,10 @@ describe("the Workflow graph's legend (F112)", () => {
     expect(kinds.map((name) => /app-step-kind-(person|agent|tool)/.exec(name)?.[1])).toEqual(["person", "agent", "tool"]);
   });
 
-  it("says beside each kind's mark what the kind implies on both step axes (WD-1+3)", () => {
-    const axes = entries().slice(0, 3).map((entry) => entry.querySelector(".app-flow-legend-axes")?.textContent);
-    expect(axes).toEqual(["Person input needed · Without LLM", "With LLM", "Without LLM"]);
+  it("says what each kind implies on both step axes once, in its meaning, never twice on the closed legend (WD-1+3, T1-5)", () => {
+    expect(entries().slice(0, 3).map((entry) => entry.title.split(". ").at(-1))).toEqual(["Person input needed · Without LLM.", "With LLM.", "Without LLM."]);
+    // Only the hand's own entry names it; the person step's mark doesn't repeat it.
+    expect(entries().slice(0, 3).filter((entry) => entry.textContent.includes(i18n.t("workflows.axes.needsPerson")))).toEqual([]);
   });
 
   it("says the person mark once, after the kinds: a step that needs a person's input (WD-1+3)", async () => {
@@ -75,8 +76,8 @@ describe("the Workflow graph's legend (F112)", () => {
   });
 
   it.each([
-    { language: "en", meanings: ["Asks someone to answer, check or decide.", "Updated glossary agent explanation.", "Runs a reviewed program."] },
-    { language: "de", meanings: ["Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden.", "Gibt dem Agenten eine Aufgabe.", "Führt ein geprüftes Programm aus."] },
+    { language: "en", meanings: ["Asks someone to answer, check or decide. Person input needed · Without LLM.", "Updated glossary agent explanation. With LLM.", "Runs a reviewed program. Without LLM."] },
+    { language: "de", meanings: ["Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden. Personeneingabe nötig · Ohne LLM.", "Gibt dem Agenten eine Aufgabe. Mit LLM.", "Führt ein geprüftes Programm aus. Ohne LLM."] },
   ])("uses the $language glossary in both the collapsed and expanded legend", async ({ language, meanings }) => {
     await act(async () => { await i18n.changeLanguage(language); });
     expect(entries().slice(0, 3).map((entry) => entry.title)).toEqual(meanings);

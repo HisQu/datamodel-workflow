@@ -278,16 +278,13 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         assert "Ortwin Fabelmann" in str(at(read, "structuredContent", "text"))
         exact_document = _read_exact_source(world, token, read)
 
+        # A submission is refused only when nothing in it can be recorded (TB3-03); a partial
+        # one records what anchors (test_selected_entries).
         wrong = _tool(
             world,
             token,
             "submit_annotations",
-            {
-                "annotations": [
-                    {"segment_path": "head", "quote": "Ortwin Fabelmann", "label": "person"},
-                    {"segment_path": "head", "quote": "Ortwin", "label": "dragon"},
-                ]
-            },
+            {"annotations": [{"segment_path": "head", "quote": "Ortwin", "label": "dragon"}]},
         )
         assert _problem_code(wrong) == "output_invalid"
         accepted = _tool(

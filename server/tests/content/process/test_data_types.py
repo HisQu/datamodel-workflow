@@ -19,7 +19,7 @@ from dmw.content.process.declarations.fitting import fills, gives, value_fits
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
 from dmw.content.process.graph.declaration_triples import declaration_statements
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
-from dmw.content.process.value_kinds import ValueKind
+from dmw.content.process.value_kinds import ValueKind, tool_value_kinds
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import Iri as SyntaxIri
@@ -159,6 +159,19 @@ def test_values_are_held_by_their_base_and_a_type_of_two_bases_holds_none() -> N
     assert value_fits(workflow, plain_workflow, types)
     prompt: JsonValue = {"ref": None, "kind": "prompt", "content": {}}
     assert not value_fits(workflow, prompt, types)
+
+
+def test_a_recorded_result_is_taken_by_its_key_and_never_as_free_text() -> None:
+    """Spec: A8: "Accept the knowledge data" takes a recorded result by its key, a carried
+    revision included; text that names no result doesn't fill the input. A start gives it as
+    a reference; no tool makes or takes one."""
+    result = _input(TypeRef.of_base(BaseType.RECORDED_RESULT))
+    entry = f"{'0' * 8}-0000-7000-8000-{'0' * 12}#11"
+    assert value_fits(result, entry, core_types())
+    assert value_fits(result, f"{entry}/r2", core_types())
+    for free_text in ("Konrad's regest, please", f"{entry}/r0", ""):
+        assert not value_fits(result, free_text, core_types())
+    assert ValueKind.RESULT not in tool_value_kinds()
 
 
 def test_only_a_data_type_with_one_base_fills_or_is_filled() -> None:

@@ -26,6 +26,7 @@ from dmw.content.public.process import (
     TypeRef,
     ValueSource,
     WorkflowInputDeclaration,
+    translated_label,
 )
 from dmw.content.public.project import ProjectItemKind
 
@@ -164,11 +165,16 @@ class PlannedInputBody(DeclaredInputBody):
     )
 
     @classmethod
-    def of_planned(cls, planned: PlannedInput) -> Self:
-        fields = DeclaredInputBody.of(planned.declaration).model_dump()
+    def of_planned(cls, planned: PlannedInput, language: str | None) -> Self:
+        """`language`: the label in it, where the input's step has one."""
+        declaration = planned.declaration
+        fields = DeclaredInputBody.of(declaration).model_dump()
+        label = translated_label(
+            declaration.name, declaration.label, planned.translations, language
+        )
         wire = planned.wired_from
         return cls(
-            **{**fields, "default": planned.default},
+            **{**fields, "default": planned.default, "label": label},
             value_source=planned.source,
             value=planned.value,
             wired_from=None if wire is None else WireBody(step_key=wire[0], part=wire[1]),
@@ -186,9 +192,9 @@ class AskedInputBody(PlannedInputBody):
     destination: str = Field(description="`<flat step key>.<input>`: where a value for it goes.")
 
     @classmethod
-    def of_asked(cls, asked: AskedInput) -> Self:
+    def of_asked(cls, asked: AskedInput, language: str | None) -> Self:
         return cls(
-            **PlannedInputBody.of_planned(asked.input).model_dump(),
+            **PlannedInputBody.of_planned(asked.input, language).model_dump(),
             step_key=asked.step_key,
             destination=asked.destination,
         )
@@ -244,7 +250,8 @@ class StepPlanBody(Body):
     )
 
     @classmethod
-    def of(cls, plan: StepPlan) -> Self:
+    def of(cls, plan: StepPlan, language: str | None) -> Self:
+        """`language`: the inputs' labels in it, where their step has them."""
         return cls(
             step_key=plan.key,
             name=plan.name,
@@ -252,8 +259,8 @@ class StepPlanBody(Body):
             ready=plan.ready,
             waits_for=list(plan.waits_for),
             reasons=[DisabledReasonBody.of(reason) for reason in plan.reasons],
-            inputs=[PlannedInputBody.of_planned(item) for item in plan.inputs],
-            asked=[AskedInputBody.of_asked(item) for item in plan.asked],
+            inputs=[PlannedInputBody.of_planned(item, language) for item in plan.inputs],
+            asked=[AskedInputBody.of_asked(item, language) for item in plan.asked],
             prompt=plan.prompt,
             llm_requirements=None
             if plan.llm_requirements is None

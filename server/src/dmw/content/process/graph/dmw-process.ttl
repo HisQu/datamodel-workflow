@@ -17,8 +17,9 @@
 # Workflows, tools and every kind of step carry their own words as schema:name and schema:description: the item's
 # source text untagged, and each translation with its language tag, such as @de (processes.md
 # P-21; built provisionally, awaiting acceptance).
-# A translation may also carry person-step instructions, choice_labels and derived input_labels.
-# Listing search includes translated input labels; authored declaration labels win.
+# A translation may also carry person-step instructions, choice_labels and input_labels.
+# A translated input label shows in its language for derived and authored inputs alike; the
+# authored label stays the source text. Listing search includes translated input labels.
 # Item display reads pick person-step instructions and choice labels
 # with P-21's language fallback; absent instructions use the source. The frozen Thread
 # request and authored definition retain source text. Instructions are not graph predicates.
@@ -70,8 +71,8 @@
     dcterms:bibliographicCitation "DMW process ontology, development version 1.2.0-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm)."@en ,
-        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm)."@de ,
+    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name."@en ,
+        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält."@de ,
         "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
         "1.1.0: Die LLM-Route ist keine Daten mehr; sie ist das, womit ein Lauf eines Agentenschritts läuft (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), und ein Schritt gibt an, was er von ihr braucht (dmwp:CapabilityRequirement, dmwp:requiresCapability). Nach der Versionsregel wäre diese Neudefinition eine Hauptversion; sie erscheint nach Johannes' Entscheidung vom 28. Oktober 2026 als Nebenversion, weil kein Schritt und keine gespeicherten Daten sie als Daten nutzten. Neu: der Gesprächsschritt (dmwp:TalkStepDefinition, dmwp:offersTalk); Sitzungsarten der Agenten (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); ein Element ist die Klasse seiner Versionen und kann eine speziellere Art eines anderen sein (rdfs:subClassOf zwischen Elementen); sechs Klassen für Workflow-Zwecke (Ergebnisse annehmen, Fragen entwerfen, ein Element bearbeiten, eine Erinnerung behalten, Dokumente darstellen, Erinnerungen prüfen); der Stand der an ein Dokument angehängten Daten (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); Vorzugsbezeichnungen für die vier Schrittarten."@de ,
         "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
@@ -722,6 +723,18 @@ dmwp:ExtractionResult a owl:Class , dmwp:BaseType ;
         "ex:threads/t5/values/statements a dmwp:ExtractionResult . „Anna schrieb aus Lübeck“, mit Beleg."@de ;
     skos:scopeNote "Not the extraction activity, and not yet accepted knowledge."@en ,
         "Nicht die Extraktionstätigkeit und noch kein übernommenes Wissen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:RecordedResult a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "recorded result"@en , "erfasstes Ergebnis"@de ;
+    obo:IAO_0000115 "An annotation or statement result recorded for its curators to decide, named by the run entry that made it and, for a revision a curator carried forward, its number."@en ,
+        "Ein Annotations- oder Aussagen-Ergebnis, das zur Entscheidung durch seine Kurator:innen erfasst ist, benannt nach dem Durchlauf-Eintrag, der es erzeugt hat, und bei einer fortgeführten Revision nach deren Nummer."@de ;
+    obo:IAO_0000112 "ex:threads/t5/entries/11 a dmwp:RecordedResult . Run 5's annotations from entry 11, for \"Accept the knowledge data\" to decide."@en ,
+        "ex:threads/t5/entries/11 a dmwp:RecordedResult . Die Annotationen aus Eintrag 11 von Durchlauf 5, über die „Die Wissensdaten annehmen“ entscheidet."@de ;
+    skos:scopeNote "The result by its name, not its content: a step that takes one reads the result from the knowledge data. Not dmwp:ExtractionResult, which is the statements themselves."@en ,
+        "Das Ergebnis über seinen Namen, nicht sein Inhalt: Ein Schritt, der eines erhält, liest das Ergebnis aus den Wissensdaten. Nicht dmwp:ExtractionResult, das die Aussagen selbst sind."@de ;
+    rdfs:comment "A8, PK-4+5 (1.2.0-dev)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:TextUnit a owl:Class , dmwp:BaseType ;
@@ -1597,6 +1610,8 @@ dmwp:Module skos:prefLabel "project or library"@en , "Projekt oder Bibliothek"@d
 dmwp:modelUse skos:prefLabel "embedding model use"@en , "Embedding-Modell-Nutzung"@de .
 
 dmwp:ExtractionResult skos:prefLabel "statements"@en , "Aussagen"@de .
+
+dmwp:RecordedResult skos:prefLabel "result"@en , "Ergebnis"@de .
 
 dmwp:hasSlot skos:prefLabel "input slot"@en , "Eingang"@de .
 

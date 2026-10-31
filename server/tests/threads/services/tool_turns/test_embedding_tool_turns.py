@@ -108,8 +108,9 @@ async def test_a_connector_that_cant_fetch_the_model_is_told_older_and_nothing_r
     world: World,
 ) -> None:
     """TR2-A-01: a connector before `tool_model_provisioning/1` can't fetch a tool's local
-    model, so the step says the connector is older than the tool needs; a fetch that failed
-    is `tool_model_unavailable`, from the connector."""
+    model, so the step says the connector is older than the tool needs, by its reason and on
+    the PC its connector names (PK2-T1); a fetch that failed is `tool_model_unavailable`, from
+    the connector."""
     loaded = await _embedding_thread(world, "local")
 
     async with connected(world, features=[TOOL_RUNS]) as socket:
@@ -121,7 +122,11 @@ async def test_a_connector_that_cant_fetch_the_model_is_told_older_and_nothing_r
     finished = next(e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload))
     assert finished.problem is not None
     assert finished.problem.code == "tool_runtime_unavailable"
-    assert finished.problem.details == {"feature": TOOL_MODEL_PROVISIONING_FEATURE}
+    assert finished.problem.details == {
+        "reason": "connector_outdated",
+        "feature": TOOL_MODEL_PROVISIONING_FEATURE,
+        "connector_id": str(world.connector_id),
+    }
     assert "older than the tool needs" in finished.problem.detail
 
 
