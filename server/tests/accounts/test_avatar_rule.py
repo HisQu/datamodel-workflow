@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from dmw.accounts import AVATAR_MAXIMUM_BYTES, AvatarMediaType
+from dmw.accounts import AvatarMediaType
 from dmw.accounts.domain.avatars import avatar_picture
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
@@ -15,6 +15,7 @@ AT = datetime(2026, 10, 27, tzinfo=UTC)
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32
 WEBP = b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 32
+TWO_MEGABYTES = 2_097_152  # F14's "at most 2 MB", in binary megabytes
 
 
 @pytest.mark.parametrize(
@@ -36,7 +37,7 @@ def test_anything_else_is_refused(content: bytes) -> None:
 
 
 def test_two_megabytes_pass_and_one_byte_more_is_refused() -> None:
-    padding = AVATAR_MAXIMUM_BYTES - len(PNG)
+    padding = TWO_MEGABYTES - len(PNG)
     assert avatar_picture(UserId.generate(), PNG + b"\x00" * padding, at=AT).content
     with pytest.raises(DmwError) as refused:
         avatar_picture(UserId.generate(), PNG + b"\x00" * (padding + 1), at=AT)

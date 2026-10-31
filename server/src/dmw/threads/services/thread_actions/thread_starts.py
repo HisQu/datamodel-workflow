@@ -26,6 +26,7 @@ from dmw.kernel.ids import ItemId, ProjectId, ThreadId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.threads.domain.edited_items import parse_edited_item
 from dmw.threads.domain.entries import ThreadStartedPayload, user_author
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
@@ -491,9 +492,7 @@ class ThreadStarts:
 
 
 def _item_of(value: str) -> ItemId | None:
-    """The item an edit names as `<item>@<version>`, a term's edit as
-    `<module>@<version>#<term IRI>`; `None` for any other value."""
-    try:
-        return VersionRef.parse(value.split("#", 1)[0]).item_id
-    except DmwError:
-        return None
+    """The item an edit names (`edited_items.py`): the item, or a term's module; `None` for any
+    other value."""
+    edited = parse_edited_item(value)
+    return None if edited is None else edited.item.item_id

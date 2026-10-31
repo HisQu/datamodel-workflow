@@ -4,8 +4,9 @@ A run resolves the pins inside reviewed items where their blob is, in the conten
 and the library versions it pins (`SearchedModules`). `flatten_in` gives the Workflow's
 steps as one sequence, resolved there. `run_versions` collects what those pins name: the
 Workflow, its sub-workflows and steps as flattening resolves them, and every exact
-version their definitions pin in structured fields (`structured_references`), transitively,
-each only if it resolves there. References a caller names pass the reference scope instead
+version their definitions pin in structured fields for a run (`structured_references`,
+`ReferencePurpose.RUN`: not where an item comes from), transitively, each only if it
+resolves there. References a caller names pass the reference scope instead
 (`ProjectLibraryService.may_reference`). Synchronous, for worker threads.
 """
 
@@ -14,7 +15,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import ProcessItemVersion
-from dmw.content.process.definition_references import floating_items, structured_references
+from dmw.content.process.definition_references import (
+    ReferencePurpose,
+    floating_items,
+    structured_references,
+)
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.project.project_repository import item_version_from
 from dmw.kernel.ids import ItemId
@@ -64,7 +69,8 @@ def run_versions(
         item = item_version_from(modules.read_blob, pending.pop(), codec)
         if not isinstance(item, ProcessItemVersion):
             continue
-        for _path, text in structured_references(item.content.model_dump(mode="json"), {}):
+        fields = item.content.model_dump(mode="json")
+        for _path, text in structured_references(fields, {}, purpose=ReferencePurpose.RUN):
             pinned = VersionRef.parse(text)
             if (
                 pinned not in found

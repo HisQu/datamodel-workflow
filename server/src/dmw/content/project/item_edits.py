@@ -75,6 +75,11 @@ def no_ontology_modules() -> Mapping[ItemId, bytes]:
     return {}
 
 
+def no_held_derivations() -> Mapping[VersionRef, tuple[VersionRef, ...]]:
+    """Where the tree is not read for copies: it holds none."""
+    return {}
+
+
 @dataclass(frozen=True, slots=True)
 class ItemEditContext:
     """What planning reads: the files the edits apply to, blobs, the codec, the catalogue."""
@@ -94,6 +99,11 @@ class ItemEditContext:
     ontology_modules: Callable[[], Mapping[ItemId, bytes]] = no_ontology_modules
     """The ontology module files the edits apply to, by item, read only when a definition
     has `types` (P-18)."""
+    held_derivations: Callable[[], Mapping[VersionRef, tuple[VersionRef, ...]]] = (
+        no_held_derivations
+    )
+    """The Workflows and steps the edits apply to, by each exact version they record deriving
+    from (P-16), read only when a derivation is saved again (`item_derivations.py`)."""
 
 
 @dataclass(slots=True)
@@ -253,7 +263,7 @@ def _stored_definition(
 def _require_new(
     context: ItemEditContext, plan: _Plan, kind: ProjectItemKind, item_id: ItemId
 ) -> None:
-    if item_id in plan.edited or _stored_item_file(context, kind, item_id) is not None:
+    if item_id in plan.edited or stored_item_file(context, kind, item_id) is not None:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "A created item needs a new item ID.",
@@ -276,7 +286,7 @@ def _existing(
             details={"item_id": str(item_id)},
         )
     plan.edited.add(item_id)
-    stored = _stored_item_file(context, kind, item_id)
+    stored = stored_item_file(context, kind, item_id)
     if stored is None:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
@@ -296,9 +306,10 @@ def _existing(
     return stored
 
 
-def _stored_item_file(
+def stored_item_file(
     context: ItemEditContext, kind: ProjectItemKind, item_id: ItemId
 ) -> StoredFile | None:
+    """The item's file in the tree the edits apply to; `None` if the tree holds no such item."""
     return next(
         (
             stored
@@ -316,7 +327,7 @@ def _item_exists(
     commit removes no longer exists."""
     if kind is ProjectItemKind.ONTOLOGY_MODULE and item_id in plan.modules:
         return plan.modules[item_id] is not None
-    return _stored_item_file(context, kind, item_id) is not None or any(
+    return stored_item_file(context, kind, item_id) is not None or any(
         edited.item_id == item_id and edited.content.item_kind is kind
         for edited in plan.definitions
     )

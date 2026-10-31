@@ -47,8 +47,10 @@ from dmw.content.ontology_releases.release_files import (
 from dmw.content.ontology_releases.release_header import ReleaseHeader
 from dmw.content.project.edit_operations import (
     CreateItem,
+    DeriveItem,
     ItemEdit,
     PatchRdfItem,
+    ProjectEdit,
     RemoveItem,
     ReplaceItem,
 )
@@ -93,6 +95,7 @@ __all__ = [
     "CompetencyQuestionContent",
     "CompetencyQuestionVersion",
     "CreateItem",
+    "DeriveItem",
     "Direction",
     "Edge",
     "ExampleEvidence",
@@ -112,6 +115,7 @@ __all__ = [
     "PatchRdfItem",
     "PreparedRelease",
     "ProcessItemVersion",
+    "ProjectEdit",
     "ProjectItemEntry",
     "ProjectItemKind",
     "ProjectItemListing",
