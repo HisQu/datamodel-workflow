@@ -28,6 +28,7 @@ from dmw.api.routes.accounts.responses import (
     InvitationOfferBody,
     InvitationResponseBody,
     IssuedInvitationBody,
+    PreviewedInvitationBody,
 )
 from dmw.kernel.ids import ProjectId
 
@@ -88,9 +89,9 @@ async def list_invitation_groups(
 )
 async def preview_invitation(
     body: InvitationPreviewBody, accounts: Accounts
-) -> InvitationOfferBody:
-    offer = await accounts.invitations.preview(token_of(body.acceptance_token))
-    return InvitationOfferBody.of_offer(offer, now=accounts.clock.now())
+) -> PreviewedInvitationBody:
+    preview = await accounts.invitations.preview(token_of(body.acceptance_token))
+    return PreviewedInvitationBody.of_preview(preview, now=accounts.clock.now())
 
 
 @invitations_router.post(

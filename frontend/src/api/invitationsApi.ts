@@ -51,6 +51,20 @@ export interface InvitationOffer {
   readonly needsApproval: boolean;
 }
 
+/** What the invitation's link holder gets once active, as the server works it out (F133). */
+export interface InvitationPreview extends InvitationOffer {
+  /** In the invited project; `null` without one. */
+  readonly holding: {
+    /** The strongest of the invitation's role and its groups'. */
+    readonly role: ProjectRole;
+    /** The groups that give that role. */
+    readonly roleThrough: readonly string[];
+    readonly curatedKinds: readonly string[];
+  } | null;
+  /** Every group they join, the default ones included. */
+  readonly joins: readonly string[];
+}
+
 export function invite(request: InvitationRequest): Promise<IssuedInvitation> {
   const body = {
     email: request.email,
@@ -85,15 +99,34 @@ export function revokeInvitation(invitationId: string): Promise<void> {
 }
 
 /** What the invitation with this token offers, before accepting it. */
-export function previewInvitation(acceptanceToken: string, signal?: AbortSignal): Promise<InvitationOffer> {
+export function previewInvitation(acceptanceToken: string, signal?: AbortSignal): Promise<InvitationPreview> {
   const body = { acceptance_token: acceptanceToken } satisfies ApiSchema<"InvitationPreviewBody">;
   return requestJson({
     method: "POST",
     path: "/accounts/invitations/preview",
     body: jsonBody(body),
     signal,
-    decodeResponse: (response) => decodeInvitationOffer(readObject(response, "invitation")),
+    decodeResponse: (response) => decodeInvitationPreview(readObject(response, "invitation")),
   });
+}
+
+export function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {
+  const holding = invitation["holding"];
+  return {
+    ...decodeInvitationOffer(invitation),
+    holding: holding === null ? null : decodeOfferedHolding(readObject(holding, "offered holding")),
+    joins: readStringList(invitation, "joins"),
+  };
+}
+
+function decodeOfferedHolding(holding: JsonObject): NonNullable<InvitationPreview["holding"]> {
+  const role = readOneOf(holding, "role", PROJECT_ROLES);
+  const sources = readArray(holding["sources"], "offered sources", (item) => readObject(item, "offered source"));
+  return {
+    role,
+    roleThrough: sources.filter((source) => source["role"] === role).map((source) => readString(source, "name")),
+    curatedKinds: readStringList(holding, "curated_kinds"),
+  };
 }
 
 export function decodeIssuedInvitation(response: unknown): IssuedInvitation {

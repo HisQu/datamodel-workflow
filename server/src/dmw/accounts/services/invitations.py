@@ -32,12 +32,14 @@ from dmw.accounts.domain.invitations import (
     Invitation,
     InvitationEvent,
     InvitationOffer,
+    InvitationPreview,
     InvitationState,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.projects import Membership
 from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, User
 from dmw.accounts.persistence.ports.identity import AccountInsert
+from dmw.accounts.services.holdings import holding_offered
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -209,14 +211,28 @@ class InvitationService:
             )
         ]
 
-    async def preview(self, acceptance_token: SecretToken) -> InvitationOffer:
+    async def preview(self, acceptance_token: SecretToken) -> InvitationPreview:
         """What the invitation with this token offers, for its holder before accepting: the
         token is the proof that it was handed to them."""
         invitation = await self._storage.invitations.find_by_token_digest(acceptance_token.digest())
         if invitation is None:
             raise not_found(ResourceKindName.INVITATION, "No invitation has this token.")
         (offer,) = await self._offers([invitation])
-        return offer
+        joins = await self._onboarding.groups_to_join(invitation)
+        membership = invitation.membership
+        return InvitationPreview(
+            offer=offer,
+            holding=None
+            if membership is None
+            else await holding_offered(
+                self._storage,
+                membership.project_id,
+                role=membership.role,
+                group_ids=[group.id for group in joins],
+                at=self._clock.now(),
+            ),
+            joins=tuple(sorted(group.name.text for group in joins)),
+        )
 
     async def offers_accepted_by(
         self, principal: Principal, user_ids: Iterable[UserId]

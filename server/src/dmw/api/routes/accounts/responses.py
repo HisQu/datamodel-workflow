@@ -33,8 +33,10 @@ if TYPE_CHECKING:
         CuratorAssignment,
         Invitation,
         InvitationOffer,
+        InvitationPreview,
         IssuedInvitation,
         PersonAccess,
+        PersonHolding,
         Project,
         ProjectMember,
         ProjectOverview,
@@ -370,6 +372,38 @@ class AccessSourceBody(ResponseBody):
             name=source.group.name.text,
             role=source.role,
             curated_kinds=sorted(kind.name for kind in source.curated_kinds),
+        )
+
+
+class OfferedHoldingBody(ResponseBody):
+    """What an invitation's account will hold in the invited project (F133)."""
+
+    role: ProjectRole = Field(description="The strongest of the invitation's role and its groups'.")
+    sources: list[AccessSourceBody] = Field(description="The groups that give a role or curation.")
+    curated_kinds: list[str]
+
+    @classmethod
+    def of(cls, holding: PersonHolding) -> OfferedHoldingBody:
+        return cls(
+            role=holding.role,
+            sources=[AccessSourceBody.of(source) for source in holding.sources],
+            curated_kinds=sorted(kind.name for kind in holding.curated_kinds),
+        )
+
+
+class PreviewedInvitationBody(InvitationOfferBody):
+    """An invitation as its link's holder sees it before accepting: what they get once active."""
+
+    holding: OfferedHoldingBody | None = Field(description="None: the invitation names no project.")
+    joins: list[str] = Field(description="Every group they join, the default ones included.")
+
+    @classmethod
+    def of_preview(cls, preview: InvitationPreview, *, now: datetime) -> PreviewedInvitationBody:
+        offer = InvitationOfferBody.of_offer(preview.offer, now=now)
+        return cls(
+            **offer.model_dump(),
+            holding=None if preview.holding is None else OfferedHoldingBody.of(preview.holding),
+            joins=list(preview.joins),
         )
 
 

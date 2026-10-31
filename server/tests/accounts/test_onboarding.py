@@ -22,6 +22,7 @@ from dmw.accounts import (
     GroupName,
     InvitationTerms,
     InvitedMembership,
+    ItemKindName,
     PasswordCredentials,
     ProjectRole,
     SessionTransport,
@@ -306,6 +307,51 @@ async def test_new_accounts_join_the_default_groups_once(accounts: AccountsModul
     await accounts.users.disable(admin, approved.id)
     await accounts.users.enable(admin, approved.id)
     assert await _group_members(accounts, admin, everyone) == set()
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_an_invitations_preview_says_what_its_account_will_hold(
+    accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, "Fictional register")
+    everyone = await accounts.groups.create(
+        admin, GroupName("Fictional everyone"), project_id=None, parent_id=None
+    )
+    historians = await accounts.groups.create(
+        admin, GroupName("Fictional historians"), project_id=None, parent_id=None
+    )
+    kind = ItemKindName("tool")
+    await accounts.groups.give_role(admin, project.id, historians.id, ProjectRole.CONTRIBUTOR)
+    await accounts.groups.set_curation(admin, project.id, historians.id, frozenset({kind}))
+    await accounts.installation_settings.change(
+        admin,
+        replace(await _installed(accounts, admin), new_account_groups=frozenset({everyone.id})),
+        reason="Fictional: everyone starts here.",
+    )
+    issued = await accounts.invitations.invite(
+        admin,
+        InvitationTerms(
+            email=email("gus.guest"),
+            account_role=AccountRole.MEMBER,
+            membership=InvitedMembership(project.id, ProjectRole.READER),
+            groups=frozenset({historians.id}),
+        ),
+    )
+
+    preview = await accounts.invitations.preview(issued.acceptance_token)
+
+    # Invited as a reader, the group makes them a contributor who curates its kind.
+    assert preview.holding is not None
+    assert (preview.holding.role, preview.holding.own_role) == (
+        ProjectRole.CONTRIBUTOR,
+        ProjectRole.READER,
+    )
+    assert [source.group.id for source in preview.holding.sources] == [historians.id]
+    assert preview.holding.curated_kinds == frozenset({kind})
+    assert preview.joins == ("Fictional everyone", "Fictional historians")
 
 
 @pytest.mark.mongo_integration

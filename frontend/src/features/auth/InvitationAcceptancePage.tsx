@@ -2,8 +2,9 @@ import { useCallback, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { acceptInvitation, type AccountWait } from "../../api/accountsApi";
-import { previewInvitation, type InvitationOffer } from "../../api/invitationsApi";
+import { previewInvitation, type InvitationPreview } from "../../api/invitationsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { itemKindText } from "../workflows/inputCards/typeWords";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
@@ -66,17 +67,29 @@ function InvitationAcceptance({ linkToken }: { linkToken: string }) {
   );
 }
 
-function OfferSummary({ offer }: { offer: InvitationOffer }) {
+function OfferSummary({ offer }: { offer: InvitationPreview }) {
   const { t } = useTranslation();
+  const { holding } = offer;
+  // What they get, as the server works it out, in one line: the role and the groups it comes
+  // through when they raise it, what they curate, and every group they join.
+  const raisedBy = holding === null || holding.role === offer.projectRole ? [] : holding.roleThrough;
+  const gets = [
+    holding === null ? null : [
+      t("invitation.role", { role: t(`permissionHistory.roles.${holding.role}`) }),
+      ...(raisedBy.length === 0 ? [] : [t("projects.settings.members.throughGroup", { group: raisedBy.join(", ") })]),
+    ].join(" "),
+    holding === null || holding.curatedKinds.length === 0 ? null : t("invitation.curates", { kinds: holding.curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") }),
+    offer.joins.length === 0 ? null : t("invitation.groups", { groups: offer.joins.join(", ") }),
+  ].filter((part) => part !== null);
   return (
     <div className="mb-4 space-y-1 text-sm">
       <p>
-        {offer.projectName === null || offer.projectRole === null
+        {offer.projectName === null
           ? t("invitation.offer", { name: offer.invitedBy })
-          : t("invitation.offerProject", { name: offer.invitedBy, project: offer.projectName, role: t(`permissionHistory.roles.${offer.projectRole}`) })}
+          : t("invitation.offerProject", { name: offer.invitedBy, project: offer.projectName })}
       </p>
       {offer.accountRole === "administrator" ? <p>{t("invitation.offerAdministrator")}</p> : null}
-      {offer.groupNames.length > 0 ? <p>{t("invitation.offerGroups", { groups: offer.groupNames.join(", ") })}</p> : null}
+      {gets.length > 0 ? <p>{gets.join(" · ")}</p> : null}
       <p className="app-text-muted">{t("invitation.forEmail", { email: offer.email })}</p>
     </div>
   );
