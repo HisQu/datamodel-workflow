@@ -33,6 +33,7 @@ from tests.content.mongo_support import mongo_test_settings, release_test_databa
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Iterator
+    from datetime import datetime
     from pathlib import Path
 
     from dmw.api.resources import ApplicationResources
@@ -97,7 +98,7 @@ class LiveServer:
 GIT: Final = shutil.which("git") or "git"
 
 
-def git(*arguments: str, cwd: Path) -> GitResult:
+def git(*arguments: str, cwd: Path, committed_at: datetime | None = None) -> GitResult:
     """Run the user's `git` with no prompts, no credential helper and a fictional identity."""
     environment = {
         **{name: value for name, value in os.environ.items() if name in {"PATH", "SYSTEMROOT"}},
@@ -106,6 +107,10 @@ def git(*arguments: str, cwd: Path) -> GitResult:
         "HOME": str(cwd),
         "USERPROFILE": str(cwd),
     }
+    if committed_at is not None:
+        environment.update(
+            GIT_AUTHOR_DATE=committed_at.isoformat(), GIT_COMMITTER_DATE=committed_at.isoformat()
+        )
     completed = subprocess.run(  # noqa: S603 - fixed arguments, fictional data
         [
             GIT,
@@ -129,11 +134,14 @@ def git(*arguments: str, cwd: Path) -> GitResult:
     return GitResult(completed.returncode, completed.stdout + completed.stderr)
 
 
-def commit_file(repository: Path, name: str, content: bytes) -> str:
+def commit_file(
+    repository: Path, name: str, content: bytes, *, committed_at: datetime | None = None
+) -> str:
     """Add or change a file in a local repository and commit; the new commit's ID."""
     (repository / name).write_bytes(content)
     assert git("add", name, cwd=repository).returncode == 0
-    assert git("commit", "-m", f"Change {name}", cwd=repository).returncode == 0
+    committed = git("commit", "-m", f"Change {name}", cwd=repository, committed_at=committed_at)
+    assert committed.returncode == 0
     return git("rev-parse", "HEAD", cwd=repository).output.strip()
 
 
