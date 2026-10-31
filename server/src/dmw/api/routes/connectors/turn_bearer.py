@@ -17,13 +17,19 @@ if TYPE_CHECKING:
 
 
 class TurnBearer(NamedTuple):
+    """The authenticated connector and turn admitted for this request."""
+
     threads: ThreadsModule
     turn_id: TurnId
     connector_id: ConnectorId
 
 
 async def admit_turn_bearer(request: Request, turn_id_text: str) -> TurnBearer | Response:
-    """The turn and connector the bearer token was issued for, or a `401`."""
+    """Check bearer syntax, token authentication, turn syntax and grant/path turn equality.
+
+    Return the admitted context or a `401`. Storage readiness and operation permissions
+    stay with the caller.
+    """
     threads = resources_of(request).threads
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     grant = (

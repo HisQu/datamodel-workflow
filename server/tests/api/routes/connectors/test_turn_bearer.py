@@ -12,6 +12,7 @@ from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads.ports import ToolUploadGrant
+from tests.threads.support import FakeUploadTokens
 
 
 @pytest.mark.parametrize(
@@ -35,9 +36,7 @@ def test_both_routes_bind_the_bearer_to_its_turn(
     turn_id, other = TurnId.generate(), TurnId.generate()
     grant = ToolUploadGrant(turn_id=turn_id, connector_id=ConnectorId.generate())
     threads = Mock(
-        tool_upload_tokens=SimpleNamespace(
-            authenticate=AsyncMock(side_effect=lambda value: grant if value == "valid" else None)
-        ),
+        tool_upload_tokens=FakeUploadTokens(issued={"valid": grant}),
         ensure_storage_ready=AsyncMock(),
         source_inputs=SimpleNamespace(
             allowed=AsyncMock(),
