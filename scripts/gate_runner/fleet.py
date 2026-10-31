@@ -148,21 +148,24 @@ TARGETS: Final = {
         prefer=("khaleesi-wsl", "gamergrill"),
         ships_gta=True,
     ),
-    # The server tests a builder names (`--tests`), on dmw.gate-full's admitted hosts: the gate's
-    # disposable MongoDB and mongot stack (scripts/mongo_search.py), no exchange stack, no other
-    # check. Same installed-package slots as the gate, so a job doesn't install the server's
-    # packages again. The kind owns host requirements and the clean-Docker readiness rule
-    # (fleet owner, 30 Oct 2026). cores and ram_gb: a generous first ask (two pytest workers
-    # plus mongod plus mongot, each capped at 2 GiB),
-    # unmeasured until its first proof job prints `Host memory during the gate`; then peak plus
-    # a margin replaces it, as for the targets above. est_min: unmeasured too.
+    # The server tests a builder names (`--tests`), on any host with swept Docker: the gate's
+    # disposable MongoDB and mongot stack on the focused profile (scripts/mongo_search.py), no
+    # exchange stack, no other check, no browser. Same installed-package slots as the gate, so a
+    # job doesn't install the server's packages again. dmw.gate-docker owns the host requirements
+    # and the sweep (the fleet owner, 31 Oct 2026); dmw.gate-full also asked for chromium-deps,
+    # which only one host has, so focused jobs queued there one at a time. ram_gb: 1.2 GB host
+    # peak in the proof dmw-gate-docker-pytest-8d147236-39c5 (30 Oct 2026, two workers, the
+    # full-suite profile) and 1.6 GB on the focused profile in dmw-gate-docker-pytest-fbc8a0ce-
+    # b745 (31 Oct 2026, 294 tests: mongod 0.96 GB of its 1 GiB, mongot 0.55 GB); the containers'
+    # caps, 2 GiB together, are what they may grow to, which the ask must cover: 3. est_min:
+    # unmeasured for larger selections; that proof ran 1.3 min.
     "docker-pytest": Target(
-        kind="dmw.gate-full",
-        where="an admitted full-gate host, only the server tests named by --tests",
+        kind="dmw.gate-docker",
+        where="a Linux host with Docker, only the server tests named by --tests",
         cores=2,
-        ram_gb=8,
+        ram_gb=3,
         est_min=15,
-        gate_options=("--only-mongo",),
+        gate_options=("--only-mongo", "--stack-profile", "focused"),
         ships_gta=True,
         focused=True,
     ),
