@@ -63,7 +63,10 @@ with Playwright's call log, `server.log`,
 the server does (`DMW_LOCAL_CONFIGURATION_FILE`); `staged-over-api:` against the started app,
 given `SANDBOX_ORIGIN` (the API is at `<origin>/api`) and `SANDBOX_SETUP_TOKEN`. It writes into
 `SANDBOX_SEED_OUT` `accounts.json` (`{"<person>": {"email", "name", "password"}}`) and
-`pages.json` (`{"<name>": "<path>"}`). A new world needs no change to this tool.
+`pages.json` (`{"<name>": "<path>"}`). A new world needs no change to this tool: it gives only its
+stage to [`server/tests/e2e/sandbox_seed.py`](../../server/tests/e2e/sandbox_seed.py)
+(`staged_in_process` or `staged_over_api`), which makes its people (`first_administrator`,
+`approved_member`) and writes both files.
 
 ## A held stack, for walks driven from this PC
 
