@@ -147,6 +147,51 @@ async def test_saved_again_the_workflow_continues_its_copies_and_copies_nothing_
 
 
 @pytest.mark.asyncio
+async def test_a_fork_the_project_made_itself_keeps_its_own_content_and_place(
+    content_module: ContentModule,
+) -> None:
+    """Spec: D-8b, Sol 4b r2 S2: a Workflow runs the library's step, the library's annotation
+    Workflow, and the project's own fork of that Workflow, which records it as its source. The
+    carry gives the library Workflow's placement a copy of its own, and replaces the fork where it
+    is, keeping its own content; the fork is never taken for the library Workflow's copy."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(content_module, library, version, runs=())
+    original = await content_module.process_items.open_workflow(library.flow)
+    forked = original.model_copy(update={"description": "Annotates, models, then checks again."})
+    fork_id = ItemId.generate()
+    view = await merged(
+        content_module,
+        project,
+        [DeriveItem(source=library.flow, content=forked, within=None, item_id=fork_id)],
+    )
+    fork = _version(view, fork_id)
+    view = await merged(
+        content_module, project, [CreateItem(_three(library.step, library.flow, fork))]
+    )
+    three = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Three ways"))
+    view, copy = await _copied(content_module, project, None, library.step)
+
+    view = await _committed(
+        content_module,
+        view,
+        [_carry(three, _three(copy, library.flow, fork), (library.step, copy))],
+    )
+
+    saved = await content_module.process_items.open_workflow(_version(view, three.item_id))
+    pins = {use.key: use.workflow for use in saved.steps if isinstance(use, SubWorkflowUse)}
+    inner = await content_module.process_items.open_workflow(VersionRef.parse(pins["inner"]))
+    own = await content_module.process_items.open_workflow(VersionRef.parse(pins["fork"]))
+    assert VersionRef.parse(pins["inner"]).item_id not in {library.flow.item_id, fork_id}
+    assert (inner.description, inner.derived_from_workflows) == (
+        original.description,
+        (library.flow,),
+    )
+    assert VersionRef.parse(pins["fork"]).item_id == fork_id
+    assert own.description == forked.description
+    assert (_steps(inner)[0], _steps(own)[0]) == (str(copy), str(copy))
+
+
+@pytest.mark.asyncio
 async def test_a_pair_whose_copy_the_change_set_does_not_hold_is_refused_at_that_pair(
     content_module: ContentModule,
 ) -> None:
@@ -254,6 +299,15 @@ async def _project_running_twice(
 def _twice(step: VersionRef, flow: VersionRef) -> WorkflowContent:
     return sequence(
         "Twice", {"key": "direct", "step": str(step)}, {"key": "inner", "workflow": str(flow)}
+    )
+
+
+def _three(step: VersionRef, flow: VersionRef, fork: VersionRef) -> WorkflowContent:
+    return sequence(
+        "Three ways",
+        {"key": "direct", "step": str(step)},
+        {"key": "inner", "workflow": str(flow)},
+        {"key": "fork", "workflow": str(fork)},
     )
 
 

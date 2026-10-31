@@ -37,6 +37,8 @@ interface StepFormProps {
   base: StepBase | null;
   /** Called with the change set and the step's version in it once it is added. */
   onAdded?: (changeSetId: string, stepReference: string | null) => void | Promise<void>;
+  /** The change set the save starts in: the Workflow editor's, so its copies stay together (D-8b). */
+  changeSetId?: string | null;
   /** Lets the enclosing drawer route its close action through this draft guard. */
   closeRef?: Ref<{ requestClose: (close: () => void) => void }>;
 }
@@ -46,7 +48,7 @@ interface StepFormProps {
  * checked by the server as it changes, previewed as the stored file, and added to a change
  * set for review. Nothing is saved before that.
  */
-export default function StepForm({ projectId, options, base, onAdded, closeRef }: StepFormProps) {
+export default function StepForm({ projectId, options, base, onAdded, closeRef, changeSetId = null }: StepFormProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<StepDefinition>(() => base?.definition ?? newStepDefinition("tool"));
   const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
@@ -145,6 +147,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
           blockedBy={blockedBy}
           onSaved={markSaved}
           onAdded={added}
+          initialChangeSetId={changeSetId}
           // How items, versions and Workflows relate is Help's (OW-12); only what changes for others stays:
           // in the Workflow editor's drawer its save repins the draft (D-8); a derive chosen within a
           // Workflow updates that Workflow in the change set (PK-12); otherwise pins stay.

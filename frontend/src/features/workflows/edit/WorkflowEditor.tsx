@@ -75,6 +75,8 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const here = useHerePath();
   /** The change set a step made in the step form went into: the Workflow is suggested there too. */
   const [stepChangeSetId, setStepChangeSetId] = useState<string | null>(null);
+  /** The change set this editing session last saved into, the Workflow or a step: the drawer starts there, so its copies stay where the Workflow's save carries them (D-8b). */
+  const [sessionChangeSetId, setSessionChangeSetId] = useState<string | null>(null);
   const { dirty, connectSaver, markSaved, requestClose } = useUnsavedDraft(draft);
   const drawerCloseRef = useRef<{ requestClose: (close: () => void) => void }>(null);
   const stepCatalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
@@ -147,6 +149,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
 
   const stepAdded = async (addedTo: string, reference: string | null) => {
     setStepChangeSetId(addedTo);
+    setSessionChangeSetId(addedTo);
     const edited = drawer !== null && drawer.forKey !== null ? (drawer.base?.reference ?? null) : null;
     setDrawer(null);
     if (reference === null) {
@@ -242,6 +245,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           commits={commits}
           blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : null}
           onSaved={markSaved}
+          onAdded={setSessionChangeSetId}
           initialChangeSetId={stepChangeSetId}
           notice={<p className="app-help-text text-xs">{t(problems.count > 0 ? "workflows.edit.problemsNotice" : "workflows.edit.reviewNotice")}</p>}
         />
@@ -251,7 +255,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2), and copies the Workflows on the way. */}
           <ChangeSetStepContext.Provider value={COMMIT_ONLY}>
             <DerivationRootContext.Provider value={null}>
-              <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} />
+              <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} changeSetId={sessionChangeSetId} />
             </DerivationRootContext.Provider>
           </ChangeSetStepContext.Provider>
         </ModalShell>

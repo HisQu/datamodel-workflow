@@ -22,11 +22,11 @@ it (PK12-J2, built provisionally, awaiting acceptance).
 A carry (`CarryCopies`; WD-1+3 D-8b, built provisionally, awaiting acceptance) runs the same
 walk down from a Workflow's draft: copies made while editing it, each checked to be held in the
 tree as a copy of exactly its source, take every placement of their sources inside the draft's
-tree, as a derivation's copy does. A Workflow on the way that the tree already holds a copy of,
-from an earlier save of the same draft, is continued in that copy, so saving again copies
-nothing twice; an older version of a carried copy moves to its current one. The carried draft
-is then saved by the Workflow's own edit, a derivation's included, which stays the commit's one
-derivation.
+tree, as a derivation's copy does. Where the saved Workflow already runs, under the same key, a
+copy an earlier save of the draft made, the walk goes on in that copy's own content, so saving
+again copies nothing twice; an older version of a carried copy moves to its current one. The
+carried draft is then saved by the Workflow's own edit, a derivation's included, which stays the
+commit's one derivation.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ from dmw.content.process.definition_references import (
     structured_references,
 )
 from dmw.content.process.steps import StepContent
-from dmw.content.process.workflows import WorkflowContent
+from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.edit_operations import CarryCopies, CreateItem, DeriveItem, ReplaceItem
 from dmw.content.project.item_edits import stored_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -117,8 +117,8 @@ class _Derivation:
     """A carry's copies by item, at their versions in the tree: each takes the place of its
     source, and of any older version of itself."""
     _continued: dict[VersionRef, VersionRef] = field(default_factory=dict)
-    """A carry's earlier copies in the tree, by the version each was copied from: a version on
-    the way is continued in its copy rather than copied again."""
+    """The copies an earlier save of a carry's draft made in its own placements, by the version
+    each was copied from: that version is continued in its copy rather than copied again."""
     _read_blob: BlobReader | None = None
     _contents: dict[VersionRef, ProcessContent | None] = field(default_factory=dict)
     _reaches: dict[VersionRef, bool] = field(default_factory=dict)
@@ -139,7 +139,7 @@ class _Derivation:
             self._carry(pair, f"{at}.carry.{position}")
         held = self._held_root(carry.edit)
         if held is not None:
-            self._continue_in(held)
+            self._continue_in(draft, held)
         pins = {
             str(pin): str(self._moved_version(pin))
             for pin in self._pins_of(draft)
@@ -181,19 +181,20 @@ class _Derivation:
             return None if stored is None else VersionRef(edit.item_id, stored.blob)
         return None if edit.item_id is None else _Derivation(self.context, edit).held_copy()
 
-    def _continue_in(self, held: VersionRef) -> None:
-        """Note each copy in `held`'s tree by the version it was copied from."""
-        seen: set[VersionRef] = set()
-        pending = list(self._run_pins(held))
-        while pending:
-            pin = pending.pop()
-            content = self._readable(pin)
-            if content is None or pin in seen:
-                continue
-            seen.add(pin)
-            for source in _sources_of(content):
-                self._continued.setdefault(source, pin)
-            pending.extend(self._pins_of(content))
+    def _continue_in(self, draft: WorkflowContent, held: VersionRef) -> None:
+        """Note the copies an earlier save of `draft` made, placement by placement: under a
+        placement's key, the held Workflow runs a copy recording exactly the draft's version
+        there. A copy placed anywhere else, such as a fork the project made itself, is not
+        this draft's. Below, the walk goes on in each copy's own content."""
+        stored = self._readable(held)
+        if not isinstance(stored, WorkflowContent):
+            return
+        held_placements = _placements(stored)
+        for key, pin in _placements(draft).items():
+            copy = held_placements.get(key)
+            copied = None if copy is None or copy == pin else self._readable(copy)
+            if copy is not None and copied is not None and pin in _sources_of(copied):
+                self._continued[pin] = copy
 
     def held_copy(self) -> VersionRef | None:
         """The derivation's copy the tree holds already, if any (`_held_copy`)."""
@@ -308,6 +309,12 @@ class _Derivation:
         moved = self._moved.get(version) or self._older_copy(version)
         if moved is not None:
             return moved
+        continued = self._continued.get(version)
+        if continued is not None:
+            # An earlier save of the draft copied `version`: go on in that copy, as it is now.
+            moved = self._moved_version(continued) if self._reaches_source(continued) else continued
+            self._moved[version] = moved
+            return moved
         pins = {
             str(pin): str(self._moved_version(pin))
             for pin in self._run_pins(version)
@@ -319,14 +326,9 @@ class _Derivation:
             purpose=ReferencePurpose.RUN,
             types=self.context.types(),
         )
-        continued = self._continued.get(version)
         if stored_item_file(self.context, content.item_kind, version.item_id) is not None:
             moved = self._version(version.item_id, content)
             self._edits.append(ReplaceItem(version.item_id, content, based_on=version.version))
-        elif continued is not None:
-            content = _with_source(content, version)
-            moved = self._version(continued.item_id, content)
-            self._edits.append(ReplaceItem(continued.item_id, content, based_on=continued.version))
         else:
             item_id = self.context.new_item_id()
             content = _with_source(content, version)
@@ -421,6 +423,14 @@ def _with_source[Content: AnyItemContent](content: Content, source: VersionRef) 
             return content.model_copy(update={"definition": derived})
         case _:
             return content
+
+
+def _placements(workflow: WorkflowContent) -> dict[str, VersionRef]:
+    """The exact version each of the Workflow's own placements runs, by its key."""
+    return {
+        use.key: VersionRef.parse(use.step if isinstance(use, StepUse) else use.workflow)
+        for use in workflow.steps
+    }
 
 
 def _sources_of(content: ProcessContent) -> tuple[VersionRef, ...]:
