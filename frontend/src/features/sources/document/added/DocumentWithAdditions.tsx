@@ -14,7 +14,6 @@ import { appPaths } from "../../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
-import { classNames } from "../../../../ui/styles/classNames";
 import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
 import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
 import { groupByDocument } from "../../../annotation/annotationPlacement";
@@ -25,8 +24,7 @@ import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
 import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import DocumentVersionName from "../DocumentVersionName";
-import DocumentParts from "../parts/DocumentParts";
-import { useStatementsOnText } from "../regest/useStatementsOnText";
+import TextWithStatements from "../regest/TextWithStatements";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 import { documentActivity } from "./documentActivity";
@@ -90,7 +88,6 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     [chosenSetContent, shown, labels],
   );
   const accepted = loaded?.accepted ?? NO_ACCEPTED;
-  const statementsOnText = useStatementsOnText(document, accepted, projectId);
 
   if (opened !== null) {
     // Chat asks about the version on screen: while editing, the one the editor opened on (Sol S6).
@@ -113,12 +110,11 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const target = chosen?.target ?? null;
   const editable = target?.kind === "item" && mayPropose ? target : null;
   const resultSources = [...inRegest];
-  const beside = statementsOnText.asides.size > 0;
   return (
-    <div {...statementsOnText.containerProps} className="space-y-2">
+    <div className="space-y-2">
       {state.status === "loaded" ? null : <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} compact />}
-      {chosen === null && !beside && waiting === 0 ? null : (
-        <div className={classNames("flex flex-wrap items-center gap-x-4 gap-y-1 text-sm", beside && "pane-lg:grid pane-lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pane-lg:gap-8")}>
+      {chosen === null && resultSources.length === 0 && waiting === 0 ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             {chosen === null ? null : (
               <>
@@ -142,7 +138,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
               </AppButton>
             )}
           </div>
-          {beside ? (
+          {resultSources.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="app-label text-xs">{t("sources.document.added.statements")}</span>
               {resultSources.map((source, index) => (
@@ -160,11 +156,10 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
           {otherResults.map((item) => <StatementsItem key={item.source} item={item} shown={shown} />)}
         </ul>
       )}
-      <DocumentParts
+      <TextWithStatements
         document={document}
+        results={accepted}
         annotations={drawn}
-        evidence={statementsOnText.evidence}
-        asides={statementsOnText.asides}
         askInProject={projectId}
         askWith={chosen === null ? null : { reference: chosen.key, name: t("chatReferences.annotations") }}
       />

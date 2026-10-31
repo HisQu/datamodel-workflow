@@ -4,7 +4,7 @@ import { SelectionToChat } from "../../../chatReferences";
 import type { Individual, ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import StatementSummary from "../../../knowledgeData/abox/StatementSummary";
 import { classNames } from "../../../../ui/styles/classNames";
-import type { PlacedStatement } from "./regestParts";
+import { itemKeys, type PlacedStatement } from "./regestParts";
 
 interface PartStatementsProps {
   /** The part's statements, each with those it shows by a value (`absorbNamedIndividuals`). */
@@ -13,11 +13,6 @@ interface PartStatementsProps {
   readonly focus: EvidenceFocus;
   /** Where selecting a statement's words asks the agent about its result (F96); `undefined` without a project. */
   readonly askInProject: string | undefined;
-}
-
-/** The keys an item answers for: its own statement and those it shows by a value. */
-export function itemKeys(item: ShownStatement<PlacedStatement>): string[] {
-  return [item.shown.key, ...item.absorbed.map((absorbed) => absorbed.key)];
 }
 
 /**

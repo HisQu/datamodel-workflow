@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -21,7 +21,7 @@ vi.mock("../../../ontology/terms/termNames", () => ({
   useTermName: (iri: string) => iri.split("#").at(-1),
   termName: (iri: string) => iri.split("#").at(-1),
 }));
-vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: unknown }) => createElement("a", null, children) }));
+vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { reference: string; onClose: () => void }) => createElement("button", { type: "button", onClick: onClose }, `span editor on ${reference}`) }));
 // What the project's live Threads say about the document: a change makes the page read again.
 let activity = "first";

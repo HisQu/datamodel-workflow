@@ -1,6 +1,7 @@
 import type { DocumentSegment } from "../../../../api/content/sourcesApi";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
+import type { ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 
 /**
  * A document's regest as Daniel's viewer lays it out (F94; HisQu/Ontology-Development
@@ -49,6 +50,11 @@ export function regestParts(segments: readonly DocumentSegment[], results: reado
     const statements = placed.get(segmentPath);
     return statements === undefined ? [] : [[segmentPath, [...statements].sort((a, b) => a.offset - b.offset).map((item) => item.statement)] as const];
   }));
+}
+
+/** The keys a shown line answers for: its own statement and those it shows by a value. */
+export function itemKeys(item: ShownStatement<PlacedStatement>): string[] {
+  return [item.shown.key, ...item.absorbed.map((absorbed) => absorbed.key)];
 }
 
 function mostCommon(values: readonly number[]): number | null {

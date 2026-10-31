@@ -1,35 +1,35 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
-import type { EvidenceLayer, EvidenceMark } from "../../../annotation/textEvidence";
+import type { EvidenceMark } from "../../../annotation/textEvidence";
+import type { ChatReference } from "../../../chatReferences";
 import { absorbNamedIndividuals, groupIndividuals } from "../../../knowledgeData/abox/aboxViewModel";
-import PartStatements, { itemKeys } from "./PartStatements";
-import { regestParts } from "./regestParts";
+import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
+import PartStatements from "./PartStatements";
+import { itemKeys, regestParts } from "./regestParts";
 
-export interface StatementsOnText {
-  /** For `DocumentParts`: each part's statements, by segment path. */
-  readonly asides: ReadonlyMap<string, ReactNode>;
-  /** For `DocumentParts`: the statements' words on the text; `null` without statements. */
-  readonly evidence: EvidenceLayer | null;
-  /** For the element around both: where a chosen statement's other side is brought into view, and Escape lets it go. */
-  readonly containerProps: { readonly ref: RefObject<HTMLDivElement | null>; readonly onKeyDown: (event: KeyboardEvent) => void };
+interface TextWithStatementsProps {
+  readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
+  /** What was accepted about the document; evidence on other versions is not drawn. */
+  readonly results: readonly AcceptedResult[];
+  /** The annotation set drawn on the text; `null` draws none. */
+  readonly annotations: DrawnAnnotations | null;
+  /** Where selecting text asks the agent about it (F96); `undefined` without a project. */
+  readonly askInProject: string | undefined;
+  /** What a selection in the text also sends, such as the annotation set on screen (PC-6). */
+  readonly askWith: Omit<ChatReference, "quote"> | null;
 }
 
 /**
- * Statements on the text of the document they were written about (O-1), for any page that shows
- * them so: the Documents page now, a result's page and its acceptance step next. Each sits beside
- * the part that holds most of its words, once (`absorbNamedIndividuals`); pointing at a statement
- * or its words highlights both, and clicking keeps them highlighted and brings the other side into
- * view. Only evidence on this exact version is drawn.
+ * A document's text with the statements about it (O-1), for any page that shows them so: the
+ * Documents page now, a result's page and its acceptance step next. The text shows once, part by
+ * part; each statement sits beside the part that holds most of its words, once
+ * (`absorbNamedIndividuals`). Pointing at a statement or its words highlights both; clicking
+ * keeps them highlighted and brings the other side into view; Escape lets go.
  */
-export function useStatementsOnText(
-  document: Pick<SourceDocument, "ref" | "segments">,
-  results: readonly AcceptedResult[],
-  /** Where selecting a statement's words asks the agent about its result (F96); `undefined` without a project. */
-  askInProject: string | undefined,
-): StatementsOnText {
+export default function TextWithStatements({ document, results, annotations, askInProject, askWith }: TextWithStatementsProps) {
   const { i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -63,9 +63,16 @@ export function useStatementsOnText(
       });
     },
   };
-  return {
-    asides: new Map([...byPart].map(([segmentPath, items]) => [segmentPath, <PartStatements key={segmentPath} items={items} individuals={individuals} focus={focus} askInProject={askInProject} />])),
-    evidence: marks.length === 0 ? null : { marks, ...focus },
-    containerProps: { ref: container, onKeyDown: (event) => { if (event.key === "Escape") setSelected(null); } },
-  };
+  return (
+    <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
+      <DocumentParts
+        document={document}
+        annotations={annotations}
+        evidence={marks.length === 0 ? null : { marks, ...focus }}
+        asides={new Map([...byPart].map(([segmentPath, items]) => [segmentPath, <PartStatements key={segmentPath} items={items} individuals={individuals} focus={focus} askInProject={askInProject} />]))}
+        askInProject={askInProject}
+        askWith={askWith}
+      />
+    </div>
+  );
 }
