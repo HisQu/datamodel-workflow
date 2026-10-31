@@ -26,7 +26,7 @@ export default function TurnControls() {
   const { state, submit } = useSubmission();
   // While it waits for a slot, the host sees their PC by name, how many agents run there at once
   // and where that is changed (CN-14); anyone else, "the host's PC".
-  const waitsForSlot = openTurn !== null && openTurn.waitingForSlotSince !== null;
+  const waitsForSlot = openTurn?.displayState === "slot";
   const target = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null, waitsForSlot);
   const hostPc = target?.pc ?? t("threads.toolApproval.hostPc");
   const agentLimit = waitsForSlot && openTurn.executor === "agent" && typeof target?.agentsAtOnce === "number" ? target.agentsAtOnce : null;
@@ -60,7 +60,7 @@ export default function TurnControls() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
-        {openTurn.awaitingApproval || waitsForSlot ? null : <SpinnerIcon className="h-3.5 w-3.5" />}
+        {openTurn.displayState === "approval" || openTurn.displayState === "offline" || waitsForSlot ? null : <SpinnerIcon className="h-3.5 w-3.5" />}
         <span className="app-text min-w-0 flex-1">
           {t(turnActivityKey(openTurn), { pc: hostPc })}
           {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}

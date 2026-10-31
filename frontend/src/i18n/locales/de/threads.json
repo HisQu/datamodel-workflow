@@ -826,6 +826,8 @@
     },
     "code": "Code",
     "codeOf": "Code von {{tool}}",
+    "offline": "wartet auf den PC des Hosts",
+    "queued": "wartet auf den Start",
     "running": "running…",
     "waitingForSlot": "wartet auf einen freien Platz"
   },
@@ -946,6 +948,7 @@
     "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
     "changeAgentsAtOnce": "Auf {{pc}} ändern",
     "fetchingModel": "Lädt das Embedding-Modell",
+    "hostOffline": "Wartet, bis der PC des Hosts wieder verbunden ist",
     "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Werkzeug läuft",
     "waitingForSlot": "Wartet auf einen freien Platz auf {{pc}}",

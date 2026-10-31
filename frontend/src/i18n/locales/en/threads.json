@@ -821,6 +821,8 @@
     },
     "code": "Code",
     "codeOf": "Code of {{tool}}",
+    "offline": "waiting for the host’s PC",
+    "queued": "waiting to start",
     "running": "running…",
     "waitingForSlot": "waiting for a free slot"
   },
@@ -937,6 +939,7 @@
     "awaitingApproval": "Waiting for its tool's approval",
     "changeAgentsAtOnce": "Change it on {{pc}}",
     "fetchingModel": "Downloading the embedding model",
+    "hostOffline": "Waiting for the host’s PC to reconnect",
     "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Tool running",
     "waitingForSlot": "Waiting for a free slot on {{pc}}",
