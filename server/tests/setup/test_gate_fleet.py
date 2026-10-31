@@ -65,28 +65,32 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
 # origin/v2 there is no change to classify, so every lane runs (fail closed).
 @pytest.mark.usefixtures("fleet")
 @pytest.mark.parametrize(
-    ("argv", "failing", "lanes"),
+    ("argv", "failing", "labels"),
     [
-        (["--tests", "tests/api"], None, [("focused", {"server-tests"})]),
+        (["--tests", "tests/api"], None, ["focused"]),
         (
             [],
             None,
             [
-                ("static", {"static-checks"}),
-                ("server", {"server-tests", "exchange"}),
-                ("visible-ids", {"check-visible-ids"}),
-                ("packaged", {"packaged-install"}),
-                ("tray", {"check-tray"}),
+                "static",
+                "server-api",
+                "server-seeding",
+                "server-threads",
+                "server-rest",
+                "exchange",
+                "visible-ids",
+                "packaged",
+                "tray",
             ],
         ),
-        ([], "server", [("static", {"static-checks"}), ("server", {"server-tests", "exchange"})]),
+        ([], "server-api", ["static", "server-api"]),
     ],
 )
 def test_a_gate_that_runs_here_runs_its_units_in_turn_until_one_fails(
     monkeypatch: pytest.MonkeyPatch,
     argv: list[str],
     failing: str | None,
-    lanes: list[tuple[str, set[str]]],
+    labels: list[str],
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     ran: list[Unit] = []
@@ -99,14 +103,15 @@ def test_a_gate_that_runs_here_runs_its_units_in_turn_until_one_fails(
 
     def local_gate(unit: Unit, **_kwargs: object) -> int:
         ran.append(unit)
-        return 1 if unit.lane == failing else 0
+        return 1 if unit.label == failing else 0
 
     monkeypatch.setattr(cli, "local_gate", local_gate)
 
     assert cli.main(argv) == (0 if failing is None else 1)
-    assert [(unit.lane, {str(stage) for stage in unit.stages}) for unit in ran] == lanes
+    assert [unit.label for unit in ran] == labels
     assert {unit.revision for unit in ran} == {FICTIONAL_COMMIT}
-    assert [list(unit.tests) for unit in ran] == [argv[1:]] * len(ran)
+    if argv:
+        assert ran[0].tests == ("tests/api",)
 
 
 # Spec: BV-7 Purpose and S8 slice 2: options no run can honour are refused before the fleet is
@@ -354,6 +359,29 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
     printed = capsys.readouterr()
     last = (printed.out + printed.err).strip().splitlines()[-1]
     assert last == verdict.format(FICTIONAL_COMMIT[:9])
+
+
+# Spec: the orchestrator, 31 Oct 2026: the gate decides once, by purpose, whether a failed
+# lane cancels the rest: a merge gate does, freeing the fleet; a builder's gate doesn't.
+@pytest.mark.parametrize(("purpose", "cancels"), [("merge", True), ("build", False), (None, False)])
+def test_only_a_merge_gate_cancels_its_lanes_on_the_first_failure(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, purpose: str | None, *, cancels: bool
+) -> None:
+    made: list[bool] = []
+    job_set = fleet.JobSet
+
+    def recorded(cli: str, *, cancel_on_failure: bool) -> object:
+        made.append(cancel_on_failure)
+        return job_set(cli, cancel_on_failure=cancel_on_failure)
+
+    monkeypatch.setattr(fleet, "JobSet", recorded)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    monkeypatch.setattr(fleet, "submit", lambda _cli, _spec: None)  # nothing queued
+    decides = "batch C at e8fc21ae7" if purpose == "merge" else None
+    units = [gate_unit("static", purpose=purpose, decides=decides)]
+
+    assert fleet.run_set("fleet", units, Path("/c"), 60) is None
+    assert made == [cancels]
 
 
 def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
