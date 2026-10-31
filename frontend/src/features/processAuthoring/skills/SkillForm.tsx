@@ -18,7 +18,7 @@ import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import { CONTROL_ROW_CLASS } from "../shared/authoringStyles";
 import MarkdownField from "../../../ui/forms/MarkdownField";
 import Section from "../../../ui/forms/Section";
-import { bundledFileRow, MAXIMUM_BUNDLED_FILES, MAXIMUM_DESCRIPTION_LENGTH, MAXIMUM_SKILL_NAME_LENGTH, NEW_SKILL, skillContent, skillDraftProblems, type BundledFileRow, type SkillDraft } from "./skillDraft";
+import { bundledFileRow, NEW_SKILL, skillContent, skillDraftProblems, type BundledFileRow, type SkillDraft } from "./skillDraft";
 import Field from "../../../ui/forms/Field";
 import EmptyState from "../../../ui/feedback/EmptyState";
 
@@ -51,13 +51,13 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
         <Section title={t("authoring.skill.about")}>
           <Field label={t("authoring.skill.name")} hint={t("authoring.skill.nameHelp")}>
             {(control) => (
-              <input {...control} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} value={draft.name} maxLength={MAXIMUM_SKILL_NAME_LENGTH} placeholder="report-navigation" onChange={(event) => { setDraft({ ...draft, name: event.target.value.trim().toLowerCase() }); }} />
+              <input {...control} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} value={draft.name} placeholder="report-navigation" onChange={(event) => { setDraft({ ...draft, name: event.target.value }); }} />
             )}
           </Field>
           <FieldProblems check={check} path="name" />
           <Field label={t("authoring.skill.description")} hint={t("authoring.skill.descriptionHelp")}>
             {(control) => (
-              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.description} maxLength={MAXIMUM_DESCRIPTION_LENGTH} onChange={(event) => { setDraft({ ...draft, description: event.target.value.replace(/[\r\n]+/g, " ") }); }} />
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.description} onChange={(event) => { setDraft({ ...draft, description: event.target.value }); }} />
             )}
           </Field>
           <FieldProblems check={check} path="description" />
@@ -80,7 +80,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
           projectId={projectId}
           defaultTitle={t("authoring.skill.addTitle", { name: draft.name || t("authoring.skill.unnamed") })}
           commits={commits}
-          blockedBy={problems[0] === undefined ? null : t(`authoring.skill.problems.${problems[0]}`)}
+          blockedBy={problems[0] !== undefined ? t(`authoring.skill.problems.${problems[0]}`) : check.status !== "checked" || check.problems.length > 0 ? t("authoring.skill.blocked") : null}
           onSaved={markSaved}
           notice={<p className="app-help-text text-xs">{t("authoring.skill.newNotice")}</p>}
         />
@@ -106,7 +106,7 @@ function BundledFiles({ rows, options, onChange }: { rows: readonly BundledFileR
               className={`${FORM_COMPACT_CONTROL_CLASS} w-72 font-mono`}
               aria-label={t("authoring.skill.filePath", { position: index + 1 })}
               value={row.path}
-              onChange={(event) => { onChange(rows.map((candidate, at) => (at === index ? { ...candidate, path: event.target.value.trim() } : candidate))); }}
+              onChange={(event) => { onChange(rows.map((candidate, at) => (at === index ? { ...candidate, path: event.target.value } : candidate))); }}
             />
             <span>{t(`authoring.skill.source.${row.source}`)}: {listedItem(options, row.item)?.name ?? row.item}</span>
             <AppButton variant="ghost" size="xs" aria-label={t("authoring.skill.removeFile", { position: index + 1 })} onClick={() => { onChange(rows.filter((_, at) => at !== index)); }}>
@@ -115,18 +115,16 @@ function BundledFiles({ rows, options, onChange }: { rows: readonly BundledFileR
           </li>
         ))}
       </ul>
-      {rows.length < MAXIMUM_BUNDLED_FILES ? (
-        <LibraryPicker
-          projectId={options.projectId}
-          kinds={BUNDLED_KINDS}
-          buttonLabel={t("authoring.skill.addFile")}
-          searchLabel={t("authoring.skill.chooseItem")}
-          onPick={(found) => {
-            const item = listedItem(options, found.reference);
-            if (item !== undefined && !bundled.has(item.reference) && !bundled.has(item.itemId)) onChange([...rows, bundledFileRow(item)]);
-          }}
-        />
-      ) : null}
+      <LibraryPicker
+        projectId={options.projectId}
+        kinds={BUNDLED_KINDS}
+        buttonLabel={t("authoring.skill.addFile")}
+        searchLabel={t("authoring.skill.chooseItem")}
+        onPick={(found) => {
+          const item = listedItem(options, found.reference);
+          if (item !== undefined && !bundled.has(item.reference) && !bundled.has(item.itemId)) onChange([...rows, bundledFileRow(item)]);
+        }}
+      />
     </div>
   );
 }

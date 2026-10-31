@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from dmw.content.process.declarations.fitting import ValueSource, default_of
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.definition_context import DefinitionContext, DefinitionProblem, pinned
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
@@ -232,14 +233,21 @@ def _step_use_problems(
 def _unfilled_required_slots(
     use: StepUse, definition: StepDefinition, exposed: frozenset[str]
 ) -> list[str]:
-    """The required slots of a step use that no binding and no declared input of the
-    Workflow fills; `exposed` holds those inputs' destinations. A declared input fills its
-    slot as a binding does, and each run gives the value."""
+    """The required slots of a step use that no binding, no declared input of the Workflow
+    and no default of the step's own declaration fills; `exposed` holds the Workflow inputs'
+    destinations. A declared input fills its slot as a binding does, and each run gives the
+    value; a default fills it as the planner reads one (`default_of`, WD-1+3 D-7)."""
+    defaulted = frozenset(
+        declaration.name
+        for declaration in definition.declared_inputs or ()
+        if default_of(None, declaration.default)[0] is not ValueSource.MISSING
+    )
     return [
         slot
         for slot, input_slot in sorted(definition.slots().items())
         if input_slot.required
         and slot not in use.input_bindings
+        and slot not in defaulted
         and f"{use.key}{DESTINATION_SEPARATOR}{slot}" not in exposed
     ]
 

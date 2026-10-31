@@ -1,6 +1,7 @@
 """Process authoring for the web forms (authoring-ui AU-3, AU-9): validate a definition
 draft, and read the step catalogue. Both are thin: validation is the function the MCP tool
-`validate_definition` calls, and the catalogue is module C's, through module B's port.
+`validate_definition` calls, with module B's plans of a Workflow draft beside it (WD-1+3
+D-6), and the catalogue is module C's, through module B's port.
 Neither writes anything. Both need `read_project` in the project.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
@@ -10,7 +11,7 @@ from types import MappingProxyType
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from dmw.accounts import Action
 from dmw.api.mcp.tools.process_discovery import FindProcessItemsOutput, ProcessSearchHit
@@ -23,6 +24,7 @@ from dmw.api.routes.process_authoring.bodies import (
     StepCatalogueBody,
 )
 from dmw.api.routes.process_authoring.vocabulary_bodies import CapabilityVocabularyBody
+from dmw.content.public.process import StepPlan
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.ids import ItemId, ProjectId
 
@@ -148,7 +150,19 @@ async def validate_definition(
         if body.check_shapes and not problems
         else None
     )
-    return DefinitionValidationResultBody.of(problems, shapes)
+    plans = None if problems else await _draft_plans(caller, project, item_id, body.content)
+    return DefinitionValidationResultBody.of(problems, shapes, plans)
+
+
+async def _draft_plans(
+    caller: Caller, project: ProjectId, item_id: ItemId, content: JsonValue
+) -> tuple[StepPlan, ...] | None:
+    """Module B's plans of a Workflow draft at the version its validation reads (WD-1+3
+    D-6); none in a project with no content yet, which has no version to plan at."""
+    if await caller.content.project_content.find_project_content(project) is None:
+        return None
+    version = await caller.model_version(project, None)
+    return await caller.content.process_contracts.draft_plans(version, item_id, content)
 
 
 @process_authoring_router.get(

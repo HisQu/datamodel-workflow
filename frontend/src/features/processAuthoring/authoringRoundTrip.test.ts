@@ -15,7 +15,7 @@ import { newStepDefinition } from "./steps/stepDefinitions";
 const observed = vi.hoisted<{ commits: (() => readonly CommitBuilder[]) | null; similar: Record<string, unknown> | null }>(() => ({ commits: null, similar: null }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../threads/prepare", () => ({ useHerePath: () => "/fictional", useThreadPreparation: () => ({ prepare: vi.fn() }) }));
-vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], shapes: { status: "checked", shapes: null } }) }));
+vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], plans: null, shapes: { status: "checked", shapes: null } }) }));
 vi.mock("./draft/DefinitionPanel", () => ({ default: () => null }));
 vi.mock("./draft/FieldProblems", () => ({ default: () => null }));
 vi.mock("./similar/SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>) => { observed.similar = props; return null; } }));

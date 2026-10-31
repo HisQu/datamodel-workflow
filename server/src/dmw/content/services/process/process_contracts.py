@@ -42,12 +42,14 @@ from dmw.content.process.declarations.fitting import (
     workflow_eligible,
 )
 from dmw.content.process.declarations.input_sources import (
+    NOTHING_RAN,
     StepPlan,
     WiringFacts,
     WorkflowPlanner,
     with_prompts,
 )
 from dmw.content.process.flattening import flatten_workflow
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.process_listing import (
@@ -61,6 +63,7 @@ from dmw.content.services.process.process_listing import (
     step_entries,
     workflow_entries,
 )
+from dmw.content.services.process.process_repository import draft_version
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.process.run_versions import definition_reader
 from dmw.content.services.process.workflow_preparation import (
@@ -78,11 +81,14 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
     from dmw.content.process.declarations.fitting import Offered
+    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
+    from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
@@ -290,20 +296,38 @@ class ProcessContractService:
         """What the Workflow's steps are planned from, pins resolved as a run at `version`;
         a Thread keeps it and plans with what has run."""
         types = await self.type_model(version)
+        return await in_worker_thread(
+            lambda: _planner(self._context, version, workflow, types, draft=None)
+        )
 
-        def read_planner() -> WorkflowPlanner:
-            searched = searched_modules(self._context, version)
-            read = definition_reader(searched, self._context.item_files)
-            depth = self._context.item_files.definition_limits.maximum_workflow_depth
-            flat = flatten_workflow(workflow, read, maximum_depth=depth)
-            return WorkflowPlanner(
-                flat,
-                flat_step_declarations(self._context, searched, flat),
-                workflow_defaults_by_destination(flat, read),
-                types,
+    async def draft_plans(
+        self, version: CollectionVersionRef, item_id: ItemId, content: JsonValue
+    ) -> tuple[StepPlan, ...] | None:
+        """A Workflow draft's step plans before anything ran, as saving it on top of
+        `version` would make it (WD-1+3 D-6): the same planner, on the draft's canonical
+        version. `None` for another kind, or a draft that does not flatten. Only for a draft
+        `validate_definition` found nothing in."""
+        types = await self.type_model(version)
+
+        def plan() -> tuple[StepPlan, ...] | None:
+            store = self._context.open_store(version.collection_id)
+            draft = draft_version(
+                content,
+                item_id=item_id,
+                codec=self._context.item_files,
+                blob_id_of=store.blob_id_of,
             )
+            if draft is None or not isinstance(draft.content, WorkflowContent):
+                return None
+            try:
+                planner = _planner(self._context, version, draft.reference, types, draft=draft)
+            except DmwError as error:
+                if error.code is ErrorCode.DEFINITION_INVALID:
+                    return None
+                raise
+            return planner.plans(NOTHING_RAN)
 
-        return await in_worker_thread(read_planner)
+        return await in_worker_thread(plan)
 
     async def step_plans(
         self, version: CollectionVersionRef, workflow: VersionRef, facts: WiringFacts
@@ -362,3 +386,29 @@ class ProcessContractService:
 
 def _needle(text_filter: str | None) -> str:
     return text_filter.casefold().strip() if text_filter else ""
+
+
+def _planner(
+    context: ContentContext,
+    version: CollectionVersionRef,
+    workflow: VersionRef,
+    types: TypeModel,
+    *,
+    draft: ProcessItemVersion | None,
+) -> WorkflowPlanner:
+    """What `workflow`'s steps are planned from, its pins found where a run at `version`
+    finds them; `draft`, an unsaved version read in place of the stored one it names."""
+    searched = searched_modules(context, version)
+    stored = definition_reader(searched, context.item_files)
+
+    def read(pinned: VersionRef) -> ProcessContent | None:
+        return draft.content if draft is not None and pinned == draft.reference else stored(pinned)
+
+    depth = context.item_files.definition_limits.maximum_workflow_depth
+    flat = flatten_workflow(workflow, read, maximum_depth=depth)
+    return WorkflowPlanner(
+        flat,
+        flat_step_declarations(context, searched, flat),
+        workflow_defaults_by_destination(flat, read),
+        types,
+    )

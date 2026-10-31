@@ -321,6 +321,7 @@
     "about": "Allgemein",
     "addFile": "Datei hinzufügen",
     "addTitle": "Skill hinzufügen: {{name}}",
+    "blocked": "Der Server muss den Entwurf vor dem Speichern erfolgreich prüfen.",
     "body": "Anleitung (SKILL.md)",
     "bodyHelp": "Markdown: wann der Skill passt, die Schritte, wann Schluss ist. Nennen Sie mitgelieferte Dateien mit ihrem Pfad.",
     "chooseItem": "Werkzeug oder Artefakt finden",
@@ -338,11 +339,7 @@
     "problems": {
       "body_missing": "Schreiben Sie die Anleitung.",
       "description_missing": "Sagen Sie in einer Zeile, wann der Agent ihn nutzen soll.",
-      "description_one_line": "Die Beschreibung ist eine Zeile.",
-      "file_duplicate": "Zwei Dateien haben denselben Pfad.",
       "file_item": "Jede Datei nennt ein Werkzeug oder ein Artefakt.",
-      "file_path": "Ein Dateipfad beginnt mit scripts/, references/ oder assets/ und nutzt Buchstaben, Ziffern, '_', '.', '-'.",
-      "name_form": "Der Name besteht aus Kleinbuchstaben, Ziffern und einzelnen Bindestrichen, höchstens 64 Zeichen.",
       "name_missing": "Geben Sie dem Skill einen Namen."
     },
     "remove": "Entfernen",
@@ -439,7 +436,7 @@
     "kind": "Art des Schritts",
     "kindHints": {
       "agent": "Ein Zug des Agenten mit Prompt, Werkzeugen und Skills.",
-      "human": "Eine Person antwortet: freier Text, eine Auswahl oder die Prüfung einer Eingabe.",
+      "human": "Antwort: Text, Auswahl oder Prüfung.",
       "tool": "Führt ein geprüftes Werkzeug auf festen Eingaben aus. Kein Agent, kein Prompt."
     },
     "kinds": {"agent": "Agent", "human": "Mensch", "tool": "Werkzeug"},

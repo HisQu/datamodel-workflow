@@ -3,6 +3,7 @@ import { jsonBody, requestJson, withQuery } from "../../http/httpClient";
 import { readArray, readInteger, readObject, readOneOf, readString } from "../../http/jsonDecoding";
 import { readShapeViolations, type ShapeViolations } from "../mergeBlockDecoders";
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
+import { readStepPlan, type StepPlan } from "../stepPlans";
 import { toUiError } from "../../../errors/uiError";
 import { decodeProcessItemContent, type ProcessItemContent } from "./processContentDecoders";
 
@@ -141,6 +142,8 @@ export interface DefinitionValidation {
   readonly problems: readonly DefinitionProblem[];
   /** With `checkShapes`, for a process item without problems; `null` otherwise (reviews.md R-3). */
   readonly shapes: ShapeViolations | null;
+  /** For a Workflow draft without problems: module B's plan of each flat step before anything ran, by step key; `null` when nothing is known (WD-1+3 D-6). */
+  readonly plans: ReadonlyMap<string, StepPlan> | null;
 }
 
 /**
@@ -162,12 +165,14 @@ export function validateDefinition(
     decodeResponse: (body) => {
       const result = readObject(body, "validation result");
       const shapes = result["shapes"];
+      const plans = result["plans"];
       return {
         problems: readArray(result["problems"], "problems", (value) => {
           const problem = readObject(value, "problem");
           return { path: readString(problem, "path"), message: readString(problem, "message") };
         }),
         shapes: shapes === undefined || shapes === null ? null : readShapeViolations(shapes),
+        plans: plans === undefined || plans === null ? null : new Map(readArray(plans, "step plans", readStepPlan).map((plan) => [plan.stepKey, plan])),
       };
     },
   });

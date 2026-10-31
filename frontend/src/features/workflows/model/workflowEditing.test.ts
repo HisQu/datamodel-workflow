@@ -5,7 +5,7 @@ import { workflowChanges, workflowGraphDiff } from "./workflowChanges";
 import { keyFromName, workflowDraft, type Binding, type WorkflowDraftAction } from "./workflowDraft";
 import { connectionAllowed } from "../graph/canvasEditing";
 import { portHandle } from "./graphPorts";
-import { bindableSources, bindRefusal, forwardBindings, inputsAccepting, stepPorts, subWorkflowPorts, unboundRequiredInputs, type PortCatalogue } from "./workflowPorts";
+import { bindableSources, bindRefusal, forwardBindings, inputsAccepting, stepPorts, subWorkflowPorts, type PortCatalogue } from "./workflowPorts";
 
 /**
  * The demo's "Analyse a chapter", built from its parts (build-plan.md, steps 12 to 14):
@@ -165,10 +165,9 @@ describe("workflowPorts", () => {
     expect(bindableSources(withFind, PORTS, "gather_links", "annotations")).toEqual([{ from_step: "find", part: "annotations" }]);
   });
 
-  it("flags bindings that point forward after a move, and required inputs left unbound", () => {
+  it("flags bindings that point forward after a move", () => {
     const moved = apply(withFind, { type: "move", key: "decide_links", before: "gather_links" });
     expect(forwardBindings(moved)).toEqual([{ key: "decide_links", slot: "links" }]);
-    expect(unboundRequiredInputs(apply(BASE, { type: "unbind", key: "decide_links", slot: "links" }), PORTS)).toEqual([{ key: "decide_links", slot: "links" }]);
   });
 });
 

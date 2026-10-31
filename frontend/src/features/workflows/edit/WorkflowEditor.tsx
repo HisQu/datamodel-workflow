@@ -80,8 +80,8 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const check = useDefinitionCheck(projectId, draft, base.itemId);
   const changes = useMemo(() => workflowChanges(base.content, draft), [base.content, draft]);
   const problems = useMemo(
-    () => editorProblems(draft, ports, check.status === "checked" ? check.problems : [], { forward: (slot) => t("workflows.edit.forwardBinding", { slot }), unbound: (slot) => t("workflows.edit.unboundInput", { slot }) }),
-    [draft, ports, check, t],
+    () => editorProblems(draft, check.status === "checked" ? check.problems : [], { forward: (slot) => t("workflows.edit.forwardBinding", { slot }) }),
+    [draft, check, t],
   );
   const problemCounts = useMemo(() => new Map([...problems.byKey].map(([key, messages]) => [key, messages.length])), [problems]);
   const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
@@ -194,6 +194,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           selectedKey={selectedKey}
           problemsByKey={problemCounts}
           changedKeys={changedKeys}
+          plans={check.status === "checked" ? check.plans : null}
           onSelect={setSelectedKey}
           onBind={bind}
           canBind={canBind}

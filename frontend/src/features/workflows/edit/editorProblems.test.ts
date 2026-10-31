@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
-import type { PortCatalogue, StepPorts } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
 
 const DRAFT: WorkflowContent = {
@@ -16,27 +15,23 @@ const DRAFT: WorkflowContent = {
   derived_from: null,
 };
 
-const PORTS: PortCatalogue = new Map<string, StepPorts>([
-  ["decide@1", { inputs: { links: { accepts: ["text"], required: true }, note: { accepts: ["text"], required: true } }, outputs: { comment: ["text"] } }],
-  ["gather@1", { inputs: {}, outputs: { answer: ["text"] } }],
-]);
-
-const DESCRIBE = { forward: (slot: string) => `forward ${slot}`, unbound: (slot: string) => `unbound ${slot}` };
+const DESCRIBE = { forward: (slot: string) => `forward ${slot}` };
 
 describe("editorProblems", () => {
   it("puts the server's problems on the step their path names, and the editor's own beside them", () => {
     const problems = editorProblems(
       DRAFT,
-      PORTS,
       [
         { path: "content.steps.1.step", message: "The step version does not exist." },
+        { path: "content.steps.0.input_bindings", message: "Required input 'note' is not bound." },
         { path: "content.exports", message: "Something about exports." },
       ],
       DESCRIBE,
     );
+    // Whether `note` is filled is the server's to say: it alone reads defaults (WD-1+3 D-7).
     expect(Object.fromEntries(problems.byKey)).toEqual({
       gather: ["The step version does not exist."],
-      decide: ["forward links", "unbound note"],
+      decide: ["Required input 'note' is not bound.", "forward links"],
     });
     expect(problems.general).toEqual(["Something about exports."]);
     expect(problems.count).toBe(4);

@@ -5323,6 +5323,17 @@
       "DefinitionValidationResultBody": {
         "additionalProperties": false,
         "properties": {
+          "plans": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/StepPlanBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a Workflow draft without problems that flattens: each flat step's plan before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, when nothing is known about its steps.",
+            "title": "Plans"
+          },
           "problems": {
             "items": {"$ref": "#/components/schemas/DefinitionProblemBody"},
             "title": "Problems",

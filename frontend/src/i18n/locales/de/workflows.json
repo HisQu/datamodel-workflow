@@ -333,7 +333,6 @@
     "stepVersion": "Schritt",
     "toolbar": "Editor",
     "unbound": "nicht verbunden",
-    "unboundInput": "Erforderlicher Eingang {{slot}} ist nicht verbunden.",
     "workflowVersion": "Unter-Workflow"
   },
   "graph": {

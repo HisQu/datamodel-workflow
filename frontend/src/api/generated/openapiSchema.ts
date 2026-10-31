@@ -8012,6 +8012,11 @@ export interface components {
         };
         /** DefinitionValidationResultBody */
         DefinitionValidationResultBody: {
+            /**
+             * Plans
+             * @description For a Workflow draft without problems that flattens: each flat step's plan before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
+             */
+            plans?: components["schemas"]["StepPlanBody"][] | null;
             /** Problems */
             problems: components["schemas"]["DefinitionProblemBody"][];
             /** @description With `check_shapes`, for a process item without problems: what the review's shapes say about it saved on top of `main` (reviews.md R-3). */

@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
+import type { StepPlan } from "../../../api/content/stepPlans";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import type { CanvasEditing } from "../graph/canvasEditing";
 import GraphLegend from "../graph/GraphLegend";
 import WorkflowCanvas from "../graph/WorkflowCanvas";
+import { placementAxes } from "../model/placementAxes";
 import { workflowGraph } from "../model/workflowGraph";
 import { definitionOfDraft, type Binding, type WorkflowRole } from "../model/workflowDraft";
 import { paletteDrop, type PaletteItem } from "./paletteDrag";
@@ -24,6 +26,8 @@ interface EditGraphProps {
   selectedKey: string | null;
   problemsByKey: ReadonlyMap<string, number>;
   changedKeys: ReadonlySet<string>;
+  /** Module B's plans of the draft as it stands, by flat step key; `null` while nothing is known (WD-1+3 D-6). */
+  plans: ReadonlyMap<string, StepPlan> | null;
   onSelect: (key: string) => void;
   onBind: (key: string, slot: string, from: Binding) => void;
   canBind: (key: string, slot: string, from: Binding) => boolean;
@@ -34,12 +38,14 @@ interface EditGraphProps {
 /**
  * The Workflow draft as an editable graph (AU-6): the read view's canvas, cards and ports
  * (`WorkflowCanvas`), with the editor's gestures and marks. The draft's own level is drawn,
- * every input closed; each card shows every part a later step could bind, `answer` too.
+ * every input closed; each card shows every part a later step could bind, `answer` too. Each
+ * card marks its axes as the server plans the draft, so a default given here shows at once.
  */
-export default function EditGraph({ draft, reference, catalogue, density, selectedKey, problemsByKey, changedKeys, onSelect, onBind, canBind, onMove, onDropItem }: EditGraphProps) {
+export default function EditGraph({ draft, reference, catalogue, density, selectedKey, problemsByKey, changedKeys, plans, onSelect, onBind, canBind, onMove, onDropItem }: EditGraphProps) {
   // The editor draws its pipeline left to right: its gestures (move along the row, the drop
   // bands) read a horizontal layout. A vertical editor needs them to follow it first (F59).
   const graph = useMemo(() => workflowGraph(definitionOfDraft(draft, reference), catalogue, NO_EXPANSION, { allOutputs: true }), [draft, reference, catalogue]);
+  const axes = useMemo(() => (plans === null ? undefined : placementAxes(graph, plans)), [graph, plans]);
   const editing = useMemo<CanvasEditing>(
     () => ({
       selectedKey,
@@ -72,6 +78,7 @@ export default function EditGraph({ draft, reference, catalogue, density, select
         density={density}
         opened={NONE_OPEN}
         editing={editing}
+        axes={axes}
       />
     </div>
   );
