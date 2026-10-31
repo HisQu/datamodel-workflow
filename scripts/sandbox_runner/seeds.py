@@ -84,7 +84,8 @@ class ApiSeed:
     projects: tuple[SeededProject, ...]
     # The RG seed's descriptor, which names the RG_data commit the job brings along.
     rg_source: str | None
-    keyed_paths: tuple[str, ...] = ("server/src", "server/seed", "tools/rg")
+    # The justfile holds the seed recipes and what they read (`rg_per_volume`, for one).
+    keyed_paths: tuple[str, ...] = ("server/src", "server/seed", "tools/rg", "justfile")
 
 
 @dataclass(frozen=True, slots=True)
