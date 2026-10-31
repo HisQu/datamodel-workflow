@@ -1,7 +1,8 @@
 """Self-registration and email verification, as in v1 (Q-36), with administrator approval.
 
 `pending_verification → pending_approval → active` (or straight to `active` when
-`sign_up.approval` is `none`). Invitations use the same lifecycle.
+`sign_up.approval` is `none`, or an account administrator's invitation made the account,
+F133). Invitations use the same lifecycle.
 
 No answer reveals whether an email has an account: registering with a taken email sends
 its owner an "account exists" mail and answers like a new registration, after hashing the
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.services.email_links import EmailTokenIssuer
+    from dmw.accounts.services.onboarding import AccountOnboarding
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.request_throttle import ClientAddress, RequestThrottle
     from dmw.kernel.config import SignUpSettings
@@ -77,6 +79,7 @@ class RegistrationService:
         "_history",
         "_issuer",
         "_mode",
+        "_onboarding",
         "_outbox",
         "_policy",
         "_settings",
@@ -97,7 +100,9 @@ class RegistrationService:
         mode: SelfRegistration,
         settings: SignUpSettings,
         history: PermissionHistoryService,
+        onboarding: AccountOnboarding,
     ) -> None:
+        self._onboarding = onboarding
         self._users = users
         self._hasher = hasher
         self._policy = policy
@@ -153,10 +158,7 @@ class RegistrationService:
         """Also used after the invitee submits their own password and display name."""
         await self._history.account_changed(user, None, actor=user.id)
         await self._send_verification(user)
-        if (
-            self._settings.approval is SignUpApproval.REQUIRED
-            and self._settings.notify_administrators
-        ):
+        if self._settings.notify_administrators and await self._onboarding.needs_approval(user):
             for administrator in await self._users.list_all():
                 if (
                     administrator.account_role is AccountRole.ADMINISTRATOR
@@ -211,11 +213,13 @@ class RegistrationService:
             event = (
                 None
                 if user.state is not AccountState.PENDING_VERIFICATION
-                else AccountEvent.VERIFY_EMAIL_OPEN
-                if self._settings.approval is SignUpApproval.NONE
                 else AccountEvent.VERIFY_EMAIL
+                if await self._onboarding.needs_approval(user)
+                else AccountEvent.VERIFY_EMAIL_OPEN
             )
             target = user.state if event is None else ACCOUNT_STATE_MACHINE.apply(user.state, event)
+            if event is not None and target is AccountState.ACTIVE:
+                await self._onboarding.join_groups(user, actor=user.id)
             proven = await self._users.mark_email_verified(
                 user, target=target, generation=generation, password_hash=password_hash
             )

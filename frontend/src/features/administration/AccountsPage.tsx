@@ -1,157 +1,52 @@
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { readRegistrationStatus } from "../../api/accountsApi";
-import {
-  approveAccount,
-  listAccounts,
-  listPendingAccounts,
-  rejectAccount,
-  type PendingAccount,
-} from "../../api/accountAdministrationApi";
-import ErrorNotice from "../../errors/ErrorNotice";
-import { formatDateTime } from "../../shared/formatting/dateTimes";
-import { useLoad } from "../../shared/loading/useLoad";
-import { useSubmission } from "../../shared/state/useSubmission";
-import AppButton from "../../ui/buttons/AppButton";
-import Chip from "../../ui/feedback/Chip";
-import EmptyState from "../../ui/feedback/EmptyState";
-import LoadStatus from "../../ui/feedback/LoadStatus";
-import Section from "../../ui/forms/Section";
+import { listAccounts, listPendingAccounts } from "../../api/accountAdministrationApi";
+import { listInstallationGroups } from "../../api/groupsApi";
+import { listInvitations } from "../../api/invitationsApi";
 import InvitationForm from "../../projects/settings/members/InvitationForm";
+import { useLoad } from "../../shared/loading/useLoad";
+import AppButton from "../../ui/buttons/AppButton";
+import LoadStatus from "../../ui/feedback/LoadStatus";
+import AccountsTable from "./accounts/AccountsTable";
+import PendingAccounts from "./accounts/PendingAccounts";
+import PendingInvitations from "./accounts/PendingInvitations";
 
 /**
- * `/administration/accounts`: inviting someone to DMW, an installation job
- * (web-app.md WA-8), registrations waiting for a decision (Q-36), and all existing accounts. An
- * unconfirmed email must be verified before approval, unless the server sends no mail: then
- * nobody can verify and the administrator approves it as it is.
+ * `/administration/accounts` (web-app.md WA-8, F133): inviting someone with what they get,
+ * the accounts that wait and for what, the invitations nobody accepted yet, and every
+ * account with its groups, changed in place. A list with nothing in it isn't shown.
  */
 export default function AccountsPage() {
-  const { t, i18n } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
-  const { state, reload } = useLoad(load);
+  const { t } = useTranslation();
+  const [inviting, setInviting] = useState(false);
+  const loadPending = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
+  const { state: pending, reload: reloadPending, refresh: refreshPending } = useLoad(loadPending);
+  const loadInvitations = useCallback((signal: AbortSignal) => listInvitations(signal), []);
+  const { state: invitations, reload: reloadInvitations, refresh: refreshInvitations } = useLoad(loadInvitations);
   const loadAccounts = useCallback((signal: AbortSignal) => listAccounts(signal), []);
   const { state: accounts, reload: reloadAccounts, refresh: refreshAccounts } = useLoad(loadAccounts);
-  const onDecided = () => { reload(); refreshAccounts(); };
-  const loadRegistrationStatus = useCallback((signal: AbortSignal) => readRegistrationStatus(signal), []);
-  const { state: registrationStatus } = useLoad(loadRegistrationStatus);
-  const approvesUnverified = registrationStatus.status === "loaded" && !registrationStatus.value.emailDelivery;
-
+  const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
+  const { state: groups, reload: reloadGroups, refresh: refreshGroups } = useLoad(loadGroups);
+  const waiting = invitations.status === "loaded" ? invitations.value.filter((invitation) => invitation.state === "pending") : [];
   return (
-    <div className="w-full max-w-2xl space-y-4">
-    <InvitationForm />
-    <div className="app-card w-full space-y-4 p-6 shadow-sm">
-      <h1 className="app-title text-xl font-semibold">{t("accountApprovals.title")}</h1>
-      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
-      {state.status === "loaded" && state.value.length === 0 ? (
-        <p className="app-text-muted text-sm">{t("accountApprovals.empty")}</p>
-      ) : null}
-      {state.status === "loaded" && state.value.length > 0 ? (
-        <ul className="app-divide-y">
-          {state.value.map((account) => (
-            <PendingAccountRow
-              key={account.userId}
-              account={account}
-              approvesUnverified={approvesUnverified}
-              onDecided={onDecided}
-            />
-          ))}
-        </ul>
-      ) : null}
-    </div>
-    <Section title={t("administration.accounts.title")}>
-      <LoadStatus state={accounts} loadingLabel={t("common.loading")} onRetry={reloadAccounts} />
-      {accounts.status === "loaded" && (accounts.value.length === 0 ? (
-        <EmptyState>{t("administration.accounts.empty")}</EmptyState>
-      ) : (
-        <ul className="app-divide-y text-sm">
-          {[...accounts.value].sort((left, right) => left.displayName.localeCompare(right.displayName, i18n.language)).map((account) => (
-            <AccountRow key={account.userId} account={account} />
-          ))}
-        </ul>
-      ))}
-    </Section>
-    </div>
-  );
-}
-
-function AccountRow({ account, details, actions, children }: {
-  account: PendingAccount;
-  details?: ReactNode;
-  actions?: ReactNode;
-  children?: ReactNode;
-}) {
-  const { t } = useTranslation();
-  return (
-    <li className="space-y-2 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{account.displayName}</p>
-          <p className="app-text-muted truncate text-xs">{account.email}</p>
-          {details}
-          <div className="mt-1 flex flex-wrap gap-2">
-            <Chip>{account.invited ? t("administration.accounts.historyOnly") : t(`administration.accounts.states.${account.state}`)}</Chip>
-            <Chip>{t(`profile.accountRoles.${account.accountRole}`)}</Chip>
-          </div>
-        </div>
-        {actions}
+    <div className="w-full max-w-4xl space-y-4">
+      <div className="flex justify-end">
+        <AppButton variant={inviting ? "secondary" : "primary"} size="sm" aria-expanded={inviting} onClick={() => { setInviting(!inviting); }}>
+          {t("projects.invitation.titleWithoutProject")}
+        </AppButton>
       </div>
-      {children}
-    </li>
-  );
-}
-
-function PendingAccountRow({
-  account,
-  approvesUnverified,
-  onDecided,
-}: {
-  account: PendingAccount;
-  approvesUnverified: boolean;
-  onDecided: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const { state, submit } = useSubmission();
-  const decide = (decision: (userId: string) => Promise<PendingAccount>) => {
-    submit(async () => {
-      await decision(account.userId);
-      onDecided();
-    });
-  };
-
-  return (
-    <AccountRow
-      account={account}
-      details={
-        <p className="app-text-muted text-xs">
-          {t("accountApprovals.registeredAt", { time: formatDateTime(account.registeredAt, i18n.language) })}
-        </p>
-      }
-      actions={
-        <div className="flex shrink-0 gap-2">
-          <AppButton
-            size="sm"
-            variant="primary"
-            disabled={state.status === "submitting" || (account.state !== "pending_approval" && !approvesUnverified)}
-            onClick={() => {
-              decide(approveAccount);
-            }}
-          >
-            {t("accountApprovals.approve")}
-          </AppButton>
-          <AppButton
-            size="sm"
-            variant="danger"
-            disabled={state.status === "submitting"}
-            onClick={() => {
-              decide(rejectAccount);
-            }}
-          >
-            {t("accountApprovals.reject")}
-          </AppButton>
-        </div>
-      }
-    >
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-    </AccountRow>
+      {inviting ? <InvitationForm onInvited={() => { refreshInvitations(); }} /> : null}
+      <LoadStatus state={pending} loadingLabel={t("common.loading")} onRetry={reloadPending} />
+      {pending.status === "loaded" && pending.value.length > 0 ? (
+        <PendingAccounts accounts={pending.value} onDecided={() => { refreshPending(); refreshAccounts(); refreshGroups(); }} />
+      ) : null}
+      <LoadStatus state={invitations} loadingLabel={t("common.loading")} onRetry={reloadInvitations} />
+      {waiting.length > 0 ? <PendingInvitations invitations={waiting} onRevoked={refreshInvitations} /> : null}
+      <LoadStatus state={accounts} loadingLabel={t("common.loading")} onRetry={reloadAccounts} />
+      <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reloadGroups} />
+      {accounts.status === "loaded" && groups.status === "loaded" ? (
+        <AccountsTable accounts={accounts.value} groups={groups.value} onChanged={refreshGroups} />
+      ) : null}
+    </div>
   );
 }

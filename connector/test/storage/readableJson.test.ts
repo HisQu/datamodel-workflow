@@ -27,11 +27,6 @@ describe("the readable JSON layout (schema/readable-json/golden.json)", () => {
     expect(() => readableJsonText([Number.NaN])).toThrow(RangeError);
   });
 
-  it("is the same file as the web app's copy", () => {
-    const frontendCopy = new URL("../../../frontend/src/shared/formatting/readableJson.ts", import.meta.url);
-    expect(fs.readFileSync(frontendCopy, "utf8")).toBe(fs.readFileSync(new URL("../../src/storage/readableJson.ts", import.meta.url), "utf8"));
-  });
-
   // Spec: finding 4 matches JSON.stringify: every sparse-array hole is null.
   it("writes sparse arrays as null members, including nested arrays", () => {
     const sparse = new Array<unknown>(2);

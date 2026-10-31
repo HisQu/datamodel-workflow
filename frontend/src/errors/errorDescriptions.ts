@@ -96,6 +96,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "workspace_access_denied",
   "tool_input_unavailable",
   "tool_environment_failed",
+  "tool_model_unavailable",
   "tool_output_upload_failed",
 ] as const satisfies readonly ServerProblemCode[];
 
@@ -152,6 +153,20 @@ export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, n
 export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer", "ontology_term"] as const;
 
 /**
+ * Refusals whose `details.reason` changes what to do: each has its own title and text,
+ * `errors.problem.<code>.reasons.<reason>.title` and `.message`, before any kind-of-record
+ * text. Any other reason keeps its code's text.
+ */
+export const REASONS_WITH_OWN_TEXT = {
+  // A library's item, which the project derives instead of replacing (ADR-0037 D7, J2-09).
+  resource_not_found: ["held_by_library"],
+  // A connector older than the tool needs: the one remedy is an update on that PC (PK2-T1).
+  tool_runtime_unavailable: ["connector_outdated"],
+} as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
+
+type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
+
+/**
  * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
  * an import or the rule a password breaks. It is shown as technical detail under the text.
  */
@@ -186,6 +201,7 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   // What the connector or tool says went wrong: named in the text, folded behind Details.
   "tool_environment_failed",
   "tool_input_unavailable",
+  "tool_model_unavailable",
   "tool_output_too_large",
   "tool_output_upload_failed",
   "tool_runtime_unavailable",
@@ -196,6 +212,7 @@ const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<Describ
   "tool_failed",
   "tool_environment_failed",
   "tool_input_unavailable",
+  "tool_model_unavailable",
   "tool_output_too_large",
   "tool_output_upload_failed",
   "tool_runtime_unavailable",
@@ -225,23 +242,32 @@ export interface UiErrorDescription {
   readonly technicalDetail: string | null;
   /** The explanation is technical, such as a tool's own message: it waits behind Details. */
   readonly technicalDetailFolded?: boolean;
+  /** A project the text names as `{{project}}`, by its ID: shown by its name (J2-09). */
+  readonly namedProject?: string;
+  /** The PC the text names as `{{pc}}`, by its connector's ID: shown by its name where it is the reader's own (TA-4). */
+  readonly namedPc?: string;
 }
 
 /** What the user is told about an error, as i18n keys. */
 export function describeUiError(error: UiError): UiErrorDescription {
   switch (error.kind) {
     case "problem": {
-      const { code, requestId, status, detail } = error.problem;
+      const { code, requestId, status, detail, details } = error.problem;
       const described = isDescribedProblemCode(code);
+      const reason = ownReason(error.problem);
+      const project = details["owning_project_id"];
+      const connector = details["connector_id"];
       return {
-        titleKey: described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
-        messageKey: described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
+        titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
+        messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
         messageValues: { code, status },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
         requestId: requestId === "" ? null : requestId,
         technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? detail : null,
         technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code),
+        ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
+        ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
       };
     }
     case "serverUnreachable":
@@ -286,6 +312,14 @@ function problemMessageKey(problem: ProblemDetails): string {
   return problem.code === "resource_not_found" && ownText !== undefined
     ? `errors.problem.resource_not_found.resourceKinds.${ownText}`
     : `errors.problem.${problem.code}.message`;
+}
+
+/** The i18n key prefix of a refusal's own reason text, `errors.problem.<code>.reasons.<reason>`; `null` for any other. */
+function ownReason(problem: ProblemDetails): string | null {
+  const reason = problem.details["reason"];
+  if (!(problem.code in REASONS_WITH_OWN_TEXT) || typeof reason !== "string") return null;
+  const listed: readonly string[] = REASONS_WITH_OWN_TEXT[problem.code as ReasonCode];
+  return listed.includes(reason) ? `errors.problem.${problem.code}.reasons.${reason}` : null;
 }
 
 function isDescribedProblemCode(code: string): code is DescribedProblemCode {

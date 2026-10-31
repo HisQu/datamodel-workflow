@@ -38,6 +38,7 @@ from dmw.accounts.services.installation_settings import (
 from dmw.accounts.services.invitations import InvitationService
 from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
 from dmw.accounts.services.members import MemberService
+from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_history import PermissionHistoryService
 from dmw.accounts.services.project_lifecycle import ProjectLifecycle
@@ -116,6 +117,8 @@ class AccountsModule:
     server_key_users: ServerKeyUsers
     """Who may run agent turns on the server's paid API keys (MA-C4, built provisionally)."""
     registration: RegistrationService
+    onboarding: AccountOnboarding
+    """A new account's way to `active`: what it waits for, and its groups once there (F133)."""
     password_resets: PasswordResetService
     email_sender: EmailSender
     """The configured adapter; `RecordingEmailSender` keeps what it would have sent."""
@@ -172,7 +175,9 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         storage.permission_events, clock, InstallationSettings.from_configuration(settings)
     )
     rules = RulesInForce(storage.permission_events, clock, installed)
-    group_access = GroupAccess(storage.groups, storage.group_members, storage.group_grants)
+    group_access = GroupAccess(
+        storage.groups, storage.group_members, storage.group_grants, storage.group_curations
+    )
     access = AccessControl(
         storage.memberships,
         storage.curator_assignments,
@@ -214,15 +219,23 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         per_subject=throttling.requests_per_email,
         per_address=throttling.requests_per_client_address,
     )
+    onboarding = AccountOnboarding(
+        storage=storage,
+        installed=installed,
+        clock=clock,
+        approval=settings.sign_up.approval,
+        outbox=outbox,
+    )
     sessions = SessionService(
         sessions=storage.sessions,
         users=storage.users,
-        password_provider=PasswordIdentityProvider(storage.users, hasher),
+        password_provider=PasswordIdentityProvider(storage.users, hasher, onboarding),
         login_throttle=_login_throttle(settings.login_throttling, clock),
         clock=clock,
         lifetime=timedelta(minutes=settings.session_lifetime_minutes),
     )
     registration = RegistrationService(
+        onboarding=onboarding,
         users=storage.users,
         hasher=hasher,
         policy=policy,
@@ -308,8 +321,10 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             lifetime=timedelta(hours=settings.invitation_lifetime_hours),
             registration=registration,
             history=history,
+            onboarding=onboarding,
         ),
         users=UserAdministrationService(
+            onboarding=onboarding,
             users=storage.users,
             sessions=sessions,
             access=access,
@@ -338,6 +353,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             access=access,
             clock=clock,
             history=history,
+            onboarding=onboarding,
             suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
         ),
         curators=curators,
@@ -359,6 +375,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             group_access=group_access,
         ),
         registration=registration,
+        onboarding=onboarding,
         password_resets=PasswordResetService(
             users=storage.users,
             hasher=hasher,

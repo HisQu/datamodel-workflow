@@ -9,10 +9,13 @@ from dmw.content.process.artifacts import (
 )
 from dmw.content.process.batch_artifacts import (
     AboxBatchContent,
+    BatchBudget,
     BatchParameters,
     BatchPlanContent,
     BatchSource,
     BatchUnit,
+    BatchUnitVita,
+    UnplannableVita,
 )
 from dmw.content.process.bindings import (
     BINDINGS_SCHEMA,
@@ -50,16 +53,15 @@ from dmw.content.process.declarations.fitting import (
     value_fits,
     workflow_defaults_at,
 )
+from dmw.content.process.declarations.form_schema import titled_form_schema
 from dmw.content.process.declarations.input_sources import (
     AskedInput,
     PlannedInput,
-    StepKind,
     StepPlan,
-    StepValues,
     WiringFacts,
+    WorkflowPlanner,
     as_destinations,
     at_step,
-    step_values,
 )
 from dmw.content.process.declarations.item_references import (
     listed_references,
@@ -71,6 +73,7 @@ from dmw.content.process.declarations.model import (
     OutputDeclaration,
     WorkflowInputDeclaration,
 )
+from dmw.content.process.declarations.step_axes import KIND_AXES, KindAxes, StepKind
 from dmw.content.process.declarations.step_declarations import (
     ROUTE_TYPE,
     InputTarget,
@@ -80,6 +83,7 @@ from dmw.content.process.declarations.step_declarations import (
     proposed_item_kinds,
     step_declarations,
 )
+from dmw.content.process.declarations.step_values import StepValues, step_values
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
@@ -215,7 +219,12 @@ from dmw.content.process.tools import (
     ToolRuntime,
     parameter_value_problem,
 )
-from dmw.content.process.translations import translated, translated_name
+from dmw.content.process.translations import (
+    Translation,
+    translated,
+    translated_label,
+    translated_name,
+)
 from dmw.content.process.value_kinds import (
     OUTPUT_DESTINATIONS,
     UPLOADED_VALUE_KINDS,
@@ -229,6 +238,7 @@ from dmw.content.process.value_kinds import (
     ValueKind,
     ValueUpload,
     WorkspaceFileValue,
+    given_value_problems,
     value_problems,
 )
 from dmw.content.process.workflow_outcomes import (
@@ -258,6 +268,7 @@ __all__ = [
     "DMWP",
     "FORK_POINT_STEP",
     "KEY_SEPARATOR",
+    "KIND_AXES",
     "MAXIMUM_LIBRARIES",
     "OUTPUT_DESTINATIONS",
     "PROCESS_VOCABULARY_VERSION",
@@ -280,10 +291,12 @@ __all__ = [
     "AskedInput",
     "AtLeastRequirement",
     "BaseType",
+    "BatchBudget",
     "BatchParameters",
     "BatchPlanContent",
     "BatchSource",
     "BatchUnit",
+    "BatchUnitVita",
     "BuiltinToolRef",
     "BundledArtifact",
     "BundledTool",
@@ -334,6 +347,7 @@ __all__ = [
     "ItemValue",
     "ItemValueSelector",
     "KeepMemoryResponse",
+    "KindAxes",
     "Label",
     "LabelListContent",
     "LabelListSelector",
@@ -425,9 +439,11 @@ __all__ = [
     "ToolRuntime",
     "ToolStepDefinition",
     "ToolStepLimits",
+    "Translation",
     "TypeLineage",
     "TypeModel",
     "TypeRef",
+    "UnplannableVita",
     "UploadedFile",
     "ValueKind",
     "ValueSource",
@@ -435,6 +451,7 @@ __all__ = [
     "WiringFacts",
     "WorkflowContent",
     "WorkflowInputDeclaration",
+    "WorkflowPlanner",
     "WorkflowPurpose",
     "WorkflowRole",
     "WorkflowStep",
@@ -445,6 +462,7 @@ __all__ = [
     "at_step",
     "core_types",
     "dmw_vocabulary_summaries",
+    "given_value_problems",
     "input_target",
     "listed_references",
     "offered_each",
@@ -460,7 +478,9 @@ __all__ = [
     "step_declarations",
     "step_values",
     "term_words",
+    "titled_form_schema",
     "translated",
+    "translated_label",
     "translated_name",
     "value_fits",
     "value_problems",

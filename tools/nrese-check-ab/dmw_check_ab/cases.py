@@ -141,6 +141,7 @@ def _library_process_graph() -> Case:
         process_graph,
     )
     from dmw.content.process.graph.vocabulary import DMWP  # noqa: PLC0415
+    from dmw.content.public.process import core_types  # noqa: PLC0415
     from dmw.content.public.project import ProcessItemVersion  # noqa: PLC0415
     from dmw.kernel.ids import CollectionId, ProjectId, UserId  # noqa: PLC0415
     from dmw.kernel.instance_iris import InstanceIris  # noqa: PLC0415
@@ -160,6 +161,7 @@ def _library_process_graph() -> Case:
             ),
             project_id=ProjectId.parse(FIXED_ID),
             versions=versions,
+            types=core_types(),
             curators=curators,
             libraries=(),
         ),

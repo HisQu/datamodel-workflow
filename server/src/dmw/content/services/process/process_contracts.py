@@ -17,7 +17,8 @@ run at that version reads them (PG-5). The rules of what fits are in
   the start asks for by destination (Johannes, 27 Oct, point 8). A Thread that switches
   Workflow (F126) prepares the same way, with the outputs its steps made so far: those
   are what an eligible Workflow begins with, and each input they can fill carries one.
-- `step_plans(version, workflow, facts)`: the same plans for a Thread, with what has run.
+- `step_plans(version, workflow, facts)`: the same plans for a Thread, with what has run;
+  `workflow_planner(version, workflow)`: what they are planned from, which a Thread keeps.
 - `type_model(version)`: the data types of the version's pinned closure, the core's and
   those of its own and its libraries' ontology modules (D1), which every fit reads.
 """
@@ -29,7 +30,6 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     DisabledReason,
@@ -44,12 +44,12 @@ from dmw.content.process.declarations.fitting import (
 from dmw.content.process.declarations.input_sources import (
     StepPlan,
     WiringFacts,
-    step_plans,
+    WorkflowPlanner,
     with_prompts,
 )
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import model_closure
+from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.process_listing import (
     ListedModule,
     ListingScope,
@@ -81,9 +81,7 @@ if TYPE_CHECKING:
     from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
     from dmw.content.process.declarations.fitting import Offered
-    from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.process.model_closure import ModelClosure
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -211,15 +209,7 @@ class ProcessContractService:
 
     async def type_model(self, version: CollectionVersionRef) -> TypeModel:
         """The data types of the version's pinned closure (D1)."""
-        context = self._context
-
-        def build() -> TypeModel:
-            closure = model_closure(context, version)
-            return context.process_graphs.type_model(
-                version, lambda: closure_types(closure, context.item_files)
-            )
-
-        return await in_worker_thread(build)
+        return await in_worker_thread(lambda: version_types(self._context, version))
 
     async def workflow_defaults(
         self, version: CollectionVersionRef, workflow: VersionRef, step_key: str
@@ -294,28 +284,38 @@ class ProcessContractService:
             }
         )
 
-    async def step_plans(
-        self, version: CollectionVersionRef, workflow: VersionRef, facts: WiringFacts
-    ) -> tuple[StepPlan, ...]:
-        """Each step's plan, pins resolved as a run at `version`, with what has run
-        (`facts`): the one answer a Thread's current and upcoming steps render."""
+    async def workflow_planner(
+        self, version: CollectionVersionRef, workflow: VersionRef
+    ) -> WorkflowPlanner:
+        """What the Workflow's steps are planned from, pins resolved as a run at `version`;
+        a Thread keeps it and plans with what has run."""
         types = await self.type_model(version)
 
-        def plan() -> tuple[StepPlan, ...]:
+        def read_planner() -> WorkflowPlanner:
             searched = searched_modules(self._context, version)
             read = definition_reader(searched, self._context.item_files)
             depth = self._context.item_files.definition_limits.maximum_workflow_depth
             flat = flatten_workflow(workflow, read, maximum_depth=depth)
-            plans = step_plans(
+            return WorkflowPlanner(
                 flat,
                 flat_step_declarations(self._context, searched, flat),
                 workflow_defaults_by_destination(flat, read),
-                facts,
-                types=types,
+                types,
             )
-            return with_prompts(plans, flat, read)
 
-        return await in_worker_thread(plan)
+        return await in_worker_thread(read_planner)
+
+    async def step_plans(
+        self, version: CollectionVersionRef, workflow: VersionRef, facts: WiringFacts
+    ) -> tuple[StepPlan, ...]:
+        """Each step's plan, pins resolved as a run at `version`, with what has run
+        (`facts`) and each agent step's prompt: the one answer a Thread's current and
+        upcoming steps render."""
+        planner = await self.workflow_planner(version, workflow)
+        read = definition_reader(searched_modules(self._context, version), self._context.item_files)
+        return await in_worker_thread(
+            lambda: with_prompts(planner.plans(facts), planner.flat, read)
+        )
 
     def _with_prompts(
         self, version: CollectionVersionRef, prepared: tuple[PreparedWorkflow, ...]
@@ -362,13 +362,3 @@ class ProcessContractService:
 
 def _needle(text_filter: str | None) -> str:
     return text_filter.casefold().strip() if text_filter else ""
-
-
-def closure_types(closure: ModelClosure, codec: ItemFileCodec) -> TypeModel:
-    """The data types of the closure's core and of all its modules, domain and process
-    extensions alike. Synchronous."""
-    return core_types(closure.core.vocabulary.turtle).extended(
-        triple
-        for module in closure.modules()
-        for triple in codec.rdf.parse(module.content).graph.triples
-    )

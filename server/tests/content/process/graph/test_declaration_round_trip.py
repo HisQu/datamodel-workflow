@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.datatypes.base_types import BaseType
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import (
     InputDeclaration,
@@ -202,6 +203,7 @@ def _closure(seed: str) -> tuple[DeclarationReader, tuple[ProcessItemVersion, ..
             content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40)),
             project_id=ProjectId.generate(),
             versions=versions,
+            types=core_types(),
             libraries=libraries,
             builtin_tools=BUILTIN_TOOLS,
         ),

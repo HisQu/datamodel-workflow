@@ -2,6 +2,25 @@
 
 export const serverToBrowserSchema: object = {
   "$defs": {
+    "ActionRefusal": {
+      "description": "Why an action is not open to a person now; the web says it, and where it can be done.",
+      "enum": [
+        "closed",
+        "saved_not_host",
+        "not_host",
+        "not_own_route",
+        "turn_open",
+        "request_waiting",
+        "no_comment_permission",
+        "no_propose_permission",
+        "already_host",
+        "no_active_workflow",
+        "step_not_skippable",
+        "step_already_ran"
+      ],
+      "title": "ActionRefusal",
+      "type": "string"
+    },
     "AgentAuthor": {
       "additionalProperties": false,
       "properties": {
@@ -1118,6 +1137,21 @@ export const serverToBrowserSchema: object = {
       "title": "MessagePayload",
       "type": "object"
     },
+    "ModelDownloadEvent": {
+      "description": "The bytes of the local model a tool names received so far, fetched once per PC before the\ntool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent\nonly where both sides list `tool_model_provisioning/1`.",
+      "properties": {
+        "finished": {
+          "description": "The model is on the PC and the tool starts: the step no longer says it downloads.",
+          "title": "Finished",
+          "type": "boolean"
+        },
+        "kind": {"const": "model_download", "title": "Kind", "type": "string"},
+        "received_bytes": {"minimum": 0, "title": "Received Bytes", "type": "integer"}
+      },
+      "required": ["kind", "received_bytes", "finished"],
+      "title": "ModelDownloadEvent",
+      "type": "object"
+    },
     "OpenRun": {
       "additionalProperties": false,
       "description": "A tool run the agent asked for (`run_tool`) that has not finished (W2-6).",
@@ -1495,10 +1529,21 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
       "properties": {
+        "audience": {
+          "$ref": "#/$defs/RequestAudience",
+          "description": "Who may answer it (W-22 slice 1)."
+        },
         "request_entry": {"title": "Request Entry", "type": "integer"},
-        "step_key": {"title": "Step Key", "type": "string"}
+        "response_kind": {"title": "Response Kind", "type": "string"},
+        "step_key": {"title": "Step Key", "type": "string"},
+        "workflow_left": {
+          "default": false,
+          "description": "The Run left its Workflow while it waits; the request stays open.",
+          "title": "Workflow Left",
+          "type": "boolean"
+        }
       },
-      "required": ["request_entry", "step_key"],
+      "required": ["request_entry", "step_key", "response_kind", "audience"],
       "title": "ProjectedHumanStep",
       "type": "object"
     },
@@ -1506,6 +1551,12 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "properties": {
         "display_state": {"$ref": "#/$defs/StepDisplayState"},
+        "missing_inputs": {
+          "description": "The inputs a person gives first, while it needs input.",
+          "items": {"type": "string"},
+          "title": "Missing Inputs",
+          "type": "array"
+        },
         "progress": {"$ref": "#/$defs/StepProgressState"},
         "step_key": {"title": "Step Key", "type": "string"}
       },
@@ -1665,6 +1716,12 @@ export const serverToBrowserSchema: object = {
       "title": "RecordedProblem",
       "type": "object"
     },
+    "RefusalConcern": {
+      "description": "What a refusal is about, so the web knows whether to offer the action at all.",
+      "enum": ["viewer", "run"],
+      "title": "RefusalConcern",
+      "type": "string"
+    },
     "ReleaseAnswer": {
       "additionalProperties": false,
       "description": "The changelog line and the size of the change a merge records (v1's publish dialog).",
@@ -1686,6 +1743,12 @@ export const serverToBrowserSchema: object = {
       "required": ["note", "version_bump"],
       "title": "ReleaseAnswer",
       "type": "object"
+    },
+    "RequestAudience": {
+      "description": "Who may answer a person step's request (W-22 slice 1): the one its response kind names,\nwhoever hosts, or else whoever may write in the Run.",
+      "enum": ["host", "participants", "change_set_curators", "result_curators", "memory_owner"],
+      "title": "RequestAudience",
+      "type": "string"
     },
     "RequestTranslation": {
       "additionalProperties": false,
@@ -2554,10 +2617,27 @@ export const serverToBrowserSchema: object = {
       "properties": {
         "facts": {"$ref": "#/$defs/ThreadFacts"},
         "thread_id": {"title": "Thread Id", "type": "string"},
-        "type": {"const": "thread_state", "title": "Type", "type": "string"}
+        "type": {"const": "thread_state", "title": "Type", "type": "string"},
+        "viewer": {
+          "$ref": "#/$defs/ThreadViewer",
+          "description": "What this follower may do now (W-22 slice 2); built for each connection, never shared."
+        }
       },
-      "required": ["type", "thread_id", "facts"],
+      "required": ["type", "thread_id", "facts", "viewer"],
       "title": "ThreadStateMessage",
+      "type": "object"
+    },
+    "ThreadViewer": {
+      "additionalProperties": false,
+      "description": "What the person reading may do now, by the Run's rules and their project permission.",
+      "properties": {
+        "actions": {
+          "items": {"$ref": "#/$defs/ViewerAction"},
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "title": "ThreadViewer",
       "type": "object"
     },
     "TitleChangedPayload": {
@@ -3518,7 +3598,8 @@ export const serverToBrowserSchema: object = {
               {"$ref": "#/$defs/MessageDeltaEvent"},
               {"$ref": "#/$defs/ToolCallEvent"},
               {"$ref": "#/$defs/PlanEvent"},
-              {"$ref": "#/$defs/WorkProgressEvent"}
+              {"$ref": "#/$defs/WorkProgressEvent"},
+              {"$ref": "#/$defs/ModelDownloadEvent"}
             ]
           },
           "title": "Events",
@@ -3715,6 +3796,14 @@ export const serverToBrowserSchema: object = {
           "items": {"type": "string"},
           "title": "Messages",
           "type": "array"
+        },
+        "model_download": {
+          "anyOf": [
+            {"$ref": "#/$defs/ModelDownloadEvent"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The bytes of the local model fetched for a tool run before its work starts (V-4)."
         },
         "progress_sequence": {"title": "Progress Sequence", "type": "integer"},
         "thread_id": {"title": "Thread Id", "type": "string"},
@@ -3997,7 +4086,8 @@ export const serverToBrowserSchema: object = {
         "release_request",
         "release",
         "html_page",
-        "memory"
+        "memory",
+        "result"
       ],
       "title": "ValueKind",
       "type": "string"
@@ -4111,6 +4201,67 @@ export const serverToBrowserSchema: object = {
       ],
       "title": "VersionsUsed",
       "type": "object"
+    },
+    "ViewerAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {"$ref": "#/$defs/ViewerActionName"},
+        "concern": {
+          "anyOf": [
+            {"$ref": "#/$defs/RefusalConcern"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own."
+        },
+        "refusal": {
+          "anyOf": [
+            {"$ref": "#/$defs/ActionRefusal"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Why it is not open to this person now; `None` when it is."
+        },
+        "target": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The open turn's ID, the waiting request's entry number, or a step key.",
+          "title": "Target"
+        }
+      },
+      "required": ["action"],
+      "title": "ViewerAction",
+      "type": "object"
+    },
+    "ViewerActionName": {
+      "enum": [
+        "post_message",
+        "request_reply",
+        "cancel_turn",
+        "answer_request",
+        "run_step",
+        "skip_step",
+        "run_to",
+        "stop_run_to",
+        "reopen",
+        "offer_hosting",
+        "request_hosting",
+        "attach",
+        "move_hosting",
+        "accept_hosting",
+        "approve_hosting",
+        "rename",
+        "change_settings",
+        "leave_workflow",
+        "resume_workflow",
+        "switch_workflow",
+        "run_on_many"
+      ],
+      "title": "ViewerActionName",
+      "type": "string"
     },
     "WaitKind": {
       "enum": ["approval", "slot"],

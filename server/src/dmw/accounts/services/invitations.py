@@ -1,10 +1,14 @@
 """Invitation-based sign-up (FR-ACCESS-1).
 
 An administrator invites into the installation, optionally as an administrator; a project
-administrator invites into their project. The acceptance token goes back to the inviter
-(invitations send no mail). Accepting creates the account, and the
-membership if the invitation names a project. The account must verify its email and
-pass the installation approval policy before authenticating.
+administrator invites into their project. Either may name groups the person joins once
+active (F133). The acceptance token goes back to the inviter (invitations send no mail).
+Accepting creates the account, and the membership if the invitation names a project. The
+account must verify its email and pass the installation approval policy before
+authenticating, except that an account administrator's invitation is the approval (PP-D1):
+where the server delivers mail, confirming the email activates the account; where it
+delivers none, accepting does, as the administrator handed the link over (PP-D2). Both are
+built provisionally, awaiting acceptance.
 
 MongoDB runs without transactions here, so accepting is ordered: first the conditional
 write that marks the invitation accepted (the commit point; exactly one concurrent caller
@@ -21,20 +25,25 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
+from dmw.accounts.domain.groups import check_invitation_groups, may_name_in_invitation
 from dmw.accounts.domain.identifiers import InvitationId
 from dmw.accounts.domain.invitations import (
     INVITATION_STATE_MACHINE,
     Invitation,
     InvitationEvent,
+    InvitationOffer,
+    InvitationPreview,
     InvitationState,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.projects import Membership
-from dmw.accounts.domain.users import AccountRole, AccountState, User
+from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, User
 from dmw.accounts.persistence.ports.identity import AccountInsert
+from dmw.accounts.services.holdings import holding_offered
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
+    apply_account_event,
     existing_project,
     lost_transition_error,
     not_found,
@@ -44,15 +53,18 @@ from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from datetime import datetime, timedelta
 
     from dmw.accounts.domain.credentials import Password, PasswordHash, PasswordPolicy
+    from dmw.accounts.domain.groups import Group
     from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import DisplayName, EmailAddress
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.onboarding import AccountOnboarding
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.registration import RegistrationService
 
@@ -81,6 +93,7 @@ class InvitationService:
         "_hasher",
         "_history",
         "_lifetime",
+        "_onboarding",
         "_policy",
         "_registration",
         "_storage",
@@ -97,7 +110,9 @@ class InvitationService:
         lifetime: timedelta,
         history: PermissionHistoryService,
         registration: RegistrationService,
+        onboarding: AccountOnboarding,
     ) -> None:
+        self._onboarding = onboarding
         self._registration = registration
         self._history = history
         self._storage = storage
@@ -111,6 +126,16 @@ class InvitationService:
         await self._require_may_manage(principal, terms.account_role, terms.membership)
         if terms.membership is not None:
             await existing_project(self._storage.projects, terms.membership.project_id)
+        by_account_administrator = await self._access.can(
+            principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+        )
+        if terms.groups:
+            check_invitation_groups(
+                terms.groups,
+                {group.id: group for group in await self._storage.groups.list_by_ids(terms.groups)},
+                project_id=terms.membership.project_id if terms.membership is not None else None,
+                by_account_administrator=by_account_administrator,
+            )
         existing = await self._storage.users.find_by_email(terms.email)
         # Only an unverified pending placeholder can be claimed by accepting (`claim_invited`).
         if existing is not None and (
@@ -128,6 +153,8 @@ class InvitationService:
             email=terms.email,
             account_role=terms.account_role,
             membership=terms.membership,
+            group_ids=terms.groups,
+            approves_account=by_account_administrator,
             stored_state=InvitationState.PENDING,
             invited_by=principal.user_id,
             invited_at=now,
@@ -144,15 +171,128 @@ class InvitationService:
 
     async def list_invitations(
         self, principal: Principal, project_id: ProjectId | None
-    ) -> list[Invitation]:
-        """The invitations into a project, or, for administrators, all of them."""
+    ) -> list[InvitationOffer]:
+        """The invitations into a project, or, for administrators, all of them, each with
+        what it offers."""
         if project_id is None:
             await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
         else:
             await self._access.require(
                 principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
             )
-        return await self._storage.invitations.list_for(project_id)
+        return await self._offers(await self._storage.invitations.list_for(project_id))
+
+    async def offerable_groups(
+        self, principal: Principal, project_id: ProjectId | None
+    ) -> list[Group]:
+        """The groups `principal` may name in an invitation, into `project_id` or into no
+        project: what the invitation forms offer (`may_name_in_invitation`)."""
+        if project_id is None:
+            await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
+        else:
+            await self._access.require(
+                principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
+            )
+        by_account_administrator = await self._access.can(
+            principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+        )
+        candidates = (
+            await self._storage.groups.list_installation_groups()
+            if by_account_administrator
+            else []
+        )
+        if project_id is not None:
+            candidates += await self._storage.groups.list_project_groups(project_id)
+        return [
+            group
+            for group in candidates
+            if may_name_in_invitation(
+                group, project_id=project_id, by_account_administrator=by_account_administrator
+            )
+        ]
+
+    async def preview(self, acceptance_token: SecretToken) -> InvitationPreview | InvitationState:
+        """What the invitation with this token offers, for its holder before accepting: the
+        token is the proof that it was handed to them. A finished one (accepted, revoked,
+        expired) tells its holder only that: its state, nothing it offered."""
+        invitation = await self._storage.invitations.find_by_token_digest(acceptance_token.digest())
+        if invitation is None:
+            raise not_found(ResourceKindName.INVITATION, "No invitation has this token.")
+        state = invitation.observed_state(self._clock.now())
+        if state is not InvitationState.PENDING:
+            return state
+        (offer,) = await self._offers([invitation])
+        joins = await self._onboarding.groups_to_join(invitation)
+        membership = invitation.membership
+        return InvitationPreview(
+            offer=offer,
+            holding=None
+            if membership is None
+            else await holding_offered(
+                self._storage,
+                membership.project_id,
+                role=membership.role,
+                group_ids=[group.id for group in joins],
+                at=self._clock.now(),
+            ),
+            joins=tuple(sorted(group.name.text for group in joins)),
+        )
+
+    async def offers_accepted_by(
+        self, principal: Principal, user_ids: Iterable[UserId]
+    ) -> dict[UserId, InvitationOffer]:
+        """For administrators: the invitation each of these accounts came from, if any, so
+        the pending accounts say who invited whom into what."""
+        await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
+        accepted = [
+            invitation
+            for user_id in user_ids
+            if (invitation := await self._storage.invitations.find_accepted_by(user_id))
+        ]
+        return {
+            offer.invitation.accepted_user_id: offer
+            for offer in await self._offers(accepted)
+            if offer.invitation.accepted_user_id is not None
+        }
+
+    async def _offers(self, invitations: list[Invitation]) -> list[InvitationOffer]:
+        """The invitations with the names of their inviters, projects and groups."""
+        inviters = await self._storage.users.find_by_ids(
+            invitation.invited_by for invitation in invitations
+        )
+        projects = {
+            project.id: project
+            for project in await self._storage.projects.list_by_ids(
+                {inv.membership.project_id for inv in invitations if inv.membership is not None}
+            )
+        }
+        groups = {
+            group.id: group
+            for group in await self._storage.groups.list_by_ids(
+                {group_id for invitation in invitations for group_id in invitation.group_ids}
+            )
+        }
+        return [
+            InvitationOffer(
+                invitation=invitation,
+                invited_by=str(inviter.display_name)
+                if (inviter := inviters.get(invitation.invited_by)) is not None
+                else "",
+                project_name=str(project.name)
+                if invitation.membership is not None
+                and (project := projects.get(invitation.membership.project_id)) is not None
+                else None,
+                group_names=tuple(
+                    sorted(
+                        groups[group_id].name.text
+                        for group_id in invitation.group_ids
+                        if group_id in groups
+                    )
+                ),
+                needs_approval=self._onboarding.invitation_needs_approval(invitation),
+            )
+            for invitation in invitations
+        ]
 
     async def revoke(self, principal: Principal, invitation_id: InvitationId) -> Invitation:
         invitation = await self._existing_invitation(invitation_id)
@@ -185,7 +325,7 @@ class InvitationService:
             created_at=now,
         )
         try:
-            return await self._create_account(
+            accepted = await self._create_account(
                 invitation, user, password_hash, now, claim=placeholder is not None
             )
         except DmwError:
@@ -194,6 +334,24 @@ class InvitationService:
                 extra=log_fields(invitation_id=str(invitation.id)),
             )
             raise
+        if invitation.approves_account and not self._registration.status().email_delivery:
+            return AcceptedInvitation(
+                user=await self._activate_unverified(accepted.user, invitation),
+                membership=accepted.membership,
+            )
+        return accepted
+
+    async def _activate_unverified(self, user: User, invitation: Invitation) -> User:
+        """An administrator's invitation where the server delivers no mail: nobody can confirm
+        the email, and the administrator vouches for the address they handed the link to, as
+        `approve_unverified` lets them (PP-D2). Its groups first: a failure leaves it waiting
+        for an administrator, whose approval completes it."""
+        await self._onboarding.join_groups(user, actor=invitation.invited_by)
+        active = await apply_account_event(
+            self._storage.users, user, AccountEvent.APPROVE_UNVERIFIED
+        )
+        await self._history.account_changed(active, user.state, actor=invitation.invited_by)
+        return active
 
     async def _create_account(
         self,

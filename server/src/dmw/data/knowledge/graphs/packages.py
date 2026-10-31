@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING
 
 from dmw.data.knowledge.domain.curation import GraphDigests
 from dmw.data.knowledge.domain.datasets import licence_iri
-from dmw.data.knowledge.domain.result_keys import ResultKey
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
 from dmw.data.knowledge.graphs.assertions import assertion_quads
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
@@ -29,6 +28,7 @@ from dmw.kernel.rdf import (
     canonical_trig,
 )
 from dmw.kernel.rdf_vocabularies import DCAT, DCTERMS, PROV, RDF_TYPE, date_time_literal
+from dmw.kernel.refs import ResultKey
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

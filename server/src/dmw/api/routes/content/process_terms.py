@@ -9,63 +9,18 @@ the project.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from typing import Annotated, Self
+from typing import Annotated
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
+from dmw.api.process_term_words import ProcessTermsBody
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
-from dmw.content.public.process import CoreTermWords, packaged_term_words, term_words
-from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.process import packaged_term_words, term_words
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 
 process_terms_router = APIRouter(prefix="/content", tags=["process ontology"])
-
-
-class _Body(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class TaggedTextBody(_Body):
-    text: str
-    language: str | None
-
-
-class ProcessTermWordsBody(_Body):
-    iri: str
-    labels: list[TaggedTextBody]
-    definitions: list[TaggedTextBody]
-
-
-class ProcessTermsBody(_Body):
-    core: str = Field(description="The exact DMW process ontology read.")
-    terms: list[ProcessTermWordsBody] = Field(
-        description="Each `dmwp:` term and each literal type the ontology lists, by IRI."
-    )
-    item_kinds: dict[ProjectItemKind, str] = Field(description="The class of each item kind.")
-    step_kinds: dict[str, str] = Field(
-        description="The class of each step definition kind (`agent`, `human`, `tool`)."
-    )
-
-    @classmethod
-    def of(cls, words: CoreTermWords) -> Self:
-        return cls(
-            core=words.core,
-            terms=[
-                ProcessTermWordsBody(
-                    iri=term.iri,
-                    labels=[TaggedTextBody(text=t.text, language=t.language) for t in term.labels],
-                    definitions=[
-                        TaggedTextBody(text=t.text, language=t.language) for t in term.definitions
-                    ],
-                )
-                for term in words.terms
-            ],
-            item_kinds=dict(words.item_kinds),
-            step_kinds=dict(words.step_kinds),
-        )
 
 
 @process_terms_router.get(

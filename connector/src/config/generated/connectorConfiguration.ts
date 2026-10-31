@@ -219,6 +219,10 @@ export interface GtaConfiguration {
 }
 export interface LimitsConfiguration {
   agent_initialize_timeout_seconds: number;
+  /**
+   * Agents at once on this PC (connector.md CN-14): each live agent session, a session being opened and a running API-key turn holds one; an idle session gives way to a new one. "unlimited": no limit, and none gives way.
+   */
+  agents_at_once: number | "unlimited";
   cancel_grace_seconds: number;
   /**
    * Pairing requests give up after this long.
@@ -228,12 +232,10 @@ export interface LimitsConfiguration {
    * Delivered turn IDs are remembered this long, so a repeated turn.start is never started again.
    */
   journal_retention_days: number;
-  maximum_agent_processes: number;
   /**
-   * Tool runs at once (processes.md P-6); each also takes a turn slot, except an agent's run_tool run, which takes its agent turn's.
+   * Tool runs at once (processes.md P-6); a tool run holds no agent slot (CN-14).
    */
   maximum_concurrent_tool_runs: number;
-  maximum_concurrent_turns: number;
   /**
    * The connector uses the smaller of this and the server's limit.
    */
@@ -351,7 +353,7 @@ export interface PythonRuntimeConfiguration {
    */
   find_links: string[];
   /**
-   * How long installing one tool environment may take, before the tool's own time starts.
+   * How long installing one tool environment, or fetching a model a tool names, may take, before the tool's own time starts.
    */
   install_timeout_seconds: number;
   /**
@@ -413,6 +415,10 @@ export interface GtaConfiguration1 {
  */
 export interface LimitsConfiguration1 {
   agent_initialize_timeout_seconds: number;
+  /**
+   * Agents at once on this PC (connector.md CN-14): each live agent session, a session being opened and a running API-key turn holds one; an idle session gives way to a new one. "unlimited": no limit, and none gives way.
+   */
+  agents_at_once: number | "unlimited";
   cancel_grace_seconds: number;
   /**
    * Pairing requests give up after this long.
@@ -422,12 +428,10 @@ export interface LimitsConfiguration1 {
    * Delivered turn IDs are remembered this long, so a repeated turn.start is never started again.
    */
   journal_retention_days: number;
-  maximum_agent_processes: number;
   /**
-   * Tool runs at once (processes.md P-6); each also takes a turn slot, except an agent's run_tool run, which takes its agent turn's.
+   * Tool runs at once (processes.md P-6); a tool run holds no agent slot (CN-14).
    */
   maximum_concurrent_tool_runs: number;
-  maximum_concurrent_turns: number;
   /**
    * The connector uses the smaller of this and the server's limit.
    */
@@ -495,7 +499,7 @@ export interface PythonRuntimeConfiguration1 {
    */
   find_links: string[];
   /**
-   * How long installing one tool environment may take, before the tool's own time starts.
+   * How long installing one tool environment, or fetching a model a tool names, may take, before the tool's own time starts.
    */
   install_timeout_seconds: number;
   /**

@@ -12,7 +12,7 @@ from dmw.threads.services.thread_log.log import ThreadLog
 if TYPE_CHECKING:
     import pytest
 
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.thread_log.log import AppendedEntry, EntryDraft
 
 

@@ -82,8 +82,9 @@ def test_tool_headers_round_trip_the_maps_the_translation_schema_accepts(field: 
 
 @pytest.mark.parametrize("derived", [True, False])
 def test_step_and_workflow_search_include_the_displayed_input_labels(*, derived: bool) -> None:
-    # Spec: approved T-1c extension: derived labels translate once in listing bodies;
-    # authored labels win, and search_text includes translated input labels from the same map.
+    # Spec: approved T-1c extension, as the product lead changed it on 31 Oct: a translation's
+    # input label shows in its language for every input, derived or authored; the authored
+    # label stays the source text; search_text includes translated input labels from the same map.
     content = parse_definition((ITEMS / "steps/expand-abbreviations.json").read_bytes()).content
     assert isinstance(content, StepContent)
     definition = content.definition
@@ -94,7 +95,7 @@ def test_step_and_workflow_search_include_the_displayed_input_labels(*, derived:
         version.reference, definition.name, definition.description, definition, declarations, None
     )
     body = StepListingBody.of(StepListing(HEAD, (entry,)), "de-AT").steps[0]
-    expected = "Dokument oder Auswahl" if derived else "Subject"
+    expected = "Dokument oder Auswahl"
     assert body.inputs[0].label == expected
     assert "Dokument oder Auswahl" in body.search_text
     translation = Translation(
@@ -124,3 +125,5 @@ def test_step_and_workflow_search_include_the_displayed_input_labels(*, derived:
     shown = WorkflowListingEntryBody.of(workflow, None, "de-AT")
     assert shown.inputs[0].label == expected
     assert "Dokument oder Auswahl" in shown.search_text
+    english = WorkflowListingEntryBody.of(workflow, None, "en")
+    assert english.inputs[0].label == "Subject"

@@ -75,8 +75,6 @@ export class AcpTurnRoute implements TurnRoute {
       return { kind: "concluded" };
     }
     try {
-      // In the slot admission claimed for it: free, or once the idle session giving way has ended (CN-14).
-      await this.dependencies.registry.slotReady(turn.agent_session.key);
       const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };

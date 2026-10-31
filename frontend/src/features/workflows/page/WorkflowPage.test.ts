@@ -20,6 +20,7 @@ vi.mock("../../profile/preferences/userPreferences", async () => {
 vi.mock("../data/useProcess", () => ({
   useProcess: () => ({ state: { status: "loaded", value: { workflow: { name: "Fictional Workflow", description: "" }, catalogue: {} } }, reload: () => undefined }),
 }));
+vi.mock("../data/useWorkflowPlans", () => ({ useWorkflowPlans: () => new Map() }));
 vi.mock("./WorkflowActions", () => ({ default: () => null }));
 // A Thread's live state reaches the page through the app shell's provider.
 vi.mock("../../threads/live/threadLiveContext", () => ({ useLiveThread: () => undefined }));

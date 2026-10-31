@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { deleteGroup, giveGroupRole, takeGroupRole, type ProjectGroup } from "../../../api/groupsApi";
+import { deleteGroup, giveGroupRole, setGroupCuration, takeGroupRole, type ProjectGroup } from "../../../api/groupsApi";
 import { listProjectMembers, PROJECT_ROLE_CHOICES, type ProjectRole } from "../../../api/projectsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -11,6 +11,9 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import CurationCell from "../members/CurationCell";
+import CurationEditor from "../members/CurationEditor";
+import { curationSummary } from "../members/curationSummary";
 import GroupMembersEditor from "./GroupMembersEditor";
 import { shortNameList } from "./groupNames";
 
@@ -19,16 +22,18 @@ interface GroupRowProps {
   group: ProjectGroup;
   /** The name with the installation groups around it, where known. */
   pathName: string;
+  curatableKinds: readonly string[];
   mayManage: boolean;
+  mayManageCurators: boolean;
   onChanged: () => void;
 }
 
-/** One group in the project's members section: its role here, who it reaches, and, for the
- * project's own groups, its members in place. */
-export default function GroupRow({ projectId, group, pathName, mayManage, onChanged }: GroupRowProps) {
+/** One group in the project's settings: its role and curation here, who they reach, and, for
+ * the project's own groups, its members in place. */
+export default function GroupRow({ projectId, group, pathName, curatableKinds, mayManage, mayManageCurators, onChanged }: GroupRowProps) {
   const { t } = useTranslation();
   const own = group.projectId === projectId;
-  const [open, setOpen] = useState<"members" | "delete" | null>(null);
+  const [open, setOpen] = useState<"members" | "curation" | "delete" | null>(null);
   const roleChange = useSubmission();
   const changeRole = (role: ProjectRole | "") => {
     roleChange.submit(async () => {
@@ -49,7 +54,7 @@ export default function GroupRow({ projectId, group, pathName, mayManage, onChan
           {mayManage ? (
             <Field label={t("projects.settings.groups.roleOf", { name: group.name })} labelHidden={true}>
               {(control) => (
-                <select {...control} className={FORM_COMPACT_CONTROL_CLASS} value={group.role ?? ""} disabled={roleChange.state.status === "submitting"}
+                <select {...control} className={`${FORM_COMPACT_CONTROL_CLASS} min-w-max`} value={group.role ?? ""} disabled={roleChange.state.status === "submitting"}
                   onChange={(event) => { changeRole(event.target.value as ProjectRole | ""); }}>
                   <option value="">{t("projects.settings.groups.noRole")}</option>
                   {PROJECT_ROLE_CHOICES.map((role) => <option key={role} value={role}>{t(`permissionHistory.roles.${role}`)}</option>)}
@@ -62,6 +67,9 @@ export default function GroupRow({ projectId, group, pathName, mayManage, onChan
           {roleChange.state.status === "failed" ? <ErrorNotice error={roleChange.state.error} /> : null}
         </td>
         <td className="py-2 pr-3">
+          <CurationCell summary={curationSummary(group.curatedKinds, 0, curatableKinds)} />
+        </td>
+        <td className="py-2 pr-3">
           {reached.names.length === 0 ? (
             <span className="app-text-muted text-xs">{t("projects.settings.groups.nobody")}</span>
           ) : (
@@ -71,13 +79,18 @@ export default function GroupRow({ projectId, group, pathName, mayManage, onChan
             </span>
           )}
         </td>
-        <td className="whitespace-nowrap py-2 text-right">
-          {mayManage && own ? (
-            <>
-              <AppButton variant="ghost" size="sm" aria-expanded={open === "members"} onClick={() => { setOpen(open === "members" ? null : "members"); }}>{t("projects.settings.groups.members")}</AppButton>
-              <AppButton variant="ghost" size="sm" onClick={() => { setOpen("delete"); }}>{t("projects.settings.groups.delete")}</AppButton>
-            </>
-          ) : null}
+        <td className="py-2">
+          <div className="flex flex-wrap justify-end gap-x-1">
+            {mayManageCurators ? (
+              <AppButton variant="ghost" size="sm" aria-expanded={open === "curation"} onClick={() => { setOpen(open === "curation" ? null : "curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
+            ) : null}
+            {mayManage && own ? (
+              <>
+                <AppButton variant="ghost" size="sm" aria-expanded={open === "members"} onClick={() => { setOpen(open === "members" ? null : "members"); }}>{t("projects.settings.groups.members")}</AppButton>
+                <AppButton variant="ghost" size="sm" onClick={() => { setOpen("delete"); }}>{t("projects.settings.groups.delete")}</AppButton>
+              </>
+            ) : null}
+          </div>
           {open === "delete" ? (
             <ConfirmAction
               title={t("projects.settings.groups.deleteTitle", { name: group.name })}
@@ -93,8 +106,22 @@ export default function GroupRow({ projectId, group, pathName, mayManage, onChan
       </tr>
       {open === "members" ? (
         <tr>
-          <td colSpan={4} className="pb-3">
+          <td colSpan={5} className="pb-3">
             <ProjectGroupMembers projectId={projectId} group={group} onChanged={onChanged} />
+          </td>
+        </tr>
+      ) : null}
+      {open === "curation" ? (
+        <tr>
+          <td colSpan={5} className="pb-3">
+            <CurationEditor
+              title={t("projects.settings.curation.editorTitle", { name: group.name })}
+              curatableKinds={curatableKinds}
+              initial={group.curatedKinds}
+              onSave={(wanted) => setGroupCuration(projectId, group.groupId, [...wanted])}
+              onSaved={onChanged}
+              onClose={() => { setOpen(null); }}
+            />
           </td>
         </tr>
       ) : null}

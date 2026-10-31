@@ -50,8 +50,8 @@ if TYPE_CHECKING:
 
     from dmw.kernel.events import EventBus
     from dmw.threads.memories.services.step_answers import MemoryStepAnswers
-    from dmw.threads.persistence.threads import ThreadRecord
-    from dmw.threads.ports import PersonStepAudience
+    from dmw.threads.persistence.thread_records import ThreadRecord
+    from dmw.threads.ports import PeoplePermissions
     from dmw.threads.services.dependencies import ServiceContext
 
 ACTIVE: Final = active_placement(ThreadId.generate())
@@ -282,7 +282,7 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
     service = ThreadPlacements(
         cast("ServiceContext", SimpleNamespace(storage=storage, runner=placement_runner(view))),
         cast("EventBus", SimpleNamespace(publish=publish)),
-        audience=cast("PersonStepAudience", SimpleNamespace(may_comment=may_comment)),
+        permissions=cast("PeoplePermissions", SimpleNamespace(may_comment=may_comment)),
         memory_answers=cast("MemoryStepAnswers", SimpleNamespace(reviewers_among=reviewers_among)),
     )
     await service.on_entry_appended(

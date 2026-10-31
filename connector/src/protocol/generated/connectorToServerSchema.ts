@@ -629,9 +629,12 @@ export const connectorToServerSchema: object = {
           "description": "The GTA sidecar of the API-key routes; `null` before it first started."
         },
         "maximum_concurrent_turns": {
-          "minimum": 1,
-          "title": "Maximum Concurrent Turns",
-          "type": "integer"
+          "anyOf": [
+            {"minimum": 1, "type": "integer"},
+            {"type": "null"}
+          ],
+          "description": "The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before\nPK-2 report their turn limit.",
+          "title": "Maximum Concurrent Turns"
         },
         "permission_profiles": {
           "items": {"$ref": "#/$defs/ProfileReport"},
@@ -864,7 +867,14 @@ export const connectorToServerSchema: object = {
     },
     "Heartbeat": {
       "properties": {
-        "free_turn_slots": {"minimum": 0, "title": "Free Turn Slots", "type": "integer"},
+        "free_turn_slots": {
+          "anyOf": [
+            {"minimum": 0, "type": "integer"},
+            {"type": "null"}
+          ],
+          "description": "Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.",
+          "title": "Free Turn Slots"
+        },
         "running_turn_ids": {
           "items": {
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
@@ -1004,6 +1014,21 @@ export const connectorToServerSchema: object = {
       "enum": ["read", "failed"],
       "title": "ModelCatalogueState",
       "type": "string"
+    },
+    "ModelDownloadEvent": {
+      "description": "The bytes of the local model a tool names received so far, fetched once per PC before the\ntool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent\nonly where both sides list `tool_model_provisioning/1`.",
+      "properties": {
+        "finished": {
+          "description": "The model is on the PC and the tool starts: the step no longer says it downloads.",
+          "title": "Finished",
+          "type": "boolean"
+        },
+        "kind": {"const": "model_download", "title": "Kind", "type": "string"},
+        "received_bytes": {"minimum": 0, "title": "Received Bytes", "type": "integer"}
+      },
+      "required": ["kind", "received_bytes", "finished"],
+      "title": "ModelDownloadEvent",
+      "type": "object"
     },
     "ModelListSource": {
       "enum": ["configured", "provider_list"],
@@ -1358,6 +1383,7 @@ export const connectorToServerSchema: object = {
             "workspace_access_denied",
             "tool_input_unavailable",
             "tool_environment_failed",
+            "tool_model_unavailable",
             "tool_output_upload_failed",
             "no_active_turn",
             "tool_not_allowed",
@@ -2190,7 +2216,8 @@ export const connectorToServerSchema: object = {
               {"$ref": "#/$defs/MessageDeltaEvent"},
               {"$ref": "#/$defs/ToolCallEvent"},
               {"$ref": "#/$defs/PlanEvent"},
-              {"$ref": "#/$defs/WorkProgressEvent"}
+              {"$ref": "#/$defs/WorkProgressEvent"},
+              {"$ref": "#/$defs/ModelDownloadEvent"}
             ]
           },
           "title": "Events",
@@ -2574,7 +2601,8 @@ export const connectorToServerSchema: object = {
         "release_request",
         "release",
         "html_page",
-        "memory"
+        "memory",
+        "result"
       ],
       "title": "ValueKind",
       "type": "string"

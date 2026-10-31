@@ -1,0 +1,153 @@
+{
+  "about": "Usage totals of one turn from its per-exchange records (threads.md T-12, Q-50: unknown usage is never 0). A total is known only when every record knows the value, and a cost only when every record has one, in one currency; the records keep what they know. Module C owns the rule; the server's server-key adapter (threads/server_keys/turn_execution.py) and the connector (routes/turnResultBuilder.ts) both reproduce these cases. A record names only the fields the totals read; each test fills in the rest.",
+  "cases": [
+    {
+      "name": "every record knows",
+      "records": [
+        {
+          "cache_write_input_tokens": 2,
+          "cached_input_tokens": 0,
+          "cost": {"amount": 0.25, "currency": "USD"},
+          "input_tokens": 10,
+          "output_tokens": 4,
+          "reasoning_tokens": 1
+        },
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 3,
+          "cost": {"amount": 0.5, "currency": "USD"},
+          "input_tokens": 5,
+          "output_tokens": 6,
+          "reasoning_tokens": 0
+        }
+      ],
+      "total": {
+        "cache_write_input_tokens": 2,
+        "cached_input_tokens": 3,
+        "cost": {"amount": 0.75, "currency": "USD"},
+        "input_tokens": 15,
+        "output_tokens": 10,
+        "reasoning_tokens": 1
+      }
+    },
+    {
+      "name": "one record doesn't know its input tokens or cost",
+      "records": [
+        {
+          "cache_write_input_tokens": 2,
+          "cached_input_tokens": 0,
+          "cost": {"amount": 0.25, "currency": "USD"},
+          "input_tokens": 10,
+          "output_tokens": 4,
+          "reasoning_tokens": 1
+        },
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 3,
+          "cost": null,
+          "input_tokens": null,
+          "output_tokens": 6,
+          "reasoning_tokens": 0
+        }
+      ],
+      "total": {
+        "cache_write_input_tokens": 2,
+        "cached_input_tokens": 3,
+        "cost": null,
+        "input_tokens": null,
+        "output_tokens": 10,
+        "reasoning_tokens": 1
+      }
+    },
+    {
+      "name": "no record knows",
+      "records": [
+        {
+          "cache_write_input_tokens": null,
+          "cached_input_tokens": null,
+          "cost": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null
+        }
+      ],
+      "total": {
+        "cache_write_input_tokens": null,
+        "cached_input_tokens": null,
+        "cost": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "no records",
+      "records": [],
+      "total": {
+        "cache_write_input_tokens": null,
+        "cached_input_tokens": null,
+        "cost": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "costs in two currencies",
+      "records": [
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 0,
+          "cost": {"amount": 0.25, "currency": "USD"},
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "reasoning_tokens": 0
+        },
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 0,
+          "cost": {"amount": 0.25, "currency": "EUR"},
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "reasoning_tokens": 0
+        }
+      ],
+      "total": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cost": null,
+        "input_tokens": 2,
+        "output_tokens": 2,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "name": "an older record without cache writes",
+      "records": [
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 0,
+          "cost": null,
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "reasoning_tokens": 0
+        },
+        {
+          "cached_input_tokens": 0,
+          "cost": null,
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "reasoning_tokens": 0
+        }
+      ],
+      "total": {
+        "cache_write_input_tokens": null,
+        "cached_input_tokens": 0,
+        "cost": null,
+        "input_tokens": 2,
+        "output_tokens": 2,
+        "reasoning_tokens": 0
+      }
+    }
+  ]
+}

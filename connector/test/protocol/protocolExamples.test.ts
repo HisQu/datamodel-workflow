@@ -67,7 +67,7 @@ describe("the shared protocol examples (schema/connector-protocol/examples)", ()
     expect(turnInputDigest(request)).toBe(start.payload.input_digest);
     expect(matchesGitBlobId(request.tool.text, request.tool.blob_id)).toBe(true);
     for (const input of Object.values(request.inputs)) expect(turnInputDigest(input?.value)).toBe(input?.digest);
-    const admission = admitToolTurn(start.payload, { configuration: testConfiguration(), serverOrigin: testServerOrigin, runtimeAvailable: () => true, modelAvailable: () => true, consent: () => ({ decision: "run" }), runningTurnCount: 0, runningToolRunCount: 0, inParentSlot: false });
+    const admission = admitToolTurn(start.payload, { configuration: testConfiguration(), serverOrigin: testServerOrigin, runtimeAvailable: () => true, consent: () => ({ decision: "run" }), runningToolRunCount: 0 });
     expect(admission).toEqual({ kind: "accept" });
   });
 });
@@ -107,5 +107,15 @@ describe("outbound messages", () => {
     }, aboutId);
     expect(checkOutbound(rejected)).toEqual([]);
     expect(rejected.payload.problem).toMatchObject({ status: 503, code: "connector_busy", request_id: aboutId });
+  });
+});
+
+// Spec: connector.md CN-14. A heartbeat counts the agent slots free now, and says `null` where the PC owner set no limit.
+describe("a heartbeat's free agent slots", () => {
+  it("is a count, or null for no limit, and never below zero", () => {
+    const heartbeat = (free: number | null) => buildConnectorMessage("heartbeat", { running_turn_ids: [], free_turn_slots: free });
+    expect(checkOutbound(heartbeat(null))).toEqual([]);
+    expect(checkOutbound(heartbeat(0))).toEqual([]);
+    expect(checkOutbound(heartbeat(-1))).not.toEqual([]);
   });
 });

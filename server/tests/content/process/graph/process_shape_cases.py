@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.ontology_core import PACKAGED_CORE
 from dmw.content.process.graph.process_graph import (
@@ -49,10 +50,12 @@ EVERY_KIND_CURATED: Final = {kind: frozenset({CURATOR}) for kind in PROCESS_ITEM
 _blobs = iter(range(1, 10_000))
 
 
-def _questions() -> tuple[CompetencyQuestionCheck, ...]:
+def _questions(only: tuple[str, ...]) -> tuple[CompetencyQuestionCheck, ...]:
     checks = []
     for path in sorted((LIBRARY / "competency-questions").glob("*.json")):
         question_id = "-".join(path.stem.split("-")[:2])
+        if question_id not in only:
+            continue
         question = parse_competency_question(path.read_bytes()).content
         assert question.sparql is not None
         checks.append(
@@ -71,15 +74,12 @@ def _questions() -> tuple[CompetencyQuestionCheck, ...]:
     return tuple(checks)
 
 
-CHECKS: Final = GraphChecks(
-    shapes_checks=(
-        ShapesCheck(
-            SHAPES_ID,
-            RdfGraphSource(SHAPES_ID, SHAPES),
-            read_rdf_item_header(SHAPES).inference or InferenceMode.NONE,
-        ),
+PROCESS_SHAPES: Final = (
+    ShapesCheck(
+        SHAPES_ID,
+        RdfGraphSource(SHAPES_ID, SHAPES),
+        read_rdf_item_header(SHAPES).inference or InferenceMode.NONE,
     ),
-    competency_question_checks=_questions(),
 )
 
 
@@ -139,6 +139,7 @@ def graph_of(
             content_version=HEAD,
             project_id=project,
             versions=tuple(versions),
+            types=core_types(),
             curators=curators if curators is not None else EVERY_KIND_CURATED,
         ),
         IRIS,
@@ -146,14 +147,19 @@ def graph_of(
 
 
 async def report_on(
-    settings: DmwSettings, graph: bytes, touched: list[ProcessItemVersion] | None = None
+    settings: DmwSettings,
+    graph: bytes,
+    touched: list[ProcessItemVersion] | None = None,
+    *,
+    questions: tuple[str, ...] = (),
 ) -> CheckReport:
     context = change_context({version.reference: None for version in touched or []}, HEAD, IRIS)
     engine = build_check_engine(settings.data.checks)
     engine.start()
     try:
         model = (RdfGraphSource(PACKAGED_CORE.reference, PACKAGED_CORE.vocabulary.turtle),)
-        return await engine.run_checks(process_check_request(CHECKS, model, graph, context))
+        checks = GraphChecks(PROCESS_SHAPES, _questions(questions))
+        return await engine.run_checks(process_check_request(checks, model, graph, context))
     finally:
         await engine.stop()
 

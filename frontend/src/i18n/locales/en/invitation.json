@@ -1,6 +1,17 @@
 {
-  "checkEmail": "Check your email to confirm your address. Your account also needs installation approval where required.",
-  "intro": "Enter the invitation token you were given, then choose your name and password. This creates your account.",
+  "curates": "Curates: {{kinds}}",
+  "forEmail": "For {{email}}",
+  "groups": "Groups: {{groups}}",
+  "notPending": {
+    "accepted": "This invitation was used already. Sign in instead.",
+    "expired": "This invitation has expired. Ask whoever invited you for a new one.",
+    "revoked": "This invitation was withdrawn. Ask whoever invited you for a new one."
+  },
+  "offer": "{{name}} invited you to DMW.",
+  "offerAdministrator": "You get administrator rights for DMW.",
+  "offerProject": "{{name}} invited you to {{project}}.",
+  "ready": "Your account is ready. Sign in.",
+  "role": "Role: {{role}}",
   "submit": "Create account",
   "title": "Accept an invitation",
   "token": "Invitation token"

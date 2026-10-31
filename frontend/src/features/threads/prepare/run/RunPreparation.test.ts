@@ -36,6 +36,8 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
       { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
       { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
       { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "accept@1", name: "Fictional acceptance", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: "accept_results", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "edit@1", name: "Fictional item edit", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: "edit_item", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
     ],
   }),
   openProjectContent: vi.fn(),
@@ -72,7 +74,7 @@ vi.mock("../../../profile/preferences/userPreferences", async () => {
   return { useUserPreferences: () => ({ ...stars, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: starred } }), changePreferences: vi.fn() };
 });
 
-const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], destination: "expand.subject" };
+const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, destination: "expand.subject" };
 /** The prepared annotation Workflow: it reads the entry; without one the server names it missing. */
 function annotation(subject: string | null): PreparedWorkflow {
   return {
@@ -81,8 +83,8 @@ function annotation(subject: string | null): PreparedWorkflow {
     reasons: subject === null ? [{ code: "missing_context", input: "subject", accepts: SUBJECT_INPUT.accepts }] : [],
     inputs: [{ ...SUBJECT_INPUT, source: subject === null ? "missing" : "context", binding: "subject" }],
     steps: [
-      { stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null },
-      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", llmRequirements: agentStep.llmRequirements ? { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } : null },
+      { stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: false },
+      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", llmRequirements: agentStep.llmRequirements ? { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } : null, needsPerson: false, usesLlm: true },
     ],
     asked: [],
   };
@@ -105,8 +107,6 @@ beforeEach(async () => {
   vi.clearAllMocks();
   starred.clear();
   starred.add("guideline");
-  stars.status = "loaded";
-  stars.saving = false;
   agentStep.llmRequirements = false;
   workedIn.corpusId = "letters";
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
@@ -243,28 +243,19 @@ it("asks for no documents where the Workflow reads none", async () => {
   expect(startButton().disabled).toBe(false);
 });
 
-it("groups the Workflows: favourites first, then the project's, the DMW basis, and the parts folded away (F97)", () => {
-  const chooser = container.querySelector("fieldset");
-  const headings = [...(chooser?.querySelectorAll("h4, summary") ?? [])].map((heading) => heading.textContent);
-  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.parts · Fictional expansion"]);
-  const parts = chooser?.querySelector("details");
-  expect(parts?.open).toBe(false);
-  expect(parts?.textContent).toContain("Fictional expansion");
-  expect(parts?.textContent).toContain("workflows.list.partOf");
-  // A part says where it comes from, as its heading doesn't.
-  expect(parts?.textContent).toContain("workflows.list.groups.basis");
-  // Stars wait while a change saves: each answer replaces the settings shown (Sol F97 S1).
-  const star = () => chooser?.querySelector<HTMLButtonElement>('button[aria-label="workflows.list.star"]');
-  expect(star()?.disabled).toBe(false);
-  // The star's click itself is checked in a browser (the capture): happy-dom activates a label's radio for a button inside it.
+// Spec: A8 (VF0-J1-15): "Accept the knowledge data" starts here, its result picked at the start; a shipped Workflow that starts from its own action, as editing an item, is not offered.
+it("offers the acceptance Workflow, whose result is picked here, and not one that starts from its own action", () => {
+  const offered = container.querySelector("fieldset")?.textContent ?? "";
+  expect(offered).toContain("Fictional acceptance");
+  expect(offered).not.toContain("Fictional item edit");
 });
 
-it("holds the stars while a star is saving (Sol F97 S1)", async () => {
-  stars.saving = true;
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(RunPreparation, { intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null }, requestKey: "request-2", onStarted: vi.fn() }))); await settle(0); });
-  const buttons = [...(container.querySelector("fieldset")?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])];
-  expect(buttons.length).toBeGreaterThan(0);
-  expect(buttons.every((button) => button.disabled)).toBe(true);
+// Spec: F97: the chooser is every Workflow list (`WorkflowGroupList`, its own test); each Workflow's card carries its marks.
+it("groups the Workflows as every Workflow list, each card with its marks (F97)", () => {
+  const card = [...container.querySelectorAll("fieldset details label")].find((label) => label.textContent.includes("Fictional expansion"));
+  expect(card?.textContent).toContain("workflows.list.partOf");
+  expect(card?.textContent).toContain("workflows.list.groups.basis");
+  // The star's click itself is checked in a browser (the capture): happy-dom activates a label's radio for a button inside it.
 });
 
 it("starts a document's entry on the corpus it came with, whatever corpus is chosen later (BA16-07)", async () => {

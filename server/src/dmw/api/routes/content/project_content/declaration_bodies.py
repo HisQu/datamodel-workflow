@@ -26,6 +26,7 @@ from dmw.content.public.process import (
     TypeRef,
     ValueSource,
     WorkflowInputDeclaration,
+    translated_label,
 )
 from dmw.content.public.project import ProjectItemKind
 
@@ -154,13 +155,26 @@ class PlannedInputBody(DeclaredInputBody):
         description="With `takes_item`: the item kinds whose versions may fill it. A "
         "version of a project subtype is checked on the version when the step runs.",
     )
+    asks_person: bool = Field(
+        description="With what has run and this run's values, a person gives it: it is "
+        "required, a value fills it, and nothing else does."
+    )
+    asks_entry: bool = Field(
+        description="With what has run, a person picks the entry it reads: it takes a corpus "
+        "entry, not a value, and nothing fills it, as the Thread works on none."
+    )
 
     @classmethod
-    def of_planned(cls, planned: PlannedInput) -> Self:
-        fields = DeclaredInputBody.of(planned.declaration).model_dump()
+    def of_planned(cls, planned: PlannedInput, language: str | None) -> Self:
+        """`language`: the label in it, where the input's step has one."""
+        declaration = planned.declaration
+        fields = DeclaredInputBody.of(declaration).model_dump()
+        label = translated_label(
+            declaration.name, declaration.label, planned.translations, language
+        )
         wire = planned.wired_from
         return cls(
-            **{**fields, "default": planned.default},
+            **{**fields, "default": planned.default, "label": label},
             value_source=planned.source,
             value=planned.value,
             wired_from=None if wire is None else WireBody(step_key=wire[0], part=wire[1]),
@@ -168,6 +182,8 @@ class PlannedInputBody(DeclaredInputBody):
             takes_item=planned.takes_item,
             lineages=[TypeLineageBody.of(lineage) for lineage in planned.lineages],
             item_kinds=list(planned.item_kinds),
+            asks_person=planned.asks_person,
+            asks_entry=planned.asks_entry,
         )
 
 
@@ -176,9 +192,9 @@ class AskedInputBody(PlannedInputBody):
     destination: str = Field(description="`<flat step key>.<input>`: where a value for it goes.")
 
     @classmethod
-    def of_asked(cls, asked: AskedInput) -> Self:
+    def of_asked(cls, asked: AskedInput, language: str | None) -> Self:
         return cls(
-            **PlannedInputBody.of_planned(asked.input).model_dump(),
+            **PlannedInputBody.of_planned(asked.input, language).model_dump(),
             step_key=asked.step_key,
             destination=asked.destination,
         )
@@ -222,9 +238,20 @@ class StepPlanBody(Body):
         default=None,
         description="What an agent step needs of its LLM; `null` for other steps.",
     )
+    needs_person: bool = Field(
+        description="By its placement alone, before anything ran: a person gives one of its "
+        "inputs, or answers it (a person step's response, a talk step's request). Whatever "
+        "has run, so a step keeps it while a run fills its inputs."
+    )
+    uses_llm: bool | None = Field(
+        description="An LLM carries out part of it: an agent or talk step, or a tool step "
+        "whose tool's contract says so; an embedding model is no LLM. `null` while its tool "
+        "doesn't resolve."
+    )
 
     @classmethod
-    def of(cls, plan: StepPlan) -> Self:
+    def of(cls, plan: StepPlan, language: str | None) -> Self:
+        """`language`: the inputs' labels in it, where their step has them."""
         return cls(
             step_key=plan.key,
             name=plan.name,
@@ -232,10 +259,12 @@ class StepPlanBody(Body):
             ready=plan.ready,
             waits_for=list(plan.waits_for),
             reasons=[DisabledReasonBody.of(reason) for reason in plan.reasons],
-            inputs=[PlannedInputBody.of_planned(item) for item in plan.inputs],
-            asked=[AskedInputBody.of_asked(item) for item in plan.asked],
+            inputs=[PlannedInputBody.of_planned(item, language) for item in plan.inputs],
+            asked=[AskedInputBody.of_asked(item, language) for item in plan.asked],
             prompt=plan.prompt,
             llm_requirements=None
             if plan.llm_requirements is None
             else LlmRequirementsBody.of(plan.llm_requirements),
+            needs_person=plan.needs_person,
+            uses_llm=plan.uses_llm,
         )

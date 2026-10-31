@@ -69,6 +69,8 @@ from dmw.accounts.domain.installation_settings import (
 )
 from dmw.accounts.domain.invitations import (
     Invitation,
+    InvitationOffer,
+    InvitationPreview,
     InvitationState,
     InvitationTerms,
     InvitedMembership,
@@ -107,6 +109,7 @@ from dmw.accounts.domain.preferences import (
     WorkflowGraphDensity,
     WorkflowGraphLayout,
 )
+from dmw.accounts.domain.project_access import AccessSource, PersonAccess, PersonHolding
 from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
 from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
 from dmw.accounts.domain.projects import (
@@ -123,7 +126,7 @@ from dmw.accounts.domain.scoped_tokens import (
     TokenScopeFilter,
 )
 from dmw.accounts.domain.sessions import Session, SessionState, SessionTransport
-from dmw.accounts.domain.users import AccountRole, AccountState, MessageLocale, User
+from dmw.accounts.domain.users import AccountRole, AccountState, AccountWait, MessageLocale, User
 from dmw.accounts.domain.values import (
     REASON_MAXIMUM_LENGTH,
     DisplayName,
@@ -201,10 +204,12 @@ __all__ = [
     "RULED_ACTIONS",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
+    "AccessSource",
     "AccountRole",
     "AccountState",
     "AccountStateChange",
     "AccountSuggestion",
+    "AccountWait",
     "AccountsModule",
     "Action",
     "AuthenticatedConnector",
@@ -264,6 +269,8 @@ __all__ = [
     "InstallationSettingsRecord",
     "Invitation",
     "InvitationId",
+    "InvitationOffer",
+    "InvitationPreview",
     "InvitationState",
     "InvitationTerms",
     "InvitedMembership",
@@ -286,6 +293,8 @@ __all__ = [
     "PermissionChange",
     "PermissionEvent",
     "PermissionEventId",
+    "PersonAccess",
+    "PersonHolding",
     "PersonalMemoryPolicy",
     "Principal",
     "Project",

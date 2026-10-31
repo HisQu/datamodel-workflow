@@ -14,7 +14,7 @@ import type { StepRunner } from "../useStepRunner";
 import type { ProducerProgress } from "../../stepPlans/StepReadiness";
 import { RunAgainMenu } from "../currentStep/ChangeStepMenu";
 import CurrentStep from "../currentStep/CurrentStep";
-import { mayRunStep } from "../currentStep/stepRunPermission";
+import { actionOffer, allows, type ActionOffer } from "../viewerActions";
 import type { StepFocusView } from "../currentStep/useStepFocus";
 import { useRunDraft } from "../currentStep/useRunDraft";
 import OutputsSoFar from "../switch/OutputsSoFar";
@@ -51,7 +51,7 @@ const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermine
 
 export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
+  const { threadId, overview, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
   const [switching, setSwitching] = useState(false);
   const switchOptions = useSwitchOptions(threadId, `${overview.workflow ?? ""} ${JSON.stringify(progress)}`);
   const order = Object.keys(progress);
@@ -88,14 +88,19 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   );
   if (overview.workflow === null) return null;
   const workflow = overview.workflow;
-  const mayRun = viewerIsHost && mayRunStep(mayWrite, overview.state, null);
   const submitting = runner.state.status === "submitting";
-  const runAll = mayRun && runTo === null ? reach.runAll : null;
+  // Module C's decisions for this viewer (W-22 slice 2): run, run to and stop; reach and readiness are the plans'. One
+  // refused to this viewer stays in view and says why.
+  const refusalWords = (offer: ActionOffer) => (offer.refusal === null ? undefined : t(`threads.refusals.${offer.refusal}`));
+  const runToOffer = (stepKey: string) => actionOffer(overview.viewer, "run_to", stepKey);
+  const runAll = runTo === null && reach.runAll !== null ? reach.runAll : null;
+  const runAllOffer = runAll === null ? null : runToOffer(runAll);
+  const stopOffer = runTo === null ? null : actionOffer(overview.viewer, "stop_run_to");
+  const switchOffer = actionOffer(overview.viewer, "switch_workflow");
   const position = current === null ? order.length : current.position - 1;
   const before = order.slice(0, position);
   const after = current === null ? [] : order.slice(current.position);
-  // Whether the viewer may run this step now, by its kind: a person step also in a saved Thread.
-  const mayRunThis = (stepKey: string) => viewerIsHost && mayRunStep(mayWrite, overview.state, steps.get(stepKey)?.step?.kind ?? null);
+  const mayRunThis = (stepKey: string) => allows(overview.viewer, "run_step", stepKey);
   // A step a run skipped runs again like a done one (PC-4).
   const earlier = order.filter((stepKey) => (progress[stepKey] === "done" || progress[stepKey] === "skipped") && mayRunThis(stepKey));
   /** What a step a row waits for is doing in this run, when its plan alone would mislead (TR-B1-02). */
@@ -114,7 +119,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   /** A chip that opens the entry showing it, when one does (W-22). */
   const evidence = (entry: number | null | undefined, chip: ReactNode) =>
     entry == null ? chip : <Link to={appPaths.thread(threadId, entry)} title={`#${String(entry)}`}>{chip}</Link>;
-  const row = (stepKey: string, onRunTo: (() => void) | null) => (
+  const row = (stepKey: string, runToHere: ActionOffer | null) => (
     <StepRow
       key={stepKey}
       stepKey={stepKey}
@@ -125,7 +130,8 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
       plans={plans}
       bindings={focus.bindings}
       stepName={stepName}
-      onRunTo={onRunTo}
+      onRunTo={runToHere === null ? null : () => { runToStep(stepKey); }}
+      runToUnavailable={runToHere === null ? undefined : refusalWords(runToHere)}
       runToTitle={skipsTitle(stepKey)}
       onRun={progress[stepKey] === "skipped" && mayRunThis(stepKey) ? (values) => { runner.run(stepKey, values); } : null}
       runBusy={submitting || openTurn !== null}
@@ -163,15 +169,15 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
           {runTo === null ? null : (
             <>
               <Chip tone="info" size="compact">{t("threads.steps.runningTo", { step: `${numberOf(runTo)}. ${stepName(runTo)}` })}</Chip>
-              {viewerIsHost ? (
-                <AppButton variant="ghost" size="xs" disabled={submitting} onClick={() => { runner.act("run_to", null); }}>
+              {stopOffer === null ? null : (
+                <AppButton variant="ghost" size="xs" disabled={submitting} unavailable={refusalWords(stopOffer)} onClick={() => { runner.act("run_to", null); }}>
                   {t("threads.steps.stop")}
                 </AppButton>
-              ) : null}
+              )}
             </>
           )}
-          {runAll === null ? null : (
-            <AppButton variant="secondary" size="xs" disabled={submitting} title={skipsTitle(runAll)} onClick={() => { runToStep(runAll); }}>
+          {runAll === null || runAllOffer === null ? null : (
+            <AppButton variant="secondary" size="xs" disabled={submitting} title={skipsTitle(runAll)} unavailable={refusalWords(runAllOffer)} onClick={() => { runToStep(runAll); }}>
               {t("threads.steps.runAll")}
             </AppButton>
           )}
@@ -180,8 +186,8 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
             <RunAgainMenu earlier={earlier} stepName={stepName} busy={submitting || openTurn !== null} onRunAgainFrom={(stepKey) => { runner.run(stepKey); }} />
           )}
           {/* A switch is the host's entry in the log, as in a saved Thread too; it runs nothing. */}
-          {viewerIsHost && mayWrite && !switching ? (
-            <AppButton variant="ghost" size="xs" onClick={() => { setSwitching(true); }}>{t("threads.switch.open")}</AppButton>
+          {switchOffer !== null && !switching ? (
+            <AppButton variant="ghost" size="xs" unavailable={refusalWords(switchOffer)} onClick={() => { setSwitching(true); }}>{t("threads.switch.open")}</AppButton>
           ) : null}
         </span>
       </header>
@@ -210,10 +216,10 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
           <ol className="mt-1 space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
         </details>
       )}
-      <CurrentStep focus={focus} progress={progress} runner={runner} draft={draft} />
+      <CurrentStep focus={focus} runner={runner} draft={draft} earlier={earlier} />
       {after.length === 0 ? null : (
         <ol className="space-y-0.5">
-          {after.map((stepKey) => row(stepKey, mayRun && runTo !== stepKey && reach.runTo.has(stepKey) ? () => { runToStep(stepKey); } : null))}
+          {after.map((stepKey) => row(stepKey, runTo !== stepKey && reach.runTo.has(stepKey) ? runToOffer(stepKey) : null))}
         </ol>
       )}
       {current === null && runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}

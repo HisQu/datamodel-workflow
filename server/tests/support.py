@@ -23,9 +23,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
 
 MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
-LIBRARY_SEED_MARKER: Final = "library_seed"
-"""A test of the session's seeded library (`tests/api/routes/conftest.py`): these tests share
-one xdist group, so one worker seeds it once."""
 LIBRARY_INSTALL_MARKER: Final = "library_install"
 """A test that installs the shipped library (`server/seed/library`) in a database of its own,
 which takes minutes: these tests run first, side by side on separate xdist workers."""

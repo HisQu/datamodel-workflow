@@ -5,8 +5,9 @@ The one owner of which data model a content version has; every reader takes it f
 never from the files shipped with the server:
 
 - the process checks (`process_sources`);
-- the type model (`process_contracts.closure_types`) and the data types agents read
-  (`type_contracts`);
+- the type model (`version_types`), which step plans and the process graph type inputs by
+  and a definition's declared defaults are read against (`definition_references`), and the
+  data types agents read (`type_contracts`);
 - DMW's vocabularies as agents search them (`dmw_vocabularies.py`);
 - the ontology reads (`ontology.read_model_graph`), by a named view: agents and selectors
   read the version's own domain model (`ClosureView.DOMAIN`), the Data model page every
@@ -38,6 +39,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.ontology_core import (
     DMW_ONTOLOGIES_MENTION,
     PROCESS_ONTOLOGY_MENTION,
@@ -55,6 +57,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.graph.cache import ProcessGraphCache
     from dmw.content.process.graph.ontology_core import OntologyCore
     from dmw.content.project.item_files import ItemFileCodec
@@ -325,3 +328,26 @@ class ModelClosureService:
         """The DMW process ontology the content version's pinned closure uses."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(lambda: model_closure(self._context, version).core)
+
+
+def version_types(
+    context: ContentContext, version: CollectionVersionRef, store: VersionStore | None = None
+) -> TypeModel:
+    """The data types of the version's pinned closure (ADR-0032 D1), from the cache if it
+    holds them: what the step plans and the process graph type inputs by, and a definition's
+    declared defaults are read against. `store` is its repository if the caller has it
+    open."""
+    closure = model_closure(context, version, store)
+    return context.process_graphs.type_model(
+        version, lambda: closure_types(closure, context.item_files)
+    )
+
+
+def closure_types(closure: ModelClosure, codec: ItemFileCodec) -> TypeModel:
+    """The data types of the closure's core and of all its modules, domain and process
+    extensions alike."""
+    return core_types(closure.core.vocabulary.turtle).extended(
+        triple
+        for module in closure.modules()
+        for triple in codec.rdf.parse(module.content).graph.triples
+    )

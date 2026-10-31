@@ -1,6 +1,7 @@
-import { ACCOUNT_ROLES, ACCOUNT_STATES, type AccountRole, type AccountState } from "./accountsApi";
+import { ACCOUNT_ROLES, ACCOUNT_STATES, ACCOUNT_WAITS, type AccountRole, type AccountState, type AccountWait } from "./accountsApi";
 import { requestJson } from "./http/httpClient";
 import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { decodeInvitationOffer, type InvitationOffer } from "./invitationsApi";
 
 /**
  * Account administration (administrators, `manage_accounts`): the registrations that wait for
@@ -8,17 +9,23 @@ import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObj
  * `server/src/dmw/api/routes/accounts/users.py`.
  */
 
-export interface PendingAccount {
+export interface Account {
   readonly userId: string;
   readonly email: string;
   readonly displayName: string;
   readonly accountRole: AccountRole;
   /** A passwordless historical actor, rather than a sign-up. */
   readonly invited: boolean;
-  /** `pending_verification`: the email is not confirmed yet; `pending_approval`: it is. */
   readonly state: AccountState;
   /** ISO 8601. */
   readonly registeredAt: string;
+}
+
+export interface PendingAccount extends Account {
+  /** `approval`: the administrator's turn. */
+  readonly waitsFor: AccountWait;
+  /** The invitation it came from: who invited whom into what. */
+  readonly invitation: InvitationOffer | null;
 }
 
 export function listPendingAccounts(signal?: AbortSignal): Promise<readonly PendingAccount[]> {
@@ -26,29 +33,46 @@ export function listPendingAccounts(signal?: AbortSignal): Promise<readonly Pend
     method: "GET",
     path: "/accounts/users/pending",
     signal,
-    decodeResponse: (body) => readArray(body, "pending accounts", (item) => decodeAccount(readObject(item, "user"))),
+    decodeResponse: (body) => readArray(body, "pending accounts", (item) => {
+      const user = readObject(item, "user");
+      const invitation = user["invitation"];
+      return {
+        ...decodeAccount(user),
+        waitsFor: readOneOf(user, "waits_for", ACCOUNT_WAITS),
+        invitation: invitation === null ? null : decodeInvitationOffer(readObject(invitation, "invitation")),
+      };
+    }),
   });
 }
 
-/** Every account of the installation, in the same shape (administrators). */
-export function listAccounts(signal?: AbortSignal): Promise<readonly PendingAccount[]> {
+/** An account in the list of all of them, with what it waits for, as the server says. */
+export interface ListedAccount extends Account {
+  /** `null`: it waits for nothing. */
+  readonly waitsFor: AccountWait | null;
+}
+
+/** Every account of the installation (administrators). */
+export function listAccounts(signal?: AbortSignal): Promise<readonly ListedAccount[]> {
   return requestJson({
     method: "GET",
     path: "/accounts/users",
     signal,
-    decodeResponse: (body) => readArray(body, "accounts", (item) => decodeAccount(readObject(item, "user"))),
+    decodeResponse: (body) => readArray(body, "accounts", (item) => {
+      const user = readObject(item, "user");
+      return { ...decodeAccount(user), waitsFor: user["waits_for"] === null ? null : readOneOf(user, "waits_for", ACCOUNT_WAITS) };
+    }),
   });
 }
 
-export function approveAccount(userId: string): Promise<PendingAccount> {
+export function approveAccount(userId: string): Promise<Account> {
   return decide(userId, "approve");
 }
 
-export function rejectAccount(userId: string): Promise<PendingAccount> {
+export function rejectAccount(userId: string): Promise<Account> {
   return decide(userId, "reject");
 }
 
-function decide(userId: string, decision: "approve" | "reject"): Promise<PendingAccount> {
+function decide(userId: string, decision: "approve" | "reject"): Promise<Account> {
   return requestJson({
     method: "POST",
     path: `/accounts/users/${encodeURIComponent(userId)}/${decision}`,
@@ -56,7 +80,7 @@ function decide(userId: string, decision: "approve" | "reject"): Promise<Pending
   });
 }
 
-function decodeAccount(user: JsonObject): PendingAccount {
+function decodeAccount(user: JsonObject): Account {
   return {
     userId: readString(user, "id"),
     email: readString(user, "email"),

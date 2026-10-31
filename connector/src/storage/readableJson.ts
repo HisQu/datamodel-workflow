@@ -10,8 +10,8 @@
  *
  * Twin of the server's `dmw.kernel.json_forms.readable`. This file exists twice, byte for
  * byte: `connector/src/storage/readableJson.ts` and `frontend/src/shared/formatting/readableJson.ts`
- * (the packages share no code). Both run `schema/readable-json/golden.json`, and the
- * connector's test checks the copies are equal.
+ * (the packages share no code). Both run `schema/readable-json/golden.json` and the same
+ * behavioural cases for non-JSON values and sparse arrays.
  */
 export const READABLE_JSON_WIDTH = 100;
 const INDENT = "  ";

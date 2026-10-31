@@ -1,5 +1,5 @@
-"""Permission groups, pure (F18, built provisionally): nesting, reach and the strongest
-role. Fictional groups only."""
+"""Permission groups, pure (F18, built provisionally): nesting, reach, the strongest
+role and what reaches a person. Fictional groups only."""
 
 from __future__ import annotations
 
@@ -10,12 +10,15 @@ import pytest
 
 from dmw.accounts import Group, GroupId, GroupName, ProjectRole
 from dmw.accounts.domain.groups import (
+    GroupGrant,
+    GroupMember,
     check_grantable,
     check_parent,
     strongest_role,
     with_enclosing_groups,
     with_inner_groups,
 )
+from dmw.accounts.domain.project_access import project_holdings
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 
@@ -70,3 +73,32 @@ def test_project_groups_nest_in_nothing_and_serve_their_own_project() -> None:
     with pytest.raises(DmwError):
         check_grantable(own, ProjectId.generate())
     check_grantable(STAFF, ProjectId.generate())
+
+
+def test_a_role_reaching_a_person_twice_shows_its_group_once() -> None:
+    """F133: the people list names each group a role comes through once, also for someone in
+    the group and in a group inside it."""
+    reader = UserId.generate()
+    holdings = project_holdings(
+        memberships=(),
+        grants=[
+            GroupGrant(
+                project_id=PROJECT,
+                group_id=STAFF.id,
+                role=ProjectRole.CONTRIBUTOR,
+                granted_by=CREATOR,
+                granted_at=AT,
+            )
+        ],
+        curations=(),
+        groups=GROUPS,
+        group_members=[
+            GroupMember(group_id=group_id, user_id=reader, added_by=CREATOR, added_at=AT)
+            for group_id in (STAFF.id, JUNIORS.id)
+        ],
+        assignments=(),
+    )
+    assert [
+        (holding.user_id, holding.role, [source.group for source in holding.sources])
+        for holding in holdings
+    ] == [(reader, ProjectRole.CONTRIBUTOR, [STAFF])]

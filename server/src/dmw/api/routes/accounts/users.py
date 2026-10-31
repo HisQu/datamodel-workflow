@@ -7,15 +7,16 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
+from dmw.accounts import AccountWait
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.responses import AccountPermissionEvent, UserBody
+from dmw.api.routes.accounts.responses import AccountPermissionEvent, InvitationOfferBody, UserBody
 from dmw.kernel.ids import UserId
 
 users_router = APIRouter(prefix="/accounts/users", tags=["accounts"])
@@ -29,9 +30,29 @@ _STATE_CHANGE_RESPONSES: dict[int | str, dict[str, object]] = {
 }
 
 
+class AccountBody(UserBody):
+    waits_for: AccountWait | None = Field(
+        description="What a pending account waits for now (F133); None for the others."
+    )
+
+
 @users_router.get("", summary="All accounts", responses=AUTHENTICATED_ROUTE_RESPONSES)
-async def list_users(principal: CurrentPrincipal, accounts: Accounts) -> list[UserBody]:
-    return [UserBody.of(user) for user in await accounts.users.list_users(principal)]
+async def list_users(principal: CurrentPrincipal, accounts: Accounts) -> list[AccountBody]:
+    return [
+        AccountBody(
+            **UserBody.of(user).model_dump(), waits_for=await accounts.onboarding.wait_of(user)
+        )
+        for user in await accounts.users.list_users(principal)
+    ]
+
+
+class PendingAccountBody(UserBody):
+    waits_for: AccountWait = Field(
+        description="What the account waits for now; `approval` is the administrator's (F133)."
+    )
+    invitation: InvitationOfferBody | None = Field(
+        description="The invitation the account came from: who invited whom into what (F133)."
+    )
 
 
 @users_router.get(
@@ -39,8 +60,22 @@ async def list_users(principal: CurrentPrincipal, accounts: Accounts) -> list[Us
     summary="Registrations waiting for an administrator, oldest first",
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
-async def list_pending_users(principal: CurrentPrincipal, accounts: Accounts) -> list[UserBody]:
-    return [UserBody.of(user) for user in await accounts.users.list_pending(principal)]
+async def list_pending_users(
+    principal: CurrentPrincipal, accounts: Accounts
+) -> list[PendingAccountBody]:
+    pending = await accounts.users.list_pending(principal)
+    offers = await accounts.invitations.offers_accepted_by(principal, [user.id for user in pending])
+    now = accounts.clock.now()
+    return [
+        PendingAccountBody(
+            **UserBody.of(user).model_dump(),
+            waits_for=await accounts.onboarding.waits_for(user),
+            invitation=InvitationOfferBody.of_offer(offers[user.id], now=now)
+            if user.id in offers
+            else None,
+        )
+        for user in pending
+    ]
 
 
 class SignUpNotificationPreference(BaseModel):

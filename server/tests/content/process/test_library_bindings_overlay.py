@@ -81,23 +81,23 @@ async def test_a_commit_that_drops_the_pin_cannot_use_the_library(
     library, version, _step, flow = await fictional_library(mongo_content)
     project, _labels = await pinning_project(mongo_content, library, version)
     bindings = (await _bindings_reference(mongo_content, project)).item_id
-    other, other_version, _other_step, _other_flow = await fictional_library(mongo_content)
-    edits: dict[str, ItemEdit] = {
-        "remove": RemoveItem(kind=ProjectItemKind.ARTIFACT, item_id=bindings),
-        "change_schema": ReplaceItem(
+    if change == "remove":
+        edit: ItemEdit = RemoveItem(kind=ProjectItemKind.ARTIFACT, item_id=bindings)
+    elif change == "change_schema":
+        edit = ReplaceItem(
             item_id=bindings,
             content=bindings_artifact(ModuleKind.PROJECT).model_copy(
                 update={"schema_name": "fictional-other/1"}
             ),
-        ),
-        "replace_pins": ReplaceItem(
+        )
+    else:
+        other, other_version, _other_step, _other_flow = await fictional_library(mongo_content)
+        edit = ReplaceItem(
             item_id=bindings,
             content=bindings_artifact(
                 ModuleKind.PROJECT, libraries={str(other): str(other_version)}
             ),
-        ),
-    }
-    edit = edits[change]
+        )
 
     refused = await _refused(
         mongo_content, project, [edit, CreateItem(await _workflow(mongo_content, flow))]
@@ -199,9 +199,9 @@ async def test_a_project_keeps_at_most_one_bindings_artifact(
 ) -> None:
     """A second bindings artifact next to the stored one, or two in one commit, are
     refused at the edit that adds them."""
-    library, version, _step, _flow = await fictional_library(mongo_content)
-    project, _labels = await pinning_project(mongo_content, library, version)
-    second = bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
+    project = ProjectId.generate()
+    second = bindings_artifact(ModuleKind.PROJECT)
+    await merged(mongo_content, project, [CreateItem(second)])
 
     beside_stored = await _refused(mongo_content, project, [CreateItem(second)])
     fresh = ProjectId.generate()
@@ -217,10 +217,10 @@ async def test_a_bindings_draft_is_checked_against_the_bindings_saving_it_leaves
 ) -> None:
     """Checking a draft uses the same answer as saving it: a draft that would be a second
     bindings artifact is a problem, one that replaces the stored one is not."""
-    library, version, _step, _flow = await fictional_library(mongo_content)
-    project, _labels = await pinning_project(mongo_content, library, version)
+    project = ProjectId.generate()
+    draft = bindings_artifact(ModuleKind.PROJECT)
+    await merged(mongo_content, project, [CreateItem(draft)])
     stored = (await _bindings_reference(mongo_content, project)).item_id
-    draft = bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
     body = draft.model_dump(mode="json", by_alias=True)
 
     second = await mongo_content.process_items.validate_definition(project, ItemId.generate(), body)

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Query
 
 from dmw.accounts import Action, ProjectResource
 from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
+from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.threads.bodies import (
     AcceptForkOfferBody,
     AcceptHostOfferBody,
@@ -28,6 +29,7 @@ from dmw.api.routes.threads.bodies import (
     StartQuestionBody,
     StartRouteOptionsBody,
     ThreadBody,
+    overview_body,
 )
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
 from dmw.api.routes.threads.route_option_bodies import AutomaticHostBody, RouteOptionsBody
@@ -58,7 +60,7 @@ async def attach_connector(thread_id: str, body: AttachBody, caller: Caller) -> 
         settings=body.settings,
         expected_last_entry=body.expected_last_entry_number,
     )
-    return ThreadBody.of(await caller.threads.reads.overview(thread.thread_id))
+    return await overview_body(caller, thread.thread_id)
 
 
 @hosting_router.post(
@@ -69,7 +71,7 @@ async def attach_connector(thread_id: str, body: AttachBody, caller: Caller) -> 
 async def detach_connector(thread_id: str, caller: Caller) -> ThreadBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.PROPOSE_CHANGE)
     await caller.threads.hosting.detach(thread.thread_id, caller.principal.user_id)
-    return ThreadBody.of(await caller.threads.reads.overview(thread.thread_id))
+    return await overview_body(caller, thread.thread_id)
 
 
 @hosting_router.post(
@@ -84,7 +86,7 @@ async def close_thread(thread_id: str, caller: Caller) -> ThreadBody:
         caller.principal.user_id,
         actor_administers_project=await caller.administers(thread.project_id),
     )
-    return ThreadBody.of(await caller.threads.reads.overview(thread.thread_id))
+    return await overview_body(caller, thread.thread_id)
 
 
 @hosting_router.post(
@@ -95,7 +97,7 @@ async def close_thread(thread_id: str, caller: Caller) -> ThreadBody:
 async def reopen_thread(thread_id: str, caller: Caller) -> ThreadBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     await caller.threads.hosting.reopen(thread.thread_id, caller.principal.user_id)
-    return ThreadBody.of(await caller.threads.reads.overview(thread.thread_id))
+    return await overview_body(caller, thread.thread_id)
 
 
 @hosting_router.patch(
@@ -178,7 +180,7 @@ async def workflow_action(thread_id: str, body: WorkflowActionBody, caller: Call
     responses=THREAD_RESPONSES,
 )
 async def read_workflow_switch(
-    thread_id: str, body: WorkflowSwitchBody, caller: Caller
+    thread_id: str, body: WorkflowSwitchBody, caller: Caller, language: RequestLanguage
 ) -> WorkflowSwitchOptionsBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     options = await caller.threads.switches.options(
@@ -187,7 +189,7 @@ async def read_workflow_switch(
         carried=body.carried_choices(),
         values=body.input_values,
     )
-    return WorkflowSwitchOptionsBody.of(options)
+    return WorkflowSwitchOptionsBody.of(options, language)
 
 
 @hosting_router.post(
@@ -382,7 +384,7 @@ async def accept_host_offer(offer_id: str, body: AcceptHostOfferBody, caller: Ca
         expected_last_entry=body.expected_last_entry_number,
         actor=caller.principal.user_id,
     )
-    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+    return await overview_body(caller, loaded.thread.thread_id)
 
 
 @hosting_router.post(
@@ -401,7 +403,7 @@ async def approve_host_request(
         expected_last_entry=body.expected_last_entry_number,
         actor=caller.principal.user_id,
     )
-    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+    return await overview_body(caller, loaded.thread.thread_id)
 
 
 @hosting_router.post(
@@ -461,4 +463,4 @@ async def accept_fork_offer(
         actor=caller.principal.user_id,
         client_key=body.client_request_id,
     )
-    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+    return await overview_body(caller, loaded.thread.thread_id)

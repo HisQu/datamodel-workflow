@@ -21,6 +21,7 @@ from tests.support import admit_any_pins
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.versioning.ports import RepositoryPath, StoredFile, VersionStore
 
@@ -74,10 +75,11 @@ def test_a_cold_version_is_indexed_while_another_one_is_still_being_built() -> N
     store = cast("VersionStore", EmptyTrees())
     # An empty tree reads no item file and no step.
     codec, catalogue = cast("ItemFileCodec", None), cast("StepCatalogue", None)
+    types = cast("TypeModel", None)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        building = pool.submit(indexes.at, slow, store, codec, catalogue)
+        building = pool.submit(indexes.at, slow, store, codec, catalogue, types)
         assert started.wait(5)
-        reading = pool.submit(indexes.at, cold, store, codec, catalogue)
+        reading = pool.submit(indexes.at, cold, store, codec, catalogue, types)
         try:
             assert reading.result(timeout=1).items == ()
         finally:

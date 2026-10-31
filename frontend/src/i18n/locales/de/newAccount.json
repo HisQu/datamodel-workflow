@@ -4,6 +4,5 @@
   "displayName": "Ihr Name",
   "email": "E-Mail",
   "password": "Passwort",
-  "passwordHint": "Die Mindestlänge legt der Server fest; er meldet sich, wenn das Passwort zu kurz ist.",
   "passwordMismatch": "Die Passwörter stimmen nicht überein."
 }

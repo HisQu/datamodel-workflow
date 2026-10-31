@@ -226,7 +226,7 @@ at transport level. State is rebuilt from the hello:
 | `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_browser`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
 | `agent_sign_in.started` | feature `agent_sign_in/1`: `outcome`: `started`, `already_open`, `not_available` | `in_reply_to` the `agent_sign_in.start`; `not_available`: no such agent is on, or the connector is starting or stopping, so the web app opens the page instead; no credential reaches the server |
 | `tool_approval.answered` | feature `tool_approvals/1`: `outcome`: `recorded`, `not_pending`, `expired`, `off`, `not_owner` | `in_reply_to` the `tool_approval.answer`; `recorded` only for the paired account, for that exact waiting request, once, before it expires, and while the PC's owner allows answers from the web app |
-| `heartbeat` | `running_turn_ids`, `free_turn_slots` | lossy |
+| `heartbeat` | `running_turn_ids`, `free_turn_slots` (`null`: unlimited) | lossy |
 | `error` | `problem` | |
 | `keychain.get`, `keychain.put` | (after the MVP) | below |
 
@@ -235,7 +235,10 @@ tool_call_id, title, tool_kind, status}`, `{kind: "plan", entries: [{content, pr
 status}]}` ([connector.md CN-5](connector.md#cn-5--running-a-turn-through-acp-the-subscription-route))
 or, from a tool turn, `{kind: "work_progress", done, total}`: the tool's own count of its work,
 such as documents converted, which its SDK writes and the connector reads about once a second
-(F67).
+(F67); before it, with feature `tool_model_provisioning/1`, `{kind: "model_download",
+received_bytes, finished}`: the bytes of the local model the tool names, fetched once per PC
+before the tool's time starts (vector-search.md V-4), and `finished` once it is there and the
+tool starts.
 
 `TurnFinished`:
 
@@ -258,7 +261,8 @@ such as documents converted, which its SDK writes and the connector reads about 
 
 `CapabilityReport`: `connector_version`, `platform {os, arch}`, `agents: [AgentReport]`,
 `api_routes: [ApiRouteReport]`, `permission_profiles: [ProfileReport]`,
-`skill_servers: [name]`, `maximum_concurrent_turns`.
+`skill_servers: [name]`, `maximum_concurrent_turns`: the PC owner's agents-at-once setting,
+`null` for unlimited ([connector.md CN-14](connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct)).
 
 | Report | Fields |
 |---|---|
@@ -296,7 +300,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 | `connector_revoked` | 403 | server | the device was revoked |
 | `connector_offline` | 409 | server (HTTP) | attaching a Thread to an offline connector |
 | `connector_lost` | 503 | server | a running turn's connector did not return |
-| `connector_busy` | 503 | connector | no free turn, tool run or agent process slot, or the connector is stopping for an update (retriable); the server keeps the turn queued and shows it as waiting for a free slot (CN-14) |
+| `connector_busy` | 503 | connector | no free agent slot or tool run slot, or the connector is stopping for an update (retriable); the server keeps the turn queued and shows it as waiting for a free slot (CN-14) |
 | `agent_unavailable` | 503 | connector | agent not installed, not logged in or failed |
 | `model_unavailable` | 422 | connector | the agent or route does not offer the LLM |
 | `permission_profile_unknown` | 422 | connector | no such profile |
@@ -444,8 +448,10 @@ sequenceDiagram
 - `dmw-export-schemas <schema folder>` (server) writes
   `schema/connector-protocol/server-to-connector.schema.json` and
   `connector-to-server.schema.json`: JSON Schema 2020-12, one discriminated union on
-  `type` each, the error code enum included. It also writes `schema/thread-live/`
-  ([threads.md T-17](threads.md#t-17--schemas)).
+  `type` each, the error code enum included; and `frozen-source-scope.schema.json`, C's
+  descriptor of a frozen source scope (`frozen_scopes/models.py` `FrozenScope`), which the
+  connector checks a tool input against before it reads the scope's units (C3-09). It also
+  writes `schema/thread-live/` ([threads.md T-17](threads.md#t-17--schemas)).
 - `schema/connector-protocol/examples/<type>.json`: one example per message type,
   written by hand, fictional values. Server tests parse each with the Pydantic models and
   write it back unchanged; connector tests validate each with Ajv against the exported
@@ -529,9 +535,9 @@ which the connector does not read.
 
 - **Feature `tool_runs_in_turn/1`** (2026-10-28, built provisionally, awaiting acceptance):
   an agent's run names its agent turn in `called_in`, sent only when both sides list the
-  feature. The connector admits it in that turn's slot: it counts against
-  `maximum_concurrent_tool_runs`, not `maximum_concurrent_turns`, while the agent turn is
-  running there. So two agent turns holding both default slots still get the runs their
-  `run_tool` calls wait on. A tool run never waits on another turn, so the tool run limit
-  can delay one but not deadlock it. A connector without the feature gets no `called_in`
-  and admits the run as any tool turn.
+  feature. Since PK-2 every tool run counts only against `maximum_concurrent_tool_runs` and
+  holds no agent slot ([connector.md CN-14](connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct)),
+  so agent turns holding every slot still get the runs their `run_tool` calls wait on, and
+  `called_in` no longer changes admission. A tool run never waits on another turn, so the
+  tool run limit can delay one but not deadlock it. A connector without the feature gets no
+  `called_in` and admits the run as any tool turn.

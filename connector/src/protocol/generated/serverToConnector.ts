@@ -169,6 +169,7 @@ export type Code =
   | "workspace_access_denied"
   | "tool_input_unavailable"
   | "tool_environment_failed"
+  | "tool_model_unavailable"
   | "tool_output_upload_failed"
   | "no_active_turn"
   | "tool_not_allowed"
@@ -430,7 +431,8 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
-  | "memory";
+  | "memory"
+  | "result";
 /**
  * The heap limit (`--max-old-space-size`).
  */

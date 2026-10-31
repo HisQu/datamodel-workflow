@@ -17,7 +17,7 @@ const made: MadeOutput[] = [
 ];
 
 function planned(name: string, label: string): PlannedInput {
-  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
+  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false };
 }
 
 function exposed(name: string, destination: string, label: string): ExposedInput {
@@ -29,7 +29,7 @@ function missing(name: string): DisabledReason {
 }
 
 function plan(stepKey: string, inputs: PlannedInput[], reasons: DisabledReason[]): StepPlan {
-  return { stepKey, name: stepKey, stepKind: "human", ready: reasons.length === 0, waitsFor: [], reasons, inputs, asked: [], prompt: null, llmRequirements: null };
+  return { stepKey, name: stepKey, stepKind: "human", ready: reasons.length === 0, waitsFor: [], reasons, inputs, asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: false };
 }
 
 /** "Review notes": its first step takes notes and a guideline, its second labels. */

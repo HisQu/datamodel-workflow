@@ -183,6 +183,7 @@ export type Code =
   | "workspace_access_denied"
   | "tool_input_unavailable"
   | "tool_environment_failed"
+  | "tool_model_unavailable"
   | "tool_output_upload_failed"
   | "no_active_turn"
   | "tool_not_allowed"
@@ -299,7 +300,11 @@ export type EnvironmentDigest = string;
  */
 export type Revision = string | null;
 export type Version2 = string | null;
-export type MaximumConcurrentTurns = number;
+/**
+ * The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before
+ * PK-2 report their turn limit.
+ */
+export type MaximumConcurrentTurns = number | null;
 export type AccessSetting = "allow" | "deny";
 export type HasWorkspace = boolean;
 /**
@@ -492,7 +497,15 @@ export type Kind2 = "plan";
 export type Done = number;
 export type Kind3 = "work_progress";
 export type Total = number;
-export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
+/**
+ * The model is on the PC and the tool starts: the step no longer says it downloads.
+ */
+export type Finished = boolean;
+export type Kind4 = "model_download";
+export type ReceivedBytes = number;
+export type Events = (
+  MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent | ModelDownloadEvent
+)[];
 /**
  * Increases per turn; the hub drops anything not newer than what it has.
  */
@@ -651,7 +664,8 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
-  | "memory";
+  | "memory"
+  | "result";
 /**
  * Echoes the request's, so the server checks the memo key it recorded.
  */
@@ -779,7 +793,10 @@ export type InReplyTo13 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId13 = string;
-export type FreeTurnSlots = number;
+/**
+ * Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.
+ */
+export type FreeTurnSlots = number | null;
 export type RunningTurnIds = string[];
 export type Protocol13 = "dmw-connector/1";
 /**
@@ -1170,6 +1187,16 @@ export interface WorkProgressEvent {
   done: Done;
   kind: Kind3;
   total: Total;
+}
+/**
+ * The bytes of the local model a tool names received so far, fetched once per PC before the
+ * tool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent
+ * only where both sides list `tool_model_provisioning/1`.
+ */
+export interface ModelDownloadEvent {
+  finished: Finished;
+  kind: Kind4;
+  received_bytes: ReceivedBytes;
 }
 /**
  * Reliable: re-sent until `turn.finished.ack`; idempotent by `turn_id`.

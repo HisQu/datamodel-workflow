@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { probeAgent } from "../../capabilities/agentProbe.js";
+import { probeAgent, refreshAgentModels } from "../../capabilities/agentProbe.js";
 import { ApiRouteReports } from "../../capabilities/apiRouteReports.js";
 import type { AgentConfiguration, ApiRouteConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { apiKinds } from "../../gta/gtaRoutes.js";
@@ -64,7 +64,7 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
     }),
   ]);
 
-  printLine("\nAgents (ACP initialize only; no session is opened)");
+  printLine("\nAgents (each opens one session and closes it, without a prompt)");
   if (Object.keys(configuration.agents).length === 0) printLine("  none configured");
   for (const line of agentLines) if (line !== null) printLine(line);
 
@@ -83,14 +83,19 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
 }
 
 async function agentLine(context: CommandContext, agentId: string, agent: AgentConfiguration): Promise<string> {
-  const probe = await probeAgent(agentId, agent, {
+  const options = {
     dataDirectory: context.paths.dataDirectory,
     connectorVersion,
     initializeTimeoutMilliseconds: context.configuration.limits.agent_initialize_timeout_seconds * 1000,
-  });
+  };
+  const probe = await probeAgent(agentId, agent, options);
   const name = `  ${agentId} (${agent.profile} profile)`;
   switch (probe.kind) {
     case "initialized": {
+      // `initialize` answers for an expired login too (CW-2): the session "Check again" opens tells.
+      const session = await refreshAgentModels(agentId, agent, options);
+      if (session.kind === "not_logged_in") return `${name}: not signed in. Sign in: ${agent.login_hint ?? `dmw-connector agents login ${agentId}`}`;
+      if (session.kind === "failed") return `${name}: not working: ${session.detail}.`;
       const login = agent.login_hint === undefined ? "" : ` It uses your login; if a turn asks for one: ${agent.login_hint}`;
       return `${name}: ready: ${probe.agentInfo?.name ?? "unnamed agent"} ${probe.agentInfo?.version ?? ""}, MCP over ${probe.mcpTransports.http ? "HTTP" : "stdio"}.${login}`;
     }

@@ -8,7 +8,7 @@ let container: HTMLDivElement;
 let root: Root;
 const chosen = vi.fn<(what: string) => void>();
 
-/** The project menu's shape: a titled group, rows with a gear each, and a last group. */
+/** The project menu's shape: a titled group, rows with a gear each, a disabled row, and a last group. */
 const SECTIONS: readonly MenuSection[] = [
   { id: "current", heading: "Fictional project", headingIsTitle: true, items: [{ id: "settings", label: "Settings", action: { kind: "select", onSelect: () => { chosen("settings"); } } }] },
   {
@@ -21,6 +21,7 @@ const SECTIONS: readonly MenuSection[] = [
         action: { kind: "select", onSelect: () => { chosen("quellmar"); } },
         rowAction: { id: "quellmar-gear", label: "Settings of Quellmar letters", icon: "⚙", onSelect: () => { chosen("quellmar-gear"); } },
       },
+      { id: "archive", label: "Archived letters", disabled: true, action: { kind: "select", onSelect: () => { chosen("archive"); } } },
     ],
   },
   { id: "all", items: [{ id: "help", label: "Guide", action: { kind: "open", href: "/guide/index.html" } }] },
@@ -52,7 +53,7 @@ const key = (target: Element | null, init: KeyboardEventInit) =>
   });
 
 describe("MenuButton", () => {
-  it("opens on the arrow key and walks every item, row actions included, in order", async () => {
+  it("opens on the arrow key and walks every item, row actions included, in order, past a disabled one", async () => {
     await render();
     trigger()?.focus();
     await key(trigger(), { key: "ArrowDown" });
@@ -68,17 +69,31 @@ describe("MenuButton", () => {
     expect(focusedText()).toBe("Settings");
   });
 
-  it("names its groups and gives each row action its own menu item", async () => {
+  it("opens on the last item with ArrowUp; Home and End move to the first and the last", async () => {
+    await render();
+    await key(trigger(), { key: "ArrowUp" });
+    expect(focusedText()).toBe("Guide");
+    await key(document.activeElement, { key: "Home" });
+    expect(focusedText()).toBe("Settings");
+    await key(document.activeElement, { key: "End" });
+    expect(focusedText()).toBe("Guide");
+  });
+
+  it("is named by its button, names its groups, shows a disabled row as disabled, and gives each row action its own menu item", async () => {
     await render();
     await act(async () => { await Promise.resolve(); trigger()?.click(); });
+    const menu = container.querySelector('[role="menu"]');
+    expect(menu?.getAttribute("aria-labelledby")).toBe(trigger()?.id);
+    expect(trigger()?.getAttribute("aria-controls")).toBe(menu?.id);
     const groups = [...container.querySelectorAll('[role="group"]')].map((group) => group.getAttribute("aria-label"));
     expect(groups).toEqual(["Fictional project", "Switch to", null]);
+    expect(container.querySelector('[role="menuitem"][disabled]')?.textContent).toBe("Archived letters");
     const gear = container.querySelector('[aria-label="Settings of Quellmar letters"]');
     expect(gear?.getAttribute("role")).toBe("menuitem");
     expect(container.querySelector('a[role="menuitem"]')?.getAttribute("target")).toBe("_blank");
   });
 
-  it("runs the chosen row action, closes, and returns focus to the button; Escape closes too", async () => {
+  it("runs the chosen row action, closes, and returns focus to the button; Escape and a click outside close it too", async () => {
     await render();
     await act(async () => { await Promise.resolve(); trigger()?.click(); });
     await act(async () => { await Promise.resolve(); container.querySelector<HTMLElement>('[aria-label="Settings of Quellmar letters"]')?.click(); });
@@ -90,5 +105,24 @@ describe("MenuButton", () => {
     await key(document.activeElement, { key: "Escape" });
     expect(container.querySelector('[role="menu"]')).toBeNull();
     expect(document.activeElement).toBe(trigger());
+
+    await act(async () => { await Promise.resolve(); trigger()?.click(); });
+    await act(async () => { await Promise.resolve(); document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+    expect(container.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it("keeps an unavailable item in the keyboard order with its reason, and choosing it does nothing (P-B, W-22)", async () => {
+    const unavailable: MenuSection = { id: "step", items: [{ id: "skip", label: "Skip", disabled: true, unavailable: "Only the host can do this.", action: { kind: "select", onSelect: () => { chosen("skip"); } } }] };
+    await act(async () => {
+      await Promise.resolve();
+      root.render(createElement(MenuButton, { sections: [unavailable], renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Change step") }));
+    });
+    trigger()?.focus();
+    await key(trigger(), { key: "ArrowDown" });
+    const item = document.activeElement as HTMLButtonElement | null;
+    expect(item?.textContent).toBe("SkipOnly the host can do this.");
+    expect(item?.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => { await Promise.resolve(); item?.click(); });
+    expect(chosen).not.toHaveBeenCalled();
   });
 });

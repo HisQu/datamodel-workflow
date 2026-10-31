@@ -7,6 +7,7 @@
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
       "closed": "Dieser Durchlauf ist geschlossen. Forken Sie ihn, um weiterzumachen.",
+      "noCommentPermission": "Sie können die Durchläufe dieses Projekts lesen, aber nicht darin schreiben. Seine Administratoren können Ihnen Zugriff geben.",
       "savedNotHost": "Dieser Durchlauf ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
     },
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
@@ -61,7 +62,12 @@
       "chooseSearch": "Element in der Bibliothek finden",
       "optional": "optional",
       "required": "erforderlich",
-      "reset": "Zurücksetzen"
+      "reset": "Zurücksetzen",
+      "results": {
+        "choose": "Wählen Sie ein Ergebnis aus.",
+        "loading": "Zu entscheidende Ergebnisse werden geladen…",
+        "none": "Kein Ergebnis wartet auf Ihre Entscheidung."
+      }
     },
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt…",
@@ -321,7 +327,6 @@
   "humanStep": {
     "answerInCurrentStep": "Beantworte ihn im aktuellen Schritt, über dem Nachrichtenfeld.",
     "answered": "Antwortet auf #{{entry}}",
-    "cannotAnswer": "Antworten können nur Beteiligte, die gerade schreiben dürfen.",
     "choose": "Ihre Wahl",
     "chose": "hat {{choice}} gewählt",
     "comment": "Kommentar (optional)",
@@ -599,7 +604,24 @@
     },
     "working": "Der Agent arbeitet …"
   },
+  "refusals": {
+    "closed": "Dieser Durchlauf ist geschlossen. Forken Sie ihn, um weiterzumachen.",
+    "no_active_workflow": "Dieser Durchlauf folgt gerade keinem Workflow.",
+    "no_comment_permission": "Sie können die Durchläufe dieses Projekts lesen, aber nicht darin schreiben. Seine Administratoren können Ihnen Zugriff geben.",
+    "no_propose_permission": "Um ihn auf Ihrem PC auszuführen, brauchen Sie in diesem Projekt die Berechtigung, Änderungen vorzuschlagen. Seine Administratoren können Ihnen Zugriff geben.",
+    "not_host": "Nur der Host des Durchlaufs kann das tun.",
+    "not_own_route": "Das läuft auf Ihrem eigenen Agenten: Übernehmen Sie den Durchlauf, um es auszuführen.",
+    "request_waiting": "Ein Personenschritt wartet auf seine Antwort. Beantworten Sie ihn zuerst.",
+    "saved_not_host": "Dieser Durchlauf ist gespeichert: Nur sein Host kann das tun, bis er wieder live ist.",
+    "step_already_ran": "Der Workflow läuft nur bis zu einem Schritt, der noch nicht gelaufen ist.",
+    "step_not_skippable": "Dieser Schritt kann gerade nicht übersprungen werden.",
+    "turn_open": "Der Agent arbeitet. Warten Sie oder brechen Sie den Zug ab."
+  },
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
+  "routeNotReady": {
+    "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
+    "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an."
+  },
   "search": {
     "entry": "Eintrag #{{number}}",
     "label": "Durchläufe durchsuchen",
@@ -710,6 +732,7 @@
     "send": "An den Agenten senden"
   },
   "toolApproval": {
+    "agentsTool": "Ein Werkzeug, das der Agent angefordert hat",
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben.",
     "answerHere": "Antworten Sie hier oder auf {{pc}}; die erste Antwort zählt. Der Schritt läuft von selbst, sobald es freigegeben ist.",
     "apiEmbedding": "Über eine API",
@@ -823,6 +846,7 @@
       "memory": "Erinnerung",
       "release": "Veröffentlichung",
       "release_request": "Veröffentlichungsauftrag",
+      "result": "Ergebnis",
       "source_version": "Quellversion",
       "term_cards": "Begriffskarten",
       "text": "Text",
@@ -897,7 +921,12 @@
     "tools": "Werkzeuge"
   },
   "turnActivity": {
+    "agentsAtOnce_one": "Dort arbeitet höchstens ein Agent gleichzeitig.",
+    "agentsAtOnce_other": "Dort arbeiten höchstens {{count}} Agenten gleichzeitig.",
     "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
+    "changeAgentsAtOnce": "Auf {{pc}} ändern",
+    "fetchingModel": "Lädt das Embedding-Modell",
+    "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Werkzeug läuft",
     "waitingForSlot": "Wartet auf einen freien Platz auf {{pc}}",
     "workDone": "{{done}} von {{total}}"
@@ -928,6 +957,16 @@
     "step": "Schritt",
     "subject": "Dokument",
     "workflow": "Workflow"
+  },
+  "waits": {
+    "changeSetCurators": "Wartet auf die Kuration der Änderung.",
+    "host": "Wartet auf die Antwort von {{name}}.",
+    "memoryOwner": "Wartet auf die Person, der die Erinnerung gehört.",
+    "participants": "Wartet auf eine Antwort von jemandem, der in diesem Durchlauf schreiben darf.",
+    "resultCurators": "Wartet auf die Kuration des Ergebnisses.",
+    "workflowLeft": "Wartet, bis {{name}} den Workflow fortsetzt.",
+    "workflowLeftHost": "Workflow verlassen; dieser Schritt wartet weiter. Setzen Sie den Workflow fort, um ihn zu beantworten.",
+    "yours": "Wartet auf Ihre Antwort."
   },
   "workflow": {
     "completed": "Abgeschlossen",

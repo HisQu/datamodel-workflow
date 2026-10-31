@@ -11,7 +11,8 @@ Thread's current one, while that turn runs; once it has ended, the run fails uns
 
 A tool turn (processes.md P-6) goes out as a `ToolTurnStart` with the tool file read from
 the content repository by its reference, only to a connector that agreed to `tool_runs/1`;
-to any other it fails at once with `tool_runtime_unavailable`. It names the tool version's
+to any other it fails at once with `tool_runtime_unavailable`, reason `connector_outdated`,
+as for any feature the run needs that its connector lacks. It names the tool version's
 provenance and library (`tool_offers.py`). Built-in tool turns run on the server and are
 never sent.
 """
@@ -38,9 +39,11 @@ from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
     STATEMENT_UNITS_FEATURE,
+    TOOL_MODEL_PROVISIONING_FEATURE,
     TOOL_RUNS_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
     ToolFile,
+    ToolModelLocation,
     ToolOutputDeclaration,
     ToolOutputUpload,
     ToolOutputUploadDeclaration,
@@ -262,15 +265,12 @@ class TurnSender:
         if TOOL_RUNS_FEATURE not in connection.features or not isinstance(
             request.route, ToolRuntimeRoute
         ):
-            await self._results.fail(
+            await self._refuse_older_connector(
                 turn,
-                DmwError(
-                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
-                    "The host's connector does not run tools; update it to a version that "
-                    "speaks tool_runs/1.",
-                    details={"feature": TOOL_RUNS_FEATURE},
-                ),
-                provider_contact=ProviderContact.NONE,
+                connection,
+                TOOL_RUNS_FEATURE,
+                "The host's connector does not run tools; update it to a version that "
+                "speaks tool_runs/1.",
             )
             await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
             return
@@ -285,39 +285,47 @@ class TurnSender:
         has_versions = SOURCE_VERSION_FORMAT in formats
         has_scopes = "dmw-source-scope/1" in formats or has_versions
         if has_versions and SOURCE_VERSIONS_FEATURE not in connection.features:
-            await self._results.fail(
+            await self._refuse_older_connector(
                 turn,
-                DmwError(
-                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
-                    "Update the connector to one that supports source_versions/1 "
-                    "to read a source version.",
-                ),
-                provider_contact=ProviderContact.NONE,
+                connection,
+                SOURCE_VERSIONS_FEATURE,
+                "Update the connector to one that supports source_versions/1 "
+                "to read a source version.",
             )
             return
         if has_scopes and SOURCE_INPUTS_FEATURE not in connection.features:
-            await self._results.fail(
+            await self._refuse_older_connector(
                 turn,
-                DmwError(
-                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
-                    "Update the connector to one that supports source_inputs/1 "
-                    "to read a source scope.",
-                ),
-                provider_contact=ProviderContact.NONE,
+                connection,
+                SOURCE_INPUTS_FEATURE,
+                "Update the connector to one that supports source_inputs/1 to read a source scope.",
             )
             return
         if (
             any(holds_statements(value.value) for value in run.inputs.values())
             and STATEMENT_UNITS_FEATURE not in connection.features
         ):
-            await self._results.fail(
+            await self._refuse_older_connector(
                 turn,
-                DmwError(
-                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
-                    f"Update the connector to one that supports {STATEMENT_UNITS_FEATURE} "
-                    "to read accepted instance data.",
-                ),
-                provider_contact=ProviderContact.NONE,
+                connection,
+                STATEMENT_UNITS_FEATURE,
+                f"Update the connector to one that supports {STATEMENT_UNITS_FEATURE} "
+                "to read accepted instance data.",
+            )
+            return
+        # An older connector can't fetch the tool's model, so it is told apart from a fetch
+        # that failed (`tool_model_unavailable`, vector-search.md V-4).
+        if (
+            run.model is not None
+            and run.model.location is ToolModelLocation.LOCAL
+            and TOOL_MODEL_PROVISIONING_FEATURE not in connection.features
+        ):
+            await self._refuse_older_connector(
+                turn,
+                connection,
+                TOOL_MODEL_PROVISIONING_FEATURE,
+                "This connector is older than the tool needs: once updated, it fetches "
+                "the tool's embedding model by itself.",
             )
             return
         if run.limits is None or request.permission_profile is None:
@@ -393,6 +401,25 @@ class TurnSender:
         )
         await connection.send(outbound.turn_start(now, start))
         await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
+
+    async def _refuse_older_connector(
+        self, turn: TurnRecord, connection: ConnectorConnection, feature: str, detail: str
+    ) -> None:
+        """Fails a tool turn its connector lacks `feature` for, unstarted. Its reason names the
+        one remedy, an update (PK2-T1), and the connector the PC where it is due."""
+        await self._results.fail(
+            turn,
+            DmwError(
+                ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
+                detail,
+                details={
+                    "reason": "connector_outdated",
+                    "feature": feature,
+                    "connector_id": str(connection.connector_id),
+                },
+            ),
+            provider_contact=ProviderContact.NONE,
+        )
 
     def _upload_of(self, kind: ValueKind) -> ToolOutputUploadDeclaration | None:
         upload = UPLOADED_VALUE_KINDS.get(kind)

@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
+import { holdServedKindAxes } from "../model/processFixtures";
 import GraphLegend from "./GraphLegend";
 
 // Spec: G-S2: editing the Help glossary changes the legend's explanation too.
@@ -20,6 +21,7 @@ let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
+  holdServedKindAxes();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -45,6 +47,20 @@ describe("the Workflow graph's legend (F112)", () => {
     expect(kinds.map((name) => /app-step-kind-(person|agent|tool)/.exec(name)?.[1])).toEqual(["person", "agent", "tool"]);
   });
 
+  it("says what each kind implies on both step axes once, in its meaning, never twice on the closed legend (WD-1+3, T1-5)", () => {
+    expect(entries().slice(0, 3).map((entry) => entry.title.split(". ").at(-1))).toEqual(["Person input needed · Without LLM.", "With LLM.", "Without LLM."]);
+    // Only the hand's own entry names it; the person step's mark doesn't repeat it.
+    expect(entries().slice(0, 3).filter((entry) => entry.textContent.includes(i18n.t("workflows.axes.needsPerson")))).toEqual([]);
+  });
+
+  it("says the person mark once, after the kinds: a step that needs a person's input (WD-1+3)", async () => {
+    const person = entries()[3];
+    expect(person?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(i18n.t("workflows.axes.needsPerson"));
+    expect(entries().filter((entry) => entry.querySelector(".app-step-person-input") !== null)).toHaveLength(1);
+    await open();
+    expect(entries()[3]?.querySelector(".app-flow-legend-meaning")?.textContent).toBe(i18n.t("workflows.legend.meanings.personInput"));
+  });
+
   it("shows each meaning inside the entry of its own mark once opened, in one list", async () => {
     expect(container.querySelector(".app-flow-legend-meaning")).toBeNull();
     await open();
@@ -60,8 +76,8 @@ describe("the Workflow graph's legend (F112)", () => {
   });
 
   it.each([
-    { language: "en", meanings: ["Asks someone to answer, check or decide.", "Updated glossary agent explanation.", "Runs a reviewed program."] },
-    { language: "de", meanings: ["Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden.", "Gibt dem Agenten eine Aufgabe.", "Führt ein geprüftes Programm aus."] },
+    { language: "en", meanings: ["Asks someone to answer, check or decide. Person input needed · Without LLM.", "Updated glossary agent explanation. With LLM.", "Runs a reviewed program. Without LLM."] },
+    { language: "de", meanings: ["Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden. Personeneingabe nötig · Ohne LLM.", "Gibt dem Agenten eine Aufgabe. Mit LLM.", "Führt ein geprüftes Programm aus. Ohne LLM."] },
   ])("uses the $language glossary in both the collapsed and expanded legend", async ({ language, meanings }) => {
     await act(async () => { await i18n.changeLanguage(language); });
     expect(entries().slice(0, 3).map((entry) => entry.title)).toEqual(meanings);

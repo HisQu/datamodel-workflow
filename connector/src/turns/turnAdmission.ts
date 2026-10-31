@@ -1,7 +1,7 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
-import type { PendingToolApproval, TurnStart } from "../protocol/messages.js";
+import { isToolTurnStart, type PendingToolApproval, type TurnStart, type TurnStartPayload } from "../protocol/messages.js";
 import type { ConnectorProblemCode } from "../protocol/problems.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import type { LiveSessionSummary, SessionDirectory } from "../routes/sessionDirectory.js";
@@ -23,8 +23,7 @@ export interface AdmissionContext {
   readonly serverOrigin: ServerOrigin;
   readonly sessions: SessionDirectory;
   readonly agentIsReady: (agentId: string) => boolean;
-  readonly runningTurnCount: number;
-  /** A new agent session can have an agent process slot now: one is free, or an idle session gives way (CN-14). */
+  /** A turn that needs an agent slot can have one now: one is free, or an idle session gives way (CN-14). */
   readonly agentSlotAvailable: boolean;
 }
 
@@ -84,15 +83,19 @@ export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmis
       return reject("protocol_message_invalid", "The turn's MCP endpoint is not on the paired server's origin.");
     }
     if (live !== undefined) return reject("protocol_message_invalid", "That session key is already live.");
-    if (turn.route.kind === "agent" && !context.agentSlotAvailable) {
-      return reject("connector_busy", "No free agent process slot.", true);
-    }
   }
 
-  if (context.runningTurnCount >= configuration.limits.maximum_concurrent_turns) {
-    return reject("connector_busy", "No free turn slot.", true);
-  }
+  if (takesAgentSlot(turn) && !context.agentSlotAvailable) return reject("connector_busy", "No free agent slot.", true);
   return accept;
+}
+
+/**
+ * A turn that takes an agent slot when accepted (connector.md CN-14): one that opens an agent
+ * session (every mode but `continue`), and an API-key turn while it runs. A `continue` agent
+ * turn runs in its session's slot; a tool run takes none.
+ */
+export function takesAgentSlot(turn: TurnStartPayload): turn is TurnStart {
+  return !isToolTurnStart(turn) && (turn.route.kind === "api_key" || turn.agent_session.mode !== "continue");
 }
 
 /** An agent session keeps the setup it opened with (agent-profiles.md AP-6). */
