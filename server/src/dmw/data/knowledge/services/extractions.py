@@ -34,7 +34,7 @@ from dmw.kernel.rdf import Iri, term_text
 from dmw.kernel.refs import ResultKey
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Awaitable, Callable, Mapping, Sequence
 
     from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.domain.result_keys import ResultReference
@@ -294,6 +294,28 @@ class Extractions:
             limit=self._context.policy.maximum_listed_extractions,
             instance_data_only=instance_data_only,
         )
+
+    async def decidable_of_project(
+        self,
+        project_id: ProjectId,
+        *,
+        startable: Callable[[ExtractionRecord], Awaitable[bool]],
+    ) -> list[ExtractionRecord]:
+        """The project's undecided results no acceptance step has claimed and that
+        `startable` keeps (module C's rule: who may start deciding one), newest first, up to
+        the listing limit: what "Accept the knowledge data" offers to pick (A8). The limit
+        counts only kept results, so newer ones nobody may start never hide an older one."""
+        candidates = await self._context.records.extractions.list_of_project(
+            project_id, state=CurationState.PROPOSED, limit=None, unclaimed=True
+        )
+        limit = self._context.policy.maximum_listed_extractions
+        kept: list[ExtractionRecord] = []
+        for record in candidates:
+            if len(kept) >= limit:
+                break
+            if await startable(record):
+                kept.append(record)
+        return kept
 
     async def attached_to_documents(self, project_id: ProjectId) -> list[ExtractionRecord]:
         """Every result of the project still attached to its documents, of both kinds: the

@@ -63,13 +63,15 @@ async def list_extractions(
 ) -> ExtractionListBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    records = await caller.knowledge.extractions.list_of_project(
-        project, state=CurationState.PROPOSED if decidable else state
-    )
+    extractions = caller.knowledge.extractions
     if decidable:
         acceptance = caller.threads.knowledge.acceptance_threads
         actor = caller.principal.user_id
-        records = [record for record in records if await acceptance.startable(record, actor)]
+        records = await extractions.decidable_of_project(
+            project, startable=lambda record: acceptance.startable(record, actor)
+        )
+    else:
+        records = await extractions.list_of_project(project, state=state)
     iris = caller.knowledge.iris
     return ExtractionListBody(items=[ExtractionSummaryBody.of(record, iris) for record in records])
 
