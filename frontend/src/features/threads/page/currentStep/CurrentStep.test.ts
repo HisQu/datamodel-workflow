@@ -119,7 +119,7 @@ it("offers a failed step's recovery under Change step, and tries again only when
 });
 
 it("keeps Skip under Change step for a participant who doesn't host, saying why, without the host's edit and swap (W-22 slice 2)", async () => {
-  const viewer = { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "skip_step", target: "extract", refusal: "not_host" }] };
+  const viewer = { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "skip_step", target: "extract", refusal: "not_host", concern: "viewer" }] };
   const participant = { ...context, viewerIsHost: false, overview: { ...overview, viewer } } as unknown as ThreadContextValue;
   await show({ current: { stepKey: "extract", position: 1, state: "failed" } }, participant);
   await click("threads.current.change");

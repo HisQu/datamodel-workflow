@@ -119,7 +119,10 @@ it("runs all steps through the server's run to the last step, and Stop ends that
 
 it("keeps Run all, Run to here and Stop in view for a participant who doesn't host, says why, and runs nothing (W-22 slice 2)", async () => {
   const notHost = (stepKeys: readonly string[]): ThreadViewer => ({
-    actions: [...stepKeys.map((target) => ({ action: "run_to" as const, target, refusal: "not_host" as const })), { action: "stop_run_to", target: null, refusal: "not_host" }],
+    actions: [
+      ...stepKeys.map((target) => ({ action: "run_to" as const, target, refusal: "not_host" as const, concern: "viewer" as const })),
+      { action: "stop_run_to", target: null, refusal: "not_host", concern: "viewer" },
+    ],
   });
   await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" }, null, undefined, notHost(["slice", "plan", "propose"]));
   const offered = [...button("threads.steps.runAll"), ...button("threads.steps.runToHere")];
@@ -138,7 +141,7 @@ it("lets the current step run again only earlier steps this viewer may run, each
   const viewer: ThreadViewer = {
     actions: [
       { action: "run_step", target: "check", refusal: null },
-      { action: "run_step", target: "annotate", refusal: "not_own_route" },
+      { action: "run_step", target: "annotate", refusal: "not_own_route", concern: "viewer" },
       { action: "run_step", target: "slice", refusal: null },
     ],
   };

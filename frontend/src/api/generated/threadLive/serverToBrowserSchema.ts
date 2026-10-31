@@ -1699,6 +1699,12 @@ export const serverToBrowserSchema: object = {
       "title": "RecordedProblem",
       "type": "object"
     },
+    "RefusalConcern": {
+      "description": "What a refusal is about, so the web knows whether to offer the action at all.",
+      "enum": ["viewer", "run"],
+      "title": "RefusalConcern",
+      "type": "string"
+    },
     "ReleaseAnswer": {
       "additionalProperties": false,
       "description": "The changelog line and the size of the change a merge records (v1's publish dialog).",
@@ -4173,6 +4179,14 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "properties": {
         "action": {"$ref": "#/$defs/ViewerActionName"},
+        "concern": {
+          "anyOf": [
+            {"$ref": "#/$defs/RefusalConcern"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own."
+        },
         "refusal": {
           "anyOf": [
             {"$ref": "#/$defs/ActionRefusal"},

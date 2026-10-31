@@ -13982,6 +13982,12 @@
         "title": "ReferenceVocabulariesSelector",
         "type": "object"
       },
+      "RefusalConcern": {
+        "description": "What a refusal is about, so the web knows whether to offer the action at all.",
+        "enum": ["viewer", "run"],
+        "title": "RefusalConcern",
+        "type": "string"
+      },
       "RegistrationBody": {
         "additionalProperties": false,
         "properties": {
@@ -21764,6 +21770,13 @@
         "additionalProperties": false,
         "properties": {
           "action": {"$ref": "#/components/schemas/ViewerActionName"},
+          "concern": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RefusalConcern"},
+              {"type": "null"}
+            ],
+            "description": "What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own."
+          },
           "refusal": {
             "anyOf": [
               {"$ref": "#/components/schemas/ActionRefusal"},

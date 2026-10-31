@@ -1111,6 +1111,10 @@ export type ViewerActionName =
   | "run_to"
   | "stop_run_to";
 /**
+ * What a refusal is about, so the web knows whether to offer the action at all.
+ */
+export type RefusalConcern = "viewer" | "run";
+/**
  * Why an action is not open to a person now; the web says it, and where it can be done.
  */
 export type ActionRefusal =
@@ -2523,6 +2527,10 @@ export interface ThreadViewer {
 }
 export interface ViewerAction {
   action: ViewerActionName;
+  /**
+   * What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own.
+   */
+  concern?: RefusalConcern | null;
   /**
    * Why it is not open to this person now; `None` when it is.
    */

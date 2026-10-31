@@ -13393,6 +13393,12 @@ export interface components {
              */
             version: 1;
         };
+        /**
+         * RefusalConcern
+         * @description What a refusal is about, so the web knows whether to offer the action at all.
+         * @enum {string}
+         */
+        RefusalConcern: "viewer" | "run";
         /** RegistrationBody */
         RegistrationBody: {
             /** Display Name */
@@ -17922,6 +17928,8 @@ export interface components {
         /** ViewerAction */
         ViewerAction: {
             action: components["schemas"]["ViewerActionName"];
+            /** @description What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own. */
+            concern?: components["schemas"]["RefusalConcern"] | null;
             /** @description Why it is not open to this person now; `None` when it is. */
             refusal?: components["schemas"]["ActionRefusal"] | null;
             /**

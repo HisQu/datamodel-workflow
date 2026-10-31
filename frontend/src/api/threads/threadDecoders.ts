@@ -14,6 +14,7 @@ import {
   type ThreadViewer,
   type ViewerAction,
   type ActionRefusal,
+  type RefusalConcern,
   type ViewerActionName,
 } from "./liveMessages";
 
@@ -71,6 +72,7 @@ const ACTION_REFUSALS = enumMembers<ActionRefusal>({
   step_not_skippable: true,
   step_already_ran: true,
 });
+const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, run: true });
 const HOST_OFFER_STATES = enumMembers<HostOfferState>({
   pending: true,
   requested: true,
@@ -255,6 +257,7 @@ function readThreadViewer(value: unknown): ThreadViewer {
         action: readOneOf(action, "action", VIEWER_ACTIONS),
         target: action["target"] === undefined ? null : readNullableString(action, "target"),
         refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", ACTION_REFUSALS),
+        concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
       };
     }),
   };

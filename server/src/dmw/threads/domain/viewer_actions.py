@@ -3,7 +3,8 @@ and of that person's live state, built for each caller and never broadcast. Pure
 
 Each action is decided by the same rule its command's guard raises from (`action_rules.py`), with
 module A's permission given as a value, so an offer and its command never disagree. A refused
-action carries its reason; the web keeps it visible and says why, and where it can be done.
+action carries its reason and what the reason is about: the web keeps one refused for who the
+person is in view and says why, and leaves out one the Run's state refuses.
 """
 
 from __future__ import annotations
@@ -11,10 +12,11 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from dmw.threads.domain.action_rules import (
     ActionRefusal,
+    RefusalConcern,
     answer_refusal,
     host_refusal,
     route_refusal,
@@ -52,6 +54,16 @@ class ViewerAction(ThreadsModel):
     """The open turn's ID, the waiting request's entry number, or a step key."""
     refusal: ActionRefusal | None = None
     """Why it is not open to this person now; `None` when it is."""
+    concern: RefusalConcern | None = None
+    """What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _classified(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+        refusal = data.get("refusal")
+        return data | {"concern": None if refusal is None else ActionRefusal(refusal).concern}
 
 
 class ThreadViewer(ThreadsModel):

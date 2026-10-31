@@ -1,6 +1,7 @@
 """Spec: W-22 landing 3, slice 2 (P3, P8; the map's witnesses X01 and D26): what one person may do
 in a Run comes from the same rules its commands' guards raise from, with module A's COMMENT given
-as a value. A refused action names why."""
+as a value. A refused action names why, and module C says whether that is about the person or about
+the Run (slice 4, the product lead, 31 Oct)."""
 
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from dmw.kernel.ids import ChangeSetId, TurnId
-from dmw.threads.domain.action_rules import ActionRefusal
+from dmw.threads.domain.action_rules import ActionRefusal, RefusalConcern
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.viewer_actions import ThreadViewer, ViewerActionName, thread_viewer
@@ -141,3 +142,24 @@ def test_only_the_host_skips_and_runs_to_and_never_to_a_step_that_ran() -> None:
     assert host[ViewerActionName.RUN_TO, "propose"] is None
     assert host[ViewerActionName.RUN_TO, "annotate"] is ActionRefusal.STEP_ALREADY_RAN
     assert host[ViewerActionName.SKIP_STEP, "annotate"] is ActionRefusal.STEP_NOT_SKIPPABLE
+
+
+def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:
+    """Refused for who someone is, an action stays in view with its reason; refused by where the
+    Run is (closed, busy, past the step), it isn't offered."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    view = fold_path(log.entries, OUTLINE, first_own_number=1)
+    participant = thread_viewer(
+        view, str(OTHER), OUTLINE, may_comment=True, serves_participants=False
+    )
+    skip = next(a for a in participant.actions if a.action is ViewerActionName.SKIP_STEP)
+    assert (skip.refusal, skip.concern) == (ActionRefusal.NOT_HOST, RefusalConcern.VIEWER)
+
+    log.closed()
+    closed = fold_path(log.entries, OUTLINE, first_own_number=1)
+    hosting = thread_viewer(closed, str(HOST), OUTLINE, may_comment=True, serves_participants=False)
+    concerns = {a.concern for a in hosting.actions if a.refusal is ActionRefusal.CLOSED}
+    assert concerns == {RefusalConcern.RUN}
+    allowed = [a for a in hosting.actions if a.refusal is None]
+    assert all(a.concern is None for a in allowed)
