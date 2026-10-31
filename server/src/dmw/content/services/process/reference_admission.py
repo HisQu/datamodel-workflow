@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import LibraryVersion
-    from dmw.kernel.ids import CollectionId, ItemId, ProjectId
+    from dmw.kernel.ids import CollectionId, ProjectId
 
 
 async def may_reference_in(
@@ -44,8 +44,53 @@ async def may_reference_in(
     """Whether the project's references may name this exact version, with `libraries` the
     library versions it pins, read only for another project's reference."""
     record = await _collection_of(context, reference)
-    if record is None:
-        return False
+    return record is not None and await _record_admits(
+        context, project_id, reference, record, libraries
+    )
+
+
+async def unadmitted_pins(
+    context: ContentContext,
+    project_id: ProjectId,
+    definitions: Iterable[tuple[str, BaseModel]],
+    *,
+    libraries: Sequence[LibraryVersion],
+) -> list[DefinitionProblem]:
+    """Each pin of `definitions` (each under the path its problems name) the project may not
+    name: every version they could make a run read, whatever data types they are read with
+    (`possible_pins`), since a type can change after they are written. Only a version in
+    project content is judged, the one place a run reads a pin from through the libraries;
+    a version in a corpus, or in no collection yet (an item the write itself creates), is
+    left to the checks that own it. To the project a version it may not name is not there,
+    so the problem says no more than that."""
+
+    async def pinned() -> Sequence[LibraryVersion]:
+        return libraries
+
+    admitted: dict[str, bool] = {}
+    problems: list[DefinitionProblem] = []
+    for at, content in definitions:
+        for path, text in possible_pins(content):
+            if text not in admitted:
+                reference = VersionRef.parse(text)
+                record = await _collection_of(context, reference)
+                admitted[text] = (
+                    record is None
+                    or record.kind is not CollectionKind.PROJECT_CONTENT
+                    or await _record_admits(context, project_id, reference, record, pinned)
+                )
+            if not admitted[text]:
+                problems.append(DefinitionProblem(f"{at}.{path}", UNRESOLVED_REFERENCE))
+    return problems
+
+
+async def _record_admits(
+    context: ContentContext,
+    project_id: ProjectId,
+    reference: VersionRef | SegmentRef | CollectionVersionRef,
+    record: CollectionRecord,
+    libraries: Callable[[], Awaitable[Sequence[LibraryVersion]]],
+) -> bool:
     if record.project_id == project_id:
         return True
     if record.kind is not CollectionKind.PROJECT_CONTENT or isinstance(reference, SegmentRef):
@@ -61,37 +106,6 @@ async def may_reference_in(
     return pinned is not None and await in_worker_thread(
         lambda: _pinned_version_holds(context, pinned, reference)
     )
-
-
-async def unadmitted_pins(
-    context: ContentContext,
-    project_id: ProjectId,
-    definitions: Iterable[tuple[str, BaseModel]],
-    *,
-    libraries: Sequence[LibraryVersion],
-    created: frozenset[ItemId] = frozenset(),
-) -> list[DefinitionProblem]:
-    """Each pin of `definitions` (each under the path its problems name) the project may not
-    name: every version they could make a run read, whatever data types they are read with
-    (`possible_pins`), since a type can change after they are written. A pin of an item the
-    write itself creates (`created`) is the project's own. To the project a version it may
-    not name is not there, so the problem says no more than that."""
-
-    async def pinned() -> Sequence[LibraryVersion]:
-        return libraries
-
-    admitted: dict[str, bool] = {}
-    problems: list[DefinitionProblem] = []
-    for at, content in definitions:
-        for path, text in possible_pins(content):
-            reference = VersionRef.parse(text)
-            if reference.item_id in created:
-                continue
-            if text not in admitted:
-                admitted[text] = await may_reference_in(context, project_id, reference, pinned)
-            if not admitted[text]:
-                problems.append(DefinitionProblem(f"{at}.{path}", UNRESOLVED_REFERENCE))
-    return problems
 
 
 async def _collection_of(

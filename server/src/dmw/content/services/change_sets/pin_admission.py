@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_edits import ItemEditContext
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import LibraryVersion
-    from dmw.kernel.ids import CollectionId, ItemId, ProjectId
+    from dmw.kernel.ids import CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
 
 type _Written = list[tuple[str, BaseModel]]
@@ -58,8 +58,7 @@ async def require_admitted_edits(
     edits: Sequence[ItemEdit],
 ) -> None:
     """Refuse a commit whose definitions pin what the project may not name, with the
-    libraries the commit leaves pinned. An item the commit creates is the project's own: a
-    definition can pin it only by the ID its edit gives it."""
+    libraries the commit leaves pinned."""
     written: _Written = [
         (f"edits.{index}.content", edit.content)
         for index, edit in enumerate(edits)
@@ -70,10 +69,7 @@ async def require_admitted_edits(
     record = await context.collection(collection_id, CollectionKind.PROJECT_CONTENT)
     bindings = bindings_after(edit_context.stored_bindings, edits).bindings
     libraries = await in_worker_thread(lambda: bindings_closure(context, bindings, collection_id))
-    created = frozenset(
-        edit.item_id for edit in edits if isinstance(edit, CreateItem) and edit.item_id
-    )
-    await _require_admitted(context, record.project_id, written, libraries, created=created)
+    await _require_admitted(context, record.project_id, written, libraries)
 
 
 async def require_admitted_merge(
@@ -124,12 +120,8 @@ async def _require_admitted(
     project_id: ProjectId,
     written: _Written,
     libraries: Sequence[LibraryVersion],
-    *,
-    created: frozenset[ItemId] = frozenset(),
 ) -> None:
-    problems = await unadmitted_pins(
-        context, project_id, written, libraries=libraries, created=created
-    )
+    problems = await unadmitted_pins(context, project_id, written, libraries=libraries)
     if problems:
         raise invalid_definitions(problems)
 
