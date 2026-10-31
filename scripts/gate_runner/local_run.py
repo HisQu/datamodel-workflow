@@ -71,8 +71,10 @@ def nrese_image_tag(commit: str) -> str:
 
 def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int:
     # The snapshot owns its environments: a host's no-sync flag (set while servers run from the
-    # checkout) must not reach the snapshot's uv. The gate runs uv nowhere else.
-    os.environ.pop("UV_NO_SYNC", None)
+    # checkout), or an environment it points uv at, must not reach the snapshot's uv, whose
+    # projects each keep their own .venv (Sol r2 on slice 3). The gate runs uv nowhere else.
+    for variable in ("UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT"):
+        os.environ.pop(variable, None)
     # A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
     # cleanup never runs there and nothing sweeps Docker (the fleet owner, until its F66 and F15
     # step 2): a gate starting on Windows removes its earlier runs' leftovers (the orchestrator,
