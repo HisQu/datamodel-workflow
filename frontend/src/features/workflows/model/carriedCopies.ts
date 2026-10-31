@@ -1,5 +1,7 @@
+import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ItemEdit } from "../../../api/content/changeSetsApi";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
+import { isStepUse } from "./workflowDraft";
 
 /**
  * The copies the step drawer made while a Workflow is edited, each by the exact version it was
@@ -24,11 +26,17 @@ export function withSavedStep(copies: CarriedCopies, edited: string, saved: stri
   return parseDocumentVersionRef(edited)?.documentId === parseDocumentVersionRef(saved)?.documentId ? copies : new Map(copies).set(edited, saved);
 }
 
-/** The Workflow's own edit with the copies to carry and the version the editor `opened`; the edit
+/** A draft's placements by key: what the editor sends as last submitted, so a placement changed
+ * since its last save is never continued in that save's copy. */
+export function placementsOf(draft: WorkflowContent): Readonly<Record<string, string>> {
+  return Object.fromEntries(draft.steps.map((use) => [use.key, isStepUse(use) ? use.step : use.workflow]));
+}
+
+/** The Workflow's own edit with the copies to carry and the placements last `submitted`; the edit
  * itself where there are none. */
-export function carrying(edit: ItemEdit, copies: CarriedCopies, opened: string): ItemEdit {
+export function carrying(edit: ItemEdit, copies: CarriedCopies, submitted: Readonly<Record<string, string>>): ItemEdit {
   if (copies.size === 0 || (edit.operation !== "replace" && edit.operation !== "derive")) {
     return edit;
   }
-  return { operation: "carry", edit, copies: [...copies].map(([source, version]) => ({ source, version })), opened };
+  return { operation: "carry", edit, copies: [...copies].map(([source, version]) => ({ source, version })), submitted: { ...submitted } };
 }

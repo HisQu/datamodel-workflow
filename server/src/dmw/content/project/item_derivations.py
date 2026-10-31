@@ -22,10 +22,10 @@ it (PK12-J2, built provisionally, awaiting acceptance).
 A carry (`CarryCopies`; WD-1+3 D-8b, built provisionally, awaiting acceptance) runs the same
 walk down from a Workflow's draft: copies made while editing it, each checked to be held in the
 tree as a copy of exactly its source, take every placement of their sources inside the draft's
-tree, as a derivation's copy does. Where the draft kept a placement as the editor opened it and
-the saved Workflow now runs, under the same key, a copy an earlier save of the draft made, the walk
-goes on in that copy's own content, so saving again copies nothing twice; a placement the draft
-changed is never continued. An older version of a carried copy moves to its current one. The
+tree, as a derivation's copy does. Where the draft kept a placement as the editor last saved it
+and the saved Workflow now runs, under the same key, a copy that save made, the walk goes on in
+that copy's own content, so saving again copies nothing twice; a placement changed since is
+never continued. An older version of a carried copy moves to its current one. The
 carried draft is then saved by the Workflow's own edit, a derivation's included, which stays the
 commit's one derivation.
 """
@@ -52,7 +52,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.content.process.definition_context import BlobReader
     from dmw.content.process.definition_files import ProcessContent
@@ -140,7 +140,7 @@ class _Derivation:
             self._carry(pair, f"{at}.carry.{position}")
         held = self._held_root(carry.edit)
         if held is not None:
-            self._continue_in(draft, held, carry.opened)
+            self._continue_in(draft, held, carry.submitted)
         pins = {
             str(pin): str(self._moved_version(pin))
             for pin in self._pins_of(draft)
@@ -182,21 +182,21 @@ class _Derivation:
             return None if stored is None else VersionRef(edit.item_id, stored.blob)
         return None if edit.item_id is None else _Derivation(self.context, edit).held_copy()
 
-    def _continue_in(self, draft: WorkflowContent, held: VersionRef, opened: VersionRef) -> None:
+    def _continue_in(
+        self, draft: WorkflowContent, held: VersionRef, submitted: Mapping[str, VersionRef]
+    ) -> None:
         """Note the copies an earlier save of `draft` made, placement by placement: the draft
-        kept the placement as `opened` had it, and under its key the held Workflow now runs a
-        copy recording exactly that version. A placement the draft changed is the person's
+        kept the placement as it was last `submitted`, and under its key the held Workflow now
+        runs a copy recording exactly that version. A placement changed since is the person's
         choice, and a copy placed anywhere else, such as a fork the project made itself, is not
         this draft's. Below, the walk goes on in each copy's own content."""
         stored = self._readable(held)
-        started = self._readable(opened)
-        if not (isinstance(stored, WorkflowContent) and isinstance(started, WorkflowContent)):
+        if not isinstance(stored, WorkflowContent):
             return
         held_placements = _placements(stored)
-        opened_placements = _placements(started)
         for key, pin in _placements(draft).items():
             copy = held_placements.get(key)
-            if opened_placements.get(key) != pin or copy is None or copy == pin:
+            if submitted.get(key) != pin or copy is None or copy == pin:
                 continue
             copied = self._readable(copy)
             if copied is not None and pin in _sources_of(copied):
