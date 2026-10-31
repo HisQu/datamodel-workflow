@@ -198,8 +198,9 @@ def _items(view: dict[str, JsonValue], kind: str) -> list[JsonValue]:
 
 
 def _started(
-    client: TestClient, world: ApiWorld, title: str, workflow: str, content_version: str
+    client: TestClient, world: ApiWorld, *, key: str, title: str, workflow: str, version: str
 ) -> str:
+    """Start and attach a Run; `key` names its start request (letters, digits, `_.:-`)."""
     facts = facts_of(world.thread_body)
     bindings = facts["bindings"]
     assert isinstance(bindings, dict)
@@ -209,9 +210,9 @@ def _started(
             json={
                 "title": title,
                 "workflow": workflow,
-                "bindings": {**bindings, "content_version": content_version},
+                "bindings": {**bindings, "content_version": version},
                 "settings": facts["settings"],
-                "client_request_id": f"start-{title}",
+                "client_request_id": f"start-{key}",
             },
             headers=world.headers,
         ),
@@ -301,9 +302,23 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
             )
         )
         receive_until(connector, "turn.finished.ack")
-        run1 = _started(client, world, "Check entry 1/1", check, content_version)
+        run1 = _started(
+            client,
+            world,
+            key="run1",
+            title="Check entry 1/1",
+            workflow=check,
+            version=content_version,
+        )
         _answer_waiting(client, world, run1, "It asks for a benefice in Sonstwo.")
-        run3 = _started(client, world, "Check and sign off entry 1/1", sign_off, content_version)
+        run3 = _started(
+            client,
+            world,
+            key="run3",
+            title="Check and sign off entry 1/1",
+            workflow=sign_off,
+            version=content_version,
+        )
         _answer_waiting(client, world, run3, "Read; the dispensation is still to check.")
     run2 = world.thread_id
     _check_staged(client, world, run1, run2, run3)
