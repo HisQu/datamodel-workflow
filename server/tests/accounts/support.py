@@ -37,16 +37,20 @@ from tests.support import settings_with_local_configuration
 
 def signal_acquire_attempt(
     permit: asyncio.Lock | asyncio.Semaphore, monkeypatch: pytest.MonkeyPatch
-) -> asyncio.Event:
-    """Signal entry to the real permit's acquisition, preserving its blocking semantics."""
+) -> tuple[asyncio.Event, asyncio.Event]:
+    """Signal attempted and completed acquisition while preserving the real permit's semantics."""
     attempted = asyncio.Event()
+    acquired = asyncio.Event()
     acquire = permit.acquire
+
     async def acquire_with_signal() -> bool:
         attempted.set()
-        return await acquire()
+        result = await acquire()
+        acquired.set()
+        return result
 
     monkeypatch.setattr(permit, "acquire", acquire_with_signal)
-    return attempted
+    return attempted, acquired
 
 
 if TYPE_CHECKING:

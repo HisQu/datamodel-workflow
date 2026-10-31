@@ -102,10 +102,11 @@ async def test_a_cancelled_caller_holds_its_permit_until_its_worker_ends(
     first = asyncio.create_task(call())
     await asyncio.to_thread(native.first_started.wait, 10)
     first.cancel()
-    attempted = signal_acquire_attempt(hasher._slots, monkeypatch)  # noqa: SLF001 - test instrumentation
+    attempted, acquired = signal_acquire_attempt(hasher._slots, monkeypatch)  # noqa: SLF001 - test instrumentation
     second = asyncio.create_task(call())
     # Await the second caller's attempt to acquire the occupied permit.
     await asyncio.wait_for(attempted.wait(), 10)
+    assert not acquired.is_set(), "the cancelled caller retains its permit until its worker ends"
     started_while_first_ran = native.started
     native.release.set()
 

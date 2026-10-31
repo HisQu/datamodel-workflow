@@ -134,7 +134,7 @@ async def test_a_revocation_waits_for_a_publication_holding_the_grant(
     connection = await _connected(records, credentials, clock)
 
     async with credentials.lock(connection.id):
-        attempted = signal_acquire_attempt(credentials.lock(connection.id), monkeypatch)
+        attempted, _ = signal_acquire_attempt(credentials.lock(connection.id), monkeypatch)
         revocation = asyncio.create_task(credentials.disconnect(connection.id, None))
         # Await disconnect's attempt to acquire the held grant lock.
         await asyncio.wait_for(attempted.wait(), 10)
