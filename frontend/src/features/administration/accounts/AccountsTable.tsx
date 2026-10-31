@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Account } from "../../../api/accountAdministrationApi";
-import type { AccountWait } from "../../../api/accountsApi";
+import type { ListedAccount } from "../../../api/accountAdministrationApi";
 import { addGroupMember, removeGroupMember, type GroupWithMembers } from "../../../api/groupsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { groupPathName } from "../../../projects/settings/groups/groupNames";
@@ -14,20 +13,19 @@ import Field from "../../../ui/forms/Field";
 import Section from "../../../ui/forms/Section";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 
-/**
- * Every account of the installation in one table, sorted by name: its state and account role,
- * and the installation groups it is in, which an administrator changes in place (F133, as
- * GitHub's organisation people list). Passwordless historical actors show as history only.
- */
 interface AccountsTableProps {
-  accounts: readonly Account[];
-  /** What each pending account waits for, by account. */
-  waits: ReadonlyMap<string, AccountWait>;
+  accounts: readonly ListedAccount[];
   groups: readonly GroupWithMembers[];
   onChanged: () => void;
 }
 
-export default function AccountsTable({ accounts, waits, groups, onChanged }: AccountsTableProps) {
+/**
+ * Every account of the installation in one table, sorted by name: its state (what a pending
+ * one waits for) and account role, and the installation groups it is in, which an
+ * administrator changes in place (F133, as GitHub's organisation people list). Passwordless
+ * historical actors show as history only.
+ */
+export default function AccountsTable({ accounts, groups, onChanged }: AccountsTableProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState("");
   const wanted = filter.trim().toLocaleLowerCase();
@@ -51,7 +49,7 @@ export default function AccountsTable({ accounts, waits, groups, onChanged }: Ac
             </tr>
           </thead>
           <tbody className="app-divide-y">
-            {shown.map((account) => <AccountRow key={account.userId} account={account} waitsFor={waits.get(account.userId) ?? null} groups={groups} onChanged={onChanged} />)}
+            {shown.map((account) => <AccountRow key={account.userId} account={account} groups={groups} onChanged={onChanged} />)}
           </tbody>
         </table>
       )}
@@ -60,13 +58,12 @@ export default function AccountsTable({ accounts, waits, groups, onChanged }: Ac
 }
 
 interface AccountRowProps {
-  account: Account;
-  waitsFor: AccountWait | null;
+  account: ListedAccount;
   groups: readonly GroupWithMembers[];
   onChanged: () => void;
 }
 
-function AccountRow({ account, waitsFor, groups, onChanged }: AccountRowProps) {
+function AccountRow({ account, groups, onChanged }: AccountRowProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [adding, setAdding] = useState("");
@@ -85,7 +82,7 @@ function AccountRow({ account, waitsFor, groups, onChanged }: AccountRowProps) {
       </td>
       <td className="py-2 pr-3">
         <div className="flex flex-wrap gap-1">
-          <Chip>{account.invited ? t("administration.accounts.historyOnly") : accountStatus(t, account.state, waitsFor)}</Chip>
+          <Chip>{account.invited ? t("administration.accounts.historyOnly") : accountStatus(t, account.state, account.waitsFor)}</Chip>
           {account.accountRole === "administrator" ? <Chip>{t("profile.accountRoles.administrator")}</Chip> : null}
         </div>
       </td>

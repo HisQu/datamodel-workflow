@@ -211,12 +211,16 @@ class InvitationService:
             )
         ]
 
-    async def preview(self, acceptance_token: SecretToken) -> InvitationPreview:
+    async def preview(self, acceptance_token: SecretToken) -> InvitationPreview | InvitationState:
         """What the invitation with this token offers, for its holder before accepting: the
-        token is the proof that it was handed to them."""
+        token is the proof that it was handed to them. A finished one (accepted, revoked,
+        expired) tells its holder only that: its state, nothing it offered."""
         invitation = await self._storage.invitations.find_by_token_digest(acceptance_token.digest())
         if invitation is None:
             raise not_found(ResourceKindName.INVITATION, "No invitation has this token.")
+        state = invitation.observed_state(self._clock.now())
+        if state is not InvitationState.PENDING:
+            return state
         (offer,) = await self._offers([invitation])
         joins = await self._onboarding.groups_to_join(invitation)
         membership = invitation.membership

@@ -20,6 +20,8 @@ from dmw.accounts import (
     DisplayName,
     EmailTemplate,
     GroupName,
+    InvitationPreview,
+    InvitationState,
     InvitationTerms,
     InvitedMembership,
     ItemKindName,
@@ -342,8 +344,11 @@ async def test_an_invitations_preview_says_what_its_account_will_hold(
     )
 
     preview = await accounts.invitations.preview(issued.acceptance_token)
+    await accounts.invitations.revoke(admin, issued.invitation.id)
+    withdrawn = await accounts.invitations.preview(issued.acceptance_token)
 
     # Invited as a reader, the group makes them a contributor who curates its kind.
+    assert isinstance(preview, InvitationPreview)
     assert preview.holding is not None
     assert (preview.holding.role, preview.holding.own_role) == (
         ProjectRole.CONTRIBUTOR,
@@ -352,6 +357,8 @@ async def test_an_invitations_preview_says_what_its_account_will_hold(
     assert [source.group.id for source in preview.holding.sources] == [historians.id]
     assert preview.holding.curated_kinds == frozenset({kind})
     assert preview.joins == ("Fictional everyone", "Fictional historians")
+    # A withdrawn invitation's link tells its holder only that, nothing it offered.
+    assert withdrawn is InvitationState.REVOKED
 
 
 @pytest.mark.mongo_integration

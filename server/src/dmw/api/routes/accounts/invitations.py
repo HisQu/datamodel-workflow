@@ -3,11 +3,20 @@
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from datetime import datetime
 from http import HTTPStatus
 
 from fastapi import APIRouter
+from pydantic import Field
 
-from dmw.accounts import AccountState, InvitationId
+from dmw.accounts import (
+    AccountState,
+    InvitationId,
+    InvitationPreview,
+    InvitationState,
+    PersonHolding,
+    ProjectRole,
+)
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -25,14 +34,67 @@ from dmw.api.routes.accounts.requests import (
 )
 from dmw.api.routes.accounts.responses import (
     AcceptedInvitationBody,
+    AccessSourceBody,
     InvitationOfferBody,
     InvitationResponseBody,
     IssuedInvitationBody,
-    PreviewedInvitationBody,
+    ResponseBody,
 )
 from dmw.kernel.ids import ProjectId
 
 invitations_router = APIRouter(prefix="/accounts/invitations", tags=["accounts"])
+
+
+class OfferedHoldingBody(ResponseBody):
+    """What an invitation's account will hold in the invited project (F133)."""
+
+    role: ProjectRole = Field(description="The strongest of the invitation's role and its groups'.")
+    sources: list[AccessSourceBody] = Field(description="The groups that give a role or curation.")
+    curated_kinds: list[str]
+
+    @classmethod
+    def of(cls, holding: PersonHolding) -> "OfferedHoldingBody":
+        return cls(
+            role=holding.role,
+            sources=[AccessSourceBody.of(source) for source in holding.sources],
+            curated_kinds=sorted(kind.name for kind in holding.curated_kinds),
+        )
+
+
+class PreviewedInvitationBody(InvitationOfferBody):
+    """A pending invitation as its link's holder sees it before accepting: what they get once
+    active."""
+
+    holding: OfferedHoldingBody | None = Field(description="None: the invitation names no project.")
+    joins: list[str] = Field(description="Every group they join, the default ones included.")
+
+    @classmethod
+    def of_preview(cls, preview: InvitationPreview, *, now: datetime) -> "PreviewedInvitationBody":
+        offer = InvitationOfferBody.of_offer(preview.offer, now=now)
+        return cls(
+            **offer.model_dump(),
+            holding=None if preview.holding is None else OfferedHoldingBody.of(preview.holding),
+            joins=list(preview.joins),
+        )
+
+
+class InvitationLinkBody(ResponseBody):
+    """What an invitation's link says to whoever holds it: its state, and while it is pending,
+    what they get (F133). A finished invitation shows nothing it offered."""
+
+    state: InvitationState
+    preview: PreviewedInvitationBody | None = Field(description="None once it is finished.")
+
+    @classmethod
+    def of(
+        cls, preview: InvitationPreview | InvitationState, *, now: datetime
+    ) -> "InvitationLinkBody":
+        if isinstance(preview, InvitationState):
+            return cls(state=preview, preview=None)
+        return cls(
+            state=InvitationState.PENDING,
+            preview=PreviewedInvitationBody.of_preview(preview, now=now),
+        )
 
 
 @invitations_router.post(
@@ -87,11 +149,9 @@ async def list_invitation_groups(
     summary="What an invitation offers, for whoever holds its token, before accepting",
     responses={404: problem_response_documentation("`resource_not_found`: unknown token.")},
 )
-async def preview_invitation(
-    body: InvitationPreviewBody, accounts: Accounts
-) -> PreviewedInvitationBody:
+async def preview_invitation(body: InvitationPreviewBody, accounts: Accounts) -> InvitationLinkBody:
     preview = await accounts.invitations.preview(token_of(body.acceptance_token))
-    return PreviewedInvitationBody.of_preview(preview, now=accounts.clock.now())
+    return InvitationLinkBody.of(preview, now=accounts.clock.now())
 
 
 @invitations_router.post(

@@ -79,8 +79,7 @@ export default function MembersSection({ projectId, people: peopleRead, invitati
                 <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.members.person")}</th>
                 <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.members.role")}</th>
                 <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.members.curates")}</th>
-                <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.members.can")}</th>
-                <th scope="col" className="py-1 font-semibold"><span className="sr-only">{t("projects.settings.members.actions")}</span></th>
+                <th scope="col" className="py-1 font-semibold">{t("projects.settings.members.can")}</th>
               </tr>
             </thead>
             <tbody className="app-divide-y">
@@ -174,6 +173,15 @@ function PersonRow({ projectId, person, assignments, curatableKinds, permitted, 
           <p className="font-semibold">{person.displayName}</p>
           <p className="app-text-muted break-all text-xs">{person.email}</p>
           {person.accountState === "active" ? null : <Chip>{accountStatus(t, person.accountState, person.waitsFor)}</Chip>}
+          {/* Under the name, so a row fits however narrow the page and long the words. */}
+          <div className="-ml-2 flex flex-wrap">
+            {member && permitted.has("manage_curators") ? (
+              <AppButton variant="ghost" size="sm" aria-expanded={open === "curation"} onClick={() => { setOpen(open === "curation" ? null : "curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
+            ) : null}
+            {member && permitted.has("manage_members") ? (
+              <AppButton variant="ghost" size="sm" disabled={person.lastProjectAdministrator} aria-describedby={keptBy} onClick={() => { setOpen("remove"); }}>{t("projects.settings.members.remove")}</AppButton>
+            ) : null}
+          </div>
         </td>
         <td className="space-y-1 py-2 pr-3">
           {roles}
@@ -185,19 +193,9 @@ function PersonRow({ projectId, person, assignments, curatableKinds, permitted, 
         <td className="py-2 pr-3">
           <CurationCell summary={curationSummary(ownKindWide(assignments, person.userId), person.singleItemCurations, curatableKinds)} throughGroups={groupCuration} />
         </td>
-        <td className="py-2 pr-3">
+        <td className="py-2">
           <div className="flex flex-wrap gap-1">
             {ruled.map((action) => <Chip key={action}>{t(`projects.settings.members.ruled.${action}`)}</Chip>)}
-          </div>
-        </td>
-        <td className="py-2">
-          <div className="flex flex-wrap justify-end gap-x-1">
-            {member && permitted.has("manage_curators") ? (
-              <AppButton variant="ghost" size="sm" aria-expanded={open === "curation"} onClick={() => { setOpen(open === "curation" ? null : "curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
-            ) : null}
-            {member && permitted.has("manage_members") ? (
-              <AppButton variant="ghost" size="sm" disabled={person.lastProjectAdministrator} aria-describedby={keptBy} onClick={() => { setOpen("remove"); }}>{t("projects.settings.members.remove")}</AppButton>
-            ) : null}
           </div>
         </td>
         {open === "remove" ? (
@@ -214,7 +212,7 @@ function PersonRow({ projectId, person, assignments, curatableKinds, permitted, 
       </tr>
       {open === "curation" ? (
         <tr>
-          <td colSpan={5} className="pb-3">
+          <td colSpan={4} className="pb-3">
             <CurationEditor
               title={t("projects.settings.curation.editorTitle", { name: person.displayName })}
               curatableKinds={curatableKinds}

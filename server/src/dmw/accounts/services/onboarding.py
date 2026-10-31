@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import GroupMember
-from dmw.accounts.domain.users import account_wait
+from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, account_wait
 from dmw.kernel.config import SignUpApproval
 
 if TYPE_CHECKING:
@@ -68,6 +68,11 @@ class AccountOnboarding:
             mail_delivered=self._outbox.delivers,
             needs_approval=await self.needs_approval(user),
         )
+
+    async def wait_of(self, user: User) -> AccountWait | None:
+        """What any account waits for, wherever accounts are listed: `waits_for` for a pending
+        one; None for the others, which wait for nothing."""
+        return await self.waits_for(user) if user.state in PENDING_ACCOUNT_STATES else None
 
     async def groups_to_join(self, invitation: Invitation | None) -> list[Group]:
         """The groups an account joins once active: the installation's default groups and

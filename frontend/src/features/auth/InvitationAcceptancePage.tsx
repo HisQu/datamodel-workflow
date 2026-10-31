@@ -38,24 +38,24 @@ export default function InvitationAcceptancePage() {
 
 function InvitationAcceptance({ linkToken }: { linkToken: string }) {
   const { t } = useTranslation();
-  const loadOffer = useCallback(
+  const loadLink = useCallback(
     (signal: AbortSignal) => (linkToken === "" ? Promise.resolve(null) : previewInvitation(linkToken, signal)),
     [linkToken],
   );
-  const { state: offer, reload } = useLoad(loadOffer);
+  const { state: link, reload } = useLoad(loadLink);
   const [accepted, setAccepted] = useState<{ readonly waitsFor: AccountWait | null } | null>(null);
 
   return (
     <AuthCardPage title={t("invitation.title")}>
       {accepted !== null ? <AcceptedMessage waitsFor={accepted.waitsFor} /> : (
         <>
-          <LoadStatus state={offer} loadingLabel={t("common.loading")} onRetry={reload} />
-          {offer.status === "loaded" ? (
-            offer.value !== null && offer.value.state !== "pending" ? (
-              <StatusMessage tone="info" className="mb-4">{t(`invitation.notPending.${offer.value.state}`)}</StatusMessage>
+          <LoadStatus state={link} loadingLabel={t("common.loading")} onRetry={reload} />
+          {link.status === "loaded" ? (
+            link.value !== null && link.value.state !== "pending" ? (
+              <StatusMessage tone="info" className="mb-4">{t(`invitation.notPending.${link.value.state}`)}</StatusMessage>
             ) : (
               <>
-                {offer.value === null ? null : <OfferSummary offer={offer.value} />}
+                {link.value?.preview ? <OfferSummary offer={link.value.preview} /> : null}
                 <AcceptanceForm linkToken={linkToken} onAccepted={(waitsFor) => { setAccepted({ waitsFor }); }} />
               </>
             )

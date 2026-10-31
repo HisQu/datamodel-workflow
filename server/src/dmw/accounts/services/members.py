@@ -26,7 +26,7 @@ from dmw.accounts.domain.projects import (
     ProjectRole,
     is_last_project_administrator,
 )
-from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountKind, AccountState
+from dmw.accounts.domain.users import AccountKind, AccountState
 from dmw.accounts.services.holdings import holdings_in
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
@@ -120,9 +120,7 @@ class MemberService:
                 )
                 if user.state is AccountState.ACTIVE
                 else frozenset(),
-                waits_for=await self._onboarding.waits_for(user)
-                if user.state in PENDING_ACCOUNT_STATES
-                else None,
+                waits_for=await self._onboarding.wait_of(user),
             )
             for holding in holdings
             if (user := users.get(holding.user_id)) is not None

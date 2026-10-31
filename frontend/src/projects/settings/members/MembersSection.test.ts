@@ -67,7 +67,7 @@ async function renderWith(permitted: ReadonlySet<PermittedAction>) {
 describe("MembersSection", () => {
   it("greys out the last project administrator's Remove and other roles, and says why", async () => {
     const [ada, , , lea] = await renderWith(new Set<PermittedAction>(["manage_members"]));
-    const removable = (row: Element | undefined) => !row?.querySelector<HTMLButtonElement>("td:last-child button")?.disabled;
+    const removable = (row: Element | undefined) => ![...(row?.querySelectorAll("button") ?? [])].find((button) => button.textContent === i18n.t("projects.settings.members.remove"))?.disabled;
     const enabledRoles = (row: Element | undefined) => [...(row?.querySelectorAll("option") ?? [])].filter((option) => !option.disabled).map((option) => option.value);
     const hint = i18n.t("projects.settings.members.lastAdministrator");
 

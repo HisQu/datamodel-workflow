@@ -99,18 +99,32 @@ export function revokeInvitation(invitationId: string): Promise<void> {
 }
 
 /** What the invitation with this token offers, before accepting it. */
-export function previewInvitation(acceptanceToken: string, signal?: AbortSignal): Promise<InvitationPreview> {
+/** What an invitation's link says to whoever holds it: its state, and while it is pending what
+ * they get; a finished invitation shows nothing it offered. */
+export interface InvitationLink {
+  readonly state: InvitationState;
+  readonly preview: InvitationPreview | null;
+}
+
+export function previewInvitation(acceptanceToken: string, signal?: AbortSignal): Promise<InvitationLink> {
   const body = { acceptance_token: acceptanceToken } satisfies ApiSchema<"InvitationPreviewBody">;
   return requestJson({
     method: "POST",
     path: "/accounts/invitations/preview",
     body: jsonBody(body),
     signal,
-    decodeResponse: (response) => decodeInvitationPreview(readObject(response, "invitation")),
+    decodeResponse: (response) => {
+      const link = readObject(response, "invitation link");
+      const preview = link["preview"];
+      return {
+        state: readOneOf(link, "state", INVITATION_STATES),
+        preview: preview === null ? null : decodeInvitationPreview(readObject(preview, "invitation preview")),
+      };
+    },
   });
 }
 
-export function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {
+function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {
   const holding = invitation["holding"];
   return {
     ...decodeInvitationOffer(invitation),

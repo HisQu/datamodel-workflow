@@ -11,19 +11,22 @@ import type { ApiSchema } from "../../api/apiSchema";
 import i18n from "../../i18n";
 import AccountsPage from "./AccountsPage";
 
-type User = ApiSchema<"UserBody">;
+type User = ApiSchema<"UserBody"> & { waits_for: ApiSchema<"AccountWait"> | null };
 type Pending = ApiSchema<"PendingAccountBody">;
 type Offer = ApiSchema<"InvitationOfferBody">;
 
 const at = "2026-10-29T08:00:00Z";
-const registration: User = { id: "fictional-d", display_name: "Dan", email: "dan@example.org", state: "pending_approval", account_role: "member", invited: false, created_at: at };
+const account = (id: string, display_name: string, state: User["state"], overrides: Partial<User> = {}): User => ({
+  id, display_name, email: `${display_name.toLowerCase()}@example.org`, state, account_role: "member", invited: false, created_at: at, waits_for: null, ...overrides,
+});
+const registration = account("fictional-d", "Dan", "pending_approval", { waits_for: "approval" });
 const accounts: User[] = [
-  { id: "fictional-z", display_name: "Zoe", email: "zoe@example.org", state: "active", account_role: "administrator", invited: false, created_at: at },
-  { id: "fictional-b", display_name: "Ben", email: "ben@example.org", state: "disabled", account_role: "member", invited: false, created_at: at },
-  { id: "fictional-a", display_name: "Ada", email: "ada@example.org", state: "pending_verification", account_role: "member", invited: true, created_at: at },
-  { id: "fictional-e", display_name: "Eva", email: "eva@example.org", state: "pending_verification", account_role: "member", invited: false, created_at: at },
+  account("fictional-z", "Zoe", "active", { account_role: "administrator" }),
+  account("fictional-b", "Ben", "disabled"),
+  account("fictional-a", "Ada", "pending_verification", { invited: true }),
+  account("fictional-e", "Eva", "pending_verification", { waits_for: "confirm_email" }),
   registration,
-  { id: "fictional-c", display_name: "Clara", email: "clara@example.org", state: "rejected", account_role: "member", invited: false, created_at: at },
+  account("fictional-c", "Clara", "rejected"),
 ];
 const historians = { group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null, members: [{ user_id: "fictional-z", display_name: "Zoe" }] };
 const offer = (overrides: Partial<Offer> = {}): Offer => ({
@@ -54,7 +57,7 @@ beforeEach(async () => {
     requests.push(`${init?.method ?? "GET"} ${path}`);
     if (path.endsWith("/accounts/users/pending")) return Response.json(pending);
     if (path.endsWith("/accounts/users/fictional-d/approve")) {
-      const approved = { ...registration, state: "active" as const };
+      const approved = { ...registration, state: "active" as const, waits_for: null };
       listed = listed.map((account) => account.id === approved.id ? approved : account);
       pending = [];
       return Response.json(approved);
@@ -172,10 +175,8 @@ it("says what a pending account waits for and who invited it, without an approva
   expect([...row?.querySelectorAll("button") ?? []].map((button) => button.textContent)).toEqual(["Reject"]);
 });
 
-it("says in all accounts what a pending account waits for, as the pending list does", async () => {
-  const eva = accounts.find((account) => account.id === "fictional-e");
-  if (eva === undefined) throw new Error("Eva missing");
-  pending = [{ ...eva, waits_for: "approval", invitation: null }];
+it("says in all accounts what a pending account waits for, as its row comes from the server, the pending list aside", async () => {
+  listed = listed.map((candidate) => candidate.id === "fictional-e" ? { ...candidate, waits_for: "approval" } : candidate);
   await render();
   const row = accountRows().find((candidate) => candidate.textContent.includes("eva@example.org"));
   expect(row?.textContent).toContain("Pending approval");

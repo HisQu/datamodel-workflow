@@ -8,7 +8,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { acceptInvitation } from "../../api/accountsApi";
 import type * as AccountsApi from "../../api/accountsApi";
-import { previewInvitation, type InvitationPreview } from "../../api/invitationsApi";
+import { previewInvitation, type InvitationLink, type InvitationPreview } from "../../api/invitationsApi";
 import type * as InvitationsApi from "../../api/invitationsApi";
 import i18n from "../../i18n";
 import InvitationAcceptancePage from "./InvitationAcceptancePage";
@@ -22,9 +22,12 @@ vi.mock("../../api/accountsApi", async (importOriginal) => ({
   acceptInvitation: vi.fn(() => Promise.resolve(null)),
 }));
 
-const offer = (email: string, overrides: Partial<InvitationPreview> = {}): InvitationPreview => ({
-  invitationId: `fictional-${email}`, email, accountRole: "member", state: "pending", expiresAt: "2026-11-07T10:00:00Z",
-  invitedBy: "Ada Fiktiva", projectName: null, projectRole: null, groupNames: [], needsApproval: false, holding: null, joins: [], ...overrides,
+const offer = (email: string, overrides: Partial<InvitationPreview> = {}): InvitationLink => ({
+  state: "pending",
+  preview: {
+    invitationId: `fictional-${email}`, email, accountRole: "member", state: "pending", expiresAt: "2026-11-07T10:00:00Z",
+    invitedBy: "Ada Fiktiva", projectName: null, projectRole: null, groupNames: [], needsApproval: false, holding: null, joins: [], ...overrides,
+  },
 });
 
 let container: HTMLDivElement;
@@ -68,6 +71,13 @@ it.each([
   expect(container.textContent).toContain("Ada Fiktiva invited you to Fictional register.");
   expect(container.textContent).toContain(line);
   expect(container.textContent).toContain(" · Groups: Everyone, Historians");
+});
+
+it("says a withdrawn invitation is withdrawn, and offers no way to accept it", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue({ state: "revoked", preview: null });
+  await renderAt("/invitation#token=first");
+  expect(container.textContent).toContain(i18n.t("invitation.notPending.revoked"));
+  expect(container.querySelector("form")).toBeNull();
 });
 
 it("shows and accepts the invitation of the link opened last in the tab", async () => {

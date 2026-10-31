@@ -680,8 +680,9 @@ were rejected: a second record that drifts from what people hold.
   invited project, by the people list's fold (`holding_offered`: the role, the groups it comes
   through, the kinds curated), and every group they join, the default ones included
   (`AccountOnboarding.groups_to_join`, which `join_groups` also uses; F133-T1, built
-  provisionally). The listing and the pending accounts carry the invitation's terms by name, with
-  `needs_approval` from `AccountOnboarding`.
+  provisionally). A finished invitation (accepted, revoked, expired) tells its holder only its
+  state, nothing it offered. The listing and the pending accounts carry the invitation's terms by
+  name, with `needs_approval` from `AccountOnboarding`.
 - **GP-5 · Invitations that approve** (PP-D1, PP-D2). An account administrator's invitation
   stores `approves_account`. Where mail is delivered, confirming the email activates the
   account (`verify_email_open`) and no review mail goes out; where none is, accepting
@@ -690,8 +691,9 @@ were rejected: a second record that drifts from what people hold.
   `sign_up.approval` requires approval, its account waits for an administrator.
 - **GP-6 · What an account waits for.** `AccountWait` (`confirm_email`,
   `confirm_email_then_approval`, `approval`), from `AccountOnboarding.waits_for`: in the
-  login refusal's `details.waits_for`, the acceptance response, the pending list and the
-  project's people list. Approving is offered only where it is the administrator's turn.
+  login refusal's `details.waits_for`, the acceptance response, the pending list, the list of
+  all accounts and the project's people list (`wait_of` where any account is listed). Approving
+  is offered only where it is the administrator's turn.
 - **Accounts table without projects** (F133-T2, provisional). The design's Projects column on
   Administration › Accounts is not built: each project's People table says who holds what there,
   as GitHub's organisation people list shows roles and teams, not repositories.
