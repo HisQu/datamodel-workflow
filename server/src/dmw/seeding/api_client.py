@@ -409,13 +409,11 @@ class DmwApiClient:
         json_body: JsonValue = None,
         query: Mapping[str, str] | None = None,
     ) -> JsonValue:
-        """The response as JSON, for callers that pass a value on as it is (saved runs); None
-        for an answer without a body (204)."""
+        """The response as JSON, or None without a body (204), for callers that pass it on."""
         response = self.transport.send(
             self._request(method, path, query=query, json_body=json_body)
         )
-        body = _successful(method, path, response).body
-        value: JsonValue = json.loads(body) if body else None
+        value: JsonValue = json.loads(_successful(method, path, response).body or b"null")
         return value
 
     def _call[ReadT: _Read](
