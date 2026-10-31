@@ -49,10 +49,9 @@ from dmw.content.process.declarations.item_references import (
     takes_one_item,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
+from dmw.content.process.declarations.step_axes import KIND_AXES, StepKind
 from dmw.content.process.declarations.step_declarations import (
-    KIND_AXES,
     InputTarget,
-    StepKind,
     input_target,
     value_inputs,
 )

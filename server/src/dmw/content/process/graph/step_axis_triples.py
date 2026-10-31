@@ -17,7 +17,8 @@ from typing import TYPE_CHECKING
 
 from dmw.content.process.declarations.fitting import workflow_defaults_by_destination
 from dmw.content.process.declarations.input_sources import NOTHING_RAN, step_plans
-from dmw.content.process.declarations.step_declarations import step_declarations, uses_llm
+from dmw.content.process.declarations.step_axes import uses_llm
+from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.graph.declaration_triples import boolean_literal, resolved_tool
 from dmw.content.process.graph.vocabulary import DMWP

@@ -36,7 +36,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal
 
 from dmw.content.corpus.source_scopes import (
@@ -57,6 +56,7 @@ from dmw.content.process.datatypes.base_types import (
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
+from dmw.content.process.declarations.step_axes import uses_llm
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.selectors import (
     AcceptedInstanceDataSelector,
@@ -82,7 +82,6 @@ from dmw.content.process.tool_steps import (
     ProposalTarget,
     ToolStepDefinition,
 )
-from dmw.content.process.tools import ModelUse
 from dmw.content.process.value_kinds import ValueKind
 
 if TYPE_CHECKING:
@@ -124,34 +123,6 @@ class InputTarget(StrEnum):
 
 ROUTE_TYPE: Final = DMWP.term("LlmRoute").value
 """What an agent step runs with: the range of `dmwp:runsWith`."""
-
-type StepKind = Literal["agent", "human", "tool", "talk"]
-"""A step definition's `kind`."""
-
-
-@dataclass(frozen=True, slots=True)
-class KindAxes:
-    """What a step's kind alone says on Johannes's two axes (30 Oct 11:35; WD-1+3)."""
-
-    needs_person: bool | None
-    """A person answers every step of the kind; `None` where its placement decides."""
-    uses_llm: bool
-    """An LLM carries out part of every step of the kind; a tool step's own tool's contract
-    says it for that step (`uses_llm`), and no tool contract can say yes yet."""
-
-
-KIND_AXES: Final[Mapping[StepKind, KindAxes]] = MappingProxyType(
-    {
-        "agent": KindAxes(needs_person=None, uses_llm=True),
-        "human": KindAxes(needs_person=True, uses_llm=False),
-        "tool": KindAxes(needs_person=None, uses_llm=False),
-        "talk": KindAxes(needs_person=True, uses_llm=True),
-    }
-)
-"""The one table of what each step kind implies: a person step's response and a talk step's
-request are a person's; an agent's and a talk step's agent is an LLM. The planner
-(`StepPlan.needs_person`) and `uses_llm` read it, and the web app is served it, so a kind's
-mark and the legend say what the kind implies and a card marks only the rest."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,24 +173,6 @@ def step_declarations(definition: StepDefinition, tool: ToolInterface | None) ->
         ),
         uses_llm=uses_llm(definition, tool),
     )
-
-
-def uses_llm(definition: StepDefinition, tool: ToolInterface | None) -> bool | None:
-    """Whether an LLM carries out part of the step (Johannes, 30 Oct: "agentic ones having
-    LLMs as part of it"): what its kind implies (`KIND_AXES`), but for a tool step its pinned
-    tool's contract (`model_use`): no tool use writes text with an LLM (`completion` is
-    reserved, `tools.parse_tool`), and an embedding model is no LLM. `None` while the tool
-    doesn't resolve: unknown, never a guessed no."""
-    if isinstance(definition, ToolStepDefinition):
-        return None if tool is None else _tool_uses_llm(tool.model_use)
-    return KIND_AXES[definition.kind].uses_llm
-
-
-def _tool_uses_llm(use: ModelUse) -> bool:
-    """Each model use, named, so a new one needs its own answer here."""
-    match use:
-        case ModelUse.NONE | ModelUse.EMBEDDING:
-            return False
 
 
 def input_target(

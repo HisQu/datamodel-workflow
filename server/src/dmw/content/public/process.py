@@ -68,14 +68,12 @@ from dmw.content.process.declarations.model import (
     OutputDeclaration,
     WorkflowInputDeclaration,
 )
+from dmw.content.process.declarations.step_axes import KIND_AXES, KindAxes, StepKind
 from dmw.content.process.declarations.step_declarations import (
-    KIND_AXES,
     ROUTE_TYPE,
     InputTarget,
-    KindAxes,
     LlmRequirements,
     StepDeclarations,
-    StepKind,
     input_target,
     proposed_item_kinds,
     step_declarations,

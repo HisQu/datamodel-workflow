@@ -16,7 +16,8 @@ from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.input_sources import NOTHING_RAN, WiringFacts, step_plans
 from dmw.content.process.declarations.model import InputDeclaration
-from dmw.content.process.declarations.step_declarations import KIND_AXES, step_declarations
+from dmw.content.process.declarations.step_axes import KIND_AXES
+from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.steps import StepContent, StepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
