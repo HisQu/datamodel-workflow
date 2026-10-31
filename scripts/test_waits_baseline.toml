@@ -1,0 +1,410 @@
+# Existing test waits: real external waits, concrete removal findings, or explicit uncertainties.
+# Counts only shrink. Each entry states its own reason; no external inventory is required.
+
+[[entries]]
+language = "python"
+path = "connector/test/fakes/fakePythonTool.py"
+symbol = "<module>"
+kind = "time.sleep"
+count = 2
+reason = "real: fake Python child must stay alive in sleep and wait_for_connector modes so the connector can terminate it; no application event is expected."
+
+[[entries]]
+language = "python"
+path = "server/tests/accounts/external_connections/test_connection_credentials.py"
+symbol = "test_a_revocation_waits_for_a_publication_holding_the_grant"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W002: disconnect is blocked by credentials.lock; instrument disconnect's lock-acquisition attempt before asserting revocation.done() is false."
+
+[[entries]]
+language = "python"
+path = "server/tests/accounts/test_passwords.py"
+symbol = "test_a_cancelled_caller_holds_its_permit_until_its_worker_ends"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W003: native.first_started and native.release already control the worker; add a second-call permit-attempt signal before reading native.started."
+
+[[entries]]
+language = "python"
+path = "server/tests/api/companion_live.py"
+symbol = "serve_dmw"
+kind = "time.sleep"
+count = 1
+reason = "removable: QLR1-W004: poll the in-process serving thread's server.started condition with a literal step under 100 ms, retaining the existing 30 s deadline."
+
+[[entries]]
+language = "python"
+path = "server/tests/api/routes/server_keys/test_server_keys_end_to_end.py"
+symbol = "_until"
+kind = "time.sleep"
+count = 1
+reason = "real: _until polls its HTTP-backed check callback for server-key workflow state; callbacks expose no notification; 0.2 s steps within the caller's within deadline; step can drop below 100 ms."
+
+[[entries]]
+language = "python"
+path = "server/tests/api/routes/threads/test_batch_routes.py"
+symbol = "test_a_batch_runs_on_the_starters_connector_and_reports_its_progress"
+kind = "time.sleep"
+count = 1
+reason = "real: polls _batch(world, batch_id) for completed after turn.finished.ack; the HTTP batch endpoint has no push notification; 50 steps of 0.1 s; step can drop below 100 ms."
+
+[[entries]]
+language = "python"
+path = "server/tests/api/test_dmw_library.py"
+symbol = "_wait_for"
+kind = "time.sleep"
+count = 1
+reason = "real: polls found() until the shipped library project is installed; HTTP reads expose no installation notification; 0.2 s steps within within; step can drop below 100 ms."
+
+[[entries]]
+language = "python"
+path = "server/tests/data/knowledge/test_real_exchange.py"
+symbol = "test_real_release_exchange"
+kind = "asyncio.sleep"
+count = 1
+reason = "real: retries the external engine provenance query after restart on OSError/URLError; the engine sends no readiness event; up to 60 one-second steps; step could drop below 100 ms with the same deadline."
+
+[[entries]]
+language = "python"
+path = "server/tests/data/knowledge/test_real_researchspace.py"
+symbol = "check_search"
+kind = "asyncio.sleep"
+count = 1
+reason = "real: polls ResearchSpace search and finder results after text rebuild; these endpoints send no index-ready notification; up to 90 one-second attempts per word; step can drop with the same deadline."
+
+[[entries]]
+language = "python"
+path = "server/tests/data/knowledge/test_real_researchspace.py"
+symbol = "require_stack"
+kind = "asyncio.sleep"
+count = 1
+reason = "real: polls QLever until store_query returns over 1000 rows; the external stack sends no ready event; up to 180 one-second attempts; step can drop with the same deadline."
+
+[[entries]]
+language = "python"
+path = "server/tests/data/knowledge/test_real_researchspace.py"
+symbol = "require_stack_after_restart"
+kind = "asyncio.sleep"
+count = 1
+reason = "real: polls store_query ASK after QLever restart; no restart-ready notification is exposed; up to 180 one-second attempts; step can drop with the same deadline."
+
+[[entries]]
+language = "python"
+path = "server/tests/e2e/visible_text_world.py"
+symbol = "_wait_for"
+kind = "time.sleep"
+count = 1
+reason = "real: polls a local dev-server URL with urlopen after startup; the HTTP endpoint has no readiness notification; 0.5 s step within seconds; step can drop below 100 ms."
+
+[[entries]]
+language = "python"
+path = "server/tests/e2e/visible_text_world.py"
+symbol = "main"
+kind = "time.sleep"
+count = 1
+reason = "real: polls uvicorn server.started before launching Vite; its thread exposes a flag, not an event; 0.1 s steps; follow-up should add a deadline and shorten the step."
+
+[[entries]]
+language = "python"
+path = "server/tests/seeding/test_process_checks_gate.py"
+symbol = "_wait_until_pinned"
+kind = "time.sleep"
+count = 1
+reason = "real: polls the items listing until Project bindings appears after library pinning; TestClient exposes no pin-complete notification; 0.2 s steps within PINNED_WITHIN_SECONDS; step can drop below 100 ms."
+
+[[entries]]
+language = "python"
+path = "server/tests/test_mongo_databases.py"
+symbol = "wait_until_found"
+kind = "time.sleep"
+count = 1
+reason = "real: polls mongot search index queryable state and search(database, word); mongot exposes no completion notification here; 0.5 s steps within SEARCH_READY_SECONDS=120; step can drop below 100 ms."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "_ask_without_workflow"
+kind = "asyncio.sleep"
+count = 1
+reason = "unclear: _ask_without_workflow sleeps 1 s before reading turn.start messages; need to identify a completed no-workflow dispatch condition that also proves no request was sent."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_a_participants_request_never_runs_on_the_hosts_pc"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W017: after append_message for the host, await socket.wait_for('turn.start') before counting its one dispatch."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_a_result_after_a_reconnect_is_accepted_once"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W018: after turn.accepted, poll _turn_state(world.threads, turn_id) for RUNNING with sub-100 ms steps before reconnecting."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_a_step_runs_once_and_its_result_is_accepted_exactly_once"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W019: use the existing _turn_state RUNNING condition after turn.accepted before checking the step state."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_no_paid_call_is_repeated_after_a_server_restart_mid_turn"
+kind = "asyncio.sleep"
+count = 2
+reason = "unclear: the first delay can poll _turn_state for RUNNING; the post-restart no-resend assertion needs a recovery-complete signal before checking turn.start is absent."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_connector_hub.py"
+symbol = "test_unreadable_frames_close_and_unknown_types_do_not"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W021: after push_binary, await the fake socket's closed_with becoming CloseCode.UNREADABLE rather than sleeping 0.2 s."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_removed_project_dispatch.py"
+symbol = "test_a_deleted_projects_step_waits_for_a_restore"
+kind = "asyncio.sleep"
+count = 2
+reason = "unclear: both delays assert no turn.start for a removed project; need a dispatch/replay-complete signal before asserting absence, not the positive turn.start event."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/connector_hub/test_removed_project_dispatch.py"
+symbol = "test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore"
+kind = "asyncio.sleep"
+count = 3
+reason = "unclear: RUNNING and restored workflow_event can be polled via _turn_state and _kinds, but proving no workflow_event while deleted needs a runner-complete barrier that this test does not expose."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/frozen_scopes/test_accepted_data_units.py"
+symbol = "_frozen"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W024: after turn.accepted, wait until source_inputs.allowed succeeds for the active turn before reading its frozen scope."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/frozen_scopes/test_accepted_data_units.py"
+symbol = "test_a_connector_that_reads_no_statement_units_is_told_to_update"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W025: await _entries containing ToolTurnFinishedPayload with failed outcome after hosting.attach."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/frozen_scopes/test_source_inputs.py"
+symbol = "test_workflow_scope_is_recorded_and_only_its_running_connector_can_read"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W026: after _finish, poll source_inputs.allowed until DmwError confirms revocation, then check upload_tokens.authenticate is None."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/live/test_live_followers.py"
+symbol = "test_every_follower_gets_a_threads_states_in_the_order_they_were_read"
+kind = "asyncio.sleep"
+count = 1
+reason = "unclear: entered and gate control the older send; need a signal that newer has attempted the hub serialization point before gate.set(), since awaiting newer would deadlock."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/preparation/test_few_shot_examples.py"
+symbol = "test_a_ranking_naming_no_few_shot_example_is_refused"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W028: after _finish, poll runner.load until path contains the resource_not_found ProblemPayload before asserting the failed ranking."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/preparation/test_few_shot_examples.py"
+symbol = "test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W029: after _finish(ranking), poll runner.load until path contains the following ToolTurnRequestedPayload before examining its prompt."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/preparation/test_selected_entries.py"
+symbol = "test_both_submission_tools_anchor_in_either_document_and_report_outside_indices"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W030: after turn.accepted, await tool_support.active_turn becoming available before checking its recorded selection."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/mcp_calls/test_run_tool.py"
+symbol = "test_a_tool_the_turn_was_not_given_is_refused_and_nothing_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "unclear: RunTool.run raises TOOL_NOT_ALLOWED synchronously, but the test sleeps to prove no second turn.start; need the hub dispatch-drained condition for that negative assertion."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/thread_actions/test_change_set_reviews.py"
+symbol = "_review_waiting"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W032: after _finish, poll runner.load(...).view.open_human_step until the review request exists."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/thread_reads/test_thread_listing.py"
+symbol = "test_list_status_matches_the_log_under_concurrent_appends"
+kind = "asyncio.sleep"
+count = 2
+reason = "removable: QLR1-W033: poll _listed for WORKING after acceptance and for current_step.display_state FAILED after the second turn.start; ack precedes projection persistence."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
+symbol = "test_a_connector_that_cant_fetch_the_model_is_told_older_and_nothing_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W034: poll _entries for ToolTurnFinishedPayload with its missing-local-embedding problem before checking no turn.start."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
+symbol = "test_a_run_reported_with_another_model_fails"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W035: after _finish with the wrong runtime embedding, await _entries containing ToolTurnFinishedPayload with failed outcome."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
+symbol = "test_an_embedding_tool_over_an_api_is_refused_and_nothing_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W036: poll _entries for the API-embedding ProblemPayload before asserting no dispatch."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
+symbol = "test_an_embedding_tool_with_a_local_model_runs_and_its_model_is_recorded"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W037: after _finish, await _entries containing the embedding ToolTurnFinishedPayload before inspecting recorded runtime data."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_html_page_turns.py"
+symbol = "_run_as_the_connector"
+kind = "asyncio.sleep"
+count = 2
+reason = "removable: QLR1-W038: wait for tool_uploads.receive to become authorized after turn.accepted; after turn.finished.ack, poll _entries for ToolTurnFinishedPayload."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_ingestion_turns.py"
+symbol = "_run_as_the_connector"
+kind = "asyncio.sleep"
+count = 2
+reason = "removable: QLR1-W039: await upload authorization after turn.accepted; after turn.finished.ack, poll _entries for the ingestion ToolTurnFinishedPayload."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_ingestion_turns.py"
+symbol = "test_an_import_into_a_thread_without_a_corpus_is_refused_before_it_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W040: poll _entries for ProblemPayload concerning convert and its missing-corpus detail after hosting.attach."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
+symbol = "test_a_connector_without_tool_runs_fails_the_turn_without_running_it"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W041: poll _entries for the unsupported-tool ProblemPayload after hosting.attach before checking no turn.start."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
+symbol = "test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorded"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W042: after _finish(expanded), await _entries containing ToolTurnFinishedPayload before examining outputs."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
+symbol = "test_a_proposal_appears_in_reviews_and_the_check_step_reports_the_checks"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W043: after _finish(guideline), poll runner.load for the open review step before inspecting the guideline proposal and check outputs."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
+symbol = "test_a_tool_only_in_an_open_change_set_is_refused_and_nothing_runs"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: QLR1-W044: poll _entries for the unavailable-tool ProblemPayload before asserting no turn.start for the unmerged change set."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/test_connector_socket_support.py"
+symbol = "test_a_delayed_ack_waits_for_the_requested_count_despite_other_frames.later"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: T1-05/QLR1-W045: replace later's 5.1 s delay with an asyncio.Event released after the waiter has consumed the unrelated frame; preserve the count=2 ack assertion."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/hubClient/hubClient.test.ts"
+symbol = "the hub client against a scripted server.stops for good when the device is revoked"
+kind = "setTimeout"
+count = 1
+reason = "real: waits past the real WebSocket client's reconnect interval to assert server.connections remains 1 after revocation; no event can announce that a future reconnect will not occur; 150 ms observation window."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/routes/agentSignInLifecycle.test.ts"
+symbol = "a login has an owner (F49): it ends with every process it started.ends a login the agent runs itself, and one cancelled before it began, without an unhandled rejection"
+kind = "setTimeout"
+count = 1
+reason = "real: scheduled abort exercises cancellation while the real login agent child runs; the fixture does not expose a child-ready handshake; 1500 ms."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/runtime/webAppAnswersRuntime.test.ts"
+symbol = "a waiting tool version answered in the web app, through the running connector (connector.md TA-6).keeps running when the consent files stay busy, answering nothing, so the person tries again (Sol r2 S4)"
+kind = "setTimeout"
+count = 1
+reason = "real: a real holder process keeps the tool-consent SQLite lock busy while the runtime retries; the 3 s window checks no tool_approval.answered arrives; no notification announces continued absence."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/tools/pythonToolGuard.test.ts"
+symbol = "the Python launcher's guard (security review H-1).ends the tool when the connector closes stdin, including after draining a message"
+kind = "setTimeout"
+count = 1
+reason = "real: 5 s watchdog kills the real Python child if closing stdin fails to end it; this is a safety timeout, not a synchronization delay."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/tools/toolRunner.test.ts"
+symbol = "the tool runner with the Node runtime.ends the tool when the connector's end of stdin closes"
+kind = "setTimeout"
+count = 1
+reason = "real: observes that the real Node child remains alive for 500 ms before stdin is closed; no event can notify that it will remain alive throughout the window."
+
+[[entries]]
+language = "typescript"
+path = "connector/test/tools/toolRunner.test.ts"
+symbol = "the tool runner with the Node runtime.stops a tool when the caller's stop signal fires"
+kind = "setTimeout"
+count = 1
+reason = "real: delayed AbortController.abort exercises termination of the real tool child; the test currently exposes no running-child handshake; 300 ms."
