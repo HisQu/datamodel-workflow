@@ -1,4 +1,5 @@
 {
+  "about": "About {{name}}",
   "cancel": "Cancel",
   "changes": {"added": "Added:", "changed": "Changed:", "removed": "Removed:"},
   "close": "Close",
