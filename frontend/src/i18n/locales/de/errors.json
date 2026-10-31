@@ -4,6 +4,19 @@
     "message": "Laden Sie die Seite neu, um mit der neuen Version weiterzuarbeiten.",
     "title": "DMW wurde aktualisiert"
   },
+  "definition": {
+    "invalid": "Dieser Wert ist hier nicht gültig.",
+    "missing": "Erforderlich.",
+    "string_pattern_mismatch": "Nicht in der Form, die dieses Feld nimmt.",
+    "string_too_long_one": "Höchstens {{count}} Zeichen.",
+    "string_too_long_other": "Höchstens {{count}} Zeichen.",
+    "string_too_short_one": "Darf nicht leer sein.",
+    "string_too_short_other": "Mindestens {{count}} Zeichen.",
+    "too_long_one": "Höchstens ein Eintrag.",
+    "too_long_other": "Höchstens {{count}} Einträge.",
+    "too_short_one": "Mindestens ein Eintrag.",
+    "too_short_other": "Mindestens {{count}} Einträge."
+  },
   "details": "Details",
   "invalidAddress": {
     "message": "„{{address}}“ bezeichnet keine Seite und kein Element von DMW. Prüfen Sie den Link oder nutzen Sie die Bereiche oben.",

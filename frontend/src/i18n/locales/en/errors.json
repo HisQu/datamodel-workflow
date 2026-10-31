@@ -4,6 +4,19 @@
     "message": "Reload the page to continue with the new version.",
     "title": "DMW was updated"
   },
+  "definition": {
+    "invalid": "This value isn't valid here.",
+    "missing": "Required.",
+    "string_pattern_mismatch": "Not in the form this field takes.",
+    "string_too_long_one": "At most {{count}} character.",
+    "string_too_long_other": "At most {{count}} characters.",
+    "string_too_short_one": "Must not be empty.",
+    "string_too_short_other": "At least {{count}} characters.",
+    "too_long_one": "At most one entry.",
+    "too_long_other": "At most {{count}} entries.",
+    "too_short_one": "At least one entry.",
+    "too_short_other": "At least {{count}} entries."
+  },
   "details": "Details",
   "invalidAddress": {
     "message": "“{{address}}” does not name a page or an item of DMW. Check the link, or use the sections above.",

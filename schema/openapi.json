@@ -5214,6 +5214,22 @@
       "DefinitionProblemBody": {
         "additionalProperties": false,
         "properties": {
+          "check": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The field check that failed, by its validator's name, such as `missing`, `too_short` or `string_pattern_mismatch`, for a form to say in the reader's language; null for a rule, which `message` says in a sentence.",
+            "title": "Check"
+          },
+          "limit": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "A length check's bound: the least or most characters or entries.",
+            "title": "Limit"
+          },
           "message": {"title": "Message", "type": "string"},
           "path": {
             "description": "Where the problem is, such as `content.placeholders.text`.",

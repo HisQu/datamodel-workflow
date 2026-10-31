@@ -29,8 +29,8 @@ describe("editorProblems", () => {
       DRAFT,
       PORTS,
       [
-        { path: "content.steps.1.step", message: "The step version does not exist." },
-        { path: "content.exports", message: "Something about exports." },
+        { path: "content.steps.1.step", message: "The step version does not exist.", check: null, limit: null },
+        { path: "content.exports", message: "Something about exports.", check: null, limit: null },
       ],
       DESCRIBE,
     );
