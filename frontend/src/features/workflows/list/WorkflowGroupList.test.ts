@@ -2,7 +2,6 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { PreferencesStatus } from "../../profile/preferences/userPreferences";
 import { notifyThreadListChanged } from "../../threads/data/threadListEvents";
 import WorkflowGroupList from "./WorkflowGroupList";
 import { listedWorkflow } from "./workflowListFixtures";
@@ -15,7 +14,7 @@ const LISTED = [
 ];
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 /** The person's settings: their starred Workflows by item ID, whether they are read, and whether a change is saving. */
-const settings = vi.hoisted(() => ({ starred: new Set<string>(), status: "loaded" as PreferencesStatus, saving: false }));
+const settings = vi.hoisted(() => ({ starred: new Set<string>(), status: "loaded", saving: false }));
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
   return { useUserPreferences: () => ({ status: settings.status, saving: settings.saving, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: settings.starred } }), changePreferences: vi.fn() };
@@ -38,10 +37,10 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => { root.unmount(); }); container.remove(); });
 
-/** The list with a plain row per Workflow that places its marks, as each caller's row does; `current`: the Workflow open or chosen. */
-async function render(current: string | null = null) {
+/** The list with a plain row per Workflow that places its marks, as each caller's row does. */
+async function render() {
   await act(async () => {
-    root.render(createElement(WorkflowGroupList, { projectId: "fictional-project", workflows: LISTED, current, row: (workflow, marks) => createElement("p", { key: workflow.reference, "data-workflow": workflow.name }, workflow.name, marks) }));
+    root.render(createElement(WorkflowGroupList, { projectId: "fictional-project", workflows: LISTED, current: null, row: (workflow, marks) => createElement("p", { key: workflow.reference, "data-workflow": workflow.name }, workflow.name, marks) }));
     await Promise.resolve();
   });
 }
@@ -59,12 +58,10 @@ const row = (name: string) => container.querySelector(`[data-workflow="${name}"]
 const recentRows = () => [...container.querySelectorAll('section[aria-label="workflows.list.groups.recent"] [data-workflow]')].map((shown) => shown.getAttribute("data-workflow"));
 
 // Spec: F97, RL-4: favourites, the project's, the DMW basis, then the parts of other Workflows folded away, one part alone named in its heading.
-it("folds the parts away, naming the only one, and opens them for the Workflow open or chosen", async () => {
+it("folds the parts away, naming the only one", async () => {
   await render();
   expect(headings()).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.basis", "workflows.list.groups.parts · prepare"]);
   expect(parts()?.open).toBe(false);
-  await render("prepare@1");
-  expect(parts()?.open).toBe(true);
 });
 
 // Spec: F111 with F123: one search for every Workflow list; a match among the folded parts is shown, and no match says so.

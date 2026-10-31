@@ -14,11 +14,8 @@ vi.mock("./SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>
 vi.mock("../../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare: () => undefined }), useHerePath: () => "/workflows" }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], shapes: { status: "checked", shapes: null } }) }));
-vi.mock("../draft/DefinitionPanel", () => ({ default: () => null }));
 vi.mock("../draft/AddToChangeSet", () => ({ default: () => null }));
 vi.mock("../draft/FieldProblems", () => ({ default: () => null }));
-vi.mock("../steps/ToolStepFields", () => ({ default: () => null }));
-vi.mock("../artifacts/GlossaryTable", () => ({ default: () => null }));
 
 const options: AuthoringOptions = { projectId: "project", items: [], mainVersion: null, catalogue: { status: "failed", error: { kind: "serverUnreachable" } } };
 const editedList = { reference: `list@${"a".repeat(40)}`, itemId: "list", content: { kind: "label_list" as const, name: "", description: "", labels: [] } };
@@ -53,7 +50,6 @@ async function type(label: string, value: string) {
 describe("authoring similarity integration", () => {
   it.each([
     { kind: "step", form: () => createElement(StepForm, { projectId: "project", options, base: null }), name: "authoring.step.name", description: "authoring.step.description", passed: {} },
-    // An artifact is searched by its name.
     { kind: "artifact", form: () => createElement(ArtifactForm, { projectId: "project", options, base: null }), name: "authoring.artifact.name", description: null, passed: {} },
     { kind: "skill", form: () => createElement(SkillForm, { projectId: "project", options }), name: "authoring.skill.name", description: "authoring.skill.description", passed: {} },
     // A label list being edited leaves itself out of what it is like.
