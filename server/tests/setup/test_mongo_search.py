@@ -156,6 +156,39 @@ def test_mongo_containers_raise_open_file_limits_and_bound_their_logs(
         assert ("--log-opt", "max-file=3") in options
 
 
+# Spec: the fleet owner's F61 (31 Oct 2026): a fleet job declares the containers its stack
+# starts; on the host its runner stops the job when a container's --memory or --cpus differ
+# from that declaration or a container lacks the fleet.job label. Each profile's stack starts
+# exactly its declared containers, with those limits and the labels it is given.
+@pytest.mark.parametrize("profile", sorted(SEARCH.PROFILES))
+def test_each_profiles_stack_starts_exactly_its_declared_containers(
+    monkeypatch: pytest.MonkeyPatch, profile: str
+) -> None:
+    runs: list[list[str]] = []
+
+    def docker(argv: list[str], _password: str | None = None) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "run":
+            runs.append(argv)
+        output = "127.0.0.1:27141\n" if argv[1] == "port" else "1"
+        return subprocess.CompletedProcess(argv, 0, output, "")
+
+    monkeypatch.setattr(SEARCH, "_docker", docker)
+    stack = SEARCH.SearchStack.named("dmw-f61-test")
+    label = ("--label", "fleet.job=dmw-gate-docker-pytest-0000abcd-0000")
+    labels = {"dmw.owner": "gate", "fleet.job": label[1].split("=", 1)[1]}
+
+    SEARCH.start_disposable("docker", stack, labels, SEARCH.PROFILES[profile])
+
+    declared = {each["name"]: each for each in SEARCH.PROFILES[profile].declared()}
+    started = {argv[argv.index("--name") + 1]: argv for argv in runs}
+    assert len(runs) == len(declared)
+    for name, container in ((stack.mongo, "mongod"), (stack.mongot, "mongot")):
+        options = dict(pairwise(started[name]))
+        assert options["--memory"] == f"{declared[container]['memory_gb']:g}g", name
+        assert float(options["--cpus"]) == declared[container]["cpus"], name
+        assert label in set(pairwise(started[name])), name
+
+
 def test_light_mode_sets_only_the_search_engine_and_leaves_mongot_out() -> None:
     """The server owns content.search_engine and its default; `--light` only picks the light
     value, from one file for both paths, and runs no mongot."""

@@ -102,6 +102,22 @@ class Profile:
     mongot_memory: str
     cpus: str
 
+    def declared(self) -> list[dict[str, str | float]]:
+        """The stack's containers as a fleet job declares them (the fleet's spec 9, F61): mongod
+        and mongot, with the --memory (GiB, Docker's `g`) and --cpus start_disposable gives them."""
+        return [
+            {"name": name, "memory_gb": _gibibytes(memory), "cpus": float(self.cpus)}
+            for name, memory in (("mongod", self.mongod_memory), ("mongot", self.mongot_memory))
+        ]
+
+
+def _gibibytes(memory: str) -> float:
+    """A profile's Docker memory size, written in `g` (GiB)."""
+    if not memory.endswith("g"):
+        message = f"a profile's memory is written in g (GiB), not {memory!r}"
+        raise ValueError(message)
+    return float(memory.removesuffix("g"))
+
 
 PROFILES: Final = {
     "focused": Profile(mongod_memory="1g", mongot_memory="1g", cpus="1"),
