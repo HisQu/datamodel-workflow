@@ -8,7 +8,6 @@ version. A step that imports into a Thread without a corpus is refused. Fictiona
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -31,6 +30,7 @@ from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, workflow
 from tests.threads.services.tool_turns.test_tool_turns import NO_USAGE
+from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -225,7 +225,7 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread) -> tuple[Tur
         assert grant.turn_id == turn_id
 
         socket.push("turn.accepted", {"turn_id": str(turn_id), "attempt": 1})
-        await asyncio.sleep(0.1)
+        # dispatch.py:414 sends turn.start after upload authorization is persisted.
         stored = await world.threads.tool_uploads.receive(
             turn_id=turn_id,
             connector_id=world.connector_id,
@@ -271,7 +271,11 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread) -> tuple[Tur
             },
         )
         await socket.wait_for("turn.finished.ack")
-        await asyncio.sleep(0.2)
+        await wait_for_item(
+            lambda: _entries(world, loaded),
+            lambda entry: isinstance(entry.payload, ToolTurnFinishedPayload),
+            "the ingestion tool turn's finish",
+        )
     return turn_id, str(at(upload, "token"))
 
 
@@ -331,15 +335,27 @@ async def test_a_workspace_file_becomes_a_corpus_change_set_a_curator_merges(wor
     assert {"2/1", "2/2", "2/10"} <= {entry.key for entry in listing.documents}
 
 
+def _missing_corpus(entry: ThreadEntry) -> bool:
+    return (
+        isinstance(entry.payload, ProblemPayload)
+        and entry.payload.concerns.step_key == "convert"
+        and "bound to no corpus" in (entry.payload.problem.detail or "")
+    )
+
+
 async def test_an_import_into_a_thread_without_a_corpus_is_refused_before_it_runs(
     world: World,
 ) -> None:
     _, pipeline, version = await _ingest_workflow(world)
     loaded = await _start(world, pipeline, version, corpus=False)
     await _answer_with_file(world, loaded, FICTIONAL_PATH)
-    async with connected(world, features=[TOOL_RUNS]):
+    async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        await asyncio.sleep(0.2)
+        await wait_for_item(
+            lambda: _entries(world, loaded), _missing_corpus, "convert's missing-corpus problem"
+        )
+        # turns/runner.py:479 returns the preparation problem instead of a dispatchable draft.
+        assert not socket.of_type("turn.start")
 
     entries = await _entries(world, loaded)
     problems = [e.payload for e in entries if isinstance(e.payload, ProblemPayload)]

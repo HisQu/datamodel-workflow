@@ -18,6 +18,7 @@ from tests.support import at
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 from tests.threads.support import threads_settings_toml
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -126,8 +127,14 @@ async def test_list_status_matches_the_log_under_concurrent_appends(world: World
         turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
         socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
         await _append_notes(world, first, "c", 3)
-        await asyncio.sleep(0.2)
-        working = await _listed(world, first)
+
+        async def working_listing() -> ThreadListing | None:
+            listed = await _listed(world, first)
+            return (
+                listed if listed.projection.display_status is ThreadDisplayStatus.WORKING else None
+            )
+
+        working = await wait_until(working_listing, "the working thread projection")
         assert working.state is ThreadState.LIVE
         assert working.projection.display_status is ThreadDisplayStatus.WORKING
         assert working.projection.current_step is not None
@@ -149,8 +156,13 @@ async def test_list_status_matches_the_log_under_concurrent_appends(world: World
         # Every message is a request to the agent (F70): the notes written while the step ran
         # go into their sender's next turn (Q-19), the reply that opens once the step failed.
         await socket.wait_for("turn.start", count=2)
-        await asyncio.sleep(0.2)  # the runner writes the projection after the ack
-        failed = await _listed(world, first)
+
+        async def failed_listing() -> ThreadListing | None:
+            listed = await _listed(world, first)
+            step = listed.projection.current_step
+            return listed if step and step.display_state is StepDisplayState.FAILED else None
+
+        failed = await wait_until(failed_listing, "the failed step projection")
         assert failed.projection.current_step is not None
         assert failed.projection.current_step.display_state is StepDisplayState.FAILED
         assert failed.projection.display_status is ThreadDisplayStatus.WORKING, "a reply runs"
