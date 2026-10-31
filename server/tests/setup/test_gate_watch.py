@@ -272,3 +272,61 @@ def test_a_death_docker_reported_before_the_stop_still_counts(
 
     assert watch.death is not None
     assert watch.death.startswith(f"{RUN_ID}-mongo: oom")
+
+
+def inspected(code: int, stdout: str, stderr: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess(["docker", "inspect"], code, stdout, stderr)
+
+
+# Spec: Sol r4 (31 Oct 2026): an event Docker never wrote out before the stop is lost, so once
+# the tests have used the stack, the watch asks Docker for mongod and mongot themselves: gone,
+# stopped or OOM-killed is a death, and a probe that doesn't answer fails closed, never a pass.
+@pytest.mark.parametrize(
+    ("probe", "death"),
+    [
+        (inspected(0, f"/{RUN_ID}-mongo true false\n/{RUN_ID}-mongot true false\n"), None),
+        (
+            inspected(
+                1, f"/{RUN_ID}-mongot true false\n", f"Error: No such object: {RUN_ID}-mongo"
+            ),
+            f"{RUN_ID}-mongo: gone as the tests ended",
+        ),
+        (
+            inspected(0, f"/{RUN_ID}-mongo false false\n/{RUN_ID}-mongot true false\n"),
+            f"{RUN_ID}-mongo: stopped as the tests ended",
+        ),
+        (
+            inspected(0, f"/{RUN_ID}-mongo true false\n/{RUN_ID}-mongot true true\n"),
+            f"{RUN_ID}-mongot: oom-killed as the tests ended",
+        ),
+        (
+            inspected(1, "", "Cannot connect to the Docker daemon"),
+            "the databases could not be checked as the tests ended: Cannot connect",
+        ),
+    ],
+)
+def test_a_stack_that_no_longer_runs_when_the_tests_end_is_a_death(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    probe: subprocess.CompletedProcess[str],
+    death: str | None,
+) -> None:
+    watch_module, runs = module("watch"), module("runs")
+    monkeypatch.setattr(watch_module.subprocess, "Popen", lambda *_args, **_kwargs: FakeEvents([]))
+    monkeypatch.setattr(watch_module, "SAMPLE_SECONDS", 3600)
+
+    def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        return probe if argv[1] == "inspect" else NO_CONTAINERS
+
+    monkeypatch.setattr(watch_module, "capture", capture)
+    watch = watch_module.ContainerWatch("docker", runs.GateRun(RUN_ID, 1))
+
+    watch.start()
+    watch.observe_server(tmp_path)  # the stack answered; no counters script in this folder
+    watch.stop()
+
+    if death is None:
+        assert watch.death is None
+    else:
+        assert watch.death is not None
+        assert watch.death.startswith(death)
