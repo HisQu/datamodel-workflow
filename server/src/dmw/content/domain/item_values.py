@@ -29,11 +29,16 @@ class ContentModel(BaseModel):
 
 @cache
 def _pattern_keys(model: type[BaseModel]) -> frozenset[str]:
-    """The input keys of `model`'s fields whose pattern refuses an empty string."""
+    """The input keys of `model`'s fields whose pattern refuses an empty string: the alias, and
+    the name too where the model accepts names (Sol r7, T1-02)."""
+    by_name = bool(
+        model.model_config.get("populate_by_name") or model.model_config.get("validate_by_name")
+    )
     return frozenset(
-        field.alias or name
+        key
         for name, field in model.model_fields.items()
         if _refuses_empty((field.annotation, *field.metadata))
+        for key in ({field.alias, name} if field.alias and by_name else {field.alias or name})
     )
 
 
@@ -44,8 +49,10 @@ def _refuses_empty(parts: tuple[object, ...]) -> bool:
 
 
 def _part_refuses_empty(part: object) -> bool:
-    if isinstance(part, StringConstraints):
-        return part.pattern is not None and re.fullmatch(part.pattern, "") is None
+    # `StringConstraints(pattern=…)`, or a field's own `Field(pattern=…)` metadata (Sol r7, T1-01).
+    pattern = None if isinstance(part, type) else getattr(part, "pattern", None)
+    if isinstance(pattern, str):
+        return re.fullmatch(pattern, "") is None
     if isinstance(part, TypeAliasType):
         return _refuses_empty((part.__value__,))
     if get_origin(part) is Annotated or get_origin(part) in (Union, UnionType):

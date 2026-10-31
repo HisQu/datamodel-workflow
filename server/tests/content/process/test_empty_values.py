@@ -8,6 +8,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import ExampleCutOff
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 
@@ -39,3 +41,29 @@ def test_an_empty_optional_field_takes_its_default_and_reports_nothing() -> None
 @pytest.mark.parametrize("name", [" Fictional", "Fictional\nlist"])
 def test_a_wrong_value_that_is_not_empty_still_fails_its_pattern(name: str) -> None:
     assert _name_problems(name) == ["string_pattern_mismatch"]
+
+
+def test_a_field_with_its_own_pattern_is_missing_when_empty() -> None:
+    """Sol r7, T1-01: a pattern given as `Field(pattern=…)`, as a bindings artifact's cut-off."""
+    with pytest.raises(ValidationError) as raised:
+        ExampleCutOff.model_validate(
+            {"module": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a", "version": ""}
+        )
+
+    assert [(problem["type"], problem["loc"]) for problem in raised.value.errors()] == [
+        ("missing", ("version",))
+    ]
+
+
+@pytest.mark.parametrize("key", ["schema", "schema_name"])
+def test_an_empty_field_is_missing_by_either_name_a_model_accepts(key: str) -> None:
+    """Sol r7, T1-02: an artifact accepts its schema by alias and by field name."""
+    with pytest.raises(ValidationError) as raised:
+        ArtifactContent.model_validate({"kind": "artifact", key: ""})
+
+    schema = [
+        problem["type"]
+        for problem in raised.value.errors()
+        if problem["loc"][0] in {"schema", "schema_name"}
+    ]
+    assert schema == ["missing"]
