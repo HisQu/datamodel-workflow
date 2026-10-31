@@ -51,7 +51,7 @@ const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermine
 
 export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
+  const { threadId, overview, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
   const [switching, setSwitching] = useState(false);
   const switchOptions = useSwitchOptions(threadId, `${overview.workflow ?? ""} ${JSON.stringify(progress)}`);
   const order = Object.keys(progress);
@@ -96,6 +96,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   const runAll = runTo === null && reach.runAll !== null ? reach.runAll : null;
   const runAllOffer = runAll === null ? null : runToOffer(runAll);
   const stopOffer = runTo === null ? null : actionOffer(overview.viewer, "stop_run_to");
+  const switchOffer = actionOffer(overview.viewer, "switch_workflow");
   const position = current === null ? order.length : current.position - 1;
   const before = order.slice(0, position);
   const after = current === null ? [] : order.slice(current.position);
@@ -185,8 +186,8 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
             <RunAgainMenu earlier={earlier} stepName={stepName} busy={submitting || openTurn !== null} onRunAgainFrom={(stepKey) => { runner.run(stepKey); }} />
           )}
           {/* A switch is the host's entry in the log, as in a saved Thread too; it runs nothing. */}
-          {viewerIsHost && mayWrite && !switching ? (
-            <AppButton variant="ghost" size="xs" onClick={() => { setSwitching(true); }}>{t("threads.switch.open")}</AppButton>
+          {switchOffer !== null && !switching ? (
+            <AppButton variant="ghost" size="xs" unavailable={refusalWords(switchOffer)} onClick={() => { setSwitching(true); }}>{t("threads.switch.open")}</AppButton>
           ) : null}
         </span>
       </header>

@@ -17,6 +17,7 @@ import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
 import ThreadSubjectLink from "./ThreadSubjectLink";
 import { useThreadContext } from "./threadPageContext";
+import { allows } from "./viewerActions";
 
 interface ThreadHeaderProps {
   status: ThreadDisplayStatus;
@@ -43,7 +44,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
     <header className="space-y-2">
       <div className="flex flex-wrap items-start gap-2">
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
-        {viewerIsHost && overview.state !== "closed" ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
+        {allows(overview.viewer, "rename") ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
         {SAID_BY_HOSTING_LINE.has(status) ? null : <ThreadStatusBadge status={status} request={waiting == null ? null : { step: waiting, hostName: viewerIsHost ? null : nameOf(overview.host) }} />}
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}

@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
     from dmw.threads.domain.turn_entries import RecordedProblem
     from dmw.threads.protocol.turns import TurnUsage
 
@@ -119,8 +119,9 @@ class StepTurn:
 class ChildObservation:
     status: ChildStatus
     waiting_step: str | None
-    """The step waiting for a person, if one is: a human step waiting for an answer, or a
-    due `on_request` step waiting to be started. A batch that skips human steps skips it."""
+    """The step waiting for a person, if one is: a human step waiting for an answer, a due
+    `on_request` step waiting to be started, or a due step waiting for an input a person
+    gives. A batch that skips human steps skips it."""
     problem: ItemProblem | None
     usage: UsageSum
     turns: tuple[StepTurn, ...]
@@ -128,16 +129,19 @@ class ChildObservation:
 
 
 def observe_child(  # noqa: PLR0911 - one return per status
-    view: PathView, outline: WorkflowOutline | None, path: Sequence[ThreadEntry]
+    view: PathView,
+    outline: WorkflowOutline | None,
+    person_inputs: PersonInputs,
+    path: Sequence[ThreadEntry],
 ) -> ChildObservation:
     """The item's status as its child Thread's log says it. Running and failed work comes
     before completion: a rerun clears completion, and an open turn or a failed step is
-    never reported done (E-02)."""
+    never reported done (E-02). `person_inputs`, as the child's runner decides with them."""
     usage, turns, last_problem = _fold_turns(path)
     waiting = (
         view.open_human_step.step_key
         if view.open_human_step is not None
-        else _step_waiting_to_be_started(view, outline)
+        else _step_waiting_for_a_person(view, outline, person_inputs)
     )
 
     def observed(status: ChildStatus, problem: ItemProblem | None = None) -> ChildObservation:
@@ -229,16 +233,19 @@ def _blocked_problem(view: PathView, path: Sequence[ThreadEntry]) -> ItemProblem
     return None
 
 
-def _step_waiting_to_be_started(view: PathView, outline: WorkflowOutline | None) -> str | None:
-    """The first due `on_request` step: it waits for a participant to start it."""
+def _step_waiting_for_a_person(
+    view: PathView, outline: WorkflowOutline | None, person_inputs: PersonInputs
+) -> str | None:
+    """The first due step a participant has to act on: one that starts on request, or one a
+    person still gives an input to (F33), as the runner waits for it."""
     if outline is None:
         return None
     for step in outline.steps:
         progress = view.step_progress.get(step.key)
         if (
-            step.start is StepStart.ON_REQUEST
-            and progress is not None
+            progress is not None
             and progress.state is StepProgressState.DUE
+            and (step.start is StepStart.ON_REQUEST or person_inputs.get(step.key))
         ):
             return step.key
     return None

@@ -45,7 +45,7 @@ const FISCAL_YEAR: TypeLineage = {
 };
 
 function planned(changes: Partial<PlannedInput>): PlannedInput {
-  return { name: "report", label: "Report", description: "", accepts: [ref(`${EX}AnnualReport`)], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: false, takesItem: false, lineages: [ANNUAL_REPORT], itemKinds: [], asksPerson: false, ...changes };
+  return { name: "report", label: "Report", description: "", accepts: [ref(`${EX}AnnualReport`)], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: false, takesItem: false, lineages: [ANNUAL_REPORT], itemKinds: [], asksPerson: false, asksEntry: false, ...changes };
 }
 
 let container: HTMLDivElement;

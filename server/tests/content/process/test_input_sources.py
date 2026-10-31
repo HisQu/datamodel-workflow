@@ -9,8 +9,9 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
+from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types
-from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     ValueSource,
@@ -299,3 +300,31 @@ def test_a_reference_picked_for_an_item_input_is_given_and_text_stays_text() -> 
 
     typed = _plans(flat, WiringFacts(values={"comment.feedback": "not a reference"}))["comment"]
     assert [reason.code for reason in typed.reasons] == [DisabledCode.INVALID_VALUE]
+
+
+def test_a_person_picks_the_entry_an_input_reads_while_nothing_at_hand_fills_it() -> None:
+    """F-2 (WD-1+3): an input that takes a corpus entry, such as a document, asks a person to
+    pick one ("Which entry?") while the Thread works on none; the Thread's corpus is no
+    entry, and a bound subject fills the input."""
+
+    def binding(name: str, base: BaseType) -> InputDeclaration:
+        return InputDeclaration(
+            name=name, accepts=(TypeRef.of_base(base),), required=True, label=name, description=""
+        )
+
+    flat = _flat(
+        (
+            "extract",
+            _step(binding("units", BaseType.DOCUMENT), binding("corpus", BaseType.CORPUS)),
+            {},
+        )
+    )
+    unbound = _plans(flat)["extract"]
+    assert {item.declaration.name: item.asks_entry for item in unbound.inputs} == {
+        "units": True,
+        "corpus": False,
+    }
+
+    subject = WiringFacts(available=(GivenType(types=(BaseType.DOCUMENT.value,)),))
+    bound = _plans(flat, subject)["extract"]
+    assert [item.asks_entry for item in bound.inputs] == [False, False]

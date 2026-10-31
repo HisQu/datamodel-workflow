@@ -18,7 +18,12 @@ from typing import Final
 
 from gate_runner.common import ROOT, GateError
 from gate_runner.phases import PhaseLog, PhaseStatus, Scope
-from gate_runner.static_checks import SERVER_TESTS_RECIPE, check_recipes, run_static_checks
+from gate_runner.static_checks import (
+    SERVER_TESTS_RECIPE,
+    check_recipes,
+    leaf_table,
+    run_static_checks,
+)
 from static_passes import passes, record_outcomes
 from tree_guard import tree_state
 
@@ -68,14 +73,7 @@ def run_leaves(
             directory, start, outcomes[PhaseStatus.PASSED], outcomes[PhaseStatus.FAILED]
         )
     print(f"\nThe static checks, leaf by leaf: {verdict}")
-    print(f"{'exit':>4}  {'seconds':>7}  recipe")
-    ran = {phase.name: phase for phase in phases.phases}
-    for leaf in leaves:
-        if leaf in reused:
-            print(f"{'-':>4}  {'-':>7}  {leaf}  skipped, passed at {reused[leaf]}")
-        elif (phase := ran.get(leaf)) is not None:
-            failed = "  FAILED" if phase.status is PhaseStatus.FAILED else ""
-            print(f"{phase.exit_code!s:>4}  {phase.wall_seconds or 0:>7.0f}  {leaf}{failed}")
+    print(leaf_table(leaves, phases, reused))
     return 0 if verdict == "passed" else 1
 
 

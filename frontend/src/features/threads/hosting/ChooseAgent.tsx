@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
 import { useRunsWithOpener } from "../llmChoice/runsWithOpener";
 import { useThreadContext } from "../page/threadPageContext";
+import { allows } from "../page/viewerActions";
 
 /**
  * No LLM chosen for the Thread yet (F67): its host gets one action that opens the header's own
@@ -11,9 +12,9 @@ import { useThreadContext } from "../page/threadPageContext";
  */
 export default function ChooseAgent() {
   const { t } = useTranslation();
-  const { overview, viewerIsHost, nameOf } = useThreadContext();
+  const { overview, nameOf } = useThreadContext();
   const opener = useRunsWithOpener();
-  if (!viewerIsHost) {
+  if (!allows(overview.viewer, "change_settings")) {
     return <span>{t("threads.composer.hostChoosesAgent", { name: nameOf(overview.host) })}</span>;
   }
   return (

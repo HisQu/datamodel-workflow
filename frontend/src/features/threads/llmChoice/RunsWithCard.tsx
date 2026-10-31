@@ -7,6 +7,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { optionOf, settingsWithChoice, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
+import { allows } from "../page/viewerActions";
 import type { LlmChoice } from "./LlmPicker";
 import { offeredOn, picksLlm, withoutEffort } from "./llmOptions";
 import RunsWithRow from "./RunsWithRow";
@@ -24,13 +25,15 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 /** The Thread's default row, once, under the header: the one place it is chosen (S12, DR-C-02). */
 export function ThreadDefaultRunsWith() {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
+  // Module C's decision (W-22 slice 4): the route is the Run's settings, the host's.
+  const choosing = allows(overview.viewer, "change_settings");
   const opener = useRunsWithOpener();
   const settings = overview.settings;
   // Live, its PC's options; else every online PC's, so a saved Thread's host may choose ahead.
   const connectorId = overview.state === "live" ? overview.attachedConnector : null;
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal), [threadId]);
-  const { state, refresh, reload } = useLlmChoices(!viewerIsHost ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
+  const { state, refresh, reload } = useLlmChoices(!choosing ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
   // The server's answer for the default leaves out the steps with their own LLM: asked again
   // whenever they change (Sol R2 S7), as the hosting line reads again when hosting changes.
   const stepRoutes = JSON.stringify(settings.step_routes);
@@ -65,9 +68,9 @@ export function ThreadDefaultRunsWith() {
       note={differ === 0 ? null : t("threads.header.stepsDiffer", { count: differ })}
       choices={choices}
       // Only the host's PCs answer route options: for anyone else nothing is read, so nothing is judged (Sol R1 S2).
-      read={viewerIsHost && state.status === "loaded"}
+      read={choosing && state.status === "loaded"}
       onRefresh={refresh}
-      mayPick={viewerIsHost}
+      mayPick={choosing}
       own={false}
       onChoose={(choice) => { if (choice !== null) choose(choice); }}
       noChoices={<ConnectorSetupButton inline={true} />}
@@ -86,9 +89,11 @@ export default function RunsWithCard({ plan }: { plan: ThreadStepPlan }) {
 
 function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route: TurnRoute | null; own: boolean; picks: boolean }) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
+  // Module C's decision (W-22 slice 4): the route is the Run's settings, the host's.
+  const choosing = allows(overview.viewer, "change_settings");
   // Only the host's own PC answers route options for them; a step runs where the Thread runs.
-  const connectorId = viewerIsHost ? overview.attachedConnector : null;
+  const connectorId = choosing ? overview.attachedConnector : null;
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal, stepKey), [threadId, stepKey]);
   const { state, refresh, reload } = useLlmChoices(connectorId === null ? [] : [connectorId], optionsOf);
   const { state: saving, submit } = useSubmission();
@@ -106,9 +111,9 @@ function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route
       note={null}
       choices={state.status === "loaded" ? state.value : []}
       // Only the host's PC answers; for anyone else nothing is read, so nothing is judged (Sol R3 S9).
-      read={viewerIsHost && state.status === "loaded"}
+      read={choosing && state.status === "loaded"}
       onRefresh={refresh}
-      mayPick={picks && viewerIsHost}
+      mayPick={picks && choosing}
       own={own}
       askLabel={t("threads.llm.ownForStep")}
       onChoose={(choice) => { choose(choice?.route ?? null); }}

@@ -58,6 +58,7 @@ from dmw.content.process.declarations.input_sources import (
     PlannedInput,
     StepPlan,
     WiringFacts,
+    WorkflowPlanner,
     as_destinations,
     at_step,
 )
@@ -442,6 +443,7 @@ __all__ = [
     "WiringFacts",
     "WorkflowContent",
     "WorkflowInputDeclaration",
+    "WorkflowPlanner",
     "WorkflowPurpose",
     "WorkflowRole",
     "WorkflowStep",

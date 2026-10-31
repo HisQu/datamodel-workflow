@@ -75,7 +75,7 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {"name": "gta"})
     found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
     units = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found)
-    (submitted,) = (unit for unit in units if unit.lane == "server")
+    (submitted,) = (unit for unit in units if unit.label == "server-rest")
     spec = fleet.job(submitted, tmp_path)
     (step,) = spec["steps"]
     on_the_worker = step[step.index("scripts/gate.py") + 1 :]

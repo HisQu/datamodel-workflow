@@ -158,6 +158,10 @@ class PlannedInputBody(DeclaredInputBody):
         description="With what has run and this run's values, a person gives it: it is "
         "required, a value fills it, and nothing else does."
     )
+    asks_entry: bool = Field(
+        description="With what has run, a person picks the entry it reads: it takes a corpus "
+        "entry, not a value, and nothing fills it, as the Thread works on none."
+    )
 
     @classmethod
     def of_planned(cls, planned: PlannedInput) -> Self:
@@ -173,6 +177,7 @@ class PlannedInputBody(DeclaredInputBody):
             lineages=[TypeLineageBody.of(lineage) for lineage in planned.lineages],
             item_kinds=list(planned.item_kinds),
             asks_person=planned.asks_person,
+            asks_entry=planned.asks_entry,
         )
 
 
