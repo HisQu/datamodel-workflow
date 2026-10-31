@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
-import type { ThreadDetail } from "../../../api/threads/liveMessages";
+import type { StepAttempt, ThreadDetail } from "../../../api/threads/liveMessages";
 import { graphRun } from "./graphRun";
 import {
   ANNOTATE_AND_MODEL,
@@ -195,7 +195,7 @@ describe("workflowGraph", () => {
 });
 
 describe("graphRun", () => {
-  const attempt = { request_entry: 7, outputs: [{ name: "result", kind: "annotations", entry: 9, count: 3 }] } as const;
+  const attempt: StepAttempt = { request_entry: 7, outputs: [{ name: "result", kind: "annotations", entry: 9, count: 3 }] };
   const detail: ThreadDetail = {
     steps: [
       { step_key: "prepare_subject.expand", progress: "done", display_state: "done" },
