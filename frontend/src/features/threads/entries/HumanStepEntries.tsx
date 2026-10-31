@@ -1,4 +1,3 @@
-import { allows } from "../page/viewerActions";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -25,6 +24,8 @@ import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releas
 import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSummary";
 import { showCurrentStep } from "../page/currentStep/currentStepElement";
 import { useThreadContext } from "../page/threadPageContext";
+import { actionDecision } from "../page/viewerActions";
+import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
 import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
@@ -39,13 +40,22 @@ import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStep
 export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t, i18n } = useTranslation();
   const instructions = requestTranslation(payload, i18n.resolvedLanguage)?.instructions ?? payload.instructions;
-  const { overview, openHumanStepEntry, requestInStep, supersededRequests, currentStep } = useThreadContext();
-  const open = openHumanStepEntry === entry.number;
+  const { overview, nameOf, viewerIsHost, openHumanStepEntry, requestInStep, supersededRequests, currentStep } = useThreadContext();
+  const waiting = openHumanStepEntry === entry.number ? (overview.projection.open_human_step ?? null) : null;
   // Module C's decision for this viewer on this request (W-22 slice 2).
-  const mayAnswer = allows(overview.viewer, "answer_request", String(entry.number));
+  const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
+  const mayAnswer = answering.allowed;
   // The current step shows this request's inputs where it is answered: shown once (F104).
   const inStep = requestInStep === entry.number;
   const superseded = supersededRequests.has(entry.number);
+  const hostName = viewerIsHost ? null : nameOf(overview.host);
+  // While it waits: whom for, where it is answered, or, once the Workflow was left and no step shows it, who brings it back (W-22 slice 1).
+  const waitLine =
+    waiting === null ? null
+    : !mayAnswer ? requestWaitText(waiting, answering.refusal, hostName, t)
+    : waiting.workflow_left === true ? workflowLeftText(hostName, t)
+    : inStep ? null
+    : t("threads.humanStep.answerInCurrentStep");
   return (
     <div className="space-y-2">
       <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
@@ -58,8 +68,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       ) : (
         <HumanStepInputs inputs={payload.inputs} />
       )}
-      {open && !inStep && mayAnswer ? <p className="app-text-muted text-xs">{t("threads.humanStep.answerInCurrentStep")}</p> : null}
-      {open && !mayAnswer ? <p className="app-text-muted text-xs">{t("threads.humanStep.cannotAnswer")}</p> : null}
+      {waitLine === null ? null : <p className="app-text-muted text-xs">{waitLine}</p>}
     </div>
   );
 }

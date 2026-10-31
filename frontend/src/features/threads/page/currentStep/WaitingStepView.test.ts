@@ -33,7 +33,8 @@ let root: Root;
 
 async function show(payload: HumanStepRequestedPayload, mayAnswer: boolean): Promise<void> {
   const viewer = { actions: [{ action: "answer_request", target: "7", refusal: mayAnswer ? null : "saved_not_host" }] };
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", viewer } } as unknown as ThreadContextValue;
+  const projection = { open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" } };
+  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", host: "host-1", viewer, projection }, nameOf: () => "Hanna" } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })));
     await Promise.resolve();
@@ -60,7 +61,7 @@ it("shows any other person step as its answer form, only to someone who may writ
   await show(request({ kind: "text" }), true);
   expect(container.textContent).toBe("answer form");
   await show(request({ kind: "text" }), false);
-  expect(container.textContent).toBe("inputs, to read threads.humanStep.cannotAnswer");
+  expect(container.textContent).toBe("inputs, to read threads.waits.host");
 });
 
 it("shows a memory's review to an approver who may not write, and its keep form only to someone who may (ADR-0031 D5)", async () => {
@@ -69,6 +70,6 @@ it("shows a memory's review to an approver who may not write, and its keep form 
   await show(request({ kind: "keep_memory", origin: "origin" }), true);
   expect(container.textContent).toBe("keep form");
   await show(request({ kind: "keep_memory", origin: "origin" }), false);
-  expect(container.textContent).toBe("inputs, to read threads.humanStep.cannotAnswer");
+  expect(container.textContent).toBe("inputs, to read threads.waits.host");
 });
 

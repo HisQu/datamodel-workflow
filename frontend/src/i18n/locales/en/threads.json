@@ -317,7 +317,6 @@
   "humanStep": {
     "answerInCurrentStep": "Answer it in the current step, above the message box.",
     "answered": "Answers #{{entry}}",
-    "cannotAnswer": "Only participants who may write now can answer.",
     "choose": "Your choice",
     "chose": "chose {{choice}}",
     "comment": "Comment (optional)",
@@ -933,6 +932,16 @@
     "step": "Step",
     "subject": "Document",
     "workflow": "Workflow"
+  },
+  "waits": {
+    "changeSetCurators": "Waits for a curator of the change.",
+    "host": "Waits for {{name}}'s answer.",
+    "memoryOwner": "Waits for the memory's owner.",
+    "participants": "Waits for an answer from someone who may write in this Run.",
+    "resultCurators": "Waits for a curator of the result.",
+    "workflowLeft": "Left the Workflow; this step waits until {{name}} resumes the Workflow.",
+    "workflowLeftHost": "Left the Workflow; this step still waits. Resume the Workflow to answer it.",
+    "yours": "Waits for your answer."
   },
   "workflow": {
     "completed": "Completed",

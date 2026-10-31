@@ -1,4 +1,3 @@
-import { allows } from "../viewerActions";
 import { useTranslation } from "react-i18next";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
@@ -8,7 +7,9 @@ import ReviewMemoryStep from "../../../memories/steps/ReviewMemoryStep";
 import ReviewWorkspace from "../../../reviews/page/ReviewWorkspace";
 import { HumanStepAnswer, HumanStepInputs } from "../../entries/HumanStepEntries";
 import { responseDefinition, reviewedChangeSetOf } from "../../entries/humanStepResponse";
+import { requestWaitText } from "../../status/requestWaitWords";
 import { useThreadContext } from "../threadPageContext";
+import { actionDecision } from "../viewerActions";
 import EditStepView from "./EditStepView";
 
 interface WaitingStepViewProps {
@@ -27,7 +28,7 @@ interface WaitingStepViewProps {
  */
 export default function WaitingStepView({ entry, payload }: WaitingStepViewProps) {
   const { t } = useTranslation();
-  const { threadId, overview } = useThreadContext();
+  const { threadId, overview, nameOf, viewerIsHost } = useThreadContext();
   const definition = responseDefinition(payload.response);
   if (definition.kind === "review_change_set") {
     const changeSetId = reviewedChangeSetOf(payload);
@@ -45,12 +46,14 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
     // Whoever may approve answers, as curators do a change set's review; the memory says who may.
     return <ReviewMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
   }
-  if (!allows(overview.viewer, "answer_request", String(entry.number))) {
-    // Its log entry leaves the inputs to this view (F104), so they show here, to read.
+  const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
+  const waiting = overview.projection.open_human_step;
+  if (!answering.allowed) {
+    // Its log entry leaves the inputs to this view (F104), so they show here, to read, with whom the step waits for.
     return (
       <>
         <HumanStepInputs inputs={payload.inputs} />
-        <p className={FORM_HELP_TEXT_CLASS}>{t("threads.humanStep.cannotAnswer")}</p>
+        {waiting == null ? null : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
       </>
     );
   }

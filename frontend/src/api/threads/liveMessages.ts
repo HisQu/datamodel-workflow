@@ -39,6 +39,7 @@ export type {
   PlanEvent,
   ProblemPayload,
   ProjectedHumanStep,
+  RequestAudience,
   ProjectedStep,
   ProjectedTurn,
   ProjectedWait,

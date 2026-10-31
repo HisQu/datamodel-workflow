@@ -322,7 +322,6 @@
   "humanStep": {
     "answerInCurrentStep": "Beantworte ihn im aktuellen Schritt, über dem Nachrichtenfeld.",
     "answered": "Antwortet auf #{{entry}}",
-    "cannotAnswer": "Antworten können nur Beteiligte, die gerade schreiben dürfen.",
     "choose": "Ihre Wahl",
     "chose": "hat {{choice}} gewählt",
     "comment": "Kommentar (optional)",
@@ -942,6 +941,16 @@
     "step": "Schritt",
     "subject": "Dokument",
     "workflow": "Workflow"
+  },
+  "waits": {
+    "changeSetCurators": "Wartet auf die Kuration der Änderung.",
+    "host": "Wartet auf die Antwort von {{name}}.",
+    "memoryOwner": "Wartet auf die Person, der die Erinnerung gehört.",
+    "participants": "Wartet auf eine Antwort von jemandem, der in diesem Durchlauf schreiben darf.",
+    "resultCurators": "Wartet auf die Kuration des Ergebnisses.",
+    "workflowLeft": "Workflow verlassen; dieser Schritt wartet, bis {{name}} den Workflow fortsetzt.",
+    "workflowLeftHost": "Workflow verlassen; dieser Schritt wartet weiter. Setzen Sie den Workflow fort, um ihn zu beantworten.",
+    "yours": "Wartet auf Ihre Antwort."
   },
   "workflow": {
     "completed": "Abgeschlossen",
