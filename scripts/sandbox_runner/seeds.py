@@ -35,6 +35,7 @@ import pinned_versions
 
 from . import SandboxError
 from .accounts import add_member, create
+from .stack import SERVER_TEMPLATE
 
 if TYPE_CHECKING:
     from .stack import Stack
@@ -54,8 +55,12 @@ MANIFEST_FILE: Final = "manifest.json"
 ACCOUNTS_FILE: Final = "accounts.json"
 PAGES_FILE: Final = "pages.json"
 SEED_FILES: Final = (ACCOUNTS_FILE, PAGES_FILE)
-# The tool's own code that writes a snapshot, at the tool's commit; each recipe adds the app's.
-TOOL_PATH: Final = "scripts/sandbox_runner"
+# The tool's own code that decides what a snapshot holds, at the tool's commit: the recipes and
+# people, and the stack's configuration. Nothing else of the tool's (its commands, the walk
+# driver, the README) changes a seed, so changing it rebuilds none. Each recipe adds the app's.
+SEED_WRITERS: Final = tuple(
+    f"scripts/sandbox_runner/{name}" for name in ("seeds.py", "accounts.py", "stack.py")
+)
 RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
 # A staged seed's command writes the seed files into this folder.
 SEED_OUT_VARIABLE: Final = "SANDBOX_SEED_OUT"
@@ -162,9 +167,11 @@ def rg_data_commit(descriptor: str) -> str:
 
 
 def snapshot_key(recipe: SeedRecipe, checkout: Path, app_commit: str, files: Path) -> str:
-    """The recipe; the tree ids of its keyed paths at the app's commit and of the tool's own
-    code at the checkout's HEAD; the RG_data commit; the pinned MongoDB image."""
-    trees = [f"{app_commit}:{path}" for path in recipe.keyed_paths] + [f"HEAD:{TOOL_PATH}"]
+    """The recipe; the git ids of its keyed paths and the server template at the app's commit,
+    and of the tool's SEED_WRITERS at the checkout's HEAD; the RG_data commit; the pinned
+    MongoDB image."""
+    app = [f"{app_commit}:{path}" for path in (*recipe.keyed_paths, SERVER_TEMPLATE)]
+    trees = app + [f"HEAD:{path}" for path in SEED_WRITERS]
     git = shutil.which("git") or "git"
     listed = subprocess.run(  # noqa: S603 - fixed git arguments
         [git, "rev-parse", *trees], cwd=checkout, capture_output=True, text=True, check=False
