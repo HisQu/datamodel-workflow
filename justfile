@@ -153,9 +153,20 @@ deploy-backup:
 deploy-restore folder:
     {{deploy}} restore {{quote(folder)}}
 
-# Rehearse a deploy of a commit on this PC under a fleet hold (FLEET_OWNER = your thread): the production stack with Caddy's own CA on https://localhost:18443, labelled, memory sampled, taken down at the end (`--hours 2`; `--keep` keeps its volumes and images). .local/rehearsals/<name>/ready.json appears once it runs.
-deploy-rehearse commit="HEAD" *options:
-    {{script}} scripts/deploy_rehearse.py submit {{commit}} {{options}}
+# Rehearse a deploy of a commit (default HEAD) on this PC under a fleet hold (FLEET_OWNER = your thread): the production stack with Caddy's own CA on https://localhost:18443, labelled, memory sampled, taken down at the end (`--hours 2`; `--keep` keeps its volumes and images; `--decides "<the deploy that waits on it>"` ranks it with merge gates). .local/rehearsals/<name>/ready.json appears once it runs.
+[windows]
+[positional-arguments]
+deploy-rehearse *options:
+    #!python
+    # PowerShell would parse the options again, so Python forwards each one as given.
+    import subprocess, sys
+    sys.exit(subprocess.call([sys.executable, "scripts/deploy_rehearse.py", "submit", *sys.argv[1:]]))
+
+# The rehearsal on Linux and macOS: the shell forwards each option as given.
+[unix]
+[positional-arguments]
+deploy-rehearse *options:
+    python scripts/deploy_rehearse.py submit "$@"
 
 # End a rehearsal early: its hold takes the stack down within half a minute.
 deploy-rehearse-stop name:

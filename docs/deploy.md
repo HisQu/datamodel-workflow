@@ -279,6 +279,10 @@ FLEET_OWNER=t3:<your thread> just deploy-rehearse <commit>     # --hours 2, --ke
 just deploy-rehearse-stop dmw-rehearse-<commit>
 ```
 
+A rehearsal that a deploy waits on names that deploy, `--decides "batch 8 deploy: W-22 shape 3"`:
+it then ranks with merge gates (the fleet's deploy-check class), as a sandbox walk with
+`--decides` does.
+
 It submits one fleet hold job (`scripts/deploy_rehearse.py`). The fleet checks the commit out
 and starts this production stack there for `localhost` with Caddy's own CA on
 `https://localhost:18443` (ports that clash with no developer server, on loopback only), every
