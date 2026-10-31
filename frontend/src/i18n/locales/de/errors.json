@@ -330,6 +330,10 @@
       "message": "Es kann eine Datei auf diesem PC sein, die verschoben wurde, oder ein Dokument, das der Server nicht senden konnte. Details nennen sie; führen Sie den Schritt erneut aus, sobald sie verfügbar ist.",
       "title": "Eine Eingabe, die das Werkzeug braucht, ist nicht verfügbar"
     },
+    "tool_model_unavailable": {
+      "message": "Das Laden auf diesen PC ist fehlgeschlagen. Details nennen den Grund; führen Sie den Schritt erneut aus, sobald er behoben ist.",
+      "title": "Das Embedding-Modell ist noch nicht auf diesem PC"
+    },
     "tool_not_allowed": {
       "message": "Der Agent wollte ein DMW-Werkzeug nutzen, das dieser Zug nicht nutzen darf.",
       "title": "Werkzeug nicht erlaubt"

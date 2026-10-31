@@ -49,8 +49,10 @@ export interface TurnRunnerDependencies {
   readonly toolConsent: ToolConsentGate;
   readonly sessions: SessionDirectory;
   readonly agentIsReady: (agentId: string) => boolean;
-  /** The agent process slots a new agent session needs (CN-14). */
+  /** The agent slots a turn needs (CN-14). */
   readonly agentSlots: AgentSlots;
+  /** Whether the server agreed to `tool_model_provisioning/1`, so a model's download goes out as progress. */
+  readonly reportsModelDownload: () => boolean;
   readonly outbound: OutboundMessages;
   readonly logger: Logger;
 }
@@ -197,7 +199,6 @@ export class TurnRunner {
         configuration,
         serverOrigin: this.dependencies.serverOrigin,
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
-        modelAvailable: (model) => tools.hasModel(model),
         consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn, this.approvalLevelOf(toolTurn)),
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
       });
@@ -266,8 +267,9 @@ export class TurnRunner {
       const upload = turn.output_upload;
       const uploader = upload === undefined || upload === null ? null : httpOutputUploader(upload, turn.tool.limits.timeout_seconds * 1000);
       const reader = turn.source_read == null ? null : httpSourceInputReader(turn.source_read, turn.tool.limits.timeout_seconds * 1000);
-      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader, ({ done, total }) => {
-        progress.add({ kind: "work_progress", done, total });
+      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader, (reported) => {
+        if (reported.kind === "work") progress.add({ kind: "work_progress", done: reported.done, total: reported.total });
+        else if (this.dependencies.reportsModelDownload()) progress.add({ kind: "model_download", received_bytes: reported.receivedBytes });
       });
     } catch (error) {
       logger.log("error", "tool_runner_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });

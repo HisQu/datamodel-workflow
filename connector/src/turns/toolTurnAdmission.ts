@@ -1,7 +1,7 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
-import type { PendingToolApproval, ToolModelIdentity, ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
+import type { PendingToolApproval, ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
 import type { ToolConsentCheck } from "../tools/consent/toolConsent.js";
 import { matchesGitBlobId } from "../tools/gitBlobId.js";
 import { workspaceFilesOf } from "./toolTurnSpecification.js";
@@ -12,8 +12,6 @@ export interface ToolAdmissionContext {
   /** The paired server: the upload URL must be on it. */
   readonly serverOrigin: ServerOrigin;
   readonly runtimeAvailable: (runtime: ToolRuntimeKind) => boolean;
-  /** Whether the model's exact checkpoint is in this PC's model folder. */
-  readonly modelAvailable: (model: ToolModelIdentity) => boolean;
   /** The PC owner's consent to this tool version; asked last, so only a turn that could run asks. */
   readonly consent: (turn: ToolTurnStart) => ToolConsentCheck;
   /** Tool runs running here; a tool run holds no agent slot (connector.md CN-14). */
@@ -29,10 +27,11 @@ function reject(code: Extract<TurnAdmission, { kind: "reject" }>["code"], detail
 type ModelUseProblem = { readonly code: "tool_runtime_unavailable" | "protocol_message_invalid"; readonly detail: string };
 
 /**
- * Whether the run's model use is one this connector runs: none, or a local embedding model
- * whose exact checkpoint is in this PC's model folder.
+ * Whether the run's model use is one this connector runs: none, or a local embedding model.
+ * A local model not on this PC yet is fetched by the run, once the turn is accepted and so
+ * consented to (`ModelProvisioner`, vector-search.md V-4).
  */
-function modelUseProblem(request: ToolTurnStart["tool"], modelAvailable: (model: ToolModelIdentity) => boolean): ModelUseProblem | null {
+function modelUseProblem(request: ToolTurnStart["tool"]): ModelUseProblem | null {
   const model = request.model ?? null;
   switch (request.model_use) {
     case "none":
@@ -41,12 +40,6 @@ function modelUseProblem(request: ToolTurnStart["tool"], modelAvailable: (model:
       if (model === null) return { code: "protocol_message_invalid", detail: "An embedding tool's run names no model." };
       if (model.location !== "local") {
         return { code: "tool_runtime_unavailable", detail: "This connector runs embedding tools with a local model only; embeddings over an API go through GTA, which is not built yet." };
-      }
-      if (!modelAvailable(model)) {
-        return {
-          code: "tool_runtime_unavailable",
-          detail: `The embedding model ${model.id}@${model.revision} is missing from this PC. Ask the PC's owner to install it.`,
-        };
       }
       return null;
   }
@@ -58,9 +51,10 @@ function modelUseProblem(request: ToolTurnStart["tool"], modelAvailable: (model:
  * file's Git blob ID and every input value's digest. The PC owner's profile decides
  * whether reviewed tools run at all (`item_tools`, Q-81), and whether a tool may be given a
  * file from the profile's workspace (`item_tools_workspace`). An embedding tool runs only
- * with a local model whose checkpoint is in the model folder: no route, key or payment
+ * with a local model, fetched once into the model folder: no route, key or payment
  * (vector-search.md V-4); embeddings over an API wait for GTA (ADR-0020). The owner's
- * consent decides whether this tool version runs here (security review H-1).
+ * consent decides whether this tool version runs here (security review H-1), and with it
+ * whether the model it names is fetched.
  */
 export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext): TurnAdmission {
   const { configuration } = context;
@@ -92,7 +86,7 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
   if (turn.route.runtime !== request.runtime || !context.runtimeAvailable(request.runtime)) {
     return reject("tool_runtime_unavailable", "This PC does not offer the tool's runtime.");
   }
-  const modelProblem = modelUseProblem(request, context.modelAvailable);
+  const modelProblem = modelUseProblem(request);
   if (modelProblem !== null) return reject(modelProblem.code, modelProblem.detail);
 
   if (context.runningToolRunCount >= configuration.limits.maximum_concurrent_tool_runs) {

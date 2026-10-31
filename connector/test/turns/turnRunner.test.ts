@@ -65,9 +65,10 @@ function setUp(
     sessions,
     agentIsReady: () => true,
     agentSlots,
+    reportsModelDownload: () => true,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
-    tools: new ToolRunner({ dataDirectory: temporaryDirectory("runner-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
+    tools: new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("runner-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
   });
   const ofType = <T extends ConnectorToServerMessage["type"]>(type: T) =>
     sent.filter((message): message is Extract<ConnectorToServerMessage, { type: T }> => message.type === type);

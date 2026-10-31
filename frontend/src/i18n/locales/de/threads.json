@@ -898,6 +898,8 @@
   },
   "turnActivity": {
     "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
+    "fetchingModel": "Lädt das Embedding-Modell",
+    "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Werkzeug läuft",
     "waitingForSlot": "Wartet auf einen freien Platz auf {{pc}}",
     "workDone": "{{done}} von {{total}}"

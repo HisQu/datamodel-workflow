@@ -59,6 +59,9 @@ export default function TurnControls() {
           {t(turnActivityKey(openTurn), { pc: hostPc })}
           {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
         </span>
+        {openTurn.modelBytes === null || openTurn.work !== null ? null : (
+          <span className="app-text-muted tabular-nums">{t("threads.turnActivity.modelReceived", { megabytes: Math.round(openTurn.modelBytes / 1_000_000) })}</span>
+        )}
         {openTurn.work === null ? null : (
           <span className="flex items-center gap-2">
             <ProgressBar value={(openTurn.work.done / openTurn.work.total) * 100} className="w-32" />

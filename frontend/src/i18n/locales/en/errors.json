@@ -330,6 +330,10 @@
       "message": "It may be a file on that PC that has moved, or a document the server couldn't send. Details say which; run the step again once it's there.",
       "title": "An input the tool needs isn't available"
     },
+    "tool_model_unavailable": {
+      "message": "Downloading it to that PC failed. Details say why; run the step again once that's fixed.",
+      "title": "The embedding model isn't on that PC yet"
+    },
     "tool_not_allowed": {
       "message": "The agent asked for a DMW tool this turn may not use.",
       "title": "Tool not allowed"

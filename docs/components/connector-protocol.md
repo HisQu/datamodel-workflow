@@ -235,7 +235,9 @@ tool_call_id, title, tool_kind, status}`, `{kind: "plan", entries: [{content, pr
 status}]}` ([connector.md CN-5](connector.md#cn-5--running-a-turn-through-acp-the-subscription-route))
 or, from a tool turn, `{kind: "work_progress", done, total}`: the tool's own count of its work,
 such as documents converted, which its SDK writes and the connector reads about once a second
-(F67).
+(F67); before it, with feature `tool_model_provisioning/1`, `{kind: "model_download",
+received_bytes}`: the bytes of the local model the tool names, fetched once per PC before the
+tool's time starts (vector-search.md V-4).
 
 `TurnFinished`:
 

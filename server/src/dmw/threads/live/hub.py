@@ -31,7 +31,12 @@ from dmw.threads.live.messages import (
     TurnSnapshotMessage,
 )
 from dmw.threads.live.project_feed import ProjectFeed
-from dmw.threads.protocol.turns import MessageDeltaEvent, ToolCallEvent, WorkProgressEvent
+from dmw.threads.protocol.turns import (
+    MessageDeltaEvent,
+    ModelDownloadEvent,
+    ToolCallEvent,
+    WorkProgressEvent,
+)
 from dmw.threads.services.thread_reads.facts import thread_facts
 
 if TYPE_CHECKING:
@@ -87,6 +92,8 @@ class _TurnSnapshot:
     tool_calls: dict[str, ToolCallSnapshot] = field(default_factory=dict)
     work: WorkProgressEvent | None = None
     """A tool's latest count of its work."""
+    model_download: ModelDownloadEvent | None = None
+    """The bytes of the model fetched for a tool run, before its work starts."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -245,6 +252,8 @@ class LiveHub:
                 )
             elif isinstance(progress, WorkProgressEvent):
                 snapshot.work = progress
+            elif isinstance(progress, ModelDownloadEvent):
+                snapshot.model_download = progress
         message = TurnProgressMessage(
             type="turn_progress",
             thread_id=str(event.thread_id),
@@ -342,6 +351,7 @@ class LiveHub:
                     messages=list(snapshot.messages),
                     tool_calls=list(snapshot.tool_calls.values()),
                     work=snapshot.work,
+                    model_download=snapshot.model_download,
                 ),
             )
 

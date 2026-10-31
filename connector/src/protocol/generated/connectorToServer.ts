@@ -183,6 +183,7 @@ export type Code =
   | "workspace_access_denied"
   | "tool_input_unavailable"
   | "tool_environment_failed"
+  | "tool_model_unavailable"
   | "tool_output_upload_failed"
   | "no_active_turn"
   | "tool_not_allowed"
@@ -496,7 +497,11 @@ export type Kind2 = "plan";
 export type Done = number;
 export type Kind3 = "work_progress";
 export type Total = number;
-export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
+export type Kind4 = "model_download";
+export type ReceivedBytes = number;
+export type Events = (
+  MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent | ModelDownloadEvent
+)[];
 /**
  * Increases per turn; the hub drops anything not newer than what it has.
  */
@@ -1177,6 +1182,15 @@ export interface WorkProgressEvent {
   done: Done;
   kind: Kind3;
   total: Total;
+}
+/**
+ * The bytes of the local model a tool names received so far, fetched once per PC before the
+ * tool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent
+ * only where both sides list `tool_model_provisioning/1`.
+ */
+export interface ModelDownloadEvent {
+  kind: Kind4;
+  received_bytes: ReceivedBytes;
 }
 /**
  * Reliable: re-sent until `turn.finished.ack`; idempotent by `turn_id`.

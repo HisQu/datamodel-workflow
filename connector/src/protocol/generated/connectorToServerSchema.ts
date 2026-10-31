@@ -1015,6 +1015,16 @@ export const connectorToServerSchema: object = {
       "title": "ModelCatalogueState",
       "type": "string"
     },
+    "ModelDownloadEvent": {
+      "description": "The bytes of the local model a tool names received so far, fetched once per PC before the\ntool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent\nonly where both sides list `tool_model_provisioning/1`.",
+      "properties": {
+        "kind": {"const": "model_download", "title": "Kind", "type": "string"},
+        "received_bytes": {"minimum": 0, "title": "Received Bytes", "type": "integer"}
+      },
+      "required": ["kind", "received_bytes"],
+      "title": "ModelDownloadEvent",
+      "type": "object"
+    },
     "ModelListSource": {
       "enum": ["configured", "provider_list"],
       "title": "ModelListSource",
@@ -1368,6 +1378,7 @@ export const connectorToServerSchema: object = {
             "workspace_access_denied",
             "tool_input_unavailable",
             "tool_environment_failed",
+            "tool_model_unavailable",
             "tool_output_upload_failed",
             "no_active_turn",
             "tool_not_allowed",
@@ -2200,7 +2211,8 @@ export const connectorToServerSchema: object = {
               {"$ref": "#/$defs/MessageDeltaEvent"},
               {"$ref": "#/$defs/ToolCallEvent"},
               {"$ref": "#/$defs/PlanEvent"},
-              {"$ref": "#/$defs/WorkProgressEvent"}
+              {"$ref": "#/$defs/WorkProgressEvent"},
+              {"$ref": "#/$defs/ModelDownloadEvent"}
             ]
           },
           "title": "Events",

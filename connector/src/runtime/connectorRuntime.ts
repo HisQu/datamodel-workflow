@@ -17,7 +17,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
-import { agentSessionEvictionFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
+import { agentSessionEvictionFeature, toolModelProvisioningFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -210,6 +210,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       sessions,
       agentIsReady: (agentId) => reporter.agentIsReady(agentId),
       agentSlots: acpSessions,
+      reportsModelDownload: () => hub.agrees(toolModelProvisioningFeature),
       outbound: hub,
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({
@@ -217,6 +218,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
         ...(configuration.cache === undefined ? {} : { maximumSourceCacheBytes: configuration.cache.maximum_megabytes * 1024 * 1024 }),
         runtimes: toolRuntimes.runtimes,
         stderrLogBytes: configuration.limits.maximum_tool_stderr_log_bytes,
+        modelFetchTimeoutMilliseconds: configuration.tool_runtimes.python.install_timeout_seconds * 1000,
         logger: logger.child({ component: "tools" }),
       }),
       routes: {

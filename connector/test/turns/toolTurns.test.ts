@@ -30,9 +30,9 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const consentRequests: ToolConsentRequest[] = [];
   const journal = TurnJournal.open(journalFile);
   const dataDirectory = temporaryDirectory("tool-data");
-  // The fictional model's checkpoint, as `just embedding-model-fetch` leaves it.
+  // The fictional model's checkpoint, as the model fetch leaves it.
   fs.mkdirSync(localModelSnapshot(toolLocalData(dataDirectory), fictionalLocalModel), { recursive: true });
-  const tools = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
+  const tools = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
     toolConsent: askOwner ? toolConsentGate(consentStore, { onRequest: (request) => consentRequests.push(request) }, "accepted") : runEveryVersion,
@@ -43,6 +43,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
     sessions: new CombinedSessionDirectory([]),
     agentIsReady: () => true,
     agentSlots: everySlotFree,
+    reportsModelDownload: () => true,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
   });
@@ -148,12 +149,17 @@ describe("tool turns on the connector", () => {
     ["a tool file that is not its blob", { tamper: (request) => ({ ...request, tool: { ...request.tool, text: `${request.tool.text}\n// changed` } }) }, "turn_input_digest_mismatch"],
     ["an embedding tool over an API (GTA, ADR-0020)", { modelUse: "embedding", model: { ...fictionalLocalModel, location: "api" } }, "tool_runtime_unavailable"],
     ["an embedding tool that names no model", { modelUse: "embedding" }, "protocol_message_invalid"],
-    ["an embedding tool whose model is not on this PC", { modelUse: "embedding", model: { ...fictionalLocalModel, revision: "f".repeat(40) } }, "tool_runtime_unavailable"],
     ["a tool that uses no model but names one", { modelUse: "none", model: fictionalLocalModel }, "protocol_message_invalid"],
   ] satisfies [string, ToolTurnOptions, string][])("is refused for %s", (_case, options, code) => {
     const test = setUp();
     test.runner.handleTurnStart(toolTurnStartMessage(options));
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code } });
+  });
+
+  it("accepts an embedding tool whose model isn't on this PC yet: the run fetches it, and a runtime without a fetch fails it tool_model_unavailable (V-4)", async () => {
+    const finished = await runToolTurn({ modelUse: "embedding", model: { ...fictionalLocalModel, revision: "f".repeat(40) } });
+    expect(finished).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "tool_model_unavailable" } });
+    expect(finished.problem?.detail).toContain("isn't on this PC");
   });
 
   it("runs an embedding tool with a local model: the tool gets the model, contacts no provider, and the run names the model", async () => {

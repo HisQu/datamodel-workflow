@@ -381,7 +381,7 @@ export const connectorConfigurationSchema: object = {
         },
         "install_timeout_seconds": {
           "default": 900,
-          "description": "How long installing one tool environment may take, before the tool's own time starts.",
+          "description": "How long installing one tool environment, or fetching a model a tool names, may take, before the tool's own time starts.",
           "minimum": 10,
           "type": "integer"
         },

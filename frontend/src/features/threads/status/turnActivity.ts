@@ -16,9 +16,10 @@ export function formatElapsed(milliseconds: number): string {
  * for yet (X-2); those two keys take the PC's name as `pc`. A busy connector doesn't say which
  * of its limits is full, so the slot is named no further (Sol r3 S2).
  */
-export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "awaitingApproval" | "waitingForSlotSince">): string {
+export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "awaitingApproval" | "waitingForSlotSince" | "work" | "modelBytes">): string {
   if (turn.awaitingApproval) return "threads.turnActivity.awaitingApproval";
   if (turn.waitingForSlotSince !== null) return "threads.turnActivity.waitingForSlot";
+  if (turn.modelBytes !== null && turn.work === null) return "threads.turnActivity.fetchingModel";
   const state = turn.state ?? "queued";
   return state === "running" && turn.executor === "tool" ? "threads.turnActivity.toolRunning" : `threads.turnStates.${state}`;
 }

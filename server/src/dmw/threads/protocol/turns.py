@@ -248,8 +248,18 @@ class WorkProgressEvent(ProtocolModel):
     total: Annotated[int, Field(ge=1)]
 
 
+class ModelDownloadEvent(ProtocolModel):
+    """The bytes of the local model a tool names received so far, fetched once per PC before the
+    tool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent
+    only where both sides list `tool_model_provisioning/1`."""
+
+    kind: Literal["model_download"]
+    received_bytes: Annotated[int, Field(ge=0)]
+
+
 ProgressEvent = Annotated[
-    MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent, Field(discriminator="kind")
+    MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent | ModelDownloadEvent,
+    Field(discriminator="kind"),
 ]
 
 

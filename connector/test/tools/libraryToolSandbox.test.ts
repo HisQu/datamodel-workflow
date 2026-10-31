@@ -74,7 +74,7 @@ describe("the library tools in the connector's sandbox", () => {
       const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [], installTimeoutMilliseconds: 600_000, uvCacheDirectory: null, directory: toolEnvironmentsDirectory(dataDirectory), logger });
       const python = PythonToolRuntime.offer(uv, environments);
       if (python === null) throw new Error("uv was found but did not start.");
-      return new ToolRunner({ dataDirectory, runtimes: [python, new NodeToolRuntime()], stderrLogBytes: 16_384, logger });
+      return new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [python, new NodeToolRuntime()], stderrLogBytes: 16_384, logger });
     };
 
     it.each(fixtures.map(({ tool, fixture }, index) => [tool, fixture, index] as const))("%s completes on its fixture", async (tool, fixture, index) => {

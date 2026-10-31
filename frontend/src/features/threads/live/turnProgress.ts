@@ -2,7 +2,7 @@ import type { PlanEntry, ToolCallSnapshot, TurnProgressMessage, TurnSnapshotMess
 
 /**
  * What a running turn has done so far (threads.md T-15): the agent's text, its tool calls
- * and its plan, or a tool's count of its work (F67). Ephemeral: the server keeps it in memory only and the result is the
+ * and its plan, or a tool's count of its work (F67) and the model fetched before it (V-4). Ephemeral: the server keeps it in memory only and the result is the
  * `turn_finished` entry, which replaces it. Updates carry a sequence number; an older or
  * repeated one changes nothing.
  */
@@ -14,6 +14,8 @@ export interface TurnProgressView {
   readonly plan: readonly PlanEntry[];
   /** A tool's latest count of its work, such as documents converted of all. */
   readonly work: WorkProgress | null;
+  /** The bytes of the local model fetched for a tool's run so far, before its work starts (V-4). */
+  readonly modelBytes: number | null;
 }
 
 export interface WorkProgress {
@@ -32,12 +34,13 @@ export function applyTurnSnapshot(current: TurnProgressView | null, snapshot: Tu
     toolCalls: snapshot.tool_calls,
     plan: current?.turnId === snapshot.turn_id ? current.plan : [],
     work: snapshot.work === undefined || snapshot.work === null ? null : { done: snapshot.work.done, total: snapshot.work.total },
+    modelBytes: snapshot.model_download?.received_bytes ?? null,
   };
 }
 
 export function applyTurnProgress(current: TurnProgressView | null, progress: TurnProgressMessage): TurnProgressView {
   const base: TurnProgressView =
-    current?.turnId === progress.turn_id ? current : { turnId: progress.turn_id, sequence: 0, messages: [], toolCalls: [], plan: [], work: null };
+    current?.turnId === progress.turn_id ? current : { turnId: progress.turn_id, sequence: 0, messages: [], toolCalls: [], plan: [], work: null, modelBytes: null };
   if (progress.progress_sequence <= base.sequence) {
     return base;
   }
@@ -45,6 +48,7 @@ export function applyTurnProgress(current: TurnProgressView | null, progress: Tu
   let toolCalls = [...base.toolCalls];
   let plan = base.plan;
   let work = base.work;
+  let modelBytes = base.modelBytes;
   for (const event of progress.events) {
     switch (event.kind) {
       case "message_delta": {
@@ -71,7 +75,10 @@ export function applyTurnProgress(current: TurnProgressView | null, progress: Tu
       case "work_progress":
         work = { done: event.done, total: event.total };
         break;
+      case "model_download":
+        modelBytes = event.received_bytes;
+        break;
     }
   }
-  return { turnId: base.turnId, sequence: progress.progress_sequence, messages, toolCalls, plan, work };
+  return { turnId: base.turnId, sequence: progress.progress_sequence, messages, toolCalls, plan, work, modelBytes };
 }

@@ -353,7 +353,7 @@ export interface PythonRuntimeConfiguration {
    */
   find_links: string[];
   /**
-   * How long installing one tool environment may take, before the tool's own time starts.
+   * How long installing one tool environment, or fetching a model a tool names, may take, before the tool's own time starts.
    */
   install_timeout_seconds: number;
   /**
@@ -499,7 +499,7 @@ export interface PythonRuntimeConfiguration1 {
    */
   find_links: string[];
   /**
-   * How long installing one tool environment may take, before the tool's own time starts.
+   * How long installing one tool environment, or fetching a model a tool names, may take, before the tool's own time starts.
    */
   install_timeout_seconds: number;
   /**

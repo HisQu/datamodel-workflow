@@ -1389,7 +1389,9 @@ Built provisionally, awaiting acceptance.
   elapsed time counts from its request (F67).
 - **A tool's count of its work.** A tool turn's progress may carry `work_progress` (`done`,
   `total`), relayed like any progress and kept in the live snapshot; the open turn's line shows
-  the bar and the elapsed time ([connector-protocol.md](connector-protocol.md)).
+  the bar and the elapsed time ([connector-protocol.md](connector-protocol.md)). Before it, a
+  `model_download` (`received_bytes`) says the PC fetches the embedding model the tool names,
+  and the line shows that and the megabytes received (V-4).
 - **Renaming.** The host renames the Thread for everyone in it: a `title_changed` entry
   (`title`, `previous_entry`), conditional on the entry seen, closed Threads refused. The fold
   and the list's projection take the title (F68; who may rename, built provisionally, awaiting

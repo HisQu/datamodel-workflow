@@ -889,6 +889,8 @@
   },
   "turnActivity": {
     "awaitingApproval": "Waiting for its tool's approval",
+    "fetchingModel": "Downloading the embedding model",
+    "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Tool running",
     "waitingForSlot": "Waiting for a free slot on {{pc}}",
     "workDone": "{{done}} of {{total}}"

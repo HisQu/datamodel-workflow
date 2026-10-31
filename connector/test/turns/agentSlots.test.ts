@@ -56,9 +56,10 @@ function setUp({ evictionAgreed = true, agentsAtOnce = "2" } = {}) {
     sessions: registry,
     agentIsReady: () => true,
     agentSlots: registry,
+    reportsModelDownload: () => true,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
-    tools: new ToolRunner({ dataDirectory: path.join(directory, "tools"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
+    tools: new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: path.join(directory, "tools"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
   });
   const turnRunner = runner;
   const ofType = <T extends ConnectorToServerMessage["type"]>(type: T) =>

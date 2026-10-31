@@ -131,6 +131,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           stepKey: shownTurn.step_key,
           requestedAt: shownTurn.requested_at,
           work: progress?.turnId === shownTurn.turn_id ? progress.work : null,
+          modelBytes: progress?.turnId === shownTurn.turn_id ? progress.modelBytes : null,
           // Every wait is the open turn's or its agent's tool run's (W-22, X02).
           awaitingApproval: projection.display_status === "approval",
           waitingForSlotSince: slotWait?.since ?? null,
