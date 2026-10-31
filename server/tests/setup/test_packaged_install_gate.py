@@ -1,12 +1,9 @@
-"""PK-0: packaging and library changes require an installed-connector check in the gate
-(which paths select it: test_gate_levels.py).
-
-Unrelated changes state their skip reason; a failed recipe must fail the gate.
-"""
+"""PK-0: packaging and library changes require an installed-connector check in the gate (which
+paths select it: test_gate_levels.py; its lane: test_gate_plan.py). A failed recipe must fail the
+gate, and each lane's run starts only its own work."""
 
 from __future__ import annotations
 
-import contextlib
 import importlib
 from typing import TYPE_CHECKING
 
@@ -24,22 +21,6 @@ phase_models = importlib.import_module("gate_runner.phases")
 sample_run = importlib.import_module("gate_runner.runs").GateRun("dmw-gate-test", 1)
 
 
-def test_unrelated_work_states_why_it_runs_no_install(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def unexpected(*_args: object, **_kwargs: object) -> None:
-        pytest.fail("Unrelated work must start no packaged install")
-
-    monkeypatch.setattr(packaged_install, "run", unexpected)
-    packaged_install.check(
-        tmp_path,
-        phase_models.PhaseLog("test", "head", phase_models.Scope.FULL),
-        sample_run,
-        selected=False,
-    )
-    assert "SKIP test-connector-install-linux: no connector" in capsys.readouterr().out
-
-
 def test_a_failed_installed_tool_fails_the_gate_phase(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -51,9 +32,9 @@ def test_a_failed_installed_tool_fails_the_gate_phase(
     monkeypatch.setattr(packaged_install, "tool", lambda name: name)
     monkeypatch.setattr(packaged_install, "remove_run", lambda *_args: [])
     monkeypatch.setattr(packaged_install, "docker_lines", lambda *_args: [])
-    phases = phase_models.PhaseLog("test", "head", phase_models.Scope.FULL)
+    phases = phase_models.PhaseLog("test", "head", phase_models.Scope.PACKAGED)
     with pytest.raises(common.GateError, match="installed Python unavailable"):
-        packaged_install.check(tmp_path, phases, sample_run, selected=True)
+        packaged_install.check(tmp_path, phases, sample_run)
     assert phases.phases[-1].status is phase_models.PhaseStatus.FAILED
 
 
@@ -89,7 +70,7 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
     phases = phase_models.PhaseLog("test", "head", phase_models.Scope.FULL)
     if stage == "packaged":
         with pytest.raises(KeyboardInterrupt):
-            packaged_install.check(tmp_path, phases, gate_run, selected=True)
+            packaged_install.check(tmp_path, phases, gate_run)
     else:
         with pytest.raises(KeyboardInterrupt):
             local_run.visible_ids(tmp_path, "docker", gate_run, phases)
@@ -104,113 +85,78 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
         assert image_commands[-1] == ("image", "rm", "owned-image")
 
 
-def test_the_builder_static_gate_states_why_it_does_not_run_packaged_runtime_checks(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+# Spec: S8 slice 2 (31 Oct 2026): each lane is a fleet job of its own, and a unit's run starts
+# only its lane's work; PK-0: the builder's static gate starts no packaged runtime stack.
+@pytest.mark.parametrize(
+    ("lane", "started"),
+    [
+        ("static", "static checks"),
+        ("packaged", "packaged install"),
+        ("visible-ids", "visible ids"),
+        ("tray", "check-tray"),
+        ("server", "server tests"),
+        ("focused", "server tests"),
+    ],
+)
+def test_a_lanes_run_starts_only_its_own_work(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lane: str, started: str
 ) -> None:
     local_run = importlib.import_module("gate_runner.local_run")
-
-    def unexpected(*_args: object, **_kwargs: object) -> None:
-        pytest.fail("The builder's static gate must start no packaged runtime stack")
-
-    monkeypatch.setattr(local_run, "prepare_snapshot", lambda *_args: None)
-    monkeypatch.setattr(local_run, "run", lambda *_args, **_kwargs: "")
-    monkeypatch.setattr(local_run.packaged_install, "check", unexpected)
-    phases = phase_models.PhaseLog("test", "head", phase_models.Scope.STATIC_ONLY)
-    assert (
-        local_run.run_in_snapshot(
-            gate_unit("linux"),
-            tmp_path / "snapshot",
-            tmp_path / "results",
-            phases,
-            [],
-            "static checks",
-            lambda *_args: None,
-            node=False,
-            dry_run=False,
-        )
-        == 0
+    seen: list[str] = []
+    monkeypatch.setattr(
+        local_run, "run_in_snapshot", lambda *args, **_kw: args[6](tmp_path, args[3]) or 0
     )
-    assert "the database-free lane excludes packaged runtime checks" in capsys.readouterr().out
-
-
-def test_scoped_static_jobs_keep_their_database_free_fleet_requirements(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fleet = importlib.import_module("gate_runner.fleet")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    spec = fleet.job(gate_unit("linux"), tmp_path)
-    assert "docker" not in spec["requires"].get("has", [])
-
-
-def test_the_full_gate_with_the_installed_check_stays_on_the_local_stack_host(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A job-level `has` replaces the kind's, so dmw.gate-local's own host pin would go and a
-    shared host could take the job (29 Oct, `dmw-gate-this-pc-6e62750e-0c19` refused)."""
-    fleet = importlib.import_module("gate_runner.fleet")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    whole = ["packaged-install", "check-visible-ids", "static-checks", "server-tests"]
-    spec = fleet.job(gate_unit(stages=whole, purpose="build"), tmp_path)
-    assert spec["kind"] == "dmw.gate-local"
-    assert "has" not in spec["requires"]
-    assert spec["requires"]["ram_gb"] >= 5
-
-
-# Spec: BV-7 D6: only the packaged Linux stage asks the fleet for docker-privileged.
-@pytest.mark.parametrize("packaged", [True, False])
-def test_linux_full_places_the_packaged_stage_on_a_privileged_docker_host(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, packaged: bool
-) -> None:
-    fleet = importlib.import_module("gate_runner.fleet")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    whole = [
-        "check-visible-ids",
-        "static-checks",
-        "server-tests",
-        *(["packaged-install"] * packaged),
-    ]
-    spec = fleet.job(gate_unit("linux-full", whole, purpose="build"), tmp_path)
-    assert sorted(spec["requires"]["has"]) == sorted(
-        ["docker", "docker-privileged", "chromium-deps"]
-        if packaged
-        else ["docker", "chromium-deps"]
+    monkeypatch.setattr(local_run, "check_recipes", lambda _root: ["check-web"])
+    monkeypatch.setattr(
+        local_run, "run_static_checks", lambda *_a, **_kw: seen.append("static checks")
     )
-    # Spec: the fleet owner approved 21 minutes for the measured shape, the packaged stage included.
-    assert spec["est_min"] == (21 if packaged else 15)
+    monkeypatch.setattr(
+        local_run.packaged_install, "check", lambda *_a, **_kw: seen.append("packaged install")
+    )
+    monkeypatch.setattr(local_run, "visible_ids", lambda *_a: seen.append("visible ids"))
+    monkeypatch.setattr(local_run, "tool", lambda name: name)
+    monkeypatch.setattr(local_run, "run", lambda argv, *_a, **_kw: seen.append(argv[-1]))
+
+    def server_tests(*_args: object, **_kwargs: object) -> int:
+        seen.append("server tests")
+        return 0
+
+    monkeypatch.setattr(local_run, "server_tests", server_tests)
+    tests = ("tests/a.py",) if lane == "focused" else ()
+
+    assert local_run.gate(gate_unit(lane, tests=tests), tmp_path, tmp_path, sample_run) == 0
+    assert seen == [started]
 
 
-# Spec: BV-4 runs packaged then visible-ids before static/database work; either failure stops it.
-# BV-7 step 3: a host without the pinned NRESE builds it beside the static checks, before the
-# databases.
-@pytest.mark.parametrize("failure", [None, "packaged", "visible"])
-def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
+# Spec: BV-7 step 3: a host without the pinned NRESE builds it in the server lane before the
+# databases start; a lane without the exchange stack builds none; a failure fails the lane.
+@pytest.mark.parametrize(
+    ("lane", "failure", "expected"),
+    [
+        ("server", None, ["nrese", "databases"]),
+        ("server", "databases", ["nrese", "databases"]),
+        ("focused", None, ["databases"]),
+    ],
+)
+def test_the_server_lane_builds_a_missing_nrese_before_its_databases(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    lane: str,
     failure: str | None,
-    capsys: pytest.CaptureFixture[str],
+    expected: list[str],
 ) -> None:
     local_run = importlib.import_module("gate_runner.local_run")
-    unit = gate_unit(
-        stages=[
-            "packaged-install",
-            "check-visible-ids",
-            "static-checks",
-            "server-tests",
-            "exchange",
-        ]
-    )
     dispatched: list[str] = []
-
-    def stage(name: str) -> contextlib.AbstractContextManager[None]:
-        dispatched.append(name)
-        if name == failure:
-            raise common.GateError(name)
-        return contextlib.nullcontext()
 
     def run(argv: list[str], *_args: object, **_keywords: object) -> str:
         if local_run.NRESE_BUILD_RECIPE in argv:
             dispatched.append("nrese")
         return ""
+
+    def databases(*_args: object, **_keywords: object) -> None:
+        dispatched.append("databases")
+        if failure:
+            raise common.GateError(failure)
 
     monkeypatch.setattr(local_run, "tool", lambda name: name)
     monkeypatch.setattr(local_run, "nrese_built", lambda *_a: False)
@@ -220,22 +166,14 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
         local_run, "git_show", lambda _r, _c, name: (common.ROOT / name).read_text(encoding="utf-8")
     )
     monkeypatch.setattr(local_run, "prepare_snapshot", lambda *_a: None)
-    monkeypatch.setattr(local_run, "install_node_packages", lambda *_a: None)
     monkeypatch.setattr(local_run, "run", run)
-    monkeypatch.setattr(local_run.packaged_install, "check", lambda *_a, **_kw: stage("packaged"))
-    monkeypatch.setattr(local_run, "visible_ids", lambda *_a: stage("visible"))
-    monkeypatch.setattr(local_run, "static_checks_beside", lambda *_a: stage("static"))
-    monkeypatch.setattr(local_run, "test_against_databases", lambda *_a, **_kw: stage("databases"))
+    monkeypatch.setattr(local_run, "test_against_databases", databases)
     monkeypatch.setattr(local_run, "forbidden_outcomes", lambda *_a: [])
-    with pytest.raises(common.GateError, match=failure) if failure else contextlib.nullcontext():
+    unit = gate_unit(lane, tests=("tests/a.py",) if lane == "focused" else ())
+
+    if failure:
+        with pytest.raises(common.GateError, match=failure):
+            local_run.gate(unit, tmp_path / "snapshot", tmp_path / "results", sample_run)
+    else:
         assert local_run.gate(unit, tmp_path / "snapshot", tmp_path / "results", sample_run) == 0
-    printed = capsys.readouterr().out
-    assert printed.index(packaged_install.RECIPE) < printed.index(local_run.VISIBLE_IDS_RECIPE)
-    assert printed.index(local_run.VISIBLE_IDS_RECIPE) < printed.index(local_run.CHECK_RECIPE)
-    assert dispatched == (
-        ["packaged"]
-        if failure == "packaged"
-        else ["packaged", "visible"]
-        if failure
-        else ["packaged", "visible", "static", "nrese", "databases"]
-    )
+    assert dispatched == expected

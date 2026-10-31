@@ -49,8 +49,6 @@ EXCHANGE_TEST: Final = "tests/data/knowledge/test_real_exchange.py"
 OUTCOME_REPORT: Final = ".gate-outcomes.xml"
 # Each test of the last server-test run with its outcome, one a line (outcomes.py).
 TEST_OUTCOMES: Final = ".gate-test-outcomes"
-# The static checks run beside the server tests and write their output here.
-STATIC_CHECKS_LOG: Final = ".gate-static-checks.log"
 # What a check leaves for a person to apply (a patch, a list), under the checkout it ran in; a
 # gate copies it into its results as CHECK_OUTPUTS_RESULT, so a fleet job's results carry it.
 CHECK_OUTPUTS: Final = Path(".local/check-out")

@@ -183,7 +183,7 @@ def test_against_databases(
                     raise GateError(message)  # noqa: TRY301 - the handler below names it
                 return output
         except GateError as error:
-            if (reason := phases.stopped or watch.death) is not None:
+            if (reason := watch.death) is not None:
                 message = f"the server tests were stopped: {reason}"
                 raise GateError(message) from error
             verdict = rerun_failures(snapshot, rerun, environment, phases, watch)

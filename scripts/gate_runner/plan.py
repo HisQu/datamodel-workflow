@@ -1,20 +1,19 @@
-"""What one gate runs and where it may run, decided once, in the checkout that holds the change's
-history (S8 slice 1, signed off 31 Oct 2026). The submitting side resolves the commit and the
-stages; a fleet job receives them as one `GateUnit` in its environment and never decides again,
-so a snapshot without the integration ref can't select another stage (GR-1). A lane names what
-its host needs; fleet.py turns that into a job kind. This module holds the unit's only codec."""
+"""What a gate runs and where each part may run, decided once, in the checkout that holds the
+change's history (S8, signed off 31 Oct 2026). The submitting side resolves the commit and plans
+one `GateUnit` per lane the change needs; each lane is its own fleet job, which receives its unit
+in its environment and never decides again (GR-1). A lane names what its host needs; fleet.py
+turns that into a job kind. This module holds the unit's only codec."""
 
 from __future__ import annotations
 
 import json
 import os
 import re
-import sys
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from .common import GateError
+from .common import EXCHANGE_TEST, GateError
 from .phases import Scope
 
 if TYPE_CHECKING:
@@ -31,14 +30,15 @@ class Purpose(StrEnum):
 
 
 class Stage(StrEnum):
-    """A part of the gate. A lane runs those its unit names, in local_run's order."""
+    """A part of the gate. A unit names those of its lane it runs."""
 
-    PACKAGED = "packaged-install"
-    TRAY = "check-tray"
-    VISIBLE_IDS = "check-visible-ids"
     STATIC = "static-checks"
-    SERVER_TESTS = "server-tests"
+    DB_FREE_TESTS = "db-free-tests"  # the static leaf check-server-tests, without a database
+    SERVER_TESTS = "server-tests"  # against the databases
     EXCHANGE = "exchange"
+    PACKAGED = "packaged-install"
+    VISIBLE_IDS = "check-visible-ids"
+    TRAY = "check-tray"
 
 
 class Need(StrEnum):
@@ -47,10 +47,7 @@ class Need(StrEnum):
     DOCKER = "docker"
     DOCKER_PRIVILEGED = "docker-privileged"
     CHROMIUM = "chromium"
-    LOCAL_STACK = "local-stack"  # this PC's checkouts, Docker stack and Windows toolchain
-
-
-WHOLE_GATE: Final = frozenset(Stage)
+    WINDOWS_RUST = "windows-rust"  # Windows with Rust's stable toolchain and node, for the tray
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,38 +59,16 @@ class Ask:
 
 @dataclass(frozen=True, slots=True)
 class Lane:
-    """Where a gate may run, by what its host needs, and what it asks of that host."""
+    """One fleet job of a gate: what its host needs, what it asks of that host, what it can run."""
 
-    where: str
     needs: frozenset[Need]
     ask: Ask
-    stages: frozenset[Stage]  # what this lane can run
+    stages: frozenset[Stage]
     stall_after_min: int | None = None  # minutes without progress before the fleet says stalled
     profile: str = "full-suite"  # its MongoDB stack, scripts/mongo_search.py PROFILES
     linux: bool = True
     ships_gta: bool = False  # the pinned GTA as a second git input, for hosts that can't read it
-    focused: bool = False  # runs only the server tests the caller names
-
-    @property
-    def whole(self) -> bool:
-        """It runs the whole gate, so a fleet job of it says its purpose."""
-        return {Stage.STATIC, Stage.SERVER_TESTS} <= self.stages
-
-    def needs_for(self, stages: frozenset[Stage]) -> frozenset[Need]:
-        """The packaged stage builds and installs a release in a privileged container on Linux;
-        a lane on this PC's local stack is placed by that stack, whatever its Docker allows (a
-        job-level `has` would replace the kind's host pin)."""
-        privileged = self.linux and Stage.PACKAGED in stages and Need.LOCAL_STACK not in self.needs
-        return self.needs | ({Need.DOCKER_PRIVILEGED} if privileged else set())
-
-    def ask_for(self, stages: frozenset[Stage]) -> Ask:
-        """With the packaged stage, at least 5 GB and six minutes more. PK-0 proof on this PC
-        (29 Oct 2026): 216 s, release build 3 GiB cgroup peak, then install-stack peaks totaling
-        1.39 GiB; 5 GB covers the larger peak plus over a third, and six minutes leave two beyond
-        the measured run for cold Docker layers and network variation."""
-        if Stage.PACKAGED not in stages:
-            return self.ask
-        return Ask(self.ask.cores, max(self.ask.ram_gb, 5), self.ask.est_min + 6)
+    node: bool = False  # its checks need the connector's and the web app's Node packages
 
 
 # How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
@@ -101,86 +76,86 @@ class Lane:
 # host's eviction floor and a sampling margin; est_min is the measured run time plus a margin.
 # Until a lane has a measurement, its ask stays the unmeasured first guess and says so.
 LANES: Final = {
-    # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
-    # est_min: 20.8-24.7 min without the packaged stage on 29 Oct 2026 (dmw-gate-this-pc-
-    # fe42893d-88d8, 061b3315-089d, 814c5062-0642): 25 min. ram_gb, provisional: 8.1 GB peak rise
-    # in the full gate at 6209f1491 (dmw-gate-4b385287, 29 Oct 2026) and 8.0 GB at 067f607e5, as
-    # 8.4 and 8.0 GB on 27 Oct (dmw-gate-this-pc-36698b18-acad, dmw-gate-this-pc-44f404b7-f0c2);
-    # plus this PC's 4 GB eviction floor, plus about a fifth of the peak for spikes: 14.
-    "this-pc": Lane(
-        where="this PC",
-        needs=frozenset({Need.LOCAL_STACK}),
-        ask=Ask(cores=8, ram_gb=14, est_min=25),
-        stages=WHOLE_GATE,
-        linux=sys.platform != "win32",
-    ),
-    # BV-7/F45. ram_gb: 8.7 GB peak rise in the proof (dmw-gate-khaleesi-proof-cf27844b-09f7,
-    # without the exchange stack) and 7.8 GB with the one-time NRESE build (dmw-gate-linux-full-
-    # e4e189f4-b82d); plus its host's eviction floor, 0, plus a fifth: 11 (the fleet owner, 30 Oct).
-    # est_min: 16.0 min measured with the packaged stage and the NRESE build. The browser check
-    # needs Chromium's system libraries. The tray builds only on Windows.
-    "linux-full": Lane(
-        where="a Linux test host with Docker",
-        needs=frozenset({Need.DOCKER, Need.CHROMIUM}),
-        ask=Ask(cores=8, ram_gb=11, est_min=15),
-        stages=WHOLE_GATE - {Stage.TRAY},
-        stall_after_min=30,
-        ships_gta=True,
-    ),
-    # The checks that need no database. Measured in dmw-gate-linux-7b8dc735-0d5d (27 Oct 2026, a
-    # warm host-cache snapshot): 2.1 GB peak rise, 4.4 min; ram_gb about doubled,
-    # since a cold first run (`npm ci`) went unsampled and a Linux step's slice cap is hard, then
-    # 4 to 5 on 29 Oct (the fleet owner's sizing of the same checks); est_min 4.4 plus a third.
-    "linux": Lane(
-        where="a Linux test host, database-free checks only",
+    # The checks that need no database. Measured in dmw-gate-linux-8175497d-0afe (31 Oct 2026,
+    # every static leaf and 2,765 database-free server tests): 4.4 GB peak rise, 5.6 min; ram_gb 5
+    # since 29 Oct (the fleet owner's sizing of the same checks); est_min 5.6 plus a little.
+    "static": Lane(
         needs=frozenset(),
-        ask=Ask(cores=4, ram_gb=5, est_min=6),
-        stages=frozenset({Stage.STATIC}),
+        ask=Ask(cores=4, ram_gb=5, est_min=7),
+        stages=frozenset({Stage.STATIC, Stage.DB_FREE_TESTS}),
         ships_gta=True,
+        node=True,
     ),
-    # The server tests a builder names, on the focused MongoDB profile (1 GiB per container) and
-    # no exchange stack; Docker alone, so any host with swept Docker takes it (dmw.gate-full's
-    # chromium-deps held these jobs to one host). ram_gb: 1.2 GB host peak in the proof dmw-gate-
-    # docker-pytest-8d147236-39c5 (30 Oct 2026, two workers, the full-suite profile) and 1.6 GB on
-    # the focused profile in dmw-gate-docker-pytest-fbc8a0ce-b745 (31 Oct 2026, 294 tests: mongod
-    # 0.96 GB of its 1 GiB, mongot 0.55 GB); the containers' caps, 2 GiB together, are what they
-    # may grow to, which the ask covers: 3. est_min: unmeasured for larger selections; that proof
-    # ran 1.3 min.
-    "docker-pytest": Lane(
-        where="a Linux host with Docker, only the server tests named by --tests",
+    # The server tests a change mirrors or a builder names, on the focused MongoDB profile (1 GiB
+    # per container), no exchange stack. ram_gb: 1.6 GB on the focused profile in
+    # dmw-gate-docker-pytest-fbc8a0ce-b745 and 1.5 GB in dmw-gate-docker-pytest-2c3a7723-a6b3
+    # (31 Oct 2026, 294 tests); the containers' caps, 2 GiB together, are what they may grow to,
+    # which the ask covers: 3. est_min: unmeasured for larger selections; those proofs ran 1.3 min.
+    "focused": Lane(
         needs=frozenset({Need.DOCKER}),
         ask=Ask(cores=2, ram_gb=3, est_min=15),
         stages=frozenset({Stage.SERVER_TESTS}),
         profile="focused",
         ships_gta=True,
-        focused=True,
+    ),
+    # The whole server suite against the databases and the exchange stack. Unmeasured as a lane
+    # of its own: ram_gb and est_min are the whole Linux gate's (8.7 GB peak rise in
+    # dmw-gate-khaleesi-proof-cf27844b-09f7, plus a fifth: 11; 16.0 min with the packaged stage),
+    # which held these tests and more; its containers' caps, 8 GiB, fit within it.
+    "server": Lane(
+        needs=frozenset({Need.DOCKER}),
+        ask=Ask(cores=8, ram_gb=11, est_min=15),
+        stages=frozenset({Stage.SERVER_TESTS, Stage.EXCHANGE}),
+        stall_after_min=30,
+        ships_gta=True,
+    ),
+    # Build, install, pair and run a library Python tool in a privileged container. PK-0 proof
+    # (29 Oct 2026): 216 s, release build 3 GiB cgroup peak, then install-stack peaks totalling
+    # 1.39 GiB; 5 GB covers the larger peak plus over a third; est_min the measured run plus two
+    # minutes for cold Docker layers and network variation, as an addition to a gate before.
+    "packaged": Lane(
+        needs=frozenset({Need.DOCKER, Need.DOCKER_PRIVILEGED}),
+        ask=Ask(cores=4, ram_gb=5, est_min=6),
+        stages=frozenset({Stage.PACKAGED}),
+        ships_gta=True,
+    ),
+    # The main pages headless on a fictional world, their own disposable MongoDB and the pinned
+    # browser. Unmeasured as a lane: 50.5 s inside dmw-gate-5d6aadc9 (30 Oct 2026); first guess.
+    "visible-ids": Lane(
+        needs=frozenset({Need.DOCKER, Need.CHROMIUM}),
+        ask=Ask(cores=2, ram_gb=4, est_min=6),
+        stages=frozenset({Stage.VISIBLE_IDS}),
+        ships_gta=True,
+        node=True,
+    ),
+    # The connector's tray (Rust, ADR-0036): tests and lints on Windows. Unmeasured: a first
+    # guess within the 8 cores and 16 GB the fleet caps this PC's fleet work at while its owner
+    # is at it; a cold build compiles its dependencies.
+    "tray": Lane(
+        needs=frozenset({Need.WINDOWS_RUST}),
+        ask=Ask(cores=4, ram_gb=6, est_min=20),
+        stages=frozenset({Stage.TRAY}),
+        linux=False,
     ),
 }
 
 
 @dataclass(frozen=True, slots=True)
 class Request:
-    """The gate options as typed values, read from the command line once."""
+    """The gate options as typed values, read from the command line once. No purpose: a
+    builder's gate; build or merge: every lane the change selects."""
 
-    lane: str
     purpose: Purpose | None = None
     decides: str | None = None
     tests: tuple[str, ...] = ()
-    only_mongo: bool = False
     workers: int | None = None
     clean: bool = False
 
     def __post_init__(self) -> None:
         """What no commit changes is refused here, before git or the fleet is asked anything."""
-        lane = LANES[self.lane]
-        if lane.focused and not self.tests:
-            message = f"--on {self.lane} runs the server tests you name: add --tests PATH ..."
-            raise GateError(message)
-        if lane.stages == {Stage.STATIC} and self.tests:
-            runners = " or ".join(f"--on {name}" for name, each in LANES.items() if each.focused)
+        if self.tests and self.purpose is not None:
             message = (
-                "--tests names server tests, and this gate runs only the database-free checks "
-                f"(--on {self.lane}). Run them with {runners} --tests PATH ..."
+                "--tests runs only the server tests it names; --purpose applies to full gates."
             )
             raise GateError(message)
 
@@ -209,11 +184,18 @@ class GateUnit:
 
     @property
     def scope(self) -> Scope:
-        if self.stages == {Stage.STATIC}:
+        if Stage.STATIC in self.stages:
             return Scope.STATIC_ONLY
         if self.tests:
             return Scope.SELECTED_SERVER
-        return Scope.FULL if Stage.EXCHANGE in self.stages else Scope.WITHOUT_EXCHANGE
+        for stage, scope in (
+            (Stage.PACKAGED, Scope.PACKAGED),
+            (Stage.VISIBLE_IDS, Scope.VISIBLE_IDS),
+            (Stage.TRAY, Scope.TRAY),
+        ):
+            if stage in self.stages:
+                return scope
+        return Scope.FULL
 
     def to_json(self) -> str:
         unit = {
@@ -264,35 +246,48 @@ class GateUnit:
         return cls.from_json(text)
 
 
-def unit_for(request: Request, revision: str, found: Classification | None) -> GateUnit:
-    """The stages `request` runs at `revision`, from the change's classification in the
-    submitting checkout; without one (no integration ref), the scoped stages run (fail closed)."""
-    lane = LANES[request.lane]
-    if lane.stages == {Stage.STATIC}:
-        stages = lane.stages
-    elif request.tests:
-        stages = frozenset({Stage.SERVER_TESTS, Stage.EXCHANGE}) & lane.stages
-    else:
-        stages = WHOLE_GATE - {Stage.PACKAGED, Stage.TRAY}
+def units_for(
+    request: Request, revision: str, found: Classification | None
+) -> tuple[GateUnit, ...]:
+    """The units `request` runs at `revision`, one for each lane, from the change's
+    classification in the submitting checkout. A builder: the static check, the tests the change
+    mirrors, and the stages its paths select; with a purpose, or without a classification (no
+    integration ref: fail closed), every lane the change can need."""
+
+    def unit(lane: str, stages: set[Stage], tests: tuple[str, ...] = ()) -> GateUnit:
+        return GateUnit(
+            revision=revision,
+            lane=lane,
+            stages=frozenset(stages),
+            tests=tests,
+            workers=request.workers,
+            purpose=request.purpose,
+            decides=request.decides,
+            clean=request.clean,
+        )
+
+    if request.tests:
+        return (unit("focused", {Stage.SERVER_TESTS}, request.tests),)
+    if request.purpose is not None or found is None:
+        # The server lane runs the database-free tests too: the static lane leaves them out.
+        units = [
+            unit("static", {Stage.STATIC}),
+            unit("server", {Stage.SERVER_TESTS, Stage.EXCHANGE}),
+            unit("visible-ids", {Stage.VISIBLE_IDS}),
+        ]
         if found is None or found.packaged_in_full_gate:
-            stages |= {Stage.PACKAGED}
+            units.append(unit("packaged", {Stage.PACKAGED}))
         if found is None or found.tray_in_full_gate:
-            if lane.linux:
-                message = (
-                    "the tray stage builds the Windows tray: run this gate on Windows "
-                    "(--on this-pc)."
-                )
-                raise GateError(message)
-            stages |= {Stage.TRAY}
-    if request.only_mongo or lane.focused:
-        stages -= {Stage.EXCHANGE}
-    return GateUnit(
-        revision=revision,
-        lane=request.lane,
-        stages=stages,
-        tests=request.tests,
-        workers=request.workers,
-        purpose=request.purpose,
-        decides=request.decides,
-        clean=request.clean,
-    )
+            units.append(unit("tray", {Stage.TRAY}))
+        return tuple(units)
+    at_tip = {str(tag) for tag in found.stages_at_tip}
+    units = [unit("static", {Stage.STATIC, Stage.DB_FREE_TESTS})]
+    if found.focused_tests:
+        units.append(unit("focused", {Stage.SERVER_TESTS}, found.focused_tests))
+    if "exchange" in at_tip:
+        units.append(unit("server", {Stage.SERVER_TESTS, Stage.EXCHANGE}, (EXCHANGE_TEST,)))
+    if "packaged-narrow" in at_tip:
+        units.append(unit("packaged", {Stage.PACKAGED}))
+    if "tray" in at_tip:
+        units.append(unit("tray", {Stage.TRAY}))
+    return tuple(units)

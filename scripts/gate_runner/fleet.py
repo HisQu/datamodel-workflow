@@ -63,19 +63,17 @@ KINDS: Final[Mapping[frozenset[Need], str]] = {
     frozenset(): "dmw.gate",
     frozenset({Need.DOCKER}): "dmw.gate-docker",
     frozenset({Need.DOCKER, Need.CHROMIUM}): "dmw.gate-full",
-    frozenset({Need.DOCKER, Need.CHROMIUM, Need.DOCKER_PRIVILEGED}): "dmw.gate-full",
-    frozenset({Need.LOCAL_STACK}): "dmw.gate-local",
+    frozenset({Need.DOCKER, Need.DOCKER_PRIVILEGED}): "dmw.gate-full",
+    frozenset({Need.WINDOWS_RUST}): "dmw.gate-windows",
 }
-# Merge gates of these kinds take their twins until the fleet folds them in (its F64).
-MERGE_TWINS: Final = {
-    "dmw.gate-full": "dmw.gate-full-merge",
-    "dmw.gate-local": "dmw.gate-local-merge",
-}
-# A job-level `has` replaces its kind's, so a lane on this PC (dmw-local-stack) sets none.
+# Merge gates of this kind take its twin until the fleet folds it in (its F64).
+MERGE_TWINS: Final = {"dmw.gate-full": "dmw.gate-full-merge"}
+# A job-level `has` replaces its kind's, so it names every capability the lane needs.
 CAPABILITIES: Final = {
     Need.DOCKER: "docker",
     Need.CHROMIUM: "chromium-deps",
     Need.DOCKER_PRIVILEGED: "docker-privileged",
+    Need.WINDOWS_RUST: "rust",
 }
 # Lifts a kind's ceiling for a gate that decides a merge (fleet F64); the grant sets its height.
 MERGE_GATE_CLASS: Final = "merge-gate"
@@ -93,10 +91,10 @@ def fleet_cli() -> str | None:
 
 def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
     """The fleet job that runs `unit` on its lane's host: the commit as its first git input, the
-    unit in its environment (plan.py), and what the lane and stages ask. Without a worker count,
-    the gate uses as many workers as the job asks cores."""
+    unit in its environment (plan.py), and what the lane asks. Without a worker count, the gate
+    uses as many workers as the job asks cores."""
     lane = LANES[unit.lane]
-    needs, ask = lane.needs_for(unit.stages), lane.ask_for(unit.stages)
+    needs, ask = lane.needs, lane.ask
     kind = KINDS[needs]
     if unit.purpose is Purpose.MERGE:
         kind = MERGE_TWINS.get(kind, kind)
@@ -145,25 +143,28 @@ def job_text(spec: dict[str, object]) -> str:
     return json.dumps(spec, indent=2)  # noqa: TID251
 
 
-def run_on_fleet(
-    cli: str, where: str, spec: dict[str, object], deadline_minutes: float
+def run_set(
+    cli: str, units: Sequence[GateUnit], checkout: Path, deadline_minutes: float
 ) -> int | None:
-    """Submit the job, wait for it within the deadline, print its log; the gate's exit status,
-    or None when the coordinator can't be reached."""
-    job_id = submit(cli, spec)
-    if job_id is None:
+    """One job for each unit, waited for together within the deadline; each job's log line and
+    then one verdict naming the lanes that failed. The gate's exit status, or None when the
+    coordinator can't be reached before any job was queued."""
+    jobs = JobSet(cli)
+    if jobs.submit([job(unit, checkout) for unit in units]) is None:
         return None
-    print(
-        f"Gate submitted as fleet job {job_id} ({spec['kind']}, {where}); "
-        f"waiting up to {deadline_minutes:g} min. `fleet why {job_id}` says what it waits for.",
-        flush=True,
-    )
-    try:
-        ended = wait(cli, job_id, time.monotonic() + deadline_minutes * 60)
-    except KeyboardInterrupt:
-        capture([cli, "cancel", job_id])
-        raise
-    return report(job_id, ended)
+    lanes = dict(zip(jobs.ids, (unit.lane for unit in units), strict=True))
+    for job_id, lane in lanes.items():
+        print(f"Gate lane {lane}: fleet job {job_id}; `fleet why {job_id}` says what it waits for.")
+    print(f"Waiting up to {deadline_minutes:g} min for {len(lanes)} jobs.", flush=True)
+    ended = jobs.wait_all(time.monotonic() + deadline_minutes * 60)
+    failed = [lanes[job_id] for job_id in jobs.ids if report(job_id, ended[job_id]) != 0]
+    revision = units[0].revision[:9]
+    sys.stdout.flush()  # the verdict stays the last line, also when stderr is not stdout
+    if failed:
+        print(f"\nGATE FAILED at {revision}: lanes {', '.join(failed)} failed.", file=sys.stderr)
+        return 1
+    print(f"\nGATE PASSED at {revision}: lanes {', '.join(lanes.values())} passed.")
+    return 0
 
 
 def submit(cli: str, spec: dict[str, object]) -> str | None:

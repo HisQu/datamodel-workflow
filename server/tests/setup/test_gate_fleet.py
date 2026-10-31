@@ -9,7 +9,6 @@ import importlib
 import shutil
 import subprocess
 from pathlib import Path
-from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -53,7 +52,7 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
             monkeypatch.setenv(name, value)
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
 
-    spec = fleet.job(gate_unit("linux"), Path("/checkout"))
+    spec = fleet.job(gate_unit("static"), Path("/checkout"))
 
     if expected is None:
         assert "owner" not in spec
@@ -61,27 +60,33 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
         assert spec["owner"] == expected
 
 
-@pytest.mark.usefixtures("fleet")
-def test_a_focused_lane_without_named_tests_is_refused_before_any_job(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    cli = importlib.import_module("gate_runner.cli")
-    monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: pytest.fail("must not access fleet"))
-
-    assert cli.main(["--on", "docker-pytest"]) == 1
-    assert "--tests" in capsys.readouterr().err
-
-
+# Spec: S8 slice 2 (31 Oct 2026): without the fleet the gate runs here the units it planned, one
+# after another; the first that fails ends it. Named tests are one focused unit; without
+# origin/v2 there is no change to classify, so every lane runs (fail closed).
 @pytest.mark.usefixtures("fleet")
 @pytest.mark.parametrize(
-    ("argv", "stages"),
+    ("argv", "failing", "lanes"),
     [
-        (["--on", "docker-pytest", "--tests", "tests/api"], {"server-tests"}),
-        (["--on", "linux"], {"static-checks"}),
+        (["--tests", "tests/api"], None, [("focused", {"server-tests"})]),
+        (
+            [],
+            None,
+            [
+                ("static", {"static-checks"}),
+                ("server", {"server-tests", "exchange"}),
+                ("visible-ids", {"check-visible-ids"}),
+                ("packaged", {"packaged-install"}),
+                ("tray", {"check-tray"}),
+            ],
+        ),
+        ([], "server", [("static", {"static-checks"}), ("server", {"server-tests", "exchange"})]),
     ],
 )
-def test_a_gate_that_runs_here_instead_runs_the_same_unit(
-    monkeypatch: pytest.MonkeyPatch, argv: list[str], stages: set[str]
+def test_a_gate_that_runs_here_runs_its_units_in_turn_until_one_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    argv: list[str],
+    failing: str | None,
+    lanes: list[tuple[str, set[str]]],
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     ran: list[Unit] = []
@@ -92,57 +97,33 @@ def test_a_gate_that_runs_here_instead_runs_the_same_unit(
 
     def local_gate(unit: Unit, **_kwargs: object) -> int:
         ran.append(unit)
-        return 0
+        return 1 if unit.lane == failing else 0
 
     monkeypatch.setattr(cli, "local_gate", local_gate)
 
-    assert cli.main(argv) == 0
-    (unit,) = ran
-    assert {str(stage) for stage in unit.stages} == stages
-    assert list(unit.tests) == argv[3:]
+    assert cli.main(argv) == (0 if failing is None else 1)
+    assert [(unit.lane, {str(stage) for stage in unit.stages}) for unit in ran] == lanes
+    assert {unit.revision for unit in ran} == {FICTIONAL_COMMIT}
+    assert [list(unit.tests) for unit in ran] == [argv[1:]] * len(ran)
 
 
+# Spec: BV-7 Purpose and S8 slice 2: options no run can honour are refused before the fleet is
+# asked or a snapshot claimed: a merge gate needs what it decides, which only a merge gate takes;
+# --plan prints what each purpose runs, so it takes none; a merge gate is a fleet job, never
+# --local; named tests are no full gate.
 @pytest.mark.usefixtures("fleet")
 @pytest.mark.parametrize(
     "argv",
     [
-        ["--on", "linux", "--tests", "tests/api"],
-        ["--local", "--on", "linux", "--tests", "tests/api"],
+        ["--purpose", "merge"],
+        ["--purpose", "merge", "--decides", " "],
+        ["--decides", "test"],
+        ["--purpose", "build", "--decides", "test"],
+        ["--plan", "--purpose", "build"],
+        ["--plan", "--decides", "test"],
+        ["--local", "--purpose", "merge", "--decides", "test"],
+        ["--tests", "tests/api", "--purpose", "build"],
     ],
-)
-def test_a_database_free_gate_refuses_named_tests_and_names_the_lane_that_runs_them(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
-) -> None:
-    cli = importlib.import_module("gate_runner.cli")
-    started: list[str] = []
-    monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: started.append("fleet job"))
-    monkeypatch.setattr(cli, "local_gate", lambda *_args, **_kwargs: started.append("local gate"))
-
-    assert cli.main(argv) == 1
-
-    # Refused before a job is queued or a snapshot claimed: nothing silently dropped.
-    assert started == []
-    error = capsys.readouterr().err
-    assert "GATE FAILED: --tests" in error
-    assert "--on docker-pytest --tests" in error
-
-
-# Spec: BV-7 Purpose: full lanes require purpose and merge decisions before fleet access;
-# static/focused lanes, --plan and --local take neither purpose nor decisions.
-@pytest.mark.usefixtures("fleet")
-@pytest.mark.parametrize(
-    "argv",
-    [
-        ["--on", lane, *options]
-        for lane in ("this-pc", "linux-full")
-        for options in ([], ["--purpose", "merge"], ["--purpose", "merge", "--decides", " "])
-    ]
-    + [
-        [*scope, *options]
-        for scope in (["--on", "linux"], ["--on", "docker-pytest"], ["--plan"], ["--local"])
-        for options in (["--purpose", "build"], ["--decides", "test"])
-    ]
-    + [["--purpose", "build", "--decides", "test"]],
 )
 def test_invalid_purpose_is_refused_before_fleet_access(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
@@ -150,9 +131,8 @@ def test_invalid_purpose_is_refused_before_fleet_access(
     cli = importlib.import_module("gate_runner.cli")
     monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: pytest.fail("must not access fleet"))
     monkeypatch.setattr(cli, "local_gate", lambda *_a, **_k: pytest.fail("must not run locally"))
-    # No tray change: on a Linux host the tray refusal would come first (F2).
-    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
-    monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
+    monkeypatch.setattr(cli, "head", lambda **_: pytest.fail("must not read HEAD"))
+    monkeypatch.setattr(cli.levels, "classified", lambda *_a: pytest.fail("must not classify"))
     assert cli.main(argv) == 1
     assert "--purpose" in capsys.readouterr().err
 
@@ -315,6 +295,45 @@ def test_the_report_names_what_the_checks_left_to_apply(
 
     assert fleet.report("j", ended) == 1
     assert f"Check outputs: {tmp_path / fleet.CHECK_OUTPUTS_RESULT}" in capsys.readouterr().out
+
+
+# Spec: S8 slice 2 (31 Oct 2026): a gate's lanes are fleet jobs waited for together; each job's
+# summary is read back, a failed lane included, then one last line names the lanes that failed;
+# the gate passes only when every lane passed.
+@pytest.mark.parametrize("failing", [(), ("server",)])
+def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
+    fleet: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    failing: tuple[str, ...],
+) -> None:
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    monkeypatch.setattr(fleet, "submit", lambda _cli, spec: spec["id"])
+    monkeypatch.setattr(
+        fleet, "wait", lambda _cli, job_id, _deadline: {"id": job_id, "state": "done"}
+    )
+    reported: list[str] = []
+
+    def report(job_id: str, _ended: dict[str, str]) -> int:
+        lane = job_id.split("-")[2]
+        reported.append(lane)
+        return 1 if lane in failing else 0
+
+    monkeypatch.setattr(fleet, "report", report)
+    units = [gate_unit("static"), gate_unit("server"), gate_unit("packaged")]
+
+    code = fleet.run_set("fleet", units, Path("/c"), 60)
+
+    assert reported == ["static", "server", "packaged"]
+    printed = capsys.readouterr()
+    last = (printed.out + printed.err).strip().splitlines()[-1]
+    if failing:
+        assert code == 1
+        assert last == f"GATE FAILED at {FICTIONAL_COMMIT[:9]}: lanes server failed."
+    else:
+        assert code == 0
+        passed = "lanes static, server, packaged passed."
+        assert last == f"GATE PASSED at {FICTIONAL_COMMIT[:9]}: {passed}"
 
 
 def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(

@@ -28,38 +28,44 @@ REFUSALS = {
 }
 
 
-# Spec: F2 refuses, before any work, a full gate that would run the tray stage on a Linux host:
-# a Linux lane, or this host when it runs Linux (F2 Sol r1 S1). The database-free lane has no
-# tray stage, so it goes ahead, as does a full gate without tray changes or on Windows.
+# Spec: F2 (F2 Sol r1 S1) and S8 slice 2: the tray runs only on Windows. On the fleet its lane
+# asks for a Windows host; a gate run here on another platform refuses, before any lane runs, a
+# change whose units include the tray, and runs those without it.
 @pytest.mark.parametrize(
-    ("lane", "tray", "linux_here", "refused"),
+    ("platform", "tray", "refused"),
     [
-        ("linux-full", True, False, True),
-        ("linux-full", False, False, False),
-        ("linux", True, False, False),
-        ("this-pc", True, True, True),
-        ("this-pc", True, False, False),
+        ("linux", True, True),
+        ("linux", False, False),
+        ("win32", True, False),
     ],
 )
-def test_a_linux_host_never_runs_the_tray_stage(
-    monkeypatch: pytest.MonkeyPatch, lane: str, *, tray: bool, linux_here: bool, refused: bool
+def test_a_gate_run_here_runs_the_tray_lane_only_on_windows(
+    monkeypatch: pytest.MonkeyPatch, platform: str, *, tray: bool, refused: bool
 ) -> None:
+    cli = importlib.import_module("gate_runner.cli")
     plan = importlib.import_module("gate_runner.plan")
-    here = dataclasses.replace(plan.LANES["this-pc"], linux=linux_here)
-    monkeypatch.setitem(plan.LANES, "this-pc", here)
     found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=tray)
-    request = plan.Request(lane=lane)
+    units = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found)
+    ran: list[str] = []
+
+    def local_gate(unit: Unit, **_kwargs: object) -> int:
+        ran.append(unit.lane)
+        return 0
+
+    monkeypatch.setattr(cli.sys, "platform", platform)
+    monkeypatch.setattr(cli, "local_gate", local_gate)
+
     if refused:
-        with pytest.raises(plan.GateError, match="--on this-pc"):
-            plan.unit_for(request, FICTIONAL_COMMIT, found)
+        with pytest.raises(plan.GateError, match="tray"):
+            cli.here(units)
+        assert ran == []
     else:
-        unit = plan.unit_for(request, FICTIONAL_COMMIT, found)
-        assert (plan.Stage.TRAY in unit.stages) == (tray and lane == "this-pc")
+        assert cli.here(units) == 0
+        assert ("tray" in ran) is tray
 
 
 # Spec: GR-1 (31 Oct 2026): the submitting checkout plans the stages, and the fleet job runs the
-# unit it was given; on a Linux host whose snapshot has no origin/v2 it never plans again, so a
-# fleet gate without tray changes is not refused there.
+# unit it was given; on a Linux host whose snapshot has no origin/v2 it never plans again.
 def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -68,9 +74,8 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     plan = importlib.import_module("gate_runner.plan")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {"name": "gta"})
     found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
-    submitted = plan.unit_for(
-        plan.Request(lane="linux-full", purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found
-    )
+    units = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found)
+    (submitted,) = (unit for unit in units if unit.lane == "server")
     spec = fleet.job(submitted, tmp_path)
     (step,) = spec["steps"]
     on_the_worker = step[step.index("scripts/gate.py") + 1 :]
@@ -89,7 +94,6 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
 
     assert cli.main(on_the_worker) == 0
     assert ran == [dataclasses.replace(submitted, workers=spec["requires"]["cores"])]
-    assert plan.Stage.TRAY not in submitted.stages
 
 
 # Spec: PI-5 gates the merge tree without refs; a HEAD containing origin/v2 is gated as it is;
@@ -138,7 +142,8 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
         assert inputs == []
     else:
         assert cli.main(argv) == 0
-        (gated,) = inputs
+        # Every lane's job gates the one commit.
+        (gated,) = set(inputs)
         if state == "contains":
             assert gated == tip
         else:
@@ -177,7 +182,7 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
     monkeypatch.setattr(fleet, "job", job)
 
     assert cli.main(["--dry-run", "--purpose", "merge", "--decides", "a fictional batch"]) == 0
-    assert inputs == [tip]
+    assert set(inputs) == {tip}
 
 
 # Spec: Sol r1 on slice 1 (31 Oct 2026): HEAD and the integration commit are read once, so the
@@ -209,7 +214,8 @@ def test_the_commit_classified_is_the_commit_gated(
     monkeypatch.setattr(fleet, "job", job)
 
     assert cli.main(["--dry-run", "--purpose", "build"]) == 0
-    assert gated == classified_at == [first]
+    assert classified_at == [first]
+    assert set(gated) == {first}
 
 
 # Spec: Sol r1 and r2 on slice 1 (31 Oct 2026): the GTA a fleet job is given is the one the

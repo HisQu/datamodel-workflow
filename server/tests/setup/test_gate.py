@@ -1,7 +1,7 @@
-"""`just gate` is the one full run before a push, on a snapshot of HEAD: its runs' own names and
-labels, the exchange stack's override, the snapshot slots, the plan and the static branch. It reads
-every value it needs from the files that declare it. Its server tests against the databases:
-test_gate_databases.py."""
+"""A gate lane's run on a snapshot of its commit: its runs' own names and labels, the exchange
+stack's override, the snapshot slots, the server lanes' plan, the static lane, and the leftovers a
+gate on Windows names. It reads every value it needs from the files that declare it. Its server
+tests against the databases: test_gate_databases.py."""
 
 from __future__ import annotations
 
@@ -9,20 +9,13 @@ import importlib
 import io
 import os
 import re
-import sys
 import tarfile
-import threading
+import time
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.gate_support import (
-    REPOSITORY,
-    QuietWatch,
-    gate_unit,
-    phase_log,
-    sample_run,
-)
+from tests.setup.gate_support import REPOSITORY, gate_unit, phase_log, sample_run
 from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
@@ -46,25 +39,6 @@ class FakeArchive:
 
     def wait(self) -> int:
         return 0
-
-
-# Spec: F2's full gate plan runs check-tray only when its unit names it and explains its skip.
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-@pytest.mark.parametrize("selected", [True, False])
-def test_full_gate_plans_the_scoped_tray_stage(
-    gate: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str], *, selected: bool
-) -> None:
-    stages = {"static-checks", "server-tests", "check-visible-ids", *(["check-tray"] * selected)}
-    unit = gate_unit(stages=stages)
-    body = lambda *_: None  # noqa: E731 - a dry run starts no body
-    assert (
-        gate.run_in_snapshot(
-            unit, tmp_path, tmp_path, phase_log(), [], "full", body, node=False, dry_run=True
-        )
-        == 0
-    )
-    printed = capsys.readouterr().out
-    assert ("just check-tray" if selected else "SKIP check-tray: no tray changes") in printed
 
 
 # Spec: BV-7(5) reads container ports from Compose, alongside its host-port variables.
@@ -246,24 +220,18 @@ def test_a_head_that_moves_after_planning_changes_nothing_the_gate_reads(
 
 
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange(
+def test_the_server_lanes_plan_names_its_stacks_and_the_focused_one_leaves_out_the_exchange(
     gate: ModuleType,
 ) -> None:
     gate_run = sample_run()
     pytest_command = ["uv", "run", "pytest"]
 
-    def steps(*, only_mongo: bool, tests: list[str] | None, build_nrese: bool = False) -> list[str]:
-        named = ["server-tests"]
-        if not tests:
-            named += ["static-checks", "check-visible-ids"]
-        if not only_mongo:
-            named.append("exchange")
-        # Named tests alone run on the focused lane, the whole gate on this PC's.
-        lane = "docker-pytest" if tests else "this-pc"
-        unit = gate_unit(lane, named, tests=tuple(tests or ()))
+    def steps(*, focused: bool, build_nrese: bool = False) -> list[str]:
+        # Named tests run on the focused lane, without the exchange stack (local_run.server_tests).
+        unit = gate_unit("focused", tests=("tests/a.py",)) if focused else gate_unit("server")
         exclusions = dict(gate.OPT_IN_EXCLUSIONS)
-        if only_mongo:
-            exclusions[gate.EXCHANGE_TEST] = "--only-mongo leaves the exchange stack out"
+        if focused:
+            exclusions[gate.EXCHANGE_TEST] = "this lane starts no exchange stack"
         result: list[str] = gate.plan(
             unit,
             gate_run,
@@ -272,128 +240,50 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
             "dmw-nrese:t",
             pytest_command,
             exclusions,
-            with_exchange=not only_mongo,
+            with_exchange=not focused,
             build_nrese=build_nrese,
         )
         return result
 
-    full = " | ".join(steps(only_mongo=False, tests=None))
-    limited = " | ".join(steps(only_mongo=True, tests=["tests/a.py"]))
+    full = " | ".join(steps(focused=False))
+    limited = " | ".join(steps(focused=True))
     # Spec: BV-7 step 3, a host without the pinned NRESE builds it in the gate, before the stack.
-    cold = steps(only_mongo=False, tests=None, build_nrese=True)
+    cold = steps(focused=False, build_nrese=True)
     building = next(step for step in cold if step.startswith(f"just {gate.NRESE_BUILD_RECIPE}"))
 
-    assert f"just {gate.CHECK_RECIPE}" in full
-    # Spec: BV-4 puts visible-ids before static checks and the database stack.
-    assert full.index(gate.VISIBLE_IDS_RECIPE) < full.index(gate.CHECK_RECIPE)
-    assert full.index(gate.CHECK_RECIPE) < full.index("disposable MongoDB mongo@sha256:x")
     assert "dmw-gate-0000abcd-mongo" in full
     assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
     assert "(mongod 2g with a 512 MB oplog, mongot 2g; 2 cpus each)" in full
     assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in limited
     assert "project dmw-gate-0000abcd-exchange" in full
     assert "remove exactly what carries dmw-gate-0000abcd" in full
-    assert "exchange stack" in full
-    assert f"just {gate.CHECK_RECIPE}" not in limited
-    assert gate.VISIBLE_IDS_RECIPE not in limited
     assert "exchange stack as project" not in limited
     assert "disposable MongoDB" in limited
     for name, reason in gate.OPT_IN_EXCLUSIONS.items():
         assert f"exclude {name}: {reason}" in full
-    assert f"exclude {gate.EXCHANGE_TEST}: --only-mongo leaves the exchange stack out" in limited
+    assert f"exclude {gate.EXCHANGE_TEST}: this lane starts no exchange stack" in limited
     assert "dmw-nrese:t" in building
     assert cold.index(building) < next(i for i, step in enumerate(cold) if "exchange stack" in step)
     assert gate.NRESE_BUILD_RECIPE not in full
 
 
-# Spec: BV-3(c): the full gate omits the server-test leaf already running beside it.
-@pytest.mark.parametrize("gate", ["static_checks"], indirect=True)
-def test_full_gate_static_branch_omits_server_tests(
-    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(gate, "check_recipes", lambda _root: ["check-server-tests", "check-web"])
-    seen: list[list[str]] = []
-    monkeypatch.setattr(gate, "tool", lambda name: name)
-    monkeypatch.setattr(gate, "run", lambda cmd, *_args, **_kw: seen.append(cmd))
-    with gate.static_checks_beside(tmp_path, phase_log()):
-        pass
-    assert seen == [["just", "check-web"]]
-
-
-# Spec: PI-4: stopping server tests for static failure reports that failure, without rerun; a
-# cleanup that then fails stays in the verdict (PI-4/5 Sol r1 S1).
-@pytest.mark.parametrize("gate", ["static_checks"], indirect=True)
-@pytest.mark.parametrize(
-    ("cleanup_errors", "verdict"),
-    [
-        ([], r"^static checks failed: check-web$"),
-        (
-            ["cannot remove fictional-container"],
-            r"^static checks failed: check-web\nthen: .*cleanup failed: cannot remove fictional",
-        ),
-    ],
-)
-def test_static_failure_is_the_gate_verdict_without_server_rerun(
+# Spec: BV-3(c) and S8 slice 2: the static lane runs every leaf with its worker budget; a full
+# gate's leaves out the server-test leaf, which its server lane runs against the databases, and
+# a builder's (DB_FREE_TESTS) keeps it, its only run of the database-free server tests.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+@pytest.mark.parametrize(("workers", "with_tests"), [(None, True), (2, True), (None, False)])
+def test_the_static_lane_runs_the_server_test_leaf_only_in_a_builders_gate(
     gate: ModuleType,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    cleanup_errors: list[str],
-    verdict: str,
-) -> None:
-    containers = importlib.import_module("gate_runner.containers")
-    phases, running, run = phase_log(), threading.Event(), containers.run
-    reruns: list[bool] = []
-
-    def fail_checks(*_args: object, **_kwargs: object) -> None:
-        assert running.wait(5)
-        message = "check-web"
-        raise gate.GateError(message)
-
-    def server_tests(*_args: object, **_kwargs: object) -> str:
-        running.set()
-        return str(run(*_args, **_kwargs))
-
-    def rerun_failures(*_args: object) -> str:
-        reruns.append(True)
-        return "rerun"
-
-    monkeypatch.setattr(gate, "check_recipes", lambda _: ["check-web"])
-    monkeypatch.setattr(gate, "run_static_checks", fail_checks)
-    monkeypatch.setattr(containers, "tool", lambda name: name)
-    monkeypatch.setattr(containers, "ContainerWatch", QuietWatch)
-    monkeypatch.setattr(containers, "start_databases", lambda *_a, **_kw: None)
-    monkeypatch.setattr(containers, "remove_run", lambda *_a: cleanup_errors)
-    monkeypatch.setattr(containers, "run", server_tests)
-    monkeypatch.setattr(containers, "rerun_failures", rerun_failures)
-    with (
-        pytest.raises(gate.GateError, match=verdict),
-        gate.static_checks_beside(tmp_path, phases),
-    ):
-        containers.test_against_databases(
-            tmp_path,
-            [sys.executable, "-c", "import time; time.sleep(1); raise SystemExit(1)"],
-            containers.Exchange("Q", "N", "7001", "8080", (), "fictional"),
-            "nrese",
-            sample_run(),
-            phases,
-            rerun=["rerun"],
-            with_exchange=False,
-            profile=importlib.import_module("mongo_search").PROFILES["focused"],
-        )
-    assert reruns == []
-
-
-# Spec: BV-3(c): the database-free lane runs the justfile's server-test leaf with its pytest
-# worker budget.
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-@pytest.mark.parametrize("workers", [None, 2])
-def test_static_only_keeps_server_tests_and_supplies_workers(
-    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workers: int | None
+    workers: int | None,
+    *,
+    with_tests: bool,
 ) -> None:
     checks = importlib.import_module("gate_runner.static_checks")
     recipes = checks.check_recipes(REPOSITORY)
     assert "check-server-tests" in recipes
-    monkeypatch.setattr(checks, "check_recipes", lambda _root: recipes)
+    monkeypatch.setattr(gate, "check_recipes", lambda _root: recipes)
     monkeypatch.setattr(gate, "default_workers", lambda: 1)
     monkeypatch.setattr(
         gate, "run_in_snapshot", lambda *args, **_kw: args[6](tmp_path, phase_log()) or 0
@@ -401,11 +291,14 @@ def test_static_only_keeps_server_tests_and_supplies_workers(
     seen: dict[str, dict[str, str] | None] = {}
     monkeypatch.setattr(checks, "run", lambda cmd, _cwd, env, **_kw: seen.update({cmd[-1]: env}))
     monkeypatch.delenv("CHECK_WORKERS", raising=False)
-    unit = gate_unit("linux", workers=workers)
+    stages = ["static-checks", *(["db-free-tests"] * with_tests)]
+    unit = gate_unit("static", stages, workers=workers)
     assert gate.gate(unit, tmp_path, tmp_path, sample_run()) == 0
-    environment = seen["check-server-tests"]
-    assert environment is not None
-    assert environment["CHECK_WORKERS"] == str(workers or 1)
+    expected = recipes if with_tests else [r for r in recipes if r != "check-server-tests"]
+    assert list(seen) == expected
+    assert {environment["CHECK_WORKERS"] for environment in seen.values() if environment} == {
+        str(workers or 1)
+    }
 
 
 # Spec: docs-pass brief: the snapshot syncs its own environments even when the host sets
@@ -423,9 +316,49 @@ def test_the_gate_runs_without_the_hosts_no_sync_flag(
         return 0
 
     monkeypatch.setattr(gate, "gate", gate_body)
+    monkeypatch.setattr(gate, "windows_leftovers", lambda **_kwargs: None)
 
     assert gate.local_gate(gate_unit(), fleet_job=False) == 0
     assert seen == [None]
+
+
+# Spec: the orchestrator, 31 Oct 2026: a Windows fleet step's own cleanup never runs when the
+# fleet stops it, so a gate starting on Windows names the runs left behind longer than
+# `just gate-clean`'s age, by the same selection, and removes them only once told to.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+@pytest.mark.parametrize("remove", [False, True])
+def test_a_gate_on_windows_names_old_leftovers_and_removes_them_only_when_told(
+    gate: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    remove: bool,
+) -> None:
+    runs = importlib.import_module("gate_runner.runs")
+    now = int(time.time())
+    left = [
+        runs.LeftoverRun("dmw-gate-00000001", now - 5 * 3600, [("container", "c1")]),
+        runs.LeftoverRun("dmw-gate-00000002", now - 60, [("volume", "v2")]),
+    ]
+    removed: list[str] = []
+
+    def remove_run(_docker: str, run_id: str) -> list[str]:
+        removed.append(run_id)
+        return []
+
+    monkeypatch.setattr(gate.shutil, "which", lambda _name: "docker")
+    monkeypatch.setattr(gate, "leftover_runs", lambda _docker: left)
+    monkeypatch.setattr(gate, "remove_run", remove_run)
+
+    gate.windows_leftovers(remove=remove)
+
+    printed = capsys.readouterr().out
+    assert "dmw-gate-00000001 left container c1" in printed
+    assert "dmw-gate-00000002" not in printed
+    assert removed == (["dmw-gate-00000001"] if remove else [])
+    assert ("Listed only" in printed) is not remove
+    # Until the orchestrator's go, a gate lists them only.
+    assert gate.WINDOWS_LEFTOVERS_REMOVED is False
 
 
 # Spec: the product lead, 31 Oct 2026: what a check leaves to apply in the snapshot's
@@ -447,7 +380,7 @@ def test_the_results_carry_what_the_checks_left_to_apply(
 
     with pytest.raises(gate.GateError, match="check-generated"):
         gate.run_in_snapshot(
-            gate_unit("linux"),
+            gate_unit("static"),
             snapshot,
             results,
             phase_log(),

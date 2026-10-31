@@ -1,14 +1,14 @@
 # ruff: noqa: T201, S603, PLR0917
-"""The gate's run of one unit (plan.py) on a snapshot of its commit: its steps, its stages and its
-summary line. Every file it reads comes from that commit, never from a HEAD that may have moved
-since the unit was planned (C3-06)."""
+"""The gate's run of one unit (plan.py), one lane, on a snapshot of its commit: its steps, its
+stages and its summary line. Every file it reads comes from that commit, never from a HEAD that
+may have moved since the unit was planned (C3-06)."""
 
 from __future__ import annotations
 
-import contextlib
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from functools import partial
 from pathlib import Path
@@ -41,9 +41,10 @@ from .containers import Exchange, test_against_databases
 from .outcomes import RERUN_LIMIT, forbidden_outcomes
 from .phases import PhaseLog
 from .plan import LANES, GateUnit, Stage
-from .runs import GateRun, remove_run
+from .runs import GateRun, leftover_runs, remove_run
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
-from .static_checks import WORKERS_BESIDE_TESTS, run_static_checks, static_checks_beside
+from .stale import DEFAULT_AGE_HOURS, stale_runs
+from .static_checks import SERVER_TESTS_RECIPE, check_recipes, run_static_checks
 from .watch import SAMPLE_SECONDS
 
 if TYPE_CHECKING:
@@ -67,10 +68,19 @@ def nrese_image_tag(commit: str) -> str:
         return run([*argv, "--evaluate", "nrese_image"], ROOT, quiet=True).strip()
 
 
+# A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
+# cleanup never runs there and nothing sweeps Docker (the fleet owner, until its F66 and F15 step
+# 2). A gate starting on Windows lists its earlier runs' leftovers by their run label; it removes
+# them once the orchestrator, having read that list, says so (Kraris: a dry run first).
+WINDOWS_LEFTOVERS_REMOVED = False
+
+
 def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int:
     # The snapshot owns its environments: a host's no-sync flag (set while servers run from the
     # checkout) must not reach the snapshot's uv. The gate runs uv nowhere else.
     os.environ.pop("UV_NO_SYNC", None)
+    if sys.platform == "win32":
+        windows_leftovers(remove=WINDOWS_LEFTOVERS_REMOVED and not dry_run)
     if fleet_job and LANES[unit.lane].ships_gta:
         gta_input.serve_from_checkout(ROOT, ROOT.parent)
     snapshots = fleet.HOST_SNAPSHOTS.expanduser() if fleet_job else ROOT / LOCAL_FOLDER
@@ -84,6 +94,25 @@ def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int
         return gate(unit, snapshot, results, GateRun.new(), dry_run=dry_run)
 
 
+def windows_leftovers(*, remove: bool) -> None:
+    """Earlier gate runs' labelled Docker resources older than `just gate-clean`'s age, each
+    named, removed only with `remove`; listing them never fails the gate."""
+    if (docker := shutil.which("docker")) is None:
+        return
+    try:
+        stale = stale_runs(leftover_runs(docker), DEFAULT_AGE_HOURS)
+    except GateError as error:
+        print(f"Earlier gate runs' leftovers could not be listed: {error}", flush=True)
+        return
+    for run_left in stale:
+        kinds = ", ".join(f"{kind} {identifier[:12]}" for kind, identifier in run_left.resources)
+        print(f"Earlier gate run {run_left.run_id} left {kinds}.", flush=True)
+        if remove and (errors := remove_run(docker, run_left.run_id)):
+            print(f"  not all removed: {'; '.join(errors)}", flush=True)
+    if stale and not remove:
+        print("Listed only: `just gate-clean` removes them after a look.", flush=True)
+
+
 def nrese_built(docker: str, image: str) -> bool:
     return capture([docker, "image", "inspect", image, "--format", "{{.Id}}"]).returncode == 0
 
@@ -91,28 +120,86 @@ def nrese_built(docker: str, image: str) -> bool:
 def gate(
     unit: GateUnit, snapshot: Path, results: Path, gate_run: GateRun, *, dry_run: bool = False
 ) -> int:
-    commit, workers = unit.revision, unit.workers or default_workers()
-    if unit.stages == {Stage.STATIC}:
-        steps = [f"just {CHECK_RECIPE} on the snapshot, including database-free server tests"]
-        verdict = f"database-free checks and server tests (just {CHECK_RECIPE})"
-        phases = PhaseLog(gate_run.run_id, commit[:9], unit.scope)
+    """The unit's lane, alone: the static checks, the packaged install, the visible-ids check,
+    the tray, or the server tests against their databases."""
+    phases = PhaseLog(gate_run.run_id, unit.revision[:9], unit.scope)
+    workers, node = unit.workers or default_workers(), LANES[unit.lane].node
+    if Stage.STATIC in unit.stages:
+        environment = {**os.environ, "CHECK_WORKERS": str(workers)}
+        with_tests = Stage.DB_FREE_TESTS in unit.stages
+
+        def static(checkout: Path, phases: PhaseLog) -> None:
+            leaves = check_recipes(checkout)
+            if not with_tests:
+                # The server lane runs these tests against the databases.
+                leaves = [leaf for leaf in leaves if leaf != SERVER_TESTS_RECIPE]
+            run_static_checks(checkout, phases, environment=environment, recipes=leaves)
+
+        tests = (
+            "including"
+            if with_tests
+            else f"without {SERVER_TESTS_RECIPE}, which the server lane runs:"
+        )
+        steps = [f"just {CHECK_RECIPE} on the snapshot, {tests} database-free server tests"]
+        verdict = f"database-free checks (just {CHECK_RECIPE})"
+        return run_in_snapshot(
+            unit, snapshot, results, phases, steps, verdict, static, node=node, dry_run=dry_run
+        )
+    if Stage.PACKAGED in unit.stages:
+        steps = [
+            f"just {packaged_install.RECIPE}: build, install, pair and run a library Python tool"
+        ]
+        verdict = "the installed connector paired and ran a library tool"
+        body = partial(packaged_install.check, gate_run=gate_run)
+        return run_in_snapshot(
+            unit, snapshot, results, phases, steps, verdict, body, node=node, dry_run=dry_run
+        )
+    if Stage.VISIBLE_IDS in unit.stages:
+        steps = [
+            f"just {VISIBLE_IDS_RECIPE}: the main pages headless on a fictional world, its own "
+            "disposable MongoDB and the pinned browser; fail on a raw ID beyond its baseline"
+        ]
+        verdict = "no raw ID beyond the baseline"
+
+        def pages(checkout: Path, phases: PhaseLog) -> None:
+            visible_ids(checkout, tool("docker"), gate_run, phases)
+
+        return run_in_snapshot(
+            unit, snapshot, results, phases, steps, verdict, pages, node=node, dry_run=dry_run
+        )
+    if Stage.TRAY in unit.stages:
+
+        def tray(checkout: Path, phases: PhaseLog) -> None:
+            with phases.phase("check-tray") as phase:
+                run([tool("just"), "check-tray"], checkout, phase=phase)
+
+        steps = ["just check-tray: the tray's tests and lints, a stand-in connector in its place"]
         return run_in_snapshot(
             unit,
             snapshot,
             results,
             phases,
             steps,
-            verdict,
-            partial(
-                run_static_checks,
-                environment={
-                    **os.environ,
-                    "CHECK_WORKERS": str(workers),
-                },
-            ),
-            node=True,
+            "the tray's tests and lints passed",
+            tray,
+            node=node,
             dry_run=dry_run,
         )
+    return server_tests(unit, snapshot, results, gate_run, phases, dry_run=dry_run)
+
+
+def server_tests(  # noqa: PLR0913
+    unit: GateUnit,
+    snapshot: Path,
+    results: Path,
+    gate_run: GateRun,
+    phases: PhaseLog,
+    *,
+    dry_run: bool,
+) -> int:
+    """The server tests the unit names, or all of them, against their databases (and the
+    exchange stack when the unit runs it)."""
+    commit, workers = unit.revision, unit.workers or default_workers()
     docker = tool("docker")
     versions = pinned_versions.parse(git_show(ROOT, commit, pinned_versions.VERSIONS_FILE))
     mongo_image = versions.images["mongo"].reference
@@ -122,7 +209,7 @@ def gate(
     if stale := [path for path in exclusions if not tracked_at(commit, f"server/{path}")]:
         raise GateError("opt-in exclusions name missing test files: " + ", ".join(stale))
     if Stage.EXCHANGE not in unit.stages:
-        exclusions[EXCHANGE_TEST] = "--only-mongo leaves the exchange stack out"
+        exclusions[EXCHANGE_TEST] = "this lane starts no exchange stack"
     with_exchange = EXCHANGE_TEST not in exclusions
     # A host without the pinned NRESE builds it once; its image is that host's cache after.
     build_nrese = with_exchange and not dry_run and not nrese_built(docker, nrese_image)
@@ -156,7 +243,6 @@ def gate(
     rerun = [*(part for part in pytest if not part.startswith(run_only)), "--numprocesses=0"]
     pytest += unit.tests
     pytest += [f"--ignore={name}" for name in exclusions]
-    whole = {Stage.STATIC, Stage.SERVER_TESTS} <= unit.stages
     steps = plan(
         unit,
         gate_run,
@@ -169,31 +255,22 @@ def gate(
         build_nrese=build_nrese,
     )
 
-    def server_tests(checkout: Path, phases: PhaseLog) -> None:
+    def against_databases(checkout: Path, phases: PhaseLog) -> None:
         try:
-            if whole:
-                packaged_install.check(
-                    checkout, phases, gate_run, selected=Stage.PACKAGED in unit.stages
-                )
-                if Stage.TRAY in unit.stages:
-                    with phases.phase("check-tray") as phase:
-                        run([tool("just"), "check-tray"], checkout, phase=phase)
-                visible_ids(checkout, docker, gate_run, phases)
-            with static_checks_beside(checkout, phases) if whole else contextlib.nullcontext():
-                if build_nrese:
-                    with phases.phase(NRESE_BUILD_RECIPE) as phase:
-                        run([tool("just"), NRESE_BUILD_RECIPE], checkout, phase=phase)
-                test_against_databases(
-                    checkout,
-                    pytest,
-                    exchange,
-                    nrese_image,
-                    gate_run,
-                    phases,
-                    rerun=rerun,
-                    with_exchange=with_exchange,
-                    profile=mongo_search.PROFILES[LANES[unit.lane].profile],
-                )
+            if build_nrese:
+                with phases.phase(NRESE_BUILD_RECIPE) as phase:
+                    run([tool("just"), NRESE_BUILD_RECIPE], checkout, phase=phase)
+            test_against_databases(
+                checkout,
+                pytest,
+                exchange,
+                nrese_image,
+                gate_run,
+                phases,
+                rerun=rerun,
+                with_exchange=with_exchange,
+                profile=mongo_search.PROFILES[LANES[unit.lane].profile],
+            )
             skipped = forbidden_outcomes(checkout / "server" / OUTCOME_REPORT)
             if skipped:
                 message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
@@ -206,8 +283,6 @@ def gate(
         for name, reason in exclusions.items()
     ]
     verdict = f"required outcomes passed. Excluded: {', '.join(excluded)}"
-    phases = PhaseLog(gate_run.run_id, commit[:9], unit.scope)
-    # The static checks beside the tests need the Node packages; named tests alone don't.
     return run_in_snapshot(
         unit,
         snapshot,
@@ -215,8 +290,8 @@ def gate(
         phases,
         steps,
         verdict,
-        server_tests,
-        node=whole,
+        against_databases,
+        node=False,
         dry_run=dry_run,
     )
 
@@ -258,27 +333,7 @@ def run_in_snapshot(  # noqa: PLR0913
     to `results`, then print the summary line, which names the run's scope."""
     where = snapshot.relative_to(ROOT).as_posix() if snapshot.is_relative_to(ROOT) else snapshot
     print("Gate plan:")
-    plan_steps = [f"snapshot of {phases.commit} in {where} (installed packages kept)"]
-    if unit.stages == {Stage.STATIC}:
-        plan_steps.append(
-            f"SKIP {packaged_install.RECIPE}: the database-free lane excludes packaged runtime "
-            "checks"
-        )
-    elif not unit.tests:
-        plan_steps.append(
-            f"{packaged_install.RECIPE}: "
-            + (
-                "build, install, pair and run a library Python tool"
-                if Stage.PACKAGED in unit.stages
-                else "SKIP (no connector, packaging, pins or library-tool changes)"
-            )
-        )
-        plan_steps.append(
-            "just check-tray" if Stage.TRAY in unit.stages else "SKIP check-tray: no tray changes"
-        )
-    else:
-        plan_steps.append(f"SKIP {packaged_install.RECIPE}: --tests runs only named server tests")
-    plan_steps += steps
+    plan_steps = [f"snapshot of {phases.commit} in {where} (installed packages kept)", *steps]
     plan_steps.append(f"phase timings, container samples and the JUnit report into {results}")
     for number, step in enumerate(plan_steps, start=1):
         print(f"  {number}. {step}")
@@ -342,18 +397,10 @@ def plan(  # noqa: PLR0913
 ) -> list[str]:
     """The steps after the snapshot."""
     steps = []
-    if {Stage.STATIC, Stage.SERVER_TESTS} <= unit.stages:
-        steps.append(
-            f"just {VISIBLE_IDS_RECIPE}: the main pages headless on a fictional world, its "
-            "own disposable MongoDB and the pinned browser; fail on a raw ID beyond its baseline"
-        )
-        steps.append(
-            f"just {CHECK_RECIPE}, beside the server tests, CHECK_WORKERS={WORKERS_BESIDE_TESTS}"
-        )
     if build_nrese:
         steps.append(
             f"just {NRESE_BUILD_RECIPE}: this host has no {nrese_image}, so build it once from "
-            "the pinned OWL-RS commit, beside the static checks; later gates here reuse it"
+            "the pinned OWL-RS commit; later gates here reuse it"
         )
     stack, profile = gate_run.search_stack, mongo_search.PROFILES[LANES[unit.lane].profile]
     steps.append(

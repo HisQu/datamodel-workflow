@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Final
 from code_map import INPUT_FILE
 
 from . import packaged_install
-from .common import CHECK_RECIPE, EXCHANGE_TEST, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
+from .common import CHECK_RECIPE, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -66,17 +66,8 @@ class Tag(StrEnum):
 TRIGGERS: Final = frozenset(list(Tag)[:5])
 # These lower a level, so only the integration tip's table grants them (Sol r1 S1).
 EXEMPTIONS: Final = frozenset({Tag.DOCS, Tag.TEST, Tag.GENERATED})
-# The stages a builder runs at the merged tip, by the gate's existing routes.
-STAGE_COMMANDS: Final = {
-    Tag.TRAY: (
-        "`just gate --on this-pc --purpose build`, a full gate; "
-        "its tray stage runs `just check-tray`"
-    ),
-    Tag.EXCHANGE: f"`just gate --on this-pc --purpose build --tests {EXCHANGE_TEST}`",
-    Tag.PACKAGED_NARROW: (
-        "`just gate --on this-pc --purpose build`, a full gate; its packaged stage runs first"
-    ),
-}
+# The stages a builder's gate adds at the tip, each its own lane (plan.units_for).
+TIP_STAGES: Final = frozenset({Tag.TRAY, Tag.EXCHANGE, Tag.PACKAGED_NARROW})
 type Table = Mapping[Tag, tuple[str, ...]]
 
 
@@ -189,7 +180,7 @@ def classify(
         hand_written_lines=lines,
         triggers={trigger: tuple(paths) for trigger, paths in sorted(triggers.items())},
         floor=floor,
-        stages_at_tip=code_tags & STAGE_COMMANDS.keys(),
+        stages_at_tip=code_tags & TIP_STAGES,
         packaged_in_full_gate=any(Tag.PACKAGED_BROAD in found for found in tags.values()),
         tray_in_full_gate=Tag.TRAY in code_tags,
         focused_tests=_focused_tests([file.path for file in code], server_tests),
@@ -330,8 +321,9 @@ EXTRAS: Final[Mapping[Tag, str]] = {
 
 
 def plan_text(found: Classification) -> str:
-    """What `just gate --plan` prints."""
-    change, tests = found.change, " ".join(found.focused_tests)
+    """What `just gate --plan` prints about the change; the lanes each gate runs follow it
+    (cli.change_plan)."""
+    change = found.change
     raised_from = f", raised from {found.computed.name}: {found.raised_because}"
     lines = [
         f"HEAD {change.head[:9]} against {change.base[:9]}: {len(change.files)} paths, "
@@ -346,9 +338,6 @@ def plan_text(found: Classification) -> str:
     if found.floor:
         lines.append(f"  At least L2, a dependency change: {_listed(found.floor)}")
     lines += [
-        *(f"At your tip, {tag}: {STAGE_COMMANDS[tag]}" for tag in sorted(found.stages_at_tip)),
-        f"Focused server tests: `just gate --on docker-pytest --tests {tests}`" if tests else "",
-        f"The merge gate {'runs' if found.packaged_in_full_gate else 'skips'} the packaged stage.",
         f"What {found.level.name} asks:",
         *(f"  {aspect}: {phrases[found.level]}." for aspect, phrases in DEPTHS.items()),
         *(f"  Extra for {trigger}: {EXTRAS[trigger]}." for trigger in found.triggers),
