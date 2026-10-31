@@ -199,7 +199,8 @@ class ContainerWatch:
         )
         for name in names:
             if name not in states:
-                if f"No such object: {name}" in probe.stderr:
+                # Docker CLI 28 says "No such object", 29 "no such object" (Sol r5).
+                if f"no such object: {name}" in probe.stderr.lower():
                     return (
                         f"{name}: gone as the tests ended at {now()}{self._highest_mongod_sample()}"
                     )

@@ -1,6 +1,6 @@
-"""`scripts/` on the import path; the `gate` fixture, a gate runner module by name; the
-`worktrees` and `shared` fixtures of the `just wt` tests; and the `mongo` fixture:
-scripts/local_mongo.py loaded afresh, as each `just` run loads it."""
+"""`scripts/` on the import path; the `gate` fixture, a gate runner module by name, and the
+`fleet` fixture, its fleet jobs; the `worktrees` and `shared` fixtures of the `just wt` tests;
+and the `mongo` fixture: scripts/local_mongo.py loaded afresh, as each `just` run loads it."""
 
 from __future__ import annotations
 
@@ -27,6 +27,12 @@ if str(SCRIPTS) not in sys.path:
 def gate(request: pytest.FixtureRequest) -> ModuleType:
     """The gate runner module a test names in `indirect` parametrization."""
     return importlib.import_module(f"gate_runner.{request.param}")
+
+
+@pytest.fixture
+def fleet() -> ModuleType:
+    """scripts/gate_runner/fleet.py, the gate's fleet jobs."""
+    return importlib.import_module("gate_runner.fleet")
 
 
 @pytest.fixture
