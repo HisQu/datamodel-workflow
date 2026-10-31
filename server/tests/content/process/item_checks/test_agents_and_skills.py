@@ -32,8 +32,10 @@ def test_an_agent_step_pins_skills_and_item_tools_of_their_kinds() -> None:
 
 
 def test_an_agent_step_with_skills_requires_the_tools_capability() -> None:
+    skills_only = support.agent_step(tools={"dmw": [], "item_tools": [], "skill_servers": []})
+    support.step(skills_only)
     with pytest.raises(ValueError, match="'tools'"):
-        support.step(support.agent_step(requirements=[]))
+        support.step({**skills_only, "requirements": []})
 
 
 def test_a_skill_bundles_pinned_tools_and_existing_artifacts() -> None:
