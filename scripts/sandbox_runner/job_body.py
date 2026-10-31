@@ -26,7 +26,7 @@ from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
-from . import SandboxError, seeds
+from . import SandboxError, relay, seeds
 from .stack import Service, Stack
 from .walks import digest
 
@@ -209,15 +209,18 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> di
     }
     started = time.monotonic()
     driver: Service | None = None
-    try:
-        log = stack.logs / f"drive-{walk.name}.log"
-        # The browser's own stderr in the walk's log too: a stall shows what Chromium said (D2b).
-        environment = {**os.environ, "DEBUG": "pw:browser"}
-        driver = Service(argv, stack.files / "frontend", environment, log)
-        code = driver.wait()
-    finally:
-        if driver is not None:
-            driver.stop()
+    # The browser in a network namespace of its own, out of reach of the host's changes (D3).
+    with relay.isolated(argv, stack.web_port, stack.scratch) as (command, network):
+        record["browser_network"] = network
+        try:
+            log = stack.logs / f"drive-{walk.name}.log"
+            # The browser's stderr in the walk's log too: a stall shows what Chromium said (D2b).
+            environment = {**os.environ, "DEBUG": "pw:browser"}
+            driver = Service(command, stack.files / "frontend", environment, log)
+            code = driver.wait()
+        finally:
+            if driver is not None:
+                driver.stop()
     record["seconds"] = round(time.monotonic() - started)
     record["outcome"] = "passed" if code == 0 else "failed"
     walked_file = out / WALK_RESULT_FILE
