@@ -13,12 +13,13 @@ stay as they are.
 from __future__ import annotations
 
 import contextlib
-import secrets
 import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from gate_runner.common import ROOT
@@ -27,7 +28,6 @@ from . import SandboxError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
-    from pathlib import Path
 
 CHUNK_BYTES: Final = 65536
 BACKLOG: Final = 256
@@ -38,6 +38,8 @@ SANDBOX_PY: Final = ROOT / "scripts" / "sandbox.py"
 # Inside the namespace: loopback up, then the relay's inside half, which runs the driver.
 INSIDE: Final = 'ip link set lo up && exec "$@"'
 NAMESPACE: Final = ("--user", "--map-root-user", "--net")
+# Where the relay's socket gets its short folder: Linux's own temporary folder.
+SHORT_FOLDER: Final = "/tmp"  # noqa: S108 - a folder of its own in it, made by mkdtemp, removed after
 
 
 class _Relay:
@@ -143,19 +145,28 @@ def _refused() -> str | None:
 
 
 @contextlib.contextmanager
-def isolated(argv: Sequence[str], port: int, folder: Path) -> Iterator[tuple[list[str], str]]:
+def isolated(argv: Sequence[str], port: int) -> Iterator[tuple[list[str], str]]:
     """The command that runs `argv` (the walk's driver) with its browser in a namespace of its
     own, and how its browser reaches the network, for the walk's record. Its 127.0.0.1:`port`
-    reaches the host's through a socket of its own in `folder` while the block runs, removed after
-    (a batch's walks share the folder). Where the host can't make the namespace, `argv` as it is,
-    and the reason: the driver's NETWORK CHANGED check stays."""
+    reaches the host's through a socket in a folder of its own while the block runs, removed
+    after. Where the host can't make the namespace, `argv` as it is, and the reason: the driver's
+    NETWORK CHANGED check stays."""
     if (reason := _refused()) is not None:
         yield list(argv), f"the host's (no namespace: {reason})"
         return
-    path = folder / f"relay-{secrets.token_hex(4)}.sock"
+    # A socket's path holds at most 107 bytes, which a job's own temporary folder can outgrow
+    # (dmw-sandbox-step-kinds-and-1-26e9935a-d6e1's did): a short folder of its own in /tmp.
+    folder = Path(tempfile.mkdtemp(prefix="dmw-relay-", dir=SHORT_FOLDER))
+    path = folder / "s"
     listener = _unix_socket()
-    listener.bind(str(path))
-    listener.listen(BACKLOG)
+    try:
+        listener.bind(str(path))
+        listener.listen(BACKLOG)
+    except OSError as error:
+        listener.close()
+        shutil.rmtree(folder, ignore_errors=True)
+        message = f"the browser's relay socket {path}: {error}"
+        raise SandboxError(message) from error
     host = _Relay(listener, lambda: socket.create_connection(("127.0.0.1", port)))
     inside = [
         sys.executable,
@@ -173,7 +184,7 @@ def isolated(argv: Sequence[str], port: int, folder: Path) -> Iterator[tuple[lis
         )
     finally:
         host.stop()
-        path.unlink(missing_ok=True)
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def run_inside(path: str, port: int, command: Sequence[str]) -> int:
