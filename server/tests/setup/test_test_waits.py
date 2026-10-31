@@ -45,8 +45,8 @@ def test_literal_boundary_and_computed_waits(
     repository: Path, python: str, typescript: str, *, fails: bool
 ) -> None:
     """Spec: QL-R1 ignores zero/short literals; >=100 ms and computed delays need entries."""
-    (repository / "test_case.py").write_text(
-        f"import asyncio\nasync def case():\n await asyncio.sleep({python})\n"
+    (repository / "test_case.py").write_bytes(
+        f"\ufeffimport asyncio\nasync def case():\n await asyncio.sleep({python})\n".encode()
     )
     (repository / "case.test.ts").write_text(
         f"function caseTest() {{ setTimeout(() => {{}}, {typescript}); }}"

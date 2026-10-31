@@ -10,17 +10,20 @@ from collections import Counter
 from pathlib import Path
 
 from ratchet_baseline import Baseline, Key, compare
+from tracked_files import tracked_files
 
 
 def python_waits(path: Path) -> list[tuple[str, str]]:
     hits: list[tuple[str, str]] = []
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = ast.parse(path.read_bytes())
     aliases = {name: name for name in ("time", "asyncio", "anyio")}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             aliases.update({item.asname or item.name: item.name for item in node.names})
         elif isinstance(node, ast.ImportFrom) and node.module in aliases:
-            aliases.update({item.asname or item.name: f"{node.module}.{item.name}" for item in node.names})
+            aliases.update(
+                {item.asname or item.name: f"{node.module}.{item.name}" for item in node.names}
+            )
 
     def visit(node: ast.AST, symbol: str) -> None:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -46,20 +49,22 @@ def python_waits(path: Path) -> list[tuple[str, str]]:
     return hits
 
 
+def is_test_file(path: str) -> bool:
+    parts = Path(path).parts
+    return (
+        "tests" in parts or "test" in parts or Path(path).name.startswith("test_")
+        or ".test." in path or ".spec." in path
+    )
+
+
 def measure(root: Path) -> Counter[Key]:
-    manifest = root / ".gate-tracked-files"
-    listing = manifest.read_text(encoding="utf-8") if manifest.exists() else subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True, timeout=30
-    ).stdout.decode("utf-8")
-    files = [
-        path for path in listing.split("\0") if path
-        and ("tests" in Path(path).parts or "test" in Path(path).parts
-             or Path(path).name.startswith("test_") or ".test." in path or ".spec." in path)
-    ]
+    files = [path for path in tracked_files(root) if is_test_file(path)]
     counts: Counter[Key] = Counter()
     for path in files:
         if path.endswith(".py"):
-            counts.update(("python", path, symbol, kind) for symbol, kind in python_waits(root / path))
+            counts.update(
+                ("python", path, symbol, kind) for symbol, kind in python_waits(root / path)
+            )
     ts_files = [path for path in files if path.endswith((".ts", ".tsx", ".mts", ".cts"))]
     if ts_files:
         result = subprocess.run(

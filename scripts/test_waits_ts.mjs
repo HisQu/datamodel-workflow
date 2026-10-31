@@ -7,8 +7,9 @@ import { fileURLToPath } from "node:url";
 const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let require = createRequire(path.join(repository, "frontend/package.json"));
 let ts;
-try { ts = require("typescript"); }
-catch {
+try {
+  ts = require("typescript");
+} catch {
   require = createRequire(path.join(repository, "connector/package.json"));
   ts = require("typescript");
 }

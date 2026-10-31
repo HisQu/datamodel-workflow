@@ -26,6 +26,7 @@ from collections import Counter
 from pathlib import Path
 
 from ratchet_baseline import Baseline, Key, compare
+from tracked_files import tracked_files
 IGNORE = re.compile(r"#\s*(?:type|pyright)\s*:\s*ignore\b", re.IGNORECASE)
 SKIPPED = {"node_modules", ".venv", "dist", "hosted-sources", "__pycache__", "generated"}
 # server/pyproject.toml:133-141 and justfile check-tool-* own Any elsewhere via strict mypy.
@@ -158,16 +159,7 @@ def python_escapes(path: Path) -> list[tuple[str, str]]:
 
 
 def measure(root: Path) -> Counter[Key]:
-    # Gate archive protocol; the fixture uses the writer's constant to check this seam.
-    manifest = root / ".gate-tracked-files"
-    listing = (
-        manifest.read_text(encoding="utf-8")
-        if manifest.is_file()
-        else subprocess.run(
-            ["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True
-        ).stdout.decode("utf-8")
-    )
-    files = [p for p in listing.split("\0") if p and product(p)]
+    files = [path for path in tracked_files(root) if product(path)]
     counts: Counter[Key] = Counter()
     for path in files:
         if path.endswith(".py"):
