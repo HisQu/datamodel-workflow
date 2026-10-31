@@ -1,4 +1,4 @@
-import { useId, lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { useId, lazy, Suspense, useCallback, useMemo, useReducer, useRef, useState } from "react";
 import { kindsText } from "../inputCards/typeWords";
 import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
@@ -20,7 +20,7 @@ import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
-import { carrying, NO_CARRIED_COPIES, placementsOf, withSavedStep, type CarriedCopies } from "../model/carriedCopies";
+import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
 import { workflowChanges } from "../model/workflowChanges";
 import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
@@ -70,10 +70,9 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [drawer, setDrawer] = useState<StepDrawer | null>(null);
-  const [copies, setCopies] = useState<CarriedCopies>(NO_CARRIED_COPIES);
-  /** The placements the last successful save sent, or as opened: a save's copy continues only where the draft kept them (D-8b). */
-  const [submitted, setSubmitted] = useState(() => placementsOf(base.content));
-  const sending = useRef(submitted);
+  /** What this session carries into the Workflow's saves: the drawer's copies and what the last save sent (D-8b). */
+  const [copySession, dispatchCarry] = useReducer(carrySession, base.content, openedSession);
+  const sending = useRef<Placements>(copySession.submitted);
   const preparation = useThreadPreparation();
   const here = useHerePath();
   /** The change set a step made in the step form went into: the Workflow is suggested there too. */
@@ -162,7 +161,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
       // Every placement of the edited version takes the saved one (D-8); the Workflow's own save carries a copy deeper (D-8b).
       const keys = draft.steps.flatMap((step) => ((isStepUse(step) ? step.step : step.workflow) === edited ? [step.key] : []));
       dispatch({ type: "repin", from: edited, to: reference });
-      setCopies((current) => withSavedStep(current, edited, reference));
+      dispatchCarry({ type: "stepSaved", edited, saved: reference });
       setMessage(t("workflows.edit.repinned", { keys: keys.join(", "), count: keys.length }));
       return;
     }
@@ -176,11 +175,11 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const [derivation] = useState(() => derivationOf(chosenWithin, base.reference));
   const commits = useCallback((): readonly CommitBuilder[] => {
     sending.current = placementsOf(draft);
-    return [async (head) => [carrying(await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft), copies, submitted)]];
-  }, [projectId, base, draft, derivation, copies, submitted]);
+    return [async (head) => [carrying(await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft), copySession)]];
+  }, [projectId, base, draft, derivation, copySession]);
   const workflowAdded = (changeSetId: string) => {
     setSessionChangeSetId(changeSetId);
-    setSubmitted(sending.current);
+    dispatchCarry({ type: "workflowSaved", submitted: sending.current });
   };
 
   return (
@@ -195,7 +194,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           {!dirty ? ` · ${t("workflows.edit.saved")}` : ` · ${t("workflows.edit.notSaved")}`}
         </span>
         {pending > 0 ? <LoadingIndicator label={t("workflows.edit.reading")} /> : null}
-        <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); setCopies(NO_CARRIED_COPIES); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
+        <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); dispatchCarry({ type: "discarded", opened: base.content }); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
           {t("workflows.edit.discard")}
         </AppButton>
         {onClose === undefined ? null : (
