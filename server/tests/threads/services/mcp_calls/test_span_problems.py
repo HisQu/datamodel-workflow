@@ -66,7 +66,21 @@ def test_a_quote_nowhere_in_the_subject_says_to_check_its_characters() -> None:
     assert problems == [
         {
             "index": 0,
-            "reason": "'Montem' in segment head: the quote occurs nowhere in the subject "
-            "segment; check its exact characters.",
+            "reason": "'Montem' in segment head: the quote occurs nowhere this step may "
+            "annotate; check its exact characters.",
+        }
+    ]
+
+
+def test_a_repair_hint_names_only_segments_the_step_may_annotate() -> None:
+    """Spec: Sol B2: the segment a hint names is one the anchoring admits; a quote only in a
+    segment outside the subject reads as nowhere to annotate."""
+    problems = _reasons(AnnotationDraft("head", "de ante diem", 1, "person", ""), scope="head")
+
+    assert problems == [
+        {
+            "index": 0,
+            "reason": "'de ante diem' in segment head: the quote occurs nowhere this step may "
+            "annotate; check its exact characters.",
         }
     ]

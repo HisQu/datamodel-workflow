@@ -77,7 +77,7 @@ def anchored_evidence(
                     segment_path=item.segment_path,
                     quote=item.quote,
                     occurrence=item.occurrence,
-                    scope=scope,
+                    within=() if scope is None else (scope,),
                 )
             )
             if isinstance(span, str):

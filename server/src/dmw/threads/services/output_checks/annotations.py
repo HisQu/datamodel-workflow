@@ -73,7 +73,7 @@ def anchor_annotations(  # noqa: PLR0913 - legacy helper with the selected-sourc
                     segment_path=draft.segment_path,
                     quote=draft.quote,
                     occurrence=draft.occurrence,
-                    scope=scope,
+                    within=() if scope is None else (scope,),
                 )
             )
             if isinstance(anchored, str):
