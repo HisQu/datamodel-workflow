@@ -216,7 +216,10 @@
         "agents_at_once": {
           "default": 5,
           "description": "Agents at once on this PC (connector.md CN-14): each live agent session, a session being opened and a running API-key turn holds one; an idle session gives way to a new one. \"unlimited\": no limit, and none gives way.",
-          "oneOf": [{"minimum": 1, "type": "integer"}, {"const": "unlimited", "type": "string"}]
+          "oneOf": [
+            {"minimum": 1, "type": "integer"},
+            {"const": "unlimited", "type": "string"}
+          ]
         },
         "cancel_grace_seconds": {"default": 10, "minimum": 1, "type": "integer"},
         "http_request_timeout_seconds": {
