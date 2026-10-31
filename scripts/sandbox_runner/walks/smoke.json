@@ -1,0 +1,20 @@
+{
+  "seed": "rg-texts",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/projects", "shot": "projects"},
+        {"dump": true, "goto": "/workflows", "shot": "workflows"}
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"goto": "/threads", "shot": "threads"},
+        {"goto": "/documents", "shot": "documents"}
+      ],
+      "as": "historian",
+      "locale": "en-GB"
+    }
+  ]
+}
