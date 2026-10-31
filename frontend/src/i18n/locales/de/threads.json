@@ -723,6 +723,7 @@
     "send": "An den Agenten senden"
   },
   "toolApproval": {
+    "agentsTool": "Ein Werkzeug, das der Agent angefordert hat",
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben.",
     "answerHere": "Antworten Sie hier oder auf {{pc}}; die erste Antwort zählt. Der Schritt läuft von selbst, sobald es freigegeben ist.",
     "apiEmbedding": "Über eine API",

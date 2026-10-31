@@ -16,6 +16,7 @@ vi.mock("../entries/useApprovalPage", () => ({ useApprovalTarget: (connector: st
 
 const approval: ToolApproval = {
   toolName: "expand_abbreviations",
+  stepKey: "prepare",
   toolReference: "tool@fictional",
   connectorCommand: "dmw-connector tools approve --server https://example.invalid",
   answerable: {
@@ -39,7 +40,9 @@ it.each(["tool", "agent"] as const)("offers one inline approval beside Cancel wh
   if (context.openTurn === null) throw new Error("The fixture needs an open turn");
   if (executor === "agent") context.openTurn = { ...context.openTurn, turnId: "agent-turn", executor, state: "running", awaitingApproval: false, waitingForSlotSince: null };
   const markup = renderToStaticMarkup(createElement(TurnControls));
-  expect(markup).toContain("expand_abbreviations wants to run on Desk PC");
+  // VF0-J1-01: the heading names the step by its reviewed name; the protocol name waits behind Details.
+  expect(markup).toContain("Prepare the entry wants to run on Desk PC");
+  expect(markup.indexOf("expand_abbreviations")).toBeGreaterThan(markup.indexOf("Use a command instead"));
   expect(markup.match(/>Approve</g)).toHaveLength(1);
   expect(markup.match(/>Decline</g)).toHaveLength(1);
   expect(markup).toContain(">Cancel<");

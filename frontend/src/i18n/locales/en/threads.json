@@ -718,6 +718,7 @@
     "send": "Send to the agent"
   },
   "toolApproval": {
+    "agentsTool": "A tool the agent asked for",
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve.",
     "answerHere": "Answer here or on {{pc}}; the first answer counts. The step runs by itself once approved.",
     "apiEmbedding": "Over an API",
