@@ -26,17 +26,20 @@ describe("a new skill from the form (processes.md P-4)", () => {
     });
   });
 
-  it("names what keeps an empty or broken draft from being saved", () => {
+  it("names what the form still lacks: a name, a description, the instructions, an item for each file", () => {
     expect(skillDraftProblems(NEW_SKILL)).toEqual(["name_missing", "description_missing", "body_missing"]);
     expect(skillDraftProblems(SKILL)).toEqual([]);
-    expect(skillDraftProblems({ ...SKILL, name: "Fictional Figures" })).toEqual(["name_form"]);
-    expect(skillDraftProblems({ ...SKILL, description: "two\nlines" })).toEqual(["description_one_line"]);
-  });
-
-  it("refuses file paths outside scripts/, references/ and assets/, and the same path twice", () => {
     const [tool, glossary] = SKILL.files;
     if (tool === undefined || glossary === undefined) throw new Error("fixture");
-    expect(skillDraftProblems({ ...SKILL, files: [{ ...tool, path: "../outside.mjs" }, glossary] })).toEqual(["file_path"]);
-    expect(skillDraftProblems({ ...SKILL, files: [tool, { ...glossary, path: tool.path }] })).toEqual(["file_duplicate"]);
+    expect(skillDraftProblems({ ...SKILL, files: [tool, { ...glossary, item: "" }] })).toEqual(["file_item"]);
+  });
+
+  it("leaves whether the skill is valid to the server's check, as saving it does (T5-07)", () => {
+    const [tool, glossary] = SKILL.files;
+    if (tool === undefined || glossary === undefined) throw new Error("fixture");
+    // The name's form, a description that would end the file's header comment, a path outside
+    // scripts/, references/ or assets/, the same path twice: module B says why, not the form.
+    expect(skillDraftProblems({ ...SKILL, name: "Fictional Figures", description: "ends the header -->" })).toEqual([]);
+    expect(skillDraftProblems({ ...SKILL, files: [{ ...tool, path: "../outside.mjs" }, { ...glossary, path: "../outside.mjs" }] })).toEqual([]);
   });
 });

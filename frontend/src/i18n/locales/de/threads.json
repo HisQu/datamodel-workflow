@@ -454,9 +454,12 @@
     "list": "{{first}} und {{last}}",
     "producer": {
       "failed": "„{{step}}“ ist fehlgeschlagen und braucht einen neuen Versuch",
+      "input": "„{{step}}“ wartet auf eine Antwort",
       "needs": "„{{step}}“ braucht zuerst Eingaben",
+      "queued": "„{{step}}“ wartet auf den Start",
       "ready": "„{{step}}“ kann jetzt laufen",
       "running": "„{{step}}“ läuft",
+      "waiting": "„{{step}}“ wartet auf einen freien Platz",
       "waitingForApproval": "„{{step}}“ wartet auf die Freigabe seines Werkzeugs",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
@@ -622,6 +625,24 @@
     "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
     "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an."
   },
+  "runGraph": {
+    "count": {
+      "annotations_one": "{{count}} Annotation",
+      "annotations_other": "{{count}} Annotationen",
+      "instance_data_one": "{{count}} Aussage",
+      "instance_data_other": "{{count}} Aussagen",
+      "other_one": "{{count}} Eintrag",
+      "other_other": "{{count}} Einträge",
+      "text_units_one": "{{count}} Texteinheit",
+      "text_units_other": "{{count}} Texteinheiten"
+    },
+    "groupSettled": "{{settled}} von {{steps}} Schritten erledigt",
+    "label": "Graph des Durchlaufs",
+    "noWorkflow": "Kein Workflow",
+    "openRun": "Den Durchlauf daneben öffnen",
+    "tabTitle": "Graph: {{title}}",
+    "workflow": "Workflow: {{name}}"
+  },
   "search": {
     "entry": "Eintrag #{{number}}",
     "label": "Durchläufe durchsuchen",
@@ -667,10 +688,12 @@
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",
     "input": "Eingabe",
+    "queued": "Wartet auf den Start",
     "ready": "Bereit",
     "running": "Läuft",
     "skipped": "Übersprungen",
     "upcoming": "Anstehend",
+    "waiting": "Wartet",
     "waitingForApproval": "Wartet auf Freigabe"
   },
   "steps": {
@@ -680,8 +703,9 @@
     "boundBy": "{{slot}}: {{role}} des Projekts",
     "changeBound": "Ändern",
     "changeBoundHint": "Andere Elemente für {{items}} in den Bindungen des Projekts wählen",
+    "graph": "Graph",
     "label": "Workflow-Schritte",
-    "openRun": "Diesen Lauf neben dem Durchlauf öffnen",
+    "openRun": "Den Graph des Durchlaufs daneben öffnen",
     "reads": "Liest",
     "runAll": "Alle ausführen",
     "runToHere": "Bis hier ausführen",
@@ -888,6 +912,7 @@
       "agent_instructions": "Anweisungen an den Agenten",
       "history_preamble": "Bisheriger Verlauf",
       "pending_messages": "Übergebene Nachrichten",
+      "step_instructions": "Agentenanweisungen des Schritts",
       "step_prompt": "Prompt des Schritts",
       "turn_note": "Hinweis"
     },

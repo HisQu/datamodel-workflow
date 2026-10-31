@@ -162,7 +162,12 @@ async def test_a_thread_switches_to_a_compatible_workflow_that_reads_the_output_
         "comment",
         answer.number,
     )
-    assert made.preview == "Three fictional notes"
+    # WD-4 L-1b: C's summary, the run graph's, never a rendering.
+    assert (made.value.text, made.value.count, made.value.entry) == (
+        "Three fictional notes",
+        None,
+        answer.number,
+    )
     offered = {str(item.entry.reference): item for item in options.preparation.workflows}
     assert reviewing in offered
     assert labelling not in offered, "its first step takes no output made so far"

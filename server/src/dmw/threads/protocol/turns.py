@@ -57,6 +57,13 @@ class AgentSessionMode(StrEnum):
         return self is not AgentSessionMode.CONTINUE
 
     @property
+    def starts_conversation(self) -> bool:
+        """Whether the agent's conversation starts with this turn, so the Run's agent instructions
+        open it, isolated or shared (WD-1+3 F-4); a resumed one goes on from its earlier
+        session's."""
+        return self in {AgentSessionMode.FRESH, AgentSessionMode.ISOLATED}
+
+    @property
     def closes_after_turn(self) -> bool:
         return self in {AgentSessionMode.ISOLATED, AgentSessionMode.RESUME}
 
@@ -67,8 +74,15 @@ class InputPurpose(StrEnum):
     AGENT_INSTRUCTIONS = "agent_instructions"
     HISTORY_PREAMBLE = "history_preamble"
     PENDING_MESSAGES = "pending_messages"
+    STEP_INSTRUCTIONS = "step_instructions"
+    """A step's own agent instructions, in its turn only; never a system message (D-2). Sent
+    only to a connector that agreed `STEP_INSTRUCTIONS_FEATURE`."""
     STEP_PROMPT = "step_prompt"
     TURN_NOTE = "turn_note"
+
+
+STEP_INSTRUCTIONS_FEATURE: Final = "step_instructions/1"
+"""The connector takes `InputPurpose.STEP_INSTRUCTIONS` blocks (WD-1+3 D-2)."""
 
 
 class AgentRoute(ProtocolModel):

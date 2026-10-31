@@ -96,7 +96,7 @@ afterEach(async () => {
 });
 
 it("folds the steps before the current one, and lists the later ones each with Run to here", async () => {
-  await show({ annotate: "done", slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 2, state: "ready" });
+  await show({ annotate: "done", slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 2, state: "ready", shown: "ready" });
   expect(container.querySelector("details summary")?.textContent).toBe("threads.steps.before");
   expect(container.textContent).toContain("the-current-step");
   expect(button("threads.steps.runToHere")).toHaveLength(2);
@@ -106,12 +106,12 @@ it("folds the steps before the current one, and lists the later ones each with R
 });
 
 it("runs all steps through the server's run to the last step, and Stop ends that run", async () => {
-  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" });
+  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready", shown: "ready" });
   await click(button("threads.steps.runAll")[0]);
   expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "propose", {});
 
   vi.clearAllMocks();
-  await show({ slice: "in_progress", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "running" }, "propose");
+  await show({ slice: "in_progress", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "running", shown: "running" }, "propose");
   expect(container.textContent).toContain("threads.steps.runningTo");
   expect(button("threads.steps.runAll")).toHaveLength(0);
   await click(button("threads.steps.stop")[0]);
@@ -126,7 +126,7 @@ it("keeps Run all, Run to here, Stop and Switch Workflow in view for a participa
       { action: "switch_workflow", target: null, refusal: "not_host", concern: "viewer" },
     ],
   });
-  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" }, null, undefined, notHost(["slice", "plan", "propose"]));
+  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready", shown: "ready" }, null, undefined, notHost(["slice", "plan", "propose"]));
   const offered = [...button("threads.steps.runAll"), ...button("threads.steps.runToHere"), ...button("threads.switch.open")];
   expect(offered).toHaveLength(4);
   expect(offered.map((element) => element.getAttribute("aria-disabled"))).toEqual(["true", "true", "true", "true"]);
@@ -134,7 +134,7 @@ it("keeps Run all, Run to here, Stop and Switch Workflow in view for a participa
   await click(offered[0]);
   expect(runner.act).not.toHaveBeenCalled();
 
-  await show({ slice: "in_progress", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "running" }, "propose", undefined, notHost(["slice", "plan", "propose"]));
+  await show({ slice: "in_progress", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "running", shown: "running" }, "propose", undefined, notHost(["slice", "plan", "propose"]));
   expect(button("threads.steps.stop")[0]?.getAttribute("aria-disabled")).toBe("true");
 });
 
@@ -147,7 +147,7 @@ it("lets the current step run again only earlier steps this viewer may run, each
       { action: "run_step", target: "slice", refusal: null },
     ],
   };
-  await show({ annotate: "done", slice: "done", check: "failed" }, { stepKey: "check", position: 3, state: "failed" }, null, undefined, viewer);
+  await show({ annotate: "done", slice: "done", check: "failed" }, { stepKey: "check", position: 3, state: "failed", shown: "failed" }, null, undefined, viewer);
   expect(container.textContent).toContain("the-current-step slice");
   expect(container.textContent).not.toContain("annotate,");
 });
@@ -161,7 +161,7 @@ it("still offers Run again from an earlier step once no step is current, as when
 
 it("sends the values typed into the current step with the run to a step, in the one action (PC-3)", async () => {
   typed.values = { note: "Fictional note" };
-  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" });
+  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready", shown: "ready" });
   await click(button("threads.steps.runToHere")[1]);
   expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "propose", { note: "Fictional note" });
   expect(runner.run).not.toHaveBeenCalled();
@@ -175,14 +175,14 @@ it("runs a step a run skipped again, as a done one (PC-4)", async () => {
 });
 
 it("runs a step a run skipped from its row, also while a person step waits (Sol S4)", async () => {
-  await show({ assess: "skipped", review: "in_progress", merge: "not_due" }, { stepKey: "review", position: 2, state: "waitingForYou" });
+  await show({ assess: "skipped", review: "in_progress", merge: "not_due" }, { stepKey: "review", position: 2, state: "waitingForYou", shown: "input" });
   await click(button("threads.current.run")[0]);
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("assess", {});
 });
 
 it("runs a skipped step with the values typed in its row (Sol N1)", async () => {
   typed.values = { note: "Fictional note" };
-  await show({ assess: "skipped", review: "in_progress" }, { stepKey: "review", position: 2, state: "waitingForYou" });
+  await show({ assess: "skipped", review: "in_progress" }, { stepKey: "review", position: 2, state: "waitingForYou", shown: "input" });
   await click(button("threads.current.run")[0]);
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("assess", { note: "Fictional note" });
 });
@@ -215,7 +215,7 @@ it("names the Workflow plainly, never by its reference, while its name isn't rea
 });
 
 it("offers the host Switch Workflow…, which opens the switch inside the steps, not a modal (F126, F31)", async () => {
-  await show({ write: "done", check: "due" }, { stepKey: "check", position: 2, state: "ready" });
+  await show({ write: "done", check: "due" }, { stepKey: "check", position: 2, state: "ready", shown: "ready" });
   expect(container.textContent).not.toContain("the-workflow-switch");
   await click(button("threads.switch.open")[0]);
   expect(container.querySelector("section")?.textContent).toContain("the-workflow-switch");

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { ProjectSummary } from "../../../api/projectsApi";
+import HoverHint from "../../../ui/feedback/HoverHint";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { ruleName } from "../settingsTexts";
 
 interface LibraryPinningFieldProps {
@@ -35,7 +35,12 @@ export default function LibraryPinningField({ pinningProjects, choices, onChange
 
   return (
     <div className="space-y-1">
-      <p className="app-label">{ruleName(t, "pinning_projects")}</p>
+      <p className="app-label flex items-center gap-1">
+        {ruleName(t, "pinning_projects")}
+        <HoverHint name={ruleName(t, "pinning_projects")}>
+          {t(choices === undefined ? "projects.settings.rules.pinningProjectsDefaultsHint" : "projects.settings.rules.pinningProjectsHint")}
+        </HoverHint>
+      </p>
       <OptionLabel>
         <input type="checkbox" checked={pinningProjects !== null} disabled={onChange === undefined}
           onChange={(event) => { onChange?.(event.target.checked ? [] : null); }} />
@@ -54,9 +59,6 @@ export default function LibraryPinningField({ pinningProjects, choices, onChange
           ))}
         </ul>
       ) : null}
-      <p className={FORM_HELP_TEXT_CLASS}>
-        {t(choices === undefined ? "projects.settings.rules.pinningProjectsDefaultsHint" : "projects.settings.rules.pinningProjectsHint")}
-      </p>
     </div>
   );
 }

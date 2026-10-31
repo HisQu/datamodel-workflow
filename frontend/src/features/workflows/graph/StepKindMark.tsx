@@ -1,10 +1,9 @@
 import { CpuChipIcon, HandRaisedIcon, UserIcon, WrenchScrewdriverIcon } from "@heroicons/react/16/solid";
 import type { ComponentType, SVGProps } from "react";
 import { useTranslation } from "react-i18next";
-import { stepKindAxes } from "../../../api/content/processTermWords";
 import { classNames } from "../../../ui/styles/classNames";
 import { stepKindText } from "../inputCards/typeWords";
-import { stepKindOfDefinition, type StepDefinitionKind, type StepKind } from "./stepKind";
+import { addsPersonInputMark, stepKindOfDefinition, type StepDefinitionKind, type StepKind } from "./stepKind";
 
 const ICONS: Readonly<Record<StepKind, ComponentType<SVGProps<SVGSVGElement>>>> = {
   person: UserIcon,
@@ -26,12 +25,11 @@ export default function StepKindMark({ kind, needsPerson = false, className = ""
   const shown = stepKindOfDefinition(kind);
   if (shown === null) return null;
   const Icon = ICONS[shown];
-  const implied = stepKindAxes(kind);
   return (
     <span className={classNames("app-step-kind-mark inline-flex items-center gap-1 text-xs", `app-step-kind-${shown}`, className)}>
       <Icon className="app-step-kind-icon h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span className="truncate">{stepKindText(kind, t)}</span>
-      {needsPerson && implied !== null && implied.needsPerson !== true ? <PersonInputMark words={t("workflows.axes.needsPerson")} /> : null}
+      {addsPersonInputMark(kind, needsPerson) ? <PersonInputMark words={t("workflows.axes.needsPerson")} /> : null}
     </span>
   );
 }

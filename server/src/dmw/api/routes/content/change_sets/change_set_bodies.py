@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.project_content.project_bodies import ItemEditBody
+from dmw.api.routes.content.project_content.project_bodies import ChangeSetEditBody
 from dmw.content.public.project import FieldDiff, ProjectItemKind
 from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState, FileChangeKind
 from dmw.kernel.checks import (
@@ -41,14 +41,14 @@ class ChangeSetProposalBody(_Body):
     description: str = Field(
         default="", max_length=20_000, description="What the change set is for; Markdown."
     )
-    edits: list[ItemEditBody] = Field(
+    edits: list[ChangeSetEditBody] = Field(
         description="Item edits of the first commit; edits that change nothing open no change set."
     )
 
 
 class ChangeSetCommitBody(_Body):
     expected_head: str = Field(description="The head the edits were made on.")
-    edits: list[ItemEditBody] = Field(min_length=1)
+    edits: list[ChangeSetEditBody] = Field(min_length=1)
     client_key: str | None = Field(
         default=None,
         min_length=1,

@@ -233,6 +233,7 @@ class _Fold:
             # Only on the same Workflow without a recorded continuation does a waiting human
             # request stay answerable on this branch.
             header.open_human_step = None
+        self.made.forked(payload, same_workflow=same_workflow)
         self.progress.forked(
             payload,
             same_workflow=same_workflow,

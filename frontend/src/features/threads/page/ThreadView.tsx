@@ -35,9 +35,6 @@ import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { useAcknowledgeWoke } from "../data/useThreadPlacements";
 
-/** A Workflow left or completed has no current step. */
-const NO_PROGRESS: Readonly<Record<string, never>> = {};
-
 /** Entries read when a Thread opens; earlier ones on request. */
 const INITIAL_ENTRIES = 100;
 
@@ -161,19 +158,9 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const followsWorkflow = overview.workflow !== null;
   const plans = useStepPlans(threadId, lastEntryNumber, followsWorkflow);
   const workflowProgress = useMemo(() => stepProgressOf(detail), [detail]);
-  const followed = projection.workflow;
-  const focus = useStepFocus({
-    threadId,
-    process: loadedProcess,
-    progress: followed?.active === true && !followed.completed ? workflowProgress : NO_PROGRESS,
-    entries,
-    runningStep: openTurn?.stepKey ?? null,
-    awaitsApproval: openTurn?.awaitingApproval === true,
-    waitingStep: projection.open_human_step?.step_key ?? null,
-    openHumanStepEntry,
-    steps: detail.steps ?? [],
-    plans,
-  });
+  const order = useMemo(() => Object.keys(workflowProgress), [workflowProgress]);
+  // Module C names the step the Run is at, and none once its Workflow was left or completed (W-22).
+  const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, entries, openHumanStepEntry, plans });
   const context: ThreadContextValue = {
     threadId,
     overview,
