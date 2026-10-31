@@ -1,5 +1,5 @@
 # ruff: noqa: T201
-"""The justfile's static checks, one phase each: alone (`--static-only`), or beside the full
+"""The justfile's static checks, one phase each: alone (the `linux` lane), or beside the full
 server suite with its server-test leaf omitted."""
 
 from __future__ import annotations

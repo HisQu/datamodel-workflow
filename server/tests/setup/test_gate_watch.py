@@ -291,6 +291,12 @@ def inspected(code: int, stdout: str, stderr: str = "") -> subprocess.CompletedP
             ),
             f"{RUN_ID}-mongo: gone as the tests ended",
         ),
+        (  # Docker CLI 29's spelling
+            inspected(
+                1, f"/{RUN_ID}-mongo true false\n", f"error: no such object: {RUN_ID}-mongot"
+            ),
+            f"{RUN_ID}-mongot: gone as the tests ended",
+        ),
         (
             inspected(0, f"/{RUN_ID}-mongo false false\n/{RUN_ID}-mongot true false\n"),
             f"{RUN_ID}-mongo: stopped as the tests ended",
