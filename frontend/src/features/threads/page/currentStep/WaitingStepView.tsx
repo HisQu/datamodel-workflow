@@ -30,6 +30,18 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   const { t } = useTranslation();
   const { threadId, overview, nameOf, viewerIsHost } = useThreadContext();
   const definition = responseDefinition(payload.response);
+  const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
+  const waiting = overview.projection.open_human_step;
+  if (!answering.allowed) {
+    // Module C's decision comes first, also before an owner's own view (a review, a result, a memory) adds its rules: a
+    // closed Run takes no answer. Its log entry leaves the inputs to this view (F104), so they show here, to read.
+    return (
+      <>
+        <HumanStepInputs inputs={payload.inputs} />
+        {waiting == null ? null : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
+      </>
+    );
+  }
   if (definition.kind === "review_change_set") {
     const changeSetId = reviewedChangeSetOf(payload);
     return changeSetId === null ? (
@@ -45,17 +57,6 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   if (definition.kind === "review_memory") {
     // Whoever may approve answers, as curators do a change set's review; the memory says who may.
     return <ReviewMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
-  }
-  const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
-  const waiting = overview.projection.open_human_step;
-  if (!answering.allowed) {
-    // Its log entry leaves the inputs to this view (F104), so they show here, to read, with whom the step waits for.
-    return (
-      <>
-        <HumanStepInputs inputs={payload.inputs} />
-        {waiting == null ? null : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
-      </>
-    );
   }
   if (definition.kind === "propose_change") return <EditStepView entry={entry} payload={payload} />;
   if (definition.kind === "keep_memory") return <KeepMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;

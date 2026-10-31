@@ -23,3 +23,19 @@ export function actionDecision(viewer: ThreadViewer, action: ViewerActionName, t
 export function allows(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): boolean {
   return actionDecision(viewer, action, target).allowed;
 }
+
+/** Refusals for who the viewer is (P-B): the action stays in view and says why. One for where the Run is now (a step
+ * that ran, no active Workflow) leaves it out, as the plans' reach does. */
+const FOR_THE_VIEWER: ReadonlySet<ActionRefusal> = new Set<ActionRefusal>(["closed", "saved_not_host", "not_host", "not_own_route", "no_comment_permission"]);
+
+/** An action the screen shows: with the reason it is refused to this viewer, if it is. */
+export interface ActionOffer {
+  readonly refusal: ActionRefusal | null;
+}
+
+/** The action as the screen offers it; `null` when it isn't shown. */
+export function actionOffer(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): ActionOffer | null {
+  const { allowed, refusal } = actionDecision(viewer, action, target);
+  if (allowed) return { refusal: null };
+  return refusal !== null && FOR_THE_VIEWER.has(refusal) ? { refusal } : null;
+}

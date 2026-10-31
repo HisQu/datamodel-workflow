@@ -31,6 +31,8 @@ interface StepRowProps {
   readonly onRunTo: (() => void) | null;
   /** The steps a run to this step skips, as the button's title (PC-4). */
   readonly runToTitle?: string;
+  /** Why this viewer may not run to it (W-22 slice 2): the button stays, unavailable, and says so. */
+  readonly runToUnavailable?: string;
   /** Set for a step a run skipped: running it now is a rerun (PC-4), with the values typed in its row. */
   readonly onRun?: ((values: Readonly<Record<string, unknown>>) => void) | null;
   /** A run may not be requested now: one is being sent, or a turn runs. */
@@ -52,7 +54,7 @@ const NO_CHANGE = () => undefined;
  * takes, and what it still lacks (TR-B1-04); its prompt and how each input is wired, from
  * module B's plan, fold under one detail. Looking at one runs nothing.
  */
-export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, onRun = null, busy, runBusy = busy, open, onToggle, progressOf }: StepRowProps) {
+export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, runToUnavailable, onRun = null, busy, runBusy = busy, open, onToggle, progressOf }: StepRowProps) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
   // A skipped step runs with what is typed in its row, as the current step does (PC-3, PC-4).
@@ -95,6 +97,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
               className="ml-auto"
               title={runToTitle}
               disabled={busy}
+              unavailable={runToUnavailable}
               onClick={(event) => {
                 // The button sits in the summary: run, without opening the row.
                 event.preventDefault();

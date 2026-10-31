@@ -63,8 +63,8 @@ const openViewer = (stepKeys: readonly string[]): ThreadViewer => ({
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null, followed?: ProjectedWorkflow): Promise<void> {
-  const shown = { ...overview, viewer: openViewer(Object.keys(progress)) };
+async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null, followed?: ProjectedWorkflow, viewer?: ThreadViewer): Promise<void> {
+  const shown = { ...overview, viewer: viewer ?? openViewer(Object.keys(progress)) };
   const value = { ...context, overview: followed === undefined ? shown : { ...shown, projection: { ...overview.projection, workflow: followed } } };
   // Every step starts by itself here.
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
@@ -114,6 +114,22 @@ it("runs all steps through the server's run to the last step, and Stop ends that
   expect(button("threads.steps.runAll")).toHaveLength(0);
   await click(button("threads.steps.stop")[0]);
   expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", null);
+});
+
+it("keeps Run all, Run to here and Stop in view for a participant who doesn't host, says why, and runs nothing (W-22 slice 2)", async () => {
+  const notHost = (stepKeys: readonly string[]): ThreadViewer => ({
+    actions: [...stepKeys.map((target) => ({ action: "run_to" as const, target, refusal: "not_host" as const })), { action: "stop_run_to", target: null, refusal: "not_host" }],
+  });
+  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" }, null, undefined, notHost(["slice", "plan", "propose"]));
+  const offered = [...button("threads.steps.runAll"), ...button("threads.steps.runToHere")];
+  expect(offered).toHaveLength(3);
+  expect(offered.map((element) => element.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"]);
+  expect(container.textContent).toContain("threads.refusals.not_host");
+  await click(offered[0]);
+  expect(runner.act).not.toHaveBeenCalled();
+
+  await show({ slice: "in_progress", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "running" }, "propose", undefined, notHost(["slice", "plan", "propose"]));
+  expect(button("threads.steps.stop")[0]?.getAttribute("aria-disabled")).toBe("true");
 });
 
 it("still offers Run again from an earlier step once no step is current, as when the Workflow is done", async () => {
