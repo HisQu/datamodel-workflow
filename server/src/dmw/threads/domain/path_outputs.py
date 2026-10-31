@@ -24,7 +24,7 @@ from dmw.threads.domain.workflow_switch import carried_outputs, step_outputs_of
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.entries import HumanInputPayload
+    from dmw.threads.domain.entries import ForkOriginPayload, HumanInputPayload
     from dmw.threads.domain.path_types import EarlierOutput
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnFinishedPayload
     from dmw.threads.domain.workflow_event_entries import CarriedOutput
@@ -124,10 +124,15 @@ class PathOutputs:
         else:
             self.latest.pop(_FORK_POINT_RESULT, None)
 
-    def forked(self, kept: frozenset[str]) -> None:
-        """A branch whose progress starts over keeps the attempts of the steps it keeps, by
-        key. Another step's attempt is the parent's history, never the branch's current
-        attempt (WD-4); its outputs stay what wired inputs read."""
+    def forked(self, payload: ForkOriginPayload, *, same_workflow: bool) -> None:
+        """A branch keeps the attempts of the steps whose progress it keeps
+        (`PathProgress.forked`): with its recorded continuation, the kept steps'; on another
+        Workflow, none; on the same one without a continuation, all. Another step's attempt is
+        the parent's history, never the branch's current attempt (WD-4); its outputs stay what
+        wired inputs read."""
+        if payload.retained_steps is None and same_workflow:
+            return
+        kept = {step.step_key for step in payload.retained_steps or ()}
         self.step_requests = {
             key: entry for key, entry in self.step_requests.items() if key in kept
         }

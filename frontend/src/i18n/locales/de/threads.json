@@ -616,6 +616,10 @@
     "turn_open": "Der Agent arbeitet. Warten Sie oder brechen Sie den Zug ab."
   },
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
+  "routeNotReady": {
+    "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
+    "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an und versuchen Sie es erneut."
+  },
   "runGraph": {
     "count": {
       "annotations_one": "{{count}} Annotation",
@@ -633,10 +637,6 @@
     "openRun": "Den Durchlauf daneben öffnen",
     "tabTitle": "Graph: {{title}}",
     "workflow": "Workflow: {{name}}"
-  },
-  "routeNotReady": {
-    "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
-    "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an und versuchen Sie es erneut."
   },
   "search": {
     "entry": "Eintrag #{{number}}",
@@ -698,8 +698,8 @@
     "boundBy": "{{slot}}: {{role}} des Projekts",
     "changeBound": "Ändern",
     "changeBoundHint": "Andere Elemente für {{items}} in den Bindungen des Projekts wählen",
-    "label": "Workflow-Schritte",
     "graph": "Graph",
+    "label": "Workflow-Schritte",
     "openRun": "Den Graph des Durchlaufs daneben öffnen",
     "reads": "Liest",
     "runAll": "Alle ausführen",

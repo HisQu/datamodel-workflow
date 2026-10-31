@@ -233,11 +233,7 @@ class _Fold:
             # Only on the same Workflow without a recorded continuation does a waiting human
             # request stay answerable on this branch.
             header.open_human_step = None
-        # The steps whose progress the branch keeps keep their attempts too (`progress.forked`).
-        if payload.retained_steps is not None:
-            self.made.forked(frozenset(step.step_key for step in payload.retained_steps))
-        elif not same_workflow:
-            self.made.forked(frozenset())
+        self.made.forked(payload, same_workflow=same_workflow)
         self.progress.forked(
             payload,
             same_workflow=same_workflow,

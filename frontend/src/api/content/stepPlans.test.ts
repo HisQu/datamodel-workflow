@@ -13,6 +13,8 @@ const plan = (input: Record<string, unknown>) => ({
   reasons: [],
   inputs: [{ name: "annotations", label: "Annotations", description: "", accepts: [], required: true, default: null, ...input }],
   asked: [],
+  needs_person: true,
+  uses_llm: false,
 });
 
 describe("a planned input an earlier step filled", () => {

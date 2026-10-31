@@ -611,6 +611,10 @@
     "turn_open": "The agent is working. Wait for it or stop it."
   },
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
+  "routeNotReady": {
+    "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
+    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there and try again."
+  },
   "runGraph": {
     "count": {
       "annotations_one": "{{count}} annotation",
@@ -628,10 +632,6 @@
     "openRun": "Open the Run beside",
     "tabTitle": "Graph: {{title}}",
     "workflow": "Workflow: {{name}}"
-  },
-  "routeNotReady": {
-    "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
-    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there and try again."
   },
   "search": {
     "entry": "Entry #{{number}}",
@@ -693,8 +693,8 @@
     "boundBy": "{{slot}}: the project's {{role}}",
     "changeBound": "Change",
     "changeBoundHint": "Choose other items for {{items}} in the project's bindings",
-    "label": "Workflow steps",
     "graph": "Graph",
+    "label": "Workflow steps",
     "openRun": "Open the run graph beside",
     "reads": "Reads",
     "runAll": "Run all",
