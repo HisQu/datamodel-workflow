@@ -94,7 +94,8 @@ export function PcPresence({ connector }: { connector: ListedConnector }) {
           {" · "}
         </time>
       )}
-      {t("connectors.list.startOn", { pc: connector.name })}
+      {/* Linux has no tray yet (RE-7): its connector is a systemd user service. */}
+      {t(status.platform === "linux" ? "connectors.list.startService" : "connectors.list.startOn", { pc: connector.name })}
     </span>
   );
 }

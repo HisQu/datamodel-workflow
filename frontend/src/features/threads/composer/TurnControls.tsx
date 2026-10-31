@@ -10,6 +10,7 @@ import ProgressBar from "../../../ui/feedback/ProgressBar";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
 import { formatElapsed, turnActivityKey } from "../status/turnActivity";
+import OpenOnPc from "../../connectors/pcPage/OpenOnPc";
 import ToolApprovalNotice from "../entries/ToolApprovalNotice";
 import { useApprovalTarget } from "../entries/useApprovalPage";
 
@@ -22,9 +23,12 @@ export default function TurnControls() {
   const { t } = useTranslation();
   const { threadId, openTurn, stepName, runApprovals, viewerIsHost, overview } = useThreadContext();
   const { state, submit } = useSubmission();
-  // While it waits for a slot, the host sees their PC by name; anyone else, "the host's PC".
+  // While it waits for a slot, the host sees their PC by name, how many agents run there at once
+  // and where that is changed (CN-14); anyone else, "the host's PC".
   const waitsForSlot = openTurn !== null && openTurn.waitingForSlotSince !== null;
-  const hostPc = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null)?.pc ?? t("threads.toolApproval.hostPc");
+  const target = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null);
+  const hostPc = target?.pc ?? t("threads.toolApproval.hostPc");
+  const agentLimit = waitsForSlot && openTurn.executor === "agent" && typeof target?.agentsAtOnce === "number" ? target.agentsAtOnce : null;
   if (openTurn === null) {
     return null;
   }
@@ -75,6 +79,21 @@ export default function TurnControls() {
         </AppButton>
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       </div>
+      {agentLimit === null || target === null ? null : (
+        <div className="space-y-1 text-xs">
+          <p className="app-text-muted">{t("threads.turnActivity.agentsAtOnce", { count: agentLimit })}</p>
+          {target.pageServed ? (
+            <OpenOnPc
+              connectorId={target.connectorId}
+              pc={target.pc}
+              section="agents"
+              label={t("threads.turnActivity.changeAgentsAtOnce", { pc: target.pc })}
+              command={{ args: "tools page", aboutServer: true }}
+              variant="secondary"
+            />
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

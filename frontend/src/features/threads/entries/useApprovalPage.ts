@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
+import type { AgentsAtOnce } from "../../../api/connectorStatus";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { isAnotherPc, readThisPcMark, type ThisPcMark } from "../../connectors/thisPc/thisPc";
@@ -15,6 +16,8 @@ export interface ApprovalTarget {
   readonly pageServed: boolean;
   /** This browser is known to be on another PC (the person said which, F78), so the Thread says so (TA-6). */
   readonly elsewhere: boolean;
+  /** How many agents its owner lets run there at once (CN-14), for a turn that waits for a slot; `null` before a report. */
+  readonly agentsAtOnce: AgentsAtOnce | null;
 }
 
 /**
@@ -29,6 +32,7 @@ export function approvalTargetOf(ownConnectors: readonly ListedConnector[], conn
     pc: connector.name,
     pageServed: connector.status.approvalPageUrl !== null,
     elsewhere: isAnotherPc(ownConnectors, mark, connector.connectorId),
+    agentsAtOnce: connector.status.agentsAtOnce,
   };
 }
 

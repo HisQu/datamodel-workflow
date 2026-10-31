@@ -897,7 +897,10 @@
     "tools": "Werkzeuge"
   },
   "turnActivity": {
+    "agentsAtOnce_one": "Dort arbeitet höchstens ein Agent gleichzeitig.",
+    "agentsAtOnce_other": "Dort arbeiten höchstens {{count}} Agenten gleichzeitig.",
     "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
+    "changeAgentsAtOnce": "Auf {{pc}} ändern",
     "fetchingModel": "Lädt das Embedding-Modell",
     "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Werkzeug läuft",

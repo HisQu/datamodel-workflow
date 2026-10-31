@@ -888,7 +888,10 @@
     "tools": "Tools"
   },
   "turnActivity": {
+    "agentsAtOnce_one": "It runs one agent at a time.",
+    "agentsAtOnce_other": "It runs at most {{count}} agents at once.",
     "awaitingApproval": "Waiting for its tool's approval",
+    "changeAgentsAtOnce": "Change it on {{pc}}",
     "fetchingModel": "Downloading the embedding model",
     "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Tool running",
