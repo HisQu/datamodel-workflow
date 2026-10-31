@@ -54,9 +54,9 @@ REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
 # A folder holding these is a git repository, a bare one without a working tree too. Compared
 # casefolded: on Windows `head` is a repository's HEAD; elsewhere the match only refuses more.
 BARE_REPOSITORY: Final = frozenset({"head", "objects", "refs"})
-# How deep below another worktree's root a link into a retiring tree is looked for: deep enough
-# for an install's folder (frontend/node_modules, tools/<tool>/.venv), never into one.
-LINK_DEPTH: Final = 4
+# Inside a build folder, links sit in its packages and scoped packages (`npm link`), so a search
+# for links into a retiring tree looks there and no deeper.
+SCOPED_PACKAGE: Final = "@"
 COMMIT_ID: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 
@@ -209,14 +209,17 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
 
 
 def links_into(registered: dict[Path, Registration], tree: Path) -> list[str]:
-    """Links in other worktrees, within LINK_DEPTH of their roots, that lead into `tree`: an install
-    one borrows from it, such as PK-4+5's `frontend/node_modules` junction into permissions-page
-    (31 Oct 2026). A build folder is looked at, never into; one that can't be read refuses."""
+    """Links in other worktrees that lead into `tree`: an install one borrows from it, such as
+    PK-4+5's `frontend/node_modules` junction into permissions-page (31 Oct 2026), or a package
+    `npm link` put in an install. Every folder but `.git` is searched; a build folder's packages
+    and scoped packages are looked at, never into (Sol r1 on WT-L). One that can't be read
+    refuses."""
     inside = Path(os.path.realpath(tree))
     found: list[str] = []
-    stack = [(other, 0) for other in registered if other != tree and other.is_dir()]
+    # Each folder with whether it lies in a build folder: there only scoped packages are opened.
+    stack = [(other, False) for other in registered if other != tree and other.is_dir()]
     while stack:
-        folder, depth = stack.pop()
+        folder, built = stack.pop()
         try:
             with os.scandir(folder) as entries:
                 for entry in entries:
@@ -224,12 +227,12 @@ def links_into(registered: dict[Path, Registration], tree: Path) -> list[str]:
                     if is_link(path):
                         if Path(os.path.realpath(path)).is_relative_to(inside):
                             found.append(str(path))
-                    elif (
-                        entry.is_dir(follow_symlinks=False)
-                        and depth + 1 < LINK_DEPTH
-                        and entry.name not in {".git", *BUILD_FOLDERS}
-                    ):
-                        stack.append((path, depth + 1))
+                    elif not entry.is_dir(follow_symlinks=False) or entry.name == ".git":
+                        continue
+                    elif not built:
+                        stack.append((path, entry.name in BUILD_FOLDERS))
+                    elif entry.name.startswith(SCOPED_PACKAGE) and folder.name in BUILD_FOLDERS:
+                        stack.append((path, True))
         except OSError as error:
             message = f"another worktree can't be searched for links into {tree}: {error}"
             raise Refused(message) from error
@@ -407,7 +410,10 @@ def retirement(
             )
             raise Refused(message + scratch_hint(package))
     outside = outside_build_folders(tree)
-    copies = [path for path in outside if lords_copy(tree, path)]
+    shared = next(
+        (path for path, entry in registered.items() if entry.branch == SHARED_BRANCH), None
+    )
+    copies = [path for path in outside if shared is not None and lords_copy(tree, shared, path)]
     if rest := [path for path in outside if path not in copies]:
         message = "ignored files outside build folders:\n  " + "\n  ".join(rest)
         raise Refused(message + scratch_hint(package))

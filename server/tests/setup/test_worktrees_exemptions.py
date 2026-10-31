@@ -20,17 +20,21 @@ LORDS_BLOCK = "<!-- lords-command:begin -->\n@AGENTS.md\n<!-- lords-command:end 
 
 
 def lords_copies(tree: Path, shared: Path) -> list[str]:
-    """What Lords Command renders into a checkout: its role files and a stack skill's copy, each
-    folder hidden by its own `.gitignore` of `*`, and its instructions file, which the
-    repository's `info/exclude` hides (lords-core sync.rs)."""
+    """What Lords Command renders into a checkout, here and in the shared one: its role files and
+    a stack skill's copy, each folder hidden by its own `.gitignore` of `*`, and the tree's
+    instructions file, which the repository's `info/exclude` hides (lords-core sync.rs)."""
     common = Path(git(shared, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
     (common / "info").mkdir(exist_ok=True)
     with (common / "info" / "exclude").open("a", encoding="utf-8") as exclude:
         exclude.write("/CLAUDE.local.md\n/AGENTS.override.md\n")
-    for folder, name in ((".lords", "role-coder.md"), (".claude/skills/spec-tests", "SKILL.md")):
-        (tree / folder).mkdir(parents=True)
-        (tree / folder / ".gitignore").write_bytes(b"*\n")
-        (tree / folder / name).write_text("fictional\n", encoding="utf-8")
+    for checkout in (tree, shared):
+        for folder, name in (
+            (".lords", "role-coder.md"),
+            (".claude/skills/spec-tests", "SKILL.md"),
+        ):
+            (checkout / folder).mkdir(parents=True, exist_ok=True)
+            (checkout / folder / ".gitignore").write_bytes(b"*\n")
+            (checkout / folder / name).write_text("fictional\n", encoding="utf-8")
     (tree / "CLAUDE.local.md").write_text(LORDS_BLOCK, encoding="utf-8")
     return [
         ".claude/skills/spec-tests/.gitignore",
@@ -72,15 +76,23 @@ def notes_beside_lords_block(tree: Path, shared: Path) -> None:
     (tree / "CLAUDE.local.md").write_text(LORDS_BLOCK + "my own notes\n", encoding="utf-8")
 
 
-def a_skill_folder_lords_did_not_mark(tree: Path, shared: Path) -> None:
+def a_persons_file_in_lords_folder(tree: Path, shared: Path) -> None:
     lords_copies(tree, shared)
-    (tree / ".claude/skills/spec-tests/.gitignore").write_text("# mine\n*\n", encoding="utf-8")
+    (tree / ".lords" / "notes.md").write_text("my own notes\n", encoding="utf-8")
 
 
-# Spec: WT-L: only what carries Lords' own marks is set aside. A person's notes beside Lords'
-# block, or an ignored skill folder without Lords' `.gitignore`, still refuse the retire, and
-# nothing moves.
-@pytest.mark.parametrize("case", [notes_beside_lords_block, a_skill_folder_lords_did_not_mark])
+def an_edited_copy(tree: Path, shared: Path) -> None:
+    lords_copies(tree, shared)
+    (tree / ".claude/skills/spec-tests/SKILL.md").write_text("edited\n", encoding="utf-8")
+
+
+# Spec: WT-L and Sol r1 on it: a file is set aside only as the copy Lords rendered, the same
+# bytes as the shared checkout's, so nothing is lost when the purge removes it. A person's notes
+# beside Lords' block, a person's file in Lords' folder, or an edited copy still refuse the
+# retire, and nothing moves.
+@pytest.mark.parametrize(
+    "case", [notes_beside_lords_block, a_persons_file_in_lords_folder, an_edited_copy]
+)
 def test_what_lords_did_not_render_still_refuses(
     worktrees: ModuleType, shared: Path, case: Callable[[Path, Path], None]
 ) -> None:
@@ -94,21 +106,53 @@ def test_what_lords_did_not_render_still_refuses(
     assert not (tree.parent / "pkg.scratch").exists()
 
 
+# Spec: Sol r1 on WT-L: setting copies aside moves each folder's marker last, so a move that
+# stops part way leaves the rest ignored, and the same command finishes it; nothing is lost.
+def test_a_set_aside_that_stops_part_way_is_finished_by_the_next_retire(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    copies = lords_copies(tree, shared)
+    real_replace = Path.replace
+
+    def stops_at_the_role_file(source: Path, target: Path) -> Path:
+        if source.name == "role-coder.md":
+            message = "a file held open"
+            raise PermissionError(message)
+        return real_replace(source, target)
+
+    monkeypatch.setattr(Path, "replace", stops_at_the_role_file)
+    with pytest.raises(worktrees.Refused, match="finishes it"):
+        worktrees.retire(shared, "pkg", act=True)
+    monkeypatch.setattr(Path, "replace", real_replace)
+
+    worktrees.retire(shared, "pkg", act=True)
+    aside = shared.parent / ".local" / "wt-retired" / "pkg.scratch" / "lords-copies"
+    assert (
+        sorted(p.relative_to(aside).as_posix() for p in aside.rglob("*") if p.is_file()) == copies
+    )
+
+
 # Spec: WT-L, from the orchestrator's note of 31 Oct 2026: PK-4+5's `frontend/node_modules` is a
 # junction into permissions-page's tree, so retiring permissions-page would pull an install from
-# under it. A link in another worktree that leads into the tree refuses its retire, by name.
+# under it. A link in another worktree that leads into the tree refuses its retire, by name:
+# the install itself, a package `npm link` put in one, or a link deep in its folders (Sol r1).
+@pytest.mark.parametrize(
+    "borrowed",
+    ["frontend/node_modules", "frontend/node_modules/dependency", "tools/a/b/c/dependency"],
+)
 def test_retire_refuses_while_another_worktree_links_into_it(
-    worktrees: ModuleType, shared: Path
+    worktrees: ModuleType, shared: Path, borrowed: str
 ) -> None:
     tree = made(worktrees, shared)
     (tree / "node_modules").mkdir()
     borrower = made(worktrees, shared, "borrower")
-    (borrower / "frontend").mkdir()
-    link(tree / "node_modules", borrower / "frontend" / "node_modules")
+    (borrower / borrowed).parent.mkdir(parents=True)
+    link(tree / "node_modules", borrower / borrowed)
 
     with pytest.raises(worktrees.Refused, match="links in other worktrees lead into it") as refused:
         worktrees.retire(shared, "pkg", act=True)
-    assert str(borrower / "frontend" / "node_modules") in str(refused.value)
+    assert str(borrower / borrowed) in str(refused.value)
     assert (tree / "node_modules").is_dir()
 
 
