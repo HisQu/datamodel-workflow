@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from . import fleet, levels, plan
 from .common import ROOT, GateError, capture, default_workers, head, run, tool
-from .local_run import local_gate, prepare_snapshot
+from .local_run import local_gate, prepare_snapshot, tracked_at
 from .phases import PhaseLog, Scope
 from .static_checks import QUICK_GROUP, check_recipes, leaf_table, run_static_checks
 
@@ -135,6 +135,9 @@ def routed(arguments: argparse.Namespace) -> int:
     once: the commit classified is the one gated (Sol r1, 31 Oct 2026)."""
     request = requested(arguments)
     tip = head(short=False)
+    if missing := unknown_tests(tip, request.tests):
+        message = f"--tests names nothing under server/ at HEAD: {'; '.join(missing)}"
+        raise GateError(message)
     integration = levels.resolved(ROOT, levels.INTEGRATION_REF)
     # On the fleet or, without one, here: a merge gate's tip is what the push fast-forwards to.
     if request.purpose is plan.Purpose.MERGE and not contains(tip, integration):
@@ -169,6 +172,22 @@ def routed(arguments: argparse.Namespace) -> int:
         print("The fleet's coordinator can't be reached: the gate runs on this PC.")
         return here(units)
     return code
+
+
+def unknown_tests(tip: str, tests: tuple[str, ...]) -> list[str]:
+    """Each --tests path that names nothing under server/ at `tip`, which pytest under server/
+    would collect nothing from (QL-G1, dmw-gate-focused-a3d4c5a6-da02: exit 5 after a fleet
+    round); a node id names its file, and a path given from the repository root says the right
+    one."""
+    unknown: list[str] = []
+    for test in tests:
+        path = test.split("::", 1)[0].rstrip("/")
+        if tracked_at(tip, f"server/{path}"):
+            continue
+        fixed = path.removeprefix("server/")
+        known = path != fixed and tracked_at(tip, f"server/{fixed}")
+        unknown.append(f"{test} (relative to server/: {fixed})" if known else test)
+    return unknown
 
 
 def quick_checks(tip: str) -> None:

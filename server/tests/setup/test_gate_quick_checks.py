@@ -124,3 +124,47 @@ def test_a_builders_fleet_gate_checks_before_it_submits(
         assert events == ["quick checks"]
     else:
         assert events == (["quick checks", "submitted"] if checked else ["submitted"])
+
+
+# Spec: the orchestrator, 31 Oct 2026 (QL-G1: dmw-gate-focused-a3d4c5a6-da02 started a focused job
+# for `server/tests/...`, which pytest under server/ found nothing at, exit 5): a --tests path
+# that names nothing under server/ at the tip is refused before anything runs or is submitted,
+# naming the path relative to server/ when that one exists; a pytest node id names its file.
+@pytest.mark.parametrize(
+    ("tests", "refused", "hint"),
+    [
+        (["tests/api/test_a.py"], False, None),
+        (["tests/api/test_a.py::test_one", "tests/api"], False, None),
+        (["server/tests/api/test_a.py"], True, "relative to server/: tests/api/test_a.py"),
+        (["tests/api/test_nowhere.py"], True, None),
+    ],
+)
+def test_named_tests_that_name_nothing_under_server_are_refused_first(
+    cli: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tests: list[str],
+    *,
+    refused: bool,
+    hint: str | None,
+) -> None:
+    tracked = {"server/tests/api", "server/tests/api/test_a.py"}
+    ran: list[str] = []
+    monkeypatch.setattr(cli, "tracked_at", lambda _tip, name: name in tracked)
+    monkeypatch.setattr(cli, "head", lambda **_: FICTIONAL_COMMIT)
+    monkeypatch.setattr(cli.levels, "resolved", lambda *_args: None)
+    monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: None)
+
+    def local_gate(unit: SimpleNamespace, **_kwargs: object) -> int:
+        ran.append(unit.lane)
+        return 0
+
+    monkeypatch.setattr(cli, "local_gate", local_gate)
+
+    assert cli.main(["--tests", *tests]) == (1 if refused else 0)
+
+    assert ran == ([] if refused else ["focused"])
+    error = capsys.readouterr().err
+    if refused:
+        assert "names nothing under server/" in error
+        assert (hint in error) if hint else ("relative to server/" not in error)
