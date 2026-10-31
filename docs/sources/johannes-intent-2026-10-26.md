@@ -2212,3 +2212,7 @@ To the orchestrator, 31 Oct, about 02:45:
 To the orchestrator, 31 Oct, about 03:05, with a screenshot of overseer (a DMW focused-test job on khaleesi, the fleet's F60 proof on GamerGrill, five DMW sandbox jobs and several Windows jobs waiting; kraris-gptler "someone at the console"):
 
 > wooow so much benching why its not getting done, any problems where things are not properly parallelized? Make sure the fleet can handle these better by sendign your requirements for what types of jobs you want to run and you want to interface with the fleet and let the fleet agent fix your stuff
+
+To the orchestrator, 31 Oct, about 03:30, after it paused the streams until 07:35 and kept only the gate work running:
+
+> well one package you can at least keep moving forward untill then
