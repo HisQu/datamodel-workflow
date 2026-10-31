@@ -595,6 +595,10 @@
     "working": "The agent is working…"
   },
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
+  "routeNotReady": {
+    "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
+    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there and try again."
+  },
   "search": {
     "entry": "Entry #{{number}}",
     "label": "Search Runs",

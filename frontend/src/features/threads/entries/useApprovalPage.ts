@@ -18,6 +18,8 @@ export interface ApprovalTarget {
   readonly elsewhere: boolean;
   /** How many agents its owner lets run there at once (CN-14), for a turn that waits for a slot; `null` before a report. */
   readonly agentsAtOnce: AgentsAtOnce | null;
+  /** Each agent there by what it calls itself, where it said, for a problem that names it (CW-1). */
+  readonly agentTitles: Readonly<Record<string, string>>;
 }
 
 /**
@@ -33,6 +35,7 @@ export function approvalTargetOf(ownConnectors: readonly ListedConnector[], conn
     pageServed: connector.status.approvalPageUrl !== null,
     elsewhere: isAnotherPc(ownConnectors, mark, connector.connectorId),
     agentsAtOnce: connector.status.agentsAtOnce,
+    agentTitles: Object.fromEntries(connector.status.agents.flatMap((agent) => (agent.title === null ? [] : [[agent.agentId, agent.title]]))),
   };
 }
 
