@@ -8,9 +8,7 @@ only; never the owner's browser, configuration or data.
 
     python -m tests.e2e.visible_text_world [--shots <folder>] [--list]
 
-`--sandbox-stage` only stages the world, into the database `DMW_LOCAL_CONFIGURATION_FILE` names,
-and writes who signs in (`accounts.json`) and where its pages are (`pages.json`) into
-`SANDBOX_SEED_OUT`: the staged seed of `just sandbox walk` (S7), which serves and walks it.
+`--sandbox-stage` only stages the world, for `just sandbox walk` (`tests/e2e/sandbox_seed.py`).
 """
 
 from __future__ import annotations
@@ -30,17 +28,15 @@ from urllib.parse import quote
 
 import uvicorn
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
 
+from dmw.accounts import ProjectRole
 from dmw.api.application import create_app
 from dmw.content.public.project import OntologyModuleContent
-from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, load_settings
 from dmw.kernel.json_forms import compact_json_text
+from dmw.seeding import DmwApiClient
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
-    EMAIL,
-    PASSWORD,
     SERVER_ORIGIN,
     _ok,
     accept_turn,
@@ -49,8 +45,19 @@ from tests.api.threads_setup import (
     message,
     receive_until,
 )
-from tests.content.mongo_support import SETUP_TOKEN, mongo_test_settings, release_test_database
+from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.e2e.sandbox_seed import (
+    KONRAD,
+    STAGE_FLAG,
+    Membership,
+    Seed,
+    administrator,
+    approved_member,
+    signed_in,
+    staged_in_process,
+)
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.seeding.in_process import TestClientTransport
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload
 
@@ -256,33 +263,13 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
     return world, pages
 
 
-def sandbox_stage() -> int:
-    """`--sandbox-stage`: the world in the sandbox's database, with the files its walk reads."""
-    configuration = Path(os.environ[LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE])
-    out = Path(os.environ["SANDBOX_SEED_OUT"])
-    settings = load_settings(local_configuration_file=configuration)
-    # The world builder signs its administrator up with the test token, and its fake connector
-    # signs in for the test origin; only staging uses them, never the sandbox's own server.
-    accounts = settings.accounts.model_copy(
-        update={"first_administrator_setup_token": SecretStr(SETUP_TOKEN)}
-    )
-    hub = settings.threads.connector_hub.model_copy(update={"public_origin": SERVER_ORIGIN})
-    threads = settings.threads.model_copy(update={"connector_hub": hub})
-    staging = settings.model_copy(update={"accounts": accounts, "threads": threads})
-    with TestClient(create_app(staging)) as client:
-        world, pages = _stage(client)
-        current = _ok(client.get("/api/accounts/sessions/current", headers=world.headers))
-    administrator = {
-        "email": EMAIL,
-        "name": str(at(current, "user", "display_name")),
-        "password": PASSWORD,
-    }
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "accounts.json").write_text(
-        compact_json_text({"administrator": administrator}), encoding="utf-8"
-    )
-    (out / "pages.json").write_text(compact_json_text(pages), encoding="utf-8")
-    return 0
+def _sandbox_seed(client: TestClient) -> Seed:
+    """The world for `just sandbox walk`, with Konrad, a historian who contributes to its project:
+    the person the regest page is for, to whom the fictional project is the only one, chosen."""
+    world, pages = _stage(client)
+    admin = signed_in(DmwApiClient(TestClientTransport(client)), administrator(world))
+    konrad = approved_member(admin, KONRAD, Membership(world.project_id, ProjectRole.CONTRIBUTOR))
+    return Seed({"administrator": administrator(world), "historian": konrad}, pages)
 
 
 def _free_port() -> int:
@@ -375,4 +362,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(sandbox_stage() if sys.argv[1:] == ["--sandbox-stage"] else main())
+    sys.exit(staged_in_process(_sandbox_seed) if sys.argv[1:] == [STAGE_FLAG] else main())
