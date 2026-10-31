@@ -1,22 +1,27 @@
 """Seed recipes and their snapshots: a seeded stack's database and data folder, built once per host
 and restored by every later job there, instead of seeding again.
 
-A recipe is the repo's own seed recipes (`just seed-rg`, `just seed-text-corpus`) run against the
-stack, with the two fictional people. Its snapshot is MongoDB's own copy (`mongodump --archive`,
-`mongorestore --archive`), a tar of the server's data folder and the people's accounts, kept in
-the host's cache. Fleet hosts take git inputs only, so each host builds its own once.
+A recipe either seeds the running app through its API (the repo's own seed recipes, `just
+seed-rg` and the like, with Ada and Konrad), or is staged before the app starts by a command in
+the app's files that writes the people it made and the pages a walk names. Its snapshot is
+MongoDB's own copy (`mongodump --archive`, `mongorestore --archive`), a tar of the server's data
+folder, and those seed files, kept in the host's cache. Fleet hosts take git inputs only, so each
+host builds its own once. A job walks with its own copy of the seed files, never the cache's.
 
 The server migrates no stored data when it starts, so a snapshot is reused only where it is
-certainly valid: its key covers the code that writes what it holds. Every walk at one tip
-restores; a server change builds it once more per host."""
+certainly valid: its key covers the code that writes what it holds. Every walk at one commit
+restores; a change to that code builds it once more per host."""
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -27,7 +32,7 @@ from typing import TYPE_CHECKING, Final
 import pinned_versions
 
 from . import SandboxError
-from .accounts import Accounts, add_member, create
+from .accounts import add_member, create
 
 if TYPE_CHECKING:
     from .stack import Stack
@@ -38,11 +43,17 @@ KEPT_PER_HOST: Final = 3
 UNFINISHED_HOURS: Final = 6
 DATABASE_ARCHIVE: Final = "database.archive.gz"
 DATA_ARCHIVE: Final = "server-data.tar"
-ACCOUNTS_FILE: Final = "accounts.json"
 MANIFEST_FILE: Final = "manifest.json"
-# The tip's code that writes what a snapshot holds: a change to any of it builds it again.
-KEYED_PATHS: Final = ("server/src", "server/seed", "tools/rg", "scripts/sandbox_runner")
+# The seed files a walk reads: the people (accounts.Accounts' file form) and, for a staged
+# seed, the pages a walk names as "@name" (name: path).
+ACCOUNTS_FILE: Final = "accounts.json"
+PAGES_FILE: Final = "pages.json"
+SEED_FILES: Final = (ACCOUNTS_FILE, PAGES_FILE)
+# The tool's own code that writes a snapshot, at the tool's commit; each recipe adds the app's.
+TOOL_PATH: Final = "scripts/sandbox_runner"
 RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
+# A staged seed's command writes the seed files into this folder.
+SEED_OUT_VARIABLE: Final = "SANDBOX_SEED_OUT"
 SEED_SECONDS: Final = 1200
 
 
@@ -56,22 +67,51 @@ class SeededProject:
 
 
 @dataclass(frozen=True, slots=True)
-class SeedRecipe:
+class ApiSeed:
+    """Seeded through the running app: Ada and Konrad, then the repo's own seed recipes."""
+
     name: str
     projects: tuple[SeededProject, ...]
-    # The RG seed's descriptor, which names the RG_data commit the job must bring along.
+    # The RG seed's descriptor, which names the RG_data commit the job brings along.
     rg_source: str | None
+    keyed_paths: tuple[str, ...] = ("server/src", "server/seed", "tools/rg")
 
 
-RECIPES: Final = {
+@dataclass(frozen=True, slots=True)
+class StagedSeed:
+    """Staged before the app starts by a command in the app's files. It reads the server's
+    configuration as the server does (Stack.server_environment) and writes the seed files into
+    SANDBOX_SEED_OUT: accounts.json, and pages.json when a walk names pages."""
+
+    name: str
+    command: tuple[str, ...]
+    keyed_paths: tuple[str, ...]
+    rg_source: None = None
+
+
+type SeedRecipe = ApiSeed | StagedSeed
+
+WORLD_STAGE: Final = (
+    "uv", "run", "--no-sync", "--directory", "server",
+    "python", "-m", "tests.e2e.visible_text_world", "--sandbox-stage",
+)  # fmt: skip
+
+RECIPES: Final[dict[str, SeedRecipe]] = {
     # What wf-sandbox seeded for the journey walks: RG's sample (40 entries a volume) and texts.
-    "rg-texts": SeedRecipe(
+    "rg-texts": ApiSeed(
         name="rg-texts",
         projects=(
             SeededProject(recipe="seed-rg", project="RG", historian_role="contributor"),
             SeededProject(recipe="seed-text-corpus", project="texts", historian_role="contributor"),
         ),
         rg_source=RG_SOURCE,
+    ),
+    # The regest page's critique world (O-1): one document staged through the real modules,
+    # from the app's own e2e world module. Built provisionally, its contract awaiting O-1's word.
+    "visible-text-world": StagedSeed(
+        name="visible-text-world",
+        command=WORLD_STAGE,
+        keyed_paths=("server/src", "server/tests"),
     ),
 }
 
@@ -88,13 +128,6 @@ class Snapshot:
     def data(self) -> Path:
         return self.folder / DATA_ARCHIVE
 
-    @property
-    def accounts_file(self) -> Path:
-        return self.folder / ACCOUNTS_FILE
-
-    def accounts(self) -> Accounts:
-        return Accounts.from_json(self.accounts_file.read_text(encoding="utf-8"))
-
 
 def rg_data_commit(descriptor: str) -> str:
     """The RG_data commit an RG seed descriptor's text names (RG_SOURCE)."""
@@ -105,16 +138,13 @@ def rg_data_commit(descriptor: str) -> str:
     return commit
 
 
-def snapshot_key(recipe: SeedRecipe, checkout: Path, files: Path) -> str:
-    """The recipe, the tree ids of the keyed paths at the checkout's HEAD, the RG_data commit
-    and the pinned MongoDB image."""
+def snapshot_key(recipe: SeedRecipe, checkout: Path, app_commit: str, files: Path) -> str:
+    """The recipe; the tree ids of its keyed paths at the app's commit and of the tool's own
+    code at the checkout's HEAD; the RG_data commit; the pinned MongoDB image."""
+    trees = [f"{app_commit}:{path}" for path in recipe.keyed_paths] + [f"HEAD:{TOOL_PATH}"]
     git = shutil.which("git") or "git"
     listed = subprocess.run(  # noqa: S603 - fixed git arguments
-        [git, "rev-parse", *(f"HEAD:{path}" for path in KEYED_PATHS)],
-        cwd=checkout,
-        capture_output=True,
-        text=True,
-        check=False,
+        [git, "rev-parse", *trees], cwd=checkout, capture_output=True, text=True, check=False
     )
     if listed.returncode != 0:
         message = f"could not read the keyed paths' trees: {listed.stderr.strip()}"
@@ -131,45 +161,91 @@ def stored(recipe: SeedRecipe, key: str) -> Snapshot | None:
     return Snapshot(folder) if (folder / MANIFEST_FILE).is_file() else None
 
 
-def restore(stack: Stack, snapshot: Snapshot) -> None:
-    """The snapshot into the stack's databases and data folder, before its app starts."""
+def restore(stack: Stack, snapshot: Snapshot, seed_files: Path) -> None:
+    """The snapshot into the stack's databases and data folder, before its app starts, and its
+    seed files into the job's own folder. Using it makes it the newest, so trim keeps it."""
+    os.utime(snapshot.folder)
+    for name in SEED_FILES:
+        if (snapshot.folder / name).is_file():
+            shutil.copyfile(snapshot.folder / name, seed_files / name)
     stack.restore_database(snapshot.database)
     stack.data_directory.mkdir(parents=True, exist_ok=True)
     with tarfile.open(snapshot.data) as tar:
         tar.extractall(stack.data_directory, filter="data")
 
 
-def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_log: Path) -> Snapshot:
-    """Seed the running stack, stop its app, and store what it holds as the recipe's snapshot.
+def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files: Path) -> None:
+    """Seed the stack, its app stopped again, write the seed files, and store the snapshot.
     `rg_data` is a git object source holding the RG_data commit (`just seed-rg`'s rg_data)."""
-    accounts = create(stack.origin, stack.setup_token)
-    environment = {**os.environ, "LOCAL_ORIGIN": stack.origin, "RG_DATA_DIRECTORY": str(rg_data)}
-    just = shutil.which("just") or "just"
-    for seeded in recipe.projects:
-        argv = [just, seeded.recipe, accounts.administrator.email, seeded.project]
-        with seed_log.open("a", encoding="utf-8") as sink:
-            sink.write(f"\n$ {' '.join(argv)} --password-stdin\n")
-            sink.flush()
-            result = subprocess.run(  # noqa: S603 - the repo's own seed recipe
-                [*argv, "--password-stdin"],
-                cwd=stack.files,
-                env=environment,
-                input=accounts.administrator.password + "\n",
-                stdout=sink,
-                stderr=subprocess.STDOUT,
-                text=True,
-                timeout=SEED_SECONDS,
-                check=False,
-            )
-        if result.returncode != 0:
-            message = f"`just {seeded.recipe}` failed (exit {result.returncode}); see logs/seed.log"
-            raise SandboxError(message)
-        add_member(stack.origin, accounts, seeded.project, seeded.historian_role)
-    stack.stop_app()
-    return store(recipe, key, stack, accounts)
+    match recipe:
+        case StagedSeed(command=command):
+            environment = {**stack.server_environment(), SEED_OUT_VARIABLE: str(seed_files)}
+            run_seed_command(list(command), stack, environment, None)
+            if not (seed_files / ACCOUNTS_FILE).is_file():
+                message = f"{recipe.name}'s staging wrote no {ACCOUNTS_FILE}; see logs/seed.log"
+                raise SandboxError(message)
+        case ApiSeed(projects=projects):
+            stack.start_app()
+            accounts = create(stack.origin, stack.setup_token)
+            (seed_files / ACCOUNTS_FILE).write_text(accounts.to_json(), encoding="utf-8")
+            environment = {
+                **os.environ,
+                "LOCAL_ORIGIN": stack.origin,
+                "RG_DATA_DIRECTORY": str(rg_data),
+            }
+            just = shutil.which("just") or "just"
+            for seeded in projects:
+                argv = [just, seeded.recipe, accounts.administrator.email, seeded.project]
+                password = accounts.administrator.password + "\n"
+                run_seed_command([*argv, "--password-stdin"], stack, environment, password)
+                add_member(stack.origin, accounts, seeded.project, seeded.historian_role)
+            stack.stop_app()
+    store(recipe, key, stack, seed_files)
 
 
-def store(recipe: SeedRecipe, key: str, stack: Stack, accounts: Accounts) -> Snapshot:
+def run_seed_command(
+    argv: list[str], stack: Stack, environment: dict[str, str], stdin_text: str | None
+) -> None:
+    """One seed command in the app's files, with all it starts: stopped together when it runs
+    past SEED_SECONDS or the job stops, so nothing of it outlives the stack."""
+    with (stack.logs / "seed.log").open("a", encoding="utf-8") as sink:
+        sink.write(f"\n$ {' '.join(argv)}\n")
+        sink.flush()
+        process = subprocess.Popen(  # noqa: S603 - the repo's own seed commands
+            argv,
+            cwd=stack.files,
+            env=environment,
+            stdin=subprocess.PIPE,
+            stdout=sink,
+            stderr=subprocess.STDOUT,
+            text=True,
+            start_new_session=True,
+        )
+        try:
+            process.communicate(stdin_text, timeout=SEED_SECONDS)
+        except subprocess.TimeoutExpired as error:
+            stop_group(process)
+            message = f"`{' '.join(argv[:2])}` ran past {SEED_SECONDS} s; see logs/seed.log"
+            raise SandboxError(message) from error
+        except BaseException:
+            stop_group(process)
+            raise
+    if process.returncode != 0:
+        message = f"`{' '.join(argv[:2])}` failed (exit {process.returncode}); see logs/seed.log"
+        raise SandboxError(message)
+
+
+def stop_group(process: subprocess.Popen[str]) -> None:
+    """The command's whole session, which it leads (start_new_session)."""
+    if sys.platform == "win32":
+        process.kill()
+    else:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
+
+
+def store(recipe: SeedRecipe, key: str, stack: Stack, seed_files: Path) -> None:
     """Write the snapshot beside the cache and move it in whole, so a job never meets half of
     one; another job's snapshot of the same key, stored first, is kept instead."""
     cache = SEED_CACHE.expanduser()
@@ -180,7 +256,9 @@ def store(recipe: SeedRecipe, key: str, stack: Stack, accounts: Accounts) -> Sna
         stack.dump_database(building / DATABASE_ARCHIVE)
         with tarfile.open(building / DATA_ARCHIVE, "w") as tar:
             tar.add(stack.data_directory, arcname=".")
-        (building / ACCOUNTS_FILE).write_text(accounts.to_json(), encoding="utf-8")
+        for name in SEED_FILES:
+            if (seed_files / name).is_file():
+                shutil.copyfile(seed_files / name, building / name)
         manifest = {"recipe": recipe.name, "key": key, "stored": time.strftime("%Y-%m-%dT%H:%M")}
         (building / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")  # noqa: TID251
         if not final.exists():
@@ -188,11 +266,11 @@ def store(recipe: SeedRecipe, key: str, stack: Stack, accounts: Accounts) -> Sna
     finally:
         shutil.rmtree(building, ignore_errors=True)
     trim(cache, keep=final)
-    return Snapshot(final)
 
 
 def trim(cache: Path, keep: Path) -> None:
-    """At most KEPT_PER_HOST snapshots, the newest; unfinished builds past their time go too."""
+    """At most KEPT_PER_HOST snapshots, the most recently used; unfinished builds past their
+    time go too."""
     folders = [folder for folder in cache.iterdir() if folder.is_dir()]
     stored_folders = sorted(
         (folder for folder in folders if not folder.name.startswith(".")),

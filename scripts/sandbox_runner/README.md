@@ -9,22 +9,25 @@ removes the stack on every exit.
 
 ```sh
 just sandbox walk scripts/sandbox_runner/walks/smoke.json      # one job per walk file
-just sandbox walk a.json b.json --commit 4010b984b              # any commit; default HEAD
+just sandbox walk a.json b.json --commit 4010b984b              # the app at any commit; default HEAD
 just sandbox walk a.json --dry-run                              # print the jobs, submit nothing
 ```
 
-It waits for every job (`--deadline MINUTES`, default 120), copies each job's results into
-`.local/sandbox.results/<run>/<job id>/` beside the shared checkout, and prints one verdict per
-walk. It exits 0 only if every walk ran to its end. Ctrl-C cancels its jobs. `fleet why <id>`
-says what a waiting job waits for. Set `FLEET_OWNER` to your own thread, as for every fleet job.
+The job runs this tool from the commit you run it at, which must be committed, and tests the
+app at `--commit`, so any commit can be walked. It waits for every job (`--deadline MINUTES`,
+default 120), copies each job's results into `.local/sandbox.results/<run>/<job id>/` beside the
+shared checkout, and prints one verdict per walk. It exits 0 only if every walk ran to its end.
+Ctrl-C cancels its jobs. `fleet why <id>` says what a waiting job waits for. Set `FLEET_OWNER` to
+your own thread, as for every fleet job. A seed that needs RG_data reads it from the justfile's
+`rg_data` (`RG_DATA_DIRECTORY` names another clone).
 
 What a job's results hold:
 
 | Path | What |
 |---|---|
-| `summary.json` | commit, host, walk name and SHA-256, the seed (restored or built, seconds), each segment's actions done and the first that failed, the outcome |
-| `shots/` | `<segment>-<role>-NN-<name>.png` per `shot`, and `<segment>-<role>-failed.png` |
-| `logs/` | `drive.log` (TEXT, CONTROLS, URL and PAGE ERROR lines), `server.log`, `web.log`, `seed.log` when the seed was built |
+| `summary.json` | the app's and the tool's commits, host, walk name and SHA-256, the seed (restored or built, seconds), each segment's actions done and the first that failed, the outcome |
+| `shots/` | `<shot>.png` per `shot`, and `failed-<segment>.png` |
+| `logs/` | `drive.log` (TEXT, CONTROLS, URL, PAGE ERROR and CONSOLE ERROR lines), `server.log`, `web.log`, `seed.log` when the seed was built |
 | `gate.log` | the job's own output, ending with the host's memory peak during the job |
 
 ## A walk file
@@ -34,44 +37,64 @@ What a job's results hold:
   "seed": "rg-texts",
   "segments": [
     {"actions": [{"goto": "/workflows", "shot": "workflows"}], "as": "administrator"},
-    {"actions": [{"click": "Neuer Thread", "role": "button"}], "as": "historian", "locale": "de-DE"}
+    {"actions": [{"full": true, "goto": "/threads", "shot": "threads-900"}], "as": "historian", "width": 900}
   ]
 }
 ```
 
-A segment runs as its role, `administrator` (Ada Curator) or `historian` (Konrad Quellenfeld,
-contributor in RG and texts). A role's first segment opens its browser in the segment's locale
-(default `de-DE`); its later segments go on where the last one ended. The actions and their
-options are listed at the top of [`frontend/scripts/sandbox/drive.ts`](../../frontend/scripts/sandbox/drive.ts),
+A segment runs as its role, `administrator` or `historian`. A segment's role, `locale` (default
+`de-DE`) and window (`width` 1280, `height` 1000) pick its browser context: the first segment
+with a combination opens it and signs in, later ones go on where it left off. A shot's file is
+`<shot>.png`, so each name is used once. `"full": true` grows the window to the tallest
+scrolling pane first, since the app scrolls inside its panes. The actions and their options are
+listed at the top of [`frontend/scripts/sandbox/drive.ts`](../../frontend/scripts/sandbox/drive.ts),
 the format's one owner. The walk stops at the first action that fails. Files on the asking PC
 don't reach the host, so there is no upload action.
+
+## Seeds
+
+- **`rg-texts`**: Ada Curator (administrator) and Konrad Quellenfeld (historian, contributor in
+  RG and texts), RG's sample at the commit `server/seed/rg/corpus/source.json` names, and the
+  texts project, seeded through the running app by the repo's own recipes (`just seed-rg`, `just
+  seed-text-corpus`).
+- **`visible-text-world`**: the regest page's critique world, staged by the app's
+  `tests.e2e.visible_text_world --sandbox-stage` (built provisionally; its contract below).
+
+A staged seed is a command in the app's files that runs after MongoDB is up and before the server
+starts. It reads the server's configuration as the server does (`DMW_LOCAL_CONFIGURATION_FILE`,
+`DMW_DATA__IDENTIFIERS__IRI_BASE`), stages through the real modules, and writes into
+`SANDBOX_SEED_OUT`:
+- `accounts.json`: `{"administrator": {"email", "name", "password"}, "historian": {…}}`, the
+  people a walk signs in as;
+- `pages.json`: `{"<name>": "<path>"}`, the pages a walk names as `"@<name>"` in a `goto`.
 
 ## How it works
 
 - **The job** ([job.py](job.py)) declares kind `dmw.sandbox`, its cores and memory, and git
-  inputs: the commit, and RG_data's commit when the seed needs it. Nothing names a host. Its step
-  starts containers itself, so the fleet places it only where it sweeps Docker.
-- **On the host** ([job_body.py](job_body.py)) it takes one of the gate's snapshot slots
-  (`gate_runner.snapshot`), so installed packages carry over between jobs, and installs only what
-  changed. It stops itself at its deadline (60 min) and on `fleet cancel`.
+  inputs: the tool's commit, the app's when it differs, and RG_data's when the seed needs it.
+  Nothing names a host. Its step starts containers itself, so the fleet places it only where it
+  sweeps Docker.
+- **On the host** ([job_body.py](job_body.py)) it puts the app's files into one of the gate's
+  snapshot slots (`gate_runner.snapshot`), so installed packages carry over between jobs, installs
+  only what changed, and adds this tool's walk driver. It stops itself at its deadline (60 min)
+  and on `fleet cancel`.
 - **The stack** ([stack.py](stack.py)): MongoDB and mongot from `scripts/mongo_search.py`, capped
-  at 1 GiB each, labelled with the job and `--rm`; the server from the repo's local template
+  at 1 GiB each, labelled with the job and `--rm`; the server from the app's local template
   (`scripts/templates/server.toml`) and the web app's dev server, on free loopback ports.
-- **The seed** ([seeds.py](seeds.py)): the first job on a host seeds the stack with the repo's own
-  recipes and stores it as a snapshot (`mongodump --archive`, the server's data folder, the
-  accounts) in `~/fleet/cache/dmw-sandbox/seeds/`. Later jobs restore it in seconds. Its key covers
-  the code that writes it (`server/src`, `server/seed`, `tools/rg`, this folder), RG_data's commit
-  and the MongoDB image, so every walk at one commit restores and a server change builds it once
-  more. A host keeps the newest three.
+- **The seed** ([seeds.py](seeds.py)): the first job on a host builds it and stores it as a
+  snapshot (`mongodump --archive`, the server's data folder, the seed files) in
+  `~/fleet/cache/dmw-sandbox/seeds/`. Later jobs restore it in seconds, and each walks with its
+  own copy of the seed files. Its key covers the code that writes it (the recipe's app paths, this
+  folder), RG_data's commit and the MongoDB image, so every walk at one commit restores and a
+  change to that code builds it once more. A host keeps the three most recently used.
 - **The walk** ([drive.ts](../../frontend/scripts/sandbox/drive.ts)): headless Chromium from the
-  pinned playwright-core, signed in through the app's own `POST /api/accounts/sessions`.
+  app's pinned playwright-core, signed in through the app's own `POST /api/accounts/sessions`.
 
 ## Extend
 
-- **A seed:** add a `SeedRecipe` to `RECIPES` in [seeds.py](seeds.py), naming the repo's seed
-  recipes it runs and Konrad's role in each project. A recipe that needs another git source
-  brings it as a job input, as RG_data does.
+- **A seed:** add an `ApiSeed` or a `StagedSeed` to `RECIPES` in [seeds.py](seeds.py), with the
+  app paths whose trees key it. A seed that needs another git source brings it as a job input, as
+  RG_data does.
 - **An action:** add it to `Step`, `step()` and `run()` in drive.ts, and to its header.
 - **A held stack** for interactive walks with connectors on the asking PC is the next shape: the
-  same stack and seed, held until cancelled, reached through a fleet forward. It waits for the
-  fleet to offer one.
+  same stack and seed, held until cancelled, reached through a fleet forward (fleet issue F60).

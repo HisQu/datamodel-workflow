@@ -112,17 +112,23 @@ class Stack:
         self.server_port, self.web_port = free_port(), free_port()
         self.origin = f"http://127.0.0.1:{self.web_port}"
         self.docker = tool("docker")
-        self._mongo_url = ""
+        self.configuration = scratch / "dmw.server.toml"
         self._services: list[Service] = []
 
     def __enter__(self) -> Self:
+        """The databases, and the server's configuration for them. A start that fails or is
+        stopped part way removes what it made: `__exit__` runs only after this returns."""
         try:
-            self._mongo_url = mongo_search.start_disposable(
+            mongo_url = mongo_search.start_disposable(
                 self.docker, self.search, self.labels, mongo_search.PROFILES["focused"], self.files
             )
+            self.configuration.write_text(self.server_configuration(mongo_url), encoding="utf-8")
         except SearchStackError as error:
             mongo_search.remove_disposable(self.docker, self.search)
             raise SandboxError(str(error)) from error
+        except BaseException:
+            mongo_search.remove_disposable(self.docker, self.search)
+            raise
         return self
 
     def __exit__(
@@ -138,33 +144,27 @@ class Stack:
                 message = f"could not remove or check {', '.join(remaining)}"
                 raise SandboxError(message) from error
 
-    def start_app(self) -> None:
-        """The server and the web app on the databases, until both answer through the web app."""
-        configuration = self.scratch / "dmw.server.toml"
-        configuration.write_text(self.server_configuration(), encoding="utf-8")
-        server = {
+    def server_environment(self) -> dict[str, str]:
+        """What the server, and a seed staged before it, read their configuration from."""
+        return {
             **os.environ,
-            "DMW_LOCAL_CONFIGURATION_FILE": str(configuration),
+            "DMW_LOCAL_CONFIGURATION_FILE": str(self.configuration),
             IRI_BASE_VARIABLE: IRI_BASE,
         }
+
+    def start_app(self) -> None:
+        """The server and the web app on the databases, until both answer through the web app.
+        Each is registered as it starts, so a start stopped part way still stops it."""
         web = {**os.environ, "DMW_DEV_SERVER_URL": f"http://127.0.0.1:{self.server_port}"}
-        self._services = [
-            Service(
-                [tool("uv"), "run", "--no-sync", "--directory", "server", "dmw-server"],
-                self.files,
-                server,
-                self.logs / "server.log",
-            ),
-            Service(
-                [
-                    tool("node"), "node_modules/vite/bin/vite.js",
-                    "--host", "127.0.0.1", "--port", str(self.web_port), "--strictPort",
-                ],
-                self.files / "frontend",
-                web,
-                self.logs / "web.log",
-            ),
+        server = [tool("uv"), "run", "--no-sync", "--directory", "server", "dmw-server"]
+        vite = [
+            tool("node"), "node_modules/vite/bin/vite.js",
+            "--host", "127.0.0.1", "--port", str(self.web_port), "--strictPort",
         ]  # fmt: skip
+        self._services.append(
+            Service(server, self.files, self.server_environment(), self.logs / "server.log")
+        )
+        self._services.append(Service(vite, self.files / "frontend", web, self.logs / "web.log"))
         deadline = time.monotonic() + READY_SECONDS
         while not ready(self.origin):
             if not all(service.running() for service in self._services):
@@ -180,12 +180,12 @@ class Stack:
             service.stop()
         self._services = []
 
-    def server_configuration(self) -> str:
+    def server_configuration(self, mongo_url: str) -> str:
         """The local server template (scripts/templates/server.toml), filled for this stack."""
         template = (self.files / SERVER_TEMPLATE).read_text(encoding="utf-8")
         return template.format(
             server_port=self.server_port,
-            mongo_url=self._mongo_url,
+            mongo_url=mongo_url,
             database_name=DATABASE_NAME,
             setup_token=self.setup_token,
             session_cookie_name=SESSION_COOKIE,

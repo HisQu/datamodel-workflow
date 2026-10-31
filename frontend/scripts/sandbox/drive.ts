@@ -1,17 +1,22 @@
 // The sandbox's walk driver (scripts/sandbox_runner/README.md): each segment of a walk, signed in
-// as its role, in headless Chromium against a sandbox's origin. Shots go to <out>/shots, the
-// walk's verdict to <out>/walk.json, and TEXT, CONTROLS and URL lines to stdout. Moved from
-// wf-sandbox's drive.mjs. Never headed, never the default browser, never prints a password.
+// as its role, in headless Chromium against a sandbox's origin. Shots go to <out>/shots as
+// <shot>.png, the walk's verdict to <out>/walk.json, and TEXT, CONTROLS, URL, PAGE ERROR and
+// CONSOLE ERROR lines to stdout. Moved from wf-sandbox's drive.mjs. Never headed, never the
+// default browser, never prints a password.
 //
 //   node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder>
+//                                 [--pages <pages.json>]
 //
-// A role's first segment opens its browser context in the segment's locale (default de-DE); its
-// later segments go on in that context, at the page where the last one ended. The walk stops at
-// the first action that fails, with a screenshot and the page's controls.
-// Actions, in order; any may add "shot": "name" (with "full": true for the whole page) and "dump": true:
-//   {"goto": "/path"}  {"reload": true}  {"press": "Enter"}  {"wait": ms}
+// A segment's role, locale (default de-DE) and window (width default 1280, height 1000) pick its
+// browser context: the first segment with a combination opens it and signs in, later ones go on
+// where it left off. The walk stops at the first action that fails, with failed-<segment>.png and
+// the page's controls. A shot name used twice in a walk is refused before anything starts.
+// Actions, in order; any may add "shot": "name" ("full": true grows the window to the tallest
+// scrolling pane first, since the app scrolls inside its panes) and "dump": true:
+//   {"goto": "/path" or "@page", a page the seed names}  {"reload": true}  {"press": "Enter"}  {"wait": ms}
 //   {"click": "text or /regex/i", "role"?: "button|link|tab|option|menuitem|checkbox|radio",
-//    "nth"?: 0, "exact"?: false, "optional"?: false, "timeout"?: 10000}
+//    "nth"?: 0, "exact"?: false, "optional"?: false, "timeout"?: 10000}, or {"click": true, "selector": "css", ...}
+//   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
 //   {"fill": "value", "label"? | "placeholder"? | "selector"?, "nth"?}   {"type": ...as fill, key by key}
 //   {"select": "value", "label": "..."}
 //   {"waitText": "text or /regex/", "timeout"?: 60000}   {"waitGone": ...as waitText}
@@ -27,6 +32,10 @@ type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" |
 const ROLES: readonly Role[] = ["administrator", "historian"];
 const ARIA_ROLES: readonly AriaRole[] = ["button", "link", "tab", "option", "menuitem", "checkbox", "radio"];
 const DEFAULT_LOCALE = "de-DE";
+const DEFAULT_WIDTH = 1280;
+const DEFAULT_HEIGHT = 1000;
+// A full shot's window never grows past this, however tall a pane's content is.
+const FULL_HEIGHT_CAP = 8000;
 
 interface Target {
   readonly label: string | undefined;
@@ -34,20 +43,17 @@ interface Target {
   readonly selector: string | undefined;
   readonly nth: number;
 }
+/** What a click or hover is aimed at: a text (or /regex/) with an optional role, or a CSS selector. */
+type Aim =
+  | { readonly by: "text"; readonly text: string; readonly role: AriaRole | undefined; readonly exact: boolean; readonly nth: number }
+  | { readonly by: "selector"; readonly selector: string; readonly nth: number };
 type Step =
   | { readonly kind: "goto"; readonly path: string }
   | { readonly kind: "reload" | "scrollBottom" | "openDetails" }
   | { readonly kind: "press"; readonly key: string }
   | { readonly kind: "wait"; readonly ms: number }
-  | {
-      readonly kind: "click";
-      readonly text: string;
-      readonly role: AriaRole | undefined;
-      readonly nth: number;
-      readonly exact: boolean;
-      readonly optional: boolean;
-      readonly timeout: number;
-    }
+  | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean; readonly timeout: number }
+  | { readonly kind: "hover"; readonly aim: Aim }
   | { readonly kind: "fill" | "type"; readonly value: string; readonly target: Target }
   | { readonly kind: "select"; readonly value: string; readonly label: string }
   | { readonly kind: "waitText" | "waitGone"; readonly text: string; readonly timeout: number }
@@ -62,6 +68,8 @@ interface Action {
 interface Segment {
   readonly role: Role;
   readonly locale: string;
+  readonly width: number;
+  readonly height: number;
   readonly actions: readonly Action[];
 }
 interface Account {
@@ -128,6 +136,13 @@ function ariaRole(fields: Fields): AriaRole | undefined {
   return found;
 }
 
+/** `key` holds a text to aim at, or true with a "selector". */
+function aim(fields: Fields, key: string): Aim {
+  const nth = count(fields, "nth", 0);
+  if (fields[key] === true) return { by: "selector", selector: text(fields, "selector"), nth };
+  return { by: "text", text: text(fields, key), role: ariaRole(fields), exact: flag(fields, "exact"), nth };
+}
+
 function step(fields: Fields): Step {
   if ("goto" in fields) return { kind: "goto", path: text(fields, "goto") };
   if ("reload" in fields) return { kind: "reload" };
@@ -136,16 +151,9 @@ function step(fields: Fields): Step {
   if ("press" in fields) return { kind: "press", key: text(fields, "press") };
   if ("wait" in fields) return { kind: "wait", ms: count(fields, "wait", 0) };
   if ("click" in fields) {
-    return {
-      kind: "click",
-      text: text(fields, "click"),
-      role: ariaRole(fields),
-      nth: count(fields, "nth", 0),
-      exact: flag(fields, "exact"),
-      optional: flag(fields, "optional"),
-      timeout: count(fields, "timeout", 10000),
-    };
+    return { kind: "click", aim: aim(fields, "click"), optional: flag(fields, "optional"), timeout: count(fields, "timeout", 10000) };
   }
+  if ("hover" in fields) return { kind: "hover", aim: aim(fields, "hover") };
   if ("fill" in fields) return { kind: "fill", value: text(fields, "fill"), target: target(fields) };
   if ("type" in fields) return { kind: "type", value: text(fields, "type"), target: target(fields) };
   if ("select" in fields) return { kind: "select", value: text(fields, "select"), label: text(fields, "label") };
@@ -170,18 +178,25 @@ function action(value: unknown, where: string): Action {
 function segments(walk: unknown): Segment[] {
   const listed = fieldsOf(walk, "the walk")["segments"];
   if (!Array.isArray(listed)) throw new Error("the walk's segments are a list");
-  return listed.map((value: unknown, index) => {
-    const fields = fieldsOf(value, `segment ${String(index + 1)}`);
+  const planned = listed.map((value: unknown, index) => {
+    const where = `segment ${String(index + 1)}`;
+    const fields = fieldsOf(value, where);
     const role = ROLES.find((known) => known === fields["as"]);
-    if (role === undefined) throw new Error(`segment ${String(index + 1)}: "as" is one of ${ROLES.join(", ")}`);
+    if (role === undefined) throw new Error(`${where}: "as" is one of ${ROLES.join(", ")}`);
     const actions = fields["actions"];
-    if (!Array.isArray(actions)) throw new Error(`segment ${String(index + 1)}: "actions" is a list`);
+    if (!Array.isArray(actions)) throw new Error(`${where}: "actions" is a list`);
     return {
       role,
       locale: optionalText(fields, "locale") ?? DEFAULT_LOCALE,
-      actions: actions.map((entry: unknown, number) => action(entry, `segment ${String(index + 1)}, action ${String(number + 1)}`)),
+      width: count(fields, "width", DEFAULT_WIDTH),
+      height: count(fields, "height", DEFAULT_HEIGHT),
+      actions: actions.map((entry: unknown, number) => action(entry, `${where}, action ${String(number + 1)}`)),
     };
   });
+  const shots = planned.flatMap((segment) => segment.actions.flatMap((planned) => (planned.shot === undefined ? [] : [planned.shot])));
+  const twice = shots.find((shot, index) => shots.indexOf(shot) !== index);
+  if (twice !== undefined) throw new Error(`the shot "${twice}" is named twice; each names its file`);
+  return planned;
 }
 
 function accounts(file: string): Map<Role, Account> {
@@ -190,6 +205,13 @@ function accounts(file: string): Map<Role, Account> {
     const person = fieldsOf(people[role], `the ${role}'s account`);
     return [role, { email: text(person, "email"), password: text(person, "password") }];
   }));
+}
+
+/** The pages a staged seed names (name: path), for "@name" in a goto. */
+function pages(file: string | undefined): Map<string, string> {
+  if (file === undefined) return new Map();
+  const named = fieldsOf(JSON.parse(fs.readFileSync(file, "utf8")), "the pages");
+  return new Map(Object.keys(named).map((name) => [name, text(named, name)]));
 }
 
 /** "/pattern/flags" is a regular expression; anything else, a text. */
@@ -207,6 +229,14 @@ function located(page: Page, where: Target): Locator {
   if (where.placeholder !== undefined) return page.getByPlaceholder(matcher(where.placeholder)).nth(where.nth);
   if (where.label !== undefined) return page.getByLabel(matcher(where.label)).nth(where.nth);
   throw new Error("fill and type name their field by label, placeholder or selector");
+}
+
+function aimed(page: Page, at: Aim): Locator {
+  if (at.by === "selector") return page.locator(at.selector).nth(at.nth);
+  const found = at.role === undefined
+    ? page.getByText(matcher(at.text), { exact: at.exact })
+    : page.getByRole(at.role, { name: matcher(at.text), exact: at.exact });
+  return found.nth(at.nth);
 }
 
 async function controls(page: Page): Promise<void> {
@@ -228,24 +258,41 @@ async function controls(page: Page): Promise<void> {
   say(`CONTROLS: ${JSON.stringify([...new Set(found)])}`);
 }
 
-async function run(page: Page, origin: string, todo: Step): Promise<void> {
+/** The shot; a full one first grows the window to the tallest pane's content, then restores it. */
+async function shoot(page: Page, file: string, full: boolean, segment: Segment): Promise<void> {
+  await page.waitForTimeout(500);
+  if (!full) {
+    await page.screenshot({ path: file });
+    return;
+  }
+  const tallest = await page.evaluate(() =>
+    Math.max(...[...document.querySelectorAll("*")].map((element) => element.scrollHeight - element.clientHeight + window.innerHeight)));
+  await page.setViewportSize({ width: segment.width, height: Math.min(Math.max(tallest, segment.height), FULL_HEIGHT_CAP) });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: file, fullPage: true });
+  await page.setViewportSize({ width: segment.width, height: segment.height });
+}
+
+async function run(page: Page, origin: string, named: Map<string, string>, todo: Step): Promise<void> {
   switch (todo.kind) {
-    case "goto": await page.goto(origin + todo.path, { waitUntil: "networkidle" }); return;
+    case "goto": {
+      const address = todo.path.startsWith("@") ? named.get(todo.path.slice(1)) : todo.path;
+      if (address === undefined) throw new Error(`the seed names no page ${todo.path}`);
+      await page.goto(origin + address, { waitUntil: "networkidle" });
+      return;
+    }
     case "reload": await page.reload({ waitUntil: "networkidle" }); return;
     case "press": await page.keyboard.press(todo.key); return;
     case "wait": await page.waitForTimeout(todo.ms); return;
-    case "click": {
-      const found = todo.role === undefined
-        ? page.getByText(matcher(todo.text), { exact: todo.exact })
-        : page.getByRole(todo.role, { name: matcher(todo.text), exact: todo.exact });
+    case "click":
       try {
-        await found.nth(todo.nth).click({ timeout: todo.timeout });
+        await aimed(page, todo.aim).click({ timeout: todo.timeout });
       } catch (error) {
         if (!todo.optional) throw error;
         say(`optional click went on: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`);
       }
       return;
-    }
+    case "hover": await aimed(page, todo.aim).hover(); return;
     case "fill": await located(page, todo.target).fill(todo.value); return;
     case "type": {
       const field = located(page, todo.target);
@@ -270,51 +317,56 @@ async function run(page: Page, origin: string, todo: Step): Promise<void> {
   }
 }
 
-async function signedInPage(browser: Browser, origin: string, account: Account, locale: string): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale });
+async function signedInPage(browser: Browser, origin: string, account: Account, segment: Segment): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: segment.width, height: segment.height }, locale: segment.locale });
   const signIn = await context.request.post(`${origin}/api/accounts/sessions`, {
     data: { email: account.email, password: account.password, transport: "cookie" },
   });
   if (!signIn.ok()) throw new Error(`sign-in failed: ${String(signIn.status())}`);
   const page = await context.newPage();
   page.on("pageerror", (error) => { say(`PAGE ERROR: ${error.message.slice(0, 300)}`); });
+  page.on("console", (message) => { if (message.type() === "error") say(`CONSOLE ERROR: ${message.text().slice(0, 300)}`); });
   return page;
 }
 
-async function walk(walkFile: string, origin: string, accountsFile: string, out: string): Promise<SegmentResult[]> {
-  const planned = segments(JSON.parse(fs.readFileSync(walkFile, "utf8")));
-  const people = accounts(accountsFile);
-  const shots = path.join(out, "shots");
+interface Walk {
+  readonly file: string;
+  readonly origin: string;
+  readonly accounts: string;
+  readonly pages: string | undefined;
+  readonly out: string;
+}
+
+async function walk(given: Walk): Promise<SegmentResult[]> {
+  const planned = segments(JSON.parse(fs.readFileSync(given.file, "utf8")));
+  const people = accounts(given.accounts);
+  const named = pages(given.pages);
+  const shots = path.join(given.out, "shots");
   fs.mkdirSync(shots, { recursive: true });
   const browser = await chromium.launch({ headless: true, ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}) });
-  const pages = new Map<Role, Page>();
+  const opened = new Map<string, Page>();
   const results: SegmentResult[] = [];
   try {
     for (const [index, segment] of planned.entries()) {
-      const prefix = path.join(shots, `${String(index + 1).padStart(2, "0")}-${segment.role}`);
       const account = people.get(segment.role);
       if (account === undefined) throw new Error(`no account for ${segment.role}`);
-      const page = pages.get(segment.role) ?? await signedInPage(browser, origin, account, segment.locale);
-      pages.set(segment.role, page);
-      say(`SEGMENT ${String(index + 1)}: ${segment.role}`);
+      const context = `${segment.role} ${segment.locale} ${String(segment.width)}x${String(segment.height)}`;
+      const page = opened.get(context) ?? await signedInPage(browser, given.origin, account, segment);
+      opened.set(context, page);
+      say(`SEGMENT ${String(index + 1)}: ${context}`);
       let completed = 0;
-      let shot = 0;
       try {
         for (const planned of segment.actions) {
-          await run(page, origin, planned.step);
+          await run(page, given.origin, named, planned.step);
           if (planned.dump) await controls(page);
-          if (planned.shot !== undefined) {
-            await page.waitForTimeout(500);
-            shot += 1;
-            await page.screenshot({ path: `${prefix}-${String(shot).padStart(2, "0")}-${planned.shot}.png`, fullPage: planned.full });
-          }
+          if (planned.shot !== undefined) await shoot(page, path.join(shots, `${planned.shot}.png`), planned.full, segment);
           completed += 1;
         }
         results.push({ role: segment.role, actions: segment.actions.length, completed });
       } catch (error) {
         const message = error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
         say(`ACTION FAILED: ${message}`);
-        await page.screenshot({ path: `${prefix}-failed.png` });
+        await page.screenshot({ path: path.join(shots, `failed-${String(index + 1)}.png`) });
         await controls(page);
         results.push({ role: segment.role, actions: segment.actions.length, completed, failed: { action: completed + 1, error: message } });
         break;
@@ -330,14 +382,14 @@ async function walk(walkFile: string, origin: string, accountsFile: string, out:
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { origin: { type: "string" }, accounts: { type: "string" }, out: { type: "string" } },
+  options: { origin: { type: "string" }, accounts: { type: "string" }, out: { type: "string" }, pages: { type: "string" } },
 });
 const [walkFile] = positionals;
 if (walkFile === undefined || values.origin === undefined || values.accounts === undefined || values.out === undefined) {
-  console.error("usage: node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder>");
+  console.error("usage: node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder> [--pages <pages.json>]");
   process.exit(2);
 }
-const results = await walk(walkFile, values.origin, values.accounts, values.out);
+const results = await walk({ file: walkFile, origin: values.origin, accounts: values.accounts, pages: values.pages, out: values.out });
 fs.writeFileSync(path.join(values.out, "walk.json"), JSON.stringify({ segments: results }));
 const passed = results.length > 0 && results.every((result) => result.failed === undefined);
 process.exit(passed ? 0 : 1);

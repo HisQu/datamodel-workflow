@@ -40,18 +40,6 @@ class Accounts:
         }
         return json.dumps(people, indent=2)  # noqa: TID251 - the job runs on bare Python
 
-    @classmethod
-    def from_json(cls, text: str) -> Accounts:
-        people = json.loads(text)
-        return cls(
-            administrator=Account(**{key: people["administrator"][key] for key in _FIELDS}),
-            historian=Account(**{key: people["historian"][key] for key in _FIELDS}),
-            historian_id=str(people["historian"]["id"]),
-        )
-
-
-_FIELDS: Final = ("email", "name", "password")
-
 
 def _person(account: Account) -> dict[str, str]:
     return {"email": account.email, "name": account.name, "password": account.password}

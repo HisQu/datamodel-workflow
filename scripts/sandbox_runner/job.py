@@ -1,8 +1,10 @@
 """The sandbox's fleet job: its kind, its asks and its git inputs; nothing about where it runs.
 
 Its step starts its own containers, so the kind sends it only where the fleet sweeps Docker
-(the fleet owner's config). It brings the tip, and RG_data's commit when its seed needs it, as
-git inputs; the walk travels in the step's own arguments."""
+(the fleet owner's config). The job runs this tool from the tool's commit, its first input and
+checkout, and tests the app at the walk's commit, staged beside it as a second input when it
+differs; RG_data's commit comes along when the seed needs it. The walk travels in the step's own
+arguments."""
 
 from __future__ import annotations
 
@@ -30,30 +32,36 @@ RAM_GB: Final = 6
 EST_MIN: Final = 25
 # The job's own deadline on its host; past it, it tears down and fails.
 JOB_DEADLINE_MINUTES: Final = 60
+APP_INPUT: Final = "app"
 RG_DATA_INPUT: Final = "rg_data"
 
 
 def spec(
-    walk: Walk, commit: str, checkout: Path, rg_data: tuple[Path, str] | None
+    walk: Walk, commits: tuple[str, str], checkout: Path, rg_data: tuple[Path, str] | None
 ) -> dict[str, object]:
-    """One walk's job at `commit` of `checkout`; `rg_data`, a repository holding the commit its
-    seed needs."""
+    """One walk's job: `commits` are the tool's and the app's, both in `checkout`'s repository;
+    `rg_data`, a repository holding the commit the seed needs."""
+    tool_commit, app_commit = commits
     argv = [
         "scripts/sandbox.py", "job",
         "--walk-name", walk.name,
         "--walk", walk.text,
         "--seed", walk.seed,
+        "--app-commit", app_commit,
         "--deadline", str(JOB_DEADLINE_MINUTES),
     ]  # fmt: skip
     inputs: list[dict[str, object]] = [
-        {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": commit}}
+        {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": tool_commit}}
     ]
+    if app_commit != tool_commit:
+        source = {"git": checkout.as_posix(), "rev": app_commit}
+        inputs.append({"name": APP_INPUT, "source": source})
     if rg_data is not None:
         repository, rg_commit = rg_data
         source = {"git": repository.as_posix(), "rev": rg_commit}
         inputs.append({"name": RG_DATA_INPUT, "source": source})
     return {
-        "id": f"dmw-sandbox-{walk.name}-{commit[:8]}-{secrets.token_hex(2)}",
+        "id": f"dmw-sandbox-{walk.name}-{app_commit[:8]}-{secrets.token_hex(2)}",
         "group": fleet.GROUP,
         "kind": KIND,
         "priority": fleet.PRIORITY,

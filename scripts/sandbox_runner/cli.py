@@ -39,7 +39,11 @@ def parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     walk = commands.add_parser("walk", help="one fleet job per walk file; wait; collect results")
     walk.add_argument("walks", nargs="+", type=Path, metavar="WALK.json")
-    walk.add_argument("--commit", default="HEAD", help="the code the stacks run (default HEAD)")
+    walk.add_argument(
+        "--commit",
+        default="HEAD",
+        help="the app the stacks run (default HEAD); the job runs this tool from HEAD",
+    )
     walk.add_argument(
         "--deadline",
         type=int,
@@ -54,17 +58,20 @@ def parser() -> argparse.ArgumentParser:
     step.add_argument("--walk-name", required=True)
     step.add_argument("--walk", required=True)
     step.add_argument("--seed", required=True, choices=RECIPES)
+    step.add_argument("--app-commit", required=True)
     step.add_argument("--deadline", type=int, required=True)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     options = parser().parse_args(argv)
     if options.command == "job":
+        recipe = RECIPES[options.seed]
+        walk_job = job_body.WalkJob(options.walk_name, options.walk, recipe, options.app_commit)
         with fleet.logged_to_job_results():
-            return job_body.run_job(options.walk_name, options.walk, options.seed, options.deadline)
+            return job_body.run_job(walk_job, options.deadline)
     try:
         return walk(options)
     except (SandboxError, GateError, Refused) as error:
@@ -90,10 +97,10 @@ def walk(options: argparse.Namespace) -> int:
     if len(set(names)) != len(names):
         message = "two walk files have the same name; each names its job and results"
         raise SandboxError(message)
-    commit = run([tool("git"), "rev-parse", f"{options.commit}^{{commit}}"], ROOT, quiet=True)
-    commit = commit.strip()
+    commits = (resolved("HEAD"), resolved(options.commit))
     jobs = [
-        job.spec(walk, commit, ROOT, rg_data_input(RECIPES[walk.seed], commit)) for walk in walks
+        job.spec(walk, commits, ROOT, rg_data_input(RECIPES[walk.seed], commits[1]))
+        for walk in walks
     ]
     if options.dry_run:
         for spec in jobs:
@@ -136,6 +143,10 @@ def collected(cli: str, job_id: str, deadline: float, results: Path) -> Verdict:
         return Verdict(job_id, ended["state"], f"no results ({reason})", folder)
     outcome = json.loads(summary.read_text(encoding="utf-8")).get("outcome", "no outcome")
     return Verdict(job_id, ended["state"], str(outcome), folder)
+
+
+def resolved(revision: str) -> str:
+    return run([tool("git"), "rev-parse", f"{revision}^{{commit}}"], ROOT, quiet=True).strip()
 
 
 def rg_data_input(recipe: SeedRecipe, commit: str) -> tuple[Path, str] | None:
