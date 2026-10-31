@@ -2,6 +2,23 @@
 
 export const serverToBrowserSchema: object = {
   "$defs": {
+    "ActionRefusal": {
+      "description": "Why an action is not open to a person now; the web says it, and where it can be done.",
+      "enum": [
+        "closed",
+        "saved_not_host",
+        "not_host",
+        "not_own_route",
+        "turn_open",
+        "request_waiting",
+        "no_comment_permission",
+        "no_active_workflow",
+        "step_not_skippable",
+        "step_already_ran"
+      ],
+      "title": "ActionRefusal",
+      "type": "string"
+    },
     "AgentAuthor": {
       "additionalProperties": false,
       "properties": {
@@ -2577,10 +2594,27 @@ export const serverToBrowserSchema: object = {
       "properties": {
         "facts": {"$ref": "#/$defs/ThreadFacts"},
         "thread_id": {"title": "Thread Id", "type": "string"},
-        "type": {"const": "thread_state", "title": "Type", "type": "string"}
+        "type": {"const": "thread_state", "title": "Type", "type": "string"},
+        "viewer": {
+          "$ref": "#/$defs/ThreadViewer",
+          "description": "What this follower may do now (W-22 slice 2); built for each connection, never shared."
+        }
       },
-      "required": ["type", "thread_id", "facts"],
+      "required": ["type", "thread_id", "facts", "viewer"],
       "title": "ThreadStateMessage",
+      "type": "object"
+    },
+    "ThreadViewer": {
+      "additionalProperties": false,
+      "description": "What the person reading may do now, by the Run's rules and their project permission.",
+      "properties": {
+        "actions": {
+          "items": {"$ref": "#/$defs/ViewerAction"},
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "title": "ThreadViewer",
       "type": "object"
     },
     "TitleChangedPayload": {
@@ -4134,6 +4168,46 @@ export const serverToBrowserSchema: object = {
       ],
       "title": "VersionsUsed",
       "type": "object"
+    },
+    "ViewerAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {"$ref": "#/$defs/ViewerActionName"},
+        "refusal": {
+          "anyOf": [
+            {"$ref": "#/$defs/ActionRefusal"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Why it is not open to this person now; `None` when it is."
+        },
+        "target": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The open turn's ID, the waiting request's entry number, or a step key.",
+          "title": "Target"
+        }
+      },
+      "required": ["action"],
+      "title": "ViewerAction",
+      "type": "object"
+    },
+    "ViewerActionName": {
+      "enum": [
+        "post_message",
+        "request_reply",
+        "cancel_turn",
+        "answer_request",
+        "run_step",
+        "skip_step",
+        "run_to",
+        "stop_run_to"
+      ],
+      "title": "ViewerActionName",
+      "type": "string"
     },
     "WaitKind": {
       "enum": ["approval", "slot"],

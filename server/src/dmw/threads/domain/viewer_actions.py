@@ -27,8 +27,6 @@ from dmw.threads.domain.action_rules import (
 from dmw.threads.domain.values import ThreadsModel
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
 
 
@@ -74,9 +72,7 @@ def thread_viewer(
     message, turn and answer routes require; the Workflow actions' route requires reading only."""
 
     def written(*refusals: ActionRefusal | None) -> ActionRefusal | None:
-        if not may_comment:
-            return ActionRefusal.NO_COMMENT_PERMISSION
-        return next((refusal for refusal in refusals if refusal is not None), None)
+        return _commented(may_comment, *refusals)
 
     writing = write_refusal(view, actor)
     actions = [
@@ -107,16 +103,29 @@ def thread_viewer(
                 refusal=written(answer_refusal(view, actor, request.response_kind)),
             )
         )
-    actions.extend(_step_actions(view, actor, outline, written, serves_participants))
+    actions.extend(
+        _step_actions(
+            view, actor, outline, may_comment=may_comment, serves_participants=serves_participants
+        )
+    )
     return ThreadViewer(actions=actions)
+
+
+def _commented(may_comment: bool, *refusals: ActionRefusal | None) -> ActionRefusal | None:  # noqa: FBT001
+    """An action its route requires COMMENT for: refused without it, else by its first rule that
+    refuses."""
+    if not may_comment:
+        return ActionRefusal.NO_COMMENT_PERMISSION
+    return next((refusal for refusal in refusals if refusal is not None), None)
 
 
 def _step_actions(
     view: PathView,
     actor: str,
     outline: WorkflowOutline | None,
-    written: Callable[..., ActionRefusal | None],
-    serves_participants: bool,  # noqa: FBT001 - a fact, passed on
+    *,
+    may_comment: bool,
+    serves_participants: bool,
 ) -> list[ViewerAction]:
     """Each step of the Workflow followed now: run it (the turn route, COMMENT), skip it and
     run to it (the host's Workflow actions); and stop a run to a step."""
@@ -129,8 +138,9 @@ def _step_actions(
             ViewerAction(
                 action=ViewerActionName.RUN_STEP,
                 target=step.key,
-                refusal=written(
-                    run_step_refusal(view, actor, step, serves_participants=serves_participants)
+                refusal=_commented(
+                    may_comment,
+                    run_step_refusal(view, actor, step, serves_participants=serves_participants),
                 ),
             ),
             ViewerAction(
