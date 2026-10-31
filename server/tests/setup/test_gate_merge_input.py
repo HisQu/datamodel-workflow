@@ -96,6 +96,32 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     assert ran == [dataclasses.replace(submitted, workers=spec["requires"]["cores"])]
 
 
+# Spec: the orchestrator, 31 Oct 2026: QL-3's dmw-gate-docker-pytest-27443d84-7511 and QL-12's
+# dmw-gate-linux-c23267e2-72cb, planned by a `just gate` older than the gated commit's, died with
+# argparse's exit 2 and no gate summary. Such a job, with options this gate no longer reads or
+# with no unit, runs nothing and ends its log with a summary that names the fix.
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--local", "--fleet-job", "--only-mongo", "--stack-profile", "focused", "--workers", "2"],
+        ["--local", "--fleet-job", "--workers", "2"],
+    ],
+)
+def test_a_job_an_older_gate_planned_ends_with_a_summary_naming_the_fix(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, argv: list[str]
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    monkeypatch.setenv("FLEET_OUT", str(tmp_path))
+    monkeypatch.delenv(cli.plan.UNIT_VARIABLE, raising=False)
+    monkeypatch.setattr(cli, "local_gate", lambda *_a, **_k: pytest.fail("it runs no plan"))
+
+    assert cli.main(argv) == 1
+
+    log = (tmp_path / cli.fleet.LOG_NAME).read_text(encoding="utf-8")
+    (summary,) = [line for line in log.splitlines() if line.startswith("GATE FAILED")]
+    assert summary.endswith("Merge origin/v2 into the branch and run `just gate` again.")
+
+
 # Spec: PI-5 gates the merge tree without refs; a HEAD containing origin/v2 is gated as it is;
 # a conflict refuses; a stale --purpose merge HEAD refuses before submission, and also without a
 # fleet CLI, before the local fallback (PI-4/5 Sol r3 R3-1).

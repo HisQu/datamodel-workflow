@@ -91,15 +91,29 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
-    arguments = parser().parse_args(argv)
-    if arguments.plan or arguments.raise_to or arguments.reason:
-        return change_plan(arguments)
+    options = parser()
+    arguments, unknown = options.parse_known_args(argv)
     if arguments.fleet_job:
         # Decided where it was submitted: the job runs its unit, deciding nothing (GR-1). Its
-        # verdict stays inside the log the waiting side reads.
+        # verdict stays inside the log the waiting side reads, also when it can't read its plan.
         with fleet.logged_to_job_results():
-            return verdict(lambda: local_gate(plan.GateUnit.from_environment(), fleet_job=True))
+            return verdict(lambda: local_gate(job_unit(unknown), fleet_job=True))
+    if unknown:
+        options.error(f"unrecognized arguments: {' '.join(unknown)}")
+    if arguments.plan or arguments.raise_to or arguments.reason:
+        return change_plan(arguments)
     return verdict(lambda: routed(arguments))
+
+
+def job_unit(unknown: list[str]) -> plan.GateUnit:
+    """Inside a fleet job: the unit it was given. An older `just gate` passed options instead,
+    which this gate no longer reads (`--stack-profile`, `--packaged-install` and others)."""
+    if unknown:
+        message = (
+            f"this job's options {' '.join(unknown)} are no longer read: {plan.OLDER_SUBMITTER}"
+        )
+        raise GateError(message)
+    return plan.GateUnit.from_environment()
 
 
 def verdict(gate: Callable[[], int]) -> int:

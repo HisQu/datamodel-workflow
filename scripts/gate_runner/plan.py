@@ -21,6 +21,12 @@ if TYPE_CHECKING:
 
 UNIT_VARIABLE: Final = "GATE_UNIT_JSON"
 UNIT_FORMAT: Final = "dmw-gate-unit/1"
+# A job's runner is the gated commit's gate, merged onto origin/v2; one that can't read what it
+# was given was planned by another (QL-3's and QL-12's jobs, 31 Oct 2026), and says the fix.
+OLDER_SUBMITTER: Final = (
+    "the `just gate` that planned this job is not the gated commit's. Merge origin/v2 into the "
+    "branch and run `just gate` again."
+)
 FULL_COMMIT: Final = re.compile(r"[0-9a-f]{40}")
 
 
@@ -219,8 +225,9 @@ class GateUnit:
         """The unit a fleet job was given; anything else fails closed, never re-planned."""
         try:
             unit = json.loads(text)
-            if unit.pop("format") != UNIT_FORMAT:
-                raise ValueError(f"not {UNIT_FORMAT}")  # noqa: EM102, TRY301 - caught below
+            if (found := unit.pop("format")) != UNIT_FORMAT:
+                # Another gate planned it: the submitting checkout's and the gated commit's differ.
+                raise ValueError(f"{found!r}, not {UNIT_FORMAT}: {OLDER_SUBMITTER}")  # noqa: EM102, TRY301 - caught below
             workers = unit["workers"]
             if workers is not None and (not isinstance(workers, int) or workers < 1):
                 raise ValueError(f"workers {workers!r}")  # noqa: EM102, TRY301 - caught below
@@ -243,7 +250,7 @@ class GateUnit:
         """Inside a fleet job: its unit, taken out of the environment so no child inherits it."""
         text = os.environ.pop(UNIT_VARIABLE, None)
         if text is None:
-            message = f"a fleet job's gate needs its unit in {UNIT_VARIABLE}, which fleet.job sets."
+            message = f"this fleet job has no gate unit in {UNIT_VARIABLE}: {OLDER_SUBMITTER}"
             raise GateError(message)
         return cls.from_json(text)
 
