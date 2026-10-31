@@ -40,6 +40,7 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread
     from tests.threads.support import World
 
@@ -107,9 +108,10 @@ async def test_a_connector_without_the_feature_is_sent_no_turn_with_step_instruc
 async def test_a_talk_whose_shared_session_opens_fresh_sends_the_reviewed_steps_instructions(
     world: World,
 ) -> None:
-    """Spec: Sol S2 r1 S1: the reviewed step ran in the Run's session, which the PC then gave
-    away; the talk opens a fresh session, so it carries the step's own instructions again, as the
-    reviewed turn sent them."""
+    """Spec: Sol S2 r1 S1 and r2 S1: the reviewed step ran in the Run's session. A first talk
+    continues that session, which holds the step's instructions, so it sends none. The renewed
+    review then waits, the PC gives the session away, and a second talk opens a fresh one: it
+    carries the step's own instructions again, as the step's turn sent them."""
     loaded, careful = await _started(world, ("careful",), talk=True)
     thread_id = loaded.thread.thread_id
 
@@ -120,32 +122,42 @@ async def test_a_talk_whose_shared_session_opens_fresh_sends_the_reviewed_steps_
         first = started_turns(socket)[0]
         await annotate_and_finish(world, socket, first)
         await settle(world, socket)
+        continued = await _talk(world, thread_id, "talk-continued")
+        await socket.wait_for("turn.start", count=2)
+        await annotate_and_finish(world, socket, started_turns(socket)[1], place="Irgendwo")
+        await settle(world, socket)
         evicted = {"session_key": str(at(first, "agent_session", "key")), "reason": "evicted"}
         socket.push("agent_session.closed", evicted)
         await socket.until_handled()
-        waiting = (await world.threads.runner.load(thread_id)).view.open_human_step
-        assert waiting is not None
-        talk = await world.threads.conversation.request_turn(
-            thread_id,
-            turn_kind=TurnKind.STEP,
-            step_key=None,
-            step=None,
-            input_entries={},
-            client_key="talk",
-            actor=world.host,
-            talk=TalkRequest(
-                review_entry=waiting.request_entry, request="Mark every place.", reviewed=None
-            ),
-        )
+        fresh = await _talk(world, thread_id, "talk-fresh")
 
-    payload = talk.payload
-    assert isinstance(payload, TurnRequestedPayload)
-    assert payload.session.mode is AgentSessionMode.FRESH
-    sent = [
-        block.text for block in payload.input if block.purpose is InputPurpose.STEP_INSTRUCTIONS
-    ]
+    assert continued.session.mode is AgentSessionMode.CONTINUE
+    assert InputPurpose.STEP_INSTRUCTIONS not in [block.purpose for block in continued.input]
+    assert continued.versions_used.step_instructions is None
+    assert fresh.session.mode is AgentSessionMode.FRESH
+    sent = [block.text for block in fresh.input if block.purpose is InputPurpose.STEP_INSTRUCTIONS]
     assert sent == [CAREFUL.text]
-    assert payload.versions_used.step_instructions == str(careful)
+    assert fresh.versions_used.step_instructions == str(careful)
+
+
+async def _talk(world: World, thread_id: ThreadId, client_key: str) -> TurnRequestedPayload:
+    """A talk with the agent whose output the waiting review shows; its frozen request."""
+    waiting = (await world.threads.runner.load(thread_id)).view.open_human_step
+    assert waiting is not None
+    entry = await world.threads.conversation.request_turn(
+        thread_id,
+        turn_kind=TurnKind.STEP,
+        step_key=None,
+        step=None,
+        input_entries={},
+        client_key=client_key,
+        actor=world.host,
+        talk=TalkRequest(
+            review_entry=waiting.request_entry, request="Mark every place.", reviewed=None
+        ),
+    )
+    assert isinstance(entry.payload, TurnRequestedPayload)
+    return entry.payload
 
 
 def _blocks(start: dict[str, object]) -> list[tuple[str, str]]:

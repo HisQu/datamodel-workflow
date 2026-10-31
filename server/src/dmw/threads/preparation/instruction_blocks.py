@@ -49,8 +49,8 @@ async def step_instructions(
 
 
 def reviewed_instructions(request: TurnRequestedPayload) -> StepInstructions | None:
-    """The step's own instructions as the reviewed turn sent them, frozen; `None` where it sent
-    none, as every turn recorded before them."""
+    """The step's own instructions as this turn sent them, frozen; `None` where it sent none:
+    a continued talk, a step without its own, and every turn recorded before them."""
     blocks = [block for block in request.input if block.purpose is InputPurpose.STEP_INSTRUCTIONS]
     pin = request.versions_used.step_instructions
     if not blocks or pin is None:
