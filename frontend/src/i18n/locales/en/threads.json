@@ -677,6 +677,7 @@
     "changeBound": "Change",
     "changeBoundHint": "Choose other items for {{items}} in the project's bindings",
     "label": "Workflow steps",
+    "graph": "Graph",
     "openRun": "Open the run graph beside",
     "reads": "Reads",
     "runAll": "Run all",

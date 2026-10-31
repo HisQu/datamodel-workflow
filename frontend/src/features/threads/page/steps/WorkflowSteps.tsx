@@ -5,7 +5,7 @@ import type { WorkflowListing } from "../../../../api/content/workflowsApi";
 import { stepDisplayStatesOf, type StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { appPaths } from "../../../../shared/routing/appPaths";
-import { WorkspaceLink } from "../../../../shell/workspace";
+import { useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
@@ -39,8 +39,8 @@ interface WorkflowStepsProps {
  * The Thread's Workflow as its steps, like a notebook (Johannes, 28 Oct, F100): the current
  * step open, the steps before it folded into one line, the steps after it one line each; one
  * of those opens at a time, and closes when the current step moves on (TR-B1-04).
- * The Workflow's name opens the run graph beside the Run (WD-4): every step's state and what
- * its latest attempt made (F103). Each row names its state as module C shows it (W-22). The host runs one step at a time, all of them ("Run all"), or up to a step
+ * "Graph" opens the run graph beside the Run (WD-4, D-1): every step's state and what its
+ * latest attempt made (F103). Each row names its state as module C shows it (W-22). The host runs one step at a time, all of them ("Run all"), or up to a step
  * ("Run to here"); the server runs the steps up to it (`run_to`), and this shows how far it
  * runs, with Stop. At any step the host may switch to another Workflow fed by the outputs so
  * far, which show folded at the foot; the Workflows left fold into a line each (F126).
@@ -51,6 +51,7 @@ const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermine
 export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
+  const workspace = useWorkspace();
   const [switching, setSwitching] = useState(false);
   const switchOptions = useSwitchOptions(threadId, `${overview.workflow ?? ""} ${JSON.stringify(progress)}`);
   const order = Object.keys(progress);
@@ -135,9 +136,11 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   return (
     <section aria-label={t("threads.steps.label")} className="app-card space-y-2 p-3">
       <header className="flex flex-wrap items-center gap-2 text-xs">
-        <WorkspaceLink route={appPaths.runGraph(threadId)} placement="beside" className="app-link font-semibold" title={t("threads.steps.openRun")}>
-          {workflowName ?? t("threads.workflow.unnamed")}
-        </WorkspaceLink>
+        <span className="app-text font-semibold">{workflowName ?? t("threads.workflow.unnamed")}</span>
+        {/* The run graph beside the Run (WD-4, D-1); the header's link opens the Workflow itself. */}
+        <AppButton variant="secondary" size="xs" title={t("threads.steps.openRun")} onClick={() => { workspace.open(appPaths.runGraph(threadId), { placement: "beside" }); }}>
+          {t("threads.steps.graph")}
+        </AppButton>
         {followed === null || (followed.active && !followed.completed)
           ? null
           : evidence(followed.completed ? followed.completed_entry : null, <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>)}

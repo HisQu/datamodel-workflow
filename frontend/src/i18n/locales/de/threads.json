@@ -682,6 +682,7 @@
     "changeBound": "Ändern",
     "changeBoundHint": "Andere Elemente für {{items}} in den Bindungen des Projekts wählen",
     "label": "Workflow-Schritte",
+    "graph": "Graph",
     "openRun": "Den Graph des Durchlaufs daneben öffnen",
     "reads": "Liest",
     "runAll": "Alle ausführen",
