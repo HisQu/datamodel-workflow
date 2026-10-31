@@ -219,8 +219,9 @@ def walk(options: argparse.Namespace) -> int:
     if job_set.submit(jobs) is None:
         message = "the fleet's coordinator can't be reached; nothing runs here instead"
         raise SandboxError(message)
-    for job_id in job_set.ids:
-        print(f"Submitted {job_id} ({job.KIND}); `fleet why {job_id}` says what it waits for.")
+    for spec in jobs:
+        job_id = spec["id"]
+        print(f"Submitted {job_id} ({spec['kind']}); `fleet why {job_id}` says what it waits for.")
     print(f"Each job's results go into {results} as it ends.")
     verdicts: list[Verdict] = []
     try:
