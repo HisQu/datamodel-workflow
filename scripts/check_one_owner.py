@@ -39,10 +39,8 @@ Six rules of the workspace check (`docs/components/web-app.md`, WA-13), over `fr
 One rule of the kernel's references (C1-01), over the server's code (`server/src/dmw`):
 
 - `version-reference`: only `dmw.kernel.refs` (the text forms) and `dmw.kernel.reference_texts`
-  (the field types built on them) read a version reference, `<id>@<object id>`. A regular
-  expression or a field's `pattern=` that names `@` with a 40- or 64-character hash, or a
-  `split`, `rsplit`, `partition` or `rpartition` on `"@"`, elsewhere is a finding; one on an
-  e-mail address is not. Building a reference by pasting text is not checked here.
+  (the field types built on them) read a version reference, `<id>@<object id>`. What counts as
+  a site is in `scripts/one_owner_python.py`.
 
 Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed
 file may not gain sites, and the list only shrinks. Test files are not checked. Run from the
@@ -64,6 +62,8 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from one_owner_python import PYTHON_REGEX_CALLS, version_reference_sites
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
@@ -79,12 +79,6 @@ _WHOLE_ENVIRONMENT: Final = re.compile(r"\bprocess\.env\b(?!\s*(?:\[|\??\.))")
 _SERVICE_WORD: Final = re.compile(r"(?:(?<![A-Za-z])|(?<=\\[A-Za-z]))service(?![A-Za-z])", re.IGNORECASE)
 _REGEX_LITERAL: Final = re.compile(r"(?<![\w)\]\"'`])/((?:[^/\\\n\[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)/[dgimsuy]*")
 _REGEX_CONSTRUCTOR: Final = re.compile(r"\bRegExp\(\s*([\"'`])((?:[^\\]|\\.)*?)\1")
-_PYTHON_REGEX_CALLS: Final = frozenset(
-    {"compile", "match", "fullmatch", "search", "sub", "subn", "findall", "finditer", "split"}
-)
-# A version reference's object ID: a Git hash of 40 (SHA-1) or 64 (SHA-256) hex characters.
-_OBJECT_ID_LENGTH: Final = re.compile(r"\{(?:40|64)\}")
-_AT_SPLITS: Final = frozenset({"split", "rsplit", "partition", "rpartition"})
 
 _VOCABULARY_FILE: Final = "server/src/dmw/content/process/graph/dmw-process.ttl"
 _STANDARD_NAMESPACES: Final = "server/src/dmw/kernel/rdf_vocabularies.py"
@@ -218,7 +212,7 @@ def _python_service_sites(path: Path) -> Iterator[int]:
         elif isinstance(node, ast.Call):
             function = node.func
             name = function.attr if isinstance(function, ast.Attribute) else ""
-            patterns = [node.args[0]] if name in _PYTHON_REGEX_CALLS and node.args else []
+            patterns = [node.args[0]] if name in PYTHON_REGEX_CALLS and node.args else []
             patterns += [keyword.value for keyword in node.keywords if keyword.arg == "pattern"]
             if any(
                 isinstance(pattern, ast.Constant)
@@ -227,46 +221,6 @@ def _python_service_sites(path: Path) -> Iterator[int]:
                 for pattern in patterns
             ):
                 yield node.lineno
-
-
-def _literal_text(node: ast.expr) -> str:
-    """A string's literal text; an f-string's literal parts, joined."""
-    if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        return node.value
-    if isinstance(node, ast.JoinedStr):
-        return "".join(
-            part.value
-            for part in node.values
-            if isinstance(part, ast.Constant) and isinstance(part.value, str)
-        )
-    return ""
-
-
-def _names_version_reference(pattern: str) -> bool:
-    return "@" in pattern and _OBJECT_ID_LENGTH.search(pattern) is not None
-
-
-def version_reference_sites(path: Path) -> Iterator[int]:
-    if path.suffix != ".py":
-        return
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
-        if not isinstance(node, ast.Call):
-            continue
-        method = node.func.attr if isinstance(node.func, ast.Attribute) else ""
-        first = _literal_text(node.args[0]) if node.args else ""
-        # A regular expression, or a field's `pattern=` (Pydantic's Field, StringConstraints).
-        patterns = [first] if method in _PYTHON_REGEX_CALLS else []
-        patterns += [
-            _literal_text(keyword.value) for keyword in node.keywords if keyword.arg == "pattern"
-        ]
-        if any(_names_version_reference(pattern) for pattern in patterns) or (
-            # A split at "@"; an e-mail address splits there too, into local part and domain.
-            method in _AT_SPLITS
-            and first == "@"
-            and isinstance(node.func, ast.Attribute)
-            and "email" not in ast.unparse(node.func.value).lower()
-        ):
-            yield node.lineno
 
 
 def _repository_of(path: Path) -> Path | None:
