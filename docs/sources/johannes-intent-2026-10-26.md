@@ -2194,3 +2194,13 @@ To the orchestrator, 31 Oct, about 00:05, with screenshots of T3's thread-detail
 > no i can't delete it myself
 >
 > And the drive load is compeltely getting trashed, like again there seems to be no awareness of PCs resources and usage of the fleet which is quite empty, i think priority is fixing those basics FIRST
+
+To the orchestrator, 31 Oct, about 01:50:
+
+> did you pick the agents back up that ran into the rate limit earlier?
+
+To the orchestrator, 31 Oct, about 02:33, two messages:
+
+> please finish up the items that are onging now, then keep the main bottlenecking task running and leave the others until in 5 hours, where you spin them back up
+
+> i ll be away so please take aactions and decisions yourself for now, you can confront me in the morning on decisions i might need to review that you took, make sure to not get blocked, i allow full access
