@@ -4894,7 +4894,7 @@ export interface components {
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
          * @enum {string}
          */
-        ActionRefusal: "closed" | "saved_not_host" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "no_comment_permission";
+        ActionRefusal: "closed" | "saved_not_host" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "no_comment_permission" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -17888,7 +17888,7 @@ export interface components {
             refusal?: components["schemas"]["ActionRefusal"] | null;
             /**
              * Target
-             * @description The open turn's ID, or the waiting request's entry number.
+             * @description The open turn's ID, the waiting request's entry number, or a step key.
              */
             target?: string | null;
         };
@@ -17896,7 +17896,7 @@ export interface components {
          * ViewerActionName
          * @enum {string}
          */
-        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request";
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to";
         /**
          * WaitKind
          * @enum {string}

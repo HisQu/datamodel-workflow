@@ -298,7 +298,10 @@
           "not_own_route",
           "turn_open",
           "request_waiting",
-          "no_comment_permission"
+          "no_comment_permission",
+          "no_active_workflow",
+          "step_not_skippable",
+          "step_already_ran"
         ],
         "title": "ActionRefusal",
         "type": "string"
@@ -21688,7 +21691,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The open turn's ID, or the waiting request's entry number.",
+            "description": "The open turn's ID, the waiting request's entry number, or a step key.",
             "title": "Target"
           }
         },
@@ -21697,7 +21700,16 @@
         "type": "object"
       },
       "ViewerActionName": {
-        "enum": ["post_message", "request_reply", "cancel_turn", "answer_request"],
+        "enum": [
+          "post_message",
+          "request_reply",
+          "cancel_turn",
+          "answer_request",
+          "run_step",
+          "skip_step",
+          "run_to",
+          "stop_run_to"
+        ],
         "title": "ViewerActionName",
         "type": "string"
       },

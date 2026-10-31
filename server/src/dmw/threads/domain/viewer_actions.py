@@ -16,14 +16,20 @@ from pydantic import Field
 from dmw.threads.domain.action_rules import (
     ActionRefusal,
     answer_refusal,
+    host_refusal,
     route_refusal,
+    run_step_refusal,
+    run_to_refusal,
+    skip_refusal,
     turn_refusal,
     write_refusal,
 )
 from dmw.threads.domain.values import ThreadsModel
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.path_types import PathView
+    from collections.abc import Callable
+
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
 
 
 class ViewerActionName(StrEnum):
@@ -34,12 +40,18 @@ class ViewerActionName(StrEnum):
     ANSWER_REQUEST = "answer_request"
     """Answer the person step that waits, by whoever may write; a review's or a memory's owner
     answers through its own view, which decides by its owner's rules."""
+    RUN_STEP = "run_step"
+    """Run, rerun or try a step again; whether its inputs are ready is its plan's."""
+    SKIP_STEP = "skip_step"
+    RUN_TO = "run_to"
+    """Run the Workflow up to a step (F100)."""
+    STOP_RUN_TO = "stop_run_to"
 
 
 class ViewerAction(ThreadsModel):
     action: ViewerActionName
     target: str | None = None
-    """The open turn's ID, or the waiting request's entry number."""
+    """The open turn's ID, the waiting request's entry number, or a step key."""
     refusal: ActionRefusal | None = None
     """Why it is not open to this person now; `None` when it is."""
 
@@ -51,10 +63,15 @@ class ThreadViewer(ThreadsModel):
 
 
 def thread_viewer(
-    view: PathView, actor: str, *, may_comment: bool, serves_participants: bool
+    view: PathView,
+    actor: str,
+    outline: WorkflowOutline | None,
+    *,
+    may_comment: bool,
+    serves_participants: bool,
 ) -> ThreadViewer:
-    """`may_comment`: module A lets `actor` write in the project's Runs (COMMENT), which every
-    write command's route requires."""
+    """`may_comment`: module A lets `actor` write in the project's Runs (COMMENT), which the
+    message, turn and answer routes require; the Workflow actions' route requires reading only."""
 
     def written(*refusals: ActionRefusal | None) -> ActionRefusal | None:
         if not may_comment:
@@ -90,4 +107,49 @@ def thread_viewer(
                 refusal=written(answer_refusal(view, actor, request.response_kind)),
             )
         )
+    actions.extend(_step_actions(view, actor, outline, written, serves_participants))
     return ThreadViewer(actions=actions)
+
+
+def _step_actions(
+    view: PathView,
+    actor: str,
+    outline: WorkflowOutline | None,
+    written: Callable[..., ActionRefusal | None],
+    serves_participants: bool,  # noqa: FBT001 - a fact, passed on
+) -> list[ViewerAction]:
+    """Each step of the Workflow followed now: run it (the turn route, COMMENT), skip it and
+    run to it (the host's Workflow actions); and stop a run to a step."""
+    if outline is None or not view.step_progress:
+        return []
+    hosting = host_refusal(view, actor) or write_refusal(view, actor)
+    actions: list[ViewerAction] = []
+    for step in outline.steps:
+        actions += [
+            ViewerAction(
+                action=ViewerActionName.RUN_STEP,
+                target=step.key,
+                refusal=written(
+                    run_step_refusal(view, actor, step, serves_participants=serves_participants)
+                ),
+            ),
+            ViewerAction(
+                action=ViewerActionName.SKIP_STEP,
+                target=step.key,
+                refusal=hosting or skip_refusal(view, step.key),
+            ),
+            ViewerAction(
+                action=ViewerActionName.RUN_TO,
+                target=step.key,
+                refusal=hosting or run_to_refusal(view, step.key),
+            ),
+        ]
+    if view.run_to is not None:
+        actions.append(
+            ViewerAction(
+                action=ViewerActionName.STOP_RUN_TO,
+                target=view.run_to,
+                refusal=hosting or run_to_refusal(view, None),
+            )
+        )
+    return actions

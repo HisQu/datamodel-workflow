@@ -86,6 +86,7 @@ class ThreadCaller:
         return thread_viewer(
             overview.loaded.view,
             str(self.principal.user_id),
+            overview.loaded.outline,
             may_comment=may_comment,
             serves_participants=overview.serves_participants,
         )
