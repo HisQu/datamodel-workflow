@@ -1,11 +1,14 @@
 # ruff: noqa: T201
-"""`just sandbox` on this PC, and the job's step on its fleet host.
+"""`just sandbox` on this PC, and the jobs' steps on their fleet host.
 
 just sandbox walk <walk.json>... [--commit REV] [--deadline MINUTES] [--results DIR] [--dry-run]
     one fleet job per walk file; waits for them all, copies each job's results into
     .local/sandbox.results/<run>/<job id>/ beside the shared checkout, and prints each verdict
-scripts/sandbox.py job ...
-    the job's step on its host, as job.py builds it"""
+just sandbox up --run NAME [--commit REV] [--seed NAME] [--for MINUTES] [--deadline MINUTES]
+    a held stack for walkers and connectors on this PC (session.py); stays until `down`
+just sandbox down --run NAME | just sandbox status --run NAME
+scripts/sandbox.py job | job-up | job-hold ...
+    the jobs' steps on their host, as job.py builds them"""
 
 from __future__ import annotations
 
@@ -22,13 +25,22 @@ from gate_runner import fleet
 from gate_runner.common import ROOT, GateError, capture, run
 from worktree_guards import Refused, worktree_root
 
-from . import SandboxError, job, job_body
+from . import SandboxError, held, job, job_body, session
 from .seeds import RECIPES, SeedRecipe, rg_data_commit
 from .stack import tool
 from .walks import read_walk
 
 DEFAULT_DEADLINE_MINUTES = 120
 RESULTS_FOLDER = "sandbox.results"
+DEFAULT_SEED = "rg-texts"
+
+
+def held_minutes(text: str) -> int:
+    minutes = int(text)
+    if not 1 <= minutes <= job.MOST_HELD_MINUTES:
+        message = f"a stack is held 1 to {job.MOST_HELD_MINUTES} minutes; split a longer round"
+        raise argparse.ArgumentTypeError(message)
+    return minutes
 
 
 def parser() -> argparse.ArgumentParser:
@@ -39,27 +51,52 @@ def parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     walk = commands.add_parser("walk", help="one fleet job per walk file; wait; collect results")
     walk.add_argument("walks", nargs="+", type=Path, metavar="WALK.json")
-    walk.add_argument(
-        "--commit",
-        default="HEAD",
-        help="the app the stacks run (default HEAD); the job runs this tool from HEAD",
-    )
-    walk.add_argument(
-        "--deadline",
-        type=int,
-        default=DEFAULT_DEADLINE_MINUTES,
-        metavar="MINUTES",
-        help="how long to wait for all jobs, queue time included (default %(default)s)",
-    )
     walk.add_argument("--results", type=Path, help="where results go (default: a new run folder)")
     walk.add_argument("--dry-run", action="store_true", help="print the jobs, submit nothing")
-    # The job's step, as job.py builds it.
+    up = commands.add_parser("up", help="a held stack for walkers and connectors on this PC")
+    up.add_argument("--run", required=True, help="the run folder's name")
+    up.add_argument("--seed", choices=RECIPES, default=DEFAULT_SEED)
+    up.add_argument(
+        "--for",
+        dest="minutes",
+        type=held_minutes,
+        default=job.MOST_HELD_MINUTES,
+        metavar="MINUTES",
+        help=f"how long the stack is held, at most {job.MOST_HELD_MINUTES} (the default)",
+    )
+    up.add_argument("--connector-version", help="the published release (default: current)")
+    up.add_argument(
+        "--browser-checkout",
+        type=Path,
+        default=ROOT,
+        help="a checkout whose frontend packages the walk helpers load (default: this one)",
+    )
+    for asking in (walk, up):
+        asking.add_argument(
+            "--commit",
+            default="HEAD",
+            help="the app the stacks run (default HEAD); the job runs this tool from HEAD",
+        )
+        asking.add_argument(
+            "--deadline",
+            type=int,
+            default=DEFAULT_DEADLINE_MINUTES,
+            metavar="MINUTES",
+            help="how long to wait for the fleet, queue time included (default %(default)s)",
+        )
+    for name in ("down", "status"):
+        commands.add_parser(name).add_argument("--run", required=True)
+    # The jobs' steps, as job.py builds them.
     step = commands.add_parser("job")
     step.add_argument("--walk-name", required=True)
     step.add_argument("--walk", required=True)
-    step.add_argument("--seed", required=True, choices=RECIPES)
-    step.add_argument("--app-commit", required=True)
-    step.add_argument("--deadline", type=int, required=True)
+    for name in ("job-up", "job-hold"):
+        commands.add_parser(name).add_argument("--port", type=int, required=True)
+    for name in ("job", "job-up", "job-hold"):
+        steps = commands.choices[name]
+        steps.add_argument("--seed", required=True, choices=RECIPES)
+        steps.add_argument("--app-commit", required=True)
+        steps.add_argument("--deadline", type=int, required=True)
     return parser
 
 
@@ -67,16 +104,68 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     options = parser().parse_args(argv)
-    if options.command == "job":
-        recipe = RECIPES[options.seed]
-        walk_job = job_body.WalkJob(options.walk_name, options.walk, recipe, options.app_commit)
-        with fleet.logged_to_job_results():
-            return job_body.run_job(walk_job, options.deadline)
+    if options.command.startswith("job"):
+        return job_step(options)
     try:
-        return walk(options)
+        match options.command:
+            case "walk":
+                return walk(options)
+            case "up":
+                return up(options)
+            case "down":
+                return session.down(fleet_cli(), session.Run.named(options.run))
+            case _:
+                return status(options)
     except (SandboxError, GateError, Refused) as error:
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
         return 1
+
+
+def job_step(options: argparse.Namespace) -> int:
+    """A job's step on its fleet host; all it prints goes into the job's results too."""
+    recipe = RECIPES[options.seed]
+    with fleet.logged_to_job_results():
+        if options.command == "job":
+            walk_job = job_body.WalkJob(options.walk_name, options.walk, recipe, options.app_commit)
+            return job_body.run_walk_job(walk_job, options.deadline)
+        held_job = held.HeldJob(recipe, options.app_commit, options.port)
+        if options.command == "job-up":
+            return held.run_up(held_job, options.deadline)
+        return held.run_hold(held_job, options.deadline)
+
+
+def fleet_cli() -> str:
+    if (cli := fleet.fleet_cli()) is None:
+        message = f"no fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH)"
+        raise SandboxError(message)
+    return cli
+
+
+def sources(app_revision: str, recipe: SeedRecipe) -> job.Sources:
+    """The job's code and data: this tool at HEAD, the app at its revision, RG_data if seeded."""
+    app_commit = resolved(app_revision)
+    rg_data = rg_data_input(recipe, app_commit)
+    return job.Sources(ROOT, resolved("HEAD"), app_commit, rg_data)
+
+
+def up(options: argparse.Namespace) -> int:
+    held_session = session.Session(
+        run=session.Run.named(options.run),
+        seed=options.seed,
+        sources=sources(options.commit, RECIPES[options.seed]),
+        minutes=options.minutes,
+        connector_version=options.connector_version or session.current_release(),
+        browser_checkout=options.browser_checkout.resolve(),
+    )
+    return session.up(fleet_cli(), held_session, options.deadline)
+
+
+def status(options: argparse.Namespace) -> int:
+    run_state = session.Run.named(options.run).state()
+    print(json.dumps(run_state, indent=2))  # noqa: TID251 - shown to people as it is stored
+    if isinstance(job_id := run_state.get("job"), str):
+        print(capture([fleet_cli(), "status", job_id]).stdout)
+    return 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,19 +186,12 @@ def walk(options: argparse.Namespace) -> int:
     if len(set(names)) != len(names):
         message = "two walk files have the same name; each names its job and results"
         raise SandboxError(message)
-    commits = (resolved("HEAD"), resolved(options.commit))
-    jobs = [
-        job.spec(walk, commits, ROOT, rg_data_input(RECIPES[walk.seed], commits[1]))
-        for walk in walks
-    ]
+    jobs = [job.spec(walk, sources(options.commit, RECIPES[walk.seed])) for walk in walks]
     if options.dry_run:
         for spec in jobs:
             print(fleet.job_text(spec))
         return 0
-    cli = fleet.fleet_cli()
-    if cli is None:
-        message = f"no fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH)"
-        raise SandboxError(message)
+    cli = fleet_cli()
     results = options.results or run_folder()
     submitted: list[str] = []
     try:

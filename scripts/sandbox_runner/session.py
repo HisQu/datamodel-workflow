@@ -1,0 +1,283 @@
+# ruff: noqa: T201
+"""A held stack's session on the asking PC: `just sandbox up` and `down`.
+
+`up` submits a held job (held.py) on a free port of this PC, waits until its up step has
+ended, fetches the seed's accounts, forwards that port to the job's host (`fleet forward`, which
+ends with the job), pairs and runs the walkers' connectors (connectors.py), and keeps them
+running until `down`, the job's end or the forward's. Run it as a background task: it stays in
+the foreground until then. Whatever ended it, the connectors forget the stack, the forward
+stops, the job is cancelled, and the job's logs come back into the run folder.
+
+The run folder, `.local/sandbox.runs/<run>/` beside the shared checkout, has the layout the walk
+helpers read: state.json (origin, worktree, connector_exe, phase, job), accounts.json,
+connectors/<role>/, logs/ (connector-<role>.log, forward.log, the job's server.log and
+web.log at the end)."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import time
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from gate_runner import fleet
+from gate_runner.common import ROOT, GateError, capture
+from gate_runner.snapshot import try_lock
+from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
+
+from . import SandboxError, connectors, job, seeds
+from .accounts import Account
+from .stack import Service, free_port, ready
+from .walks import ROLES
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .walks import Role
+
+RUNS_FOLDER: Final = "sandbox.runs"
+RELEASES_FOLDER: Final = "connector-releases"
+STEP_POLL_SECONDS: Final = 15
+READY_SECONDS: Final = 300
+DOWN_SECONDS: Final = 300
+# A connector that stopped is started again, at most this often.
+RESTART_SECONDS: Final = 15
+
+
+@dataclass(frozen=True, slots=True)
+class Run:
+    folder: Path
+
+    @classmethod
+    def named(cls, name: str) -> Run:
+        return cls(worktree_root(ROOT).parent / RUNS_FOLDER / name)
+
+    @property
+    def logs(self) -> Path:
+        return self.folder / "logs"
+
+    @property
+    def stop_file(self) -> Path:
+        return self.folder / "stop"
+
+    def state(self) -> dict[str, object]:
+        file = self.folder / "state.json"
+        return dict(json.loads(file.read_text(encoding="utf-8"))) if file.is_file() else {}
+
+    def update(self, **values: object) -> None:
+        text = json.dumps(self.state() | values, indent=2)  # noqa: TID251 - read by the helpers
+        temporary = self.folder / "state.json.tmp"
+        temporary.write_text(text, encoding="utf-8")
+        temporary.replace(self.folder / "state.json")
+
+    def connector(self, role: Role) -> connectors.Connector:
+        return connectors.Connector(
+            role, self.folder / "connectors" / role, self.logs / f"connector-{role}.log"
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Session:
+    """What `up` was asked for."""
+
+    run: Run
+    seed: str
+    sources: job.Sources
+    minutes: int
+    connector_version: str
+    browser_checkout: Path
+
+
+def releases() -> Path:
+    return worktree_root(ROOT).parent / RELEASES_FOLDER
+
+
+def current_release() -> str:
+    return (releases() / "current").read_text(encoding="utf-8").strip()
+
+
+def up(cli: str, session: Session, queue_minutes: int) -> int:
+    """Hold a stack for walkers on this PC until `down` or its end; 0 when it was held."""
+    run = session.run
+    run.logs.mkdir(parents=True, exist_ok=True)
+    supervisor = try_lock(run.folder / "supervisor.lock")
+    if supervisor is None:
+        message = (
+            f"run {run.folder.name} is up already; `just sandbox down --run {run.folder.name}`"
+        )
+        raise SandboxError(message)
+    with supervisor:
+        run.stop_file.unlink(missing_ok=True)
+        (run.folder / "OWNER.txt").write_text(
+            "A held sandbox session (scripts/sandbox_runner/README.md): fictional accounts and "
+            "data only. `just sandbox down` ends it; its owner removes the folder once the walks "
+            "citing it are reported.\n",
+            encoding="utf-8",
+        )
+        port = free_port()
+        origin = f"http://127.0.0.1:{port}"
+        job_id = fleet.submit(
+            cli, job.held_spec(session.seed, session.sources, port, session.minutes)
+        )
+        if job_id is None:
+            message = "the fleet's coordinator can't be reached; nothing runs here instead"
+            raise SandboxError(message)
+        run.update(
+            phase="queued", job=job_id, origin=origin, commit=session.sources.app_commit,
+            worktree=str(session.browser_checkout), seed=session.seed,
+        )  # fmt: skip
+        print(f"Submitted {job_id}; `fleet why {job_id}` says what it waits for.", flush=True)
+        return held(cli, session, job_id, origin, time.monotonic() + queue_minutes * 60)
+
+
+def held(cli: str, session: Session, job_id: str, origin: str, queue_deadline: float) -> int:
+    run = session.run
+    forward: Service | None = None
+    running: dict[Role, Service] = {}
+    executable: Path | None = None
+    try:
+        holding(cli, job_id, queue_deadline)
+        copy_results(cli, job_id, run)
+        for seed_file in seeds.SEED_FILES:
+            if (run.folder / "job" / job_id / seed_file).is_file():
+                shutil.copyfile(run.folder / "job" / job_id / seed_file, run.folder / seed_file)
+        port = origin.rsplit(":", 1)[1]
+        forward = Service(
+            [cli, "forward", job_id, port, "--local", port, "--deadline", str(session.minutes)],
+            run.folder,
+            dict(os.environ),
+            run.logs / "forward.log",
+        )
+        answered(origin, forward)
+        executable = connectors.extracted(
+            releases(),
+            session.connector_version,
+            run.folder / f"connector-{session.connector_version}",
+        )
+        run.update(phase="pairing", connector_exe=str(executable))
+        logins = connectors.logins_folder(shared_checkout())
+        for role, account in people(run).items():
+            connector = run.connector(role)
+            connectors.prepared(connector, logins)
+            connectors.pair(executable, connector, origin, account)
+            running[role] = connectors.started(executable, connector, origin)
+        run.update(phase="ready")
+        print(f"READY {origin} (run folder {run.folder})", flush=True)
+        supervise(run, executable, origin, forward, running)
+    finally:
+        run.update(phase="stopping")
+        for role, service in running.items():
+            service.stop()
+            if executable is not None:
+                answer = connectors.forget(executable, run.connector(role), origin)
+                print(f"{role}'s connector forgot {origin}: {answer}")
+        for role in ROLES:
+            connectors.unlinked(run.connector(role))
+        if forward is not None:
+            forward.stop()
+        ended = ended_job(cli, job_id)
+        copy_results(cli, job_id, run)
+        run.update(phase="down", job_state=ended)
+        run.stop_file.unlink(missing_ok=True)
+    return 0
+
+
+def holding(cli: str, job_id: str, deadline: float) -> None:
+    """Until the job's up step has ended and its hold step runs."""
+    while time.monotonic() < deadline:
+        status = json.loads(capture([cli, "status", job_id, "--json"]).stdout or "{}")
+        state, step = status.get("state"), status.get("step")
+        if state in {"done", "failed", "cancelled"}:
+            message = f"{job_id} ended ({state}) before it held; see its up.json in the run folder"
+            raise SandboxError(message)
+        if state == "running" and isinstance(step, int) and step >= 2:
+            return
+        time.sleep(STEP_POLL_SECONDS)
+    message = (
+        f"{job_id} did not reach its hold step in time; it keeps its place (`fleet why {job_id}`)"
+    )
+    raise SandboxError(message)
+
+
+def answered(origin: str, forward: Service) -> None:
+    """Until the held app answers through the forward."""
+    deadline = time.monotonic() + READY_SECONDS
+    while not ready(origin):
+        if not forward.running():
+            message = "the forward ended; see logs/forward.log"
+            raise SandboxError(message)
+        if time.monotonic() > deadline:
+            message = f"the held app did not answer at {origin} within {READY_SECONDS} s"
+            raise SandboxError(message)
+        time.sleep(2)
+
+
+def supervise(
+    run: Run, executable: Path, origin: str, forward: Service, running: dict[Role, Service]
+) -> None:
+    """Until `down`, or the forward's end, which comes with the job's; a connector that stopped
+    starts again."""
+    restarted: dict[Role, float] = {}
+    while not run.stop_file.exists() and forward.running():
+        for role, service in running.items():
+            idle = time.monotonic() - restarted.get(role, 0.0)
+            if not service.running() and idle > RESTART_SECONDS:
+                running[role] = connectors.started(executable, run.connector(role), origin)
+                restarted[role] = time.monotonic()
+        time.sleep(5)
+
+
+def ended_job(cli: str, job_id: str) -> str:
+    """The job cancelled, if it still runs, and its end state once it has ended."""
+    capture([cli, "cancel", job_id])
+    try:
+        return fleet.wait(cli, job_id, time.monotonic() + DOWN_SECONDS)["state"]
+    except GateError as error:
+        return f"not ended: {error}"
+
+
+def copy_results(cli: str, job_id: str, run: Run) -> None:
+    capture([cli, "results", job_id, "--to", str(run.folder / "job")])
+
+
+def people(run: Run) -> dict[Role, Account]:
+    """The seed's people by role, from the accounts the up step returned."""
+    found = json.loads((run.folder / seeds.ACCOUNTS_FILE).read_text(encoding="utf-8"))
+    return {
+        role: Account(
+            email=found[role]["email"], name=found[role]["name"], password=found[role]["password"]
+        )
+        for role in ROLES
+        if role in found
+    }
+
+
+def shared_checkout() -> Path:
+    """The checkout on branch v2, which holds the dedicated agent logins (worktree_guards)."""
+    found = [path for path, entry in worktrees(ROOT).items() if entry.branch == SHARED_BRANCH]
+    if not found:
+        message = "no worktree is on branch v2, so the dedicated agent logins have no place"
+        raise SandboxError(message)
+    return found[0]
+
+
+def down(cli: str, run: Run) -> int:
+    """Ask the session to end, and wait until it has; without one, cancel its job."""
+    state = run.state()
+    supervisor = try_lock(run.folder / "supervisor.lock")
+    if supervisor is not None:
+        with supervisor:
+            if isinstance(job_id := state.get("job"), str):
+                print(f"No session holds {run.folder.name}; its job: {ended_job(cli, job_id)}")
+            return 0
+    run.stop_file.write_text("stop", encoding="utf-8")
+    deadline = time.monotonic() + DOWN_SECONDS
+    while run.state().get("phase") != "down":
+        if time.monotonic() > deadline:
+            message = f"the session did not end within {DOWN_SECONDS} s; see {run.folder}"
+            raise SandboxError(message)
+        time.sleep(2)
+    print(f"Down: {run.state().get('job_state')}; the job's logs are in {run.folder / 'job'}")
+    return 0

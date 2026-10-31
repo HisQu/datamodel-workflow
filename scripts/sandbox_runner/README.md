@@ -69,6 +69,32 @@ starts. It reads the server's configuration as the server does (`DMW_LOCAL_CONFI
   its browser starts);
 - `pages.json`: `{"<name>": "<path>"}`, the pages a walk names as `"@<name>"` in a `goto`.
 
+## A held stack, for walks driven from this PC
+
+```sh
+just sandbox up --run vf1 --commit b1de1c211 --for 120     # as a background task: it stays until down
+just sandbox status --run vf1
+just sandbox down --run vf1
+```
+
+For walks an agent drives step by step, with live agent turns: the stack runs as a fleet job, and
+this PC reaches it through `fleet forward`. The connectors and their dedicated agent logins stay
+on this PC (DMW decision D1). `up` waits for the job's up step, fetches the seed's accounts,
+forwards a free port of this PC to the same port on the job's host, pairs the published
+connector (taken out of its setup in `.local/connector-releases`, never installed) for each
+person the seed made, and keeps them running. It prints `READY <origin>`.
+
+The run folder, `.local/sandbox.runs/<run>/`, has the layout the walk helpers read:
+- `state.json`: `origin`, `worktree` (`--browser-checkout`, whose frontend packages they load),
+  `connector_exe`, `phase`, `job`;
+- `accounts.json`;
+- `connectors/<role>/`;
+- `logs/connector-<role>.log` and `logs/forward.log`.
+
+A stack is held for at most 120 minutes, the fleet's checkpoint limit, so split a longer round.
+`down`, the job's end or the forward's end makes the connectors forget the stack and cancels the
+job, and the job's own logs come back into `job/`.
+
 ## How it works
 
 - **The job** ([job.py](job.py)) declares kind `dmw.sandbox`, its cores and memory, and git
@@ -97,5 +123,6 @@ starts. It reads the server's configuration as the server does (`DMW_LOCAL_CONFI
   app paths whose trees key it. A seed that needs another git source brings it as a job input, as
   RG_data does.
 - **An action:** add it to `Step`, `step()` and `run()` in drive.ts, and to its header.
-- **A held stack** for interactive walks with connectors on the asking PC is the next shape: the
-  same stack and seed, held until cancelled, reached through a fleet forward (fleet issue F60).
+- **The held stack** ([held.py](held.py) on the host, [session.py](session.py) and
+  [connectors.py](connectors.py) here) is the same stack and seed in a job of two steps: `up`
+  seeds it and returns the accounts, `hold` holds the app on the forwarded port.

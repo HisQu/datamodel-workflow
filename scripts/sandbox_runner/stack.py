@@ -97,10 +97,22 @@ class Service:
 
 
 class Stack:
-    """The databases from `with`; the server and web app from `start_app` to `stop_app`."""
+    """The databases from `with`; the server and web app from `start_app` to `stop_app`.
 
-    def __init__(
-        self, files: Path, scratch: Path, logs: Path, name: str, labels: Mapping[str, str]
+    A held stack spans two steps of one job: the first keeps its databases (`keep_databases`)
+    and the second attaches to them by their name and URL (`started_url`), on the same scratch
+    folder and web port, and removes them when it ends."""
+
+    def __init__(  # noqa: PLR0913
+        self,
+        files: Path,
+        scratch: Path,
+        logs: Path,
+        name: str,
+        labels: Mapping[str, str],
+        *,
+        web_port: int | None = None,
+        started_url: str | None = None,
     ) -> None:
         self.files = files
         self.scratch = scratch
@@ -109,20 +121,27 @@ class Stack:
         self.labels = {**labels, "dmw.owner": OWNER_LABEL}
         self.data_directory = scratch / "server-data"
         self.setup_token = secrets.token_urlsafe(24)
-        self.server_port, self.web_port = free_port(), free_port()
+        self.server_port, self.web_port = free_port(), web_port or free_port()
         self.origin = f"http://127.0.0.1:{self.web_port}"
         self.docker = tool("docker")
         self.configuration = scratch / "dmw.server.toml"
+        self.mongo_url = started_url or ""
+        self._kept = False
         self._services: list[Service] = []
 
     def __enter__(self) -> Self:
         """The databases, and the server's configuration for them. A start that fails or is
         stopped part way removes what it made: `__exit__` runs only after this returns."""
         try:
-            mongo_url = mongo_search.start_disposable(
-                self.docker, self.search, self.labels, mongo_search.PROFILES["focused"], self.files
-            )
-            self.configuration.write_text(self.server_configuration(mongo_url), encoding="utf-8")
+            if not self.mongo_url:
+                self.mongo_url = mongo_search.start_disposable(
+                    self.docker,
+                    self.search,
+                    self.labels,
+                    mongo_search.PROFILES["focused"],
+                    self.files,
+                )
+            self.configuration.write_text(self.server_configuration(), encoding="utf-8")
         except SearchStackError as error:
             mongo_search.remove_disposable(self.docker, self.search)
             raise SandboxError(str(error)) from error
@@ -130,6 +149,10 @@ class Stack:
             mongo_search.remove_disposable(self.docker, self.search)
             raise
         return self
+
+    def keep_databases(self) -> None:
+        """Leave the databases to the job's next step, if this block ends without an error."""
+        self._kept = True
 
     def __exit__(
         self,
@@ -140,7 +163,9 @@ class Stack:
         try:
             self.stop_app()
         finally:
-            if remaining := mongo_search.remove_disposable(self.docker, self.search):
+            if not (self._kept and error is None) and (
+                remaining := mongo_search.remove_disposable(self.docker, self.search)
+            ):
                 message = f"could not remove or check {', '.join(remaining)}"
                 raise SandboxError(message) from error
 
@@ -180,12 +205,12 @@ class Stack:
             service.stop()
         self._services = []
 
-    def server_configuration(self, mongo_url: str) -> str:
+    def server_configuration(self) -> str:
         """The local server template (scripts/templates/server.toml), filled for this stack."""
         template = (self.files / SERVER_TEMPLATE).read_text(encoding="utf-8")
         return template.format(
             server_port=self.server_port,
-            mongo_url=mongo_url,
+            mongo_url=self.mongo_url,
             database_name=DATABASE_NAME,
             setup_token=self.setup_token,
             session_cookie_name=SESSION_COOKIE,
