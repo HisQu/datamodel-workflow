@@ -9,16 +9,15 @@ from __future__ import annotations
 
 import os
 import secrets
-import shutil
 import socket
 import subprocess
 import threading
 import time
-import urllib.error
-import urllib.request
 from typing import TYPE_CHECKING, BinaryIO, Final, Self
 
 import mongo_search
+from gate_runner.common import tool
+from gate_runner.containers import http_ok
 from gate_runner.process_tree import ProcessTree
 from mongo_search import SearchStack, SearchStackError
 
@@ -51,13 +50,6 @@ def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return int(probe.getsockname()[1])
-
-
-def tool(name: str) -> str:
-    if (found := shutil.which(name)) is None:
-        message = f"{name} is not on PATH; the sandbox job needs docker, uv, node and just"
-        raise SandboxError(message)
-    return found
 
 
 class Service:
@@ -267,8 +259,5 @@ class Stack:
 
 
 def ready(origin: str) -> bool:
-    try:
-        with urllib.request.urlopen(f"{origin}/api/health/ready", timeout=5) as answer:  # noqa: S310
-            return bool(answer.status == 200)
-    except (urllib.error.URLError, OSError):
-        return False
+    """The app answers its readiness check through the web app (the gate's own probe)."""
+    return http_ok(f"{origin}/api/health/ready")

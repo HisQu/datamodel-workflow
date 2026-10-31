@@ -6,7 +6,7 @@ just sandbox walk <walk.json>... [--commit REV] [--deadline MINUTES] [--results 
     .local/sandbox.results/<run>/<job id>/ beside the shared checkout, and prints each verdict
 just sandbox up --run NAME [--commit REV] [--seed NAME] [--for MINUTES] [--deadline MINUTES]
     a held stack for walkers and connectors on this PC (session.py); stays until `down`
-just sandbox down --run NAME | just sandbox status --run NAME
+just sandbox down --run NAME
 scripts/sandbox.py job | job-up | job-hold ...
     the jobs' steps on their host, as job.py builds them"""
 
@@ -22,12 +22,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gate_runner import fleet
-from gate_runner.common import ROOT, GateError, capture, run
+from gate_runner.common import ROOT, GateError, capture, run, tool
 from worktree_guards import Refused, worktree_root
 
 from . import SandboxError, held, job, job_body, session
 from .seeds import SeedRecipe, recipe, rg_data_commit
-from .stack import tool
 from .walks import read_walk
 
 DEFAULT_DEADLINE_MINUTES = 120
@@ -76,7 +75,6 @@ def parser() -> argparse.ArgumentParser:
         metavar="MINUTES",
         help=f"how long the stack is held, at most {job.MOST_HELD_MINUTES} (the default)",
     )
-    up.add_argument("--connector-version", help="the published release (default: current)")
     up.add_argument(
         "--browser-checkout",
         type=Path,
@@ -96,8 +94,7 @@ def parser() -> argparse.ArgumentParser:
             metavar="MINUTES",
             help="how long to wait for the fleet, queue time included (default %(default)s)",
         )
-    for name in ("down", "status"):
-        commands.add_parser(name).add_argument("--run", required=True)
+    commands.add_parser("down").add_argument("--run", required=True)
     # The jobs' steps, as job.py builds them.
     step = commands.add_parser("job")
     step.add_argument("--walk-name", required=True)
@@ -124,10 +121,8 @@ def main(argv: list[str] | None = None) -> int:
                 return walk(options)
             case "up":
                 return up(options)
-            case "down":
-                return session.down(fleet_cli(), session.Run.named(options.run))
             case _:
-                return status(options)
+                return session.down(fleet_cli(), session.Run.named(options.run))
     except (SandboxError, GateError, Refused) as error:
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
         return 1
@@ -166,18 +161,10 @@ def up(options: argparse.Namespace) -> int:
         seed=options.seed.name,
         sources=sources(options.commit, options.seed),
         minutes=options.minutes,
-        connector_version=options.connector_version or session.current_release(),
+        connector_version=session.current_release(),
         browser_checkout=options.browser_checkout.resolve(),
     )
     return session.up(fleet_cli(), held_session, options.deadline)
-
-
-def status(options: argparse.Namespace) -> int:
-    run_state = session.Run.named(options.run).state()
-    print(json.dumps(run_state, indent=2))  # noqa: TID251 - shown to people as it is stored
-    if isinstance(job_id := run_state.get("job"), str):
-        print(capture([fleet_cli(), "status", job_id]).stdout)
-    return 0
 
 
 @dataclass(frozen=True, slots=True)

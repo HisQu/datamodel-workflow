@@ -23,11 +23,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
-from gate_runner.common import ROOT, GateError, head, run
+from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.snapshot import claimed_snapshot, install_node_packages, refresh_snapshot
 
 from . import SandboxError, seeds
-from .stack import Service, Stack, tool
+from .stack import Service, Stack
 from .walks import digest
 
 if TYPE_CHECKING:

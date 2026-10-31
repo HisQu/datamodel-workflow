@@ -16,15 +16,12 @@
 // Actions, in order, one per object; any may add "wait": ms (a pause after it), "shot": "name"
 // ("full": true grows the window to the tallest scrolling pane first, since the app scrolls
 // inside its panes) and "dump": true:
-//   {"goto": "/path" or "@page", a page the seed names}  {"reload": true}  {"press": "Enter"}  {"wait": ms}
+//   {"goto": "/path" or "@page", a page the seed names}  {"press": "Enter"}  {"wait": ms}
 //   {"click": "text or /regex/i", "role"?: "button|link|tab|option|menuitem|checkbox|radio",
-//    "nth"?: 0, "exact"?: false, "optional"?: false, "timeout"?: 10000}, or {"click": true, "selector": "css", ...}
+//    "nth"?: 0, "exact"?: false, "optional"?: false}, or {"click": true, "selector": "css", ...}
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
-//   {"fill": "value", "label"? | "placeholder"? | "selector"?, "nth"?}   {"type": ...as fill, key by key}
-//   {"select": "value", "label": "..."}
-//   {"waitText": "text or /regex/", "timeout"?: 60000}   {"waitGone": ...as waitText}
-//   {"text": "css", "max"?: 3000}   {"scrollText": "text", "exact"?, "nth"?}
-//   {"scrollBottom": true}   {"openDetails": true}
+//   {"fill": "value", "label" | "selector", "nth"?}
+// Only what walks use is here; README.md says how to add an action.
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -38,28 +35,24 @@ const DEFAULT_HEIGHT = 1000;
 // A full shot's window never grows past this, however tall a pane's content is.
 const FULL_HEIGHT_CAP = 8000;
 
-interface Target {
-  readonly label: string | undefined;
-  readonly placeholder: string | undefined;
-  readonly selector: string | undefined;
-  readonly nth: number;
-}
+// How long a click waits for its target.
+const CLICK_TIMEOUT = 10000;
+
+/** Where a fill types: the field by its label, or a CSS selector. */
+type Field =
+  | { readonly by: "label"; readonly label: string; readonly nth: number }
+  | { readonly by: "selector"; readonly selector: string; readonly nth: number };
 /** What a click or hover is aimed at: a text (or /regex/) with an optional role, or a CSS selector. */
 type Aim =
   | { readonly by: "text"; readonly text: string; readonly role: AriaRole | undefined; readonly exact: boolean; readonly nth: number }
   | { readonly by: "selector"; readonly selector: string; readonly nth: number };
 type Step =
   | { readonly kind: "goto"; readonly path: string }
-  | { readonly kind: "reload" | "scrollBottom" | "openDetails" }
   | { readonly kind: "press"; readonly key: string }
   | { readonly kind: "wait"; readonly ms: number }
-  | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean; readonly timeout: number }
+  | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean }
   | { readonly kind: "hover"; readonly aim: Aim }
-  | { readonly kind: "fill" | "type"; readonly value: string; readonly target: Target }
-  | { readonly kind: "select"; readonly value: string; readonly label: string }
-  | { readonly kind: "waitText" | "waitGone"; readonly text: string; readonly timeout: number }
-  | { readonly kind: "text"; readonly selector: string; readonly max: number }
-  | { readonly kind: "scrollText"; readonly text: string; readonly exact: boolean; readonly nth: number };
+  | { readonly kind: "fill"; readonly value: string; readonly field: Field };
 interface Action {
   readonly step: Step;
   // Milliseconds to wait after the step, before its dump and shot.
@@ -123,13 +116,11 @@ function flag(fields: Fields, key: string): boolean {
   return value;
 }
 
-function target(fields: Fields): Target {
-  return {
-    label: optionalText(fields, "label"),
-    placeholder: optionalText(fields, "placeholder"),
-    selector: optionalText(fields, "selector"),
-    nth: count(fields, "nth", 0),
-  };
+function field(fields: Fields): Field {
+  const nth = count(fields, "nth", 0);
+  const selector = optionalText(fields, "selector");
+  if (selector !== undefined) return { by: "selector", selector, nth };
+  return { by: "label", label: text(fields, "label"), nth };
 }
 
 function ariaRole(fields: Fields): AriaRole | undefined {
@@ -148,25 +139,17 @@ function aim(fields: Fields, key: string): Aim {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = [
-  "goto", "reload", "scrollBottom", "openDetails", "press", "click", "hover",
-  "fill", "type", "select", "waitText", "waitGone", "text", "scrollText",
-] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
   switch (kind) {
     case "goto": return { kind, path: text(fields, kind) };
-    case "reload": case "scrollBottom": case "openDetails": return { kind };
     case "press": return { kind, key: text(fields, kind) };
     case "wait": return { kind, ms: count(fields, kind, 0) };
-    case "click": return { kind, aim: aim(fields, kind), optional: flag(fields, "optional"), timeout: count(fields, "timeout", 10000) };
+    case "click": return { kind, aim: aim(fields, kind), optional: flag(fields, "optional") };
     case "hover": return { kind, aim: aim(fields, kind) };
-    case "fill": case "type": return { kind, value: text(fields, kind), target: target(fields) };
-    case "select": return { kind, value: text(fields, kind), label: text(fields, "label") };
-    case "waitText": case "waitGone": return { kind, text: text(fields, kind), timeout: count(fields, "timeout", 60000) };
-    case "text": return { kind, selector: text(fields, kind), max: count(fields, "max", 3000) };
-    case "scrollText": return { kind, text: text(fields, kind), exact: flag(fields, "exact"), nth: count(fields, "nth", 0) };
+    case "fill": return { kind, value: text(fields, kind), field: field(fields) };
   }
 }
 
@@ -239,11 +222,9 @@ function say(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
-function located(page: Page, where: Target): Locator {
-  if (where.selector !== undefined) return page.locator(where.selector).nth(where.nth);
-  if (where.placeholder !== undefined) return page.getByPlaceholder(matcher(where.placeholder)).nth(where.nth);
-  if (where.label !== undefined) return page.getByLabel(matcher(where.label)).nth(where.nth);
-  throw new Error("fill and type name their field by label, placeholder or selector");
+function located(page: Page, where: Field): Locator {
+  const found = where.by === "selector" ? page.locator(where.selector) : page.getByLabel(matcher(where.label));
+  return found.nth(where.nth);
 }
 
 function aimed(page: Page, at: Aim): Locator {
@@ -296,39 +277,18 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       await page.goto(origin + address, { waitUntil: "networkidle" });
       return;
     }
-    case "reload": await page.reload({ waitUntil: "networkidle" }); return;
     case "press": await page.keyboard.press(todo.key); return;
     case "wait": await page.waitForTimeout(todo.ms); return;
     case "click":
       try {
-        await aimed(page, todo.aim).click({ timeout: todo.timeout });
+        await aimed(page, todo.aim).click({ timeout: CLICK_TIMEOUT });
       } catch (error) {
         if (!todo.optional) throw error;
         say(`optional click went on: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`);
       }
       return;
     case "hover": await aimed(page, todo.aim).hover(); return;
-    case "fill": await located(page, todo.target).fill(todo.value); return;
-    case "type": {
-      const field = located(page, todo.target);
-      await field.click();
-      await field.pressSequentially(todo.value, { delay: 80 });
-      return;
-    }
-    case "select": await page.getByLabel(matcher(todo.label)).selectOption(todo.value); return;
-    case "waitText": await page.getByText(matcher(todo.text)).first().waitFor({ timeout: todo.timeout }); return;
-    case "waitGone": await page.getByText(matcher(todo.text)).first().waitFor({ state: "hidden", timeout: todo.timeout }); return;
-    case "text": say(`TEXT: ${(await page.locator(todo.selector).first().innerText()).slice(0, todo.max)}`); return;
-    case "scrollText": await page.getByText(matcher(todo.text), { exact: todo.exact }).nth(todo.nth).scrollIntoViewIfNeeded(); return;
-    case "scrollBottom":
-      await page.evaluate(() => {
-        for (const element of document.querySelectorAll("*")) if (element.scrollHeight > element.clientHeight + 20) element.scrollTop = element.scrollHeight;
-        window.scrollTo(0, document.body.scrollHeight);
-      });
-      return;
-    case "openDetails":
-      await page.evaluate(() => { for (const details of document.querySelectorAll("details")) details.open = true; });
-      return;
+    case "fill": await located(page, todo.field).fill(todo.value); return;
   }
 }
 
