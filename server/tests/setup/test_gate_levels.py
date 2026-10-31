@@ -70,6 +70,24 @@ def test_l2_from_100_hand_written_lines_or_a_dependency() -> None:
     assert outcome(("frontend/package.json", 2)) == ("L2", set())
 
 
+# Spec: the orchestrator, 31 Oct 2026: the security tag's sandbox is the connector's tool sandbox,
+# by its paths or a name under the connector; `just sandbox`'s disposable stacks and walks are
+# not (S7's `just gate --plan` at 3ef29fd05 was L3 security by name alone).
+@pytest.mark.parametrize(
+    ("path", "security"),
+    [
+        ("connector/tool-sdk/python/dmw_tool_launcher.py", True),
+        ("connector/test/tools/libraryToolSandbox.test.ts", True),
+        ("connector/src/tools/python/sandboxPolicy.ts", True),
+        ("scripts/sandbox.py", False),
+        ("scripts/sandbox_runner/stack.py", False),
+        ("frontend/scripts/sandbox/drive.ts", False),
+    ],
+)
+def test_the_sandbox_risk_is_the_connectors_tool_sandbox(path: str, *, security: bool) -> None:
+    assert (levels.Tag.SECURITY in RULES.tags(path)) is security
+
+
 # Spec: §4.2: a test path sets no trigger but gate runtime; a check rule is not gate runtime, the
 # risks table is (Sol r1 S4); risks combine, and the diff never decides compatibility.
 def test_path_risks() -> None:
