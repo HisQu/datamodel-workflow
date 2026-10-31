@@ -1,18 +1,16 @@
 {
   "baseline": [],
-  "description": "The web app's top-level folders under src/, highest layer first. app/ is the composition root: it imports the rest, and only main.tsx imports it. The other folders may import each other for now. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).",
+  "description": "The web app's top-level folders under src/, highest layer first. app/ composes features, projects and shell; those import the shared jobs below them. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).",
   "layers": [
     ["app"],
+    ["features", "projects", "shell"],
     [
       "api",
       "errors",
-      "features",
       "i18n",
-      "projects",
       "serverStatus",
       "session",
       "shared",
-      "shell",
       "theme",
       "ui",
       "vite-env.d.ts"
