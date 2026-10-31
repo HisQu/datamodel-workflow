@@ -37651,7 +37651,7 @@
     },
     "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
       "get": {
-        "description": "Any Workflow version the project's modules hold, an earlier one too, as module B plans a\nrun's steps (`step_plans`), not only one the project lists (`prepare`).",
+        "description": "Any Workflow version the project may name, an earlier one too, as module B plans a run's\nsteps (`step_plans`), not only one the project lists (`prepare`). What it may name is the\nlibrary owner's rule (`may_reference`, M-3, JD-2): its own versions, and what a library\nversion it pins holds in its reviewed history, never a library's drafts.",
         "operationId": "read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get",
         "parameters": [
           {

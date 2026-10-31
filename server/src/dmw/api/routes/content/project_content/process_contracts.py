@@ -57,6 +57,7 @@ from dmw.content.public.services import (
     WorkflowListingEntry,
     search_texts,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import VersionRef
 
@@ -447,13 +448,22 @@ class WorkflowStepPlansBody(Body):
 async def read_workflow_step_plans(
     project_id: str, workflow: str, caller: Caller, version: VersionQuery = None
 ) -> WorkflowStepPlansBody:
-    """Any Workflow version the project's modules hold, an earlier one too, as module B plans a
-    run's steps (`step_plans`), not only one the project lists (`prepare`)."""
+    """Any Workflow version the project may name, an earlier one too, as module B plans a run's
+    steps (`step_plans`), not only one the project lists (`prepare`). What it may name is the
+    library owner's rule (`may_reference`, M-3, JD-2): its own versions, and what a library
+    version it pins holds in its reviewed history, never a library's drafts."""
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
+    reference = VersionRef.parse(workflow)
+    if not await caller.content.project_libraries.may_reference(project, reference):
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "No Workflow version this project can name matches this reference.",
+            details={"resource_kind": "workflow", "reference": str(reference)},
+        )
     model_version = await caller.model_version(project, version)
     plans = await caller.content.process_contracts.step_plans(
-        model_version, VersionRef.parse(workflow), WiringFacts()
+        model_version, reference, WiringFacts()
     )
     return WorkflowStepPlansBody(
         version=str(model_version), steps=[StepPlanBody.of(plan) for plan in plans]

@@ -15,7 +15,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
-from tests.content.versioning.test_change_set_routes import _project_with_reader
+from tests.content.versioning.test_change_set_routes import _assert_problem, _project_with_reader
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -220,5 +220,68 @@ def test_an_earlier_workflow_version_is_planned_for_its_graph(tmp_path: Path) ->
                 False,
             )
             assert [at(item, "asks_person") for item in each(check, "inputs")] == [True]
+    finally:
+        release_test_database(settings)
+
+
+def test_a_libraries_draft_workflow_is_not_planned_for_a_project_that_pins_it(
+    tmp_path: Path,
+) -> None:
+    """WD-1+3, Sol round 2 S2: the plan read names what the project may name (`may_reference`,
+    M-3, JD-2): a reviewed Workflow of the library version it pins, never the library's drafts,
+    which the library's object store holds too."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            project_id, administrator, administrator_id, reader = _project_with_reader(client)
+            library_id = client.post(
+                "/api/projects", json={"name": "Fictional library"}, headers=administrator
+            ).json()["id"]
+            made = _merged(
+                client,
+                administrator,
+                library_id,
+                administrator_id,
+                [_bindings("library", {}), _human_step("Check the library draft", ["text"])],
+            )
+            (step,) = [
+                str(at(item, "new")) for item in each(made, "items") if at(item, "kind") == "step"
+            ]
+            reviewed = _merged(
+                client,
+                administrator,
+                library_id,
+                administrator_id,
+                [{"operation": "create", "content": _workflow(step, "Reviewed in the library.")}],
+            )
+            (published,) = [str(at(item, "new")) for item in each(reviewed, "items")]
+            library = client.get(
+                f"/api/projects/{library_id}/content", headers=administrator
+            ).json()
+            _merged(
+                client,
+                administrator,
+                project_id,
+                administrator_id,
+                [_bindings("project", {library_id: library["latest_version"]})],
+            )
+            proposed = client.post(
+                f"/api/projects/{library_id}/content/change-sets",
+                json={
+                    "title": "Fictional draft",
+                    "edits": [
+                        {"operation": "create", "content": _workflow(step, "A library draft.")}
+                    ],
+                },
+                headers=administrator,
+            )
+            assert proposed.status_code == 201, proposed.text
+            (draft,) = [str(at(item, "new")) for item in each(proposed.json(), "items")]
+
+            plans = f"/api/projects/{project_id}/content/workflows/{{}}/step-plans"
+            assert client.get(plans.format(published), headers=reader).status_code == 200
+            _assert_problem(
+                client.get(plans.format(draft), headers=reader), 404, "resource_not_found"
+            )
     finally:
         release_test_database(settings)
