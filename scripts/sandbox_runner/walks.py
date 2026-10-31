@@ -36,10 +36,6 @@ class Walk:
     seed: str
     text: str
 
-    @property
-    def digest(self) -> str:
-        return digest(self.text)
-
 
 def digest(text: str) -> str:
     """A walk's SHA-256, which its summary names."""
