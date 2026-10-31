@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.setup.gate_support import gate_unit
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -105,9 +107,7 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
 def test_the_builder_static_gate_states_why_it_does_not_run_packaged_runtime_checks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    cli = importlib.import_module("gate_runner.cli")
     local_run = importlib.import_module("gate_runner.local_run")
-    arguments = cli.parser().parse_args(["--static-only", "--packaged-install", "run"])
 
     def unexpected(*_args: object, **_kwargs: object) -> None:
         pytest.fail("The builder's static gate must start no packaged runtime stack")
@@ -118,7 +118,7 @@ def test_the_builder_static_gate_states_why_it_does_not_run_packaged_runtime_che
     phases = phase_models.PhaseLog("test", "head", phase_models.Scope.STATIC_ONLY)
     assert (
         local_run.run_in_snapshot(
-            arguments,
+            gate_unit("linux"),
             tmp_path / "snapshot",
             tmp_path / "results",
             phases,
@@ -126,10 +126,11 @@ def test_the_builder_static_gate_states_why_it_does_not_run_packaged_runtime_che
             "static checks",
             lambda *_args: None,
             node=False,
+            dry_run=False,
         )
         == 0
     )
-    assert "--static-only excludes packaged runtime checks" in capsys.readouterr().out
+    assert "the database-free lane excludes packaged runtime checks" in capsys.readouterr().out
 
 
 def test_scoped_static_jobs_keep_their_database_free_fleet_requirements(
@@ -137,7 +138,7 @@ def test_scoped_static_jobs_keep_their_database_free_fleet_requirements(
 ) -> None:
     fleet = importlib.import_module("gate_runner.fleet")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
-    spec = fleet.job("linux", "a" * 40, tmp_path, ["--packaged-install", "run"], None)
+    spec = fleet.job(gate_unit("linux"), tmp_path)
     assert "docker" not in spec["requires"].get("has", [])
 
 
@@ -148,29 +149,34 @@ def test_the_full_gate_with_the_installed_check_stays_on_the_local_stack_host(
     shared host could take the job (29 Oct, `dmw-gate-this-pc-6e62750e-0c19` refused)."""
     fleet = importlib.import_module("gate_runner.fleet")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
-    spec = fleet.job("this-pc", "a" * 40, tmp_path, ["--packaged-install", "run"], None)
+    whole = ["packaged-install", "check-visible-ids", "static-checks", "server-tests"]
+    spec = fleet.job(gate_unit(stages=whole, purpose="build"), tmp_path)
     assert spec["kind"] == "dmw.gate-local"
     assert "has" not in spec["requires"]
     assert spec["requires"]["ram_gb"] >= 5
 
 
 # Spec: BV-7 D6: only the packaged Linux stage asks the fleet for docker-privileged.
-@pytest.mark.parametrize("packaged", ["run", "skip"])
+@pytest.mark.parametrize("packaged", [True, False])
 def test_linux_full_places_the_packaged_stage_on_a_privileged_docker_host(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, packaged: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, packaged: bool
 ) -> None:
     fleet = importlib.import_module("gate_runner.fleet")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
-    spec = fleet.job(
-        "linux-full", "a" * 40, tmp_path, ["--packaged-install", packaged], None, purpose="build"
-    )
-    assert spec["requires"]["has"] == (
+    whole = [
+        "check-visible-ids",
+        "static-checks",
+        "server-tests",
+        *(["packaged-install"] * packaged),
+    ]
+    spec = fleet.job(gate_unit("linux-full", whole, purpose="build"), tmp_path)
+    assert sorted(spec["requires"]["has"]) == sorted(
         ["docker", "docker-privileged", "chromium-deps"]
-        if packaged == "run"
+        if packaged
         else ["docker", "chromium-deps"]
     )
     # Spec: the fleet owner approved 21 minutes for the measured shape, the packaged stage included.
-    assert spec["est_min"] == (21 if packaged == "run" else 15)
+    assert spec["est_min"] == (21 if packaged else 15)
 
 
 # Spec: BV-4 runs packaged then visible-ids before static/database work; either failure stops it.
@@ -184,10 +190,14 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     local_run = importlib.import_module("gate_runner.local_run")
-    arguments = (
-        importlib.import_module("gate_runner.cli")
-        .parser()
-        .parse_args(["--packaged-install", "run"])
+    unit = gate_unit(
+        stages=[
+            "packaged-install",
+            "check-visible-ids",
+            "static-checks",
+            "server-tests",
+            "exchange",
+        ]
     )
     dispatched: list[str] = []
 
@@ -204,10 +214,10 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
 
     monkeypatch.setattr(local_run, "tool", lambda name: name)
     monkeypatch.setattr(local_run, "nrese_built", lambda *_a: False)
-    monkeypatch.setattr(local_run, "nrese_image_tag", lambda: "nrese")
-    monkeypatch.setattr(local_run, "head", lambda **_kw: "head")
+    monkeypatch.setattr(local_run, "nrese_image_tag", lambda _commit: "nrese")
+    monkeypatch.setattr(local_run, "tracked_at", lambda _commit, _name: True)
     monkeypatch.setattr(
-        local_run, "git_show", lambda _r, name: (common.ROOT / name).read_text(encoding="utf-8")
+        local_run, "git_show", lambda _r, _c, name: (common.ROOT / name).read_text(encoding="utf-8")
     )
     monkeypatch.setattr(local_run, "prepare_snapshot", lambda *_a: None)
     monkeypatch.setattr(local_run, "install_node_packages", lambda *_a: None)
@@ -218,9 +228,7 @@ def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
     monkeypatch.setattr(local_run, "test_against_databases", lambda *_a, **_kw: stage("databases"))
     monkeypatch.setattr(local_run, "forbidden_outcomes", lambda *_a: [])
     with pytest.raises(common.GateError, match=failure) if failure else contextlib.nullcontext():
-        assert (
-            local_run.gate(arguments, tmp_path / "snapshot", tmp_path / "results", sample_run) == 0
-        )
+        assert local_run.gate(unit, tmp_path / "snapshot", tmp_path / "results", sample_run) == 0
     printed = capsys.readouterr().out
     assert printed.index(packaged_install.RECIPE) < printed.index(local_run.VISIBLE_IDS_RECIPE)
     assert printed.index(local_run.VISIBLE_IDS_RECIPE) < printed.index(local_run.CHECK_RECIPE)

@@ -291,18 +291,6 @@ def classified(repository: Path = ROOT) -> Classification | None:
     return classify(read_change(base, repository), rules, tests)
 
 
-def packaged_in_full_gate() -> bool:
-    """Whether a full gate runs the packaged stage; without a base, it does (fail closed)."""
-    found = classified()
-    return found is None or found.packaged_in_full_gate
-
-
-def tray_in_full_gate() -> bool:
-    """Whether a full gate runs the tray stage; without a base, fail closed."""
-    found = classified()
-    return found is None or found.tray_in_full_gate
-
-
 _CHECKS: Final = "static stage, focused tests, selected stages"
 _MERGE: Final = "the batch's merge gate"
 # What each level asks (§4.1): per aspect, the phrase for L0, L1, L2 and L3.

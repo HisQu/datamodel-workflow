@@ -1,13 +1,13 @@
 # ruff: noqa: T201
 """The gate as a job on the fleet (OWL-RS's fleet-scheduler), through its CLI.
 
-`just gate` submits one commit as one job, built here from a target below, never from a
+`just gate` submits one commit as one job, built here from its gate unit (plan.py), never from a
 hand-written job file: the committed HEAD, or, when HEAD lacks origin/v2, HEAD merged onto it
-(`cli.gated_commit`, as a pull request's merge ref). The job runs this same gate on its host
-(`--local --fleet-job`) and writes its output to the job's results; this side waits, reads them
-back and ends with the gate's own summary line. Without a fleet CLI, or when its coordinator
-can't be reached, the caller runs the gate here instead and says so; a job the fleet holds back
-(a host's RAM guard, a busy queue) is waited for, never run around."""
+(`cli.gated_commit`, as a pull request's merge ref). The job runs that unit on its host
+(`--fleet-job`, the unit in its environment) and writes its output to the job's results; this
+side waits, reads them back and ends with the gate's own summary line. Without a fleet CLI, or
+when its coordinator can't be reached, the caller runs the same unit here instead and says so; a
+job the fleet holds back (a host's RAM guard, a busy queue) is waited for, never run around."""
 
 from __future__ import annotations
 
@@ -22,15 +22,18 @@ import sys
 import tempfile
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final, TextIO, override
 
 from . import gta_input
 from .common import GateError, capture
+from .plan import LANES, UNIT_VARIABLE, Need, Purpose
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
+
+    from .plan import GateUnit
 
 # The fleet CLI: `FLEET_CLI`, else `fleet` on PATH (fleet-scheduler/skills/fleet-jobs/SKILL.md).
 CLI_VARIABLE: Final = "FLEET_CLI"
@@ -53,189 +56,75 @@ MEMORY_SAMPLE_SECONDS: Final = 2
 LINUX_STEP: Final = 'eval "$(sh scripts/fleet/install-toolchain.sh env)" && exec python "$@"'
 
 
-@dataclass(frozen=True, slots=True)
-class Target:
-    """Where a fleet gate runs: the job kind, what it asks of its host, and what it runs there."""
-
-    kind: str
-    where: str
-    cores: int
-    ram_gb: int
-    est_min: int
-    # Minutes without progress after which the fleet calls the job stalled; None: its default.
-    stall_after_min: int | None = None
-    # Full gates choose between the builder kind above and the merge kind here.
-    merge_kind: str | None = None
-    packaged_has: tuple[str, ...] = ()
-    # Added to the requirements the kind already sets (tables merge key by key).
-    requires: Mapping[str, object] = field(default_factory=dict)
-    gate_options: tuple[str, ...] = ()
-    # Hosts the fleet should try first, best first.
-    prefer: tuple[str, ...] = ()
-    linux: bool = True
-    # Ship the pinned GTA as a second git input, for hosts that can't read its repository.
-    ships_gta: bool = False
-    # Runs only the server tests the caller names (`--tests`), never the whole gate.
-    focused: bool = False
-
-
-# How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
-# (WSL and Docker included; every fleet run prints it, `Host memory during the gate`), plus the
-# host's eviction floor and a sampling margin; est_min is the measured run time plus a margin.
-# Until a target has a measurement, its ask stays the unmeasured first guess and says so.
-# The database targets count MongoDB Search's mongot beside mongod (capped at the gate's 2 GiB
-# like mongod): 1 GiB added on 27 Oct 2026, from its measured peak in the gate's stack, 0.6 GiB
-# of container memory (0.33 GiB RSS) after 2,000 searches.
-TARGETS: Final = {
-    # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
-    # est_min: 20.8-24.7 min without packaged install on 29 Oct 2026 (dmw-gate-this-pc-
-    # fe42893d-88d8, 061b3315-089d, 814c5062-0642): 25 min. With it: 24.3-27.1 min
-    # (5d2d23d2-bf29, 064d13c9-7b3a, a74277d4-1cf5); job() adds 6 min when selected.
-    # ram_gb, provisional: 8.1 GB peak
-    # rise in the full gate at 6209f1491 (dmw-gate-4b385287, 29 Oct 2026 05:03-05:25: 25.3 GB
-    # available at the start, 17.2 GB at the lowest) and 8.0 GB at 067f607e5, as 8.4 and 8.0 GB on
-    # 27 Oct (dmw-gate-this-pc-36698b18-acad, dmw-gate-this-pc-44f404b7-f0c2); plus this PC's 4 GB
-    # eviction floor, plus about a fifth of the peak for spikes between samples: 14. The 17.4 GB
-    # of dmw-gate-this-pc-060bfd15-d3d5-re1 is the outlier, to be measured again; at 25 the job
-    # can't be admitted while about 26 GB are available.
-    "this-pc": Target(
-        kind="dmw.gate-local",
-        merge_kind="dmw.gate-local-merge",
-        where="this PC",
-        cores=8,
-        ram_gb=14,
-        est_min=25,
-        linux=sys.platform != "win32",
-    ),
-    # BV-7/F45, admitted on khaleesi-wsl on 30 Oct; only it has role dmw-full, so one ask serves
-    # dmw.gate-full and dmw.gate-full-merge. ram_gb: 8.7 GB peak rise in the proof
-    # (dmw-gate-khaleesi-proof-cf27844b-09f7, without the exchange stack) and 7.8 GB with the
-    # one-time NRESE build (dmw-gate-linux-full-e4e189f4-b82d); plus khaleesi-wsl's eviction floor,
-    # 0 (fleet config 120bfca), plus a fifth for spikes: 10.4, so 11 (the fleet owner, 30 Oct).
-    # It is also the step's own limit there: its slice gets the ask plus max(10 %, 1 GB); the
-    # containers run under Docker's cgroups. A host that gets dmw-full works it out again from
-    # the largest floor among them. est_min: 16.0 min measured with the packaged stage and the
-    # NRESE build: 15 + 6 for the packaged stage = 21 approved. The browser check needs
-    # Chromium's system libraries: the host's chromium-deps.
-    "linux-full": Target(
-        kind="dmw.gate-full",
-        merge_kind="dmw.gate-full-merge",
-        where="a Linux test host with Docker",
-        cores=8,
-        ram_gb=11,
-        est_min=15,
-        stall_after_min=30,
-        requires={"has": ["docker", "chromium-deps"], "os": "linux"},
-        packaged_has=("docker", "docker-privileged", "chromium-deps"),
-        ships_gta=True,
-    ),
-    # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
-    # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026). The connector's tests install
-    # GTA from the private HisQu/GTA repository, which these hosts can't read: the job brings the
-    # pinned commit along (gta_input.py). Measured on gamergrill (dmw-gate-linux-7b8dc735-0d5d,
-    # 27 Oct 2026, a warm host-cache snapshot): 2.1 GB peak rise, 4.4 min. gamergrill sets no
-    # eviction floor. ram_gb: the peak about doubled, since a cold first run (`npm ci`) went
-    # unsampled and a Linux step's slice cap is hard; est_min: 4.4 min plus a third. 29 Oct 2026:
-    # ram_gb 4 to 5, the fleet owner's sizing of the same checks for its proofs on four hosts.
-    "linux": Target(
-        kind="dmw.gate",
-        where="a Linux test host, database-free checks only",
-        cores=4,
-        ram_gb=5,
-        est_min=6,
-        requires={"os": "linux"},
-        gate_options=("--static-only",),
-        prefer=("khaleesi-wsl", "gamergrill"),
-        ships_gta=True,
-    ),
-    # The server tests a builder names (`--tests`), on any host with swept Docker: the gate's
-    # disposable MongoDB and mongot stack on the focused profile (scripts/mongo_search.py), no
-    # exchange stack, no other check, no browser. Same installed-package slots as the gate, so a
-    # job doesn't install the server's packages again. dmw.gate-docker owns the host requirements
-    # and the sweep (the fleet owner, 31 Oct 2026); dmw.gate-full also asked for chromium-deps,
-    # which only one host has, so focused jobs queued there one at a time. ram_gb: 1.2 GB host
-    # peak in the proof dmw-gate-docker-pytest-8d147236-39c5 (30 Oct 2026, two workers, the
-    # full-suite profile) and 1.6 GB on the focused profile in dmw-gate-docker-pytest-fbc8a0ce-
-    # b745 (31 Oct 2026, 294 tests: mongod 0.96 GB of its 1 GiB, mongot 0.55 GB); the containers'
-    # caps, 2 GiB together, are what they may grow to, which the ask must cover: 3. est_min:
-    # unmeasured for larger selections; that proof ran 1.3 min.
-    "docker-pytest": Target(
-        kind="dmw.gate-docker",
-        where="a Linux host with Docker, only the server tests named by --tests",
-        cores=2,
-        ram_gb=3,
-        est_min=15,
-        gate_options=("--only-mongo", "--stack-profile", "focused"),
-        ships_gta=True,
-        focused=True,
-    ),
+# One kind for each set of needs (the fleet owner, 31 Oct 2026); the kind owns its hosts, roles
+# and sweeps, so a job adds only the capabilities it needs beyond them.
+KINDS: Final[Mapping[frozenset[Need], str]] = {
+    frozenset(): "dmw.gate",
+    frozenset({Need.DOCKER}): "dmw.gate-docker",
+    frozenset({Need.DOCKER, Need.CHROMIUM}): "dmw.gate-full",
+    frozenset({Need.DOCKER, Need.CHROMIUM, Need.DOCKER_PRIVILEGED}): "dmw.gate-full",
+    frozenset({Need.LOCAL_STACK}): "dmw.gate-local",
 }
+# Merge gates of these kinds take their twins until the fleet folds them in (its F64).
+MERGE_TWINS: Final = {
+    "dmw.gate-full": "dmw.gate-full-merge",
+    "dmw.gate-local": "dmw.gate-local-merge",
+}
+# A job-level `has` replaces its kind's, so a lane on this PC (dmw-local-stack) sets none.
+CAPABILITIES: Final = {
+    Need.DOCKER: "docker",
+    Need.CHROMIUM: "chromium-deps",
+    Need.DOCKER_PRIVILEGED: "docker-privileged",
+}
+# Lifts a kind's ceiling for a gate that decides a merge (fleet F64); the grant sets its height.
+MERGE_GATE_CLASS: Final = "merge-gate"
 
 
 def fleet_cli() -> str | None:
     return os.environ.get(CLI_VARIABLE) or shutil.which("fleet")
 
 
-def job(  # noqa: PLR0913 - the existing job inputs plus the explicit gate purpose and decision
-    target_name: str,
-    commit: str,
-    checkout: Path,
-    gate_options: list[str],
-    workers: int | None,
-    *,
-    purpose: str | None = None,
-    decides: str | None = None,
-) -> dict[str, object]:
-    """The fleet job that runs the gate on `commit` of `checkout`, on the target's host. Without
-    a worker count, the gate uses as many workers as the job asks cores."""
-    target = TARGETS[target_name]
-    argv = ["scripts/gate.py", "--local", "--fleet-job", *target.gate_options, *gate_options]
+def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
+    """The fleet job that runs `unit` on its lane's host: the commit as its first git input, the
+    unit in its environment (plan.py), and what the lane and stages ask. Without a worker count,
+    the gate uses as many workers as the job asks cores."""
+    lane = LANES[unit.lane]
+    needs, ask = lane.needs_for(unit.stages), lane.ask_for(unit.stages)
+    kind = KINDS[needs]
+    if unit.purpose is Purpose.MERGE:
+        kind = MERGE_TWINS.get(kind, kind)
+    unit = replace(unit, workers=unit.workers or ask.cores)
     inputs: list[dict[str, object]] = [
-        {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": commit}}
+        {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": unit.revision}}
     ]
-    if target.ships_gta:
+    if lane.ships_gta:
         # After the checkout: the fleet runs the job in its first git input.
         inputs.append(gta_input.fleet_input())
-        argv.append("--gta-from-fleet-input")
-    argv += ["--workers", str(workers or target.cores)]
-    step = ["sh", "-c", LINUX_STEP, "gate", *argv] if target.linux else ["python", *argv]
+    argv = ["scripts/gate.py", "--fleet-job"]
+    step = ["sh", "-c", LINUX_STEP, "gate", *argv] if lane.linux else ["python", *argv]
+    capabilities = sorted(CAPABILITIES[need] for need in needs if need in CAPABILITIES)
     requirements: dict[str, object] = {
-        **target.requires,
-        "cores": target.cores,
-        "ram_gb": target.ram_gb,
+        **({"os": "linux"} if lane.linux else {}),
+        **({"has": capabilities} if capabilities else {}),
+        "cores": ask.cores,
+        "ram_gb": ask.ram_gb,
     }
     spec: dict[str, object] = {
-        "id": f"dmw-gate-{target_name}-{commit[:8]}-{secrets.token_hex(2)}",
+        "id": f"dmw-gate-{unit.lane}-{unit.revision[:8]}-{secrets.token_hex(2)}",
         "group": GROUP,
-        "kind": target.merge_kind if purpose == "merge" else target.kind,
+        "kind": kind,
         "priority": PRIORITY,
-        "priority_reason": decides if purpose == "merge" else PRIORITY_REASON,
-        "est_min": target.est_min,
+        "priority_reason": unit.decides if unit.purpose is Purpose.MERGE else PRIORITY_REASON,
+        "est_min": ask.est_min,
         "steps": [step],
         "requires": requirements,
         "inputs": inputs,
+        "env": {UNIT_VARIABLE: unit.to_json()},
     }
-    if target.stall_after_min is not None:
-        spec["stall_after_min"] = target.stall_after_min
-    if (
-        "--packaged-install" in gate_options
-        and gate_options[gate_options.index("--packaged-install") + 1] == "run"
-        and not target.focused
-        and "--tests" not in gate_options
-        and "--static-only" not in target.gate_options
-    ):
-        # Serialized after the other checks. PK-0 proof on this PC (29 Oct): 216 s,
-        # release build 3 GiB cgroup peak, then install-stack peaks totaling 1.39 GiB.
-        # 5 GB covers the larger peak plus over a third; six minutes leaves two minutes
-        # beyond the measured run for cold Docker layers and network variation. Linux also asks
-        # for privileged Docker. This PC keeps dmw.gate-local's own `has`: a job-level `has`
-        # would replace its host pin, letting a shared envelope host take it.
-        if target.packaged_has:
-            requirements["has"] = list(target.packaged_has)
-        spec["requires"] = {**requirements, "ram_gb": max(target.ram_gb, 5)}
-        spec["est_min"] = target.est_min + 6
-    if target.prefer:
-        spec["prefer"] = list(target.prefer)
+    if unit.purpose is Purpose.MERGE:
+        spec["priority_class"] = MERGE_GATE_CLASS
+    if lane.stall_after_min is not None:
+        spec["stall_after_min"] = lane.stall_after_min
     if owner := os.environ.get("FLEET_OWNER"):
         spec["owner"] = owner
     elif thread_id := os.environ.get("T3CODE_THREAD_ID"):
@@ -250,7 +139,7 @@ def job_text(spec: dict[str, object]) -> str:
 
 
 def run_on_fleet(
-    cli: str, target_name: str, spec: dict[str, object], deadline_minutes: float
+    cli: str, where: str, spec: dict[str, object], deadline_minutes: float
 ) -> int | None:
     """Submit the job, wait for it within the deadline, print its log; the gate's exit status,
     or None when the coordinator can't be reached."""
@@ -258,7 +147,7 @@ def run_on_fleet(
     if job_id is None:
         return None
     print(
-        f"Gate submitted as fleet job {job_id} ({spec['kind']}, {TARGETS[target_name].where}); "
+        f"Gate submitted as fleet job {job_id} ({spec['kind']}, {where}); "
         f"waiting up to {deadline_minutes:g} min. `fleet why {job_id}` says what it waits for.",
         flush=True,
     )
@@ -403,7 +292,7 @@ def available_memory_gb() -> float:
 @contextlib.contextmanager
 def host_memory_sampled() -> Iterator[None]:
     """Sample the host's available memory while the gate runs, then print its peak rise: the
-    measurement a target's ram_gb comes from. Other work on the host counts too."""
+    measurement a lane's ram_gb comes from (plan.py). Other work on the host counts too."""
     samples = [available_memory_gb()]
     stop = threading.Event()
 

@@ -6,15 +6,18 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.setup.gate_support import FICTIONAL_COMMIT
 from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
-    import argparse
     from pathlib import Path
+
+    from tests.setup.gate_support import Unit
 
 REFUSALS = {
     "conflict": "notes.txt",
@@ -24,59 +27,67 @@ REFUSALS = {
 
 
 # Spec: F2 refuses, before any work, a full gate that would run the tray stage on a Linux host:
-# a Linux fleet target, or this host for a local run (F2 Sol r1 S1). A static gate has no tray
-# stage, so it goes ahead, as does a full gate without tray changes or on Windows.
+# a Linux lane, or this host when it runs Linux (F2 Sol r1 S1). The database-free lane has no
+# tray stage, so it goes ahead, as does a full gate without tray changes or on Windows.
 @pytest.mark.parametrize(
-    ("argv", "tray", "linux_here", "refused"),
+    ("lane", "tray", "linux_here", "refused"),
     [
-        (["--on", "linux-full", "--purpose", "build"], "run", False, True),
-        (["--on", "linux-full", "--purpose", "build"], "skip", False, False),
-        (["--on", "linux"], "run", False, False),
-        (["--local"], "run", True, True),
-        (["--local", "--static-only"], "run", True, False),
-        (["--local"], "run", False, False),
+        ("linux-full", True, False, True),
+        ("linux-full", False, False, False),
+        ("linux", True, False, False),
+        ("this-pc", True, True, True),
+        ("this-pc", True, False, False),
     ],
 )
 def test_a_linux_host_never_runs_the_tray_stage(
-    monkeypatch: pytest.MonkeyPatch, argv: list[str], tray: str, *, linux_here: bool, refused: bool
+    monkeypatch: pytest.MonkeyPatch, lane: str, *, tray: bool, linux_here: bool, refused: bool
 ) -> None:
-    cli = importlib.import_module("gate_runner.cli")
-    here = dataclasses.replace(cli.fleet.TARGETS["this-pc"], linux=linux_here)
-    monkeypatch.setitem(cli.fleet.TARGETS, "this-pc", here)
-    arguments = cli.parser().parse_args([*argv, "--check-tray", tray])
-    if not arguments.local:
-        arguments = cli.with_target_options(arguments)
+    plan = importlib.import_module("gate_runner.plan")
+    here = dataclasses.replace(plan.LANES["this-pc"], linux=linux_here)
+    monkeypatch.setitem(plan.LANES, "this-pc", here)
+    found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=tray)
+    request = plan.Request(lane=lane)
     if refused:
-        with pytest.raises(cli.GateError, match="--on this-pc"):
-            cli.refuse_unrunnable_options(arguments)
+        with pytest.raises(plan.GateError, match="--on this-pc"):
+            plan.unit_for(request, FICTIONAL_COMMIT, found)
     else:
-        cli.refuse_unrunnable_options(arguments)
+        unit = plan.unit_for(request, FICTIONAL_COMMIT, found)
+        assert (plan.Stage.TRAY in unit.stages) == (tray and lane == "this-pc")
 
 
-# Spec: F2: the submitting checkout selects the tray stage (cli.main) and the fleet job's step
-# carries the choice; the job's own gate, on a Linux host whose snapshot has no origin/v2, uses
-# it and never selects again, so a fleet gate without tray changes is not refused there.
-def test_a_fleet_job_keeps_the_tray_choice_it_was_given(
+# Spec: GR-1 (31 Oct 2026): the submitting checkout plans the stages, and the fleet job runs the
+# unit it was given; on a Linux host whose snapshot has no origin/v2 it never plans again, so a
+# fleet gate without tray changes is not refused there.
+def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     fleet = importlib.import_module("gate_runner.fleet")
+    plan = importlib.import_module("gate_runner.plan")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda: {"name": "gta"})
-    submitted = cli.parser().parse_args(["--on", "linux-full", "--purpose", "build"])
-    submitted.packaged_install, submitted.check_tray = "skip", "skip"
-    spec = fleet.job("linux-full", "0" * 40, tmp_path, cli.forwarded(submitted), None)
-    steps = spec["steps"]
-    assert isinstance(steps, list)
-    (step,) = steps
+    found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    submitted = plan.unit_for(
+        plan.Request(lane="linux-full", purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found
+    )
+    spec = fleet.job(submitted, tmp_path)
+    (step,) = spec["steps"]
     on_the_worker = step[step.index("scripts/gate.py") + 1 :]
-    linux = dataclasses.replace(fleet.TARGETS["this-pc"], linux=True)
-    monkeypatch.setitem(fleet.TARGETS, "this-pc", linux)
-    monkeypatch.setattr(cli.levels, "classified", lambda: None)  # would select the tray stage
-    monkeypatch.setenv("FLEET_OUT", str(tmp_path))
-    gated: list[str] = []
-    monkeypatch.setattr(cli, "local_gate", lambda arguments: gated.append(arguments.check_tray))
-    cli.main(on_the_worker)
-    assert gated == ["skip"]
+    monkeypatch.setattr(
+        cli.levels, "classified", lambda: pytest.fail("a fleet job's gate plans nothing")
+    )
+    for name, value in {**spec["env"], "FLEET_OUT": str(tmp_path)}.items():
+        monkeypatch.setenv(name, value)
+    ran: list[Unit] = []
+
+    def local_gate(unit: Unit, **_kwargs: object) -> int:
+        ran.append(unit)
+        return 0
+
+    monkeypatch.setattr(cli, "local_gate", local_gate)
+
+    assert cli.main(on_the_worker) == 0
+    assert ran == [dataclasses.replace(submitted, workers=spec["requires"]["cores"])]
+    assert plan.Stage.TRAY not in submitted.stages
 
 
 # Spec: PI-5 gates the merge tree without refs; a HEAD containing origin/v2 is gated as it is;
@@ -101,15 +112,16 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
     # No tray change: on a Linux host the tray refusal would come first (F2).
-    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: False)
+    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    monkeypatch.setattr(cli.levels, "classified", lambda: no_stage)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: None if state.endswith("here") else "fleet")
     inputs: list[str] = []
 
-    def job(_target: str, rev: str, *_args: object, **_kwargs: object) -> dict[str, object]:
-        inputs.append(rev)
+    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+        inputs.append(unit.revision)
         return {}
 
-    def local_gate(_arguments: argparse.Namespace) -> int:
+    def local_gate(_unit: object, **_kwargs: object) -> int:
         inputs.append("the local fallback")
         return 0
 
@@ -145,21 +157,23 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
     fleet = importlib.import_module("gate_runner.fleet")
     tip = git(shared, "rev-parse", "HEAD").strip()
     moved = git(shared, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", "fetched").strip()
-    preflight = cli.refuse_unrunnable_options
+    preflight = cli.requested
     inputs: list[str] = []
 
-    def preflight_then_fetch(arguments: argparse.Namespace) -> None:
-        preflight(arguments)
+    def preflight_then_fetch(arguments: object) -> object:
+        request = preflight(arguments)
         git(shared, "update-ref", "refs/remotes/origin/v2", moved)
+        return request
 
-    def job(_target: str, rev: str, *_args: object, **_kwargs: object) -> dict[str, object]:
-        inputs.append(rev)
+    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+        inputs.append(unit.revision)
         return {}
 
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
-    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: False)  # no tray change
-    monkeypatch.setattr(cli, "refuse_unrunnable_options", preflight_then_fetch)
+    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    monkeypatch.setattr(cli.levels, "classified", lambda: no_stage)
+    monkeypatch.setattr(cli, "requested", preflight_then_fetch)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
     monkeypatch.setattr(fleet, "job", job)
 
