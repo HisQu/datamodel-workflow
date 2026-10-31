@@ -74,6 +74,26 @@ def test_an_empty_key_that_another_key_shadows_stays_an_extra() -> None:
     ]
 
 
+def test_a_field_given_under_both_its_keys_keeps_the_errors_it_had() -> None:
+    """Sol r9, T1-04: both keys empty: the extra key still fails, and neither is promoted."""
+    artifact = {
+        "kind": "artifact",
+        "name": "Fictional",
+        "media_type": "text/markdown",
+        "schema": "",
+        "schema_name": "",
+        "derived_from": [],
+        "content": "",
+    }
+    with pytest.raises(ValidationError) as raised:
+        ArtifactContent.model_validate(artifact)
+
+    assert sorted((problem["type"], problem["loc"]) for problem in raised.value.errors()) == [
+        ("extra_forbidden", ("schema_name",)),
+        ("string_pattern_mismatch", ("schema",)),
+    ]
+
+
 @pytest.mark.parametrize("key", ["schema", "schema_name"])
 def test_an_empty_field_is_missing_by_either_name_a_model_accepts(key: str) -> None:
     """Sol r7, T1-02: an artifact accepts its schema by alias and by field name."""

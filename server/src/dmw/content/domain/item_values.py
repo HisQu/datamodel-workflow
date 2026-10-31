@@ -23,9 +23,10 @@ class ContentModel(BaseModel):
         `missing` and an optional one takes its default."""
         if not isinstance(data, dict):
             return data
-        # Only the key validation reads for a field; a key it shadows stays, and stays an extra.
-        read = (next((key for key in keys if key in data), None) for keys in _pattern_keys(cls))
-        empty = {key for key in read if key is not None and data[key] == ""}
+        # Only a field given under one key: one given under both its alias and its name already
+        # fails on the extra key, and dropping either would hand the field to the other (Sol r9).
+        given = ([key for key in keys if key in data] for keys in _pattern_keys(cls))
+        empty = {keys[0] for keys in given if len(keys) == 1 and data[keys[0]] == ""}
         return {key: value for key, value in data.items() if key not in empty} if empty else data
 
 
