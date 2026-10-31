@@ -1,9 +1,33 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import type { GraphRun } from "../model/graphRun";
-import { runCardLines } from "./runLines";
+import { runCardLines, type RunWaits } from "./runLines";
 
 const t = ((key: string, values?: Record<string, unknown>) => (values === undefined ? key : `${key}${JSON.stringify(values)}`)) as TFunction;
+const WAITS: RunWaits = { slot: "Waiting for a free slot on the host's PC", approval: "Waiting for its tool's approval", input: "Waits for your answer." };
+
+// Spec: U-3 and PK-2 taste T5, WD-4 taste r1 T1-1: a waiting step's card says what it waits for, in the Run's own
+// words, in place of what it made earlier; never Running.
+describe("what a waiting step's card says", () => {
+  const made = { request_entry: 3, outputs: [{ name: "answer", kind: "text" as const, entry: 4, text: "An earlier answer." }] };
+
+  it("names the wait C shows: a free slot, its tool's approval, or whom a person step waits for", () => {
+    const run: GraphRun = new Map([
+      ["annotate", { state: "slot", attempt: made, group: null }],
+      ["expand", { state: "approval", attempt: made, group: null }],
+      ["confirm", { state: "input", attempt: made, group: null }],
+    ]);
+    const lines = runCardLines(run, WAITS, t);
+    expect(lines.get("annotate")).toBe(WAITS.slot);
+    expect(lines.get("expand")).toBe(WAITS.approval);
+    expect(lines.get("confirm")).toBe(WAITS.input);
+  });
+
+  it("keeps the step's output once nothing waits", () => {
+    const lines = runCardLines(new Map([["confirm", { state: "input", attempt: made, group: null }]]), { ...WAITS, input: null }, t);
+    expect(lines.get("confirm")).toBe("An earlier answer.");
+  });
+});
 
 // Spec: WD-4 (Johannes, 30 Oct 11:35, "showing the inputs/outputs of each step"); Sol design review findings 2 and 3.
 describe("what a run graph card says of its attempt", () => {
@@ -15,7 +39,7 @@ describe("what a run graph card says of its attempt", () => {
     ["model", { state: "upcoming", attempt: null, group: { settled: 2, steps: 3 } }],
     ["prepare", { state: "done", attempt: null, group: { settled: 2, steps: 2 } }],
   ]);
-  const lines = runCardLines(run, t);
+  const lines = runCardLines(run, WAITS, t);
 
   it("names how a text begins, how many a set holds, or else its kind", () => {
     expect(lines.get("write")).toBe("A fictional answer.");

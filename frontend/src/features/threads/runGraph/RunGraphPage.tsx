@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useParams } from "react-router";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
@@ -9,13 +9,14 @@ import { parseCollectionVersionRef } from "../../../shared/references/contentRef
 import { useTabTitle } from "../../../shell/workspace";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
-import type { ProcessScope } from "../../workflows/data/useProcess";
-import { useWorkflowPlans } from "../../workflows/data/useWorkflowPlans";
 import ProcessView from "../../workflows/view/ProcessView";
 import { useProcessViewChoices } from "../../workflows/view/useProcessViewChoices";
+import { useMemberNames } from "../data/useMemberNames";
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useThreadProcess } from "../data/useThreadProcess";
 import { useLiveThread } from "../live/threadLiveContext";
+import { useStepPlans } from "../page/currentStep/useStepPlans";
+import { requestWaitText } from "../status/requestWaitWords";
 import RunGraphHeader from "./RunGraphHeader";
 
 /**
@@ -65,7 +66,7 @@ function LoadedRunGraph({ overview }: { overview: ThreadOverview }) {
           <LoadStatus state={process} loadingLabel={t("workflows.view.loading")} loadingClassName="py-10" onRetry={reload} />
           {/* The states are of the Workflow C names now: shown only on that Workflow's graph (X09). */}
           {process.status === "loaded" && process.value !== null && process.value.workflow.reference === overview.workflow ? (
-            <RunProcessView process={process.value} overview={overview} scope={{ projectId: overview.projectId, commit }} />
+            <RunProcessView process={process.value} overview={overview} />
           ) : null}
         </>
       )}
@@ -73,11 +74,30 @@ function LoadedRunGraph({ overview }: { overview: ThreadOverview }) {
   );
 }
 
-/** The graph of the Workflow the Run follows, with its cards' axes from that Workflow's plans at the Run's scope, as on the Workflow graph (WD-1+3). */
-function RunProcessView({ process, overview, scope }: { process: LoadedProcess; overview: ThreadOverview; scope: ProcessScope }) {
+/**
+ * The graph of the Workflow the Run follows. Its cards' axes come from the Run's own step plans, as the Run view's
+ * steps beside take them: module B plans any Workflow a Run follows, a draft's too, and with what has run (WD-1+3).
+ * A waiting step's card says what it waits for in the Run view's words (U-3).
+ */
+function RunProcessView({ process, overview }: { process: LoadedProcess; overview: ThreadOverview }) {
+  const { t } = useTranslation();
   const choices = useProcessViewChoices();
-  const plans = useWorkflowPlans(process.workflow.reference, scope);
   const { threadId } = overview;
+  const plans = useStepPlans(threadId, overview.lastEntryNumber, overview.workflow !== null);
+  const people = useMemberNames(overview.projectId);
+  const waiting = overview.projection.open_human_step ?? null;
+  const hostName = people.currentUserId === overview.host ? null : people.nameOf(overview.host);
+  const run = useMemo(
+    () => ({
+      detail: overview.detail,
+      waits: {
+        slot: t("threads.turnActivity.waitingForSlot", { pc: t("threads.toolApproval.hostPc") }),
+        approval: t("threads.turnActivity.awaitingApproval"),
+        input: waiting === null ? null : requestWaitText(waiting, null, hostName, t),
+      },
+    }),
+    [overview.detail, waiting, hostName, t],
+  );
   // A step's state opens the Run view beside, where its entries are (WD-4).
   const stepLink = useCallback(() => appPaths.thread(threadId), [threadId]);
   return (
@@ -90,7 +110,7 @@ function RunProcessView({ process, overview, scope }: { process: LoadedProcess; 
       onDensityChange={choices.setDensity}
       layout={choices.layout}
       onLayoutChange={choices.setLayout}
-      run={overview.detail}
+      run={run}
       stepLinkInThread={stepLink}
       canvas="page"
     />

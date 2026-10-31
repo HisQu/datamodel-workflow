@@ -12,7 +12,7 @@ import GraphLegend from "../graph/GraphLegend";
 import type { CanvasSizing } from "../graph/WorkflowCanvas";
 import { GraphActionsContext, type GraphActions } from "../graph/graphActions";
 import { graphRun } from "../model/graphRun";
-import { runCardLines } from "../graph/runLines";
+import { runCardLines, type RunWaits } from "../graph/runLines";
 import { placementAxes } from "../model/placementAxes";
 import { expandableNodeIds, workflowGraph } from "../model/workflowGraph";
 import WorkflowOutline from "../outline/WorkflowOutline";
@@ -30,8 +30,11 @@ interface ProcessViewProps {
   /** Which way the steps run: the view's own choice too (F59, as F76). */
   layout: WorkflowGraphLayout;
   onLayoutChange: (layout: WorkflowGraphLayout) => void;
-  /** On the run graph: the Run's step and group detail from module C (W-22, WD-4); `null` on the Workflow graph. */
-  run: ThreadDetail | null;
+  /**
+   * On the run graph: the Run's step and group detail from module C (W-22, WD-4), and what its waiting step waits for,
+   * in the Run's words; `null` on the Workflow graph.
+   */
+  run: { readonly detail: ThreadDetail; readonly waits: RunWaits } | null;
   /** On the run graph: where a step's state opens the Run view, or `null` while it has none. */
   stepLinkInThread: ((progressKey: string) => string | null) | null;
   /** How tall the graph's canvas is (`WorkflowCanvas`). */
@@ -54,7 +57,7 @@ const ContextGraphView = lazy(() => import("../context/ContextGraphView"));
  * every input open at the detailed density. The user opens inputs one by one, or all at
  * once, opens a card on its settings, and can switch to the list view.
  */
-export default function ProcessView({ process, plans, display, onDisplayChange, density, onDensityChange, layout: orientation, onLayoutChange, run: detail, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
+export default function ProcessView({ process, plans, display, onDisplayChange, density, onDensityChange, layout: orientation, onLayoutChange, run: shownRun, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
   const { t } = useTranslation();
   const allExpandable = useMemo(() => expandableNodeIds(process.workflow, process.catalogue), [process]);
   const [expandedByUser, setExpandedByUser] = useState<ReadonlySet<string> | null>(null);
@@ -66,8 +69,10 @@ export default function ProcessView({ process, plans, display, onDisplayChange, 
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
+  const detail = shownRun?.detail ?? null;
+  const waits = shownRun?.waits ?? null;
   const run = useMemo(() => (detail === null ? null : graphRun(graph, detail)), [graph, detail]);
-  const runLines = useMemo(() => (run === null ? undefined : runCardLines(run, t)), [run, t]);
+  const runLines = useMemo(() => (run === null || waits === null ? undefined : runCardLines(run, waits, t)), [run, waits, t]);
   const axes = useMemo(() => placementAxes(graph, plans), [graph, plans]);
 
   const toggle = useCallback(
