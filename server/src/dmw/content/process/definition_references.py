@@ -6,7 +6,8 @@ where `VersionRef.parse` accepts it and its field says so: the field's type is `
 (alone or in a union, such as a tool step's tool or built-in), or the field is lineage
 (`derived_from`, `kind_of`: what an item comes from, read for `EVERY` only). A declared input's
 `default` names an item version only where the input takes an item, by the runtime's rule
-(`declarations/item_references.py`) against the caller's data types. Everything else, prose,
+(`declarations/item_references.py`) against the caller's data types; what it could name under
+any data types is `possible_pins`, the reading a write is admitted by. Everything else, prose,
 code, an artifact's `content`, a tool step's `parameters` and a text a person typed, is no
 dependency, whatever it looks like (ADR-0032 D8). Floating `item` selectors
 (`FloatingItemSelector`) resolve through `current`.
@@ -27,7 +28,11 @@ from typing import TYPE_CHECKING, Final, override
 
 from pydantic import BaseModel, JsonValue
 
-from dmw.content.process.declarations.item_references import listed_references, picked_reference
+from dmw.content.process.declarations.item_references import (
+    listed_references,
+    named_version,
+    picked_reference,
+)
 from dmw.content.process.declarations.model import InputDeclaration
 from dmw.content.process.definition_values import FloatingItemSelector
 from dmw.kernel.errors import DmwError
@@ -95,6 +100,15 @@ def repinned[Content: BaseModel](
     return type(content).model_validate(fields)
 
 
+def possible_pins(content: BaseModel) -> Iterator[tuple[str, str]]:
+    """Each `(path, <id>@<version>)` the item could make a run read, whatever data types it is
+    read with: its exact references for `EVERY`, and in each declared default every value a
+    type could make an item reference (C1-01 item 4). A type can change after the item is
+    written, so a write is admitted by this reading, never by today's types."""
+    for path, reference in _references(content, {}, purpose=ReferencePurpose.EVERY, types=None):
+        yield _path_text(path), reference
+
+
 def floating_items(content: BaseModel) -> frozenset[str]:
     """The item IDs the item's floating `item` selectors name: what it reads as of a content
     version (W-5)."""
@@ -148,8 +162,12 @@ class _Walk:
                     yield from _lineage(field_value, child)
                 continue
             yield from self.value(field_value, field.annotation, tuple(field.metadata), child)
-        if isinstance(value, InputDeclaration) and self.exact and self.types is not None:
-            yield from _default_references(value, self.types, (*path, _DEFAULT))
+        if isinstance(value, InputDeclaration) and self.exact:
+            at = (*path, _DEFAULT)
+            if self.types is None:
+                yield from _possible_default_references(value, at)
+            else:
+                yield from _default_references(value, self.types, at)
 
     def value(
         self, value: object, annotation: object, metadata: tuple[object, ...], path: _Path
@@ -199,6 +217,21 @@ def _default_references(
         if named is not None:
             at = (*path, index, "ref") if isinstance(element, dict) else (*path, index)
             yield at, str(named)
+
+
+def _possible_default_references(
+    declaration: InputDeclaration, path: _Path
+) -> Iterator[tuple[_Path, str]]:
+    """The versions a declared default names where its input takes items, as the runtime's rule
+    reads one value or each element of a list (`named_version`), at the text or at an item
+    value's `ref`."""
+    default = declaration.default
+    elements = list(enumerate(default)) if isinstance(default, list) else [(None, default)]
+    for index, element in elements:
+        named = named_version(element, texts_are_references=True)
+        if named is not None:
+            at = path if index is None else (*path, index)
+            yield ((*at, "ref") if isinstance(element, dict) else at), str(named)
 
 
 def _is_version(text: str) -> bool:

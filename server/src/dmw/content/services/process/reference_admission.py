@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.definition_context import UNRESOLVED_REFERENCE, DefinitionProblem
-from dmw.content.process.definition_references import ReferencePurpose, structured_references
+from dmw.content.process.definition_references import possible_pins
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.process_repository import (
@@ -30,7 +30,6 @@ if TYPE_CHECKING:
     from pydantic import BaseModel
 
     from dmw.content.domain.collections import CollectionRecord
-    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import LibraryVersion
     from dmw.kernel.ids import CollectionId, ItemId, ProjectId
@@ -64,19 +63,19 @@ async def may_reference_in(
     )
 
 
-async def unadmitted_pins(  # noqa: PLR0913 - the project, what it writes, and how it is read
+async def unadmitted_pins(
     context: ContentContext,
     project_id: ProjectId,
     definitions: Iterable[tuple[str, BaseModel]],
     *,
     libraries: Sequence[LibraryVersion],
-    types: TypeModel,
     created: frozenset[ItemId] = frozenset(),
 ) -> list[DefinitionProblem]:
     """Each pin of `definitions` (each under the path its problems name) the project may not
-    name, read as every reading does (`EVERY`: the process graph reads lineage too). A pin of
-    an item the write itself creates (`created`) is the project's own. To the project a
-    version it may not name is not there, so the problem says no more than that."""
+    name: every version they could make a run read, whatever data types they are read with
+    (`possible_pins`), since a type can change after they are written. A pin of an item the
+    write itself creates (`created`) is the project's own. To the project a version it may
+    not name is not there, so the problem says no more than that."""
 
     async def pinned() -> Sequence[LibraryVersion]:
         return libraries
@@ -84,9 +83,7 @@ async def unadmitted_pins(  # noqa: PLR0913 - the project, what it writes, and h
     admitted: dict[str, bool] = {}
     problems: list[DefinitionProblem] = []
     for at, content in definitions:
-        for path, text in structured_references(
-            content, {}, purpose=ReferencePurpose.EVERY, types=types
-        ):
+        for path, text in possible_pins(content):
             reference = VersionRef.parse(text)
             if reference.item_id in created:
                 continue

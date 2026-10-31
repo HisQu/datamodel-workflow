@@ -318,7 +318,7 @@ class ChangeSetService:
             _require_fence(record, fence)
         if self._admit_merge is not None:
             await self._admit_merge(record)
-        await require_admitted_merge(self._context, record, reviewed_head)
+        admitted_at = await require_admitted_merge(self._context, record, reviewed_head)
         target_branch = branch_reference(record.target_branch_name)
 
         def merge_in_git() -> ChangeSetMergeFacts:
@@ -332,6 +332,7 @@ class ChangeSetService:
                     change_set_id=change_set_id,
                     target_branch=target_branch,
                     expected_change_set_head=reviewed_head,
+                    expected_target_head=admitted_at,
                     description=CommitDescription(
                         message=f"Merge change set '{record.title}'", author=actor
                     ),

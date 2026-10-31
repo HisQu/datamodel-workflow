@@ -14,7 +14,7 @@ from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from tests.content.fictional_definitions import new_reference
+from tests.content.fictional_definitions import new_reference, note_step
 from tests.content.process.library_derivation_support import (
     AUTHOR,
     CHECK_STEP,
@@ -65,6 +65,28 @@ async def test_a_workflow_pinning_a_library_draft_is_refused_when_proposed(
     ]
     latest = await content_module.project_content.latest_version(project)
     assert not await content_module.process_discovery.usages(latest, draft)
+
+
+@pytest.mark.asyncio
+async def test_a_default_that_could_name_a_library_draft_is_refused_whatever_its_input_takes(
+    content_module: ContentModule,
+) -> None:
+    """Spec: C1-01 item 4 (Sol r2 S3, S4): a declared default names a version by the data
+    types it is read with, and those can change after the step is written, so a default text
+    that is the exact version of a library's draft is refused even where its input takes text
+    today; otherwise a later type change would make it a pin of the draft."""
+    library = ProjectId.generate()
+    await merged(content_module, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY))])
+    await merged(content_module, library, [CreateItem(CHECK_STEP)])
+    reviewed = await content_module.project_content.latest_version(library)
+    draft_view = await proposed(content_module, library, [CreateItem(DRAFT_STEP)])
+    draft = new_reference(draft_view, ProjectItemKind.STEP, DRAFT_STEP.name)
+    project = await pinning(content_module, library, reviewed)
+
+    with pytest.raises(DmwError) as refused:
+        await proposed(content_module, project, [CreateItem(note_step("Note it", "text", draft))])
+
+    assert refused.value.code is ErrorCode.DEFINITION_INVALID
 
 
 @pytest.mark.asyncio
