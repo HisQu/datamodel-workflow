@@ -11,7 +11,7 @@ from types import MappingProxyType
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
 from dmw.api.mcp.tools.process_discovery import FindProcessItemsOutput, ProcessSearchHit
@@ -24,7 +24,6 @@ from dmw.api.routes.process_authoring.bodies import (
     StepCatalogueBody,
 )
 from dmw.api.routes.process_authoring.vocabulary_bodies import CapabilityVocabularyBody
-from dmw.content.public.process import StepPlan
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.ids import ItemId, ProjectId
 
@@ -144,25 +143,27 @@ async def validate_definition(
     await caller.require(Action.READ_PROJECT, project)
     item_id = ItemId.parse(body.item_id) if body.item_id is not None else ItemId.generate()
     items = caller.content.process_items
-    problems = await items.validate_definition(project, item_id, body.content)
+    # Validation and plans read one version of main, so a merge between them can't split them
+    # (WD-1+3 D-6); a project with no content yet has none, and its draft gets no plans.
+    version = (
+        await caller.model_version(project, None)
+        if await caller.content.project_content.find_project_content(project) is not None
+        else None
+    )
+    problems = await items.validate_definition(
+        project, item_id, body.content, at_commit=None if version is None else version.commit
+    )
     shapes = (
         await items.draft_shape_violations(project, item_id, body.content)
         if body.check_shapes and not problems
         else None
     )
-    plans = None if problems else await _draft_plans(caller, project, item_id, body.content)
+    plans = (
+        await caller.content.process_contracts.draft_plans(version, item_id, body.content)
+        if version is not None and not problems
+        else None
+    )
     return DefinitionValidationResultBody.of(problems, shapes, plans)
-
-
-async def _draft_plans(
-    caller: Caller, project: ProjectId, item_id: ItemId, content: JsonValue
-) -> tuple[StepPlan, ...] | None:
-    """Module B's plans of a Workflow draft at the version its validation reads (WD-1+3
-    D-6); none in a project with no content yet, which has no version to plan at."""
-    if await caller.content.project_content.find_project_content(project) is None:
-        return None
-    version = await caller.model_version(project, None)
-    return await caller.content.process_contracts.draft_plans(version, item_id, content)
 
 
 @process_authoring_router.get(

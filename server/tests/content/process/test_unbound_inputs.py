@@ -117,3 +117,57 @@ def test_a_declared_workflow_input_fills_it_at_the_start() -> None:
         }
     ]
     assert "Required input 'note' is not bound." not in _problems(NOTED, declared_inputs=exposed)
+
+
+RANKED: Final = VersionRef(
+    item_id=ItemId.parse("0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c9003"), version=GitObjectId("3" * 40)
+)
+STEPS[RANKED] = StepContent.model_validate(
+    {
+        "kind": "step",
+        "definition": {
+            "kind": "agent",
+            "name": "Model like the examples",
+            "description": "",
+            "prompt": f"{ItemId.parse('0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c9004')}@{'4' * 40}",
+            "placeholders": {
+                "examples": {
+                    "source": "selector",
+                    "selector": {
+                        "kind": "few_shot_examples",
+                        "version": 1,
+                        "examples": {"source": "ranking", "input": "similar"},
+                        "maximum_examples": 3,
+                        "include_notes": True,
+                    },
+                }
+            },
+            "inputs": {"similar": {"accepts": ["item_refs"], "required": True}},
+            "skills": [],
+            "tools": {"dmw": [], "item_tools": [], "skill_servers": []},
+            "output": {"kind": "text"},
+            "session": {"mode": "isolated"},
+            "context_compaction": {"method": "none", "version": 1, "parameters": {}},
+            "requirements": [{"capability": "text", "equals": True}],
+            "limits": None,
+            "declared_inputs": [
+                {
+                    "name": "similar",
+                    "accepts": [
+                        {"type": "https://w3id.org/hisqu/dmw/process#RankedReference", "many": True}
+                    ],
+                    "required": True,
+                    "default": [],
+                    "label": "Similar examples",
+                    "description": "",
+                }
+            ],
+        },
+    }
+)
+
+
+def test_a_default_fills_no_slot_only_a_ranking_reads() -> None:
+    """Sol S4a-1 S1: such a slot takes an entry, never a value, so the planner applies no
+    default to it; the check doesn't count one either."""
+    assert "Required input 'similar' is not bound." in _problems(RANKED)

@@ -306,19 +306,21 @@ class ProcessContractService:
         """A Workflow draft's step plans before anything ran, as saving it on top of
         `version` would make it (WD-1+3 D-6): the same planner, on the draft's canonical
         version. `None` for another kind, or a draft that does not flatten. Only for a draft
-        `validate_definition` found nothing in."""
-        types = await self.type_model(version)
-
-        def plan() -> tuple[StepPlan, ...] | None:
-            store = self._context.open_store(version.collection_id)
-            draft = draft_version(
+        `validate_definition` found nothing in. Another kind reads nothing more than its own
+        canonical version, so its check needs none of a Workflow's planning."""
+        draft = await in_worker_thread(
+            lambda: draft_version(
                 content,
                 item_id=item_id,
                 codec=self._context.item_files,
-                blob_id_of=store.blob_id_of,
+                blob_id_of=self._context.open_store(version.collection_id).blob_id_of,
             )
-            if draft is None or not isinstance(draft.content, WorkflowContent):
-                return None
+        )
+        if draft is None or not isinstance(draft.content, WorkflowContent):
+            return None
+        types = await self.type_model(version)
+
+        def plan() -> tuple[StepPlan, ...] | None:
             try:
                 planner = _planner(self._context, version, draft.reference, types, draft=draft)
             except DmwError as error:
