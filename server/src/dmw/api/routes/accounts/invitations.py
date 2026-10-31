@@ -19,6 +19,7 @@ from dmw.accounts import (
     ProjectRole,
 )
 from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.process_term_words import ProcessTermsBody
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
@@ -41,7 +42,6 @@ from dmw.api.routes.accounts.responses import (
     IssuedInvitationBody,
     ResponseBody,
 )
-from dmw.api.routes.content.process_terms import ProcessTermsBody
 from dmw.content.public.process import packaged_term_words
 from dmw.kernel.ids import ProjectId
 
