@@ -153,7 +153,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
         </Section>
       </div>
       <div className="space-y-4">
-        <SimilarItemsPanel projectId={projectId} kind="artifact" name={artifact.name} excludeItemId={base?.itemId} />
+        <SimilarItemsPanel projectId={projectId} kind="artifact" name={artifact.name} description={artifact.description ?? ""} excludeItemId={base?.itemId} />
         <DefinitionPanel content={artifact} base={base?.content ?? null} check={check} />
         <AddToChangeSet
           ref={connectSaver}
