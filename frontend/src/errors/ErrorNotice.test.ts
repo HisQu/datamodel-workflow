@@ -21,8 +21,8 @@ const REFUSAL: ProblemDetails = {
   details: { resource_kind: "item", item_kind: "step", reason: "held_by_library", owning_project_id: LIBRARY_ID },
 };
 /** The projects list; `opens` says whether this reader may open the library (the DMW core is administrators'). */
-const projects = (opens: boolean) => ({ projects: { status: "loaded", value: [{ projectId: LIBRARY_ID, name: "Fictional basis", installationOwned: true, basis: null }] }, mayChoose: () => opens }) as unknown as ProjectContextValue;
-const inProjects = (opens: boolean, element: ReactElement) => createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects(opens) }, element));
+const projects = (opens: boolean, name = "Fictional basis") => ({ projects: { status: "loaded", value: [{ projectId: LIBRARY_ID, name, installationOwned: true, basis: null }] }, mayChoose: () => opens }) as unknown as ProjectContextValue;
+const inProjects = (opens: boolean, element: ReactElement, name?: string) => createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects(opens, name) }, element));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -66,6 +66,14 @@ it("links the library's name to the library where the reader may open it", async
   const link = container.querySelector("a");
   expect(link?.textContent).toBe("Fictional basis");
   expect(link?.getAttribute("href")).toBe(`/projects/${LIBRARY_ID}/settings`);
+});
+
+// Spec: Sol B1: a project's name is text, never markup that could point the link elsewhere.
+it("shows a library name holding markup as text, with the link still to the library", async () => {
+  const name = '</project><project to="https://example.invalid">Fictional basis</project><project>';
+  await show("en", inProjects(true, notice(false), name));
+  const links = [...container.querySelectorAll("a")];
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([[name, `/projects/${LIBRARY_ID}/settings`]]);
 });
 
 it("says another project's library where the projects list is not at hand, and keeps the reference when compact", async () => {

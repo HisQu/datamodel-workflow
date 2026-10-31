@@ -32,9 +32,11 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
 
   const description = describeUiError(error);
   const project = useNamedProject(description.namedProject);
-  const values = project === null ? description.messageValues : { ...description.messageValues, project: project.name ?? t("errors.anotherProject") };
+  const values = description.messageValues;
   // A project the title names is a link to it where the reader may open it (P-B), else plain.
-  const named = project?.opens === undefined ? <span /> : <Link to={appPaths.projectSettings(project.opens)} className="app-link" />;
+  // Its name is the element's own text, never parsed as markup (Sol B1).
+  const name = project?.name ?? t("errors.anotherProject");
+  const named = project?.opens === undefined ? <span>{name}</span> : <Link to={appPaths.projectSettings(project.opens)} className="app-link">{name}</Link>;
   const title = failedWhat ?? (project === null ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: named }} />);
   const message = remedy ?? t(description.messageKey, values);
   // A tab on an older build recovers by loading the new one (F89), never by asking again.
