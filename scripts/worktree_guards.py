@@ -209,11 +209,11 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
 
 
 def links_into(registered: dict[Path, Registration], tree: Path) -> list[str]:
-    """Links in other worktrees that lead into `tree`: an install one borrows from it, such as
-    PK-4+5's `frontend/node_modules` junction into permissions-page (31 Oct 2026), or a package
-    `npm link` put in an install. Every folder but `.git` is searched; a build folder's packages
-    and scoped packages are looked at, never into (Sol r1 on WT-L). One that can't be read
-    refuses."""
+    """Links in other worktrees that lead into `tree` or to a folder holding it: an install one
+    borrows from it, such as PK-4+5's `frontend/node_modules` junction into permissions-page (31
+    Oct 2026), or a package `npm link` put in an install. Every folder but `.git` is searched; a
+    build folder's packages and scoped packages are looked at, never into (Sol r1 and r2 on WT-L):
+    `npm link` writes no deeper. One that can't be read refuses."""
     inside = Path(os.path.realpath(tree))
     found: list[str] = []
     # Each folder with whether it lies in a build folder: there only scoped packages are opened.
@@ -225,7 +225,8 @@ def links_into(registered: dict[Path, Registration], tree: Path) -> list[str]:
                 for entry in entries:
                     path = Path(entry.path)
                     if is_link(path):
-                        if Path(os.path.realpath(path)).is_relative_to(inside):
+                        target = Path(os.path.realpath(path))
+                        if target.is_relative_to(inside) or inside.is_relative_to(target):
                             found.append(str(path))
                     elif not entry.is_dir(follow_symlinks=False) or entry.name == ".git":
                         continue
@@ -383,9 +384,6 @@ def retirement(
     if others:
         message = "other worktrees sit where this one's files would go:\n  " + "\n  ".join(others)
         raise Refused(message)
-    if borrowed := links_into(registered, tree):
-        message = "links in other worktrees lead into it (remove them first):\n  "
-        raise Refused(message + "\n  ".join(borrowed))
     # Before any git in the tree: its `.git` must name this registration, which names it back.
     if not registered_here(repository, tree):
         message = f"{tree}/.git isn't its own: another repository's or another worktree's"
@@ -424,4 +422,9 @@ def retirement(
     if contents.found:
         message = "what a delete must not touch:\n  " + "\n  ".join(contents.found[:10])
         raise Refused(message)
+    # Last: it reads every other worktree, so a tree another guard refuses never pays for it
+    # (`retire_expired` tries one candidate after another; Sol r2 on WT-L).
+    if borrowed := links_into(registered, tree):
+        message = "links in other worktrees lead into it (remove them first):\n  "
+        raise Refused(message + "\n  ".join(borrowed))
     return Retiring(tree, beside, contents.size, copies)

@@ -5,6 +5,7 @@ tree refuses it. Every other guard: test_worktrees.py."""
 
 from __future__ import annotations
 
+import importlib
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -136,24 +137,55 @@ def test_a_set_aside_that_stops_part_way_is_finished_by_the_next_retire(
 # Spec: WT-L, from the orchestrator's note of 31 Oct 2026: PK-4+5's `frontend/node_modules` is a
 # junction into permissions-page's tree, so retiring permissions-page would pull an install from
 # under it. A link in another worktree that leads into the tree refuses its retire, by name:
-# the install itself, a package `npm link` put in one, or a link deep in its folders (Sol r1).
+# the install itself, a package `npm link` put in one, a link deep in its folders (Sol r1), or a
+# link to the folder that holds the tree (Sol r2).
 @pytest.mark.parametrize(
-    "borrowed",
-    ["frontend/node_modules", "frontend/node_modules/dependency", "tools/a/b/c/dependency"],
+    ("borrowed", "into"),
+    [
+        ("frontend/node_modules", "node_modules"),
+        ("frontend/node_modules/dependency", "node_modules"),
+        ("tools/a/b/c/dependency", "node_modules"),
+        ("tools/trees", ".."),
+    ],
 )
 def test_retire_refuses_while_another_worktree_links_into_it(
-    worktrees: ModuleType, shared: Path, borrowed: str
+    worktrees: ModuleType, shared: Path, borrowed: str, into: str
 ) -> None:
     tree = made(worktrees, shared)
     (tree / "node_modules").mkdir()
     borrower = made(worktrees, shared, "borrower")
     (borrower / borrowed).parent.mkdir(parents=True)
-    link(tree / "node_modules", borrower / borrowed)
+    link((tree / into).resolve(), borrower / borrowed)
 
     with pytest.raises(worktrees.Refused, match="links in other worktrees lead into it") as refused:
         worktrees.retire(shared, "pkg", act=True)
     assert str(borrower / borrowed) in str(refused.value)
     assert (tree / "node_modules").is_dir()
+
+
+# Spec: Sol r2 on WT-L: the search for links reads every other worktree, so a tree that a cheaper
+# guard refuses never pays for it; `retire_expired` tries one expired package after another.
+def test_a_tree_another_guard_refuses_never_searches_the_other_worktrees(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    (tree / "draft.txt").write_text("untracked\n", encoding="utf-8")
+    searched: list[Path] = []
+
+    def search(_registered: object, retiring: Path) -> list[str]:
+        searched.append(retiring)
+        return []
+
+    monkeypatch.setattr(worktrees_guards(), "links_into", search)
+
+    with pytest.raises(worktrees.Refused, match="changes or untracked files"):
+        worktrees.retire(shared, "pkg", act=True)
+    assert searched == []
+
+
+def worktrees_guards() -> ModuleType:
+    """scripts/worktree_guards.py, which retire's guards live in."""
+    return importlib.import_module("worktree_guards")
 
 
 def red_check(tree: Path) -> str:
