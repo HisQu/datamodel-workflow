@@ -89,6 +89,8 @@ export const ROUTE_PATTERNS = {
   /** The Thread view in preparation: work about to start (web-app.md WA-11). */
   threadPreparation: "/threads/new",
   thread: "/threads/:threadId",
+  /** A Run's live graph (WD-4), beside its Run view. */
+  runGraph: "/threads/:threadId/graph",
   threadHostOffer: "/threads/:threadId/host-offers/:offerId",
   batch: "/batches/:batchId",
   batchVita: "/batches/:batchId/vitae/:vita",
@@ -119,7 +121,7 @@ export const HOME_PATH = ROUTE_PATTERNS.sources;
 
 /** An exact item version to add to the Workflow editor's draft, on edit mode's old address (`?mode=edit&add=`), which opens the edit's preparation. */
 export const WORKFLOW_ADD_PARAMETER = "add";
-/** The Thread whose run of the Workflow the Workflow view shows (F103): each step's state in it. */
+/** The Workflow view's old address of a Run's graph (F103), which now opens the run graph (WD-4). */
 export const WORKFLOW_THREAD_PARAMETER = "thread";
 
 /** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
@@ -215,6 +217,8 @@ export const appPaths = {
     if (unit !== null) parameters.set("unit", unit);
     return `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}?${parameters.toString()}`;
   },
+  /** A Run's live graph (WD-4): its Workflow with each step's state, inputs and outputs, beside its Run view. */
+  runGraph: (threadId: string) => `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/graph`,
   /** The page a host offer's recipient opens to accept or decline it (threads.md T-9). */
   threadHostOffer: (threadId: string, offerId: string) =>
     `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
@@ -235,9 +239,6 @@ export const appPaths = {
     query === null ? ROUTE_PATTERNS.newCapabilityOverrides : `${ROUTE_PATTERNS.newCapabilityOverrides}?${query}`,
   /** One Workflow version (`<item id>@<version>`) in the Workflow view (processes.md P-14). */
   workflow: (reference: string) => `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}`,
-  /** A Thread's run of this Workflow version (F103): the Workflow view with the Thread's step states. */
-  workflowRun: (reference: string, threadId: string) =>
-    `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${new URLSearchParams({ [WORKFLOW_THREAD_PARAMETER]: threadId }).toString()}`,
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
   /** A corpus import a Workflow proposed, for its curator (Q-30). */

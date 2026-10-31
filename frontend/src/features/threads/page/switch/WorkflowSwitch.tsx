@@ -11,6 +11,7 @@ import Field from "../../../../ui/forms/Field";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import StartPlan from "../../prepare/run/StartPlan";
 import WorkflowChoice from "../../prepare/run/WorkflowChoice";
+import { valueText } from "../../status/valueText";
 import { useThreadContext } from "../threadPageContext";
 import { useFocusOnInputs } from "../../prepare/run/useFocusOnInputs";
 import { inputLabel, madeChoiceText, switchBlocker, switchSummary, switchSummaryLines, withProducerNames } from "./switchWords";
@@ -94,7 +95,7 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
       />
       <div ref={inputsRef} tabIndex={-1} className="space-y-4 outline-none">
         {plan === null ? null : <CarriedChoices workflow={plan} made={made} chosen={carried} disabled={switching} onChoose={setCarried} />}
-        {chosen === null ? null : <StartPlan state={prepared} values={values} onValuesChange={setValues} disabled={switching} />}
+        {chosen === null ? null : <StartPlan projectId={overview.projectId} state={prepared} values={values} onValuesChange={setValues} disabled={switching} />}
       </div>
       {chosen !== null && openHumanStepEntry !== null ? (
         <StatusMessage tone="warning"><p>{t("threads.switch.withdraws")}</p></StatusMessage>
@@ -143,7 +144,7 @@ function CarriedChoices({ workflow, made, chosen, disabled, onChoose }: CarriedC
             >
               {carried.candidates.map((index) => {
                 const output = made[index];
-                return output === undefined ? null : <option key={index} value={index} title={output.preview}>{madeChoiceText(output, t)}</option>;
+                return output === undefined ? null : <option key={index} value={index} title={valueText(output.value, t)}>{madeChoiceText(output, t)}</option>;
               })}
             </select>
           )}

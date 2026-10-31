@@ -303,7 +303,12 @@ export type BasedOnEntryNumber = number;
  * Why a block is in the frozen input (threads.md T-4).
  */
 export type InputPurpose =
-  "agent_instructions" | "history_preamble" | "pending_messages" | "step_prompt" | "turn_note";
+  | "agent_instructions"
+  | "history_preamble"
+  | "pending_messages"
+  | "step_instructions"
+  | "step_prompt"
+  | "turn_note";
 export type Text = string;
 export type Input = InputBlock[];
 /**
@@ -431,7 +436,8 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
-  | "memory";
+  | "memory"
+  | "result";
 /**
  * The heap limit (`--max-old-space-size`).
  */

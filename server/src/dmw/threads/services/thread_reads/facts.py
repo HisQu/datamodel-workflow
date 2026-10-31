@@ -12,7 +12,8 @@ from dmw.threads.domain.status_projection import (
     ThreadDetail,
     ThreadFacts,
     WaitingTool,
-    projected_step,
+    projected_groups,
+    step_details,
     thread_projection,
 )
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -33,6 +34,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
     state = record.state if record is not None else None
     waits = tuple(wait for turn in overview.waiting if (wait := turn.wait) is not None)
     open_turn = view.open_turn
+    steps = step_details(loaded.steps, folded, view, open_turn_state=state, waits=waits)
     return ThreadFacts(
         state=view.state,
         host=view.host,
@@ -74,10 +76,8 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
                 OpenRun(turn_id=turn_id, request_entry=run.request_entry)
                 for turn_id, run in view.open_called_runs.items()
             ],
-            steps=[
-                projected_step(step, folded, open_turn_state=state, waits=waits)
-                for step in loaded.steps
-            ],
+            steps=steps,
+            groups=projected_groups(steps),
             run_to=view.run_to,
             run_skips={key: list(skips) for key, skips in overview.run_skips.items()},
             superseded_requests=sorted(view.superseded_requests),

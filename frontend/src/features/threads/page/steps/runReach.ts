@@ -27,7 +27,7 @@ export interface RunReachFacts {
   /** The runner's progress, in the Workflow's order. */
   readonly progress: Readonly<Record<string, StepProgressState>>;
   /** The current step as its typed values leave it. */
-  readonly current: CurrentStep | null;
+  readonly current: Pick<CurrentStep, "stepKey" | "position" | "state"> | null;
   readonly kindOf: (stepKey: string) => StepKind | null;
   readonly startOf: (stepKey: string) => WorkflowStepStart | null;
   /** Each step's plan; the current step's for its typed values. */

@@ -94,11 +94,12 @@ class _Api:
         project: str | None,
         role: str = "reader",
         groups: tuple[str, ...] = (),
+        account_role: str = "member",
     ) -> str:
         membership = None if project is None else {"project_id": project, "role": role}
         body = {
             "email": email,
-            "account_role": "member",
+            "account_role": account_role,
             "membership": membership,
             "groups": list(groups),
         }
@@ -127,12 +128,15 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         )
     )
     api.call("POST", "/projects", {"name": "Letters of Sonstwo"}, status=201, token=admin)
-    kinds = [
-        _text(kind)
-        for kind in each(
-            api.call("GET", f"/projects/{register}/settings", token=admin), "curatable_item_kinds"
-        )
-    ]
+    settings_path = f"/projects/{register}/settings"
+    project_settings = api.call("GET", settings_path, token=admin)
+    kinds = [_text(kind) for kind in each(project_settings, "curatable_item_kinds")]
+    # One rule changed with a reason, beside the ones still at the installation's defaults.
+    rules = at(project_settings, "rules")
+    assert isinstance(rules, dict)
+    released = {**rules, "release_roles": ["contributor", "project_administrator"]}
+    rule_change = {"rules": released, "reason": "Contributors release too."}
+    api.call("PUT", settings_path, rule_change, token=admin)
 
     def group(name: str, parent: str | None = None) -> str:
         created = api.call(
@@ -224,6 +228,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         INVITED_BY_LEAD[1],
     )
     preview = api.invite(admin, "gustav.gast@example.org", project=register, groups=(historians,))
+    api.invite(admin, "olga.oberhaupt@example.org", project=None, account_role="administrator")
     to_accept = {
         language: api.invite(
             admin, f"ida.{language}@example.org", project=register, groups=(historians,)

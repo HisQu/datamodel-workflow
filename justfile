@@ -153,9 +153,20 @@ deploy-backup:
 deploy-restore folder:
     {{deploy}} restore {{quote(folder)}}
 
-# Rehearse a deploy of a commit on this PC under a fleet hold (FLEET_OWNER = your thread): the production stack with Caddy's own CA on https://localhost:18443, labelled, memory sampled, taken down at the end (`--hours 2`; `--keep` keeps its volumes and images). .local/rehearsals/<name>/ready.json appears once it runs.
-deploy-rehearse commit="HEAD" *options:
-    {{script}} scripts/deploy_rehearse.py submit {{commit}} {{options}}
+# Rehearse a deploy of a commit (default HEAD) on this PC under a fleet hold (FLEET_OWNER = your thread): the production stack with Caddy's own CA on https://localhost:18443, labelled, memory sampled, taken down at the end (`--hours 2`; `--keep` keeps its volumes and images; `--decides "<the deploy that waits on it>"` ranks it with merge gates). .local/rehearsals/<name>/ready.json appears once it runs.
+[windows]
+[positional-arguments]
+deploy-rehearse *options:
+    #!python
+    # PowerShell would parse the options again, so Python forwards each one as given.
+    import subprocess, sys
+    sys.exit(subprocess.call([sys.executable, "scripts/deploy_rehearse.py", "submit", *sys.argv[1:]]))
+
+# The rehearsal on Linux and macOS: the shell forwards each option as given.
+[unix]
+[positional-arguments]
+deploy-rehearse *options:
+    python scripts/deploy_rehearse.py submit "$@"
 
 # End a rehearsal early: its hold takes the stack down within half a minute.
 deploy-rehearse-stop name:
@@ -306,7 +317,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-fleet-scripts check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -410,6 +421,9 @@ check-file-size:
 # Product typing escapes may only shrink (scripts/typing_escapes_baseline.toml).
 check-typing-escapes:
     python scripts/check_typing_escapes.py
+
+check-test-waits:
+    python scripts/check_test_waits.py
 
 # Fail if a script the fleet runs on a Linux host doesn't parse (`sh -n` on scripts/fleet/*.sh), so a quote slip fails here and not in every Linux fleet job.
 [group('quick')]

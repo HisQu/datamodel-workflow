@@ -14,6 +14,7 @@ canonical text form, so text equality is reference equality:
   commit: `<collection id>@<commit id>`.
 - `ThreadEntryRef`, a Thread version: `<thread id>#<entry number>`. A Thread's log only
   grows, so the path up to one entry never changes (threads.md, Concepts).
+- `ResultKey`, a recorded result: its entry's form, with `/r<n>` for a carried revision.
 
 Content versions are Git object IDs, because project content lives in Git repositories
 (ADR-0003). Why items name blobs and collections name commits: `docs/components/content.md`
@@ -304,6 +305,41 @@ class ThreadEntryRef:
     @override
     def __str__(self) -> str:
         return f"{self.thread_id}{SEGMENT_SEPARATOR}{self.entry_number}"
+
+
+@dataclass(frozen=True, slots=True)
+class ResultKey:
+    """A recorded result, curated as knowledge data: the Thread entry that made it, and the
+    revision a curator carried it forward as, if any. Its text form is the entry's,
+    `<thread id>#<entry number>`, with `/r<n>` for revision n. Module D records results by
+    it; a step input takes one by it (`dmwp:RecordedResult`)."""
+
+    thread_id: ThreadId
+    entry_number: int
+    revision: int = 0
+
+    def __post_init__(self) -> None:
+        ThreadEntryRef(self.thread_id, self.entry_number)
+        if self.revision < 0:
+            raise DmwError(ErrorCode.INVALID_VALUE, "A revision is nonnegative.")
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        entry, separator, revision = text.partition(_REVISION_SEPARATOR)
+        source = ThreadEntryRef.parse(entry)
+        if separator and (
+            not revision.isdecimal() or str(int(revision)) != revision or int(revision) < 1
+        ):
+            raise DmwError(ErrorCode.INVALID_VALUE, "A revision counts from 1.")
+        return cls(source.thread_id, source.entry_number, int(revision) if separator else 0)
+
+    @override
+    def __str__(self) -> str:
+        entry = str(ThreadEntryRef(self.thread_id, self.entry_number))
+        return f"{entry}{_REVISION_SEPARATOR}{self.revision}" if self.revision else entry
+
+
+_REVISION_SEPARATOR: Final = "/r"
 
 
 def _parse_identifier_at_object_id[IdentifierT: TypedIdentifier](

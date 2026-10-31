@@ -660,7 +660,8 @@ were rejected: a second record that drifts from what people hold.
   `read_project`): everyone with a role, own or through a group, with the strongest role,
   their own role, the groups that give a role or curation, the kinds they curate, and their
   project actions now, from `permitted_actions` per person; an account that isn't active keeps
-  its holdings, shows its state and has no actions. The web app shows it as it is, and the
+  its holdings, shows its state (a pending one what it waits for, `AccountOnboarding.waits_for`)
+  and has no actions. The web app shows it as it is, and the
   settings page reads it again after every change of roles, groups, curation or rules.
   `GET …/members` stays for the other readers.
 - **GP-3 · Default groups.** The installation setting `new_account_groups` (installation
@@ -675,8 +676,15 @@ were rejected: a second record that drifts from what people hold.
   account administrator, the invited project's own groups from whoever manages its members
   (`invitation_group`); `GET /api/accounts/invitations/groups?project_id=` lists exactly the
   groups the caller may name, for both invitation forms. `POST /api/accounts/invitations/preview`
-  shows the token's holder who invited them and what they get; the listing and the pending
-  accounts carry the same offer, by name, with `needs_approval` from `AccountOnboarding`.
+  shows the token's holder who invited them and what they get: what they will hold in the
+  invited project, by the people list's fold (`holding_offered`: the role, the groups it comes
+  through, the kinds curated), and every group they join, the default ones included
+  (`AccountOnboarding.groups_to_join`, which `join_groups` also uses; F133-T1, built
+  provisionally). Its holder isn't signed in, so the route adds the process ontology's words for
+  the kinds they will curate, and no others (`kind_words`, from the packaged ontology), and the
+  page names those kinds as everywhere else. A finished invitation (accepted, revoked, expired)
+  tells its holder only its state, nothing it offered. The listing and the pending accounts carry the invitation's terms by
+  name, with `needs_approval` from `AccountOnboarding`.
 - **GP-5 · Invitations that approve** (PP-D1, PP-D2). An account administrator's invitation
   stores `approves_account`. Where mail is delivered, confirming the email activates the
   account (`verify_email_open`) and no review mail goes out; where none is, accepting
@@ -685,8 +693,12 @@ were rejected: a second record that drifts from what people hold.
   `sign_up.approval` requires approval, its account waits for an administrator.
 - **GP-6 · What an account waits for.** `AccountWait` (`confirm_email`,
   `confirm_email_then_approval`, `approval`), from `AccountOnboarding.waits_for`: in the
-  login refusal's `details.waits_for`, the acceptance response and the pending list. Approving
+  login refusal's `details.waits_for`, the acceptance response, the pending list, the list of
+  all accounts and the project's people list (`wait_of` where any account is listed). Approving
   is offered only where it is the administrator's turn.
+- **Accounts table without projects** (F133-T2, provisional). The design's Projects column on
+  Administration › Accounts is not built: each project's People table says who holds what there,
+  as GitHub's organisation people list shows roles and teams, not repositories.
 - **Stored data:** additive. New optional fields on invitations and installation-settings
   records read as before when missing; one new collection, which the storage step creates with
   its index at start. No record is rewritten and no migration runs

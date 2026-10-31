@@ -28,7 +28,6 @@ export default function AccountsPage() {
   const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
   const { state: groups, reload: reloadGroups, refresh: refreshGroups } = useLoad(loadGroups);
   const waiting = invitations.status === "loaded" ? invitations.value.filter((invitation) => invitation.state === "pending") : [];
-
   return (
     <div className="w-full max-w-4xl space-y-4">
       <div className="flex justify-end">

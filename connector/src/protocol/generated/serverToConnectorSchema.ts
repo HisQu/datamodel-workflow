@@ -696,6 +696,7 @@ export const serverToConnectorSchema: object = {
         "agent_instructions",
         "history_preamble",
         "pending_messages",
+        "step_instructions",
         "step_prompt",
         "turn_note"
       ],
@@ -1695,7 +1696,8 @@ export const serverToConnectorSchema: object = {
         "release_request",
         "release",
         "html_page",
-        "memory"
+        "memory",
+        "result"
       ],
       "title": "ValueKind",
       "type": "string"

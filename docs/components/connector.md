@@ -299,8 +299,10 @@ connector keeps the session and DMW's tools.
   (KISSKI and other OpenAI-compatible servers, with a `base_url`). GTA picks the newest
   native API: OpenAI Responses (`store: false`), Anthropic Messages, Gemini
   `generateContent`, chat completions.
-- **Messages:** a `fresh` session starts with the `agent_instructions` block as the system
-  message; the other blocks form one user message. A `continue` session appends to the
+- **Messages:** a new session, `fresh` or `isolated`, starts with the `agent_instructions` block
+  as the system message; the other blocks form one user message, a step's own `step_instructions` included,
+  which is never a system message (WD-1+3 D-2). `schema/turn-messages/golden.json` holds the
+  cases this connector and the server's own keys both reproduce. A `continue` session appends to the
   history kept in memory for that session key, as GTA messages with their opaque provider
   state (encrypted reasoning, thinking blocks, thought signatures), which go back unchanged.
   History is never written to disk.
@@ -885,7 +887,10 @@ SHA-256, and a tool reads them as `text_units` through the SDK. The descriptor's
 `dmw-source-scope/1`; the new kind is versioned by the feature `statement_units/1`, which a
 connector names in `auth.response` (`hubClient.ts`). An older connector, which refuses an
 unknown unit kind, is not sent one: the server fails the turn with
-`tool_runtime_unavailable`, asking for an update (`connector_hub/dispatch.py`).
+`tool_runtime_unavailable`, asking for an update (`connector_hub/dispatch.py`). Every such
+refusal, for any feature a tool run needs and its connector lacks, carries `details.reason`
+`connector_outdated`, the `feature` and the `connector_id`, so the web shows the one remedy,
+an update on that PC, instead of naming every possible cause (PK2-T1, 31 Oct).
 
 ## As built: derived data and embedding models on the PC
 

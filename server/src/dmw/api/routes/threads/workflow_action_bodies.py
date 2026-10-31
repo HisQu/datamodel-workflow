@@ -15,7 +15,13 @@ from dmw.api.routes.content.project_content.process_contracts import PreparedWor
 from dmw.api.routes.threads.bodies import VersionRefText
 from dmw.content.public.process import ValueKind
 from dmw.content.public.services import CarriedInput, PreparedWorkflow
-from dmw.threads import OutputChoice, SwitchOptions, SwitchRefusal, WorkflowEventKind
+from dmw.threads import (
+    OutputChoice,
+    ProjectedValue,
+    SwitchOptions,
+    SwitchRefusal,
+    WorkflowEventKind,
+)
 
 
 class OutputChoiceBody(BaseModel):
@@ -83,7 +89,9 @@ class MadeOutputBody(Body):
     )
     workflow: str = Field(description="The Workflow version the step ran under.")
     kind: ValueKind
-    preview: str = Field(description="What it gave, as far as it is shown before its entry.")
+    value: ProjectedValue = Field(
+        description="What it gave, as a person reads it at a glance; its entry shows all of it."
+    )
 
 
 class CarriedInputBody(Body):
@@ -108,9 +116,9 @@ class SwitchWorkflowBody(PreparedWorkflowBody):
     )
 
     @classmethod
-    def of_switch(cls, prepared: PreparedWorkflow) -> Self:
+    def of_switch(cls, prepared: PreparedWorkflow, language: str | None) -> Self:
         return cls(
-            **PreparedWorkflowBody.of(prepared).model_dump(),
+            **PreparedWorkflowBody.of(prepared, language).model_dump(),
             carried=[CarriedInputBody.of(item) for item in prepared.carried],
         )
 
@@ -127,7 +135,8 @@ class WorkflowSwitchOptionsBody(Body):
     )
 
     @classmethod
-    def of(cls, options: SwitchOptions) -> Self:
+    def of(cls, options: SwitchOptions, language: str | None) -> Self:
+        """`language`: the Workflows' input labels in it, where they have them."""
         return cls(
             made=[
                 MadeOutputBody(
@@ -137,12 +146,13 @@ class WorkflowSwitchOptionsBody(Body):
                     step_name=item.step_name,
                     workflow=item.made.workflow,
                     kind=item.made.output.kind,
-                    preview=item.preview,
+                    value=item.value,
                 )
                 for item in options.made
             ],
             refused=options.refused,
             workflows=[
-                SwitchWorkflowBody.of_switch(item) for item in options.preparation.workflows
+                SwitchWorkflowBody.of_switch(item, language)
+                for item in options.preparation.workflows
             ],
         )

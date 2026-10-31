@@ -320,7 +320,8 @@
     },
     "remove": "Entfernen",
     "removeExportNamed": "Export {{name}} entfernen",
-    "repinned": "{{key}} führt jetzt die neue Schrittversion aus.",
+    "repinned_one": "{{keys}} führt jetzt die neue Schrittversion aus.",
+    "repinned_other": "{{keys}} führen jetzt die neue Schrittversion aus.",
     "reviewNotice": "Die Prüfungen laufen auf dem Stand des Änderungssatzes; Kuratorinnen und Kuratoren von Workflows entscheiden.",
     "role": "Rolle",
     "roles": {"input": "Eingabe", "main": "Hauptablauf"},
@@ -333,7 +334,6 @@
     "stepVersion": "Schritt",
     "toolbar": "Editor",
     "unbound": "nicht verbunden",
-    "unboundInput": "Erforderlicher Eingang {{slot}} ist nicht verbunden.",
     "workflowVersion": "Unter-Workflow"
   },
   "graph": {
@@ -537,7 +537,6 @@
     "display": "Ansicht",
     "displays": {"graph": "Graph", "list": "Liste"},
     "expandAll": "Alle Eingaben aufklappen",
-    "inThread": "Im Durchlauf „{{title}}“",
     "loading": "Workflow wird geladen …",
     "run": "Diesen Workflow ausführen…"
   }

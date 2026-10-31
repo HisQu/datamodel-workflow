@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
 from dmw.api.routes.content.reviews.merge_block_bodies import ShapeViolationsBody
 from dmw.content.public.process import (
     SELECTOR_MODELS,
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
         CatalogueTool,
         DefinitionProblem,
         StepCatalogueListing,
+        StepPlan,
     )
     from dmw.content.public.reviews import ShapeViolations
 
@@ -57,6 +59,15 @@ class DefinitionValidationBody(_Body):
 class DefinitionProblemBody(_Body):
     path: str = Field(description="Where the problem is, such as `content.placeholders.text`.")
     message: str
+    check: str | None = Field(
+        default=None,
+        description="The field check that failed, by its validator's name, such as `missing`, "
+        "`too_short` or `string_pattern_mismatch`, for a form to say in the reader's language; "
+        "null for a rule, which `message` says in a sentence.",
+    )
+    limit: int | None = Field(
+        default=None, description="A length check's bound: the least or most characters or entries."
+    )
 
 
 class DefinitionValidationResultBody(_Body):
@@ -67,16 +78,35 @@ class DefinitionValidationResultBody(_Body):
         description="With `check_shapes`, for a process item without problems: what the "
         "review's shapes say about it saved on top of `main` (reviews.md R-3).",
     )
+    plans: list[StepPlanBody] | None = Field(
+        default=None,
+        description="For a Workflow draft without problems that flattens: each flat step's plan "
+        "before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, "
+        "when nothing is known about its steps.",
+    )
 
     @classmethod
-    def of(cls, problems: list[DefinitionProblem], shapes: ShapeViolations | None = None) -> Self:
+    def of(
+        cls,
+        problems: list[DefinitionProblem],
+        shapes: ShapeViolations | None = None,
+        plans: tuple[StepPlan, ...] | None = None,
+        language: str | None = None,
+    ) -> Self:
+        """`language`: the plans' input labels in it, where the draft's steps have them (P-21)."""
         return cls(
             valid=not problems,
             problems=[
-                DefinitionProblemBody(path=problem.path, message=problem.message)
+                DefinitionProblemBody(
+                    path=problem.path,
+                    message=problem.message,
+                    check=problem.check,
+                    limit=problem.limit,
+                )
                 for problem in problems
             ],
             shapes=ShapeViolationsBody.of(shapes) if shapes is not None else None,
+            plans=None if plans is None else [StepPlanBody.of(plan, language) for plan in plans],
         )
 
 

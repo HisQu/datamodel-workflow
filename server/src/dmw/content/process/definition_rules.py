@@ -251,6 +251,19 @@ def _agent_step_problems(
             DefinitionProblem(f"{path}.placeholders.{name}", "The prompt has no such placeholder.")
             for name in sorted(declared - in_prompt)
         )
+    if step.agent_instructions is not None:
+        at = f"{path}.agent_instructions"
+        instructions = pinned(
+            step.agent_instructions, at, ProjectItemKind.PROMPT, context, problems
+        )
+        if (
+            instructions is not None
+            and isinstance(instructions.definition, PromptContent)
+            and instructions.definition.template().placeholder_names
+        ):
+            problems.append(
+                DefinitionProblem(at, "Agent instructions are sent as written: no placeholders.")
+            )
     for name, source in step.placeholders.items():
         if isinstance(source, SelectorSource):
             selector_path = f"{path}.placeholders.{name}.selector"

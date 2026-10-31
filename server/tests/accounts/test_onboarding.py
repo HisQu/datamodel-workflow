@@ -8,6 +8,7 @@ Records stored before these existed read as before. Fictional data only."""
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -20,8 +21,11 @@ from dmw.accounts import (
     DisplayName,
     EmailTemplate,
     GroupName,
+    InvitationPreview,
+    InvitationState,
     InvitationTerms,
     InvitedMembership,
+    ItemKindName,
     PasswordCredentials,
     ProjectRole,
     SessionTransport,
@@ -228,6 +232,13 @@ async def test_a_project_administrators_invitation_still_waits_for_an_administra
     assert installation_group.value.details["rule"] == "invitation_group"
     assert invited.state is AccountState.PENDING_VERIFICATION
     assert await accounts.onboarding.waits_for(invited) is AccountWait.APPROVAL
+    # The project's people list says the same as the administrators' pending list.
+    (listed,) = [
+        person
+        for person in await accounts.members.people_with_access(principal_of(lead), project.id)
+        if person.user.id == invited.id
+    ]
+    assert (listed.waits_for, listed.actions) == (AccountWait.APPROVAL, frozenset())
     offer = (await accounts.invitations.offers_accepted_by(admin, [invited.id]))[invited.id]
     assert (offer.invited_by, offer.project_name, offer.group_names) == (
         "Lena Lead",
@@ -299,6 +310,86 @@ async def test_new_accounts_join_the_default_groups_once(accounts: AccountsModul
     await accounts.users.disable(admin, approved.id)
     await accounts.users.enable(admin, approved.id)
     assert await _group_members(accounts, admin, everyone) == set()
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_an_invitations_preview_says_what_its_account_will_hold(
+    accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, "Fictional register")
+    everyone = await accounts.groups.create(
+        admin, GroupName("Fictional everyone"), project_id=None, parent_id=None
+    )
+    historians = await accounts.groups.create(
+        admin, GroupName("Fictional historians"), project_id=None, parent_id=None
+    )
+    kind = ItemKindName("tool")
+    await accounts.groups.give_role(admin, project.id, historians.id, ProjectRole.CONTRIBUTOR)
+    await accounts.groups.set_curation(admin, project.id, historians.id, frozenset({kind}))
+    await accounts.installation_settings.change(
+        admin,
+        replace(await _installed(accounts, admin), new_account_groups=frozenset({everyone.id})),
+        reason="Fictional: everyone starts here.",
+    )
+    issued = await accounts.invitations.invite(
+        admin,
+        InvitationTerms(
+            email=email("gus.guest"),
+            account_role=AccountRole.MEMBER,
+            membership=InvitedMembership(project.id, ProjectRole.READER),
+            groups=frozenset({historians.id}),
+        ),
+    )
+
+    preview = await accounts.invitations.preview(issued.acceptance_token)
+
+    # Invited as a reader, the group makes them a contributor who curates its kind.
+    assert isinstance(preview, InvitationPreview)
+    assert preview.holding is not None
+    assert (preview.holding.role, preview.holding.own_role) == (
+        ProjectRole.CONTRIBUTOR,
+        ProjectRole.READER,
+    )
+    assert [source.group.id for source in preview.holding.sources] == [historians.id]
+    assert preview.holding.curated_kinds == frozenset({kind})
+    assert preview.joins == ("Fictional everyone", "Fictional historians")
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "finished", [InvitationState.REVOKED, InvitationState.EXPIRED, InvitationState.ACCEPTED]
+)
+async def test_a_finished_invitations_link_tells_its_holder_only_its_state(
+    accounts: AccountsModule, clock: ControlledClock, finished: InvitationState
+) -> None:
+    """F133, round 2's security fix: once revoked, expired or accepted, an invitation's link
+    tells whoever holds it its state and nothing it offered: no names, groups or holdings."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, "Fictional register")
+    issued = await accounts.invitations.invite(
+        admin,
+        InvitationTerms(
+            email=email("fay.finished"),
+            account_role=AccountRole.MEMBER,
+            membership=InvitedMembership(project.id, ProjectRole.READER),
+        ),
+    )
+    match finished:
+        case InvitationState.REVOKED:
+            await accounts.invitations.revoke(admin, issued.invitation.id)
+        case InvitationState.EXPIRED:
+            clock.advance(timedelta(days=366))
+        case _:
+            await accounts.invitations.accept(
+                issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Fay")
+            )
+
+    assert await accounts.invitations.preview(issued.acceptance_token) is finished
 
 
 @pytest.mark.mongo_integration

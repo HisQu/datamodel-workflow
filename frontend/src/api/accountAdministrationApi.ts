@@ -45,13 +45,22 @@ export function listPendingAccounts(signal?: AbortSignal): Promise<readonly Pend
   });
 }
 
+/** An account in the list of all of them, with what it waits for, as the server says. */
+export interface ListedAccount extends Account {
+  /** `null`: it waits for nothing. */
+  readonly waitsFor: AccountWait | null;
+}
+
 /** Every account of the installation (administrators). */
-export function listAccounts(signal?: AbortSignal): Promise<readonly Account[]> {
+export function listAccounts(signal?: AbortSignal): Promise<readonly ListedAccount[]> {
   return requestJson({
     method: "GET",
     path: "/accounts/users",
     signal,
-    decodeResponse: (body) => readArray(body, "accounts", (item) => decodeAccount(readObject(item, "user"))),
+    decodeResponse: (body) => readArray(body, "accounts", (item) => {
+      const user = readObject(item, "user");
+      return { ...decodeAccount(user), waitsFor: user["waits_for"] === null ? null : readOneOf(user, "waits_for", ACCOUNT_WAITS) };
+    }),
   });
 }
 

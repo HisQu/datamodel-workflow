@@ -120,4 +120,5 @@ async def test_a_connector_that_reads_no_statement_units_is_told_to_update(world
     assert finished.outcome.value == "failed"
     assert finished.problem is not None
     assert finished.problem.code == "tool_runtime_unavailable"
+    assert finished.problem.details["reason"] == "connector_outdated"
     assert STATEMENT_UNITS_FEATURE in finished.problem.detail
