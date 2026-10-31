@@ -91,6 +91,14 @@ reason = "real: polls store_query ASK after QLever restart; no restart-ready not
 
 [[entries]]
 language = "python"
+path = "server/tests/e2e/run_graph_world.py"
+symbol = "_answer_waiting"
+kind = "time.sleep"
+count = 1
+reason = "real: the staging world polls the Thread projection over TestClient until the person step is asked; the test client exposes no notification; 0.2 s steps under a deadline (S6's WD-4 world, batch 21)."
+
+[[entries]]
+language = "python"
 path = "server/tests/e2e/visible_text_world.py"
 symbol = "_wait_for"
 kind = "time.sleep"
@@ -248,6 +256,14 @@ symbol = "test_both_submission_tools_anchor_in_either_document_and_report_outsid
 kind = "asyncio.sleep"
 count = 1
 reason = "removable: QLR1-W030: after turn.accepted, await tool_support.active_turn becoming available before checking its recorded selection."
+
+[[entries]]
+language = "python"
+path = "server/tests/threads/preparation/test_step_instructions.py"
+symbol = "test_a_connector_without_the_feature_is_sent_no_turn_with_step_instructions"
+kind = "asyncio.sleep"
+count = 1
+reason = "removable: asserts an absence (no turn.start) after attach with a fixed 0.5 s; await the refusal's Thread entry the hub records, then assert no turn.start (S5's slice 2, batch 21)."
 
 [[entries]]
 language = "python"

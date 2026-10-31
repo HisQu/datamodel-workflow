@@ -335,6 +335,7 @@ ignore_imports = [
     "dmw.api.routes.threads.dependencies -> dmw.api.routes.accounts.dependencies",
     "dmw.api.routes.threads.hosting -> dmw.api.routes.accounts.dependencies",
     # Content owner: extract shared bodies and dependencies under dmw.api outside routes.
+    "dmw.api.routes.process_authoring.bodies -> dmw.api.routes.content.project_content.declaration_bodies",
     "dmw.api.routes.process_authoring.bodies -> dmw.api.routes.content.reviews.merge_block_bodies",
     "dmw.api.routes.process_authoring.definitions -> dmw.api.routes.content.dependencies",
     "dmw.api.routes.threads.bodies -> dmw.api.routes.content.project_content.declaration_bodies",
