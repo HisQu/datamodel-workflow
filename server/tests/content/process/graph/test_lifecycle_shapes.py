@@ -46,7 +46,7 @@ async def test_ps7_pins_follow_the_lifecycle(settings: DmwSettings) -> None:
     touched_step = step_pinning(deprecated)
     untouched_step = step_pinning(deprecated)
     graph = graph_of([replacement, deprecated, touched_step, untouched_step])
-    report = await report_on(settings, graph, touched=[touched_step])
+    report = await report_on(settings, graph, touched=[touched_step], questions=("pcq-4",))
     assert findings_of(report, "PS-7", touched_step) == ["violation"]
     assert findings_of(report, "PS-7", untouched_step) == ["warning"]
     assert findings_of(report, "PS-8", deprecated) == []
@@ -108,7 +108,7 @@ async def test_pcq9_lists_the_results_of_a_withdrawn_item_for_re_review(
     )
     untouched = fictional_prompt("Asks for entities.")
     graph = graph_of([withdrawn, made_from_it, untouched, step_pinning(untouched)])
-    report = await report_on(settings, graph)
+    report = await report_on(settings, graph, questions=("pcq-9",))
     assert result_of(report, "pcq-9").solution_count == 1
 
     store = pyoxigraph.Store()
