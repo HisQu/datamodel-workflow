@@ -242,5 +242,5 @@ async def test_a_ranking_naming_no_few_shot_example_is_refused(processes_world: 
     problems = [e.payload for e in loaded.path if isinstance(e.payload, ProblemPayload)]
     assert [problem.problem.code for problem in problems] == ["resource_not_found"]
     assert problems[0].concerns.step_key == "model"
-    # turns/runner.py:479 returns the preparation problem instead of a dispatchable draft.
+    # Runner._or_problem returns a preparation problem instead of a dispatchable draft.
     assert not any(isinstance(e.payload, TurnRequestedPayload) for e in loaded.path)

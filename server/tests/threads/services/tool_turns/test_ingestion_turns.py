@@ -225,7 +225,7 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread) -> tuple[Tur
         assert grant.turn_id == turn_id
 
         socket.push("turn.accepted", {"turn_id": str(turn_id), "attempt": 1})
-        # dispatch.py:414 sends turn.start after upload authorization is persisted.
+        # TurnSender._send_tool_turn awaits _output_upload before sending turn.start.
         stored = await world.threads.tool_uploads.receive(
             turn_id=turn_id,
             connector_id=world.connector_id,
@@ -354,7 +354,7 @@ async def test_an_import_into_a_thread_without_a_corpus_is_refused_before_it_run
         await wait_for_item(
             lambda: _entries(world, loaded), _missing_corpus, "convert's missing-corpus problem"
         )
-        # turns/runner.py:479 returns the preparation problem instead of a dispatchable draft.
+        # Runner._or_problem returns a preparation problem instead of a dispatchable draft.
         assert not socket.of_type("turn.start")
 
     entries = await _entries(world, loaded)

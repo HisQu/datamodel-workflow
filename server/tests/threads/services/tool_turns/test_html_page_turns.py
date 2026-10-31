@@ -155,7 +155,7 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread, page: bytes)
         assert at(start, "tool", "outputs", "page", "upload", "media_type") == "text/html"
         turn_id = TurnId.parse(str(at(start, "turn_id")))
         socket.push("turn.accepted", {"turn_id": str(turn_id), "attempt": 1})
-        # dispatch.py:414 sends turn.start after upload authorization is persisted.
+        # TurnSender._send_tool_turn awaits _output_upload before sending turn.start.
         stored = await world.threads.tool_uploads.receive(
             turn_id=turn_id, connector_id=world.connector_id, output="page", chunks=_chunks(page)
         )
