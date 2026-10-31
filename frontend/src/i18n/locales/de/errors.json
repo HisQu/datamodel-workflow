@@ -335,7 +335,7 @@
       "title": "Zu viele Werkzeugaufrufe"
     },
     "tool_consent_required": {
-      "message": "Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie. Die Person, der der PC gehört, gibt sie auf der Freigabeseite dieses PCs frei; dann den Schritt erneut ausführen.",
+      "message": "Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie. Die Person, der der PC gehört, gibt sie auf der Freigabeseite dieses PCs frei; dann läuft der Schritt von selbst weiter.",
       "title": "Werkzeug auf dem PC des Hosts freigeben"
     },
     "tool_environment_failed": {
@@ -349,6 +349,10 @@
     "tool_input_unavailable": {
       "message": "Es kann eine Datei auf diesem PC sein, die verschoben wurde, oder ein Dokument, das der Server nicht senden konnte. Details nennen sie; führen Sie den Schritt erneut aus, sobald sie verfügbar ist.",
       "title": "Eine Eingabe, die das Werkzeug braucht, ist nicht verfügbar"
+    },
+    "tool_model_unavailable": {
+      "message": "Das Laden auf diesen PC ist fehlgeschlagen. Details nennen den Grund; führen Sie den Schritt erneut aus, sobald er behoben ist.",
+      "title": "Das Embedding-Modell ist noch nicht auf diesem PC"
     },
     "tool_not_allowed": {
       "message": "Der Agent wollte ein DMW-Werkzeug nutzen, das dieser Zug nicht nutzen darf.",
@@ -367,7 +371,7 @@
       "title": "Das Ergebnis des Werkzeugs kam nicht bei DMW an"
     },
     "tool_runtime_unavailable": {
-      "message": "Ihm fehlt das Embedding-Modell oder ein neuerer DMW Connector.",
+      "message": "Ihm fehlt ein neuerer DMW Connector oder die Laufzeit des Werkzeugs.",
       "title": "Dieser PC kann diese Art Werkzeug nicht ausführen"
     },
     "tool_timed_out": {

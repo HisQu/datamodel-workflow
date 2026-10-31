@@ -75,7 +75,7 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     const runtime = PythonToolRuntime.offer(uv, environments);
     if (runtime === null) throw new Error("uv was found but did not start.");
     pythonRuntime = runtime;
-    runner = new ToolRunner({ dataDirectory, runtimes: [runtime], stderrLogBytes: 4096, logger: silentLogger, outputCheckMilliseconds: 50 });
+    runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [runtime], stderrLogBytes: 4096, logger: silentLogger, outputCheckMilliseconds: 50 });
   }, 300_000);
 
   const run = (spec: ToolRunSpecification, stop = new AbortController().signal, uploader: ToolOutputUploader | null = null) => runner.run(spec, stop, uploader);
@@ -156,7 +156,7 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     fs.writeFileSync(path.join(shared, "fictional-model.txt"), "shared fictional weights", "utf8");
     const linkedData = temporaryDirectory("python-linked-models");
     fs.symlinkSync(shared, toolLocalData(linkedData).modelDirectory, "junction");
-    const linked = new ToolRunner({ dataDirectory: linkedData, runtimes: [pythonRuntime], stderrLogBytes: 4096, logger: silentLogger });
+    const linked = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: linkedData, runtimes: [pythonRuntime], stderrLogBytes: 4096, logger: silentLogger });
     const digest = `sha256:${"ef".repeat(32)}`;
     const outputs = outputsOf(await linked.run(specification("derived_data", {}, { digest, text: "an index" }), new AbortController().signal));
     expect(outputs["model"]).toBe("shared fictional weights");

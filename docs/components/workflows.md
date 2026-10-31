@@ -759,8 +759,9 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   entry, and after each control. No item starts while the connector is offline, its route
   is blocked or rate-limited, or a backoff holds. Otherwise items start until
   `concurrency` children have work. `concurrency` is the batch's own setting, or the
-  connector's reported `maximum_concurrent_turns`, capped by
-  `[threads.batches] maximum_concurrency`. Waiting human steps hold no slot. Rounds for
+  connector's reported `maximum_concurrent_turns` (its agents at once; the cap alone when the
+  PC owner set it unlimited), capped by `[threads.batches] maximum_concurrency`. Waiting
+  human steps hold no slot. Rounds for
   one batch never overlap in one process. Across processes the conditional writes keep
   the records right, but the limit holds per process.
 - **Provider refusals.** A turn refused before any work (`provider_rate_limited`,

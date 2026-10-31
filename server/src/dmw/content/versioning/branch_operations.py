@@ -83,20 +83,22 @@ def start_change_set_branch(
     return base_commit
 
 
-def merge_change_set_branch(
+def merge_change_set_branch(  # noqa: PLR0913 - one merge and the heads it was checked at
     store: VersionStore,
     *,
     change_set_id: ChangeSetId,
     target_branch: ReferenceName,
     expected_change_set_head: GitObjectId,
+    expected_target_head: GitObjectId | None,
     description: CommitDescription,
 ) -> ChangeSetMerge:
     """Merge the change set into the target, all items or none.
 
-    `expected_change_set_head` is the head the reviewer saw: anything else is a conflict,
-    so nothing unreviewed is merged. In one ref transaction the target moves to the merge
-    commit, the change-set branch is deleted (later commits to it fail) and the archive
-    ref `merged` records the merged head.
+    `expected_change_set_head` is the head the reviewer saw, and `expected_target_head` the
+    target's head the merge was checked against: anything else is a conflict, so nothing
+    unreviewed is merged and nothing unchecked lands. In one ref transaction the target moves
+    from that head to the merge commit, the change-set branch is deleted (later commits to it
+    fail) and the archive ref `merged` records the merged head.
     """
     change_set_branch = change_set_branch_reference(change_set_id)
     change_set_head = store.read_reference(change_set_branch)
@@ -111,6 +113,12 @@ def merge_change_set_branch(
             },
         )
     target_head = _required_head(store, target_branch)
+    if target_head != expected_target_head:
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The target has changed since the merge was checked; nothing was merged.",
+            details={"change_set_id": str(change_set_id), "current_head": str(target_head)},
+        )
     merge_base = store.merge_base(target_head, expected_change_set_head)
     outcome = merge_item_changes(
         target_changes=store.changed_files(merge_base, target_head),

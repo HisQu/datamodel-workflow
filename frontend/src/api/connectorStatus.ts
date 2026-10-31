@@ -124,7 +124,12 @@ export interface ConnectorStatus {
    * `http://127.0.0.1:<port>/` address and never a token; `null` when it reports none.
    */
   readonly approvalPageUrl: string | null;
+  /** How many agents the PC owner lets run there at once (connector.md CN-14); `null` before its first report. */
+  readonly agentsAtOnce: AgentsAtOnce | null;
 }
+
+/** The connector's agents-at-once setting: a number of agents, or no limit. */
+export type AgentsAtOnce = number | "unlimited";
 
 export const ROUTE_UNAVAILABILITIES = enumMembers<RouteUnavailability>({ not_installed: true, not_logged_in: true, failed: true, no_key: true, blocked: true, model_unavailable: true });
 
@@ -156,6 +161,8 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
     factSources: reported === null ? {} : countFactSources(reported["facts"]),
     gta: reported === null ? null : decodeGta(reported["gta"]),
     approvalPageUrl: reported === null ? null : decodeApprovalPage(reported["approval_page"]),
+    // The report's `maximum_concurrent_turns` is the setting; `null` there is no limit.
+    agentsAtOnce: reported === null ? null : reported["maximum_concurrent_turns"] === null ? "unlimited" : readInteger(reported, "maximum_concurrent_turns"),
   };
 }
 

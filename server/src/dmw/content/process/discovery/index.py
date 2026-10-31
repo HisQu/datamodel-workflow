@@ -17,7 +17,7 @@ from dmw.content.domain.project_items import (
     RdfItemVersion,
 )
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.definition_references import structured_references
+from dmw.content.process.definition_references import ReferencePurpose, structured_references
 from dmw.content.process.discovery.ranking import DiscoverableItem, normalise
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.steps import StepContent
@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId
@@ -71,9 +72,12 @@ class ProcessIndexes:
         store: VersionStore,
         codec: ItemFileCodec,
         catalogue: StepCatalogue,
+        types: TypeModel,
     ) -> ProcessIndex:
+        """The version's index; `types` are its data types, which declared defaults are read
+        against (C1-01)."""
         return self._versions.get_or_build(
-            str(version), lambda: _build_index(version, store, codec, catalogue)
+            str(version), lambda: _build_index(version, store, codec, catalogue, types)
         )
 
 
@@ -82,6 +86,7 @@ def _build_index(
     store: VersionStore,
     codec: ItemFileCodec,
     catalogue: StepCatalogue,
+    types: TypeModel,
 ) -> ProcessIndex:
     versions = []
     for entry in list_item_files(store, version.commit):
@@ -149,7 +154,12 @@ def _build_index(
             _searchable_text(content),
         )
         items.append(document)
-        for path, target in structured_references(body, current):
+        if content is None:
+            continue
+        # EVERY: a use is also what an item was derived from or is a kind of (ADR-0037 D7).
+        for path, target in structured_references(
+            content, current, purpose=ReferencePurpose.EVERY, types=types
+        ):
             usage = ProcessUsage(document, target, path)
             reverse.setdefault(target, []).append(usage)
             reverse.setdefault(target.split("@", 1)[0], []).append(usage)

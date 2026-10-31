@@ -140,6 +140,8 @@ class CalledRun:
 class OpenHumanStep:
     request_entry: int
     step_key: str
+    response_kind: str
+    """Its response's `kind`, which names who may answer it (`answering.request_audience`)."""
 
 
 @dataclass(frozen=True, slots=True)

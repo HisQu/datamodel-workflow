@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.versioning import STATES_THAT_TAKE_COMMITS
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
+from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.domain.turn_entries import ChangeSetResult
 
 if TYPE_CHECKING:
@@ -16,7 +17,6 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import HumanStepRequestedPayload
     from dmw.threads.domain.turn_entries import StructuredOutput
 
-REVIEW_CHANGE_SET_RESPONSE: Final = "review_change_set"
 PROPOSE_CHANGE_RESPONSE: Final = "propose_change"
 
 

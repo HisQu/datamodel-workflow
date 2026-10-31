@@ -205,11 +205,13 @@ class BatchScheduler:
     async def concurrency(self, batch: BatchRecord) -> int:
         """The batch's own limit, or the connector's reported capacity; never above the
         server's cap."""
+        cap = self._policy.maximum_concurrency
         own = batch.settings.concurrency
         if own is None:
             report = await self._context.storage.reports.find(batch.connector_id)
+            # The PC owner's agents at once; `None` where they set no limit, so the cap decides.
             own = report.capability_report().maximum_concurrent_turns if report else 1
-        return max(1, min(own, self._policy.maximum_concurrency))
+        return cap if own is None else max(1, min(own, cap))
 
     async def route_condition(self, batch: BatchRecord) -> RouteCondition:
         """The provider status GTA last reported for the batch's default route (Q-93)."""

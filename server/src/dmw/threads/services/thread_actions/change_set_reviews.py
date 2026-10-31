@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.public.reviews import ReviewDecisionKind, ThreadAnswer
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.domain.entries import (
     ChangeSetReviewAnswer,
     HumanInputPayload,
@@ -34,10 +35,7 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.thread_actions.conversation import HUMAN_INPUT_KEY_PREFIX
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.turns.review_subjects import (
-    REVIEW_CHANGE_SET_RESPONSE,
-    reviewed_change_set,
-)
+from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
 if TYPE_CHECKING:
     from dmw.content.public.reviews import ReviewDecision

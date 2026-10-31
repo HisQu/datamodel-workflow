@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
     from dmw.threads import LoadedThread
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.services.thread_log.log import AppendedEntry, EntryDraft
     from tests.threads.support import FakeConnectorSocket, World

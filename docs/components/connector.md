@@ -188,8 +188,7 @@ skill_servers = ["zotero"]
 command = ["zotero-mcp"]                    # or url = "https://…" with key = "<name>"
 
 [limits]
-maximum_concurrent_turns = 2
-maximum_agent_processes = 4
+agents_at_once = 5                          # or "unlimited" (CN-14)
 cancel_grace_seconds = 10
 ```
 
@@ -482,16 +481,25 @@ before writing, as a second line of defence.
 
 ### CN-14 · Agent process slots: an idle session gives way (X-2, 29 Oct)
 
-Status: built provisionally, awaiting acceptance; it amends
+Status: accepted by Johannes, 30 Oct, with the limit as a connector setting (PK-2); it amends
 [ADR-0007](../adr/0007-thread-log-and-agent-sessions.md#amendment-2026-10-29-idle-sessions-give-way-x-2).
 Before it, a live Thread kept its agent session, and so its adapter process, until the Thread
-was saved, closed or handed off. With `maximum_agent_processes` (default 4) idle sessions
-held, a fifth live Thread's agent turns were refused as busy for as long as the others stayed
-live, and the app said the agent was working (X-2, the workflow walks of 29 Oct).
+was saved, closed or handed off. With four idle sessions held, a fifth live Thread's agent
+turns were refused as busy for as long as the others stayed live, and the app said the agent
+was working (X-2, the workflow walks of 29 Oct).
 
+- **The setting.** `[limits] agents_at_once` is a number of slots, 5 by default, or
+  `"unlimited"` ("limited or unlimited and have a medium default limited like 5", Johannes,
+  30 Oct). The PC owner changes it on the PC's own page. It replaces the two limits before it,
+  `maximum_concurrent_turns` (2) and `maximum_agent_processes` (4); tool runs keep their own
+  limit, `maximum_concurrent_tool_runs`.
 - **Slots.** Every live agent session holds one slot, and so does a session being opened
-  from the moment its turn is accepted. At most `maximum_agent_processes` are held: a new
-  adapter starts only once the one giving way to it has ended.
+  from the moment its turn is accepted, and an API-key turn while it runs. At most
+  `agents_at_once` are held: a new adapter starts only once the one giving way to it has
+  ended. Unlimited, every turn gets a slot and no session gives way. Lowered, it applies to the
+  sessions already open: before a turn continues one, idle sessions beyond the limit give way,
+  the least recently used first, and a turn that needs a slot waits for as many as it takes; a
+  busy session keeps its slot until its turn has ended.
 - **Who gives way.** When a turn needs a new session (`fresh`, `isolated`, `resume`) and no
   slot is free, the idle session used least recently gives way: the one whose last turn
   ended longest ago. Admission decides it in the same step as accepting the turn, so the slot
@@ -510,11 +518,21 @@ live, and the app said the agent was working (X-2, the workflow walks of 29 Oct)
   slot. An evicted Thread continues from its log; its next turn starts a new session with its
   preamble. The Thread used last keeps its session longest, so the steps of one Workflow
   running one after another keep theirs. A PC owner who runs more Threads at once raises
-  `maximum_agent_processes`.
+  `agents_at_once`.
+- **Reported.** The capability report's `maximum_concurrent_turns` is the setting: a number,
+  or `null` for unlimited. A Thread whose turn waits says on which PC, how many agents run
+  there at once, and links to that PC's own page.
+- **An older configuration** keeps working, and the PC owner's file stays as it is. A
+  `[limits]` table with the old keys and no `agents_at_once` is read into it: if neither old
+  key differs from its old default, the new default applies; otherwise `agents_at_once` takes
+  `maximum_agent_processes` if the owner changed it, else `maximum_concurrent_turns`. Once
+  `agents_at_once` is written, the old keys are ignored; the PC's own page comments them out
+  when it writes the setting.
 - **Installed connectors 0.1.2 to 0.1.4** never evict and never send `evicted`. A turn they
   refuse as busy waits in the server's queue and is offered again every few seconds; the Thread
   says it waits for a free slot on that PC, and it starts by itself once one is free, for
-  example when another Thread is saved or closed.
+  example when another Thread is saved or closed. Connectors before PK-2 report their turn
+  limit, 2 by default.
 
 ## States and lifecycle
 
@@ -553,9 +571,9 @@ override nothing local; the connector takes the smaller frame limit of the two.
 - **NFR-5:** every failure becomes a `turn.rejected` or `turn.finished` with a problem
   using the shared codes; nothing is dropped, an unknown provider outcome is reported as
   `provider_contact: possible`.
-- **Memory:** one adapter process per active session, at most `maximum_agent_processes`;
-  an idle session gives way to a new one (CN-14); turns over `maximum_concurrent_turns`, and
-  new sessions while every slot is busy, are rejected as busy and re-sent by the server.
+- **Memory:** one adapter process per active session, at most `agents_at_once` unless the
+  PC owner set it unlimited; an idle session gives way to a new one (CN-14); turns while every
+  slot is busy are rejected as busy and re-sent by the server.
 
 ## Testing
 
@@ -772,7 +790,8 @@ until a turn's session had reported it (found rehearsing MVP 2 on a fresh PC, 20
 ACP agents report no context size; a step that requires `context_tokens` needs a project
 override, which **Go live…** offers.
 
-**`status`** shows each agent (ACP `initialize` only) and API route (GTA's LLM listing
+**`status`** shows each agent (ACP `initialize`, then the probe session "Check again" opens
+and closes without a prompt, since an expired login still answers `initialize`; CW-2) and API route (GTA's LLM listing
 and route status, no LLM request) as ready, not installed, not logged in, missing key or
 key refused, with the next step, and the GTA version that runs. **`keys set`** checks a
 key on every route that uses it through GTA's listing and route status, both free, and
@@ -877,8 +896,15 @@ and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
   by the digest its `derived` value records, so a later run (another turn or Thread) finds
   it again; `work/<name>/` holds a tool's own state between runs, such as the base of an
   incremental index.
-- `models/`, read only: embedding model files fetched at install time (`just embedding-model-fetch`),
-  so a tool that runs a local embedding model needs no network.
+- `models/`, read only for tools: a local model a tool's reviewed header names, fetched once
+  per PC on first use, after consent: the first run that needs it fetches it after the PC
+  owner consented to that tool version, before the tool's time starts, at exactly that
+  revision, with the Embedding component's own fetch run from the tool's environment outside
+  its confinement (`tools/modelProvisioning.ts`, PK-2). A finished fetch is recorded in
+  `models/.dmw-fetched/`: a snapshot folder alone may be a fetch cut short, which the next run
+  resumes. Runs that need the same model wait for one fetch, each with its own progress and
+  cancel. Its bytes show on the step until the tool starts; a failed fetch fails the run
+  `tool_model_unavailable`, saying why. The tool run itself needs no network.
 
 `request.json` names both (`derived_data_folder`, `model_folder`, in place of the reserved
 `model_endpoint`); the SDKs offer `derived_data(digest)`, `derived_work_folder(name)` and
@@ -1208,9 +1234,11 @@ from the PC; it is the question for Johannes below.
 - **The first answer wins.** The PC's page and the terminal still answer. The page's
   waiting card, `tools approve` and a relayed answer record only while the version still
   waits ("answered meanwhile" otherwise), checked and written in one step: every answer is
-  read and written under a lock file in the server's data folder (`tool-consent.lock`),
-  shared by `run` and the `tools` command; a lock older than five seconds was left by a
-  process that ended. When the lock stays taken for two seconds, the relayed answer gets no
+  read and written under a lock in the server's data folder (`tool-consent-lock.sqlite`),
+  shared by `run` and the `tools` command: the operating system's file lock, through
+  SQLite's exclusive transaction (`storage/exclusiveLock.ts`), which only its holder
+  releases, or the system when the holder ends. A paused holder keeps it, so no age or
+  process ID is guessed (C3-11). When the lock stays taken for two seconds, the relayed answer gets no
   reply, so the step says the PC did not answer and the person tries again. The
   page reads its view every few seconds, so its card closes; the Thread's prompt closes
   when the turn runs or fails. Changing a given answer stays possible from the page's list.

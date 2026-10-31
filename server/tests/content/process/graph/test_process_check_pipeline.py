@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.ontology_core import PACKAGED_CORE
 from dmw.content.process.graph.process_graph import (
@@ -52,6 +53,7 @@ async def test_a_process_check_reasons_and_checks_consistency_first(
                 for item in seed_items()
                 if isinstance(item.version, ProcessItemVersion) and item.kind in PROCESS_ITEM_KINDS
             ),
+            types=core_types(),
             curators={kind: frozenset({curator}) for kind in PROCESS_ITEM_KINDS},
         ),
         iris,

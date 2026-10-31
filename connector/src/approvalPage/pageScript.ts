@@ -273,7 +273,21 @@ function agentsSection(view) {
   return [el("h2", { id: "agents" }, t("agentsTitle")),
     el("p", {}, t("agentsBody"),
       el("button", { class: "later", type: "button", onclick: () => act("/api/agents/check", {}, t("lookingAgain")) }, t("checkAgain"))),
-    el("table", { class: "answers" }, el("tbody", {}, view.agents.map(agentRow)))];
+    el("table", { class: "answers" }, el("tbody", {}, view.agents.map(agentRow))),
+    agentsAtOnceRow(view.agents_at_once)];
+}
+
+/** How many agents run here at once (connector.md CN-14): a number, or no limit. */
+function agentsAtOnceRow(setting) {
+  if (setting === null || setting === undefined) return null;
+  const unlimited = setting === "unlimited";
+  const field = el("input", { type: "number", min: "1", step: "1", value: unlimited ? null : String(setting), "aria-label": t("agentsAtOnce") });
+  const save = el("button", { class: "approve", type: "button", onclick: () => {
+    const value = Number(field.value);
+    if (Number.isInteger(value) && value >= 1) act("/api/agents/at-once", { agents_at_once: value }, t("agentsAtOnceSaved"));
+  } }, t("save"));
+  const noLimit = el("button", { class: "later", type: "button", disabled: unlimited, onclick: () => act("/api/agents/at-once", { agents_at_once: "unlimited" }, t("agentsAtOnceSaved")) }, t("agentsAtOnceNoLimit"));
+  return el("div", { class: "actions" }, el("strong", {}, t("agentsAtOnce")), unlimited ? t("agentsAtOnceUnlimited") : null, field, save, noLimit);
 }
 
 const providerNames = { anthropic: "Anthropic", gemini: "Gemini", openai: "OpenAI", openai_compatible: "OpenAI-compatible" };

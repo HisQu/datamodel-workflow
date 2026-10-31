@@ -1,16 +1,18 @@
 import type { ThreadState } from "../../../api/threads/threadDecoders";
+import type { ActionDecision } from "../page/viewerActions";
 
 /**
  * What the composer tells the user before they send (threads.md T-6, T-8; FR-THREAD-4, 7 as
- * amended by R2): whether they may write, and whether the agent answers now or later. Every
- * message is to the agent (F70) and runs as its sender's turn: on the host's PC only the
- * host's, on a server host anyone's. Pure, so the rules are tested in one place.
+ * amended by R2): whether they may write, and whether the agent answers now or later. Whether
+ * the viewer may post, and on whose agent a reply runs, are module C's decisions (W-22 slice 2,
+ * the viewer section), not rules repeated here. Pure.
  */
 export interface ComposerFacts {
   readonly threadState: ThreadState;
-  readonly viewerIsHost: boolean;
-  /** The attached connector also runs other participants' turns (a server host). */
-  readonly servesParticipants: boolean;
+  /** Module C's decision on posting a message for this viewer. */
+  readonly posting: ActionDecision;
+  /** Module C's decision on asking the agent: refused with `not_own_route` when the reply runs on another's agent. */
+  readonly replying: ActionDecision;
   readonly connectorAttached: boolean;
   readonly connectorOnline: boolean;
   readonly routeChosen: boolean;
@@ -24,8 +26,8 @@ export interface ComposerFacts {
 
 export type ComposerAvailability =
   | { readonly canWrite: true }
-  /** `savedNotHost`: only the host appends while saved; others fork (T-8). */
-  | { readonly canWrite: false; readonly reason: "closed" | "savedNotHost" };
+  /** `savedNotHost`: only the host appends while saved; others fork (T-8). `noCommentPermission`: module A lets the viewer read, not write. */
+  | { readonly canWrite: false; readonly reason: "closed" | "savedNotHost" | "noCommentPermission" };
 
 /** Why the agent will not answer a message at once; one it takes now needs no word. */
 export type AgentOutlook =
@@ -52,17 +54,19 @@ export interface ComposerOutlook {
 
 export function describeComposer(facts: ComposerFacts): ComposerOutlook {
   const agentBusy = facts.turnOpen;
-  if (facts.threadState === "closed") {
-    return { availability: { canWrite: false, reason: "closed" }, agentOutlook: null, agentBusy };
-  }
-  if (facts.threadState === "saved" && !facts.viewerIsHost) {
-    return { availability: { canWrite: false, reason: "savedNotHost" }, agentOutlook: null, agentBusy };
+  if (!facts.posting.allowed) {
+    return { availability: { canWrite: false, reason: unavailable(facts.posting) }, agentOutlook: null, agentBusy };
   }
   return { availability: { canWrite: true }, agentOutlook: agentOutlookOf(facts, agentBusy), agentBusy };
 }
 
+function unavailable(posting: ActionDecision): "closed" | "savedNotHost" | "noCommentPermission" {
+  if (posting.refusal === "saved_not_host") return "savedNotHost";
+  return posting.refusal === "no_comment_permission" ? "noCommentPermission" : "closed";
+}
+
 function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook | null {
-  if (!facts.viewerIsHost && !facts.servesParticipants) {
+  if (facts.replying.refusal === "not_own_route") {
     return "runsWhenYouHost";
   }
   if (!facts.routeChosen) {

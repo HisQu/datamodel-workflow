@@ -322,7 +322,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     )
     builder.connect_memories(memories.memories)
     builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup, memory_permissions))
-    live = LiveHub(reads, LivePolicy.of(settings))
+    live = LiveHub(reads, LivePolicy.of(settings), person_step_audience)
     memory_answers = MemoryStepAnswers(memories.memories, storage)
     placements = ThreadPlacements(
         context,

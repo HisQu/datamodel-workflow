@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
+import type { ActionRefusal, HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
 import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import WaitingStepView from "./WaitingStepView";
 
@@ -31,8 +31,11 @@ const changeSetInput = {
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(payload: HumanStepRequestedPayload, mayWrite: boolean): Promise<void> {
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project" }, mayWrite } as unknown as ThreadContextValue;
+/** Request 7 waits; module C allows answering it, or refuses with `refusal`. */
+async function show(payload: HumanStepRequestedPayload, refusal: ActionRefusal | null): Promise<void> {
+  const viewer = { actions: [{ action: "answer_request", target: "7", refusal }] };
+  const projection = { open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" } };
+  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", host: "host-1", viewer, projection }, nameOf: () => "Hanna" } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })));
     await Promise.resolve();
@@ -50,24 +53,31 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+// A review, a result or a memory is answered by its owners, whoever hosts: module C allows it until the Run closes.
 it("shows a review step as the change set's review in this Thread, also to a curator who may not write (ADR-0031 D4)", async () => {
-  await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput]), false);
+  await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput]), null);
   expect(container.textContent).toBe("review of cs-fictional in step thread-1");
 });
 
 it("shows any other person step as its answer form, only to someone who may write; to others its inputs, to read (F104)", async () => {
-  await show(request({ kind: "text" }), true);
+  await show(request({ kind: "text" }), null);
   expect(container.textContent).toBe("answer form");
-  await show(request({ kind: "text" }), false);
-  expect(container.textContent).toBe("inputs, to read threads.humanStep.cannotAnswer");
+  await show(request({ kind: "text" }), "saved_not_host");
+  expect(container.textContent).toBe("inputs, to read threads.waits.host");
 });
 
 it("shows a memory's review to an approver who may not write, and its keep form only to someone who may (ADR-0031 D5)", async () => {
-  await show(request({ kind: "review_memory", input: "memory" }), false);
+  await show(request({ kind: "review_memory", input: "memory" }), null);
   expect(container.textContent).toBe("memory review");
-  await show(request({ kind: "keep_memory", origin: "origin" }), true);
+  await show(request({ kind: "keep_memory", origin: "origin" }), null);
   expect(container.textContent).toBe("keep form");
-  await show(request({ kind: "keep_memory", origin: "origin" }), false);
-  expect(container.textContent).toBe("inputs, to read threads.humanStep.cannotAnswer");
+  await show(request({ kind: "keep_memory", origin: "origin" }), "saved_not_host");
+  expect(container.textContent).toBe("inputs, to read threads.waits.host");
 });
 
+it("offers no owner's view of a closed Run's request: it takes no answer, and says why (W-22 slice 2)", async () => {
+  await show(request({ kind: "review_memory", input: "memory" }), "closed");
+  expect(container.textContent).toBe("inputs, to read threads.refusals.closed");
+  await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput]), "closed");
+  expect(container.textContent).toBe("inputs, to read threads.refusals.closed");
+});

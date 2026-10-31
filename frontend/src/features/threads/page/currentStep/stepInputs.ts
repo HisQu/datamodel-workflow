@@ -9,7 +9,7 @@ import { processTerm } from "../../../../api/content/processTerms";
  * one place; the plan decides, this only sorts.
  */
 export interface StepInputs {
-  /** Required inputs nothing fills that a run's value can fill: asked, in the plan's order. */
+  /** The inputs the plan says a person gives (`asksPerson`): asked, in the plan's order. */
   readonly asked: readonly PlannedInput[];
   /** The step reads the entry the Thread works on, and it works on none: asked as "Which entry?". */
   readonly entry: PlannedInput | null;
@@ -33,7 +33,7 @@ function readsEntry(input: PlannedInput): boolean {
  * answers it while they type. `current` gives the values: the plan for the values given.
  */
 export function stepInputs(base: StepPlan, current: StepPlan): StepInputs {
-  const isAsked = (input: PlannedInput) => input.required && input.source === "missing" && input.takesValue;
+  const isAsked = (input: PlannedInput) => input.asksPerson;
   const isEntry = (input: PlannedInput) => input.source === "missing" && !input.takesValue && readsEntry(input);
   const askedNames = new Set(base.inputs.filter(isAsked).map((input) => input.name));
   const entryNames = new Set(base.inputs.filter(isEntry).map((input) => input.name));

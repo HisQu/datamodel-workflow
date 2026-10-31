@@ -70,8 +70,8 @@
     dcterms:bibliographicCitation "DMW process ontology, development version 1.2.0-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name."@en ,
-        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält."@de ,
+    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name."@en ,
+        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält."@de ,
         "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
         "1.1.0: Die LLM-Route ist keine Daten mehr; sie ist das, womit ein Lauf eines Agentenschritts läuft (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), und ein Schritt gibt an, was er von ihr braucht (dmwp:CapabilityRequirement, dmwp:requiresCapability). Nach der Versionsregel wäre diese Neudefinition eine Hauptversion; sie erscheint nach Johannes' Entscheidung vom 28. Oktober 2026 als Nebenversion, weil kein Schritt und keine gespeicherten Daten sie als Daten nutzten. Neu: der Gesprächsschritt (dmwp:TalkStepDefinition, dmwp:offersTalk); Sitzungsarten der Agenten (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); ein Element ist die Klasse seiner Versionen und kann eine speziellere Art eines anderen sein (rdfs:subClassOf zwischen Elementen); sechs Klassen für Workflow-Zwecke (Ergebnisse annehmen, Fragen entwerfen, ein Element bearbeiten, eine Erinnerung behalten, Dokumente darstellen, Erinnerungen prüfen); der Stand der an ein Dokument angehängten Daten (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); Vorzugsbezeichnungen für die vier Schrittarten."@de ,
         "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
@@ -1853,3 +1853,36 @@ dcterms:MediaType a owl:Class ; rdfs:label "Media type (DCMI)"@en ; rdfs:isDefin
     rdfs:label "text/markdown"@en ; rdfs:isDefinedBy <https://www.iana.org/assignments/media-types/> .
 <https://www.iana.org/assignments/media-types/application/json> a owl:NamedIndividual , dcterms:MediaType ;
     rdfs:label "application/json"@en ; rdfs:isDefinedBy <https://www.iana.org/assignments/media-types/> .
+
+# ---------------------------------------------------------------- the two step axes (WD-1+3)
+#
+# Johannes, 30 Oct 2026: a step that takes an open input a person must give is a person's; one
+# whose inputs are all covered is not; and an LLM carries out part of a step or none does. The
+# step kinds stay; these are derived when a content version's graph is built, never stated by
+# an author, so they are written true and false alike.
+
+dmwp:needsPersonInput a owl:DatatypeProperty ;
+    rdfs:domain dmwp:WorkflowStep ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "needs person input"@en , "braucht Personeneingabe"@de ;
+    obo:IAO_0000115 "Whether a person must give something before the placed step can run: a required input that no wire, default or binding of the run covers, or the answer a person step asks for."@en ,
+        "Ob eine Person etwas geben muss, bevor der platzierte Schritt laufen kann: eine erforderliche Eingabe, die keine Verbindung, kein Standardwert und keine Bindung des Laufs abdeckt, oder die Antwort, nach der ein Personenschritt fragt."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/tag dmwp:needsPersonInput false . The letter comes from the run, the label list from a default."@en ,
+        "ex:items/wf-tag-places/v2/steps/tag dmwp:needsPersonInput false . Der Brief kommt aus dem Lauf, die Labelliste aus einem Standardwert."@de ;
+    skos:scopeNote "A fact of the placement before anything ran, from the Workflow version, its defaults and the steps it pins: what one run still lacks is that run's. Not dmwp:startMode: a step whose inputs are covered may still start on request. Not stated for a placement inside a sub-workflow, whose coverage depends on the Workflow around it."@en ,
+        "Eine Tatsache der Platzierung, bevor etwas lief, aus der Workflow-Version, ihren Standardwerten und den Schritten, die sie festlegt: Was einem Lauf noch fehlt, gehört zu diesem Lauf. Nicht dmwp:startMode: Ein Schritt, dessen Eingaben abgedeckt sind, kann trotzdem auf Anfrage starten. Nicht angegeben für eine Platzierung in einem Unter-Workflow, deren Abdeckung vom umgebenden Workflow abhängt."@de ;
+    rdfs:comment "Johannes, 30 Oct 2026, 11:35 and 14:20 (WD-1+3, VA-01)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:involvesLlm a owl:DatatypeProperty ;
+    rdfs:domain dmwp:StepDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "involves an LLM"@en , "bezieht ein LLM ein"@de ;
+    obo:IAO_0000115 "Whether an LLM carries out part of the step: the agent of an agent step or a talk step, or a tool whose contract says it writes text with one."@en ,
+        "Ob ein LLM einen Teil des Schritts ausführt: der Agent eines Agentenschritts oder Gesprächsschritts oder ein Werkzeug, dessen Vertrag sagt, dass es damit Text schreibt."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:involvesLlm true . An agent tags the place names."@en ,
+        "ex:items/step-tag/v4 dmwp:involvesLlm true . Ein Agent markiert die Ortsnamen."@de ;
+    skos:scopeNote "An embedding model (dmwp:modelUse) is no LLM here. Not stated for a tool step whose pinned tool does not resolve: unknown is not false."@en ,
+        "Ein Embedding-Modell (dmwp:modelUse) ist hier kein LLM. Nicht angegeben für einen Werkzeugschritt, dessen festgelegtes Werkzeug sich nicht auflösen lässt: Unbekannt ist nicht falsch."@de ;
+    rdfs:comment "Johannes, 30 Oct 2026, 11:35 (WD-1+3, VA-01)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from dmw.accounts import Action
 from dmw.api.mcp.tools.registry import call_line
-from dmw.api.routes.threads.bodies import ThreadBody
+from dmw.api.routes.threads.bodies import ThreadBody, overview_body
 from dmw.api.routes.threads.dependencies import THREAD_WRITE_RESPONSES, Caller
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -84,4 +84,4 @@ async def import_thread(project_id: str, body: ThreadImportBody, caller: Caller)
             call_line=call_line,
         )
     )
-    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+    return await overview_body(caller, loaded.thread.thread_id)

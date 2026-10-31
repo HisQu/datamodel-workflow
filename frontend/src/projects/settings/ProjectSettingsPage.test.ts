@@ -11,7 +11,7 @@ const selectProject = vi.fn();
 let selectedProjectId = "earlier";
 vi.mock("../projectContext", () => ({ useProjects: () => ({ selectedProjectId, selectProject, refreshSelectedProject: vi.fn() }) }));
 vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ isActive: true }) }));
-vi.mock("../../api/projectsApi", () => ({ readProject: vi.fn() }));
+vi.mock("../../api/projectsApi", () => ({ readProject: vi.fn(), listPeopleWithAccess: vi.fn(() => new Promise(() => undefined)) }));
 vi.mock("../../api/settingsApi", () => ({ readProjectSettings: vi.fn(() => new Promise(() => undefined)) }));
 
 let host: HTMLDivElement;

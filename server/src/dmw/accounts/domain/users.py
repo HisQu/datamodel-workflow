@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
@@ -48,11 +49,13 @@ class AccountEvent(StrEnum):
     VERIFY_EMAIL = "verify_email"
     """The owner used the link sent to the email (or a password reset link)."""
     VERIFY_EMAIL_OPEN = "verify_email_open"
-    """As `VERIFY_EMAIL`, where self-registration needs no approval."""
+    """As `VERIFY_EMAIL`, where the account needs no approval: self-registration needs none,
+    or an account administrator's invitation made the account (F133)."""
     APPROVE = "approve"
     APPROVE_UNVERIFIED = "approve_unverified"
-    """An administrator vouches for an email nobody can verify. Allowed only where the
-    server sends no mail (`accounts.email.sender = "none"`); the service enforces that."""
+    """An administrator vouches for an email nobody can verify, by approving it or by having
+    invited it (F133). Allowed only where the server sends no mail
+    (`accounts.email.sender = "none"`); the services enforce that."""
     REJECT = "reject"
     DISABLE = "disable"
     ENABLE = "enable"
@@ -83,6 +86,33 @@ ACCOUNT_STATE_MACHINE: Final = StateMachine[AccountState, AccountEvent](
 PENDING_ACCOUNT_STATES: Final = frozenset(
     {AccountState.PENDING_VERIFICATION, AccountState.PENDING_APPROVAL}
 )
+
+
+class AccountWait(StrEnum):
+    """What a pending account waits for now, said plainly to its owner and to administrators
+    (F133: "communicate clearly what things are waiting for")."""
+
+    CONFIRM_EMAIL = "confirm_email"
+    """Its owner uses the link mailed to them; then the account is active."""
+    CONFIRM_EMAIL_THEN_APPROVAL = "confirm_email_then_approval"
+    """Its owner uses the link mailed to them; then an administrator decides."""
+    APPROVAL = "approval"
+    """An administrator decides: the email is proven, or nobody can prove it, since the
+    server sends no mail."""
+
+
+def account_wait(state: AccountState, *, mail_delivered: bool, needs_approval: bool) -> AccountWait:
+    """What a pending account in `state` waits for. Raises for an account that isn't pending."""
+    if state is AccountState.PENDING_APPROVAL or (
+        state is AccountState.PENDING_VERIFICATION and not mail_delivered
+    ):
+        return AccountWait.APPROVAL
+    if state is AccountState.PENDING_VERIFICATION:
+        return (
+            AccountWait.CONFIRM_EMAIL_THEN_APPROVAL if needs_approval else AccountWait.CONFIRM_EMAIL
+        )
+    raise DmwError(ErrorCode.INTERNAL_ERROR, f"An account in state '{state}' waits for nothing.")
+
 
 RESETTABLE_STATES: Final = frozenset({AccountState.ACTIVE, *PENDING_ACCOUNT_STATES})
 """Disabled and rejected accounts get no reset link: a new password would not let them in."""

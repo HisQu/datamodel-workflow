@@ -1,14 +1,13 @@
+import { createJsonSchemaValidator } from "../../jsonSchema/jsonSchemaValidator.js";
+import type { FrozenScope } from "../../protocol/generated/frozenSourceScope.js";
+import { frozenSourceScopeSchema } from "../../protocol/generated/frozenSourceScopeSchema.js";
 import type { JsonValue } from "../toolRunTypes.js";
 
-export interface FrozenSourceScope {
-  readonly format: "dmw-source-scope/1";
-  readonly scope: JsonValue;
-  readonly scope_digest: string;
-  readonly unit_count: number;
-  readonly content_version: string;
-  readonly corpus_version: string | null;
-  readonly rendering_version: 1;
-}
+/**
+ * A frozen source scope as module C publishes it (`schema/connector-protocol/
+ * frozen-source-scope.schema.json`, from `frozen_scopes/models.py`), its defaults applied.
+ */
+export type FrozenSourceScope = Readonly<Required<FrozenScope>> & { readonly scope: JsonValue };
 
 export interface FrozenSourceUnit {
   readonly unit: string;
@@ -107,13 +106,15 @@ export const sourcePageBytes = 4 * 1024 * 1024;
 export const sourceUnitBytes = 1024 * 1024;
 export const sourceDigestPattern = /^sha256:[0-9a-f]{64}$/;
 
+const frozenScopeValidator = createJsonSchemaValidator<FrozenSourceScope>(frozenSourceScopeSchema, { applyDefaults: true });
+
+/** A tool input that names a frozen source scope, checked against C's contract before anything reads it (C3-09); `null` for any other input. */
 export function frozenSourceScope(value: JsonValue): FrozenSourceScope | null {
   if (value === null || typeof value !== "object" || Array.isArray(value) || !("format" in value) || value["format"] !== "dmw-source-scope/1") return null;
-  const scope = value as unknown as FrozenSourceScope;
-  if (!sourceDigestPattern.test(scope.scope_digest) || !Number.isSafeInteger(scope.unit_count) || scope.unit_count < 0 || value["rendering_version"] !== 1 || typeof scope.content_version !== "string" || !(scope.corpus_version === null || typeof scope.corpus_version === "string")) {
-    throw new Error("Invalid frozen source scope descriptor.");
-  }
-  return scope;
+  // A copy: the defaults go into it, never into the turn's input, whose digest was checked.
+  const checked = frozenScopeValidator.check({ ...value });
+  if (!checked.valid) throw new Error("Invalid frozen source scope descriptor.");
+  return checked.value;
 }
 
 export function checkedSourceUnit(value: FrozenSourceUnit): FrozenSourceUnit {

@@ -14,6 +14,7 @@ from dmw.accounts.domain.permission_history import (
     LIFECYCLE_CHANGES,
     AccountStateChange,
     CurationGrant,
+    GroupCurationRecord,
     GroupRoleRecord,
     MembershipGrant,
     PermissionChange,
@@ -71,6 +72,22 @@ class _PermissionEventDocument(StoredDocument):
     # Group events (F18); absent from every other event.
     group_id: uuid.UUID | None = None
     group_name: str | None = None
+    # Group curation events (F133): the kinds the group curates afterwards.
+    curated_kinds: list[str] | None = None
+
+
+def _group_records(
+    stored: _PermissionEventDocument,
+) -> tuple[GroupRoleRecord | None, GroupCurationRecord | None]:
+    """A group event's role record, or its curation record; neither for other events."""
+    if stored.group_id is None:
+        return None, None
+    group_id = GroupId(stored.group_id)
+    name = stored.group_name or ""
+    if stored.change is PermissionChange.GROUP_CURATION_CHANGED:
+        kinds = frozenset(ItemKindName(kind) for kind in stored.curated_kinds or ())
+        return None, GroupCurationRecord(group_id=group_id, group_name=name, kinds=kinds)
+    return GroupRoleRecord(group_id=group_id, group_name=name, role=stored.role), None
 
 
 def _event_from(document: Document) -> PermissionEvent:
@@ -93,11 +110,7 @@ def _event_from(document: Document) -> PermissionEvent:
             ),
             reason=stored.reason or "",
         )
-    group = None
-    if stored.group_id is not None:
-        group = GroupRoleRecord(
-            group_id=GroupId(stored.group_id), group_name=stored.group_name or "", role=stored.role
-        )
+    group, group_curation = _group_records(stored)
     return PermissionEvent(
         id=PermissionEventId(stored.id),
         project_id=ProjectId(stored.project_id),
@@ -112,6 +125,7 @@ def _event_from(document: Document) -> PermissionEvent:
         at=stored.at,
         reconstructed=stored.reconstructed,
         group=group,
+        group_curation=group_curation,
     )
 
 
@@ -136,6 +150,7 @@ class PermissionEventRepository:
     async def insert(self, event: PermissionEvent) -> None:
         curation = event.curation
         settings = event.settings
+        group = event.group or event.group_curation
         document = _PermissionEventDocument(
             id=event.id.value,
             project_id=event.project_id.value,
@@ -159,8 +174,11 @@ class PermissionEventRepository:
             ),
             changed=sorted(settings.changed) if settings is not None else None,
             reason=settings.reason if settings is not None else None,
-            group_id=event.group.group_id.value if event.group is not None else None,
-            group_name=event.group.group_name if event.group is not None else None,
+            group_id=group.group_id.value if group is not None else None,
+            group_name=group.group_name if group is not None else None,
+            curated_kinds=sorted(kind.name for kind in event.group_curation.kinds)
+            if event.group_curation is not None
+            else None,
         )
         if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")

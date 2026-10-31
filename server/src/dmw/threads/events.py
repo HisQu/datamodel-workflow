@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
-    from dmw.threads.protocol.turns import ProgressEvent
+    from dmw.threads.protocol.progress import ProgressEvent
 
 
 @dataclass(frozen=True, slots=True)
