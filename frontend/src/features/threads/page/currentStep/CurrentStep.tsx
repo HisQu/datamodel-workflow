@@ -27,7 +27,7 @@ import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
-import { mayRunStep } from "./stepRunPermission";
+import { actionDecision, allows } from "../viewerActions";
 import StepReads from "../steps/StepReads";
 import { currentStepStateText } from "../../status/stepStateWords";
 
@@ -59,7 +59,7 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, progress, runner, draft }: CurrentStepProps) {
   const { t } = useTranslation();
-  const { overview, viewerIsHost, mayWrite, openTurn, stepName, currentStep: section } = useThreadContext();
+  const { overview, openTurn, stepName, currentStep: section } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [editing, setEditing] = useState(false);
@@ -81,7 +81,11 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
   const plan = draftPlan ?? basePlan;
   const inputs = basePlan === undefined || plan === undefined ? null : stepInputs(basePlan, plan);
   const busy = runner.state.status === "submitting" || openTurn !== null;
-  const mayRun = mayRunStep(mayWrite, overview.state, summary?.kind ?? null);
+  // Module C's decision for this viewer and step (W-22 slice 2); readiness is the plan's.
+  const running = actionDecision(overview.viewer, "run_step", current.stepKey);
+  const mayRun = running.allowed;
+  // An open turn already shows as busy; any other refusal says why on the button.
+  const runUnavailable = running.refusal === null || running.refusal === "turn_open" ? undefined : t(`threads.refusals.${running.refusal}`);
   const labelled = current.state === "ready" || current.state === "needsInput" ? null : current.state;
   // A step a run skipped runs again from here too (PC-4).
   const earlier = Object.entries(progress).flatMap(([stepKey, state]) => (state === "done" || state === "skipped" ? [stepKey] : []));
@@ -165,15 +169,16 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
               )}
             </>
           )}
-          {viewerIsHost && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
+          {(mayRun || runUnavailable !== undefined) && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} onClick={() => { run(current.stepKey); }}>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run")}
                 </AppButton>
               )}
+              {allows(overview.viewer, "skip_step", current.stepKey) ? (
               <ChangeStepMenu
                 failed={current.state === "failed"}
                 busy={busy}
@@ -185,6 +190,7 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
                 onNewStep={() => { preparation.prepare({ kind: "author", projectId: overview.projectId, returnTo: here, itemKind: "step", draft: null, name: "" }); }}
                 onRunAgainFrom={run}
               />
+              ) : null}
             </div>
           ) : null}
           {editing && step !== undefined ? (

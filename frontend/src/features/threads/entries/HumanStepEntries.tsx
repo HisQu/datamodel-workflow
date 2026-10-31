@@ -1,3 +1,4 @@
+import { allows } from "../page/viewerActions";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -38,8 +39,10 @@ import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStep
 export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t, i18n } = useTranslation();
   const instructions = requestTranslation(payload, i18n.resolvedLanguage)?.instructions ?? payload.instructions;
-  const { openHumanStepEntry, requestInStep, supersededRequests, mayWrite, currentStep } = useThreadContext();
+  const { overview, openHumanStepEntry, requestInStep, supersededRequests, currentStep } = useThreadContext();
   const open = openHumanStepEntry === entry.number;
+  // Module C's decision for this viewer on this request (W-22 slice 2).
+  const mayAnswer = allows(overview.viewer, "answer_request", String(entry.number));
   // The current step shows this request's inputs where it is answered: shown once (F104).
   const inStep = requestInStep === entry.number;
   const superseded = supersededRequests.has(entry.number);
@@ -50,13 +53,13 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {inStep ? (
         <button type="button" className="app-link text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>
-          {t(mayWrite ? "threads.humanStep.answerInCurrentStep" : "threads.humanStep.inCurrentStep")}
+          {t(mayAnswer ? "threads.humanStep.answerInCurrentStep" : "threads.humanStep.inCurrentStep")}
         </button>
       ) : (
         <HumanStepInputs inputs={payload.inputs} />
       )}
-      {open && !inStep && mayWrite ? <p className="app-text-muted text-xs">{t("threads.humanStep.answerInCurrentStep")}</p> : null}
-      {open && !mayWrite ? <p className="app-text-muted text-xs">{t("threads.humanStep.cannotAnswer")}</p> : null}
+      {open && !inStep && mayAnswer ? <p className="app-text-muted text-xs">{t("threads.humanStep.answerInCurrentStep")}</p> : null}
+      {open && !mayAnswer ? <p className="app-text-muted text-xs">{t("threads.humanStep.cannotAnswer")}</p> : null}
     </div>
   );
 }

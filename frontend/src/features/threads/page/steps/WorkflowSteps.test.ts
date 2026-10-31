@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ProjectedWorkflow } from "../../../../api/threads/liveMessages";
+import type { ProjectedWorkflow, ThreadViewer } from "../../../../api/threads/liveMessages";
 import type { StepProgressState, ThreadOverview } from "../../../../api/threads/threadDecoders";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
@@ -52,11 +52,20 @@ function plan(stepKey: string): ThreadStepPlan {
   return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, runsWith: null };
 }
 
+/** Module C allows run, skip and run to for these steps, and stopping a run to a step (W-22 slice 2). */
+const openViewer = (stepKeys: readonly string[]): ThreadViewer => ({
+  actions: [
+    ...stepKeys.flatMap((target) => (["run_step", "skip_step", "run_to"] as const).map((action) => ({ action, target, refusal: null }))),
+    { action: "stop_run_to", target: null, refusal: null },
+  ],
+});
+
 let container: HTMLDivElement;
 let root: Root;
 
 async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null, followed?: ProjectedWorkflow): Promise<void> {
-  const value = followed === undefined ? context : { ...context, overview: { ...overview, projection: { ...overview.projection, workflow: followed } } };
+  const shown = { ...overview, viewer: openViewer(Object.keys(progress)) };
+  const value = { ...context, overview: followed === undefined ? shown : { ...shown, projection: { ...overview.projection, workflow: followed } } };
   // Every step starts by itself here.
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
   const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
@@ -143,7 +152,8 @@ it("runs a skipped step with the values typed in its row (Sol N1)", async () => 
 });
 
 it("offers Run on a skipped person step in a saved Thread, which needs no connector (Sol R3)", async () => {
-  const saved = { ...context, overview: { ...overview, state: "saved" } } as unknown as ThreadContextValue;
+  // X10: a saved Run's host runs a tool step too; the server allows both.
+  const saved = { ...context, overview: { ...overview, state: "saved", viewer: openViewer(["extract", "review"]) } } as unknown as ThreadContextValue;
   const steps = new Map([
     ["extract", { start: "automatic", step: { kind: "tool" } } as never],
     ["review", { start: "on_request", step: { kind: "human" } } as never],
@@ -158,7 +168,7 @@ it("offers Run on a skipped person step in a saved Thread, which needs no connec
 });
 
 it("names the Workflow plainly, never by its reference, while its name isn't read yet (visible IDs, 29 Oct)", async () => {
-  const unnamed = { ...context, workflowName: null } as unknown as ThreadContextValue;
+  const unnamed = { ...context, workflowName: null, overview: { ...overview, viewer: openViewer(["extract"]) } } as unknown as ThreadContextValue;
   const focus: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: unnamed }, createElement(WorkflowSteps, { focus, progress: { extract: "done" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));

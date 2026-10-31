@@ -31,8 +31,9 @@ const changeSetInput = {
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(payload: HumanStepRequestedPayload, mayWrite: boolean): Promise<void> {
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project" }, mayWrite } as unknown as ThreadContextValue;
+async function show(payload: HumanStepRequestedPayload, mayAnswer: boolean): Promise<void> {
+  const viewer = { actions: [{ action: "answer_request", target: "7", refusal: mayAnswer ? null : "saved_not_host" }] };
+  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", viewer } } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })));
     await Promise.resolve();

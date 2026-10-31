@@ -600,6 +600,18 @@
     },
     "working": "Der Agent arbeitet …"
   },
+  "refusals": {
+    "closed": "Dieser Durchlauf ist geschlossen. Forken Sie ihn, um weiterzumachen.",
+    "no_active_workflow": "Dieser Durchlauf folgt gerade keinem Workflow.",
+    "no_comment_permission": "Sie können die Durchläufe dieses Projekts lesen, aber nicht darin schreiben. Seine Administratoren können Ihnen Zugriff geben.",
+    "not_host": "Nur der Host des Durchlaufs kann das tun.",
+    "not_own_route": "Das läuft auf Ihrem eigenen Agenten: Übernehmen Sie den Durchlauf, um es auszuführen.",
+    "request_waiting": "Ein Personenschritt wartet auf seine Antwort. Beantworten Sie ihn zuerst.",
+    "saved_not_host": "Dieser Durchlauf ist gespeichert: Nur sein Host kann das tun, bis er wieder live ist.",
+    "step_already_ran": "Der Workflow läuft nur bis zu einem Schritt, der noch nicht gelaufen ist.",
+    "step_not_skippable": "Dieser Schritt kann gerade nicht übersprungen werden.",
+    "turn_open": "Der Agent arbeitet. Warten Sie oder brechen Sie den Zug ab."
+  },
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "search": {
     "entry": "Eintrag #{{number}}",

@@ -11,7 +11,7 @@ const context = vi.hoisted(() => ({
   runApprovals: new Map<string, ToolApproval>(),
   viewerIsHost: true,
 }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ ...context, threadId: "fictional-thread", overview: { attachedConnector: "host-pc" }, stepName: () => "Prepare the entry" }) }));
+vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ ...context, threadId: "fictional-thread", overview: { attachedConnector: "host-pc", viewer: { actions: ["tool-turn", "agent-turn"].map((target) => ({ action: "cancel_turn", target, refusal: null })) } }, stepName: () => "Prepare the entry" }) }));
 vi.mock("../entries/useApprovalPage", () => ({ useApprovalTarget: (connector: string | null) => connector === null ? null : ({ connectorId: connector, pc: "Desk PC", pageServed: false, elsewhere: true }) }));
 
 const approval: ToolApproval = {

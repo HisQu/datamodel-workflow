@@ -54,6 +54,7 @@ const overview = {
   bindings: { subject: "letter-1@v1", corpus_version: `corpus-1@${"c".repeat(40)}` },
   settings: { route: null },
   lastEntryNumber: 12,
+  viewer: { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "skip_step", target: "extract", refusal: null }] },
 } as unknown as ThreadOverview;
 const context = {
   threadId: "thread-1",

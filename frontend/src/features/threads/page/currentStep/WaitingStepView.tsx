@@ -1,3 +1,4 @@
+import { allows } from "../viewerActions";
 import { useTranslation } from "react-i18next";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
@@ -26,7 +27,7 @@ interface WaitingStepViewProps {
  */
 export default function WaitingStepView({ entry, payload }: WaitingStepViewProps) {
   const { t } = useTranslation();
-  const { threadId, overview, mayWrite } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
   const definition = responseDefinition(payload.response);
   if (definition.kind === "review_change_set") {
     const changeSetId = reviewedChangeSetOf(payload);
@@ -44,7 +45,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
     // Whoever may approve answers, as curators do a change set's review; the memory says who may.
     return <ReviewMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
   }
-  if (!mayWrite) {
+  if (!allows(overview.viewer, "answer_request", String(entry.number))) {
     // Its log entry leaves the inputs to this view (F104), so they show here, to read.
     return (
       <>

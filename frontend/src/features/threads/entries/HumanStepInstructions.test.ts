@@ -16,7 +16,7 @@ it("shows German choices while keeping their stable response keys", async () => 
     translations: { de: { choice_labels: { done: "Fertig" } } },
     response: { kind: "choice", options: [{ key: "done", label: "Done" }] },
   } as unknown as HumanStepRequestedPayload;
-  const context = { threadId: "fictional-thread", overview: {} } as unknown as ThreadContextValue;
+  const context = { threadId: "fictional-thread", overview: { viewer: { actions: [] } } } as unknown as ThreadContextValue;
   const fetcher = vi.fn();
   vi.stubGlobal("fetch", fetcher);
   const container = document.createElement("div");
@@ -53,7 +53,7 @@ it("shows the pinned step's instructions in the viewer's language and keeps the 
     kind: "human_step_requested", step: "0192f0e2-aaaa-7000-8000-00000000000a@b10b0001", instructions: source, inputs: [],
     translations: { de: { instructions: "Prüfen Sie den Text." } },
   } as unknown as HumanStepRequestedPayload;
-  const context = { overview: {}, supersededRequests: new Set() } as unknown as ThreadContextValue;
+  const context = { overview: { viewer: { actions: [] } }, supersededRequests: new Set() } as unknown as ThreadContextValue;
   const fetcher = vi.fn();
   vi.stubGlobal("fetch", fetcher);
   const container = document.createElement("div");

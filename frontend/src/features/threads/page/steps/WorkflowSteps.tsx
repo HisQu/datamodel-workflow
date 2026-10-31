@@ -14,7 +14,7 @@ import type { StepRunner } from "../useStepRunner";
 import type { ProducerProgress } from "../../stepPlans/StepReadiness";
 import { RunAgainMenu } from "../currentStep/ChangeStepMenu";
 import CurrentStep from "../currentStep/CurrentStep";
-import { mayRunStep } from "../currentStep/stepRunPermission";
+import { allows } from "../viewerActions";
 import type { StepFocusView } from "../currentStep/useStepFocus";
 import { useRunDraft } from "../currentStep/useRunDraft";
 import OutputsSoFar from "../switch/OutputsSoFar";
@@ -88,14 +88,14 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   );
   if (overview.workflow === null) return null;
   const workflow = overview.workflow;
-  const mayRun = viewerIsHost && mayRunStep(mayWrite, overview.state, null);
   const submitting = runner.state.status === "submitting";
-  const runAll = mayRun && runTo === null ? reach.runAll : null;
+  // Module C's decisions for this viewer (W-22 slice 2): run, run to and stop; reach and readiness are the plans'.
+  const mayRunTo = (stepKey: string) => allows(overview.viewer, "run_to", stepKey);
+  const runAll = runTo === null && reach.runAll !== null && mayRunTo(reach.runAll) ? reach.runAll : null;
   const position = current === null ? order.length : current.position - 1;
   const before = order.slice(0, position);
   const after = current === null ? [] : order.slice(current.position);
-  // Whether the viewer may run this step now, by its kind: a person step also in a saved Thread.
-  const mayRunThis = (stepKey: string) => viewerIsHost && mayRunStep(mayWrite, overview.state, steps.get(stepKey)?.step?.kind ?? null);
+  const mayRunThis = (stepKey: string) => allows(overview.viewer, "run_step", stepKey);
   // A step a run skipped runs again like a done one (PC-4).
   const earlier = order.filter((stepKey) => (progress[stepKey] === "done" || progress[stepKey] === "skipped") && mayRunThis(stepKey));
   /** What a step a row waits for is doing in this run, when its plan alone would mislead (TR-B1-02). */
@@ -163,7 +163,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
           {runTo === null ? null : (
             <>
               <Chip tone="info" size="compact">{t("threads.steps.runningTo", { step: `${numberOf(runTo)}. ${stepName(runTo)}` })}</Chip>
-              {viewerIsHost ? (
+              {allows(overview.viewer, "stop_run_to") ? (
                 <AppButton variant="ghost" size="xs" disabled={submitting} onClick={() => { runner.act("run_to", null); }}>
                   {t("threads.steps.stop")}
                 </AppButton>
@@ -213,7 +213,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
       <CurrentStep focus={focus} progress={progress} runner={runner} draft={draft} />
       {after.length === 0 ? null : (
         <ol className="space-y-0.5">
-          {after.map((stepKey) => row(stepKey, mayRun && runTo !== stepKey && reach.runTo.has(stepKey) ? () => { runToStep(stepKey); } : null))}
+          {after.map((stepKey) => row(stepKey, runTo !== stepKey && reach.runTo.has(stepKey) && mayRunTo(stepKey) ? () => { runToStep(stepKey); } : null))}
         </ol>
       )}
       {current === null && runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}
