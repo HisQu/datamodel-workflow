@@ -38,12 +38,13 @@ const FULL_HEIGHT_CAP = 8000;
 // How long a click waits for its target, and a screenshot for its capture.
 const CLICK_TIMEOUT = 10000;
 const SHOT_TIMEOUT = 60000;
-// No GPU process at all. Fleet hosts' WSL hands Chromium the host's GPU (/dev/dxg). There the
-// GPU process stopped the page's frames (D2b), and with --disable-gpu alone it still started for
-// software rendering and crashed at launch. Chromium's switches: --disable-gpu disables hardware
-// acceleration, and "if software renderer is not in place, then the GPU process won't launch";
-// --disable-software-rasterizer takes that renderer (SwiftShader) away. The app uses no WebGL.
-const BROWSER_ARGS = ["--disable-gpu", "--disable-software-rasterizer"];
+// No separate GPU process. Fleet hosts' WSL hands Chromium the host's GPU (/dev/dxg). There the
+// GPU process stopped the page's frames (D2b), and with --disable-gpu alone it still started and
+// crashed at launch, its log ending at the GPU process's sandbox. --disable-gpu and
+// --disable-software-rasterizer leave no GL, hardware or SwiftShader, which the app (no WebGL)
+// doesn't need. Chromium 156 (headless shell 1248) still runs its display compositor in a GPU
+// process then; --in-process-gpu runs it in the browser process instead (Sol, D2b review).
+const BROWSER_ARGS = ["--disable-gpu", "--disable-software-rasterizer", "--in-process-gpu"];
 // How long the browser's report on its rendering may take before the walk goes on without it.
 const REPORT_TIMEOUT = 10000;
 
