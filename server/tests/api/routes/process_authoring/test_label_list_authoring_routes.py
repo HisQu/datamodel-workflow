@@ -81,6 +81,28 @@ def test_invalid_form_fields_get_server_problem_paths(
     assert any(problem["path"].endswith(path) for problem in response.json()["problems"])
 
 
+def test_a_failed_field_check_is_named_with_its_bound_for_the_readers_language(
+    client: TestClient,
+) -> None:
+    """Spec: TB2-02, PK-4+5 D-4: a form says a field's problem in the reader's language from
+    the check that failed and its bound, never pydantic's English; an empty required field is
+    missing, never checked against its pattern (the 1a taste round, T1)."""
+    project, headers = _project(client)
+    content = {**deepcopy(LABELS), "name": "", "labels": []}
+    response = client.post(
+        f"/api/projects/{project}/content/definitions/validate",
+        json={"content": content},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    checks = {
+        problem["path"].rpartition(".")[2]: (problem["check"], problem["limit"])
+        for problem in response.json()["problems"]
+    }
+    assert checks["name"] == ("missing", None)
+    assert checks["labels"] == ("too_short", 1)
+
+
 def test_duplicate_label_keys_are_rejected(client: TestClient) -> None:
     project, headers = _project(client)
     content = deepcopy(LABELS)
@@ -96,7 +118,10 @@ def test_duplicate_label_keys_are_rejected(client: TestClient) -> None:
     )
     assert response.status_code == 200, response.text
     assert not response.json()["valid"]
-    assert "label keys must be unique" in response.json()["problems"][0]["message"]
+    # The label list's own rule keeps its sentence, without pydantic's prefix, and names no check.
+    problem = response.json()["problems"][0]
+    assert problem["message"].startswith("label keys must be unique")
+    assert problem["check"] is None
 
 
 def test_label_list_create_read_edit_round_trip(client: TestClient) -> None:

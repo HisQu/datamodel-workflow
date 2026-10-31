@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ApiSchema } from "../../../api/apiSchema";
-import { itemEditAt, type ItemTarget } from "./itemEdits";
+import { derivingTargetOf, itemEditAt, replacingTargetOf, type ItemTarget } from "./itemEdits";
 
 /** The project's items by commit (`null`: the latest on `main`): item ID → its `VersionRef`. */
 const held = new Map<string | null, Map<string, string>>();
@@ -38,7 +38,11 @@ it("derives again under the same copy ID once the change set holds the copy, whi
   expect(await itemEditAt("project", "head", LIBRARY_STEP, CONTENT)).toMatchObject({ operation: "derive", item_id: "copy" });
 });
 
-it("without a derivation, a version the project doesn't hold is a replacement the server refuses, as before", async () => {
-  const { derivation: _derivation, ...plain } = LIBRARY_STEP;
-  expect(await itemEditAt("project", null, plain, CONTENT)).toEqual({ operation: "replace", item_id: "library-step", content: CONTENT, based_on: "aaa" });
+// Spec: J2-09, ADR-0037 D7: a library's step a form edits outside a Run becomes this project's copy;
+// a kind whose copy module B can't continue on a second save (Sol S3) is replaced, never copied.
+it("derives a library step outside a Run, and replaces another kind", async () => {
+  const step = derivingTargetOf({ itemId: "library-step", reference: "library-step@aaa" }, null);
+  expect(await itemEditAt("project", null, step, CONTENT)).toMatchObject({ operation: "derive", source: "library-step@aaa", within: null });
+  const artifact = replacingTargetOf({ itemId: "library-artifact", reference: "library-artifact@aaa" });
+  expect(await itemEditAt("project", null, artifact, CONTENT)).toEqual({ operation: "replace", item_id: "library-artifact", content: CONTENT, based_on: "aaa" });
 });

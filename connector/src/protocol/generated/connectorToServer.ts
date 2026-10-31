@@ -664,7 +664,8 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
-  | "memory";
+  | "memory"
+  | "result";
 /**
  * Echoes the request's, so the server checks the memo key it recorded.
  */

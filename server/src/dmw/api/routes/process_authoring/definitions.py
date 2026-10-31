@@ -17,7 +17,7 @@ from dmw.accounts import Action
 from dmw.api.mcp.tools.process_discovery import FindProcessItemsOutput, ProcessSearchHit
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller, RequestLanguage
 from dmw.api.routes.process_authoring.bodies import (
     DefinitionValidationBody,
     DefinitionValidationResultBody,
@@ -137,7 +137,7 @@ async def search_library(
     responses=VALIDATION_RESPONSES,
 )
 async def validate_definition(
-    project_id: str, body: DefinitionValidationBody, caller: Caller
+    project_id: str, body: DefinitionValidationBody, caller: Caller, language: RequestLanguage
 ) -> DefinitionValidationResultBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
@@ -163,7 +163,7 @@ async def validate_definition(
         if version is not None and not problems
         else None
     )
-    return DefinitionValidationResultBody.of(problems, shapes, plans)
+    return DefinitionValidationResultBody.of(problems, shapes, plans, language)
 
 
 @process_authoring_router.get(

@@ -25,7 +25,6 @@ from dmw.data.knowledge.domain.facts import (
     CarriedForwardGeneration,
     HumanGeneration,
 )
-from dmw.data.knowledge.domain.result_keys import ResultKey
 from dmw.kernel.dmw_terms import (
     AGENT_NAME,
     AGENT_TURN,
@@ -41,7 +40,7 @@ from dmw.kernel.dmw_terms import (
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import DCTERMS, P_PLAN, PROV, RDF_TYPE, date_time_literal
-from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, ResultKey, ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.facts import ExtractionFacts, RecordedPlacement

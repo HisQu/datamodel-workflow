@@ -74,6 +74,20 @@ def translated_name(
     return name if found is None else found.name
 
 
+def translated_label(
+    input_name: str,
+    label: str,
+    translations: Mapping[str, Translation] | None,
+    language: str | None,
+) -> str:
+    """An input's label in `language`, as `translated` picks the language: the translation's
+    label for it, whether the input is derived or authored; else `label`, the source text (the
+    product lead, 31 Oct, replacing "authored labels win"). Every body that shows an input's
+    label asks here."""
+    found = _translation(translations, language)
+    return label if found is None else (found.input_labels or {}).get(input_name, label)
+
+
 def every_text(
     name: str, description: str, translations: Mapping[str, Translation] | None
 ) -> tuple[str, ...]:

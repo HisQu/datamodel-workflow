@@ -389,6 +389,7 @@ class PersonAccessBody(ResponseBody):
     account_state: AccountState = Field(
         description="Anything but active: they hold their access and may do nothing until active."
     )
+    waits_for: AccountWait | None = Field(description="What a pending account waits for.")
     actions: list[Action] = Field(description="What they may do in the project now.")
 
     @classmethod
@@ -407,6 +408,7 @@ class PersonAccessBody(ResponseBody):
             single_item_curations=holding.single_item_curations,
             last_project_administrator=holding.last_project_administrator,
             account_state=person.user.state,
+            waits_for=person.waits_for,
             actions=sorted(person.actions),
         )
 

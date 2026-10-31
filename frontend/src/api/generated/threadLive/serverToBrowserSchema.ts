@@ -4087,7 +4087,8 @@ export const serverToBrowserSchema: object = {
         "release_request",
         "release",
         "html_page",
-        "memory"
+        "memory",
+        "result"
       ],
       "title": "ValueKind",
       "type": "string"
@@ -4107,7 +4108,7 @@ export const serverToBrowserSchema: object = {
             {"type": "string"},
             {"type": "null"}
           ],
-          "description": "The run's agent instructions that opened the session: set for a fresh session only.",
+          "description": "The run's agent instructions that opened the agent's conversation: set where the turn\nstarted one, fresh or isolated (F-4; isolated ones before it opened without).",
           "title": "Agent Instructions"
         },
         "compaction": {

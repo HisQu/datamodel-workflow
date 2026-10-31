@@ -1,6 +1,6 @@
 import type { ApiSchema } from "../../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../../http/httpClient";
-import { readArray, readInteger, readObject, readOneOf, readString } from "../../http/jsonDecoding";
+import { readArray, readInteger, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../../http/jsonDecoding";
 import { readShapeViolations, type ShapeViolations } from "../mergeBlockDecoders";
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
 import { readStepPlan, type StepPlan } from "../stepPlans";
@@ -36,7 +36,12 @@ export interface ItemMadeBy {
 /** One problem a definition check found, at a dotted path into the definition (W-12). */
 export interface DefinitionProblem {
   readonly path: string;
+  /** Module B's own words: a rule's sentence, or for a field check its validator's English, never shown (TB2-02). */
   readonly message: string;
+  /** The field check that failed, such as `missing` or `too_short`; `null` for a rule. */
+  readonly check: string | null;
+  /** A length check's bound. */
+  readonly limit: number | null;
 }
 
 export interface ListedProjectItem {
@@ -169,7 +174,7 @@ export function validateDefinition(
       return {
         problems: readArray(result["problems"], "problems", (value) => {
           const problem = readObject(value, "problem");
-          return { path: readString(problem, "path"), message: readString(problem, "message") };
+          return { path: readString(problem, "path"), message: readString(problem, "message"), check: readNullableString(problem, "check"), limit: readNullableInteger(problem, "limit") };
         }),
         shapes: shapes === undefined || shapes === null ? null : readShapeViolations(shapes),
         plans: plans === undefined || plans === null ? null : new Map(readArray(plans, "step plans", readStepPlan).map((plan) => [plan.stepKey, plan])),

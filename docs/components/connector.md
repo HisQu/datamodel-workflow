@@ -887,7 +887,10 @@ SHA-256, and a tool reads them as `text_units` through the SDK. The descriptor's
 `dmw-source-scope/1`; the new kind is versioned by the feature `statement_units/1`, which a
 connector names in `auth.response` (`hubClient.ts`). An older connector, which refuses an
 unknown unit kind, is not sent one: the server fails the turn with
-`tool_runtime_unavailable`, asking for an update (`connector_hub/dispatch.py`).
+`tool_runtime_unavailable`, asking for an update (`connector_hub/dispatch.py`). Every such
+refusal, for any feature a tool run needs and its connector lacks, carries `details.reason`
+`connector_outdated`, the `feature` and the `connector_id`, so the web shows the one remedy,
+an update on that PC, instead of naming every possible cause (PK2-T1, 31 Oct).
 
 ## As built: derived data and embedding models on the PC
 

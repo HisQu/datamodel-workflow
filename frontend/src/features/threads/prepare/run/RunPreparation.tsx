@@ -2,7 +2,7 @@ import { useId, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
-import { listContentVersions, listWorkflows, type WorkflowListing, type WorkflowSummary } from "../../../../api/content/workflowsApi";
+import { listContentVersions, listWorkflows, type WorkflowListing, type WorkflowPurpose, type WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { listStartWorkflows } from "../../../../api/threads/threadsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import ConnectorSetupButton from "../../../connectors/setup/ConnectorSetupButton";
@@ -38,6 +38,8 @@ const ALL_FIT: Promise<ReadonlySet<string> | null> = Promise.resolve(null);
 const FREE_THREAD = "";
 const NO_VALUES: Readonly<Record<string, unknown>> = {};
 const NO_ENTRIES: readonly ThreadSubject[] = [];
+/** Shipped Workflows' purposes whose inputs are all chosen in this preparation, so they start here as well. */
+const STARTS_HERE: ReadonlySet<WorkflowPurpose> = new Set<WorkflowPurpose>(["accept_results"]);
 
 /** The entries and the corpus version that holds them; the corpus is `null` exactly when there are no entries. */
 interface EntrySelection {
@@ -141,7 +143,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     [projectId, startedFrom],
   );
   const { state: fitting, reload: reloadFitting } = useLoad(loadFitting);
-  // Shipped Workflows for one job (editing, memories) start from their own actions.
+  // Shipped Workflows for one job (editing, memories) start from their own actions; one whose
+  // input has its chooser here starts here too (A8: the result to accept is picked).
   // A Workflow the caller asked for stays, even a shipped one ("Run this Workflow"), by item:
   // at another content version it has another exact version. So does the one picked, when
   // documents added after the pick don't fit it: Start then says why.
@@ -150,7 +153,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflows = listing.status === "loaded"
     ? (listing.value?.workflows ?? []).filter((candidate) => {
         const item = itemIdOf(candidate.reference);
-        return item === askedFor || item === pickedItem || (candidate.purpose === null && fits(candidate));
+        const offered = candidate.purpose === null || STARTS_HERE.has(candidate.purpose);
+        return item === askedFor || item === pickedItem || (offered && fits(candidate));
       })
     : [];
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
@@ -250,7 +254,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         ) : null}
         {boundEntries[0] === undefined ? null : <EarlierRuns projectId={projectId} subject={boundEntries[0]} />}
         {workflow === null ? null : (
-          <StartPlan state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
+          <StartPlan projectId={projectId} state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
         )}
       </div>
       <RunVersions projectId={projectId} versions={versions} chosen={version?.reference ?? null} workflow={workflow?.reference ?? null} onChoose={onVersionChange} />

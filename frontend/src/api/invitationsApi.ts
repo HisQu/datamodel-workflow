@@ -1,4 +1,5 @@
 import { ACCOUNT_ROLES, type AccountRole } from "./accountsApi";
+import { addProcessTerms, readProcessTerms, type ProcessTerms } from "./content/processTermWords";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { readStringList } from "./content/contentDecoders";
 import { jsonBody, requestJson } from "./http/httpClient";
@@ -51,6 +52,22 @@ export interface InvitationOffer {
   readonly needsApproval: boolean;
 }
 
+/** What the invitation's link holder gets once active, as the server works it out (F133). */
+export interface InvitationPreview extends InvitationOffer {
+  /** In the invited project; `null` without one. */
+  readonly holding: {
+    /** The strongest of the invitation's role and its groups'. */
+    readonly role: ProjectRole;
+    /** The groups that give that role. */
+    readonly roleThrough: readonly string[];
+    readonly curatedKinds: readonly string[];
+  } | null;
+  /** Every group they join, the default ones included. */
+  readonly joins: readonly string[];
+  /** The ontology's words for the kinds they will curate: the holder isn't signed in yet. */
+  readonly kindWords: ProcessTerms;
+}
+
 export function invite(request: InvitationRequest): Promise<IssuedInvitation> {
   const body = {
     email: request.email,
@@ -85,15 +102,54 @@ export function revokeInvitation(invitationId: string): Promise<void> {
 }
 
 /** What the invitation with this token offers, before accepting it. */
-export function previewInvitation(acceptanceToken: string, signal?: AbortSignal): Promise<InvitationOffer> {
+/** What an invitation's link says to whoever holds it: its state, and while it is pending what
+ * they get; a finished invitation shows nothing it offered. */
+export interface InvitationLink {
+  readonly state: InvitationState;
+  readonly preview: InvitationPreview | null;
+}
+
+export function previewInvitation(acceptanceToken: string, signal?: AbortSignal): Promise<InvitationLink> {
   const body = { acceptance_token: acceptanceToken } satisfies ApiSchema<"InvitationPreviewBody">;
   return requestJson({
     method: "POST",
     path: "/accounts/invitations/preview",
     body: jsonBody(body),
     signal,
-    decodeResponse: (response) => decodeInvitationOffer(readObject(response, "invitation")),
+    decodeResponse: (response) => decodeInvitationLink(readObject(response, "invitation link")),
+  }).then((link) => {
+    // Its kinds by the ontology's names, as everywhere else, before the app reads all of them.
+    if (link.preview !== null) addProcessTerms(link.preview.kindWords);
+    return link;
   });
+}
+
+export function decodeInvitationLink(link: JsonObject): InvitationLink {
+  const preview = link["preview"];
+  return {
+    state: readOneOf(link, "state", INVITATION_STATES),
+    preview: preview === null ? null : decodeInvitationPreview(readObject(preview, "invitation preview")),
+  };
+}
+
+function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {
+  const holding = invitation["holding"];
+  return {
+    ...decodeInvitationOffer(invitation),
+    holding: holding === null ? null : decodeOfferedHolding(readObject(holding, "offered holding")),
+    joins: readStringList(invitation, "joins"),
+    kindWords: readProcessTerms(invitation["kind_words"]),
+  };
+}
+
+function decodeOfferedHolding(holding: JsonObject): NonNullable<InvitationPreview["holding"]> {
+  const role = readOneOf(holding, "role", PROJECT_ROLES);
+  const sources = readArray(holding["sources"], "offered sources", (item) => readObject(item, "offered source"));
+  return {
+    role,
+    roleThrough: sources.filter((source) => source["role"] === role).map((source) => readString(source, "name")),
+    curatedKinds: readStringList(holding, "curated_kinds"),
+  };
 }
 
 export function decodeIssuedInvitation(response: unknown): IssuedInvitation {

@@ -5,11 +5,14 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import ConnectorRoutes from "./ConnectorRoutes";
+import { GUIDE_STARTS_AT_PAIRING } from "../setup/useConnectorSetup";
 import PcRename from "./PcRename";
 
 /** A button a PC line offers about this browser's PC (W-06): "I'm here", "Not this PC". */
@@ -44,6 +47,11 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{connector.name}</span>
         <PcPresence connector={connector} />
+        {connector.status.online || device.platformOs !== "linux" ? null : (
+          <ButtonLink to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_PAIRING} variant="primary" size="xs">
+            {t("connectors.list.getConnector")}
+          </ButtonLink>
+        )}
         {rowAction === undefined ? null : (
           <AppButton type="button" variant="primary" size="xs" className="ml-auto" onClick={rowAction.onClick}>{rowAction.label}</AppButton>
         )}
@@ -53,6 +61,9 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
       </div>
       {open ? (
         <div className="space-y-2">
+          {connector.status.online || device.platformOs !== "linux" ? null : (
+            <p className="app-text-muted">{t("connectors.list.startService", { pc: connector.name })}</p>
+          )}
           <div className="flex flex-wrap gap-2">
             <PcRename connector={connector} onRenamed={onChanged} />
             {thisPcAction === undefined ? null : (
@@ -79,8 +90,8 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
 }
 
 /**
- * Connected, or, for a PC that is not, when it was last seen and where it is started: its tray's menu,
- * which also says why it isn't connected (P-B, F118). No button here can start it.
+ * Connected, or when it was last seen. PCs with a tray say where to start it there;
+ * Linux recovery belongs to the PC line's setup action and folded commands (P-B, F118).
  */
 export function PcPresence({ connector }: { connector: ListedConnector }) {
   const { t, i18n } = useTranslation();
@@ -91,11 +102,10 @@ export function PcPresence({ connector }: { connector: ListedConnector }) {
       {status.lastSeenAt === null ? null : (
         <time dateTime={status.lastSeenAt} title={formatDateTime(status.lastSeenAt, i18n.resolvedLanguage)}>
           {t("connectors.list.lastSeen", { when: formatTimeAgo(status.lastSeenAt, i18n.resolvedLanguage) })}
-          {" · "}
+          {connector.device.platformOs === "linux" ? null : " · "}
         </time>
       )}
-      {/* Linux has no tray yet (RE-7): systemd starts its connector. */}
-      {t(connector.device.platformOs === "linux" ? "connectors.list.startService" : "connectors.list.startOn", { pc: connector.name })}
+      {connector.device.platformOs === "linux" ? (status.lastSeenAt === null ? t("connectors.list.neverSeen") : null) : t("connectors.list.startOn", { pc: connector.name })}
     </span>
   );
 }

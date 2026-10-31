@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { definitionProblemText } from "../../../errors/definitionProblems";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import FieldChangeList from "../../items/changes/FieldChangeList";
@@ -77,7 +78,7 @@ export function CheckSummary({ check }: { check: DefinitionCheck }) {
             <ul className="mt-1 space-y-1">
               {check.problems.map((problem) => (
                 <li key={`${problem.path} ${problem.message}`}>
-                  {problem.message} <span className="app-text-muted font-mono">{definitionPath(problem)}</span>
+                  {definitionProblemText(problem, t)} <span className="app-text-muted font-mono">{definitionPath(problem)}</span>
                 </li>
               ))}
             </ul>

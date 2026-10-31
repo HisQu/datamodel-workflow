@@ -137,7 +137,7 @@ export function ProblemBody({ payload }: { payload: ProblemPayload }) {
   const notReady = routeNotReadyOf(payload.problem);
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-sm">
-      <span className="app-status-text-error font-semibold">{t(description.titleKey, description.messageValues)}</span>
+      {notReady?.reason === "not_logged_in" ? null : <span className="app-status-text-error font-semibold">{t(description.titleKey, description.messageValues)}</span>}
       {notReady !== null ? (
         <RouteNotReady problem={notReady} />
       ) : (

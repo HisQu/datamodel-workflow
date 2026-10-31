@@ -38,6 +38,7 @@ from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_values import DefinitionModel, VersionRefText
 from dmw.content.process.release_values import ReleaseRequestValue, ReleaseValue
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.reference_texts import ResultKeyText
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -90,6 +91,10 @@ class ValueKind(StrEnum):
     MEMORY = "memory"
     """A memory, by the ID module C's memories service gave it (ADR-0031 D5): what a keep
     step gives and a memory review reads (`dmwp:Memory`)."""
+    RESULT = "result"
+    """A recorded result, by its key `<thread id>#<entry number>[/r<n>]` (the kernel's
+    `ResultKey`): what an acceptance step decides when a run is given one (A8,
+    `dmwp:RecordedResult`)."""
 
 
 class OutputDestination(StrEnum):
@@ -300,10 +305,32 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
 """`change_set` values are made by DMW itself (`propose_change_set`, a step's `propose`);
 tools produce and accept the other kinds."""
 
+_GIVEN_REFERENCES: Final[Mapping[ValueKind, TypeAdapter[str]]] = MappingProxyType(
+    {
+        ValueKind.RESULT: TypeAdapter(ResultKeyText),
+    }
+)
+"""Kinds a start gives by a reference to something DMW recorded, never as a value a tool
+makes or takes: B checks the reference's form here, and the kind's owner resolves the value
+it names and freezes it (A8: module C's acceptance step decides the result a key names).
+Another such kind is one more entry."""
+
 
 def value_problems(kind: ValueKind, value: JsonValue) -> tuple[str, ...]:
-    """Why `value` is not a value of `kind`; empty if it is."""
-    adapter = _VALUE_ADAPTERS.get(kind)
+    """Why `value` is not a value of `kind` a tool makes or takes; empty if it is."""
+    return _problems(_VALUE_ADAPTERS.get(kind), kind, value)
+
+
+def given_value_problems(kind: ValueKind, value: JsonValue) -> tuple[str, ...]:
+    """Why `value`, given for an input, is not one of `kind`: a reference to something DMW
+    recorded by its form (`_GIVEN_REFERENCES`), any other value as a tool's (`value_problems`)."""
+    reference = _GIVEN_REFERENCES.get(kind)
+    return value_problems(kind, value) if reference is None else _problems(reference, kind, value)
+
+
+def _problems(
+    adapter: TypeAdapter[object] | TypeAdapter[str] | None, kind: ValueKind, value: JsonValue
+) -> tuple[str, ...]:
     if adapter is None:
         return (f"A tool cannot produce a '{kind.value}' value.",)
     try:

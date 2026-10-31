@@ -75,6 +75,8 @@
     "human_review": "Reviewed by a participant"
   },
   "index": {
+    "annotations_one": "{{count}} annotation",
+    "annotations_other": "{{count}} annotations",
     "statementsResults_one": "{{count}} result",
     "statementsResults_other": "{{count}} results",
     "statements_one": "{{count}} statement",

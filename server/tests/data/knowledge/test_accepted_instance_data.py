@@ -16,13 +16,14 @@ from rdflib.namespace import DCTERMS, RDF, RDFS, XSD
 
 from dmw.data import (
     CurationDecisionKind,
+    CurationState,
     InstanceDataFacts,
     RecordedEvidence,
     RecordedStatement,
     open_data_module,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.rdf import canonical_n_triples
 from dmw.kernel.refs import VersionRef
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
 
-    from dmw.data import KnowledgeData
+    from dmw.data import ExtractionRecord, KnowledgeData
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -84,6 +85,30 @@ async def test_every_accepted_head_is_read_beyond_the_listing_limit(
     )
 
     assert sorted(answer.results) == sorted(sources)
+
+
+async def test_a_result_to_decide_is_found_beyond_newer_ones_already_claimed(
+    knowledge: KnowledgeData,
+) -> None:
+    """Spec: A8 (Sol S4): the results "Accept the knowledge data" offers count toward the
+    listing limit only once kept, so a newer one a step already claimed hides no other."""
+    project = ProjectId.parse(fictional.PROJECT)
+    keys = set()
+    for entry in (7, 21):
+        facts = _first().model_copy(update={"output_entry": entry})
+        await knowledge.extractions.record(facts)
+        keys.add(facts.key)
+    (shown,) = await knowledge.extractions.list_of_project(project, state=CurationState.PROPOSED)
+    await knowledge.extractions.claim_acceptance(
+        shown.facts.key, thread_id=ThreadId.generate(), step_key="accept"
+    )
+
+    async def anyone(_record: ExtractionRecord) -> bool:
+        return True
+
+    decidable = await knowledge.extractions.decidable_of_project(project, startable=anyone)
+
+    assert [record.facts.key for record in decidable] == list(keys - {shown.facts.key})
 
 
 async def test_each_statement_is_its_own_unit_and_together_they_are_the_graph(

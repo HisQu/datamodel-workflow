@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from pydantic import JsonValue
+    from pydantic_core import ErrorDetails
 
     from dmw.content.process.bindings import BindingsAt, ProjectBindings
     from dmw.content.process.catalogue import StepCatalogue
@@ -109,9 +110,7 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
         content = _ITEM_CONTENT_ADAPTER.validate_python(raw_content)
     except ValidationError as error:
         return [
-            DefinitionProblem(
-                ".".join(["content", *(str(part) for part in problem["loc"])]), problem["msg"]
-            )
+            _field_problem(problem)
             for problem in error.errors(include_url=False, include_input=False)
         ]
     try:
@@ -139,6 +138,23 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
         model_classes=lambda: _own_model_classes(modules, codec) if modules else {},
     )
     return definition_problems(content, "content", context, item_id=item_id)
+
+
+_LENGTH_BOUNDS: Final = ("min_length", "max_length")
+
+
+def _field_problem(problem: ErrorDetails) -> DefinitionProblem:
+    """A field check that failed, by the check's name and a length bound, so the web says it
+    in the reader's language (TB2-02). A validator's own rule keeps its sentence, without
+    pydantic's prefix, and names no check."""
+    path = ".".join(["content", *(str(part) for part in problem["loc"])])
+    context = problem.get("ctx", {})
+    if problem["type"] == "value_error":
+        return DefinitionProblem(path, str(context.get("error", problem["msg"])))
+    bound = next((context[name] for name in _LENGTH_BOUNDS if name in context), None)
+    return DefinitionProblem(
+        path, problem["msg"], check=problem["type"], limit=bound if isinstance(bound, int) else None
+    )
 
 
 def draft_version(

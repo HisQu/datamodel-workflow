@@ -94,11 +94,12 @@ class _Api:
         project: str | None,
         role: str = "reader",
         groups: tuple[str, ...] = (),
+        account_role: str = "member",
     ) -> str:
         membership = None if project is None else {"project_id": project, "role": role}
         body = {
             "email": email,
-            "account_role": "member",
+            "account_role": account_role,
             "membership": membership,
             "groups": list(groups),
         }
@@ -224,6 +225,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         INVITED_BY_LEAD[1],
     )
     preview = api.invite(admin, "gustav.gast@example.org", project=register, groups=(historians,))
+    api.invite(admin, "olga.oberhaupt@example.org", project=None, account_role="administrator")
     to_accept = {
         language: api.invite(
             admin, f"ida.{language}@example.org", project=register, groups=(historians,)
