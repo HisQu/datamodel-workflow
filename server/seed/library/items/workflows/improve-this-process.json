@@ -5,6 +5,10 @@
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bea5f6905b",
   "name": "Improve this process",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
   "steps": [
     {
       "input_bindings": {},

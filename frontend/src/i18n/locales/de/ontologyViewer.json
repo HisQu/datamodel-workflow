@@ -167,7 +167,7 @@
     "close": "Ganzes Datenmodell zeigen",
     "editInReview": "In der Prüfung bearbeiten",
     "loading": "Ausschnitt wird geladen…",
-    "missingBody": "Der Link nennt einen Thread-Eintrag ohne Ontologiebegriffe, oder der Thread ist nicht lesbar.",
+    "missingBody": "Der Link nennt einen Durchlauf-Eintrag ohne Ontologiebegriffe, oder der Durchlauf ist nicht lesbar.",
     "missingTitle": "Hier ist kein Ausschnitt",
     "now": "Datenmodell jetzt",
     "of_one": "{{count}} Begriff des Ausschnitts aus",

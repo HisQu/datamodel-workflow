@@ -44,10 +44,10 @@ it("offers the four section routes and starts a new Thread through the existing 
   const root = createRoot(host);
   await act(async () => { root.render(createElement(MemoryRouter, null, createElement(NewTabPage))); await Promise.resolve(); });
   expect([...host.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-    ["Documents", "/documents"], ["Threads", "/threads"], ["Workflows", "/workflows"], ["Data model", "/data-model"],
+    ["Documents", "/documents"], ["Runs", "/threads"], ["Workflows", "/workflows"], ["Data model", "/data-model"],
   ]);
   expect(host.querySelectorAll("a svg")).toHaveLength(4);
-  expect(host.textContent).toBe("New ThreadDocumentsThreadsWorkflowsData model");
+  expect(host.textContent).toBe("New runDocumentsRunsWorkflowsData model");
   await act(async () => { host.querySelector("button")?.click(); await Promise.resolve(); });
   expect(open.mock.calls).toEqual([["/threads"]]);
   await act(async () => { root.unmount(); await Promise.resolve(); });

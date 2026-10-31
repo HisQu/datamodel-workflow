@@ -32,7 +32,7 @@ ihn beim Anbieter, und er bleibt im Schlüsselbund dieses PCs, nie auf dem DMW-S
 Was ein Connector tut:
 
 - Er ist ein kleines Programm auf einem PC. Sobald er mit Ihrem Konto gekoppelt ist,
-  schickt DMW ihm Arbeit aus Threads, und er führt KI-Agenten auf diesem PC aus.
+  schickt DMW ihm Arbeit aus Durchläufen, und er führt KI-Agenten auf diesem PC aus.
 - Er arbeitet mit den Agenten-Anmeldungen, Abonnements und API-Schlüsseln der Person, die
   ihn auf diesem PC eingerichtet hat; Nutzung und Kosten fallen also dort an.
 - Anmeldungen und API-Schlüssel bleiben auf diesem PC. Sie erreichen den DMW-Server nie in
@@ -67,7 +67,7 @@ Eine Fähigkeit kann unbekannt bleiben, bis ein Agent, eine LLM-Liste des Anbiet
 Test oder ein Zug sie meldet. Züge können auch dann laufen; DMW hält die Angaben des
 Agenten oder Anbieters fest. Ihr Team kann einen Capability-Override für fehlende Angaben
 oder eigene Einschätzungen vorschlagen. Overrides gehen bei der Zuordnung eines LLM zu
-einem Schritt vor. Jeder Thread hält die genutzte Override-Version fest.
+einem Schritt vor. Jeder Durchlauf hält die genutzte Override-Version fest.
 
 ## Werkzeuge auf Ihrem PC {#tool-consent}
 
@@ -80,6 +80,6 @@ Berechtigungsmodi, so wie Claude Code und Codex sie nennen. Seine Turns laufen i
 Modus, und Werkzeuge, die er ausführt, folgen ihm: In einem Modus, der nie fragt, laufen sie
 ohne Rückfrage.
 
-Behalten Sie beim Live-Schalten eines Threads das Berechtigungsprofil `dmw_tools_only`, wenn
+Behalten Sie beim Live-Schalten eines Durchlaufs das Berechtigungsprofil `dmw_tools_only`, wenn
 Sie nicht sicher mehr brauchen: Dann darf der Agent nur die Werkzeuge von DMW nutzen und
 sonst nichts auf Ihrem PC.

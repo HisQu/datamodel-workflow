@@ -21,9 +21,9 @@ die eigenen des Projekts, dann was es erbt, etwa die **DMW-Basis**, die Sie öff
 
 Es gibt zwei Wege, und beide enden in einem [Review](/help/reviews):
 
-- **Bearbeiten** an einem Begriff öffnet einen kleinen Thread mit dem Editor als erstem
+- **Bearbeiten** an einem Begriff öffnet einen kleinen Durchlauf mit dem Editor als erstem
   Schritt.
-- Bitten Sie in einem beliebigen Thread den Agenten: Er sieht die Begriffe nach und schlägt
+- Bitten Sie in einem beliebigen Durchlauf den Agenten: Er sieht die Begriffe nach und schlägt
   einen Änderungssatz vor.
 
 ## Prüfungen {#checks}

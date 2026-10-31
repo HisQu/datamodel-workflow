@@ -6,8 +6,8 @@
     "cancelTurn": "Cancel",
     "cancelling": "Cancelling…",
     "cannotWrite": {
-      "closed": "This Thread is closed. Fork it to continue.",
-      "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
+      "closed": "This Run is closed. Fork it to continue.",
+      "savedNotHost": "This Run is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
@@ -15,7 +15,7 @@
       "joinsAfterApproval": "A tool waits for its approval on the host's PC. Your message waits and is handed over once that step has run.",
       "joinsAfterSlot": "The turn waits for a free slot on the host's PC and starts by itself. Your message waits and is handed over with the turn after it.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
-      "runsWhenYouHost": "Runs on your own agent once you take over this Thread.",
+      "runsWhenYouHost": "Runs on your own agent once you take over this Run.",
       "waitsForHost": "The agent answers once the host's connector is online."
     },
     "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
@@ -48,7 +48,7 @@
     "editQuestion": "Saving a changed step makes a new Workflow version. Update this Workflow, or save a new one derived from it?",
     "entry": {
       "hostChooses": "The host chooses the entry.",
-      "noCorpus": "This Thread has no corpus to choose an entry from.",
+      "noCorpus": "This Run has no corpus to choose an entry from.",
       "question": "Which entry?"
     },
     "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
@@ -114,7 +114,7 @@
     "problem": "Problem",
     "settingsChanged": "settings changed: runs with {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
-    "titleChanged": "{{user}} renamed the Thread to “{{title}}”.",
+    "titleChanged": "{{user}} renamed the Run to “{{title}}”.",
     "withSomeWorkflow": "with a Workflow.",
     "withWorkflow": "with Workflow “{{workflow}}”.",
     "workflow": {
@@ -136,7 +136,7 @@
     "corpusVersion": "Corpus version",
     "corpusVersionDetail": "On another version the fork works on the document as it is there, and its steps start again from the first one. The history up to here stays.",
     "defaultTitle": "{{title}} (fork at #{{entry}})",
-    "explanation": "Continue from here in a copy of the Thread’s history, which you host.",
+    "explanation": "Continue from here in a copy of the Run’s history, which you host.",
     "loadingPoint": "Reading the versions at this entry…",
     "onNewest": "Run the fork on the newest content version and the newest version of this Workflow",
     "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork. Steps before the first changed one keep their results, and the fork goes on from there.",
@@ -159,11 +159,11 @@
   },
   "handOff": {
     "copyLink": "Copy link",
-    "forkOfferedBody": "The offer is in the Thread; the recipient can fork there in one step.",
+    "forkOfferedBody": "The offer is in the Run; the recipient can fork there in one step.",
     "forkOfferedTitle": "Fork offered",
     "kinds": {
       "fork": {
-        "description": "They get their own copy from here, hosted by them. This Thread stays yours.",
+        "description": "They get their own copy from here, hosted by them. This Run stays yours.",
         "title": "Offer a fork at #{{entry}}"
       },
       "hostRole": {
@@ -172,7 +172,7 @@
       }
     },
     "noMembers": "This project has no other members to hand off to.",
-    "offerLinkHint": "{{recipient}} finds the offer in their Threads inbox. You can also send them this link. It expires {{expires}}.",
+    "offerLinkHint": "{{recipient}} finds the offer in their Runs inbox. You can also send them this link. It expires {{expires}}.",
     "offerStates": {
       "accepted": "Offer accepted",
       "declined": "Offer declined",
@@ -195,7 +195,7 @@
     "decline": "Decline",
     "forkAndRun": "Fork and run it yourself",
     "forkOf": "Fork of",
-    "forkOfEntry": "the original Thread, at #{{number}}",
+    "forkOfEntry": "the original Run, at #{{number}}",
     "forks_one": "{{count}} fork:",
     "forks_other": "{{count}} forks:",
     "handOver": "Hand it over",
@@ -204,8 +204,8 @@
     "notHandedOver": "{{host}} didn't hand it over.",
     "notRunning": "Not running.",
     "notRunningTheirs": "Not running: {{host}}'s PC is offline.",
-    "referenceHint": "Copy the reference to this Thread as it is now",
-    "requestFrom": "{{name}} asks to take over this Thread.",
+    "referenceHint": "Copy the reference to this Run as it is now",
+    "requestFrom": "{{name}} asks to take over this Run.",
     "runOn": "Run on {{place}}",
     "runsOn": "Runs on: {{place}}",
     "runsOnAnotherPc": "Runs on: {{place}}, not this PC",
@@ -220,13 +220,13 @@
   "hostOffer": {
     "accept": "Take over",
     "decline": "Decline",
-    "explanation": "Its agent then runs on your PC and your subscription, for everyone in this Thread.",
+    "explanation": "Its agent then runs on your PC and your subscription, for everyone in this Run.",
     "title": "{{host}} offers you the host role"
   },
   "hosting": {
-    "approvalBlocksMove": "{{tools}} is waiting for approval. Answer or cancel it in the Thread, then try again.",
+    "approvalBlocksMove": "{{tools}} is waiting for approval. Answer or cancel it in the Run, then try again.",
     "attach": "Put live",
-    "attachSubtitle": "Your PC runs the agent through your connector, for everyone in this Thread.",
+    "attachSubtitle": "Your PC runs the agent through your connector, for everyone in this Run.",
     "attachTitle": "Where it runs",
     "capabilities": {
       "context_tokens": "context size",
@@ -236,7 +236,7 @@
       "text": "text",
       "tools": "tools"
     },
-    "capabilityHint": "DMW checks per step whether the LLM can do what the step needs, and says so in the Thread if not.",
+    "capabilityHint": "DMW checks per step whether the LLM can do what the step needs, and says so in the Run if not.",
     "checkAgain": "Check again",
     "connector": "Connector",
     "connectorsLink": "Your connectors",
@@ -273,7 +273,7 @@
       "chooseRoute": "Add a fallback route…",
       "down": "Move fallback {{position}} down",
       "help": "When a turn's own route has a refused key or no credit left, it runs on the first of these that works. Another route may bill another account.",
-      "isOwn": "That is the Thread's own route.",
+      "isOwn": "That is the Run's own route.",
       "none": "None: a turn runs on its own route or not at all.",
       "remove": "Remove fallback {{position}}",
       "removeShort": "Remove",
@@ -281,15 +281,15 @@
       "up": "Move fallback {{position}} up"
     },
     "fit": {
-      "defaultToolsDropped": "This route has no tools, so replies in this Thread start without the memory tools.",
-      "fits": "This LLM has what every turn of this Thread requires.",
+      "defaultToolsDropped": "This route has no tools, so replies in this Run start without the memory tools.",
+      "fits": "This LLM has what every turn of this Run requires.",
       "hint": "this agent reported about {{value}}; DMW can't confirm it",
-      "lacksTitle": "This LLM cannot run every turn of this Thread",
+      "lacksTitle": "This LLM cannot run every turn of this Run",
       "no": "lacks {{capability}}",
       "notChecked": "DMW could not check the LLMs now; it checks each step when it runs.",
       "replyTurns": "Replies",
       "step": "Step {{step}}",
-      "uncertainTitle": "This LLM can run this Thread; DMW does not know everything it needs yet",
+      "uncertainTitle": "This LLM can run this Run; DMW does not know everything it needs yet",
       "unknown": "{{capability}} unknown",
       "unknownExplained": "The turns can run with unknown capabilities. Add your team’s assessment in a capability override."
     },
@@ -297,7 +297,7 @@
     "noAgents": "This connector reports no agents.",
     "noneOnlineBody": "Your paired connectors are not running. Start one on your PC, then check again:",
     "noneOnlineTitle": "No connector online",
-    "nonePairedBody": "A Thread runs its agent on your PC through the DMW connector. Install it, then pair it with this account:",
+    "nonePairedBody": "A Run runs its agent on your PC through the DMW connector. Install it, then pair it with this account:",
     "nonePairedTitle": "No connector paired",
     "online": "online",
     "pairLink": "Pair a connector",
@@ -348,8 +348,8 @@
     "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },
   "list": {
-    "chooseProject": "Choose a project to see its Threads.",
-    "empty": "No Threads yet.",
+    "chooseProject": "Choose a project to see its Runs.",
+    "empty": "No Runs yet.",
     "fork": "Fork",
     "placement": {
       "custom": "Another time",
@@ -378,7 +378,7 @@
       "wokeTitle": "Its snooze has ended. Opening it dismisses this.",
       "working": "Working ({{count}})"
     },
-    "title": "Threads",
+    "title": "Runs",
     "unread": "New entries"
   },
   "llm": {
@@ -400,9 +400,9 @@
     "show": "Show",
     "star": "Star {{model}}",
     "tabs": {"all": "All", "starred": "Starred"},
-    "threadDefault": "Thread default",
+    "threadDefault": "Run default",
     "unstar": "Unstar {{model}}",
-    "useThreadDefault": "Use the Thread's default"
+    "useThreadDefault": "Use the Run's default"
   },
   "log": {
     "earlier_one": "Show {{count}} earlier entry",
@@ -434,7 +434,7 @@
     "stepResult": "{{step}}: result",
     "title": "Step output"
   },
-  "page": {"loading": "Loading Thread…"},
+  "page": {"loading": "Loading Run…"},
   "people": {"unknown": "Someone (…{{id}})", "you": "You"},
   "plan": {
     "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
@@ -454,16 +454,16 @@
     "reasons": {
       "does_not_resolve": "The Workflow’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
-      "missing_context": "This Thread still needs {{kinds}}",
+      "missing_context": "This Run still needs {{kinds}}",
       "missing_input": "“{{input}}” still needs a value",
       "not_a_value_input": "“{{input}}” takes no value",
       "unknown_input": "“{{input}}” is no input of the Workflow"
     },
     "sources": {
       "carried_output": "Carried over from an earlier Workflow",
-      "context": "From this Thread",
+      "context": "From this Run",
       "missing": "Enter a value",
-      "missingFromThread": "Not set for this Thread",
+      "missingFromThread": "Not set for this Run",
       "run_value": "Entered for this run",
       "step_default": "The step’s default",
       "wired_output": "Result of “{{step}}”",
@@ -488,7 +488,7 @@
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
-      "messageHint": "Sent as the Thread's first message.",
+      "messageHint": "Sent as the Run's first message.",
       "newTitle": "New: {{name}}",
       "openForm": "Open the form"
     },
@@ -503,7 +503,7 @@
     "earlier": {
       "branch": "Fork from a step…",
       "continue": "Continue",
-      "hint": "Start fresh below, or continue one of these, or fork from one of its steps. A fork is a new Thread; the earlier run stays as it is.",
+      "hint": "Start fresh below, or continue one of these, or fork from one of its steps. A fork is a new Run; the earlier run stays as it is.",
       "open": "Open",
       "title": "Earlier runs on this document",
       "workflow": "Workflow"
@@ -514,7 +514,7 @@
       "point": "Fork from",
       "pointHint": "Keep the history before the step’s latest attempt and run the step again in the fork."
     },
-    "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
+    "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Runs list.",
     "invalidTitle": "Nothing to prepare",
     "memory": {
       "how": "Give the memory a title in the next step.",
@@ -522,7 +522,7 @@
       "noWorkflowTitle": "This project can't keep memories yet",
       "threadTitle": "Keep a memory: {{title}}"
     },
-    "notYetBody": "This kind of work still starts from its own page. It moves into the Thread view soon.",
+    "notYetBody": "This kind of work still starts from its own page. It moves into the Run view soon.",
     "notYetTitle": "Not prepared here yet",
     "release": {
       "intro": "Choose the results, destination and licence, then review the release.",
@@ -541,14 +541,14 @@
       "corpus": "Corpus: {{corpus}} at its latest version.",
       "free": "No Workflow",
       "freeHint": "A free conversation. You can still run steps later.",
-      "freeTitle": "New Thread",
+      "freeTitle": "New run",
       "input": "{{label}}",
       "loadingVersions": "Loading content versions…",
       "loadingWorkflows": "Loading Workflows…",
       "missing": "Start needs {{items}}.",
       "missingEntry": "the entry to work on",
       "missingLlm": "Start needs an LLM for its agent steps.",
-      "newThread": "New Thread",
+      "newThread": "New run",
       "newest": "Newest",
       "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version.",
       "noContentTitle": "No Workflows yet",
@@ -575,7 +575,7 @@
       "author": "Make a new item",
       "batch": "Run on many documents",
       "edit": "Work on an item",
-      "fork": "Fork this Thread",
+      "fork": "Fork this Run",
       "import": "Import documents",
       "memory": "Keep as memory",
       "release": "Release the knowledge data",
@@ -597,16 +597,16 @@
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "search": {
     "entry": "Entry #{{number}}",
-    "label": "Search Threads",
+    "label": "Search Runs",
     "none": "Nothing matches “{{query}}”.",
-    "placeholder": "Search Threads…",
+    "placeholder": "Search Runs…",
     "results": "Search results",
     "searching": "Searching…",
     "titleMatch": "Title"
   },
   "start": {
     "coreReadOnly": "This is DMW's own project. For now it can only be read, so nothing can be started here. Start your work in <projects>one of your projects</projects>.",
-    "notPermitted": "New Thread needs a role that may propose changes in this project. A project administrator can change your role."
+    "notPermitted": "New run needs a role that may propose changes in this project. A project administrator can change your role."
   },
   "status": {
     "approval": {
@@ -615,7 +615,7 @@
     },
     "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
     "failed": {
-      "explanation": "The last turn or a step failed. Open the Thread to see why.",
+      "explanation": "The last turn or a step failed. Open the Run to see why.",
       "label": "Failed"
     },
     "input": {
@@ -627,7 +627,7 @@
       "label": "Live"
     },
     "saved": {
-      "explanation": "No connector runs this Thread now. Only the host can write; others can fork it.",
+      "explanation": "No connector runs this Run now. Only the host can write; others can fork it.",
       "label": "Saved"
     },
     "waiting": {
@@ -654,7 +654,7 @@
     "changeBound": "Change",
     "changeBoundHint": "Choose other items for {{items}} in the project's bindings",
     "label": "Workflow steps",
-    "openRun": "Open this run beside the Thread",
+    "openRun": "Open this run beside the Run",
     "reads": "Reads",
     "runAll": "Run all",
     "runToHere": "Run to here",
@@ -666,7 +666,7 @@
   },
   "switch": {
     "attach": "Choose a Workflow…",
-    "batchItem": "This Thread is one document of a run on many documents, so it keeps that run’s Workflow.",
+    "batchItem": "This Run is one document of a run on many documents, so it keeps that run’s Workflow.",
     "busy": "Finish or cancel the running step first.",
     "confirm": "Switch to “{{workflow}}”",
     "earlier": "“{{workflow}}”, left after “{{step}}”",
@@ -687,7 +687,7 @@
   },
   "takeOver": {
     "ask": "Ask {{host}}",
-    "explanation": "{{host}} approves with one click. Its agent then runs on your PC and your subscription, for everyone in this Thread.",
+    "explanation": "{{host}} approves with one click. Its agent then runs on your PC and your subscription, for everyone in this Run.",
     "title": "Take over from {{host}}?"
   },
   "talk": {
@@ -726,7 +726,7 @@
     "inTerminal": "In a terminal on that PC:",
     "limits": "{{seconds}} s, {{memory}} MB memory, {{output}} MB output",
     "localEmbedding": "Local",
-    "message": "Only the owner of the PC that hosts this Thread can allow this new tool version, once, on that PC's approval page.",
+    "message": "Only the owner of the PC that hosts this Run can allow this new tool version, once, on that PC's approval page.",
     "nodeOnly": "Node's built-in modules only",
     "notThisPc": "Runs on {{pc}}, not on this PC.",
     "openApprovalsOn": "Open the approvals on {{pc}}",
@@ -782,8 +782,8 @@
   },
   "toolTurn": {
     "browseTerms": "Browse in the Data model",
-    "documents_one": "{{count}} document for the Thread's corpus, uploaded",
-    "documents_other": "{{count}} documents for the Thread's corpus, uploaded",
+    "documents_one": "{{count}} document for the Run's corpus, uploaded",
+    "documents_other": "{{count}} documents for the Run's corpus, uploaded",
     "duration": "Duration",
     "inputFileLabel": "Workspace file for {{input}}",
     "memoized": "Recorded outputs reused",
@@ -882,7 +882,7 @@
     "talkContinuations": {
       "rebuilt": "The agent's session couldn't be continued; it was given the earlier exchange instead.",
       "resumed": "In the agent's own session.",
-      "thread": "In the Thread's session."
+      "thread": "In the Run's session."
     },
     "talked": "Talked with the agent of {{what}}",
     "tools": "Tools"
@@ -922,8 +922,15 @@
   },
   "workflow": {
     "completed": "Completed",
+    "condition": "{{step}}: {{state}}",
+    "conditionState": {"satisfied": "met", "undetermined": "open", "unsatisfied": "not met"},
     "leave": "Leave Workflow",
     "left": "Left",
+    "outcome": {
+      "satisfied": "Outcome met",
+      "undetermined": "Outcome open",
+      "unsatisfied": "Outcome not met"
+    },
     "resume": "Resume Workflow",
     "unnamed": "Workflow"
   }

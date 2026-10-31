@@ -14,7 +14,8 @@ P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4
 workflow step has its start mode and step role (V22), a person step its response kind, a
 corpus import its mode and an artifact its media type. Declared inputs and outputs, and a
 tool's interface, are `declaration_triples.py`'s, a tool version's facts and the tools a
-version pins `tool_triples.py`'s; this adds only what no declaration says. What
+version pins `tool_triples.py`'s, a Workflow's outcome conditions `outcome_triples.py`'s;
+this adds only what no declaration says. What
 depends on more than the version (the module, curators, the change context) is added by
 `process_graph.py`. The quads sit in the version's own named graph.
 """
@@ -51,6 +52,7 @@ from dmw.content.process.graph.item_classes import (
     WORK_AREAS,
     WORKFLOW_PURPOSE_CLASSES,
 )
+from dmw.content.process.graph.outcome_triples import outcome_statements
 from dmw.content.process.graph.tool_triples import tool_facts, tool_pins
 from dmw.content.process.graph.version_triples import VersionTriples
 from dmw.content.process.graph.vocabulary import DMWP
@@ -334,6 +336,8 @@ def _workflow(
         else:
             _pin(triples, step_use, DMWP.term("usesDefinition"), use.workflow, iris)
     for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
+        triples.add(*statement)
+    for statement in outcome_statements(subject, workflow.outcome_conditions or ()):
         triples.add(*statement)
     for name, export in sorted(workflow.exports.items()):
         exported = _parameter(triples, subject.child("exports", name), name)

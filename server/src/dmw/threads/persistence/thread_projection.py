@@ -17,13 +17,15 @@ from pydantic import BaseModel, ConfigDict
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import OpenHumanStep
 from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep, FoldedWorkflow
+from dmw.threads.domain.workflow_outcome import NOT_DECLARED, WorkflowOutcome
 
 if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.persistence.threads import ThreadRecord
 
-PROJECTION_VERSION: Final = 1
-"""0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status."""
+PROJECTION_VERSION: Final = 2
+"""0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status;
+2: with the Workflow's completion entry and outcome."""
 
 
 class StoredStep(BaseModel):
@@ -39,10 +41,19 @@ class StoredStep(BaseModel):
         )
 
 
+class StoredWorkflowResult(BaseModel):
+    """What the run of the Workflow followed shows: its completion's entry and its outcome."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    completed_entry: int | None
+    outcome: WorkflowOutcome
+
+
 def record_status(record: ThreadRecord) -> FoldedStatus:
     """The status a record's projection holds. A person step's request reads as waiting only
     with its step key, which records from before W-22 lack until `recover` writes them again."""
-    human = record.open_human_step_entry
+    human, result = record.open_human_step_entry, record.workflow_result
     return FoldedStatus(
         through_entry=record.projected_through,
         state=record.state,
@@ -61,6 +72,8 @@ def record_status(record: ThreadRecord) -> FoldedStatus:
                 reference=record.workflow,
                 active=record.workflow_active,
                 completed=record.workflow_completed,
+                completed_entry=result.completed_entry if result is not None else None,
+                outcome=result.outcome if result is not None else NOT_DECLARED,
             )
             if record.workflow is not None
             else None
@@ -86,6 +99,13 @@ def projection_fields(view: PathView, folded: FoldedStatus) -> dict[str, object]
         "workflow": workflow.reference if workflow is not None else None,
         "workflow_active": workflow is not None and workflow.active,
         "workflow_completed": workflow is not None and workflow.completed,
+        "workflow_result": (
+            StoredWorkflowResult(
+                completed_entry=workflow.completed_entry, outcome=workflow.outcome
+            ).model_dump(mode="json")
+            if workflow is not None
+            else None
+        ),
         "subject": view.bindings.subject,
         "open_turn_id": uuid.UUID(folded.open_turn_id) if folded.open_turn_id else None,
         "open_turn_step_key": folded.open_turn_step,

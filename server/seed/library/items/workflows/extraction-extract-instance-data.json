@@ -1,10 +1,13 @@
 {
-  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@5bc30f5dab856318596e5f24811633d62a827ffb"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@4149943e25b05a77b8039bb1cfc21f1cfee7c1d7"],
   "description": "Extract individuals and evidenced statements from an entry using the pinned data model, review them and submit them as knowledge data.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15e6f-3a8e-702a-97f7-3ac811a95a50",
   "name": "Extraction: extract instance data",
+  "outcome_conditions": [
+    {"choice": "accept", "kind": "choice_made", "step": "accept"}
+  ],
   "steps": [
     {
       "key": "prepare_subject",
