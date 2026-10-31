@@ -174,7 +174,7 @@ it("asks Update or Derive when the step is to be edited, and swapping opens a Th
 });
 
 it("derives the step's Workflow as this Run's Workflow runs it, so its save copies each library Workflow on the way (F33, ADR-0037 D7)", async () => {
-  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, steps: new Map([["extract", { inWorkflow: "inner@2", inWorkflowName: "Fictional inner Workflow", stepKey: "extract", step: null, reads: [] } as never]]) });
+  await show({ current: { stepKey: "extract", position: 1, state: "ready", shown: "ready" }, steps: new Map([["extract", { inWorkflow: "inner@2", inWorkflowName: "Fictional inner Workflow", stepKey: "extract", step: null, reads: [] } as never]]) });
   await click("threads.current.change");
   await click("threads.current.edit");
   await click("derive-here");
