@@ -112,13 +112,14 @@ LANES: Final = {
     # focused profile. Measured at ccd657d89 (31 Oct 2026, 4 workers each): 3.0 to 4.7 min, host
     # rise 2.1 to 3.7 GB, mongod 0.60 to 0.74 GiB and mongot 0.21 to 0.53 GiB under the profile's
     # 1g caps. The step's own cgroup peak, at 3130c6b0f (dmw-gate-server-*-3130c6b0-*): api and
-    # rest 2.8 GB (2.4 anonymous, no tmpfs), seeding 2.2, threads 1.8. ram_gb is that peak times
-    # 1.5 (the fleet owner, after an OOM kill of an 11 GB lane, 31 Oct 2026), which also holds the
-    # step with its containers; the fleet sets the job's limit 1 GB above it. est_min the longest
-    # run times 1.5.
+    # rest 2.8 GB (2.4 anonymous, no tmpfs), seeding 2.2, threads 1.8. ram_gb 4 is that peak times
+    # about 1.5 (the fleet owner, after an OOM kill of an 11 GB lane, 31 Oct 2026); the fleet sets
+    # the job's limit 1 GB above it, so it kills at 1.8 times the peak. 5 would halve the shards
+    # GamerGrill takes at once (its 8 GB of asks) for no measured need (the orchestrator). est_min
+    # the longest run times 1.5.
     "server": Lane(
         needs=frozenset({Need.DOCKER}),
-        ask=Ask(cores=4, ram_gb=5, est_min=7),
+        ask=Ask(cores=4, ram_gb=4, est_min=7),
         stages=frozenset({Stage.SERVER_TESTS}),
         profile="focused",
         ships_gta=True,
