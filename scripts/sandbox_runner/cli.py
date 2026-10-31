@@ -26,13 +26,20 @@ from gate_runner.common import ROOT, GateError, capture, run
 from worktree_guards import Refused, worktree_root
 
 from . import SandboxError, held, job, job_body, session
-from .seeds import RECIPES, SeedRecipe, rg_data_commit
+from .seeds import SeedRecipe, recipe, rg_data_commit
 from .stack import tool
 from .walks import read_walk
 
 DEFAULT_DEADLINE_MINUTES = 120
 RESULTS_FOLDER = "sandbox.results"
 DEFAULT_SEED = "rg-texts"
+
+
+def seed_recipe(text: str) -> SeedRecipe:
+    try:
+        return recipe(text)
+    except SandboxError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
 
 
 def held_minutes(text: str) -> int:
@@ -55,7 +62,12 @@ def parser() -> argparse.ArgumentParser:
     walk.add_argument("--dry-run", action="store_true", help="print the jobs, submit nothing")
     up = commands.add_parser("up", help="a held stack for walkers and connectors on this PC")
     up.add_argument("--run", required=True, help="the run folder's name")
-    up.add_argument("--seed", choices=RECIPES, default=DEFAULT_SEED)
+    up.add_argument(
+        "--seed",
+        type=seed_recipe,
+        default=DEFAULT_SEED,
+        help="a seed recipe (default %(default)s), staged:<module> or staged-over-api:<module>",
+    )
     up.add_argument(
         "--for",
         dest="minutes",
@@ -94,7 +106,7 @@ def parser() -> argparse.ArgumentParser:
         commands.add_parser(name).add_argument("--port", type=int, required=True)
     for name in ("job", "job-up", "job-hold"):
         steps = commands.choices[name]
-        steps.add_argument("--seed", required=True, choices=RECIPES)
+        steps.add_argument("--seed", required=True, type=seed_recipe)
         steps.add_argument("--app-commit", required=True)
         steps.add_argument("--deadline", type=int, required=True)
     return parser
@@ -123,12 +135,12 @@ def main(argv: list[str] | None = None) -> int:
 
 def job_step(options: argparse.Namespace) -> int:
     """A job's step on its fleet host; all it prints goes into the job's results too."""
-    recipe = RECIPES[options.seed]
+    seed: SeedRecipe = options.seed
     with fleet.logged_to_job_results():
         if options.command == "job":
-            walk_job = job_body.WalkJob(options.walk_name, options.walk, recipe, options.app_commit)
+            walk_job = job_body.WalkJob(options.walk_name, options.walk, seed, options.app_commit)
             return job_body.run_walk_job(walk_job, options.deadline)
-        held_job = held.HeldJob(recipe, options.app_commit, options.port)
+        held_job = held.HeldJob(seed, options.app_commit, options.port)
         if options.command == "job-up":
             return held.run_up(held_job, options.deadline)
         return held.run_hold(held_job, options.deadline)
@@ -141,18 +153,18 @@ def fleet_cli() -> str:
     return cli
 
 
-def sources(app_revision: str, recipe: SeedRecipe) -> job.Sources:
+def sources(app_revision: str, seed: SeedRecipe) -> job.Sources:
     """The job's code and data: this tool at HEAD, the app at its revision, RG_data if seeded."""
     app_commit = resolved(app_revision)
-    rg_data = rg_data_input(recipe, app_commit)
+    rg_data = rg_data_input(seed, app_commit)
     return job.Sources(ROOT, resolved("HEAD"), app_commit, rg_data)
 
 
 def up(options: argparse.Namespace) -> int:
     held_session = session.Session(
         run=session.Run.named(options.run),
-        seed=options.seed,
-        sources=sources(options.commit, RECIPES[options.seed]),
+        seed=options.seed.name,
+        sources=sources(options.commit, options.seed),
         minutes=options.minutes,
         connector_version=options.connector_version or session.current_release(),
         browser_checkout=options.browser_checkout.resolve(),
@@ -181,12 +193,12 @@ class Verdict:
 
 
 def walk(options: argparse.Namespace) -> int:
-    walks = [read_walk(path, RECIPES) for path in options.walks]
+    walks = [read_walk(path) for path in options.walks]
     names = [walk.name for walk in walks]
     if len(set(names)) != len(names):
         message = "two walk files have the same name; each names its job and results"
         raise SandboxError(message)
-    jobs = [job.spec(walk, sources(options.commit, RECIPES[walk.seed])) for walk in walks]
+    jobs = [job.spec(walk, sources(options.commit, recipe(walk.seed))) for walk in walks]
     if options.dry_run:
         for spec in jobs:
             print(fleet.job_text(spec))
@@ -235,13 +247,13 @@ def resolved(revision: str) -> str:
     return run([tool("git"), "rev-parse", f"{revision}^{{commit}}"], ROOT, quiet=True).strip()
 
 
-def rg_data_input(recipe: SeedRecipe, commit: str) -> tuple[Path, str] | None:
+def rg_data_input(seed: SeedRecipe, commit: str) -> tuple[Path, str] | None:
     """The RG_data repository on this PC (the justfile's `rg_data`, RG_DATA_DIRECTORY) and the
-    commit the seed's descriptor names at `commit`, when the recipe seeds RG."""
-    if recipe.rg_source is None:
+    commit the seed's descriptor names at `commit`, when the seed has RG."""
+    if seed.rg_source is None:
         return None
     git = tool("git")
-    descriptor = run([git, "show", f"{commit}:{recipe.rg_source}"], ROOT, quiet=True)
+    descriptor = run([git, "show", f"{commit}:{seed.rg_source}"], ROOT, quiet=True)
     rg_commit = rg_data_commit(descriptor)
     repository = Path(run([tool("just"), "--evaluate", "rg_data"], ROOT, quiet=True).strip())
     found = capture([git, "-C", str(repository), "cat-file", "-e", f"{rg_commit}^{{commit}}"])

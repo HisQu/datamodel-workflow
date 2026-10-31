@@ -5,11 +5,13 @@ through a fleet forward (session.py). The job holds its host between the steps.
 - `up`: the databases, the seed restored or built, the app started once to check it answers,
   then stopped. The seed files go into the job's results, which the session fetches when the
   step ends; the databases, the data folder and the configuration stay for the next step, in
-  the host's cache under the job's id.
+  the job's own directory beside its checkout.
 - `hold`: the app again, on those databases, its web origin on the port the session forwards,
   until `fleet cancel` (SIGTERM) or the step's deadline. Then everything goes, the folder too.
 
-A step that fails removes what the job made."""
+A step that fails removes what the job made. A job stopped between its steps leaves nothing
+either: the fleet removes the job's directory and sweeps its labelled containers once the job no
+longer holds the host."""
 
 from __future__ import annotations
 
@@ -21,16 +23,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from gate_runner.common import ROOT
+
 from . import SandboxError, seeds
 from .job_body import JobStopped, new_summary, prepared_app, run_step, seed_stack
 from .stack import Stack
 
-HELD_CACHE: Final = Path("~/fleet/cache/dmw-sandbox/held")
+# Beside the job's checkout, in the job's directory, which its later steps share and the fleet
+# removes once the job has ended.
+HELD_FOLDER: Final = ROOT.parent / "held"
 STATE_FILE: Final = "held.json"
 UP_SUMMARY: Final = "up.json"
 HOLD_SUMMARY: Final = "hold.json"
-# A held folder whose job ended without its teardown (a host lost mid-job) goes after this.
-ABANDONED_HOURS: Final = 24
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,22 +46,8 @@ class HeldJob:
     port: int
 
 
-def held_folder() -> Path:
-    job = os.environ["FLEET_JOB"].replace("/", "-")
-    return HELD_CACHE.expanduser() / job
-
-
 def labels() -> dict[str, str]:
     return {"fleet.job": os.environ["FLEET_JOB"]}
-
-
-def remove_abandoned() -> None:
-    cache = HELD_CACHE.expanduser()
-    if not cache.is_dir():
-        return
-    for folder in cache.iterdir():
-        if time.time() - folder.stat().st_mtime > ABANDONED_HOURS * 3600:
-            shutil.rmtree(folder, ignore_errors=True)
 
 
 def run_up(job: HeldJob, deadline_minutes: int) -> int:
@@ -66,8 +56,9 @@ def run_up(job: HeldJob, deadline_minutes: int) -> int:
     summary = new_summary(job.app_commit) | {"port": job.port}
 
     def body() -> str:
-        remove_abandoned()
-        folder = held_folder()
+        folder = HELD_FOLDER
+        # An earlier attempt of this step on this host, killed outright, may have left one.
+        shutil.rmtree(folder, ignore_errors=True)
         seed_files = folder / "seed"
         seed_files.mkdir(parents=True)
         name = f"dmw-sandbox-held-{os.getpid()}"
@@ -99,7 +90,7 @@ def run_hold(job: HeldJob, deadline_minutes: int) -> int:
     summary = new_summary(job.app_commit) | {"port": job.port}
 
     def body() -> str:
-        folder = held_folder()
+        folder = HELD_FOLDER
         try:
             state = json.loads((folder / STATE_FILE).read_text(encoding="utf-8"))
         except OSError as error:

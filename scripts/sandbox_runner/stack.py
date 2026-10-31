@@ -40,7 +40,9 @@ SESSION_COOKIE: Final = "dmw_sandbox_session"
 SERVER_TEMPLATE: Final = "scripts/templates/server.toml"
 OWNER_LABEL: Final = "sandbox"
 READY_SECONDS: Final = 240
-STOP_SECONDS: Final = 30
+# Each service's stop, then its kill: a fleet stop sends SIGTERM and kills the step's slice after
+# systemd's stop timeout, so the whole teardown stays well under a minute (the fleet's owner).
+STOP_SECONDS: Final = 10
 COPY_SECONDS: Final = 600
 PIPE_CHUNK_BYTES: Final = 65536
 
@@ -141,6 +143,8 @@ class Stack:
                     mongo_search.PROFILES["focused"],
                     self.files,
                 )
+            else:
+                self.attached()
             self.configuration.write_text(self.server_configuration(), encoding="utf-8")
         except SearchStackError as error:
             mongo_search.remove_disposable(self.docker, self.search)
@@ -149,6 +153,20 @@ class Stack:
             mongo_search.remove_disposable(self.docker, self.search)
             raise
         return self
+
+    def attached(self) -> None:
+        """The databases a job's earlier step kept, still running. A stop between the job's
+        steps (an eviction) lets the fleet's sweep take them."""
+        containers = [self.search.mongo, self.search.mongot]
+        inspected = subprocess.run(  # noqa: S603 - argv built here
+            [self.docker, "container", "inspect", "--format", "{{.State.Running}}", *containers],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if inspected.returncode != 0 or inspected.stdout.split() != ["true", "true"]:
+            message = f"the databases the job's up step kept ({self.search.mongo}) are gone"
+            raise SandboxError(message)
 
     def keep_databases(self) -> None:
         """Leave the databases to the job's next step, if this block ends without an error."""

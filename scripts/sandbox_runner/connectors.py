@@ -9,20 +9,23 @@ from __future__ import annotations
 
 import hashlib
 import os
+import queue
 import subprocess
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import Final, Literal, get_args
 
 from . import SandboxError
 from .accounts import Account, api, session_token
 from .stack import Service
 
-if TYPE_CHECKING:
-    from .walks import Role
-
+# The people a held session runs a connector for, when the seed made them.
+Role = Literal["administrator", "historian"]
+ROLES: Final = get_args(Role)
 SEVEN_ZIP: Final = Path(r"C:\Program Files\7-Zip\7z.exe")
-# What a connector a historian pairs is called on the stack's page of PCs.
+# What each person's PC is called on the stack's page of PCs.
 LABELS: Final[dict[Role, str]] = {"historian": "konrad-pc", "administrator": "ada-pc"}
 # Codex comes with the connector; Claude Code is the PC's own, which skips a download the walks
 # don't use (wf-sandbox's decision, A-1).
@@ -127,21 +130,38 @@ def pair(executable: Path, connector: Connector, origin: str, account: Account) 
             encoding="utf-8",
             errors="replace",
         )
+        # Its output is read beside, so the deadline holds even while it prints nothing.
+        lines: queue.Queue[str | None] = queue.Queue()
+        reader = threading.Thread(target=read_lines, args=(pairing, lines), daemon=True)
+        reader.start()
+        deadline = time.monotonic() + PAIR_SECONDS
         try:
-            for line in pairing.stdout or ():
+            while (line := lines.get(timeout=max(0.0, deadline - time.monotonic()))) is not None:
                 sink.write(line)
                 if line.startswith("Code: "):
                     token = session_token(origin, account)
                     user_code = line.removeprefix("Code: ").strip()
                     approve = f"/connectors/device-authorizations/{user_code}/approve"
                     api(origin, "POST", approve, {}, token)
-            code = pairing.wait(PAIR_SECONDS)
+            code = pairing.wait(max(0.0, deadline - time.monotonic()))
+        except (queue.Empty, subprocess.TimeoutExpired) as error:
+            pairing.kill()
+            pairing.wait()
+            message = f"pairing {LABELS[connector.role]} took longer than {PAIR_SECONDS} s"
+            raise SandboxError(message) from error
         except BaseException:
             pairing.kill()
+            pairing.wait()
             raise
     if code != 0:
         message = f"pairing {LABELS[connector.role]} failed (exit {code}); see {connector.log.name}"
         raise SandboxError(message)
+
+
+def read_lines(process: subprocess.Popen[str], lines: queue.Queue[str | None]) -> None:
+    for line in process.stdout or ():
+        lines.put(line)
+    lines.put(None)
 
 
 def started(executable: Path, connector: Connector, origin: str) -> Service:

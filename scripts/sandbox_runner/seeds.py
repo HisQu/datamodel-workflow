@@ -1,9 +1,10 @@
 """Seed recipes and their snapshots: a seeded stack's database and data folder, built once per host
 and restored by every later job there, instead of seeding again.
 
-A recipe either seeds the running app through its API (the repo's own seed recipes, `just
-seed-rg` and the like, with Ada and Konrad), or is staged before the app starts by a command in
-the app's files that writes the people it made and the pages a walk names. Its snapshot is
+A recipe here seeds the running app through its API (the repo's own seed recipes, `just
+seed-rg` and the like, with Ada and Konrad). A walk can also name a module of the app's own that
+stages its world (`staged:<module>`, before the app starts; `staged-over-api:<module>`, against
+the started app) and writes the people it made and the pages a walk names. Its snapshot is
 MongoDB's own copy (`mongodump --archive`, `mongorestore --archive`), a tar of the server's data
 folder, and those seed files, kept in the host's cache. Fleet hosts take git inputs only, so each
 host builds its own once. A job walks with its own copy of the seed files, never the cache's.
@@ -18,6 +19,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -79,22 +81,28 @@ class ApiSeed:
 
 @dataclass(frozen=True, slots=True)
 class StagedSeed:
-    """Staged before the app starts by a command in the app's files. It reads the server's
-    configuration as the server does (Stack.server_environment) and writes the seed files into
-    SANDBOX_SEED_OUT: accounts.json, and pages.json when a walk names pages."""
+    """Staged by a module of the app's own, `python -m <module> --sandbox-stage` in the server's
+    environment, which writes the seed files into SANDBOX_SEED_OUT: accounts.json (the people a
+    walk signs in as) and pages.json (the pages a walk names). Without `over_api` it runs before
+    the server starts and reads the server's configuration as the server does
+    (Stack.server_environment); with it, it runs against the started app, given its origin and
+    setup token (SANDBOX_ORIGIN, SANDBOX_SETUP_TOKEN)."""
 
     name: str
-    command: tuple[str, ...]
-    keyed_paths: tuple[str, ...]
+    module: str
+    over_api: bool
+    keyed_paths: tuple[str, ...] = ("server/src", "server/tests")
     rg_source: None = None
+
+    @property
+    def command(self) -> list[str]:
+        return [
+            "uv", "run", "--no-sync", "--directory", "server",
+            "python", "-m", self.module, "--sandbox-stage",
+        ]  # fmt: skip
 
 
 type SeedRecipe = ApiSeed | StagedSeed
-
-WORLD_STAGE: Final = (
-    "uv", "run", "--no-sync", "--directory", "server",
-    "python", "-m", "tests.e2e.visible_text_world", "--sandbox-stage",
-)  # fmt: skip
 
 RECIPES: Final[dict[str, SeedRecipe]] = {
     # What wf-sandbox seeded for the journey walks: RG's sample (40 entries a volume) and texts.
@@ -106,14 +114,26 @@ RECIPES: Final[dict[str, SeedRecipe]] = {
         ),
         rg_source=RG_SOURCE,
     ),
-    # The regest page's critique world (O-1): one document staged through the real modules,
-    # from the app's own e2e world module. Built provisionally, its contract awaiting O-1's word.
-    "visible-text-world": StagedSeed(
-        name="visible-text-world",
-        command=WORLD_STAGE,
-        keyed_paths=("server/src", "server/tests"),
-    ),
 }
+# A walk names a staged seed by its module, so a new world needs no change here.
+STAGED_PREFIXES: Final = {"staged:": False, "staged-over-api:": True}
+MODULE: Final = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*")
+
+
+def recipe(name: str) -> SeedRecipe:
+    """The seed a walk names: a recipe here, or `staged:<module>` / `staged-over-api:<module>`."""
+    if name in RECIPES:
+        return RECIPES[name]
+    for prefix, over_api in STAGED_PREFIXES.items():
+        module = name.removeprefix(prefix)
+        if name.startswith(prefix) and MODULE.fullmatch(module):
+            return StagedSeed(name=name, module=module, over_api=over_api)
+    message = f"no seed {name!r}: {', '.join(RECIPES)}, staged:<module> or staged-over-api:<module>"
+    raise SandboxError(message)
+
+
+def folder_name(recipe: SeedRecipe, key: str) -> str:
+    return f"{re.sub(r'[^A-Za-z0-9.-]+', '-', recipe.name)}-{key}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,7 +177,7 @@ def snapshot_key(recipe: SeedRecipe, checkout: Path, app_commit: str, files: Pat
 
 
 def stored(recipe: SeedRecipe, key: str) -> Snapshot | None:
-    folder = SEED_CACHE.expanduser() / f"{recipe.name}-{key}"
+    folder = SEED_CACHE.expanduser() / folder_name(recipe, key)
     return Snapshot(folder) if (folder / MANIFEST_FILE).is_file() else None
 
 
@@ -178,12 +198,19 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
     """Seed the stack, its app stopped again, write the seed files, and store the snapshot.
     `rg_data` is a git object source holding the RG_data commit (`just seed-rg`'s rg_data)."""
     match recipe:
-        case StagedSeed(command=command):
+        case StagedSeed(over_api=False):
             environment = {**stack.server_environment(), SEED_OUT_VARIABLE: str(seed_files)}
-            run_seed_command(list(command), stack, environment, None)
-            if not (seed_files / ACCOUNTS_FILE).is_file():
-                message = f"{recipe.name}'s staging wrote no {ACCOUNTS_FILE}; see logs/seed.log"
-                raise SandboxError(message)
+            run_seed_command(recipe.command, stack, environment, None)
+        case StagedSeed(over_api=True):
+            stack.start_app()
+            environment = {
+                **os.environ,
+                "SANDBOX_ORIGIN": stack.origin,
+                "SANDBOX_SETUP_TOKEN": stack.setup_token,
+                SEED_OUT_VARIABLE: str(seed_files),
+            }
+            run_seed_command(recipe.command, stack, environment, None)
+            stack.stop_app()
         case ApiSeed(projects=projects):
             stack.start_app()
             accounts = create(stack.origin, stack.setup_token)
@@ -200,6 +227,9 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
                 run_seed_command([*argv, "--password-stdin"], stack, environment, password)
                 add_member(stack.origin, accounts, seeded.project, seeded.historian_role)
             stack.stop_app()
+    if not (seed_files / ACCOUNTS_FILE).is_file():
+        message = f"{recipe.name}'s staging wrote no {ACCOUNTS_FILE}; see logs/seed.log"
+        raise SandboxError(message)
     store(recipe, key, stack, seed_files)
 
 
@@ -250,7 +280,7 @@ def store(recipe: SeedRecipe, key: str, stack: Stack, seed_files: Path) -> None:
     one; another job's snapshot of the same key, stored first, is kept instead."""
     cache = SEED_CACHE.expanduser()
     cache.mkdir(parents=True, exist_ok=True)
-    final = cache / f"{recipe.name}-{key}"
+    final = cache / folder_name(recipe, key)
     building = Path(tempfile.mkdtemp(prefix=f".{final.name}-", dir=cache))
     try:
         stack.dump_database(building / DATABASE_ARCHIVE)

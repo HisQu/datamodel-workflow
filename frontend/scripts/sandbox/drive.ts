@@ -1,5 +1,5 @@
 // The sandbox's walk driver (scripts/sandbox_runner/README.md): each segment of a walk, signed in
-// as its role, in headless Chromium against a sandbox's origin. Shots go to <out>/shots as
+// as its person, in headless Chromium against a sandbox's origin. Shots go to <out>/shots as
 // <shot>.png, the walk's verdict to <out>/walk.json, and TEXT, CONTROLS, URL, PAGE ERROR and
 // CONSOLE ERROR lines to stdout. Moved from wf-sandbox's drive.mjs. Never headed, never the
 // default browser, never prints a password.
@@ -7,9 +7,11 @@
 //   node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder>
 //                                 [--pages <pages.json>]
 //
-// A segment's role, locale (default de-DE) and window (width default 1280, height 1000) pick its
-// browser context: the first segment with a combination opens it and signs in, later ones go on
-// where it left off. The walk stops at the first action that fails, with failed-<segment>.png and
+// A segment's person ("as": a name in the seed's accounts; none runs signed out), locale (default
+// de-DE) and window (width default 1280, height 1000) pick its browser context: the first segment
+// with a combination opens it and signs in, later ones go on where it left off. A person the seed
+// didn't make is refused before the browser starts. The walk stops at the first action that
+// fails, with failed-<segment>.png and
 // the page's controls. A shot name used twice in a walk is refused before anything starts.
 // Actions, in order, one per object; any may add "wait": ms (a pause after it), "shot": "name"
 // ("full": true grows the window to the tallest scrolling pane first, since the app scrolls
@@ -28,9 +30,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 
-type Role = "administrator" | "historian";
 type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" | "radio";
-const ROLES: readonly Role[] = ["administrator", "historian"];
 const ARIA_ROLES: readonly AriaRole[] = ["button", "link", "tab", "option", "menuitem", "checkbox", "radio"];
 const DEFAULT_LOCALE = "de-DE";
 const DEFAULT_WIDTH = 1280;
@@ -69,7 +69,8 @@ interface Action {
   readonly dump: boolean;
 }
 interface Segment {
-  readonly role: Role;
+  // A name in the seed's accounts, or undefined: signed out.
+  readonly person: string | undefined;
   readonly locale: string;
   readonly width: number;
   readonly height: number;
@@ -80,7 +81,7 @@ interface Account {
   readonly password: string;
 }
 interface SegmentResult {
-  readonly role: Role;
+  readonly person: string | null;
   readonly actions: number;
   readonly completed: number;
   readonly failed?: { readonly action: number; readonly error: string };
@@ -191,15 +192,15 @@ function action(value: unknown, where: string): Action {
 function segments(walk: unknown): Segment[] {
   const listed = fieldsOf(walk, "the walk")["segments"];
   if (!Array.isArray(listed)) throw new Error("the walk's segments are a list");
-  const planned = listed.map((value: unknown, index) => {
+  const planned = listed.map((value: unknown, index): Segment => {
     const where = `segment ${String(index + 1)}`;
     const fields = fieldsOf(value, where);
-    const role = ROLES.find((known) => known === fields["as"]);
-    if (role === undefined) throw new Error(`${where}: "as" is one of ${ROLES.join(", ")}`);
+    const person = optionalText(fields, "as");
+    if (person === "") throw new Error(`${where}: "as" names a person the seed made`);
     const actions = fields["actions"];
     if (!Array.isArray(actions)) throw new Error(`${where}: "actions" is a list`);
     return {
-      role,
+      person,
       locale: optionalText(fields, "locale") ?? DEFAULT_LOCALE,
       width: count(fields, "width", DEFAULT_WIDTH),
       height: count(fields, "height", DEFAULT_HEIGHT),
@@ -212,12 +213,12 @@ function segments(walk: unknown): Segment[] {
   return planned;
 }
 
-/** The people the seed made, by role; a seed may make only the roles its walks name. */
-function accounts(file: string): Map<Role, Account> {
+/** The people the seed made, by the names its walks sign in as. */
+function accounts(file: string): Map<string, Account> {
   const people = fieldsOf(JSON.parse(fs.readFileSync(file, "utf8")), "the accounts");
-  return new Map(ROLES.filter((role) => role in people).map((role) => {
-    const person = fieldsOf(people[role], `the ${role}'s account`);
-    return [role, { email: text(person, "email"), password: text(person, "password") }];
+  return new Map(Object.keys(people).map((name) => {
+    const person = fieldsOf(people[name], `the account of ${name}`);
+    return [name, { email: text(person, "email"), password: text(person, "password") }];
   }));
 }
 
@@ -331,12 +332,15 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
   }
 }
 
-async function signedInPage(browser: Browser, origin: string, account: Account, segment: Segment): Promise<Page> {
+/** A page in a new context for the segment, signed in as its person's account if it has one. */
+async function openedPage(browser: Browser, origin: string, account: Account | undefined, segment: Segment): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: segment.width, height: segment.height }, locale: segment.locale });
-  const signIn = await context.request.post(`${origin}/api/accounts/sessions`, {
-    data: { email: account.email, password: account.password, transport: "cookie" },
-  });
-  if (!signIn.ok()) throw new Error(`sign-in failed: ${String(signIn.status())}`);
+  if (account !== undefined) {
+    const signIn = await context.request.post(`${origin}/api/accounts/sessions`, {
+      data: { email: account.email, password: account.password, transport: "cookie" },
+    });
+    if (!signIn.ok()) throw new Error(`sign-in failed: ${String(signIn.status())}`);
+  }
   const page = await context.newPage();
   page.on("pageerror", (error) => { say(`PAGE ERROR: ${error.message.slice(0, 300)}`); });
   page.on("console", (message) => { if (message.type() === "error") say(`CONSOLE ERROR: ${message.text().slice(0, 300)}`); });
@@ -355,8 +359,8 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
   const planned = segments(JSON.parse(fs.readFileSync(given.file, "utf8")));
   const people = accounts(given.accounts);
   const named = pages(given.pages);
-  const unseeded = planned.find((segment) => !people.has(segment.role));
-  if (unseeded !== undefined) throw new Error(`the seed made no ${unseeded.role}, and this walk signs in as one`);
+  const unseeded = planned.find((segment) => segment.person !== undefined && !people.has(segment.person));
+  if (unseeded?.person !== undefined) throw new Error(`the seed made no ${unseeded.person}, and this walk signs in as one`);
   const shots = path.join(given.out, "shots");
   fs.mkdirSync(shots, { recursive: true });
   const browser = await chromium.launch({ headless: true, ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}) });
@@ -364,10 +368,9 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
   const results: SegmentResult[] = [];
   try {
     for (const [index, segment] of planned.entries()) {
-      const account = people.get(segment.role);
-      if (account === undefined) throw new Error(`no account for ${segment.role}`);
-      const context = `${segment.role} ${segment.locale} ${String(segment.width)}x${String(segment.height)}`;
-      const page = opened.get(context) ?? await signedInPage(browser, given.origin, account, segment);
+      const account = segment.person === undefined ? undefined : people.get(segment.person);
+      const context = `${segment.person ?? "signed out"} ${segment.locale} ${String(segment.width)}x${String(segment.height)}`;
+      const page = opened.get(context) ?? await openedPage(browser, given.origin, account, segment);
       opened.set(context, page);
       say(`SEGMENT ${String(index + 1)}: ${context}`);
       let completed = 0;
@@ -379,13 +382,13 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
           if (planned.shot !== undefined) await shoot(page, path.join(shots, `${planned.shot}.png`), planned.full, segment);
           completed += 1;
         }
-        results.push({ role: segment.role, actions: segment.actions.length, completed });
+        results.push({ person: segment.person ?? null, actions: segment.actions.length, completed });
       } catch (error) {
         const message = error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
         say(`ACTION FAILED: ${message}`);
         await page.screenshot({ path: path.join(shots, `failed-${String(index + 1)}.png`) });
         await controls(page);
-        results.push({ role: segment.role, actions: segment.actions.length, completed, failed: { action: completed + 1, error: message } });
+        results.push({ person: segment.person ?? null, actions: segment.actions.length, completed, failed: { action: completed + 1, error: message } });
         break;
       } finally {
         say(`URL: ${page.url()}`);

@@ -42,9 +42,10 @@ What a job's results hold:
 }
 ```
 
-A segment runs as its role, `administrator` or `historian`. A segment's role, `locale` (default
-`de-DE`) and window (`width` 1280, `height` 1000) pick its browser context: the first segment
-with a combination opens it and signs in, later ones go on where it left off. A shot's file is
+A segment runs as its person (`as`, a name in the seed's accounts), or signed out without one. A
+segment's person, `locale` (default `de-DE`) and window (`width` 1280, `height` 1000) pick its
+browser context: the first segment with a combination opens it and signs in, later ones go on
+where it left off. A person the seed didn't make is refused before the browser starts. A shot's file is
 `<shot>.png`, so each name is used once. `"full": true` grows the window to the tallest
 scrolling pane first, since the app scrolls inside its panes. The actions and their options are
 listed at the top of [`frontend/scripts/sandbox/drive.ts`](../../frontend/scripts/sandbox/drive.ts),
@@ -57,17 +58,21 @@ don't reach the host, so there is no upload action.
   RG and texts), RG's sample at the commit `server/seed/rg/corpus/source.json` names, and the
   texts project, seeded through the running app by the repo's own recipes (`just seed-rg`, `just
   seed-text-corpus`).
-- **`visible-text-world`**: the regest page's critique world, staged by the app's
-  `tests.e2e.visible_text_world --sandbox-stage` (built provisionally; its contract below).
+- **`staged:<module>`**: a world of the app's own, staged by `python -m <module> --sandbox-stage`
+  in the server's environment after MongoDB is up and before the server starts. It reads the
+  server's configuration as the server does (`DMW_LOCAL_CONFIGURATION_FILE`,
+  `DMW_DATA__IDENTIFIERS__IRI_BASE`). Example: `staged:tests.e2e.visible_text_world`.
+- **`staged-over-api:<module>`**: the same, run against the started app through its HTTP API,
+  given `SANDBOX_ORIGIN` (the API is at `<origin>/api`) and `SANDBOX_SETUP_TOKEN` (the first
+  administrator's).
 
-A staged seed is a command in the app's files that runs after MongoDB is up and before the server
-starts. It reads the server's configuration as the server does (`DMW_LOCAL_CONFIGURATION_FILE`,
-`DMW_DATA__IDENTIFIERS__IRI_BASE`), stages through the real modules, and writes into
-`SANDBOX_SEED_OUT`:
-- `accounts.json`: `{"administrator": {"email", "name", "password"}, "historian": {…}}`, the
-  people a walk signs in as; only the roles its walks name (a walk naming another fails before
-  its browser starts);
+A staged module writes into `SANDBOX_SEED_OUT`:
+- `accounts.json`: `{"<person>": {"email", "name", "password"}, …}`, the people a walk signs in
+  as, under any names;
 - `pages.json`: `{"<name>": "<path>"}`, the pages a walk names as `"@<name>"` in a `goto`.
+
+A new world needs no change to this tool: its module lives with the app, and its snapshot is
+keyed on `server/src` and `server/tests`.
 
 ## A held stack, for walks driven from this PC
 

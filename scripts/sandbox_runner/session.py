@@ -19,7 +19,7 @@ import json
 import os
 import shutil
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
@@ -29,13 +29,13 @@ from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
 
 from . import SandboxError, connectors, job, seeds
 from .accounts import Account
+from .connectors import ROLES
 from .stack import Service, free_port, ready
-from .walks import ROLES
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from .walks import Role
+    from .connectors import Role
 
 RUNS_FOLDER: Final = "sandbox.runs"
 RELEASES_FOLDER: Final = "connector-releases"
@@ -116,77 +116,114 @@ def up(cli: str, session: Session, queue_minutes: int) -> int:
             "citing it are reported.\n",
             encoding="utf-8",
         )
-        port = free_port()
-        origin = f"http://127.0.0.1:{port}"
-        job_id = fleet.submit(
-            cli, job.held_spec(session.seed, session.sources, port, session.minutes)
-        )
-        if job_id is None:
+        return held(cli, session, time.monotonic() + queue_minutes * 60)
+
+
+class Stopped(Exception):  # noqa: N818 - `down` asked; the session ends
+    """`down` asked the session to end before it was ready."""
+
+
+def stop_if_asked(run: Run) -> None:
+    if run.stop_file.exists():
+        raise Stopped
+
+
+@dataclass(slots=True)
+class Started:
+    """What a session has started so far, which its teardown ends whatever stopped it."""
+
+    origin: str
+    job_id: str | None = None
+    forward: Service | None = None
+    executable: Path | None = None
+    # Every connector that tried to pair, paired or not, so none keeps a key for the stack.
+    attempted: list[Role] = field(default_factory=list)
+    running: dict[Role, Service] = field(default_factory=dict)
+
+
+def held(cli: str, session: Session, queue_deadline: float) -> int:
+    """Submit the held job, then everything up to `down` inside the teardown's protection, so a
+    stop at any point (`down`, Ctrl-C, a failure) ends what was started so far."""
+    run = session.run
+    port = free_port()
+    started = Started(origin=f"http://127.0.0.1:{port}")
+    try:
+        spec = job.held_spec(session.seed, session.sources, port, session.minutes)
+        if (job_id := fleet.submit(cli, spec)) is None:
             message = "the fleet's coordinator can't be reached; nothing runs here instead"
             raise SandboxError(message)
+        started.job_id = job_id
         run.update(
-            phase="queued", job=job_id, origin=origin, commit=session.sources.app_commit,
+            phase="queued", job=job_id, origin=started.origin, commit=session.sources.app_commit,
             worktree=str(session.browser_checkout), seed=session.seed,
         )  # fmt: skip
         print(f"Submitted {job_id}; `fleet why {job_id}` says what it waits for.", flush=True)
-        return held(cli, session, job_id, origin, time.monotonic() + queue_minutes * 60)
-
-
-def held(cli: str, session: Session, job_id: str, origin: str, queue_deadline: float) -> int:
-    run = session.run
-    forward: Service | None = None
-    running: dict[Role, Service] = {}
-    executable: Path | None = None
-    try:
-        holding(cli, job_id, queue_deadline)
+        holding(cli, job_id, queue_deadline, run)
         copy_results(cli, job_id, run)
         for seed_file in seeds.SEED_FILES:
             if (run.folder / "job" / job_id / seed_file).is_file():
                 shutil.copyfile(run.folder / "job" / job_id / seed_file, run.folder / seed_file)
-        port = origin.rsplit(":", 1)[1]
-        forward = Service(
-            [cli, "forward", job_id, port, "--local", port, "--deadline", str(session.minutes)],
+        forward = [cli, "forward", job_id, str(port), "--local", str(port)]
+        started.forward = Service(
+            [*forward, "--deadline", str(session.minutes)],
             run.folder,
             dict(os.environ),
             run.logs / "forward.log",
         )
-        answered(origin, forward)
-        executable = connectors.extracted(
-            releases(),
-            session.connector_version,
-            run.folder / f"connector-{session.connector_version}",
-        )
-        run.update(phase="pairing", connector_exe=str(executable))
-        logins = connectors.logins_folder(shared_checkout())
-        for role, account in people(run).items():
-            connector = run.connector(role)
-            connectors.prepared(connector, logins)
-            connectors.pair(executable, connector, origin, account)
-            running[role] = connectors.started(executable, connector, origin)
+        answered(started.origin, started.forward, run)
+        connected(session, started)
         run.update(phase="ready")
-        print(f"READY {origin} (run folder {run.folder})", flush=True)
-        supervise(run, executable, origin, forward, running)
+        print(f"READY {started.origin} (run folder {run.folder})", flush=True)
+        supervise(run, started)
+    except Stopped:
+        print("`down` asked the session to end before it was ready.", flush=True)
     finally:
-        run.update(phase="stopping")
-        for role, service in running.items():
-            service.stop()
-            if executable is not None:
-                answer = connectors.forget(executable, run.connector(role), origin)
-                print(f"{role}'s connector forgot {origin}: {answer}")
-        for role in ROLES:
-            connectors.unlinked(run.connector(role))
-        if forward is not None:
-            forward.stop()
-        ended = ended_job(cli, job_id)
-        copy_results(cli, job_id, run)
-        run.update(phase="down", job_state=ended)
-        run.stop_file.unlink(missing_ok=True)
+        ended(cli, run, started)
     return 0
 
 
-def holding(cli: str, job_id: str, deadline: float) -> None:
+def connected(session: Session, started: Started) -> None:
+    """The published connector, paired and running, for each person the seed made."""
+    run = session.run
+    folder = run.folder / f"connector-{session.connector_version}"
+    started.executable = connectors.extracted(releases(), session.connector_version, folder)
+    run.update(phase="pairing", connector_exe=str(started.executable))
+    logins = connectors.logins_folder(shared_checkout())
+    for role, account in people(run).items():
+        stop_if_asked(run)
+        connector = run.connector(role)
+        started.attempted.append(role)
+        connectors.prepared(connector, logins)
+        connectors.pair(started.executable, connector, started.origin, account)
+        started.running[role] = connectors.started(started.executable, connector, started.origin)
+
+
+def ended(cli: str, run: Run, started: Started) -> None:
+    """The connectors stopped and made to forget the stack, the forward stopped, the job
+    cancelled and its results fetched."""
+    run.update(phase="stopping")
+    for service in started.running.values():
+        service.stop()
+    if started.executable is not None:
+        for role in started.attempted:
+            answer = connectors.forget(started.executable, run.connector(role), started.origin)
+            print(f"{role}'s connector forgot {started.origin}: {answer}")
+    for role in ROLES:
+        connectors.unlinked(run.connector(role))
+    if started.forward is not None:
+        started.forward.stop()
+    job_state = "not submitted"
+    if started.job_id is not None:
+        job_state = ended_job(cli, started.job_id)
+        copy_results(cli, started.job_id, run)
+    run.update(phase="down", job_state=job_state)
+    run.stop_file.unlink(missing_ok=True)
+
+
+def holding(cli: str, job_id: str, deadline: float, run: Run) -> None:
     """Until the job's up step has ended and its hold step runs."""
     while time.monotonic() < deadline:
+        stop_if_asked(run)
         status = json.loads(capture([cli, "status", job_id, "--json"]).stdout or "{}")
         state, step = status.get("state"), status.get("step")
         if state in {"done", "failed", "cancelled"}:
@@ -201,10 +238,11 @@ def holding(cli: str, job_id: str, deadline: float) -> None:
     raise SandboxError(message)
 
 
-def answered(origin: str, forward: Service) -> None:
+def answered(origin: str, forward: Service, run: Run) -> None:
     """Until the held app answers through the forward."""
     deadline = time.monotonic() + READY_SECONDS
     while not ready(origin):
+        stop_if_asked(run)
         if not forward.running():
             message = "the forward ended; see logs/forward.log"
             raise SandboxError(message)
@@ -214,17 +252,17 @@ def answered(origin: str, forward: Service) -> None:
         time.sleep(2)
 
 
-def supervise(
-    run: Run, executable: Path, origin: str, forward: Service, running: dict[Role, Service]
-) -> None:
+def supervise(run: Run, started: Started) -> None:
     """Until `down`, or the forward's end, which comes with the job's; a connector that stopped
     starts again."""
     restarted: dict[Role, float] = {}
-    while not run.stop_file.exists() and forward.running():
-        for role, service in running.items():
+    executable, forward = started.executable, started.forward
+    while executable and forward and forward.running() and not run.stop_file.exists():
+        for role, service in started.running.items():
             idle = time.monotonic() - restarted.get(role, 0.0)
             if not service.running() and idle > RESTART_SECONDS:
-                running[role] = connectors.started(executable, run.connector(role), origin)
+                connector = run.connector(role)
+                started.running[role] = connectors.started(executable, connector, started.origin)
                 restarted[role] = time.monotonic()
         time.sleep(5)
 
