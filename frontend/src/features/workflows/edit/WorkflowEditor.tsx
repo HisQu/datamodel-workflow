@@ -20,6 +20,7 @@ import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
+import { carrying, NO_CARRIED_COPIES, withSavedStep, type CarriedCopies } from "../model/carriedCopies";
 import { workflowChanges } from "../model/workflowChanges";
 import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
@@ -69,6 +70,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [drawer, setDrawer] = useState<StepDrawer | null>(null);
+  const [copies, setCopies] = useState<CarriedCopies>(NO_CARRIED_COPIES);
   const preparation = useThreadPreparation();
   const here = useHerePath();
   /** The change set a step made in the step form went into: the Workflow is suggested there too. */
@@ -151,9 +153,10 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
       return;
     }
     if (edited !== null) {
-      // Every placement of the edited version takes the saved one (D-8): the Workflow's own save then carries it.
+      // Every placement of the edited version takes the saved one (D-8); the Workflow's own save carries a copy deeper (D-8b).
       const keys = draft.steps.flatMap((step) => ((isStepUse(step) ? step.step : step.workflow) === edited ? [step.key] : []));
       dispatch({ type: "repin", from: edited, to: reference });
+      setCopies((current) => withSavedStep(current, edited, reference));
       setMessage(t("workflows.edit.repinned", { keys: keys.join(", "), count: keys.length }));
       return;
     }
@@ -165,7 +168,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   // Derived within the Run's Workflow where the person chose Derive; a Workflow this project doesn't hold is derived as the root itself.
   const chosenWithin = useDerivationRoot();
   const [derivation] = useState(() => derivationOf(chosenWithin, base.reference));
-  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft)]], [projectId, base, draft, derivation]);
+  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [carrying(await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft), copies)]], [projectId, base, draft, derivation, copies]);
 
   return (
     <div className="space-y-3">
@@ -179,7 +182,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           {!dirty ? ` · ${t("workflows.edit.saved")}` : ` · ${t("workflows.edit.notSaved")}`}
         </span>
         {pending > 0 ? <LoadingIndicator label={t("workflows.edit.reading")} /> : null}
-        <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
+        <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); setCopies(NO_CARRIED_COPIES); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
           {t("workflows.edit.discard")}
         </AppButton>
         {onClose === undefined ? null : (

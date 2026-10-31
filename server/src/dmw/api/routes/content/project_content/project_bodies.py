@@ -23,6 +23,8 @@ from dmw.content.public.process import (
     translated,
 )
 from dmw.content.public.project import (
+    CarriedCopy,
+    CarryCopies,
     CompetencyQuestionContent,
     CompetencyQuestionVersion,
     CreateItem,
@@ -93,7 +95,7 @@ class ReplaceItemBody(_Body):
     content: ItemContent
     based_on: GitObjectIdText | None = Field(default=None, description=_BASED_ON_DESCRIPTION)
 
-    def to_edit(self) -> ItemEdit:
+    def to_edit(self) -> ReplaceItem:
         return ReplaceItem(
             item_id=ItemId.parse(self.item_id), content=self.content, based_on=_blob(self.based_on)
         )
@@ -155,7 +157,7 @@ class DeriveItemBody(_Body):
         "must be new. Omit it to get a generated one.",
     )
 
-    def to_edit(self) -> ProjectEdit:
+    def to_edit(self) -> DeriveItem:
         return DeriveItem(
             source=VersionRef.parse(self.source),
             content=self.content,
@@ -164,10 +166,50 @@ class DeriveItemBody(_Body):
         )
 
 
+class CarriedCopyBody(_Body):
+    """A copy saved in this change set while the Workflow was edited."""
+
+    version: VersionRefText = Field(description="The copy's version in this change set.")
+    source: VersionRefText = Field(description="The exact version it was copied from.")
+
+    def to_copy(self) -> CarriedCopy:
+        return CarriedCopy(
+            source=VersionRef.parse(self.source), copy=VersionRef.parse(self.version)
+        )
+
+
+class CarryCopiesBody(_Body):
+    """A Workflow's edit with the copies made while editing it: each takes every placement of
+    its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
+    (WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;
+    agents derive within a Workflow instead, so their tool doesn't offer it."""
+
+    operation: Literal["carry"]
+    edit: Annotated[ReplaceItemBody | DeriveItemBody, Field(discriminator="operation")]
+    copies: list[CarriedCopyBody] = Field(min_length=1)
+
+    def to_edit(self) -> ProjectEdit:
+        return CarryCopies(
+            edit=self.edit.to_edit(), copies=tuple(copy.to_copy() for copy in self.copies)
+        )
+
+
 type ItemEditBody = Annotated[
     CreateItemBody | ReplaceItemBody | PatchRdfItemBody | RemoveItemBody | DeriveItemBody,
     Field(discriminator="operation"),
 ]
+"""The edits an agent proposes (`propose_change_set`)."""
+
+type ChangeSetEditBody = Annotated[
+    CreateItemBody
+    | ReplaceItemBody
+    | PatchRdfItemBody
+    | RemoveItemBody
+    | DeriveItemBody
+    | CarryCopiesBody,
+    Field(discriminator="operation"),
+]
+"""The edits the change-set routes take: an agent's, and the Workflow editor's carry."""
 
 type ProcessDefinitionBody = Annotated[
     PromptContent

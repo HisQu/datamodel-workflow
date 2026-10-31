@@ -79,10 +79,34 @@ class DeriveItem:
     """The copy's ID, if the caller generated one, as `CreateItem` takes it."""
 
 
+@dataclass(frozen=True, slots=True)
+class CarriedCopy:
+    """A copy made while a Workflow was edited (`copy`, saved in this change set), and the
+    exact version it was copied from (`source`)."""
+
+    source: VersionRef
+    copy: VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class CarryCopies:
+    """A Workflow's own edit, with the copies made while editing it carried first into every
+    placement of their sources inside its tree, children first: each Workflow on the way is
+    replaced where the project holds it, else copied recording its source, as a derivation
+    moves them (`item_derivations.py`; WD-1+3 D-8b, built provisionally, awaiting
+    acceptance). The edit then saves the carried content: a `ReplaceItem` as it is, a
+    `DeriveItem` up to its `within`."""
+
+    edit: ReplaceItem | DeriveItem
+    """The Workflow's own edit: its content is the editor's draft."""
+    copies: tuple[CarriedCopy, ...]
+
+
 type ItemEdit = CreateItem | ReplaceItem | PatchRdfItem | RemoveItem
 """What a commit's plan writes (`item_edits.py`)."""
-type ProjectEdit = ItemEdit | DeriveItem
-"""What a proposal takes: ordinary edits, and derivations module B expands into them."""
+type ProjectEdit = ItemEdit | DeriveItem | CarryCopies
+"""What a proposal takes: ordinary edits, and derivations and carries module B expands into
+them."""
 
 
 def edited_kind(edit: ItemEdit) -> ProjectItemKind:
