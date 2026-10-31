@@ -163,7 +163,9 @@ LANES: Final = {
 # The server suite's shards: declared folders under server/, balanced by measured test-seconds
 # (dmw-gate-server-87826d43-0df8, 31 Oct 2026: 4,496 in all). `rest` holds every test outside
 # the others' folders, so a new folder runs there and none goes unrun; test_gate_plan.py checks
-# that each folder exists and none holds another.
+# that each folder exists and none holds another. Four, from measurements at 4 workers each (31
+# Oct 2026): as two, the longest ran 9.3 min and rose 4.2 GB, past the ask; as three, 6.0 min;
+# as four, 4.7 min, the jobs' summed time alike (15.3, 15.8 and 16.3 min).
 SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
     "api": ("tests/api",),  # 1,400 s
     "seeding": ("tests/seeding", "tests/seed"),  # 1,229 s
