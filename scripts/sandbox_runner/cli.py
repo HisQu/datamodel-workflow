@@ -198,31 +198,26 @@ def walk(options: argparse.Namespace) -> int:
         return 0
     cli = fleet_cli()
     results = options.results or run_folder()
-    submitted: list[str] = []
-    try:
-        for spec in jobs:
-            if (job_id := fleet.submit(cli, spec)) is None:
-                message = "the fleet's coordinator can't be reached; nothing runs here instead"
-                raise SandboxError(message)
-            submitted.append(job_id)
-            print(f"Submitted {job_id} ({job.KIND}); `fleet why {job_id}` says what it waits for.")
-        print(f"Each job's results go into {results} as it ends.")
-        deadline = time.monotonic() + options.deadline * 60
-        verdicts = [collected(cli, job_id, deadline, results) for job_id in submitted]
-    except KeyboardInterrupt:
-        for job_id in submitted:
-            capture([cli, "cancel", job_id])
-        raise
+    # The gate's job set: submitted together, waited for side by side, cancelled together on an
+    # interrupt or once one of them fails.
+    job_set = fleet.JobSet(cli)
+    if job_set.submit(jobs) is None:
+        message = "the fleet's coordinator can't be reached; nothing runs here instead"
+        raise SandboxError(message)
+    for job_id in job_set.ids:
+        print(f"Submitted {job_id} ({job.KIND}); `fleet why {job_id}` says what it waits for.")
+    print(f"Each job's results go into {results} as it ends.")
+    ended = job_set.wait_all(time.monotonic() + options.deadline * 60)
+    verdicts = [collected(cli, job_id, answer, results) for job_id, answer in ended.items()]
     print("\nVerdicts:")
     for verdict in verdicts:
         print(f"  {verdict.job_id}: {verdict.state}, {verdict.outcome} ({verdict.results.name})")
     return 0 if all(verdict.passed for verdict in verdicts) else 1
 
 
-def collected(cli: str, job_id: str, deadline: float, results: Path) -> Verdict:
-    """Wait for the job, copy its results here, and read its summary. A cancelled job has none,
-    so the run's folder is made only once a job brings some."""
-    ended = fleet.wait(cli, job_id, deadline)
+def collected(cli: str, job_id: str, ended: dict[str, str], results: Path) -> Verdict:
+    """An ended job's results copied here, and its summary read. A cancelled job has none, so
+    the run's folder is made only once a job brings some."""
     folder = results / job_id
     if ended["state"] == "cancelled":
         return Verdict(job_id, ended["state"], "cancelled", folder)

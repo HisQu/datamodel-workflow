@@ -14,7 +14,6 @@ import os
 import shutil
 import signal
 import socket
-import subprocess
 import sys
 import tempfile
 import time
@@ -24,7 +23,8 @@ from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
 from gate_runner.common import ROOT, GateError, head, run, tool
-from gate_runner.snapshot import claimed_snapshot, install_node_packages, refresh_snapshot
+from gate_runner.local_run import prepare_snapshot
+from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
 from . import SandboxError, seeds
 from .stack import Service, Stack
@@ -116,10 +116,7 @@ def prepared_app(app_commit: str, *, browser: bool) -> Iterator[Path]:
     headless browser, for a walk), and this tool's walk driver among them, so the driver loads
     the app's own playwright-core."""
     with claimed_snapshot(fleet.HOST_SNAPSHOTS.expanduser()) as files:
-        archive = subprocess.Popen(  # noqa: S603 - fixed git arguments
-            [tool("git"), "archive", "--format=tar", app_commit], cwd=ROOT, stdout=subprocess.PIPE
-        )
-        refresh_snapshot(files, files.with_name(f"{files.name}-kept"), archive)
+        prepare_snapshot(files, app_commit)
         driver = files / "frontend" / DRIVER
         driver.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / "frontend" / DRIVER, driver)

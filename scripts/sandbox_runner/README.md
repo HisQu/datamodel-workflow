@@ -15,7 +15,9 @@ just sandbox walk a.json --dry-run                           # print the jobs, s
 ```
 
 The walks that share a seed run as one job: one stack, one seed restore, the walks one after
-another in the order given, each seeing what the ones before it did. The job runs this tool from
+another in the order given, each seeing what the ones before it did. Walks of several seeds make
+several jobs, submitted and waited for as one set (`gate_runner.fleet.JobSet`): once one fails,
+the set cancels the others. The job runs this tool from
 the commit you run it at (committed) and tests the app at `--commit`. The command waits
 (`--deadline MINUTES`, default 120), copies each job's results into
 `.local/sandbox.results/<run>/<job id>/` and prints one verdict per job; exit 0 only if every walk
