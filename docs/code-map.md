@@ -250,6 +250,8 @@ The web app's top-level folders under src/, highest layer first. app/ composes f
 | 2 | `features/`, `projects/`, `shell/` |
 | 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `theme/`, `ui/`, `vite-env.d.ts/` |
 
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 0 files and the feature each reaches into, with reasons, in `layers.json`. It only shrinks.
+
 ### Connector
 
 Source and check: ESLint `dmw/layer-order` over `connector/layers.json`.

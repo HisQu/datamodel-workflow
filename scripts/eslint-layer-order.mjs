@@ -7,6 +7,10 @@
 //
 // Each package declares its layers in `layers.json` beside its eslint.config.js; the code
 // map (scripts/code_map.py) reads the same files.
+//
+// ESLint rule `dmw/public-surface` checks the folders of a layer that have a public surface
+// (`surfaces` in layers.json): code outside `features/X/` imports only `features/X/index.ts`.
+// Its baseline lists today's files that reach past it, by the folder they reach into.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -17,12 +21,29 @@ export function readLayerDeclaration(packageDirectory) {
   return declaration;
 }
 
-export function assertBaselineFilesExist(packageDirectory, { sourceRoot, baseline }) {
-  const missing = baseline.filter((entry) => !fs.existsSync(path.join(packageDirectory, sourceRoot, entry.file)));
+export function assertBaselineFilesExist(packageDirectory, { sourceRoot, baseline, surfaces }) {
+  const missing = [...baseline, ...(surfaces?.baseline ?? [])].filter((entry) => !fs.existsSync(path.join(packageDirectory, sourceRoot, entry.file)));
   if (missing.length > 0) {
     throw new Error(`Layer baseline names files that no longer exist; remove them: ${missing.map((entry) => entry.file).join(", ")}`);
   }
 }
+
+const baselineSchema = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["file", "imports", "reason"],
+    properties: { file: { type: "string" }, imports: { type: "string" }, reason: { type: "string", minLength: 1 } },
+  },
+};
+
+const surfacesSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["folders", "entry", "baseline"],
+  properties: { description: { type: "string" }, folders: { type: "array", items: { type: "string" } }, entry: { type: "string" }, baseline: baselineSchema },
+};
 
 const optionsSchema = {
   type: "object",
@@ -33,21 +54,28 @@ const optionsSchema = {
     sourceRoot: { type: "string" },
     siblings: { enum: ["independent", "free"] },
     layers: { type: "array", items: { type: "array", items: { type: "string" }, minItems: 1 } },
-    baseline: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["file", "imports", "reason"],
-        properties: { file: { type: "string" }, imports: { type: "string" }, reason: { type: "string", minLength: 1 } },
-      },
-    },
+    baseline: baselineSchema,
+    surfaces: surfacesSchema,
   },
 };
 
 function topFolderOf(root, file) {
   const parts = path.relative(root, file).split(path.sep);
   return parts[0] === ".." || path.isAbsolute(parts[0]) ? null : parts[0];
+}
+
+const stem = (name) => name.replace(/\.[cm]?[jt]sx?$/u, "");
+
+/** The visitors that hand every module specifier of a file to `check`. */
+function importVisitors(check) {
+  return {
+    TSImportType: (node) => check(node, node.source?.value ?? node.argument?.literal?.value),
+    TSImportEqualsDeclaration: (node) => node.moduleReference.type === "TSExternalModuleReference" && check(node, node.moduleReference.expression.value),
+    ImportDeclaration: (node) => check(node, node.source.value),
+    ExportAllDeclaration: (node) => check(node, node.source.value),
+    ExportNamedDeclaration: (node) => node.source && check(node, node.source.value),
+    ImportExpression: (node) => node.source.type === "Literal" && check(node, node.source.value),
+  };
 }
 
 /** @type {import("eslint").Rule.RuleModule} */
@@ -79,8 +107,7 @@ export const layerOrderRule = {
       let to = topFolderOf(root, path.resolve(path.dirname(context.filename), specifier));
       // A root role is its source filename; imports may use the emitted .js or no suffix.
       if (to !== null && !layerOf.has(to)) {
-        const stem = (name) => name.replace(/\.[cm]?[jt]sx?$/u, "");
-        to = [...layerOf.keys()].find((role) => stem(role) === stem(to)) ?? to;
+        to =[...layerOf.keys()].find((role) => stem(role) === stem(to)) ?? to;
       }
       if (to === null || to === from || !layerOf.has(from) || !layerOf.has(to)) return;
       const fromLayer = layerOf.get(from);
@@ -97,15 +124,54 @@ export const layerOrderRule = {
       Program(node) {
         if (!layerOf.has(from)) context.report({ node, messageId: relativeFile.includes("/") ? "undeclared" : "undeclaredRoot", data: { root: sourceRoot, folder: from } });
       },
-      TSImportType: (node) => check(node, node.source?.value ?? node.argument?.literal?.value),
-      TSImportEqualsDeclaration: (node) => node.moduleReference.type === "TSExternalModuleReference" && check(node, node.moduleReference.expression.value),
-      ImportDeclaration: (node) => check(node, node.source.value),
-      ExportAllDeclaration: (node) => check(node, node.source.value),
-      ExportNamedDeclaration: (node) => node.source && check(node, node.source.value),
-      ImportExpression: (node) => node.source.type === "Literal" && check(node, node.source.value),
+      ...importVisitors(check),
       "Program:exit"(node) {
         for (const to of allowed) {
           if (!used.has(to)) context.report({ node, messageId: "stale", data: { root: sourceRoot, file: relativeFile, to } });
+        }
+      },
+    };
+  },
+};
+
+/** @type {import("eslint").Rule.RuleModule} */
+export const publicSurfaceRule = {
+  meta: {
+    type: "problem",
+    docs: { description: "Code outside a feature folder imports only that folder's public entry file." },
+    schema: [optionsSchema],
+    messages: {
+      internal: "{{root}}/{{target}}/ shows only its {{entry}} to code outside it: import {{root}}/{{target}}, and export what you need from its {{entry}}.",
+      stale: "The public-surface baseline allows {{file}} to reach into {{root}}/{{target}}/, but it no longer does; remove the entry (the baseline only shrinks).",
+    },
+  },
+  create(context) {
+    const { sourceRoot, surfaces } = context.options[0];
+    const root = path.resolve(context.cwd, sourceRoot);
+    const relativeFile = path.relative(root, context.filename).split(path.sep).join("/");
+    if (surfaces === undefined || relativeFile.startsWith("../")) return {};
+    const allowed = new Set(surfaces.baseline.filter((entry) => entry.file === relativeFile).map((entry) => entry.imports));
+    const used = new Set();
+
+    function check(node, specifier) {
+      if (typeof specifier !== "string" || !specifier.startsWith(".")) return;
+      const parts = path.relative(root, path.resolve(path.dirname(context.filename), specifier)).split(path.sep);
+      if (!surfaces.folders.includes(parts[0]) || parts.length < 2) return;
+      const target = `${parts[0]}/${parts[1]}`;
+      const throughEntry = parts.length === 2 || (parts.length === 3 && stem(parts[2]) === stem(surfaces.entry));
+      if (relativeFile.startsWith(`${target}/`) || throughEntry) return;
+      if (allowed.has(target)) {
+        used.add(target);
+        return;
+      }
+      context.report({ node, messageId: "internal", data: { root: sourceRoot, target, entry: surfaces.entry } });
+    }
+
+    return {
+      ...importVisitors(check),
+      "Program:exit"(node) {
+        for (const target of allowed) {
+          if (!used.has(target)) context.report({ node, messageId: "stale", data: { root: sourceRoot, file: relativeFile, target } });
         }
       },
     };

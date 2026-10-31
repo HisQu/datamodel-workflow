@@ -60,12 +60,22 @@ class BaselineEntry(TypedDict):
     reason: str
 
 
+class SurfaceDeclaration(TypedDict):
+    """The folders whose subfolders show only their entry file (`dmw/public-surface`)."""
+
+    description: str
+    folders: list[str]
+    entry: str
+    baseline: list[BaselineEntry]
+
+
 class LayerDeclaration(TypedDict):
     """A package's layers.json, as scripts/eslint-layer-order.mjs reads it."""
 
     description: NotRequired[str]
     layers: list[list[str]]
     baseline: list[BaselineEntry]
+    surfaces: NotRequired[SurfaceDeclaration]
 
 
 STATEMENT_FILES: Final = {"docstring": "__init__.py docstring", "readme": "README.md"}
@@ -208,6 +218,12 @@ def layer_rules(title: str, source: Path, declaration: LayerDeclaration) -> Rule
         lines += [
             f"| `{entry['file']}` | `{entry['imports']}/` | {entry['reason']} |"
             for entry in baseline
+        ]
+    if surfaces := declaration.get("surfaces"):
+        lines += [
+            "",
+            f"{surfaces['description']} Baseline: {len(surfaces['baseline'])} files and the"
+            " feature each reaches into, with reasons, in `layers.json`. It only shrinks.",
         ]
     return RuleSet(title, f"ESLint `dmw/layer-order` over `{source.as_posix()}`", tuple(lines))
 

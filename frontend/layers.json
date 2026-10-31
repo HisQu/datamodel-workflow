@@ -7,5 +7,11 @@
     ["api", "errors", "i18n", "serverStatus", "session", "shared", "theme", "ui", "vite-env.d.ts"]
   ],
   "siblings": "free",
-  "sourceRoot": "src"
+  "sourceRoot": "src",
+  "surfaces": {
+    "baseline": [],
+    "description": "Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08).",
+    "entry": "index.ts",
+    "folders": ["features"]
+  }
 }

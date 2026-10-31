@@ -19,6 +19,7 @@ interface LayerOrderOptions {
 }
 interface LayerOrderModule {
   readonly layerOrderRule: Rule.RuleModule;
+  readonly publicSurfaceRule: Rule.RuleModule;
   readonly assertBaselineFilesExist: (packageDirectory: string, options: LayerOrderOptions) => void;
 }
 
@@ -106,5 +107,45 @@ describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () 
     expect(() => {
       ruleModule.assertBaselineFilesExist(root, gone);
     }).toThrow("gta/removed.ts");
+  });
+});
+
+function surfaceMessagesOf(file: string, code: string, baseline: readonly BaselineEntry[] = []): string[] {
+  const linter = new Linter({ cwd });
+  const surfaces = { folders: ["features"], entry: "index.ts", baseline };
+  const config: Linter.Config[] = [
+    {
+      files: ["**/*.{ts,tsx}"],
+      languageOptions: { parser: tseslint.parser },
+      plugins: { dmw: { rules: { "public-surface": ruleModule.publicSurfaceRule } } },
+      rules: { "dmw/public-surface": ["error", { sourceRoot: "src", layers: [["features", "shared"]], baseline: [], surfaces }] },
+    },
+  ];
+  return linter.verify(code, config, { filename: path.join(cwd, "src", file) }).map((message) => message.message);
+}
+
+// Spec: DR-A-08. Code outside features/X/ imports only features/X/index.ts.
+describe("the public surface of a feature folder (ESLint dmw/public-surface)", () => {
+  it("refuses a reach into another feature's internals, as reviews once read the Thread member names", () => {
+    const code = 'import { useMemberNames } from "../../threads/data/useMemberNames";\nexport const all = [useMemberNames];\n';
+    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", code)).toEqual([
+      expect.stringContaining("src/features/threads/ shows only its index.ts to code outside it"),
+    ]);
+    expect(surfaceMessagesOf("shared/routing/appPaths.ts", 'export { LIBRARY_TAB_PARAMETER } from "../../features/workflows/library/libraryTabs";\n')).toHaveLength(1);
+  });
+
+  it("allows the feature's own files and its index.ts", () => {
+    const code = 'import { a } from "../../threads";\nimport { b } from "../../threads/index";\nimport { c } from "./c";\nexport const all = [a, b, c];\n';
+    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", code)).toEqual([]);
+    expect(surfaceMessagesOf("features/threads/page/ThreadPage.tsx", 'import { d } from "../data/useMemberNames";\nexport const all = [d];\n')).toEqual([]);
+  });
+
+  it("lets the baseline allow a listed reach, and reports an entry the file no longer needs", () => {
+    const baseline = [{ file: "features/reviews/page/ReviewPage.tsx", imports: "features/threads", reason: "known debt" }];
+    const code = 'import { useMemberNames } from "../../threads/data/useMemberNames";\nexport const all = [useMemberNames];\n';
+    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", code, baseline)).toEqual([]);
+    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", "export const x = 1;\n", baseline)).toEqual([
+      expect.stringContaining("allows features/reviews/page/ReviewPage.tsx to reach into src/features/threads/, but it no longer does"),
+    ]);
   });
 });
