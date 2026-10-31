@@ -15,7 +15,13 @@ from dmw.api.routes.content.project_content.process_contracts import PreparedWor
 from dmw.api.routes.threads.bodies import VersionRefText
 from dmw.content.public.process import ValueKind
 from dmw.content.public.services import CarriedInput, PreparedWorkflow
-from dmw.threads import OutputChoice, SwitchOptions, SwitchRefusal, WorkflowEventKind
+from dmw.threads import (
+    OutputChoice,
+    ProjectedValue,
+    SwitchOptions,
+    SwitchRefusal,
+    WorkflowEventKind,
+)
 
 
 class OutputChoiceBody(BaseModel):
@@ -83,7 +89,9 @@ class MadeOutputBody(Body):
     )
     workflow: str = Field(description="The Workflow version the step ran under.")
     kind: ValueKind
-    preview: str = Field(description="What it gave, as far as it is shown before its entry.")
+    value: ProjectedValue = Field(
+        description="What it gave, as a person reads it at a glance; its entry shows all of it."
+    )
 
 
 class CarriedInputBody(Body):
@@ -137,7 +145,7 @@ class WorkflowSwitchOptionsBody(Body):
                     step_name=item.step_name,
                     workflow=item.made.workflow,
                     kind=item.made.output.kind,
-                    preview=item.preview,
+                    value=item.value,
                 )
                 for item in options.made
             ],

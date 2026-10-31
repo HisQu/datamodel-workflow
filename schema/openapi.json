@@ -9980,11 +9980,6 @@
           "entry": {"description": "The entry that holds it.", "title": "Entry", "type": "integer"},
           "kind": {"$ref": "#/components/schemas/ValueKind"},
           "part": {"title": "Part", "type": "string"},
-          "preview": {
-            "description": "What it gave, as far as it is shown before its entry.",
-            "title": "Preview",
-            "type": "string"
-          },
           "step_key": {
             "description": "The step that made it, in `workflow`.",
             "title": "Step Key",
@@ -9998,13 +9993,17 @@
             "description": "That step's name; `null` when its version no longer reads.",
             "title": "Step Name"
           },
+          "value": {
+            "$ref": "#/components/schemas/ProjectedValue",
+            "description": "What it gave, as a person reads it at a glance; its entry shows all of it."
+          },
           "workflow": {
             "description": "The Workflow version the step ran under.",
             "title": "Workflow",
             "type": "string"
           }
         },
-        "required": ["entry", "part", "step_key", "step_name", "workflow", "kind", "preview"],
+        "required": ["entry", "part", "step_key", "step_name", "workflow", "kind", "value"],
         "title": "MadeOutputBody",
         "type": "object"
       },

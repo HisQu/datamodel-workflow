@@ -4,7 +4,7 @@ import type { PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
 import { stepInputs } from "./stepInputs";
 
 const TEXT = { type: literalType("string"), many: false, segmentType: null, holds: [] };
-const missingNotes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
+const missingNotes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
 const optionalTone: PlannedInput = { ...missingNotes, name: "tone", label: "Tone", required: false };
 const base: StepPlan = {
   stepKey: "draft",

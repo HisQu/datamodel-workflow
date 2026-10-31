@@ -10844,11 +10844,6 @@ export interface components {
             /** Part */
             part: string;
             /**
-             * Preview
-             * @description What it gave, as far as it is shown before its entry.
-             */
-            preview: string;
-            /**
              * Step Key
              * @description The step that made it, in `workflow`.
              */
@@ -10858,6 +10853,8 @@ export interface components {
              * @description That step's name; `null` when its version no longer reads.
              */
             step_name: string | null;
+            /** @description What it gave, as a person reads it at a glance; its entry shows all of it. */
+            value: components["schemas"]["ProjectedValue"];
             /**
              * Workflow
              * @description The Workflow version the step ran under.

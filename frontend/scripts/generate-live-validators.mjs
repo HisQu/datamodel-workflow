@@ -25,6 +25,8 @@ const references = Object.fromEntries([
   ...["Entry", "Settings", "Bindings", "Listing", "Facts"].map((name) => [
     `validate${name}`, `${schema.$id}#/$defs/Thread${name}`,
   ]),
+  // A value at a glance (WD-4): also carried in the plans' wired inputs and the switch's outputs, read over HTTP.
+  ["validateProjectedValue", `${schema.$id}#/$defs/ProjectedValue`],
 ]);
 const result = await build({
   stdin: { contents: standaloneCode(ajv, references), resolveDir: root, sourcefile: "standalone.cjs", loader: "js" },

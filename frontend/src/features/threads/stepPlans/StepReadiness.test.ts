@@ -20,6 +20,7 @@ const asked: AskedInput = {
   value: null,
   default: null,
   wiredFrom: null,
+  made: null,
   takesValue: true,
   takesItem: false,
   lineages: [],

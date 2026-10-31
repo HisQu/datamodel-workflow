@@ -123,7 +123,7 @@ it.each([
 });
 
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {
-  const notes: PlannedInput = { name: "notes", label: "Interview notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
+  const notes: PlannedInput = { name: "notes", label: "Interview notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }], inputs: [notes], asked: [], prompt: null, llmRequirements: null, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
   expect(button("threads.current.run")?.disabled).toBe(true);
@@ -135,7 +135,7 @@ it("asks for a missing input instead of naming a state, so nothing competes with
 });
 
 it("folds what the plan fills under Filled automatically, the prompt first (F56)", async () => {
-  const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
+  const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [outline], asked: [], prompt: "Summarise {outline}.", llmRequirements: null, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "ready", shown: "ready" }, plans: new Map([["extract", plan]]) });
   const fold = container.querySelector("details");
@@ -146,7 +146,7 @@ it("folds what the plan fills under Filled automatically, the prompt first (F56)
 });
 
 it("asks Which entry? when the Thread works on none, and makes the picked one its subject (F56)", async () => {
-  const units: PlannedInput = { name: "units", label: "Units", description: "", accepts: [DOCUMENT], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: false, takesItem: false, lineages: [], itemKinds: [] };
+  const units: PlannedInput = { name: "units", label: "Units", description: "", accepts: [DOCUMENT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: false, takesItem: false, lineages: [], itemKinds: [] };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "tool", ready: false, waitsFor: [], reasons: [{ code: "missing_context", input: "units", accepts: [DOCUMENT] }], inputs: [units], asked: [], prompt: null, llmRequirements: null, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
   expect(container.textContent).toContain("threads.current.entry.question");
@@ -168,7 +168,7 @@ it("asks Update or Derive when the step is to be edited, and swapping opens a Th
 });
 
 it("lets a run's chosen item fill a required item input, so Run waits no longer and sends it (F38)", async () => {
-  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [] };
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [] };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: null, llmRequirements: null, runsWith: null };
   draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
@@ -181,7 +181,7 @@ it("lets a run's chosen item fill a required item input, so Run waits no longer 
 });
 
 it("shows a prefilled item by its class, version and origin, with Edit opening its Thread (F61)", async () => {
-  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [] };
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, made: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [] };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [guide], asked: [], prompt: null, llmRequirements: null, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "ready", shown: "ready" }, plans: new Map([["extract", plan]]) });
   const card = container.querySelector("details li");

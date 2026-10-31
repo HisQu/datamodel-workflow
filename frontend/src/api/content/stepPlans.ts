@@ -3,6 +3,7 @@ import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readTypeLineage, type TypeLineage } from "./typeLineage";
 import { readTypeRef, type DataTypeRef } from "./workflowsApi";
 import { JsonContractError, readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { readProjectedValue, type ProjectedValue } from "../threads/liveMessages";
 
 /**
  * Module B's answer to "where does each step input's value come from" (ADR-0032 D4, D7;
@@ -33,6 +34,8 @@ export const DISABLED_CODES = enumMembers<DisabledCode>({
   not_a_value_input: true,
 });
 const STEP_KINDS = enumMembers<StepPlan["stepKind"]>({ agent: true, human: true, tool: true });
+/** The sources whose value is an earlier step's output, which module C sums up for a person (WD-4). */
+const MADE_SOURCES: ReadonlySet<ValueSource> = new Set<ValueSource>(["wired_output", "carried_output"]);
 
 export interface DisabledReason {
   readonly code: DisabledCode;
@@ -50,8 +53,10 @@ export interface PlannedInput {
   readonly accepts: readonly DataTypeRef[];
   readonly required: boolean;
   readonly source: ValueSource;
-  /** The value from its source, a wired step's output as a preview; `null` from the context, a pending wire, or when missing. */
+  /** The value from its source; `null` from an earlier step's output (`made`), the context, a pending wire, or when missing. */
   readonly value: unknown;
+  /** What an earlier step made, at a glance (WD-4), for a `wired_output` or `carried_output` source; `null` for the others. */
+  readonly made: ProjectedValue | null;
   /** The default that applies when nothing more specific fills it. */
   readonly default: unknown;
   /** The earlier step and part it is wired to. With a default source, that step ran and gave nothing. */
@@ -188,14 +193,18 @@ function readReason(value: unknown): DisabledReason {
 /** A prepared Workflow input has no `wired_from` or `takes_value`: it is filled at the start. */
 function readPlannedInput(object: JsonObject): PlannedInput {
   const wire = object["wired_from"] === undefined || object["wired_from"] === null ? null : readObject(object["wired_from"], "wired_from");
+  const source = readOneOf(object, "value_source", VALUE_SOURCES);
+  // Module B carries an earlier step's output as module C summed it up (WD-4).
+  const made = MADE_SOURCES.has(source) && object["value"] !== undefined && object["value"] !== null ? readProjectedValue(object["value"]) : null;
   return {
     name: readString(object, "name"),
     label: readString(object, "label"),
     description: readString(object, "description"),
     accepts: readArray(object["accepts"], "accepted types", readTypeRef),
     required: readBoolean(object, "required"),
-    source: readOneOf(object, "value_source", VALUE_SOURCES),
-    value: object["value"] ?? null,
+    source,
+    value: made === null ? (object["value"] ?? null) : null,
+    made,
     default: object["default"] ?? null,
     wiredFrom: wire === null ? null : { stepKey: readString(wire, "step_key"), part: readString(wire, "part") },
     takesValue: object["takes_value"] === undefined ? true : readBoolean(object, "takes_value"),
