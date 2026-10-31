@@ -79,10 +79,11 @@ def thread_viewer(
         ViewerAction(action=ViewerActionName.POST_MESSAGE, refusal=written(writing)),
         ViewerAction(
             action=ViewerActionName.REQUEST_REPLY,
+            # Whose agent runs it outlasts an open turn, so it is the reason shown first.
             refusal=written(
                 writing,
-                turn_refusal(view),
                 route_refusal(view, actor, serves_participants=serves_participants),
+                turn_refusal(view),
             ),
         ),
     ]

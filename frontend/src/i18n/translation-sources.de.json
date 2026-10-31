@@ -2530,6 +2530,7 @@
   "threads.composer.cancelTurn": "19766ed6ccb2f4a3",
   "threads.composer.cancelling": "91b104db05da1b2d",
   "threads.composer.cannotWrite.closed": "b75cff6e8b67732a",
+  "threads.composer.cannotWrite.noCommentPermission": "6df8d11439505df6",
   "threads.composer.cannotWrite.savedNotHost": "43a2690256b2632a",
   "threads.composer.hostChoosesAgent": "29d37dc2e913ced9",
   "threads.composer.label": "2f77668a9dfbf8d5",

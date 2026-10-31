@@ -7,6 +7,7 @@
     "cancelling": "Cancelling…",
     "cannotWrite": {
       "closed": "This Run is closed. Fork it to continue.",
+      "noCommentPermission": "You can read this project's Runs but not write in them. Its administrators can give you access.",
       "savedNotHost": "This Run is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
