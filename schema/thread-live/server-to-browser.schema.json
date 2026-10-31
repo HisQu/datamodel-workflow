@@ -1587,6 +1587,31 @@
       "title": "ProjectedStep",
       "type": "object"
     },
+    "ProjectedToolRun": {
+      "additionalProperties": false,
+      "description": "A tool run an agent's `run_tool` call asked for in a step's latest attempt.",
+      "properties": {
+        "display_state": {
+          "$ref": "#/$defs/StepDisplayState",
+          "description": "By C's one turn rule while open (D2-6); done or failed once finished; at read time."
+        },
+        "finished_entry": {
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Finished Entry"
+        },
+        "request_entry": {"title": "Request Entry", "type": "integer"},
+        "tool": {"description": "The tool version it runs.", "title": "Tool", "type": "string"},
+        "tool_name": {"title": "Tool Name", "type": "string"},
+        "turn_id": {"title": "Turn Id", "type": "string"}
+      },
+      "required": ["turn_id", "request_entry", "tool", "tool_name", "display_state"],
+      "title": "ProjectedToolRun",
+      "type": "object"
+    },
     "ProjectedTurn": {
       "additionalProperties": false,
       "properties": {
@@ -2069,6 +2094,18 @@
         "request_entry": {
           "description": "Where it starts.",
           "title": "Request Entry",
+          "type": "integer"
+        },
+        "tool_runs": {
+          "description": "The tool runs its agent asked for (`run_tool`), open ones first, then in the order\nasked (WD-4 L-2a, L2-C2), within the same `DETAIL_VALUES`.",
+          "items": {"$ref": "#/$defs/ProjectedToolRun"},
+          "title": "Tool Runs",
+          "type": "array"
+        },
+        "tool_runs_omitted": {
+          "default": 0,
+          "description": "Its tool runs left out once the detail carries `DETAIL_VALUES`.",
+          "title": "Tool Runs Omitted",
           "type": "integer"
         }
       },

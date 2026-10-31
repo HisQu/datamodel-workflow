@@ -36,7 +36,8 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
     state = record.state if record is not None else None
     waits = tuple(wait for turn in overview.waiting if (wait := turn.wait) is not None)
     open_turn = view.open_turn
-    steps = step_details(loaded.steps, folded, view, open_turn_state=state, waits=waits)
+    turn_states = {turn_id: found.state for turn_id, found in overview.open_records.items()}
+    steps = step_details(loaded.steps, folded, view, turn_states=turn_states, waits=waits)
     host_offline = folded.state is ThreadState.SAVED
 
     def shown(turn_id: str) -> StepDisplayState:

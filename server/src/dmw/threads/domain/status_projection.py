@@ -28,17 +28,18 @@ from dmw.threads.domain.thread_status import (
     display_status,
     group_display_state,
     step_display_state,
+    turn_display_state,
 )
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 from dmw.threads.domain.values import ThreadsModel
 from dmw.threads.domain.workflow_outcome import NOT_DECLARED, WorkflowOutcome
 from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
-from dmw.threads.protocol.turns import TurnKind
+from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.threads.domain.path_types import PartOutput, PathView
+    from dmw.threads.domain.path_types import PartOutput, PathView, ToolCall
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep, TurnWait
 
 
@@ -133,6 +134,24 @@ class StepAttempt(ThreadsModel):
     """The latest output of each part it made so far."""
     outputs_omitted: int = 0
     """Its outputs left out once the detail carries `DETAIL_VALUES`; the Run view shows them."""
+    tool_runs: list[ProjectedToolRun] = Field(default_factory=list)
+    """The tool runs its agent asked for (`run_tool`), open ones first, then in the order
+    asked (WD-4 L-2a, L2-C2), within the same `DETAIL_VALUES`."""
+    tool_runs_omitted: int = 0
+    """Its tool runs left out once the detail carries `DETAIL_VALUES`."""
+
+
+class ProjectedToolRun(ThreadsModel):
+    """A tool run an agent's `run_tool` call asked for in a step's latest attempt."""
+
+    turn_id: str
+    request_entry: int
+    tool: str
+    """The tool version it runs."""
+    tool_name: str
+    display_state: StepDisplayState
+    """By C's one turn rule while open (D2-6); done or failed once finished; at read time."""
+    finished_entry: int | None = None
 
 
 class StepDetail(ProjectedStep):
@@ -329,13 +348,19 @@ def step_details(
     folded: FoldedStatus,
     view: PathView,
     *,
-    open_turn_state: TurnState | None,
+    turn_states: Mapping[str, TurnState],
     waits: Sequence[TurnWait],
 ) -> list[StepDetail]:
-    """Each step with its latest attempt (WD-4): at most `DETAIL_VALUES` values in all, in
-    the Workflow's order, each attempt counting what it left out. The steps' outputs are
-    grouped in one pass (`PathView.attempts_outputs`)."""
+    """Each step with its latest attempt (WD-4): at most `DETAIL_VALUES` values and tool runs
+    in all, in the Workflow's order, each attempt counting what it left out. The steps'
+    outputs and calls are grouped in one pass each (`PathView.attempts_outputs`,
+    `attempts_calls`). `turn_states`: the record's state of each open turn by its ID, the
+    agent's tool runs included; a turn whose record is being written has none."""
     made = view.attempts_outputs()
+    called = view.attempts_calls()
+    open_turn_state = (
+        turn_states.get(folded.open_turn_id) if folded.open_turn_id is not None else None
+    )
     room = DETAIL_VALUES
     details: list[StepDetail] = []
     for step in steps:
@@ -346,13 +371,50 @@ def step_details(
             outputs = list(made.get(step.step_key, {}).items())
             kept = outputs[:room]
             room -= len(kept)
+            calls = sorted(
+                called.get(step.step_key, []), key=lambda call: call.finished_entry is not None
+            )
+            kept_calls = calls[:room]
+            room -= len(kept_calls)
             attempt = StepAttempt(
                 request_entry=requested,
                 outputs=[projected_value(part, output) for part, output in kept],
                 outputs_omitted=len(outputs) - len(kept),
+                tool_runs=[_projected_run(call, folded, waits, turn_states) for call in kept_calls],
+                tool_runs_omitted=len(calls) - len(kept_calls),
             )
         details.append(StepDetail(**dict(shown), attempt=attempt))
     return details
+
+
+def _projected_run(
+    call: ToolCall,
+    folded: FoldedStatus,
+    waits: Sequence[TurnWait],
+    turn_states: Mapping[str, TurnState],
+) -> ProjectedToolRun:
+    """A call as its step shows it: by its outcome once finished, a cancelled one failed as a
+    step's is; else by C's one turn rule from its record and waits."""
+    if call.finished_entry is not None:
+        state = (
+            StepDisplayState.DONE
+            if call.outcome is TurnOutcome.COMPLETED
+            else StepDisplayState.FAILED
+        )
+    else:
+        state = turn_display_state(
+            turn_states.get(call.turn_id),
+            {wait.kind for wait in waits if wait.turn_id == call.turn_id},
+            host_offline=folded.state is ThreadState.SAVED,
+        )
+    return ProjectedToolRun(
+        turn_id=call.turn_id,
+        request_entry=call.request_entry,
+        tool=call.tool,
+        tool_name=call.tool_name,
+        display_state=state,
+        finished_entry=call.finished_entry,
+    )
 
 
 def projected_value(name: str, output: PartOutput) -> ProjectedValue:

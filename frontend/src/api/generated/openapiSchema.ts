@@ -13049,6 +13049,27 @@ export interface components {
             /** Step Key */
             step_key: string;
         };
+        /**
+         * ProjectedToolRun
+         * @description A tool run an agent's `run_tool` call asked for in a step's latest attempt.
+         */
+        ProjectedToolRun: {
+            /** @description By C's one turn rule while open (D2-6); done or failed once finished; at read time. */
+            display_state: components["schemas"]["StepDisplayState"];
+            /** Finished Entry */
+            finished_entry?: number | null;
+            /** Request Entry */
+            request_entry: number;
+            /**
+             * Tool
+             * @description The tool version it runs.
+             */
+            tool: string;
+            /** Tool Name */
+            tool_name: string;
+            /** Turn Id */
+            turn_id: string;
+        };
         /** ProjectedTurn */
         ProjectedTurn: {
             /**
@@ -15668,6 +15689,18 @@ export interface components {
              * @description Where it starts.
              */
             request_entry: number;
+            /**
+             * Tool Runs
+             * @description The tool runs its agent asked for (`run_tool`), open ones first, then in the order
+             *     asked (WD-4 L-2a, L2-C2), within the same `DETAIL_VALUES`.
+             */
+            tool_runs?: components["schemas"]["ProjectedToolRun"][];
+            /**
+             * Tool Runs Omitted
+             * @description Its tool runs left out once the detail carries `DETAIL_VALUES`.
+             * @default 0
+             */
+            tool_runs_omitted: number;
         };
         /**
          * StepCatalogueBody

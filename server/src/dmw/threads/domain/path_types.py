@@ -141,6 +141,21 @@ class CalledRun:
 
 
 @dataclass(frozen=True, slots=True)
+class ToolCall:
+    """A tool run an agent's `run_tool` call asked for, open or finished (WD-4 L-2a)."""
+
+    turn_id: str
+    request_entry: int
+    agent_request: int | None
+    """The request entry of the agent turn that asked: what joins the call to its step's
+    attempt (`step_requests`); `None` for a reply's call."""
+    tool: str
+    tool_name: str
+    finished_entry: int | None = None
+    outcome: TurnOutcome | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class OpenHumanStep:
     request_entry: int
     step_key: str
@@ -258,6 +273,8 @@ class PathView:
     """Step key → the curator's comment of a send-back to it (ADR-0026 Q6): the step's next
     turn hands it over, whatever its session."""
     open_called_runs: Mapping[str, CalledRun] = field(default_factory=lambda: MappingProxyType({}))
+    tool_calls: tuple[ToolCall, ...] = ()
+    """Every `run_tool` call of this path, open or finished, in the order asked (WD-4 L-2a)."""
     """Turn ID → each tool run an agent's `run_tool` call asked for that has not finished;
     these run inside their agent turn, beside `open_turn` (W2-6)."""
     step_requests: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
@@ -303,6 +320,17 @@ class PathView:
         for (step_key, part), output in self.outputs.items():
             if self._of_attempt(step_key, output):
                 grouped.setdefault(step_key, {})[part] = output
+        return grouped
+
+    def attempts_calls(self) -> dict[str, list[ToolCall]]:
+        """Step key → the `run_tool` calls of its current attempt, in the order asked: those
+        whose agent turn its latest request started (L2-C2); a reply's call is no step's."""
+        steps = {entry: key for key, entry in self.step_requests.items()}
+        grouped: dict[str, list[ToolCall]] = {}
+        for call in self.tool_calls:
+            step_key = steps.get(call.agent_request) if call.agent_request is not None else None
+            if step_key is not None:
+                grouped.setdefault(step_key, []).append(call)
         return grouped
 
     def _of_attempt(self, step_key: str, output: PartOutput) -> bool:
