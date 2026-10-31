@@ -22,7 +22,8 @@ import sys
 import tempfile
 import threading
 import time
-from dataclasses import replace
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final, TextIO, override
 
@@ -31,7 +32,7 @@ from .common import CHECK_OUTPUTS_RESULT, GateError, capture
 from .plan import LANES, UNIT_VARIABLE, Need, Purpose
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterator, Mapping, Sequence
 
     from .plan import GateUnit
 
@@ -78,6 +79,12 @@ CAPABILITIES: Final = {
 }
 # Lifts a kind's ceiling for a gate that decides a merge (fleet F64); the grant sets its height.
 MERGE_GATE_CLASS: Final = "merge-gate"
+
+
+class FleetError(GateError):
+    """The fleet refused a job, answered what can't be read, or a job didn't end in time: the
+    name a tool other than the gate catches (`just sandbox`); a GateError, so the gate's own
+    handling stays as it is."""
 
 
 def fleet_cli() -> str | None:
@@ -171,7 +178,7 @@ def submit(cli: str, spec: dict[str, object]) -> str | None:
         message = (
             f"the fleet refused the gate job: {answer.stderr.strip() or answer.stdout.strip()}"
         )
-        raise GateError(message)
+        raise FleetError(message)
     try:
         submitted = json.loads(answer.stdout).get("submitted") or []
     except (json.JSONDecodeError, AttributeError):
@@ -182,7 +189,7 @@ def submit(cli: str, spec: dict[str, object]) -> str | None:
             f"the fleet answered the gate job with {answer.stdout.strip()!r}; "
             "`fleet list --mine` says whether it was queued"
         )
-        raise GateError(message)
+        raise FleetError(message)
     return str(submitted[0])
 
 
@@ -227,7 +234,67 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
     )
     if unread:
         message += f" The last `fleet wait` answer could not be read ({unread})."
-    raise GateError(message)
+    raise FleetError(message)
+
+
+@dataclass(slots=True)
+class JobSet:
+    """Fleet jobs submitted and waited for together: the gate's lanes, or `just sandbox`'s jobs.
+    The fleet has no wait or cancel for a set yet (its F63), so the set waits on each job as
+    `wait` does, side by side, and cancels the ones still open when it is interrupted."""
+
+    cli: str
+    ids: list[str] = field(default_factory=list)
+    ended: dict[str, dict[str, str]] = field(default_factory=dict)
+
+    def submit(self, specs: Sequence[dict[str, object]]) -> list[str] | None:
+        """Each spec as a job, in order; None when the coordinator can't be reached before any
+        was queued. A refusal, or the coordinator gone after some were queued, cancels those."""
+        for spec in specs:
+            try:
+                job_id = submit(self.cli, spec)
+            except FleetError:
+                self.cancel_open()
+                raise
+            if job_id is None:
+                if not self.ids:
+                    return None
+                self.cancel_open()
+                message = f"the coordinator went away after {len(self.ids)} jobs were queued"
+                raise FleetError(message)
+            self.ids.append(job_id)
+        return list(self.ids)
+
+    def wait_all(self, deadline: float) -> dict[str, dict[str, str]]:
+        """Each job's end (state, note, results path), every job waited for until `deadline`;
+        an interrupt cancels the jobs still open."""
+        waiting = [job_id for job_id in self.ids if job_id not in self.ended]
+        with ThreadPoolExecutor(max_workers=max(1, len(waiting))) as pool:
+            futures = {job_id: pool.submit(wait, self.cli, job_id, deadline) for job_id in waiting}
+            try:
+                for job_id, future in futures.items():
+                    self.ended[job_id] = future.result()
+            except KeyboardInterrupt:
+                self.cancel_open()
+                raise
+        return dict(self.ended)
+
+    def results(self, to: Path) -> dict[str, Path]:
+        """Each ended job's results copied to `to/<id>` (`fleet results <id> --to`)."""
+        copied: dict[str, Path] = {}
+        for job_id in self.ended:
+            answer = capture([self.cli, "results", job_id, "--to", str(to)])
+            if answer.returncode != 0:
+                message = f"`fleet results {job_id}` failed: {answer.stderr.strip()}"
+                raise FleetError(message)
+            copied[job_id] = to / job_id
+        return copied
+
+    def cancel_open(self) -> None:
+        """Cancel every job of the set that hasn't ended."""
+        for job_id in self.ids:
+            if job_id not in self.ended:
+                capture([self.cli, "cancel", job_id])
 
 
 def ended_answer(stdout: str) -> dict[str, str] | None:
@@ -344,7 +411,7 @@ def logged_to_job_results() -> Iterator[None]:
     results = os.environ.get("FLEET_OUT")
     if not results:
         message = "--fleet-job runs only inside a fleet job, which sets FLEET_OUT."
-        raise GateError(message)
+        raise FleetError(message)
     streams = sys.stdout, sys.stderr
     with (Path(results) / LOG_NAME).open("w", encoding="utf-8") as log:
         sys.stdout, sys.stderr = Tee(streams[0], log), Tee(streams[1], log)
