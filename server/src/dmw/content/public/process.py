@@ -229,6 +229,7 @@ from dmw.content.process.value_kinds import (
     ValueKind,
     ValueUpload,
     WorkspaceFileValue,
+    given_value_problems,
     value_problems,
 )
 from dmw.content.process.workflow_outcomes import (
@@ -445,6 +446,7 @@ __all__ = [
     "at_step",
     "core_types",
     "dmw_vocabulary_summaries",
+    "given_value_problems",
     "input_target",
     "listed_references",
     "offered_each",

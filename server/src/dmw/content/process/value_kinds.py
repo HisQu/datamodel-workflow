@@ -132,7 +132,6 @@ OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxy
         ValueKind.RELEASE_REQUEST: OutputDestination.THREAD_LOG,
         ValueKind.RELEASE: OutputDestination.THREAD_LOG,
         ValueKind.HTML_PAGE: OutputDestination.THREAD_LOG,
-        ValueKind.RESULT: OutputDestination.THREAD_LOG,
     }
 )
 """For tool step outputs. An `item` output a step `propose`s goes to a change set instead
@@ -301,16 +300,37 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
         ValueKind.RELEASE_REQUEST: TypeAdapter(ReleaseRequestValue),
         ValueKind.RELEASE: TypeAdapter(ReleaseValue),
         ValueKind.HTML_PAGE: TypeAdapter(HtmlPageValue),
-        ValueKind.RESULT: TypeAdapter(ResultKeyText),
     }
 )
 """`change_set` values are made by DMW itself (`propose_change_set`, a step's `propose`);
 tools produce and accept the other kinds."""
 
+_GIVEN_REFERENCES: Final[Mapping[ValueKind, TypeAdapter[str]]] = MappingProxyType(
+    {
+        ValueKind.RESULT: TypeAdapter(ResultKeyText),
+    }
+)
+"""Kinds a start gives by a reference to something DMW recorded, never as a value a tool
+makes or takes: B checks the reference's form here, and the kind's owner resolves the value
+it names and freezes it (A8: module C's acceptance step decides the result a key names).
+Another such kind is one more entry."""
+
 
 def value_problems(kind: ValueKind, value: JsonValue) -> tuple[str, ...]:
-    """Why `value` is not a value of `kind`; empty if it is."""
-    adapter = _VALUE_ADAPTERS.get(kind)
+    """Why `value` is not a value of `kind` a tool makes or takes; empty if it is."""
+    return _problems(_VALUE_ADAPTERS.get(kind), kind, value)
+
+
+def given_value_problems(kind: ValueKind, value: JsonValue) -> tuple[str, ...]:
+    """Why `value`, given for an input, is not one of `kind`: a reference to something DMW
+    recorded by its form (`_GIVEN_REFERENCES`), any other value as a tool's (`value_problems`)."""
+    reference = _GIVEN_REFERENCES.get(kind)
+    return value_problems(kind, value) if reference is None else _problems(reference, kind, value)
+
+
+def _problems(
+    adapter: TypeAdapter[object] | TypeAdapter[str] | None, kind: ValueKind, value: JsonValue
+) -> tuple[str, ...]:
     if adapter is None:
         return (f"A tool cannot produce a '{kind.value}' value.",)
     try:

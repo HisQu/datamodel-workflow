@@ -16,10 +16,10 @@ from dmw.content.public.process import (
     PinnedItemSelector,
     ValueKind,
     at_step,
+    given_value_problems,
     listed_references,
     picked_reference,
     step_values,
-    value_problems,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
@@ -450,7 +450,7 @@ def _given_kind(accepts: Sequence[ValueKind], value: JsonValue) -> ValueKind:
     first accepted kind whose check takes it, so a result's key is a `result` (A8)."""
     if isinstance(value, str) and ValueKind.TEXT in accepts:
         return ValueKind.TEXT
-    return next((kind for kind in accepts if not value_problems(kind, value)), accepts[0])
+    return next((kind for kind in accepts if not given_value_problems(kind, value)), accepts[0])
 
 
 def request_translations(step: HumanStepDefinition) -> dict[str, RequestTranslation] | None:

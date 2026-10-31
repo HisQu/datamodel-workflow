@@ -60,7 +60,12 @@ from dmw.content.process.tools import (
     ToolParameter,
     parameter_value_problem,
 )
-from dmw.content.process.value_kinds import ItemValue, ValueKind, value_problems
+from dmw.content.process.value_kinds import (
+    ItemValue,
+    ValueKind,
+    given_value_problems,
+    value_problems,
+)
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 
@@ -445,7 +450,7 @@ def _fits_base(
     if held.value_kind is ValueKind.ITEM:
         return _fits_item(reference, value, types)
     if held.value_kind is not None:
-        return not value_problems(held.value_kind, [value] if held.listed else value)
+        return not given_value_problems(held.value_kind, [value] if held.listed else value)
     # A binding, or a change set DMW makes itself: a reference text.
     return isinstance(value, str) and bool(value)
 
