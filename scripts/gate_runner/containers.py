@@ -175,7 +175,13 @@ def test_against_databases(
                 watch.on_death = lambda _why: tests.stop()
                 if watch.death is not None:
                     tests.stop()  # it died before: the tests stop as they start
-                return run(pytest, snapshot, environment, phase=tests)
+                output = run(pytest, snapshot, environment, phase=tests)
+                # A death Docker reported while pytest was ending fails the run too (Sol S2-2).
+                watch.stop()
+                if watch.death is not None:
+                    message = f"the databases died as the server tests ended: {watch.death}"
+                    raise GateError(message)  # noqa: TRY301 - the handler below names it
+                return output
         except GateError as error:
             if (reason := phases.stopped or watch.death) is not None:
                 message = f"the server tests were stopped: {reason}"

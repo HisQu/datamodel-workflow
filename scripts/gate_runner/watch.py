@@ -52,14 +52,16 @@ class ContainerWatch:
         self._events: subprocess.Popen[str] | None = None
         self._status: subprocess.Popen[str] | None = None
         self._threads: list[threading.Thread] = []
+        self._readers: list[threading.Thread] = []
+        """The threads reading Docker's events and mongod's counters, drained before a stop."""
 
     def start(self) -> None:
         label = f"label={RUN_LABEL}={self.gate_run.run_id}"
         argv = [self.docker, "events", "--filter", "type=container", "--filter", label]
         argv += ["--filter", "event=oom", "--filter", "event=die", "--format", "{{json .}}"]
         self._events = _lines(argv)
-        for target in (self._read_events, self._sample):
-            self._run(target)
+        self._run(self._read_events, reader=True)
+        self._run(self._sample)
 
     def observe_server(self, root: Path) -> None:
         """Once mongod answers: its counters every few seconds, over one connection. Without
@@ -69,18 +71,23 @@ class ContainerWatch:
             script = (root / SERVER_STATUS_SCRIPT).read_text(encoding="utf-8")
             argv = [self.docker, "exec", mongo, "mongosh", "--quiet", "--eval", script]
             self._status = _lines(argv)
-            self._run(self._read_status)
+            self._run(self._read_status, reader=True)
         except (OSError, RuntimeError) as error:
             self.server_status.append({"at": now(), "error": type(error).__name__})
 
-    def _run(self, target: Callable[[], None]) -> None:
+    def _run(self, target: Callable[[], None], *, reader: bool = False) -> None:
         thread = threading.Thread(target=target, daemon=True)
         thread.start()
         self._threads.append(thread)
+        if reader:
+            self._readers.append(thread)
 
     def stop(self) -> None:
-        """Before the run's containers are removed: their removal is no death."""
-        self._stopping.set()
+        """Before the run's containers are removed: their removal is no death. What Docker
+        reported until now is read first, so a death the tests ended beside still counts (Sol
+        S2-2, 31 Oct 2026); a second call changes nothing."""
+        if self._stopping.is_set():
+            return
         for reader in (self._events, self._status):
             if reader is not None:
                 with contextlib.suppress(OSError):
@@ -89,6 +96,9 @@ class ContainerWatch:
                     reader.wait(DOCKER_TIMEOUT_SECONDS)
                 except subprocess.TimeoutExpired:
                     reader.kill()
+        for thread in self._readers:
+            thread.join(DOCKER_TIMEOUT_SECONDS)
+        self._stopping.set()
         for thread in self._threads:
             thread.join(DOCKER_TIMEOUT_SECONDS)
         label = f"label={RUN_LABEL}={self.gate_run.run_id}"
