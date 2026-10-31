@@ -72,13 +72,9 @@ describe("label-list authoring", () => {
     expect(observed.itemId).toBeNull();
   });
 
-  it("saves a new item with a stable identity into a change set", async () => {
+  // A new item's save, across edits, is checked on the live form in authoringRoundTrip.test.ts.
+  it("lets a new item be saved once the current server check passes", () => {
     renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: null }));
-    const build = observed.commits?.()[0];
-    expect(build).toBeDefined();
-    const edits = await build?.(null);
-    expect(edits).toMatchObject([{ operation: "create", content: observed.content }]);
-    expect(edits?.[0]?.item_id).toBeTypeOf("string");
     expect(observed.blockedBy).toBeNull();
   });
 

@@ -18,7 +18,8 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
   Thread's content version, as `{"item": …}` would.
 - `workflows` names the library Workflows the project runs (optional). PCQ-5 checks the
   roles of these and of the project's own Workflows, not of every library Workflow
-  (built provisionally 2026-10-21, awaiting acceptance).
+  (built provisionally 2026-10-21, awaiting acceptance). Deriving a named Workflow puts the
+  project's copy in its place (PK-12).
 - `starters`, only in a library's bindings (optional): for a role its items read, the
   library's own artifact a new project starts from. A project created with the library
   pinned gets a copy of it as its own item, `derived_from` the library version, bound to
@@ -105,6 +106,17 @@ class ProjectBindings(DefinitionModel):
         """The item bound to `role`; `None` if the project binds no item to it."""
         target = self.roles.get(role)
         return None if target is None else ItemId.parse(target)
+
+    def with_workflow_switched(self, old: ItemId, new: ItemId) -> Self:
+        """These bindings with `new` in the place of `old` in `workflows`: the project runs its
+        own Workflow derived from a library's where it ran the library's (ADR-0037 D2)."""
+        return self.model_copy(
+            update={
+                "workflows": tuple(
+                    str(new) if workflow == str(old) else workflow for workflow in self.workflows
+                )
+            }
+        )
 
 
 @dataclass(frozen=True, slots=True)

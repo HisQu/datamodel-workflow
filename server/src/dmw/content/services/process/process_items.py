@@ -114,9 +114,8 @@ class ProcessItemService(ItemResolution):
                 "The project has no content yet.",
                 details={"resource_kind": "project_content", "project_id": str(project_id)},
             )
-        file_content = self._context.item_files.serialise(item_id, content)
         store = self._context.open_store(collection.collection_id)
-        return VersionRef(item_id=item_id, version=store.blob_id_of(file_content))
+        return self._context.item_files.version_of(item_id, content, store.blob_id_of)
 
     async def open_prompt(self, reference: VersionRef) -> PromptContent:
         content = await self._open(reference, ProjectItemKind.PROMPT)

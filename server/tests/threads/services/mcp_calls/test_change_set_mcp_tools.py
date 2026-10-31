@@ -14,27 +14,39 @@ import pytest
 from dmw.accounts import AccountRole, Principal
 from dmw.api.mcp.tool_framework import ToolContext
 from dmw.api.mcp.tools.change_set_digest import ChangeSetDigest
+from dmw.api.mcp.tools.change_set_proposals import ProposeChangeSet, ProposeInput
 from dmw.api.mcp.tools.change_sets import (
     ReadChangeSet,
     ReadChangeSetInput,
     ResubmitChangeSet,
     ResubmitInput,
 )
-from dmw.api.mcp.tools.outputs import ProposeChangeSet, ProposeInput
 from dmw.content.process.bindings import ModuleKind
-from dmw.content.public.process import PromptContent, StepContent
+from dmw.content.public.process import (
+    AgentStepDefinition,
+    PromptContent,
+    StepContent,
+    StepUse,
+)
 from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
-from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
+from tests.content.fictional_definitions import LABELS
+from tests.content.process.test_project_libraries import (
+    ROLE,
+    bindings_artifact,
+    fictional_library,
+)
 from tests.support import FakePins, admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -291,6 +303,95 @@ async def test_proposal_tool_passes_the_client_key_to_content(world: World) -> N
             ),
         )
     assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+async def test_a_turn_may_derive_only_if_it_may_change_every_kind_the_derivation_writes(
+    world: World,
+) -> None:
+    """Spec: PK-12 brief item 1, the allowed kinds (Sol R1 S1): module B asks the turn about
+    every item a derivation writes once expanded. A library prompt derived within the
+    library's Workflow also writes the step that pins it, so a turn that may change prompts,
+    Workflows and artifacts but not steps is refused; the prompt's copy alone is a prompt."""
+    library, version, step, flow = await fictional_library(world.content)
+    pinning = Proposal(world)
+    await pinning.add(bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)}))
+    await pinning.merge()
+    annotate = (await world.content.process_items.open_step(VersionRef.parse(step))).definition
+    assert isinstance(annotate, AgentStepDefinition)
+    context = await _context(world, kinds=("prompt", "workflow", "artifact"))
+
+    def derive(within: str | None) -> ProposeInput:
+        changed = PromptContent(kind="prompt", name="Annotate", text="Mark every place name.")
+        edit: dict[str, JsonValue] = {
+            "operation": "derive",
+            "source": annotate.prompt,
+            "content": changed.model_dump(mode="json"),
+            "within": within,
+        }
+        return ProposeInput.model_validate({"title": "Derive the prompt", "edits": [edit]})
+
+    with pytest.raises(DmwError) as refused:
+        await ProposeChangeSet().run(context, derive(flow))
+    copied = await ProposeChangeSet().run(context, derive(None))
+
+    assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+    assert refused.value.details["item_kinds"] == "step"
+    assert copied.result_summary["outcome"] == "proposed"
+    assert copied.result_summary["items"] == 1
+
+
+async def test_an_agent_derives_within_the_workflow_its_request_names_not_its_own(
+    world: World,
+) -> None:
+    """Spec: PK12-J1 as corrected (VF0-J2-02): an agent in a Thread that changes the process
+    derives a library step within the Workflow its request is about, which isn't the Workflow
+    its own Thread runs. The tool hands that `within` to module B as given, so the change set
+    holds the step's copy and the copy of that Workflow, and leaves the Thread's own Workflow
+    alone."""
+    library, version, _step, flow = await fictional_library(world.content)
+    pinning = Proposal(world)
+    labels = await pinning.add(LABELS)
+    await pinning.add(
+        bindings_artifact(
+            ModuleKind.PROJECT,
+            libraries={str(library): str(version)},
+            roles={ROLE: labels.split("@", maxsplit=1)[0]},
+        )
+    )
+    await pinning.merge()
+    context = await _context(world, kinds=("step", "workflow", "artifact"))
+    review = (await world.content.process_items.open_workflow(VersionRef.parse(flow))).steps[1]
+    assert isinstance(review, StepUse)
+    stored = await world.content.process_items.open_step(VersionRef.parse(review.step))
+    changed = stored.model_copy(
+        update={"definition": stored.definition.model_copy(update={"description": "Check twice."})}
+    )
+    edit: dict[str, JsonValue] = {
+        "operation": "derive",
+        "source": review.step,
+        "content": changed.model_dump(mode="json"),
+        "within": flow,
+    }
+
+    result = await ProposeChangeSet().run(
+        context, ProposeInput.model_validate({"title": "Improve the review", "edits": [edit]})
+    )
+
+    assert result.result_summary["outcome"] == "proposed"
+    change_set_id = result.result_summary["change_set_id"]
+    assert isinstance(change_set_id, str)
+    view = await world.content.project_change_sets.change_set_view(ChangeSetId.parse(change_set_id))
+    kinds = sorted((item.kind.value, item.change.value) for item in view.diff.items)
+    assert kinds == [("step", "added"), ("workflow", "added")]
+    (flow_copy,) = (item.new for item in view.diff.items if item.kind.value == "workflow")
+    (step_copy,) = (item.new for item in view.diff.items if item.kind.value == "step")
+    assert flow_copy is not None
+    assert step_copy is not None
+    derived = await world.content.process_items.open_workflow(flow_copy)
+    assert derived.derived_from_workflows == (VersionRef.parse(flow),)
+    review_now = derived.steps[1]
+    assert isinstance(review_now, StepUse)
+    assert review_now.step == str(step_copy)
 
 
 async def test_an_agent_pins_a_library_only_as_module_a_admits(world: World) -> None:

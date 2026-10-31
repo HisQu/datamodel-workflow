@@ -6,6 +6,7 @@ comparison, which is where a check could pass while checking nothing."""
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -87,3 +88,57 @@ def test_a_generator_that_wrote_nothing_fails(guard: ModuleType) -> None:
 
     assert len(found) == 1
     assert "the generator wrote no * files in out" in found[0]
+
+
+# Spec: the product lead, 31 Oct 2026: when a generated set is stale, the check leaves the fresh
+# files as one patch that `git apply`, at the repository root, turns the committed files into,
+# so a builder without the installed packages commits it instead of regenerating.
+def test_a_stale_set_leaves_a_patch_that_applies_to_the_fresh_files(
+    guard: ModuleType, tmp_path: Path
+) -> None:
+    committed = {"a.ts": "one\ntwo\n", "old.ts": "gone\n", "same.ts": "kept\n"}
+    fresh = {"a.ts": "one\nTWO\n", "new.ts": "added\n", "same.ts": "kept\n", "tail.ts": "no end"}
+    (tmp_path / "out").mkdir()
+    for name, content in committed.items():
+        (tmp_path / "out" / name).write_bytes(content.encode())
+    git = [
+        "git",
+        "-c",
+        "user.name=Fictional",
+        "-c",
+        "user.email=f@example.org",
+        "-c",
+        "core.autocrlf=false",
+    ]
+    for argv in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "committed"]):
+        subprocess.run([*git, *argv], cwd=tmp_path, check=True, capture_output=True)  # noqa: S603 - fixed git argv
+    patch = tmp_path / "generated.patch"
+    patch.write_bytes(guard.stale_patch(_set(guard), fresh, committed).encode())
+
+    subprocess.run([*git, "apply", str(patch)], cwd=tmp_path, check=True, capture_output=True)  # noqa: S603 - fixed git argv
+
+    assert {path.name: path.read_bytes().decode() for path in (tmp_path / "out").iterdir()} == fresh
+
+
+def test_a_generator_that_wrote_nothing_leaves_no_patch(guard: ModuleType) -> None:
+    assert guard.stale_patch(_set(guard), {}, {"a.ts": "one\n"}) == ""
+
+
+# Spec: Sol r1 on the patch (31 Oct 2026): a run that fails before it compares, a generator that
+# can't start included, leaves no earlier run's patch for a gate to collect as its own.
+def test_a_run_that_fails_before_comparing_leaves_no_earlier_patch(
+    guard: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    earlier = tmp_path / guard.CHECK_OUTPUTS / guard.PATCH_NAME
+    earlier.parent.mkdir(parents=True)
+    earlier.write_text("an earlier run's patch\n", encoding="utf-8")
+
+    def generate(_repository: Path, _scratch: Path) -> None:
+        message = "frontend/node_modules is missing"
+        raise guard.GenerationError(message)
+
+    monkeypatch.setattr(guard, "generate", generate)
+
+    with pytest.raises(guard.GenerationError):
+        guard.check(tmp_path, tmp_path / "scratch")
+    assert not earlier.exists()

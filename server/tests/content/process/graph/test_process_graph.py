@@ -10,11 +10,15 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
+from dmw.content.process.steps import StepContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.checks import CompetencyQuestionCheck, InferenceMode
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import GitObjectId, VersionRef
 from tests.content.process.graph.process_graph_inputs import (
     DERIVED_TYPE,
     IRIS,
@@ -78,6 +82,24 @@ def test_a_derived_workflow_names_its_source_version_and_its_project_type() -> N
     )
     assert f"{derived} <http://www.w3.org/ns/prov#wasDerivedFrom> <{source}> ." in text
     assert f"{derived} {RDF_TYPE} <{DMWP.term('Workflow').value}> ." in text
+
+
+def test_a_derived_step_names_its_exact_source_version() -> None:
+    """Spec: FR-WF-7, ADR-0037 D7 (PK-12): a project's copy of a step states the exact version
+    it was copied from, as a derived Workflow does."""
+    source = next(v for v in seed_versions() if isinstance(v.content, StepContent))
+    assert isinstance(source.content, StepContent)
+    definition = source.content.definition.model_copy(
+        update={"derived_from": (str(source.reference),)}
+    )
+    copy = ProcessItemVersion(
+        reference=VersionRef(ItemId.generate(), GitObjectId("c" * 40)),
+        content=source.content.model_copy(update={"definition": definition}),
+    )
+    text = graph_of([*seed_versions(), copy]).decode()
+    derived, origin = IRIS.item_version(copy.reference), IRIS.item_version(source.reference)
+    statement = f"<{derived.value}> <http://www.w3.org/ns/prov#wasDerivedFrom> <{origin.value}> ."
+    assert statement in text
 
 
 def test_a_runs_reviewed_annotations_are_an_annotation_set() -> None:

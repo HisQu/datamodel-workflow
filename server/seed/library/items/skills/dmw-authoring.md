@@ -2,7 +2,7 @@
 <!-- item_id: 01a15806-d722-75c5-a78e-28c3d76da4f4 -->
 <!-- name: dmw-authoring -->
 <!-- description: Search and reuse process items first, then validate and propose changes for curator review. -->
-<!-- file: references/process-formats.md = artifact 01a15806-d722-75c5-a78e-28c59ae9f530@560f2f98ce914122b9a7f37325b9e8ea1dd73a8c -->
+<!-- file: references/process-formats.md = artifact 01a15806-d722-75c5-a78e-28c59ae9f530@e1f5eaead99ad1c29c2794a10beb1089493dd18d -->
 <!-- file: references/process-modelling-conventions.md = artifact 01a158a5-a008-7435-93ec-bfd724a218dd@4b44d5cc032fc94e7cadfd45019a6978d0f060c4 -->
 
 # DMW authoring
@@ -25,10 +25,10 @@ Read `references/process-formats.md` for formats and `references/process-modelli
 ## Steps
 
 1. Understand the requested result. If ambiguous, ask one question and stop.
-2. Search before creating anything. Read promising matches. Prefer unchanged reuse, then a different data binding, then a parameter or new version, and only then a new item. Never copy an item to change it slightly. Tools reuse pinned HisQu packages, including Embedding and the others, rather than reimplementing them.
+2. Search before creating anything. Read promising matches. Prefer unchanged reuse, then a different data binding, then a parameter or new version, and only then a new item. Never copy one of this project's items to change it slightly. Tools reuse pinned HisQu packages, including Embedding and the others, rather than reimplementing them.
 3. Before changing an item, call `item_usages` on its bare ID; read affected consumers and their pinned versions. Read the running Workflow and affected dependencies. Preserve the item's purpose and change only what is needed.
 4. Follow pins up through consuming steps, Workflows and parent Workflows in the same change set. Floating artifact references remain bound per Thread.
-5. An item of a library this project pins, such as the DMW basis, is changed in this project only by deriving it (`item_usages` names a library consumer's library). Create a new item in this project from the library item's content with your change; a Workflow names the library version it varies in `derived_from`. Change this project's items that pin the library item to the new one, and derive each library Workflow that uses it the same way, up to the Workflow this project runs. All of it goes into the one change set. A change every project needs belongs in the library itself, through its own review.
+5. An item of a library this project pins, such as the DMW basis, is changed in this project only by deriving it (`item_usages` names a library consumer's library). Propose one `derive` edit: `source` is the exact version you read, `content` the item with your change, and `within` the Workflow version the request is about: the one the person names or works in, never the Workflow of this Thread when this Thread is the one changing the process. If the item sits in several Workflows and the request doesn't say which, ask which one and stop. DMW makes this project's copy, which records `source` in `derived_from`, copies each library Workflow on the way to `within`, moves this project's own Workflows there to the copy, and runs the new Workflow where the project ran the library's; it refuses a `within` that doesn't run `source`. Never assemble the copies, their IDs or their pins yourself. Everything else keeps its exact pins, all in the one change set. A change every project needs belongs in the library itself, through its own review.
 6. Validate every changed item; fix problems and validate again. Stop after 15 item reads if the change or its consumers remain unclear, report what is known and ask.
 7. Propose one change set. Its description names what was reused and why anything new was needed. Address a review's **possible duplicate** finding by comparing the suggested match and reusing or extending it, or explaining the distinct need before merge.
 8. Answer in plain words: list changed and reused items, what curators should check and any tool limitations. Say it runs only after a curator merges it, in a new Thread or a fork of this one.

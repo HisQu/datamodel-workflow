@@ -102,23 +102,19 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   };
   /**
    * F33's one question (ADR-0033 D4, P5's buttons): update the Workflow that pins the step,
-   * in its edit Thread, or derive a new Workflow from it. Either way the run goes on as a
-   * branch once the new version is there (the fork view's "newest versions").
+   * in its edit Thread, or derive a new Workflow from it. Deriving edits it as this Run's
+   * Workflow runs it, so its save makes the project's own copy and of each Workflow on the way
+   * (ADR-0037 D7). Either way the run goes on as a branch once the new version is there (the
+   * fork view's "newest versions").
    */
   const editWorkflow = (edit: WorkflowEdit) => {
     setEditing(false);
     if (step === undefined) return;
-    if (edit === "update") {
+    if (edit === "update" || overview.workflow === null) {
       editPinningWorkflow();
     } else {
-      preparation.prepare({
-        kind: "author",
-        projectId: overview.projectId,
-        returnTo: here,
-        itemKind: "workflow",
-        draft: { derived_from: [step.inWorkflow], edit_step: step.stepKey },
-        name: step.inWorkflowName ?? "",
-      });
+      const pinning = { itemKind: "workflow" as const, name: step.inWorkflowName ?? step.inWorkflow, reference: step.inWorkflow };
+      preparation.prepare(editIntent(overview.projectId, pinning, here, { within: overview.workflow }));
     }
   };
   const valuesHere = mayRun && plan?.stepKind !== "human" ? runValues : null;

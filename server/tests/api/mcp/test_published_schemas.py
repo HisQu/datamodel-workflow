@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 _LIBRARY_STEPS: Final = Path(__file__).resolve().parents[3] / "seed/library/items/steps"
-_OPERATIONS: Final = {"create", "replace", "patch_rdf", "remove"}
+_OPERATIONS: Final = {"create", "replace", "patch_rdf", "remove", "derive"}
 _PROCESS_ASSISTANTS: Final = frozenset(
     {"Talk to the process assistant", "Propose the process change"}
 )
@@ -109,8 +109,9 @@ def test_every_published_input_schema_keeps_its_types_within_the_budget(name: st
 def test_each_library_proposal_shows_the_agent_every_edit_and_kind_it_may_make(
     step: str, kinds: tuple[str, ...]
 ) -> None:
-    """The step's agent sees the four edit operations and only the kinds it may change,
-    each with its full type; only the process assistant's largest kinds are left out."""
+    """The step's agent sees the five edit operations (PK-12 added `derive`) and only the
+    kinds it may change, each with its full type; only the process assistant's largest kinds
+    are left out."""
     schema = MCP_TOOLS["propose_change_set"].descriptor(_scope(kinds))["inputSchema"]
     assert isinstance(schema, dict)
     assert type_bytes(schema) <= _budget()

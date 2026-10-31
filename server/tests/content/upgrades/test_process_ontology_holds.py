@@ -447,6 +447,11 @@ def test_a_held_project_starts_only_the_edit_thread_of_a_named_item(client: Test
     # By destination, as the web app's "Edit by hand" names it.
     started = _start(api, project_id, edit_workflow, {"edit.item": held_shapes})
     assert isinstance(started, dict)
+    # Changed as a Workflow version runs it (ADR-0037 D7), the edit still names that item.
+    within = _start(
+        api, project_id, edit_workflow, {"edit.item": f"{held_shapes} within {edit_workflow}"}
+    )
+    assert isinstance(within, dict)
 
     # Its repair merges, and the project is current again.
     merged_change_set(
