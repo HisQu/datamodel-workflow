@@ -75,3 +75,31 @@
   margin-top: 0.25rem;
 }
 
+
+/*
+ * A narrow graph view gives its first screen to the graph (T1-5): the view sizes its controls by
+ * its own width, not the window's, as a pane beside others is narrow too. Its card and
+ * direction choices become one line of selects, and the closed legend keeps the step kinds and
+ * the raised hand; the lines and ports wait for the opened list.
+ */
+.app-process-view {
+  container-type: inline-size;
+}
+
+.app-process-view .app-view-choice-select {
+  display: none;
+}
+
+@container (max-width: 40rem) {
+  .app-process-view .app-view-choice-buttons {
+    display: none;
+  }
+
+  .app-process-view .app-view-choice-select {
+    display: block;
+  }
+
+  .app-process-view .app-flow-legend:not(.app-flow-legend-open) .app-flow-legend-secondary {
+    display: none;
+  }
+}

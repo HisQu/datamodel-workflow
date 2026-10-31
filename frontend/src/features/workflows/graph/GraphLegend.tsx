@@ -12,27 +12,29 @@ import { kindAxesWords, type StepDefinitionKind } from "./stepKind";
 
 /**
  * What every mark on the graph means (P-14, D14; F40, R-10, F112), said once each (F60): the
- * step kinds' icons first, the marks a reader meets first, each with what the kind says on the
- * two step axes, and the raised hand of a step that needs a person's input although its kind
- * doesn't (WD-1+3), then the three edges and the
+ * step kinds' icons first, the marks a reader meets first, each meaning with what the kind says
+ * on the two step axes, and the raised hand of a step that needs a person's input although its
+ * kind doesn't (WD-1+3), then the three edges and the
  * dotted line into a step that waits for Run, an input's required and optional outlines in
  * one entry, a port's name and data type, and the hollow output no later step uses. Each
  * mark is drawn by the canvas's own components (`StepKindMark`, `EdgeLine`, `PortMark`,
  * `InputTab`, `PortType`), so the legend shows exactly what the canvas does; a step kind's
  * word comes from the process ontology, as on its cards, and its meaning is said in the
  * Help glossary's own words (IM-RULES P-F). One list: opening it
- * shows each meaning beside its own mark, and the rule for crossings beneath (F112). The
- * read view and the editor show the same legend.
+ * shows each meaning beside its own mark, and the rule for crossings beneath (F112). Closed, a
+ * narrow view keeps the kinds and the hand and leaves the lines and ports to the opened list
+ * (T1-5). The read view and the editor show the same legend.
  */
 
 /** `workflows.legend.samples.<key>` and `workflows.legend.meanings.<key>`; a step kind has a meaning only. */
 type SampleKey = "passesResult" | "readsSaved" | "then" | "waitsForRun" | "inputNeed" | "portLabel" | "unused";
 
-/** One entry: its mark with its name, and what it means. */
+/** One entry: its mark with its name, and what it means; a secondary one waits for the opened list in a narrow view. */
 interface LegendEntry {
   readonly key: string;
   readonly mark: ReactNode;
   readonly meaning: string;
+  readonly secondary: boolean;
 }
 
 /** The step kinds a card shows, in the order of `StepKindMark`'s icons. */
@@ -49,10 +51,11 @@ export default function GraphLegend() {
     key,
     mark: <>{sample}{t(`workflows.legend.samples.${key}`)}</>,
     meaning: t(`workflows.legend.meanings.${key}`),
+    secondary: true,
   });
   const entries: readonly LegendEntry[] = [
-    ...STEP_KINDS.map((kind) => ({ key: kind, mark: <KindMark kind={kind} />, meaning: helpSection(language, "glossary", `step-${kind}`).body })),
-    { key: "personInput", mark: <><PersonInputMark words={t("workflows.axes.needsPerson")} />{t("workflows.axes.needsPerson")}</>, meaning: t("workflows.legend.meanings.personInput") },
+    ...STEP_KINDS.map((kind) => ({ key: kind, mark: <StepKindMark kind={kind} />, meaning: kindMeaning(helpSection(language, "glossary", `step-${kind}`).body, kindAxesWords(kind, t)), secondary: false })),
+    { key: "personInput", mark: <><PersonInputMark words={t("workflows.axes.needsPerson")} />{t("workflows.axes.needsPerson")}</>, meaning: t("workflows.legend.meanings.personInput"), secondary: false },
     ...EDGE_KIND_ORDER.map((kind) => sampled(EDGE_KINDS[kind].sample, <LineSample kind={kind} waitsForRun={false} />)),
     sampled("waitsForRun", <LineSample kind="then" waitsForRun={true} />),
     sampled("inputNeed", <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></>),
@@ -62,8 +65,8 @@ export default function GraphLegend() {
   return (
     <div className="app-flow-legend-block">
       <ul className={open ? "app-flow-legend app-flow-legend-open" : "app-flow-legend"} aria-label={t("workflows.legend.label")}>
-        {entries.map(({ key, mark, meaning }) => (
-          <li key={key} title={open ? undefined : meaning}>
+        {entries.map(({ key, mark, meaning, secondary }) => (
+          <li key={key} title={open ? undefined : meaning} className={secondary ? "app-flow-legend-secondary" : undefined}>
             <span className="app-flow-legend-mark">{mark}</span>
             {open ? <span className="app-flow-legend-meaning">{meaning}</span> : null}
           </li>
@@ -77,16 +80,9 @@ export default function GraphLegend() {
   );
 }
 
-/** A kind's mark and what the kind itself says on the two step axes (WD-1+3), so a card marks only the rest. */
-function KindMark({ kind }: { kind: StepDefinitionKind }) {
-  const { t } = useTranslation();
-  const words = kindAxesWords(kind, t);
-  return (
-    <>
-      <StepKindMark kind={kind} />
-      {words.length === 0 ? null : <span className="app-flow-legend-axes app-text-muted text-xs">{words.join(" · ")}</span>}
-    </>
-  );
+/** A kind's meaning, then what the kind itself says on the two step axes (WD-1+3), so a card marks only the rest; said once, in the meaning, not beside the mark (T1-5). */
+function kindMeaning(body: string, axes: readonly string[]): string {
+  return axes.length === 0 ? body : `${body} ${axes.join(" · ")}.`;
 }
 
 /**
