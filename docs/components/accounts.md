@@ -684,8 +684,9 @@ were rejected: a second record that drifts from what people hold.
   login refusal's `details.waits_for`, the acceptance response and the pending list. Approving
   is offered only where it is the administrator's turn.
 - **Stored data:** additive. New optional fields on invitations and installation-settings
-  records read as before when missing (`test_records_stored_before_the_change_read_as_before`);
-  one new collection. No migration.
+  records read as before when missing; one new collection, which the storage step creates with
+  its index at start. No record is rewritten and no migration runs
+  (`test_the_server_takes_up_a_database_of_records_from_before_by_itself`).
 - Tests: `tests/accounts/test_onboarding.py`, `test_group_curation.py`.
 
 ## Carry-over

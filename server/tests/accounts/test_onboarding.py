@@ -11,6 +11,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+from pymongo import MongoClient
 
 from dmw.accounts import (
     AccountRole,
@@ -24,15 +25,19 @@ from dmw.accounts import (
     PasswordCredentials,
     ProjectRole,
     SessionTransport,
+    build_accounts_module,
 )
+from dmw.accounts.persistence.groups import GROUP_CURATIONS_COLLECTION_NAME
 from dmw.accounts.persistence.invitations import INVITATIONS_COLLECTION_NAME
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.signup_support import last_email, register, sent_emails, token_in
 from tests.accounts.support import (
     CLIENT_ADDRESS,
     PASSWORD,
+    TEST_CURATABLE_ITEM_KINDS,
     DeliveringEmailSender,
     create_project,
     email,
@@ -41,6 +46,7 @@ from tests.accounts.support import (
     principal_of,
     set_up_administrator,
 )
+from tests.mongo_databases import TEST_MONGO_URL
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -284,11 +290,14 @@ async def test_new_accounts_join_the_default_groups_once(accounts: AccountsModul
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_records_stored_before_the_change_read_as_before(
-    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+async def test_the_server_takes_up_a_database_of_records_from_before_by_itself(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings, clock: ControlledClock
 ) -> None:
-    """Stored data stays as it is (server-db-permanent): an invitation and a settings record
-    without the new fields read as no groups, no approval and no default groups."""
+    """Stored data stays as it is (server-db-permanent; the orchestrator, 31 Oct): a database
+    holding only records from before F133 (accounts, an invitation and installation settings
+    without the new fields, no group curation collection) is taken up by a server starting on
+    it. It creates `accounts_group_curations` with its unique index, rewrites no record, and
+    reads the old ones as no groups, no approval and no default groups."""
     administrator = await set_up_administrator(accounts)
     admin = principal_of(administrator)
     await accounts.invitations.invite(
@@ -302,18 +311,41 @@ async def test_records_stored_before_the_change_read_as_before(
         replace(await _installed(accounts, admin), members_create_projects=False),
         reason="Fictional: a record to age.",
     )
-    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
-        invitations = connection.document_collection(INVITATIONS_COLLECTION_NAME)
-        events = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
-        assert await invitations.update_many(
+    database = mongo_accounts_settings.mongo.database_name
+    with MongoClient[dict[str, object]](TEST_MONGO_URL) as client:
+        old = client[database]
+        old.drop_collection(GROUP_CURATIONS_COLLECTION_NAME)
+        old[INVITATIONS_COLLECTION_NAME].update_many(
             {}, {"$unset": {"group_ids": "", "approves_account": ""}}
         )
-        assert await events.update_many(
+        old[PERMISSION_EVENTS_COLLECTION_NAME].update_many(
             {"change": "installation_settings_changed"},
             {"$unset": {"settings.new_account_groups": ""}},
         )
+        before = {name: list(old[name].find()) for name in old.list_collection_names()}
 
-    (offer,) = await accounts.invitations.list_invitations(admin, None)
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        started = build_accounts_module(
+            connection,
+            mongo_accounts_settings.accounts,
+            connector_hub=mongo_accounts_settings.threads.connector_hub,
+            clock=clock,
+            events=EventBus(),
+            curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+        )
+        await started.ensure_storage_ready()
+        (offer,) = await started.invitations.list_invitations(admin, None)
+        settings = await _installed(started, admin)
+
+    with MongoClient[dict[str, object]](TEST_MONGO_URL) as client:
+        new = client[database]
+        indexes = {
+            index["name"]: index for index in new[GROUP_CURATIONS_COLLECTION_NAME].list_indexes()
+        }
+        after = {name: list(new[name].find()) for name in before}
+    assert indexes["project_group_unique"]["unique"] is True
+    assert after == before
     assert offer.invitation.group_ids == frozenset()
     assert not offer.invitation.approves_account
-    assert (await _installed(accounts, admin)).new_account_groups == frozenset()
+    assert settings.new_account_groups == frozenset()
+    assert not settings.members_create_projects
