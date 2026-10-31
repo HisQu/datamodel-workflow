@@ -21,7 +21,7 @@ from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.triple_diff import diff_graphs
 from dmw.content.services.change_sets.check_runs import base_check_run
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import types_at
+from dmw.content.services.process.model_closure import version_types
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -81,7 +81,7 @@ class ConflictChecker:
                 store,
                 head,
                 codec=context.item_files,
-                types=types_at(context, at_head, store),
+                types=version_types(context, at_head, store),
                 changed_terms=changed_terms,
                 own_changes=own_changes,
             )
@@ -102,14 +102,14 @@ class ConflictChecker:
                         store,
                         context.item_files,
                         context.step_catalogue,
-                        types_at(context, at_base, store),
+                        version_types(context, at_base, store),
                     ).items,
                     context.process_indexes.at(
                         at_head,
                         store,
                         context.item_files,
                         context.step_catalogue,
-                        types_at(context, at_head, store),
+                        version_types(context, at_head, store),
                     ).items,
                     threshold=context.possible_duplicate_similarity,
                 )

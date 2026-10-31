@@ -2,7 +2,7 @@
 for on their behalf (ADR-0032 D4, D7; Johannes, 27 Oct, point 8; built provisionally,
 awaiting acceptance). The one place these rules are written: `prepare` plans a Workflow's
 steps with them before a start, a Thread plans its steps with what has run, and a step run
-resolves its values with `step_values`. Pure.
+resolves its values by them (`step_values.py`). Pure.
 
 - **Sources**, the most specific first: this run's value; the output of the earlier step
   the input is wired to (`wired_output`); an output an earlier Workflow of the Thread made,
@@ -20,13 +20,17 @@ resolves its values with `step_values`. Pure.
   for, and of the steps those wait for, recursively, are asked at the step that waits. The
   person fills them once there; each value goes to the step that takes it, by destination
   (`<flat step key>.<input>`). A step is visited once, so a cycle ends.
+- **A person** gives a required input a run's value fills when no source does. A placement
+  needs a person when one of its inputs asks one before anything ran, or when a person
+  answers it; otherwise its inputs are covered by wires, defaults and the Thread's data
+  (Johannes, 30 Oct 11:35; "Yes", 14:20).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.declarations.fitting import (
     GIVEN_SOURCES,
@@ -45,6 +49,7 @@ from dmw.content.process.declarations.item_references import (
     takes_one_item,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
+from dmw.content.process.declarations.step_axes import KIND_AXES, StepKind
 from dmw.content.process.declarations.step_declarations import (
     InputTarget,
     input_target,
@@ -69,13 +74,9 @@ if TYPE_CHECKING:
     from dmw.content.process.steps import StepDefinition
     from dmw.content.project.item_kinds import ProjectItemKind
 
-type StepKind = Literal["agent", "human", "tool", "talk"]
 type Wire = tuple[str, str]
 """(flat key of the earlier step, its output part)."""
 
-_FILLED: Final[tuple[str, str]] = ("", "")
-"""In `step_values`: the wire of a slot a picked entry fills."""
-_NO_WIRES: Final[Mapping[str, tuple[str, str]]] = MappingProxyType({})
 _NO_VALUES: Final[Mapping[str, JsonValue]] = MappingProxyType({})
 _AT_HAND: Final = frozenset({ValueSource.RUN_VALUE, ValueSource.WIRED_OUTPUT})
 """The sources a slot takes before an output carried in by a switch (F126)."""
@@ -133,6 +134,9 @@ class PlannedInput:
     """An output can fill it: an input slot (W-4), which a wire fills within the Workflow and
     a carried output across a switch (F126). A binding takes the Thread's, a tool parameter a
     value."""
+    asks_person: bool = False
+    """With this plan's facts, a person gives it: it is required, a run's value fills it, and
+    nothing else does (`_asks_person`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,10 +170,24 @@ class StepPlan:
     llm_requirements: LlmRequirements | None = None
     """An agent step's LLM route slot and what the route must meet (F106); `None` for a
     human or tool step."""
+    person_inputs: tuple[str, ...] = ()
+    """The placement's inputs a person gives, by its wires and defaults alone: those that
+    ask a person before anything ran and without this run's values. Whatever the plan's
+    facts, so a step keeps its kind while a run fills it (Johannes, 30 Oct)."""
+    uses_llm: bool | None = None
+    """An LLM carries out part of the step (`StepDeclarations.uses_llm`); `None` while its
+    tool doesn't resolve."""
 
     @property
     def ready(self) -> bool:
         return not self.waits_for and not self.reasons
+
+    @property
+    def needs_person(self) -> bool:
+        """A person gives one of its inputs, or answers it: a person step asks for a
+        response and a talk step for a request, whatever their inputs (Johannes, 30 Oct:
+        "any step that takes an open Input … is a human step")."""
+        return bool(self.person_inputs) or KIND_AXES[self.step_kind].needs_person is True
 
 
 def step_plans(
@@ -198,7 +216,9 @@ def step_plans(
             types=types,
         )
         if found is not None:
-            own[step.key] = replace(own[step.key], llm_requirements=found.llm_requirements)
+            own[step.key] = replace(
+                own[step.key], llm_requirements=found.llm_requirements, uses_llm=found.uses_llm
+            )
     return tuple(replace(plan, asked=_asked(plan, own, types)) for plan in own.values())
 
 
@@ -233,6 +253,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
     model."""
     takes_values = value_inputs(definition)
     planned: list[PlannedInput] = []
+    person_inputs: list[str] = []
     waits_for: list[str] = []
     reasons: list[DisabledReason] = []
     for declaration in inputs:
@@ -252,6 +273,15 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
             source, value = ValueSource.CARRIED_OUTPUT, carried[name]
         if source is ValueSource.MISSING and takes:
             source, value = default_source, default
+        # The placement's own answer: the same sources, as if nothing had run and no value
+        # was given (`NOTHING_RAN`), so a step keeps its kind while a run fills it.
+        unrun, _ = _source(
+            declaration, target, wire, NOTHING_RAN, _NO_VALUES, takes=takes, types=types
+        )
+        if unrun is ValueSource.MISSING and takes:
+            unrun = default_source
+        if _asks_person(declaration, unrun, takes=takes):
+            person_inputs.append(name)
         planned.append(
             PlannedInput(
                 declaration,
@@ -264,6 +294,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 lineages=lineages_of(declaration, types),
                 item_kinds=item_kinds_of(declaration, types) if takes else (),
                 takes_output=target is InputTarget.SLOT,
+                asks_person=_asks_person(declaration, source, takes=takes),
             )
         )
         if source is ValueSource.WIRED_PENDING and wire is not None and wire[0] not in waits_for:
@@ -278,7 +309,15 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         inputs=tuple(planned),
         waits_for=tuple(waits_for),
         reasons=tuple(reasons),
+        person_inputs=tuple(person_inputs),
     )
+
+
+def _asks_person(declaration: InputDeclaration, source: ValueSource, *, takes: bool) -> bool:
+    """A person gives the input: it is required, a run's value fills it, and no source does.
+    A binding takes the Thread's and a slot only a ranking reads takes an entry, so neither
+    asks a person; a default of `false`, `0` or `""` is a value."""
+    return source is ValueSource.MISSING and takes and declaration.required
 
 
 def _source(  # noqa: PLR0913 - one input and everything that may fill it
@@ -395,79 +434,4 @@ def as_destinations(step_key: str, by_name: Mapping[str, JsonValue]) -> Mapping[
     """One flat step's entries by destination: `at_step` the other way round."""
     return MappingProxyType(
         {f"{step_key}{DESTINATION_SEPARATOR}{name}": value for name, value in by_name.items()}
-    )
-
-
-@dataclass(frozen=True, slots=True)
-class StepValues:
-    """A step run's input values, checked and resolved."""
-
-    values: Mapping[str, JsonValue]
-    """Each slot or tool parameter a value fills: this run's value, else, unless an entry
-    or a wire fills it, the Workflow's default, else the step's."""
-    sources: Mapping[str, ValueSource]
-    """Where each of `values` came from."""
-    problems: tuple[DisabledReason, ...]
-
-
-def step_values(  # noqa: PLR0913 - the step and its values, then what fills the rest by keyword
-    definition: StepDefinition,
-    inputs: tuple[InputDeclaration, ...],
-    values: Mapping[str, JsonValue],
-    *,
-    workflow_defaults: Mapping[str, JsonValue],
-    wires: Mapping[str, Wire] = _NO_WIRES,
-    facts: WiringFacts = NOTHING_RAN,
-    entries: frozenset[str] = frozenset(),
-    types: TypeModel,
-) -> StepValues:
-    """A step run's values against the step's declared inputs, by `plan_step`'s rules.
-    Problems: a value for no input or for one no value fills, a value that does not fit,
-    whether this run's or a default (`source` names which), and a required slot or
-    parameter nothing fills. `workflow_defaults`: the Workflow's default of each of this
-    step's inputs (`workflow_defaults_at`). `wires` and `facts`: the step's wires and what
-    has run, so a wired slot takes the output, waits while its step has not run (no value,
-    no problem: reading it finds no output yet), and takes its default once its step ran
-    and gave nothing. `entries`: the slots a picked entry fills; `types`, the closure's type
-    model. Bindings are the selectors' to read, so they are left out."""
-    declared = {item.name: item for item in inputs}
-    problems: list[DisabledReason] = []
-    for name in values:
-        declaration = declared.get(name)
-        if declaration is None:
-            problems.append(DisabledReason(DisabledCode.UNKNOWN_INPUT, name, ()))
-        elif not _takes_values(definition, declaration, types):
-            problems.append(
-                DisabledReason(DisabledCode.NOT_A_VALUE_INPUT, name, declaration.accepts)
-            )
-    plan = plan_step(
-        "",
-        definition,
-        tuple(
-            item
-            for item in inputs
-            if input_target(definition, item, types) is not InputTarget.BINDING
-        ),
-        wires=MappingProxyType({**wires, **dict.fromkeys(entries, _FILLED)}),
-        facts=replace(facts, produced=facts.produced | {_FILLED}),
-        values=MappingProxyType(
-            {name: value for name, value in values.items() if name in declared}
-        ),
-        workflow_defaults=workflow_defaults,
-        types=types,
-    )
-    given = [item for item in plan.inputs if item.source in GIVEN_SOURCES]
-    return StepValues(
-        values=MappingProxyType({item.declaration.name: item.value for item in given}),
-        sources=MappingProxyType({item.declaration.name: item.source for item in given}),
-        problems=(*problems, *plan.reasons),
-    )
-
-
-def _takes_values(
-    definition: StepDefinition, declaration: InputDeclaration, types: TypeModel
-) -> bool:
-    target = input_target(definition, declaration, types)
-    return target is InputTarget.PARAMETER or (
-        target is InputTarget.SLOT and declaration.name in value_inputs(definition)
     )

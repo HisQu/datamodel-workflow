@@ -11,6 +11,7 @@ from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
 from dmw.content.process.datatypes.base_types import BaseType
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration
 from dmw.content.process.definition_values import RoleItemSelector
@@ -380,6 +381,7 @@ def graph_of(
             content_version=CONTENT_VERSION,
             project_id=PROJECT,
             versions=tuple(versions),
+            types=core_types(),
             curators={kind: frozenset({CURATOR}) for kind in PROCESS_ITEM_KINDS},
             libraries=libraries,
             builtin_tools=ThreadsStepCatalogue().listing().builtin_tools,

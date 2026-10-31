@@ -10,7 +10,7 @@ from dmw.content.process.discovery.library_search import list_items, search_item
 from dmw.content.process.discovery.ranking import rank_items
 from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import types_at
+from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -114,7 +114,7 @@ class ProcessDiscoveryService:
                 store,
                 context.item_files,
                 context.step_catalogue,
-                types_at(context, version, store),
+                version_types(context, version, store),
             )
 
         return await in_worker_thread(index)

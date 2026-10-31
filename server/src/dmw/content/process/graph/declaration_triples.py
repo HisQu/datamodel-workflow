@@ -209,7 +209,7 @@ def pinned_declaration_statements(
     resolved = {**pinned_items, **contents}
 
     def tool_of(definition: StepDefinition) -> ToolInterface | None:
-        return _tool(definition, resolved.get, builtin_tools)
+        return resolved_tool(definition, resolved.get, builtin_tools)
 
     for reference, content in contents.items():
         subject = iris.item_version(reference)
@@ -303,7 +303,7 @@ def _pinned_workflow(
     )
 
 
-def _tool(
+def resolved_tool(
     definition: StepDefinition, read: DefinitionReader, builtin_tools: BuiltinTools
 ) -> ToolInterface | None:
     """A tool step's item tool among the versions or its built-in tool; `None` for other

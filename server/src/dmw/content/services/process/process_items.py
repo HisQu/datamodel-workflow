@@ -36,7 +36,7 @@ from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.draft_checks import draft_shape_violations
 from dmw.content.services.process.item_resolution import ItemResolution
-from dmw.content.services.process.model_closure import types_at
+from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.process_repository import (
     draft_version,
     is_reviewed,
@@ -217,7 +217,7 @@ class ProcessItemService(ItemResolution):
         def collect() -> frozenset[VersionRef]:
             modules = searched_modules(self._context, version)
             flat = flatten_in(modules, workflow, self._context.item_files)
-            types = types_at(self._context, version)
+            types = version_types(self._context, version)
             return run_versions(flat, modules, self._context.item_files, types)
 
         return await in_worker_thread(collect)
@@ -232,7 +232,7 @@ class ProcessItemService(ItemResolution):
         def collect() -> frozenset[ItemId]:
             modules = searched_modules(self._context, version)
             flat = flatten_in(modules, workflow, self._context.item_files)
-            types = types_at(self._context, version)
+            types = version_types(self._context, version)
             return run_reads(flat, modules, self._context.item_files, types)
 
         return await in_worker_thread(collect)

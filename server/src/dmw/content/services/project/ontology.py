@@ -24,7 +24,7 @@ from dmw.content.ontology.term_cards import TermRelations, term_card_values, ter
 from dmw.content.ontology.term_details import term_details
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import ClosureView, model_closure, types_at
+from dmw.content.services.process.model_closure import ClosureView, model_closure, version_types
 from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -326,7 +326,7 @@ class OntologyService:
                 store,
                 content_version.commit,
                 codec=context.item_files,
-                types=types_at(context, content_version, store),
+                types=version_types(context, content_version, store),
                 changed_terms=frozenset({iri}),
                 own_changes={},
             )

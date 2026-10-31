@@ -48,7 +48,7 @@ from dmw.content.process.declarations.input_sources import (
 )
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import types_at
+from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.process_listing import (
     ListedModule,
     ListingScope,
@@ -208,8 +208,7 @@ class ProcessContractService:
 
     async def type_model(self, version: CollectionVersionRef) -> TypeModel:
         """The data types of the version's pinned closure (D1)."""
-        context = self._context
-        return await in_worker_thread(lambda: types_at(context, version))
+        return await in_worker_thread(lambda: version_types(self._context, version))
 
     async def workflow_defaults(
         self, version: CollectionVersionRef, workflow: VersionRef, step_key: str

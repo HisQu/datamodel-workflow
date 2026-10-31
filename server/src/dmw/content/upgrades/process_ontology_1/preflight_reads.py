@@ -10,7 +10,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import model_closure, types_at
+from dmw.content.services.process.model_closure import model_closure, version_types
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.upgrades.process_ontology_1.currentness import KnownAnswers, is_current
 from dmw.content.upgrades.process_ontology_1.preflight import (
@@ -142,7 +142,7 @@ class PreflightReads:
                 closure_modules=lambda: tuple(
                     model_closure(self._context, version, store).modules()
                 ),
-                types=types_at(self._context, version, store),
+                types=version_types(self._context, version, store),
                 only=only,
                 moved=moved,
             )
@@ -159,7 +159,7 @@ class PreflightReads:
         types; synchronous."""
         if len(self._known) > _KNOWN_BLOBS:
             self._known.clear()
-        types = types_at(self._context, version, store)
+        types = version_types(self._context, version, store)
         return is_current(
             store, version.commit, self._context.item_files, self._known, others, types=types
         )
