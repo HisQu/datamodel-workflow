@@ -171,7 +171,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   // Derived within the Run's Workflow where the person chose Derive; a Workflow this project doesn't hold is derived as the root itself.
   const chosenWithin = useDerivationRoot();
   const [derivation] = useState(() => derivationOf(chosenWithin, base.reference));
-  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [carrying(await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft), copies)]], [projectId, base, draft, derivation, copies]);
+  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [carrying(await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft), copies, base.reference)]], [projectId, base, draft, derivation, copies]);
 
   return (
     <div className="space-y-3">

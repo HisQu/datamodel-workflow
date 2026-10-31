@@ -6310,6 +6310,11 @@ export interface components {
             /** Edit */
             edit: components["schemas"]["ReplaceItemBody"] | components["schemas"]["DeriveItemBody"];
             /**
+             * Opened
+             * @description The Workflow version the editor opened: a placement the draft changed since is never continued in an earlier save's copy.
+             */
+            opened: string;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */

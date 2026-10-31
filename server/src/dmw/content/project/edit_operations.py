@@ -100,6 +100,10 @@ class CarryCopies:
     edit: ReplaceItem | DeriveItem
     """The Workflow's own edit: its content is the editor's draft."""
     copies: tuple[CarriedCopy, ...]
+    opened: VersionRef
+    """The Workflow version the editor opened, which the draft started from: a placement the
+    draft kept as opened may continue in the copy an earlier save made; one it changed is the
+    person's choice and is never continued."""
 
 
 type ItemEdit = CreateItem | ReplaceItem | PatchRdfItem | RemoveItem
