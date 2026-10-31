@@ -16,14 +16,18 @@ if TYPE_CHECKING:
 
     from .phases import PhaseLog
 
+QUICK_GROUP: Final = "quick"
+"""The static leaves that take seconds and need no installed packages, marked in the justfile: a
+builder's gate runs them on its own PC before it submits anything (cli.quick_checks)."""
 SERVER_TESTS_RECIPE: Final = "check-server-tests"
 """The database-free server tests: the static lane runs them only with its DB_FREE_TESTS
 stage, as a builder's gate does; a full gate's server lane runs the whole suite."""
 
 
-def check_recipes(snapshot: Path) -> list[str]:
+def check_recipes(snapshot: Path, *, group: str | None = None) -> list[str]:
     """The recipes `just CHECK_RECIPE` runs, in its order, as the snapshot's justfile says: a
-    recipe without a body stands for its dependencies, and just runs a recipe once."""
+    recipe without a body stands for its dependencies, and just runs a recipe once. With
+    `group`, only the leaves the justfile marks `[group(...)]` with it (QUICK_GROUP)."""
     dump = json.loads(run([tool("just"), "--dump", "--dump-format", "json"], snapshot, quiet=True))
     recipes: dict[str, dict[str, list[dict[str, str]]]] = dump["recipes"]
 
@@ -35,7 +39,10 @@ def check_recipes(snapshot: Path) -> list[str]:
             leaf for dependency in recipe["dependencies"] for leaf in leaves(dependency["recipe"])
         ]
 
-    return list(dict.fromkeys(leaves(CHECK_RECIPE)))
+    found = list(dict.fromkeys(leaves(CHECK_RECIPE)))
+    if group is None:
+        return found
+    return [leaf for leaf in found if {"group": group} in recipes[leaf]["attributes"]]
 
 
 def run_static_checks(
