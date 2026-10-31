@@ -12,14 +12,13 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.bindings import ModuleKind
-from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.public.process import StepContent, StepUse
 from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind
 from dmw.content.public.services import RunScope
 from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import VersionRef
-from tests.content.fictional_definitions import LABELS, new_reference
+from tests.content.fictional_definitions import LABELS, new_reference, note_step
 from tests.content.process.library_derivation_support import (
     by_kind,
     changed_step,
@@ -30,8 +29,6 @@ from tests.content.process.library_derivation_support import (
 from tests.content.process.test_project_libraries import bindings_artifact
 
 if TYPE_CHECKING:
-    from pydantic import JsonValue
-
     from dmw.content import ContentModule
     from dmw.kernel.refs import CollectionVersionRef
 
@@ -51,37 +48,6 @@ CHECK_STEP: Final = StepContent.model_validate(
     }
 )
 """The step a project derives: it takes no inputs, so a Workflow runs it unbound."""
-
-
-def _with_default(step: StepContent, name: str, default: JsonValue) -> StepContent:
-    """`step` declaring its input `name` with `default`, the rest as derived (ADR-0032 D4)."""
-    declared = tuple(
-        declaration.model_copy(update={"default": default})
-        if declaration.name == name
-        else declaration
-        for declaration in step_declarations(step.definition, None).inputs
-    )
-    return step.model_copy(
-        update={"definition": step.definition.model_copy(update={"declared_inputs": declared})}
-    )
-
-
-def _note_step(name: str, accepts: str, default: JsonValue) -> StepContent:
-    """A person step with one optional input `note` of `accepts`, declared with `default`."""
-    step = StepContent.model_validate(
-        {
-            "kind": "step",
-            "definition": {
-                "kind": "human",
-                "name": name,
-                "description": "A participant reads the note.",
-                "instructions": "Read the note.",
-                "inputs": {"note": {"accepts": [accepts], "required": False}},
-                "response": {"kind": "text"},
-            },
-        }
-    )
-    return _with_default(step, "note", default)
 
 
 async def _library_with(
@@ -126,7 +92,7 @@ async def test_a_text_default_shaped_like_a_version_is_no_dependency(
     await merged(content_module, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY))])
     view = await merged(content_module, library, [CreateItem(CHECK_STEP)])
     source = VersionRef.parse(new_reference(view, ProjectItemKind.STEP, CHECK_STEP.name))
-    typed = _note_step(
+    typed = note_step(
         "Note the version",
         "text",
         str(source),
@@ -173,7 +139,7 @@ async def test_a_malformed_look_alike_default_neither_fails_a_run_nor_the_graph(
     graph, and starting its Workflow reads what a run reads."""
     project = ProjectId.generate()
     await merged(content_module, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT))])
-    step = _note_step("Note a look-alike", "text", LOOK_ALIKE)
+    step = note_step("Note a look-alike", "text", LOOK_ALIKE)
     view = await merged(content_module, project, [CreateItem(step)])
     pinned = new_reference(view, ProjectItemKind.STEP, step.name)
     view = await merged(
@@ -202,7 +168,7 @@ async def test_a_default_naming_an_item_version_still_moves_with_a_derivation(
     await merged(content_module, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY))])
     view = await merged(content_module, library, [CreateItem(LABELS)])
     labels = VersionRef.parse(new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name))
-    reader = _note_step("Read the labels", "item", str(labels))
+    reader = note_step("Read the labels", "item", str(labels))
     view = await merged(content_module, library, [CreateItem(reader)])
     other = VersionRef.parse(new_reference(view, ProjectItemKind.STEP, reader.name))
     view = await merged(

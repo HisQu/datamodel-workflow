@@ -16,6 +16,7 @@ from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import held_derivations, ontology_module_files
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.model_closure import types_at
 from dmw.content.services.process.project_libraries import (
     library_closure,
     read_bindings,
@@ -94,6 +95,7 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
             catalogue=context.step_catalogue,
             new_item_id=ItemId.generate,
             maximum_edits_per_commit=context.maximum_edits_per_commit,
+            types=lambda: types_at(context, own[0], store),
             stored_bindings=read_bindings(store, at_commit),
             ontology_modules=lambda: ontology_module_files(store, at_commit),
             held_derivations=cache(lambda: held_derivations(store, at_commit, context.item_files)),

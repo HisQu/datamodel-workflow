@@ -5,8 +5,9 @@ The one owner of which data model a content version has; every reader takes it f
 never from the files shipped with the server:
 
 - the process checks (`process_sources`);
-- the type model (`process_contracts.closure_types`) and the data types agents read
-  (`type_contracts`);
+- the type model (`closure_types`, cached per content version by `types_at`) and the data
+  types agents read (`type_contracts`), which a definition's references are read against
+  (`definition_references`, C1-01);
 - DMW's vocabularies as agents search them (`dmw_vocabularies.py`);
 - the ontology reads (`ontology.read_model_graph`), by a named view: agents and selectors
   read the version's own domain model (`ClosureView.DOMAIN`), the Data model page every
@@ -38,6 +39,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.ontology_core import (
     DMW_ONTOLOGIES_MENTION,
     PROCESS_ONTOLOGY_MENTION,
@@ -55,6 +57,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.graph.cache import ProcessGraphCache
     from dmw.content.process.graph.ontology_core import OntologyCore
     from dmw.content.project.item_files import ItemFileCodec
@@ -309,6 +312,26 @@ def model_closure(
         context.model_cores,
         context.item_files,
         context.process_graphs,
+    )
+
+
+def closure_types(closure: ModelClosure, codec: ItemFileCodec) -> TypeModel:
+    """The data types of the closure's core and of all its modules, domain and process
+    extensions alike."""
+    return core_types(closure.core.vocabulary.turtle).extended(
+        triple
+        for module in closure.modules()
+        for triple in codec.rdf.parse(module.content).graph.triples
+    )
+
+
+def types_at(
+    context: ContentContext, version: CollectionVersionRef, store: VersionStore | None = None
+) -> TypeModel:
+    """The data types of the content version's pinned closure (ADR-0032 D1), built once per
+    version: its pins are part of it, so they never go stale."""
+    return context.process_graphs.type_model(
+        version, lambda: closure_types(model_closure(context, version, store), context.item_files)
     )
 
 

@@ -10,11 +10,10 @@ import json
 import sys
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.definition_files import serialise_definition
-from dmw.content.process.steps import StepContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.ids import ItemId
+from tests.content.fictional_definitions import note_step
 from tests.seed.seed_files import SEED_DIRECTORY
 
 if TYPE_CHECKING:
@@ -35,30 +34,6 @@ def _repin() -> ModuleType:
     sys.modules[specification.name] = module
     specification.loader.exec_module(module)
     return module
-
-
-def _note_step(default: str) -> StepContent:
-    """A person step whose optional text input `note` declares `default` (ADR-0032 D4)."""
-    step = StepContent.model_validate(
-        {
-            "kind": "step",
-            "definition": {
-                "kind": "human",
-                "name": "Note the version",
-                "description": "A participant reads the note.",
-                "instructions": "Read the note.",
-                "inputs": {"note": {"accepts": ["text"], "required": False}},
-                "response": {"kind": "text"},
-            },
-        }
-    )
-    declared = tuple(
-        declaration.model_copy(update={"default": default})
-        for declaration in step_declarations(step.definition, None).inputs
-    )
-    return step.model_copy(
-        update={"definition": step.definition.model_copy(update={"declared_inputs": declared})}
-    )
 
 
 def test_the_seed_repin_moves_a_pin_but_not_text_that_looks_like_one() -> None:
@@ -86,7 +61,8 @@ def test_the_seed_repin_moves_a_pin_but_not_text_that_looks_like_one() -> None:
     )
     versions = {str(STEP_ID): NEW_BLOB}
     workflow_file = serialise_definition(ItemId.generate(), workflow, repin.LIMITS)
-    text_file = serialise_definition(ItemId.generate(), _note_step(OLD), repin.LIMITS)
+    note = note_step("Note the version", "text", OLD)
+    text_file = serialise_definition(ItemId.generate(), note, repin.LIMITS)
 
     moved = json.loads(repin.repinned(workflow_file, versions))
     kept = repin.repinned(text_file, versions)

@@ -28,7 +28,7 @@ from dmw.content.process.bindings import (
     module_of,
     project_bindings_of,
 )
-from dmw.content.process.definition_references import structured_references
+from dmw.content.process.definition_references import ReferencePurpose, structured_references
 from dmw.content.process.graph.declaration_triples import (
     pinned_declaration_statements,
     tool_statements,
@@ -47,6 +47,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.catalogue import CatalogueBuiltinTool
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.ids import ProjectId, UserId
@@ -92,8 +93,10 @@ class ProcessGraphInput:
         )
 
 
-def unheld_pins(graph_input: ProcessGraphInput) -> tuple[VersionRef, ...]:
-    """Pins not yet resolved in the tree closure or its pinned dependency definitions."""
+def unheld_pins(graph_input: ProcessGraphInput, types: TypeModel) -> tuple[VersionRef, ...]:
+    """Pins not yet resolved in the tree closure or its pinned dependency definitions;
+    `types` are the content version's data types, which declared defaults are read against.
+    Every pin, lineage included: the graph describes where an item comes from too."""
     contents = (
         *(version.content for version in graph_input.closure),
         *(content for content in graph_input.pinned_items.values() if content is not None),
@@ -101,7 +104,9 @@ def unheld_pins(graph_input: ProcessGraphInput) -> tuple[VersionRef, ...]:
     pins = {
         VersionRef.parse(text)
         for content in contents
-        for _path, text in structured_references(content.model_dump(mode="json"), {})
+        for _path, text in structured_references(
+            content, {}, purpose=ReferencePurpose.EVERY, types=types
+        )
     }
     held = {version.reference for version in graph_input.closure} | graph_input.pinned_items.keys()
     return tuple(sorted(pins - held, key=str))

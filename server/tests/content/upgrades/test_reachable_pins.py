@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.upgrades.process_ontology_1.currentness import reaches_old_terms
 from dmw.kernel.refs import GitObjectId
 from tests.content.upgrades.release_2 import STEP_FILE, STEP_ID, file_bytes, workflow_file
@@ -23,6 +24,7 @@ WORKFLOW: Final = GitObjectId("2" * 40)
 CURRENT_STEP: Final = GitObjectId("3" * 40)
 ARTIFACT: Final = GitObjectId("4" * 40)
 ARTIFACT_ID: Final = "019a1111-0000-7000-8000-0000000000c1"
+TYPES: Final = core_types()
 
 
 class _Blobs:
@@ -46,11 +48,11 @@ def test_a_pin_into_a_store_not_given_is_not_cached_as_current() -> None:
     codec = item_file_codec()
 
     # The library alone cannot read the step its Workflow pins: current for now, unknown.
-    assert reaches_old_terms(WORKFLOW, (library,), codec, known) is False
+    assert reaches_old_terms(WORKFLOW, (library,), codec, known, TYPES) is False
     assert WORKFLOW not in known
 
     # With the library it depends on, the old step is found through the pin.
-    assert reaches_old_terms(WORKFLOW, (library, dependency), codec, known) is True
+    assert reaches_old_terms(WORKFLOW, (library, dependency), codec, known, TYPES) is True
     assert known == {WORKFLOW: True, OLD_STEP: True}
 
 
@@ -79,4 +81,4 @@ def test_a_version_named_in_prose_or_an_artifact_is_no_dependency(named_in: GitO
         }
     )
 
-    assert reaches_old_terms(named_in, (store,), item_file_codec(), {}) is False
+    assert reaches_old_terms(named_in, (store,), item_file_codec(), {}, TYPES) is False

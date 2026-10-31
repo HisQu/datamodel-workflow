@@ -21,6 +21,7 @@ from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.triple_diff import diff_graphs
 from dmw.content.services.change_sets.check_runs import base_check_run
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.model_closure import types_at
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -73,11 +74,14 @@ class ConflictChecker:
         own_changes = _own_changes(base_model, head_model)
         context = self._context
         store = context.open_store(collection_id)
+        at_base = CollectionVersionRef(collection_id=collection_id, commit=base)
+        at_head = CollectionVersionRef(collection_id=collection_id, commit=head)
         usages = await in_worker_thread(
             lambda: connected_item_usages(
                 store,
                 head,
                 codec=context.item_files,
+                types=types_at(context, at_head, store),
                 changed_terms=changed_terms,
                 own_changes=own_changes,
             )
@@ -94,16 +98,18 @@ class ConflictChecker:
             additional_findings=await in_worker_thread(
                 lambda: possible_duplicates(
                     context.process_indexes.at(
-                        CollectionVersionRef(collection_id=collection_id, commit=base),
+                        at_base,
                         store,
                         context.item_files,
                         context.step_catalogue,
+                        types_at(context, at_base, store),
                     ).items,
                     context.process_indexes.at(
-                        CollectionVersionRef(collection_id=collection_id, commit=head),
+                        at_head,
                         store,
                         context.item_files,
                         context.step_catalogue,
+                        types_at(context, at_head, store),
                     ).items,
                     threshold=context.possible_duplicate_similarity,
                 )
