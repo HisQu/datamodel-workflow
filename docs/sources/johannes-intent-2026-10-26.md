@@ -2226,3 +2226,9 @@ PCs: (a) ship it with the connector, (b) only to signed-in, paired PCs, (c) HisQ
 
 > As long as hugging phase and the publishers are fine with me shipping their model then sure
 > We will have to check the eval on the embedding model test too i would like to get an overview which eval model actually works for me
+
+To the orchestrator, 31 Oct, 12:26, quoting three of its recommendations: the step-type words "With LLM / Without
+LLM"; a step's own agent instructions reaching the agent as a separate block in that step's turn; agent-written
+stored texts in the language of whoever starts the run:
+
+> Yes do that
