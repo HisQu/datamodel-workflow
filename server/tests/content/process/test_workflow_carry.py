@@ -135,7 +135,9 @@ async def test_saved_again_the_workflow_continues_its_copies_and_copies_nothing_
     again = _version(view, copy.item_id)
 
     view = await _committed(
-        content_module, view, [_carry(saved, _twice(again, library.flow), (library.step, again))]
+        content_module,
+        view,
+        [_carry(saved, _twice(again, library.flow), (library.step, again), opened=twice)],
     )
 
     assert {item.item_id for item in view.diff.items} == made
@@ -189,6 +191,45 @@ async def test_a_fork_the_project_made_itself_keeps_its_own_content_and_place(
     assert VersionRef.parse(pins["fork"]).item_id == fork_id
     assert own.description == forked.description
     assert (_steps(inner)[0], _steps(own)[0]) == (str(copy), str(copy))
+
+
+@pytest.mark.asyncio
+async def test_a_placement_the_person_changed_is_not_taken_back_by_a_fork_recording_it(
+    content_module: ContentModule,
+) -> None:
+    """Spec: D-8b, Sol 4b r3 S2: the Workflow runs the project's fork of the library's
+    annotation Workflow; in the editor the person replaces the fork with the library Workflow
+    itself, under the same key, and saves with the drawer's copy of the library step. The
+    placement the person changed gets a copy of the library Workflow; the fork, which records it
+    as its source, is neither put back nor changed."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(content_module, library, version, runs=())
+    original = await content_module.process_items.open_workflow(library.flow)
+    forked = original.model_copy(update={"description": "Annotates, models, then checks again."})
+    fork_id = ItemId.generate()
+    view = await merged(
+        content_module,
+        project,
+        [DeriveItem(source=library.flow, content=forked, within=None, item_id=fork_id)],
+    )
+    fork = _version(view, fork_id)
+    view = await merged(content_module, project, [CreateItem(_twice(library.step, fork))])
+    opened = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Twice"))
+    view, copy = await _copied(content_module, project, None, library.step)
+
+    view = await _committed(
+        content_module, view, [_carry(opened, _twice(copy, library.flow), (library.step, copy))]
+    )
+
+    _direct, inner = await _placements(content_module, view, opened)
+    flow = await content_module.process_items.open_workflow(inner)
+    assert inner.item_id not in {library.flow.item_id, fork_id}
+    assert (flow.description, flow.derived_from_workflows) == (
+        original.description,
+        (library.flow,),
+    )
+    assert _steps(flow)[0] == str(copy)
+    assert fork_id not in {item.item_id for item in view.diff.items}
 
 
 @pytest.mark.asyncio
@@ -258,6 +299,7 @@ async def test_a_library_workflow_derived_in_the_editor_saves_its_carried_draft(
                     source=library.root, content=draft, within=library.root, item_id=root_id
                 ),
                 copies=(CarriedCopy(library.step, copy),),
+                opened=library.root,
             )
         ],
     )
@@ -312,12 +354,17 @@ def _three(step: VersionRef, flow: VersionRef, fork: VersionRef) -> WorkflowCont
 
 
 def _carry(
-    workflow: VersionRef, draft: WorkflowContent, *pairs: tuple[VersionRef, VersionRef]
+    workflow: VersionRef,
+    draft: WorkflowContent,
+    *pairs: tuple[VersionRef, VersionRef],
+    opened: VersionRef | None = None,
 ) -> CarryCopies:
-    """The Workflow's save: its draft, based on the version it has, with the drawer's pairs."""
+    """The Workflow's save: its draft, based on the version it has, with the drawer's pairs;
+    the editor opened `opened`, by default the version the save is based on."""
     return CarryCopies(
         edit=ReplaceItem(workflow.item_id, draft, based_on=workflow.version),
         copies=tuple(CarriedCopy(source, copy) for source, copy in pairs),
+        opened=opened or workflow,
     )
 
 

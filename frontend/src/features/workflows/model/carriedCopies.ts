@@ -24,10 +24,11 @@ export function withSavedStep(copies: CarriedCopies, edited: string, saved: stri
   return parseDocumentVersionRef(edited)?.documentId === parseDocumentVersionRef(saved)?.documentId ? copies : new Map(copies).set(edited, saved);
 }
 
-/** The Workflow's own edit with the copies to carry; the edit itself where there are none. */
-export function carrying(edit: ItemEdit, copies: CarriedCopies): ItemEdit {
+/** The Workflow's own edit with the copies to carry and the version the editor `opened`; the edit
+ * itself where there are none. */
+export function carrying(edit: ItemEdit, copies: CarriedCopies, opened: string): ItemEdit {
   if (copies.size === 0 || (edit.operation !== "replace" && edit.operation !== "derive")) {
     return edit;
   }
-  return { operation: "carry", edit, copies: [...copies].map(([source, version]) => ({ source, version })) };
+  return { operation: "carry", edit, copies: [...copies].map(([source, version]) => ({ source, version })), opened };
 }
