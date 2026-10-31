@@ -1,3 +1,4 @@
+import { actionDecision } from "../page/viewerActions";
 import { StopIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,6 +30,7 @@ export default function TurnControls() {
     return null;
   }
   const cancelling = openTurn.state === "cancelling" || state.status === "submitting";
+  const cancelDecision = actionDecision(overview.viewer, "cancel_turn", openTurn.turnId);
 
   const cancel = () => {
     submit(async () => {
@@ -66,7 +68,13 @@ export default function TurnControls() {
           </span>
         )}
         <Elapsed since={openTurn.waitingForSlotSince ?? openTurn.requestedAt} />
-        <AppButton variant="danger" size="xs" onClick={cancel} disabled={cancelling}>
+        <AppButton
+          variant="danger"
+          size="xs"
+          onClick={cancel}
+          disabled={cancelling}
+          unavailable={cancelDecision.refusal === null ? undefined : t(`threads.refusals.${cancelDecision.refusal}`)}
+        >
           <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {cancelling ? t("threads.composer.cancelling") : t("threads.composer.cancelTurn")}
         </AppButton>

@@ -45,7 +45,7 @@ from dmw.threads.services.thread_log.log import EntryDraft
 if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.settings import ThreadSettings
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts

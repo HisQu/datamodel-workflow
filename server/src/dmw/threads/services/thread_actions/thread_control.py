@@ -14,6 +14,7 @@ from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads.domain.action_rules import ActionRefusal, run_to_refusal, skip_refusal
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     HostingChange,
@@ -39,7 +40,11 @@ from dmw.threads.domain.workflow_event_entries import (
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
-from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
+from dmw.threads.services.thread_log.guards import (
+    require_host,
+    require_no_open_turn,
+    require_writer,
+)
 from dmw.threads.services.thread_log.log import DecidedEntry, EntryDraft, log_conflict
 
 if TYPE_CHECKING:
@@ -285,6 +290,7 @@ class Hosting:
         `WorkflowSwitches` (F126)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
+        require_writer(loaded.view, actor)  # a closed Run is read-only
         view = loaded.view
         if input_values and event is not WorkflowEventKind.RUN_TO:
             raise DmwError(
@@ -302,20 +308,23 @@ class Hosting:
                         "The Thread's Workflow has no step with this key.",
                         details={"resource_kind": "step", "step_key": step_key},
                     )
-                STEP_PROGRESS_STATE_MACHINE.apply(progress.state, StepProgressEvent.SKIP)
-                if progress.state is StepProgressState.IN_PROGRESS:
-                    # Only a waiting human step is skipped while in progress (FR-WF-4); a
-                    # running turn is cancelled first.
-                    if view.open_turn is not None and view.open_turn.step_key == step_key:
-                        require_no_open_turn(view)
-                    waiting = view.open_human_step
-                    if waiting is None or waiting.step_key != step_key:
+                match skip_refusal(view, progress_key := step_key or ""):
+                    case ActionRefusal.TURN_OPEN:
+                        require_no_open_turn(view)  # a running turn is cancelled first
+                    case ActionRefusal.STEP_NOT_SKIPPABLE if (
+                        progress.state is not StepProgressState.IN_PROGRESS
+                    ):
+                        STEP_PROGRESS_STATE_MACHINE.apply(progress.state, StepProgressEvent.SKIP)
+                    case ActionRefusal.STEP_NOT_SKIPPABLE:
+                        # Only a waiting human step is skipped while in progress (FR-WF-4).
                         raise DmwError(
                             ErrorCode.ILLEGAL_STATE_TRANSITION,
                             "Only a human step waiting for an answer is skipped while it is in "
                             "progress.",
-                            details={"state_machine": "step_progress", "step_key": step_key},
+                            details={"state_machine": "step_progress", "step_key": progress_key},
                         )
+                    case _:
+                        pass
             case WorkflowEventKind.LEFT | WorkflowEventKind.RESUMED:
                 if view.workflow is None:
                     raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no Workflow.")
@@ -459,24 +468,21 @@ def _require_attachable(view: PathView, leaves: ConnectorId | None) -> None:
         require_no_open_turn(view)
 
 
-_RUN_TARGET_STATES = frozenset({StepProgressState.NOT_DUE, StepProgressState.DUE})
-
-
 def _require_run_target(view: PathView, step_key: str | None) -> None:
     """A run to a step (F100) needs an active Workflow and a step of it that has not run yet;
     no step stops the run."""
-    if view.workflow is None or not view.workflow_active:
+    refusal = run_to_refusal(view, step_key)
+    if refusal is ActionRefusal.NO_ACTIVE_WORKFLOW:
         raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no active Workflow.")
     if step_key is None:
         return
-    progress = view.step_progress.get(step_key)
-    if progress is None:
+    if view.step_progress.get(step_key) is None:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
             "The Thread's Workflow has no step with this key.",
             details={"resource_kind": "step", "step_key": step_key},
         )
-    if progress.state not in _RUN_TARGET_STATES:
+    if refusal is ActionRefusal.STEP_ALREADY_RAN:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
             "The Workflow runs only to a step that has not run yet.",

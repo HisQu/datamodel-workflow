@@ -24,6 +24,7 @@ from dmw.kernel.problem_details import ProblemDetails
 from dmw.threads.domain.entries import ThreadEntry
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.status_projection import ThreadFacts, ThreadProjection
+from dmw.threads.domain.viewer_actions import ThreadViewer
 from dmw.threads.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind, WorkProgressEvent
 
 MAXIMUM_LISTED_THREADS: Final = 200
@@ -95,6 +96,8 @@ class ThreadStateMessage(LiveModel):
     type: Literal["thread_state"]
     thread_id: str
     facts: ThreadFacts
+    viewer: ThreadViewer
+    """What this follower may do now (W-22 slice 2); built for each connection, never shared."""
 
 
 class TurnProgressMessage(LiveModel):

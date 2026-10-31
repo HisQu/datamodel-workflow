@@ -1,3 +1,4 @@
+import { actionDecision, allows } from "./viewerActions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
@@ -117,7 +118,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     preparation.prepare({ kind: "fork", projectId: overview.projectId, returnTo: appPaths.thread(threadId), threadId, atEntry });
   };
   const state = overview.state;
-  const mayWrite = state === "live" || (state === "saved" && viewerIsHost);
+  // Module C's decision for this viewer (W-22 slice 2); the hosting and header actions still read it until slice 4.
+  const mayWrite = allows(overview.viewer, "post_message");
   const progress = live?.progress ?? null;
   const shownTurn = detail.open_turn ?? null;
   const slotWait = shownTurn === null ? undefined : waits.find((wait) => wait.kind === "slot" && wait.turn_id === shownTurn.turn_id);
@@ -222,8 +224,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           <Composer
             facts={{
               threadState: state,
-              viewerIsHost,
-              servesParticipants: overview.servesParticipants,
+              posting: actionDecision(overview.viewer, "post_message"),
+              replying: actionDecision(overview.viewer, "request_reply"),
               connectorAttached: overview.attachedConnector !== null,
               connectorOnline: overview.connectorOnline,
               routeChosen: overview.settings.route !== null,
