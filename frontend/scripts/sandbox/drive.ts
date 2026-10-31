@@ -35,8 +35,9 @@ const DEFAULT_HEIGHT = 1000;
 // A full shot's window never grows past this, however tall a pane's content is.
 const FULL_HEIGHT_CAP = 8000;
 
-// How long a click waits for its target.
+// How long a click waits for its target, and a screenshot for its capture.
 const CLICK_TIMEOUT = 10000;
+const SHOT_TIMEOUT = 60000;
 
 /** Where a fill types: the field by its label, or a CSS selector. */
 type Field =
@@ -254,18 +255,24 @@ async function controls(page: Page): Promise<void> {
   say(`CONTROLS: ${JSON.stringify([...new Set(found)])}`);
 }
 
+/** One capture, still: animations stopped and the caret hidden, so a page that keeps
+ * animating can't hold the capture open (D2b: on one host shots timed out after 30 s). */
+async function capture(page: Page, file: string, fullPage: boolean): Promise<void> {
+  await page.screenshot({ path: file, fullPage, animations: "disabled", caret: "hide", timeout: SHOT_TIMEOUT });
+}
+
 /** The shot; a full one first grows the window to the tallest pane's content, then restores it. */
 async function shoot(page: Page, file: string, full: boolean, segment: Segment): Promise<void> {
   await page.waitForTimeout(500);
   if (!full) {
-    await page.screenshot({ path: file });
+    await capture(page, file, false);
     return;
   }
   const tallest = await page.evaluate(() =>
     Math.max(...[...document.querySelectorAll("*")].map((element) => element.scrollHeight - element.clientHeight + window.innerHeight)));
   await page.setViewportSize({ width: segment.width, height: Math.min(Math.max(tallest, segment.height), FULL_HEIGHT_CAP) });
   await page.waitForTimeout(300);
-  await page.screenshot({ path: file, fullPage: true });
+  await capture(page, file, true);
   await page.setViewportSize({ width: segment.width, height: segment.height });
 }
 
@@ -346,9 +353,14 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
       } catch (error) {
         const message = error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
         say(`ACTION FAILED: ${message}`);
-        await page.screenshot({ path: path.join(shots, `failed-${String(index + 1)}.png`) });
-        await controls(page);
         results.push({ person: segment.person ?? null, actions: segment.actions.length, completed, failed: { action: completed + 1, error: message } });
+        // The failure's evidence, as far as the page still gives it: it never hides the verdict.
+        try {
+          await capture(page, path.join(shots, `failed-${String(index + 1)}.png`), false);
+          await controls(page);
+        } catch (evidence) {
+          say(`NO FAILURE SHOT: ${evidence instanceof Error ? (evidence.message.split("\n")[0] ?? "") : String(evidence)}`);
+        }
         break;
       } finally {
         say(`URL: ${page.url()}`);

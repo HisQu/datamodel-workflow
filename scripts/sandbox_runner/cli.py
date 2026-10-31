@@ -27,7 +27,7 @@ from worktree_guards import Refused, worktree_root
 
 from . import SandboxError, held, job, job_body, session
 from .seeds import SeedRecipe, recipe, rg_data_commit
-from .walks import read_walk
+from .walks import Walk, read_walk
 
 DEFAULT_DEADLINE_MINUTES = 120
 RESULTS_FOLDER = "sandbox.results"
@@ -97,8 +97,7 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("down").add_argument("--run", required=True)
     # The jobs' steps, as job.py builds them.
     step = commands.add_parser("job")
-    step.add_argument("--walk-name", required=True)
-    step.add_argument("--walk", required=True)
+    step.add_argument("--walk", nargs=2, action="append", required=True, metavar=("NAME", "TEXT"))
     for name in ("job-up", "job-hold"):
         commands.add_parser(name).add_argument("--port", type=int, required=True)
     for name in ("job", "job-up", "job-hold"):
@@ -133,7 +132,8 @@ def job_step(options: argparse.Namespace) -> int:
     seed: SeedRecipe = options.seed
     with fleet.logged_to_job_results():
         if options.command == "job":
-            walk_job = job_body.WalkJob(options.walk_name, options.walk, seed, options.app_commit)
+            walks = tuple(job_body.Walked(name, text) for name, text in options.walk)
+            walk_job = job_body.WalkJob(walks, seed, options.app_commit)
             return job_body.run_walk_job(walk_job, options.deadline)
         held_job = held.HeldJob(seed, options.app_commit, options.port)
         if options.command == "job-up":
@@ -185,7 +185,13 @@ def walk(options: argparse.Namespace) -> int:
     if len(set(names)) != len(names):
         message = "two walk files have the same name; each names its job and results"
         raise SandboxError(message)
-    jobs = [job.spec(walk, sources(options.commit, recipe(walk.seed))) for walk in walks]
+    # One job per seed: one stack and one seed restore for all its walks, run in the given order.
+    batches: dict[str, list[Walk]] = {}
+    for each in walks:
+        batches.setdefault(each.seed, []).append(each)
+    jobs = [
+        job.spec(batch, sources(options.commit, recipe(seed))) for seed, batch in batches.items()
+    ]
     if options.dry_run:
         for spec in jobs:
             print(fleet.job_text(spec))

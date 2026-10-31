@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 from gate_runner import fleet
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from .walks import Walk
@@ -23,15 +24,19 @@ KIND: Final = "dmw.sandbox"
 PRIORITY_REASON: Final = (
     "a DMW walk on a disposable stack (`just sandbox walk`); DMW stays at or below 550"
 )
-# First asks, unmeasured (31 Oct 2026): mongod and mongot capped at 1 GiB each (mongo_search's
-# focused profile), the server about 1 GB, the web dev server about 0.7, headless Chromium about
-# 1, the RG seed's preparer about 1 while it runs, and a margin. The job prints the host's peak
-# memory rise (`Host memory during the gate`, gate_runner.fleet); the first proof replaces these.
+# ram_gb, measured 31 Oct 2026 (`Host memory during the gate`): 2.1 GB peak rise with the rg-texts
+# seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
+# (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
+# fifth, rounded up: 3. A batch adds no memory: its walks run one after another on one stack and
+# one browser. cores: still the first guess.
 CORES: Final = 4
-RAM_GB: Final = 6
-# A restored seed: about 5 min of setup and a short walk; a seed built first adds about 7.
-EST_MIN: Final = 25
-# A walk job's own deadline on its host, and a held job's up step's; past it, it tears down.
+RAM_GB: Final = 3
+# Measured: 279 s for a seed built and a 4-shot walk; 7 s to restore the seed. EST_MIN covers a
+# seed built and one walk, WALK_MIN each further walk (unmeasured).
+EST_MIN: Final = 15
+WALK_MIN: Final = 10
+# A walk job's own deadline on its host for its first walk, and a held job's up step's; each
+# further walk of a batch adds WALK_MIN; past it, the job tears down.
 JOB_DEADLINE_MINUTES: Final = 60
 # A held stack's longest hold: the fleet's checkpoint policy allows two hours between pauses.
 MOST_HELD_MINUTES: Final = 120
@@ -50,20 +55,23 @@ class Sources:
     rg_data: tuple[Path, str] | None
 
 
-def spec(walk: Walk, sources: Sources) -> dict[str, object]:
-    """One walk's job."""
+def spec(walks: Sequence[Walk], sources: Sources) -> dict[str, object]:
+    """One job for walks that share a seed: one stack, one seed, the walks one after another."""
+    further = len(walks) - 1
+    deadline = min(JOB_DEADLINE_MINUTES + WALK_MIN * further, MOST_HELD_MINUTES)
     argv = [
         "scripts/sandbox.py", "job",
-        "--walk-name", walk.name,
-        "--walk", walk.text,
-        "--seed", walk.seed,
+        "--seed", walks[0].seed,
         "--app-commit", sources.app_commit,
-        "--deadline", str(JOB_DEADLINE_MINUTES),
+        "--deadline", str(deadline),
     ]  # fmt: skip
+    for walk in walks:
+        argv += ["--walk", walk.name, walk.text]
+    name = walks[0].name if not further else f"{walks[0].name}-and-{further}"
     return {
-        "id": f"dmw-sandbox-{walk.name}-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
+        "id": f"dmw-sandbox-{name}-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
         **common(sources),
-        "est_min": EST_MIN,
+        "est_min": EST_MIN + WALK_MIN * further,
         "steps": [step(argv)],
     }
 

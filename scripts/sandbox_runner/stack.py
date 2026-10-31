@@ -13,6 +13,7 @@ import socket
 import subprocess
 import threading
 import time
+import tomllib
 from typing import TYPE_CHECKING, BinaryIO, Final, Self
 
 import mongo_search
@@ -35,7 +36,9 @@ DATABASE_NAME: Final = "dmw_sandbox"
 # outranks the configuration file (dmw/kernel/config/__init__.py), so the template stays as is.
 IRI_BASE_VARIABLE: Final = "DMW_DATA__IDENTIFIERS__IRI_BASE"
 IRI_BASE: Final = "http://dmw.sandbox.invalid/id"
-SESSION_COOKIE: Final = "dmw_sandbox_session"
+# The template names the session cookie; the server's own default goes in, since the server's test
+# helpers that stage worlds read that name (D1, 31 Oct: a name of the sandbox's own broke them).
+SERVER_DEFAULTS: Final = "server/src/dmw/kernel/configuration_defaults.toml"
 SERVER_TEMPLATE: Final = "scripts/templates/server.toml"
 OWNER_LABEL: Final = "sandbox"
 READY_SECONDS: Final = 240
@@ -223,10 +226,14 @@ class Stack:
             mongo_url=self.mongo_url,
             database_name=DATABASE_NAME,
             setup_token=self.setup_token,
-            session_cookie_name=SESSION_COOKIE,
+            session_cookie_name=self.default_cookie_name(),
             data_directory=self.data_directory.as_posix(),
             origin=self.origin,
         )
+
+    def default_cookie_name(self) -> str:
+        defaults = tomllib.loads((self.files / SERVER_DEFAULTS).read_text(encoding="utf-8"))
+        return str(defaults["accounts"]["session_cookie"]["name"])
 
     def dump_database(self, archive: Path) -> None:
         """The database as mongodump's gzipped archive (the mongo image ships the tools)."""

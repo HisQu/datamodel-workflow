@@ -43,11 +43,19 @@ SUCCEEDED: Final = frozenset({"passed", "up", "held"})
 
 
 @dataclass(frozen=True, slots=True)
-class WalkJob:
-    """What a walk job's step was given: the walk, its seed, and the app's commit."""
+class Walked:
+    """One walk of a batch, by its name and its text."""
 
     name: str
     text: str
+
+
+@dataclass(frozen=True, slots=True)
+class WalkJob:
+    """What a walk job's step was given: its walks, run in turn on one stack with one seed,
+    and the app's commit."""
+
+    walks: tuple[Walked, ...]
     recipe: seeds.SeedRecipe
     app_commit: str
 
@@ -143,58 +151,80 @@ def seed_stack(
 
 
 def run_walk_job(job: WalkJob, deadline_minutes: int) -> int:
-    """A walk job's step; 0 when the walk ran to its end and the stack went."""
+    """A walk job's step; 0 when every walk ran to its end and the stack went."""
     results = Path(os.environ["FLEET_OUT"])
     (results / "logs").mkdir(parents=True, exist_ok=True)
-    summary = new_summary(job.app_commit) | {"walk": {"name": job.name, "sha256": digest(job.text)}}
+    summary = new_summary(job.app_commit)
 
     def body() -> str:
         started = time.monotonic()
         with prepared_app(job.app_commit, browser=True) as files:
             summary["setup_seconds"] = round(time.monotonic() - started)
-            return "passed" if walk_on_stack(files, results, job, summary) == 0 else "walk failed"
+            failed = walks_on_stack(files, results, job, summary)
+        return "passed" if not failed else f"walks failed: {', '.join(failed)}"
 
     return run_step(results / SUMMARY_FILE, summary, deadline_minutes, body)
 
 
-def walk_on_stack(files: Path, results: Path, job: WalkJob, summary: dict[str, object]) -> int:
-    """The stack with the walk's seed, then the walk; the driver's exit code. The stack's
-    scratch (its configuration, data folder and the job's own seed files) goes with it."""
+def walks_on_stack(
+    files: Path, results: Path, job: WalkJob, summary: dict[str, object]
+) -> list[str]:
+    """The stack with the seed, then each walk in turn, each into its own folder of the
+    results; the names of the walks that failed. The stack's scratch (its configuration, data
+    folder and the job's own seed files) goes with it."""
     labels = {"fleet.job": os.environ.get("FLEET_JOB", "none")}
     name = f"dmw-sandbox-{os.getpid()}"
-    logs = results / "logs"
     with (
         tempfile.TemporaryDirectory(prefix="dmw-sandbox-") as folder,
-        Stack(files, Path(folder), logs, name, labels) as stack,
+        Stack(files, Path(folder), results / "logs", name, labels) as stack,
     ):
-        scratch = Path(folder)
-        seed_files = scratch / "seed"
+        seed_files = Path(folder) / "seed"
         seed_files.mkdir()
         summary["seed"] = seed_stack(stack, job.recipe, job.app_commit, seed_files)
         stack.start_app()
-        walk = scratch / "walk.json"
-        walk.write_text(job.text, encoding="utf-8")
-        pages = seed_files / seeds.PAGES_FILE
-        argv = [
-            tool("node"), DRIVER, str(walk),
-            "--origin", stack.origin,
-            "--accounts", str(seed_files / seeds.ACCOUNTS_FILE),
-            "--out", str(results),
-            *(["--pages", str(pages)] if pages.is_file() else []),
-        ]  # fmt: skip
-        walked = time.monotonic()
-        driver: Service | None = None
-        try:
-            driver = Service(argv, files / "frontend", dict(os.environ), logs / "drive.log")
-            code = driver.wait()
-        finally:
-            if driver is not None:
-                driver.stop()
-        summary["walk_seconds"] = round(time.monotonic() - walked)
-        walked_file = results / WALK_RESULT_FILE
-        if walked_file.is_file():
-            summary["segments"] = json.loads(walked_file.read_text(encoding="utf-8"))["segments"]
-        return code
+        # In the summary from the start, each walk added as it ends, so a stop keeps the earlier.
+        walked: list[dict[str, object]] = []
+        summary["walks"] = walked
+        walked.extend(walk_once(stack, seed_files, results, walk) for walk in job.walks)
+        return [str(each["name"]) for each in walked if each["outcome"] != "passed"]
+
+
+def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> dict[str, object]:
+    """One walk's driver run, into `results/<walk>/`; what the summary says about it, with the
+    host's load as it starts (D2b's evidence)."""
+    out = results / walk.name
+    out.mkdir(parents=True, exist_ok=True)
+    walk_file = out / "walk-file.json"
+    walk_file.write_text(walk.text, encoding="utf-8")
+    pages = seed_files / seeds.PAGES_FILE
+    argv = [
+        tool("node"), DRIVER, str(walk_file),
+        "--origin", stack.origin,
+        "--accounts", str(seed_files / seeds.ACCOUNTS_FILE),
+        "--out", str(out),
+        *(["--pages", str(pages)] if pages.is_file() else []),
+    ]  # fmt: skip
+    load = Path("/proc/loadavg")
+    record: dict[str, object] = {
+        "name": walk.name,
+        "sha256": digest(walk.text),
+        "load": load.read_text(encoding="utf-8").split()[:3] if load.is_file() else None,
+    }
+    started = time.monotonic()
+    driver: Service | None = None
+    try:
+        log = stack.logs / f"drive-{walk.name}.log"
+        driver = Service(argv, stack.files / "frontend", dict(os.environ), log)
+        code = driver.wait()
+    finally:
+        if driver is not None:
+            driver.stop()
+    record["seconds"] = round(time.monotonic() - started)
+    record["outcome"] = "passed" if code == 0 else "failed"
+    walked_file = out / WALK_RESULT_FILE
+    if walked_file.is_file():
+        record["segments"] = json.loads(walked_file.read_text(encoding="utf-8"))["segments"]
+    return record
 
 
 def git_objects() -> Path:

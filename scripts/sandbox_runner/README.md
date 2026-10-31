@@ -8,23 +8,26 @@ stack on every exit.
 ## Use
 
 ```sh
-just sandbox walk scripts/sandbox_runner/walks/smoke.json   # one job per walk file
+just sandbox walk scripts/sandbox_runner/walks/smoke.json   # one walk
 just sandbox walk a.json b.json --commit 4010b984b           # the app at any commit (default HEAD)
 just sandbox walk a.json --results DIR                       # results there instead of a new run folder
 just sandbox walk a.json --dry-run                           # print the jobs, submit nothing
 ```
 
-The job runs this tool from the commit you run it at (committed) and tests the app at
-`--commit`. The command waits (`--deadline MINUTES`, default 120), copies each job's results into
-`.local/sandbox.results/<run>/<job id>/` and prints one verdict per walk; exit 0 only if every
-walk ran to its end. Ctrl-C cancels its jobs; `fleet why <id>` says what a job waits for. Set
+The walks that share a seed run as one job: one stack, one seed restore, the walks one after
+another in the order given, each seeing what the ones before it did. The job runs this tool from
+the commit you run it at (committed) and tests the app at `--commit`. The command waits
+(`--deadline MINUTES`, default 120), copies each job's results into
+`.local/sandbox.results/<run>/<job id>/` and prints one verdict per job; exit 0 only if every walk
+ran to its end. Ctrl-C cancels its jobs; `fleet why <id>` says what a job waits for. Set
 `FLEET_OWNER` to your own thread. A seed with RG_data reads the justfile's `rg_data`
 (`RG_DATA_DIRECTORY` names another clone).
 
-A job's results: `summary.json` (commits, host, seed restored or built and its seconds, each
-segment's actions done and the first that failed, the outcome); `shots/<shot>.png` and
-`failed-<segment>.png`; `logs/` (`drive.log` with CONTROLS, URL, PAGE ERROR and CONSOLE ERROR
-lines, `server.log`, `web.log`, `seed.log`); `gate.log`, ending with the host's memory peak.
+A job's results: `summary.json` (commits, host, the seed restored or built and its seconds, and
+per walk its outcome, seconds, the host's load as it started, and each segment's actions done and
+the first that failed); `<walk>/shots/<shot>.png` and `failed-<segment>.png`; `logs/`
+(`drive-<walk>.log` with CONTROLS, URL, PAGE ERROR and CONSOLE ERROR lines, `server.log`,
+`web.log`, `seed.log`); `gate.log`, ending with the host's memory peak.
 
 ## A walk file
 
