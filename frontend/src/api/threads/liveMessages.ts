@@ -1,6 +1,6 @@
 import type { ValidateFunction } from "ajv";
-import { validateServerMessage, validateEntry, validateSettings, validateBindings, validateListing, validateFacts } from "../generated/threadLive/validators.mjs";
-import type { ServerToBrowserMessage, ThreadBindings, ThreadEntry, ThreadFacts, ThreadListing, ThreadSettings } from "../generated/threadLive/serverToBrowser";
+import { validateServerMessage, validateEntry, validateSettings, validateBindings, validateListing, validateFacts, validateProjectedValue } from "../generated/threadLive/validators.mjs";
+import type { ProjectedValue, ServerToBrowserMessage, ThreadBindings, ThreadEntry, ThreadFacts, ThreadListing, ThreadSettings } from "../generated/threadLive/serverToBrowser";
 import { JsonContractError } from "../http/jsonDecoding";
 
 /**
@@ -38,16 +38,20 @@ export type {
   PlanEntry,
   PlanEvent,
   ProblemPayload,
+  ProjectedGroup,
   ProjectedHumanStep,
   RefusalConcern,
   RequestAudience,
   ProjectedStep,
   ProjectedTurn,
+  ProjectedValue,
   ProjectedWait,
   ProjectedWorkflow,
   ResyncRequired,
   ServerToBrowserMessage,
   SettingsChangedPayload,
+  StepAttempt,
+  StepDetail,
   StepDisplayState,
   StepOutputPayload,
   StructuredOutput,
@@ -154,4 +158,13 @@ export function readThreadListing(value: unknown): ThreadListing {
   }
   // Checked against the schema the type is generated from.
   return value as ThreadListing;
+}
+
+/** A value at a glance, module C's summary (WD-4), as a plan's wired input and a switch's output carry it over HTTP. */
+export function readProjectedValue(value: unknown): ProjectedValue {
+  if (!validateProjectedValue(value)) {
+    throw violation(validateProjectedValue, "A value at a glance");
+  }
+  // Checked against the schema the type is generated from.
+  return value as ProjectedValue;
 }

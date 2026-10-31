@@ -27,25 +27,18 @@ export interface SkillDraft {
 
 export const NEW_SKILL: SkillDraft = { name: "", description: "", body: "", files: [] };
 
-/** The server's rules (`SkillContent`, `BundledTool.path`); checked here to say why early. */
-export const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-export const MAXIMUM_SKILL_NAME_LENGTH = 64;
-export const MAXIMUM_DESCRIPTION_LENGTH = 1024;
-export const MAXIMUM_BUNDLED_FILES = 50;
-const BUNDLED_PATH_PATTERN = /^(scripts|references|assets)(\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}){1,4}$/;
+export type SkillDraftProblem = "name_missing" | "description_missing" | "body_missing" | "file_item";
 
-export type SkillDraftProblem = "name_missing" | "name_form" | "description_missing" | "description_one_line" | "body_missing" | "file_path" | "file_duplicate" | "file_item";
-
-/** What keeps the draft from being a skill, in form order; empty when it is one. */
+/**
+ * What the form still lacks, in form order; empty when every field is filled. Whether the
+ * skill is valid (its name's form, a description that fits the file's header, paths, limits) is
+ * module B's definition check to say, as it says when the skill is saved (T5-07).
+ */
 export function skillDraftProblems(draft: SkillDraft): readonly SkillDraftProblem[] {
   const problems: SkillDraftProblem[] = [];
   if (draft.name === "") problems.push("name_missing");
-  else if (!SKILL_NAME_PATTERN.test(draft.name) || draft.name.length > MAXIMUM_SKILL_NAME_LENGTH) problems.push("name_form");
   if (draft.description.trim() === "") problems.push("description_missing");
-  else if (/[\r\n]/.test(draft.description)) problems.push("description_one_line");
   if (draft.body.trim() === "") problems.push("body_missing");
-  if (draft.files.some((file) => !BUNDLED_PATH_PATTERN.test(file.path))) problems.push("file_path");
-  if (new Set(draft.files.map((file) => file.path)).size !== draft.files.length) problems.push("file_duplicate");
   if (draft.files.some((file) => file.item === "")) problems.push("file_item");
   return problems;
 }

@@ -1,4 +1,5 @@
 {
+  "about": "Mehr zu {{name}}",
   "cancel": "Abbrechen",
   "changes": {"added": "Hinzugefügt:", "changed": "Geändert:", "removed": "Entfernt:"},
   "close": "Schließen",

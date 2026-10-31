@@ -58,7 +58,10 @@ too.
   with `message_type_unsupported`; it is not fatal.
 - A new **value** of an existing enum is sent only where both sides agreed to its feature, as
   a new message type is: the connector reports `agent_session.closed` with `evicted` only
-  where the server agreed to `agent_session_eviction/1` (X-2, 29 Oct).
+  where the server agreed to `agent_session_eviction/1` (X-2, 29 Oct). The server sends an
+  input block of purpose `step_instructions` only to a connector that agreed to
+  `step_instructions/1`; a turn carrying one fails before any contact elsewhere, with
+  `agent_unavailable` (WD-1+3 D-2).
 
 ## Connection lifecycle
 

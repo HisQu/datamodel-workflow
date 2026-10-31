@@ -26,13 +26,14 @@ from dmw.content.public.services import MadeOutput, PrepareIntent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import user_author
+from dmw.threads.domain.status_projection import projected_value
 from dmw.threads.domain.workflow_event_entries import (
     CarriedOutput,
     WorkflowEventKind,
     WorkflowEventPayload,
 )
 from dmw.threads.domain.workflow_switch import furthest_settled, made_so_far
-from dmw.threads.preparation.wiring_facts import available_types, entry_types, output_preview
+from dmw.threads.preparation.wiring_facts import available_types, entry_types
 from dmw.threads.services.thread_log.guards import (
     require_host,
     require_no_open_turn,
@@ -50,6 +51,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import EarlierOutput, PathView
+    from dmw.threads.domain.status_projection import ProjectedValue
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
@@ -72,8 +74,8 @@ class MadeSoFar:
     """An output the Thread's steps made, as a switch offers it."""
 
     made: EarlierOutput
-    preview: str
-    """What it gave, as far as it is shown before its entry is opened."""
+    value: ProjectedValue
+    """What it gave, as a person reads it at a glance (WD-4); its entry shows all of it."""
     step_name: str | None
     """The name of the step version that made it; `None` when that version does not read."""
 
@@ -133,7 +135,7 @@ class WorkflowSwitches:
             made=tuple(
                 MadeSoFar(
                     made=item,
-                    preview=output_preview(item.output),
+                    value=projected_value(item.part, item.output),
                     step_name=None if item.output.step is None else names.get(item.output.step),
                 )
                 for item in made
@@ -240,7 +242,7 @@ class WorkflowSwitches:
                         else VersionRef.parse(item.output.step),
                         part=item.part,
                         kind=item.output.kind,
-                        preview=output_preview(item.output),
+                        preview=projected_value(item.part, item.output).model_dump(mode="json"),
                     )
                     for item in made
                 ),

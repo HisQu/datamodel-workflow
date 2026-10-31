@@ -36,8 +36,9 @@ export function rdfPatchEdit(patch: RdfPatch): ApiSchema<"PatchRdfItemBody"> {
 const readChangeSetId = (body: unknown): string =>
   readString(readObject(readObject(body, "change set view")["change_set"], "change set"), "change_set_id");
 
-/** One edit of a commit: create, replace, patch or remove an item (D-8 to D-10). */
-export type ItemEdit = ApiSchema<"ItemEditBody">;
+/** One edit of a commit: create, replace, patch, remove or derive an item (D-8 to D-10, ADR-0037
+ * D7), or a Workflow's edit with the copies made while editing it (WD-1+3 D-8b). */
+export type ItemEdit = ApiSchema<"ChangeSetEditBody">;
 
 /** What a proposal did: opened a change set, or found that every edit would store what the
  * latest version holds, so none opened. */

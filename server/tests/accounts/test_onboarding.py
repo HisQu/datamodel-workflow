@@ -8,6 +8,7 @@ Records stored before these existed read as before. Fictional data only."""
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -344,8 +345,6 @@ async def test_an_invitations_preview_says_what_its_account_will_hold(
     )
 
     preview = await accounts.invitations.preview(issued.acceptance_token)
-    await accounts.invitations.revoke(admin, issued.invitation.id)
-    withdrawn = await accounts.invitations.preview(issued.acceptance_token)
 
     # Invited as a reader, the group makes them a contributor who curates its kind.
     assert isinstance(preview, InvitationPreview)
@@ -357,8 +356,40 @@ async def test_an_invitations_preview_says_what_its_account_will_hold(
     assert [source.group.id for source in preview.holding.sources] == [historians.id]
     assert preview.holding.curated_kinds == frozenset({kind})
     assert preview.joins == ("Fictional everyone", "Fictional historians")
-    # A withdrawn invitation's link tells its holder only that, nothing it offered.
-    assert withdrawn is InvitationState.REVOKED
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "finished", [InvitationState.REVOKED, InvitationState.EXPIRED, InvitationState.ACCEPTED]
+)
+async def test_a_finished_invitations_link_tells_its_holder_only_its_state(
+    accounts: AccountsModule, clock: ControlledClock, finished: InvitationState
+) -> None:
+    """F133, round 2's security fix: once revoked, expired or accepted, an invitation's link
+    tells whoever holds it its state and nothing it offered: no names, groups or holdings."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, "Fictional register")
+    issued = await accounts.invitations.invite(
+        admin,
+        InvitationTerms(
+            email=email("fay.finished"),
+            account_role=AccountRole.MEMBER,
+            membership=InvitedMembership(project.id, ProjectRole.READER),
+        ),
+    )
+    match finished:
+        case InvitationState.REVOKED:
+            await accounts.invitations.revoke(admin, issued.invitation.id)
+        case InvitationState.EXPIRED:
+            clock.advance(timedelta(days=366))
+        case _:
+            await accounts.invitations.accept(
+                issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Fay")
+            )
+
+    assert await accounts.invitations.preview(issued.acceptance_token) is finished
 
 
 @pytest.mark.mongo_integration

@@ -321,6 +321,7 @@
     "about": "About",
     "addFile": "Add file",
     "addTitle": "Add skill: {{name}}",
+    "blocked": "The server must check this draft successfully before saving.",
     "body": "Instructions (SKILL.md)",
     "bodyHelp": "Markdown: when to use the skill, the steps, when to stop. Name bundled files by their path.",
     "chooseItem": "Find a tool or artifact",
@@ -338,11 +339,7 @@
     "problems": {
       "body_missing": "Write the instructions.",
       "description_missing": "Say in one line when the agent should use it.",
-      "description_one_line": "The description is one line.",
-      "file_duplicate": "Two files have the same path.",
       "file_item": "Every file names a tool or an artifact.",
-      "file_path": "A file path starts with scripts/, references/ or assets/ and uses letters, digits, '_', '.', '-'.",
-      "name_form": "The name uses lowercase letters, digits and single hyphens, at most 64 characters.",
       "name_missing": "Give the skill a name."
     },
     "remove": "Remove",
@@ -372,12 +369,16 @@
         "knowledge_data": "to knowledge data (extraction)"
       },
       "existingPrompt": "Existing prompt",
+      "instructions": "Agent instructions",
+      "instructionsHint": "Sent as written in this step's turn, beside the run's. No placeholders.",
+      "instructionsName": "{{name}}: agent instructions",
       "itemTools": "Reviewed tools",
       "labelListIn": "Label list in",
       "loadingPrompt": "Reading the prompt…",
       "newPrompt": "New prompt",
       "newPromptHint": "A new prompt is saved with the step, in the same change set.",
       "noPlaceholders": "The prompt has no placeholders.",
+      "noPrompt": "None",
       "noSkills": "The project has no skills yet.",
       "output": "Output",
       "outputHint": "What the step must deliver.",
@@ -385,7 +386,7 @@
       "outputs": {"annotations": "Annotations", "change_set": "Change set", "text": "Text"},
       "placeholders": "Placeholders",
       "placeholdersHint": "Found in the prompt text; exactly one source each.",
-      "prompt": "Prompt",
+      "prompt": "Task prompt",
       "promptDescription": "Prompt description",
       "promptHint": "Markdown; {name} is a placeholder, a doubled opening brace writes a literal one.",
       "promptName": "Name of the new prompt",
@@ -439,7 +440,7 @@
     "kind": "Kind of step",
     "kindHints": {
       "agent": "An agent turn with a prompt, tools and skills.",
-      "human": "A person answers: free text, a choice, or a review of an input.",
+      "human": "Response: text, choice or review.",
       "tool": "Runs one reviewed tool on frozen inputs. No agent, no prompt."
     },
     "kinds": {"agent": "Agent", "human": "Human", "tool": "Tool"},
@@ -495,7 +496,11 @@
       "title": "Tool"
     },
     "unnamed": "unnamed",
-    "versionNotice": "This makes a new version. Workflows keep the version they pin until their graph pins the new one.",
+    "versionNotice": {
+      "inRoot": "Saved as a copy; the Workflow it is in uses it once the change is merged.",
+      "inWorkflow": "This Workflow uses the new version once you save the Workflow.",
+      "pinned": "Workflows keep the version they pin until they are updated."
+    },
     "withAgent": "Write it with the agent instead"
   },
   "unsaved": {

@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { DisabledReason, StepPlan } from "../../../../api/content/stepPlans";
 import type { MadeOutput, SwitchWorkflow } from "../../../../api/threads/workflowSwitchApi";
 import { kindsText } from "../../../workflows/inputCards/typeWords";
+import { valueText } from "../../status/valueText";
 import { namesText, reasonText } from "../../stepPlans/planText";
 
 /**
@@ -63,12 +64,13 @@ export function switchSummaryLines(summary: SwitchSummary, t: TFunction, withMis
   ];
 }
 
-/** How much of an output a choice between outputs shows; the whole preview is its hint. */
+/** How much of an output a choice between outputs shows; its whole summary is its hint. */
 const CHOICE_PREVIEW_CHARACTERS = 60;
 
-/** An output among several that fit an input: its kind and step, its entry, and how it begins. */
+/** An output among several that fit an input: its kind and step, its entry, and what it gave at a glance (WD-4). */
 export function madeChoiceText(made: MadeOutput, t: TFunction): string {
-  const preview = made.preview.length <= CHOICE_PREVIEW_CHARACTERS ? made.preview : `${made.preview.slice(0, CHOICE_PREVIEW_CHARACTERS)}…`;
+  const glance = valueText(made.value, t);
+  const preview = glance.length <= CHOICE_PREVIEW_CHARACTERS ? glance : `${glance.slice(0, CHOICE_PREVIEW_CHARACTERS)}…`;
   return t("threads.switch.madeChoice", { made: madeText(made, t), entry: made.entry, preview });
 }
 

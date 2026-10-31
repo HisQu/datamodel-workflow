@@ -4,6 +4,7 @@ import {
   readThreadEntry,
   readThreadFacts,
   readThreadListing,
+  type StepDisplayState,
   type ThreadBindings,
   type ThreadDetail,
   type ThreadEntry,
@@ -149,6 +150,11 @@ export interface ThreadOverview {
 /** Each step's progress by step key, in the Workflow's order, as module C folds it (T-7). */
 export function stepProgressOf(detail: ThreadDetail): Readonly<Record<string, StepProgressState>> {
   return Object.fromEntries((detail.steps ?? []).map((step) => [step.step_key, step.progress] as const));
+}
+
+/** Each step's state as a person sees it, by step key, as module C shows it (W-22): what the Run view and the graph name. */
+export function stepDisplayStatesOf(detail: ThreadDetail): Readonly<Record<string, StepDisplayState>> {
+  return Object.fromEntries((detail.steps ?? []).map((step) => [step.step_key, step.display_state] as const));
 }
 
 /** What never changes about a Thread: the overview without its facts. */

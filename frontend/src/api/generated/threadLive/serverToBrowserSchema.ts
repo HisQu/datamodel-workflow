@@ -922,6 +922,7 @@ export const serverToBrowserSchema: object = {
         "agent_instructions",
         "history_preamble",
         "pending_messages",
+        "step_instructions",
         "step_prompt",
         "turn_note"
       ],
@@ -1525,6 +1526,27 @@ export const serverToBrowserSchema: object = {
       "title": "ProblemPayload",
       "type": "object"
     },
+    "ProjectedGroup": {
+      "additionalProperties": false,
+      "description": "A sub-workflow of the Workflow the Thread follows: its steps taken together.",
+      "properties": {
+        "display_state": {"$ref": "#/$defs/StepDisplayState"},
+        "group_key": {
+          "description": "Its flattened key: the prefix of its steps' keys.",
+          "title": "Group Key",
+          "type": "string"
+        },
+        "settled_steps": {
+          "description": "How many of its steps are done or skipped: a group that stopped part way says so.",
+          "title": "Settled Steps",
+          "type": "integer"
+        },
+        "steps": {"title": "Steps", "type": "integer"}
+      },
+      "required": ["group_key", "display_state", "settled_steps", "steps"],
+      "title": "ProjectedGroup",
+      "type": "object"
+    },
     "ProjectedHumanStep": {
       "additionalProperties": false,
       "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
@@ -1605,6 +1627,40 @@ export const serverToBrowserSchema: object = {
         "state"
       ],
       "title": "ProjectedTurn",
+      "type": "object"
+    },
+    "ProjectedValue": {
+      "additionalProperties": false,
+      "description": "A value a step's attempt made, as a person reads it at a glance: how a text begins, or\nhow many a set holds. The entry that holds it shows all of it.",
+      "properties": {
+        "count": {
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "How many a set holds: annotations, statements, text units, a list.",
+          "title": "Count"
+        },
+        "entry": {
+          "description": "The entry that holds it, where the Run view opens it.",
+          "title": "Entry",
+          "type": "integer"
+        },
+        "kind": {"$ref": "#/$defs/ValueKind"},
+        "name": {"description": "The output part.", "title": "Name", "type": "string"},
+        "text": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A text's or a choice's beginning, cut to `VALUE_TEXT_CHARACTERS`.",
+          "title": "Text"
+        }
+      },
+      "required": ["name", "kind", "entry"],
+      "title": "ProjectedValue",
       "type": "object"
     },
     "ProjectedWait": {
@@ -1988,6 +2044,58 @@ export const serverToBrowserSchema: object = {
       "title": "SkillDelivery",
       "type": "string"
     },
+    "StepAttempt": {
+      "additionalProperties": false,
+      "description": "A step's latest attempt in the Workflow the Thread follows now (WD-4); what it shows\nis that attempt's own, never an earlier one's (W-22).",
+      "properties": {
+        "outputs": {
+          "description": "The latest output of each part it made so far.",
+          "items": {"$ref": "#/$defs/ProjectedValue"},
+          "title": "Outputs",
+          "type": "array"
+        },
+        "outputs_omitted": {
+          "default": 0,
+          "description": "Its outputs left out once the detail carries `DETAIL_VALUES`; the Run view shows them.",
+          "title": "Outputs Omitted",
+          "type": "integer"
+        },
+        "request_entry": {
+          "description": "Where it starts.",
+          "title": "Request Entry",
+          "type": "integer"
+        }
+      },
+      "required": ["request_entry"],
+      "title": "StepAttempt",
+      "type": "object"
+    },
+    "StepDetail": {
+      "additionalProperties": false,
+      "description": "A step with its latest attempt: the detail the overview and the live state carry; a\nlist line carries `ProjectedStep` only.",
+      "properties": {
+        "attempt": {
+          "anyOf": [
+            {"$ref": "#/$defs/StepAttempt"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "`None` before the step's first request."
+        },
+        "display_state": {"$ref": "#/$defs/StepDisplayState"},
+        "missing_inputs": {
+          "description": "The inputs a person gives first, while it needs input.",
+          "items": {"type": "string"},
+          "title": "Missing Inputs",
+          "type": "array"
+        },
+        "progress": {"$ref": "#/$defs/StepProgressState"},
+        "step_key": {"title": "Step Key", "type": "string"}
+      },
+      "required": ["step_key", "progress", "display_state"],
+      "title": "StepDetail",
+      "type": "object"
+    },
     "StepDisplayState": {
       "description": "What one Workflow step shows: its progress (T-7), split where a person sees a\ndifference that progress alone does not name.",
       "enum": [
@@ -2166,6 +2274,12 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "The step and turn detail of the same projection: on the overview and the live state.",
       "properties": {
+        "groups": {
+          "description": "Each sub-workflow of it, outer before inner, in the order of its first step.",
+          "items": {"$ref": "#/$defs/ProjectedGroup"},
+          "title": "Groups",
+          "type": "array"
+        },
         "open_runs": {
           "items": {"$ref": "#/$defs/OpenRun"},
           "title": "Open Runs",
@@ -2198,7 +2312,7 @@ export const serverToBrowserSchema: object = {
         },
         "steps": {
           "description": "Every step of the Workflow the Thread follows, in its order.",
-          "items": {"$ref": "#/$defs/ProjectedStep"},
+          "items": {"$ref": "#/$defs/StepDetail"},
           "title": "Steps",
           "type": "array"
         },
@@ -4107,6 +4221,7 @@ export const serverToBrowserSchema: object = {
             {"type": "string"},
             {"type": "null"}
           ],
+          "description": "The run's agent instructions that opened the agent's conversation: set where the turn\nstarted one, fresh or isolated (F-4; isolated ones before it opened without).",
           "title": "Agent Instructions"
         },
         "compaction": {
@@ -4169,6 +4284,15 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "title": "Step"
+        },
+        "step_instructions": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step's own agent instructions this turn sent as their own block (WD-1+3 D-2); left\nout when none, as in every turn recorded before them.",
+          "title": "Step Instructions"
         },
         "subject": {
           "anyOf": [
