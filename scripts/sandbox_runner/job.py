@@ -1,10 +1,10 @@
 """The sandbox's fleet job: its kind, its asks and its git inputs; nothing about where it runs.
 
 Its step starts its own containers, so the kind sends it only where the fleet sweeps Docker
-(the fleet owner's config). The job runs this tool from the tool's commit, its first input and
-checkout, and tests the app at the walk's commit, staged beside it as a second input when it
-differs; RG_data's commit comes along when the seed needs it. The walk travels in the step's own
-arguments."""
+(the fleet owner's config), and it declares them, MongoDB and mongot with their caps (F61). The
+job runs this tool from the tool's commit, its first input and checkout, and tests the app at the
+walk's commit, staged beside it as a second input when it differs; RG_data's commit comes along
+when the seed needs it. The walk travels in the step's own arguments."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
+
+from .stack import STACK_PROFILE
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -32,7 +34,9 @@ DEPLOY_KIND: Final = "dmw.sandbox-deploy"
 # seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
 # (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
 # fifth, rounded up: 3. A batch adds no memory: its walks run one after another on one stack and
-# one browser. cores: still the first guess.
+# one browser. cores: still the first guess. That rise held the stack's containers too, which the
+# ask now adds as declared (common), so RAM_GB likely counts them twice until the job's own peak
+# (gate.log, S8's 2g) sets it.
 CORES: Final = 4
 RAM_GB: Final = 3
 # Measured: 279 s for a seed built and a 4-shot walk; 7 s to restore the seed. EST_MIN covers a
@@ -126,10 +130,18 @@ def common(sources: Sources, decides: str | None) -> dict[str, object]:
             "priority_reason": decides,
         }
     )
+    # The containers the stack starts, declared to the fleet (its F61) with their caps.
+    containers = STACK_PROFILE.declared()
     return {
+        "spec": fleet.DECLARED_CONTAINERS_SPEC,
         "group": fleet.GROUP,
         **priority,
         "priority": fleet.PRIORITY,
-        "requires": {"os": "linux", "cores": CORES, "ram_gb": RAM_GB},
+        "requires": {
+            "os": "linux",
+            "cores": CORES,
+            "ram_gb": fleet.holding(RAM_GB, containers),
+        },
+        "containers": containers,
         "inputs": inputs,
     }

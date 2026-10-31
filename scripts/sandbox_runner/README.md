@@ -97,7 +97,9 @@ job's end or the forward's makes the connectors forget it and cancels the job.
 
 - **The job** ([job.py](job.py)): kind `dmw.sandbox`, its cores and memory, and git inputs (the
   tool's commit, the app's, RG_data's); nothing names a host. Its step starts containers itself,
-  so the fleet places it only where it sweeps Docker.
+  so the fleet places it only where it sweeps Docker, and it declares them (the fleet's F61):
+  MongoDB and mongot with the caps `stack.STACK_PROFILE` starts them with, their memory added to
+  its ask.
 - **On the host** ([job_body.py](job_body.py), [held.py](held.py)): the app's files go into one of
   the gate's snapshot slots (`gate_runner.snapshot`), so installed packages carry over; the job
   stops itself at its deadline and on `fleet cancel`.
