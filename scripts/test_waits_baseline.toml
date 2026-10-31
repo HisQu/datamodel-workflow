@@ -362,14 +362,6 @@ count = 1
 reason = "removable: QLR1-W044: poll _entries for the unavailable-tool ProblemPayload before asserting no turn.start for the unmerged change set."
 
 [[entries]]
-language = "python"
-path = "server/tests/threads/test_connector_socket_support.py"
-symbol = "test_a_delayed_ack_waits_for_the_requested_count_despite_other_frames.later"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: T1-05/QLR1-W045: replace later's 5.1 s delay with an asyncio.Event released after the waiter has consumed the unrelated frame; preserve the count=2 ack assertion."
-
-[[entries]]
 language = "typescript"
 path = "connector/test/hubClient/hubClient.test.ts"
 symbol = "the hub client against a scripted server.stops for good when the device is revoked"

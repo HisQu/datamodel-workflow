@@ -338,7 +338,10 @@ ignore_imports = [
     "dmw.api.routes.process_authoring.bodies -> dmw.api.routes.content.reviews.merge_block_bodies",
     "dmw.api.routes.process_authoring.definitions -> dmw.api.routes.content.dependencies",
     "dmw.api.routes.threads.bodies -> dmw.api.routes.content.project_content.declaration_bodies",
+    # RequestLanguage, used by both since batch 15 (ff3af9424), moves under dmw.api with this group.
+    "dmw.api.routes.threads.conversation -> dmw.api.routes.content.dependencies",
     "dmw.api.routes.threads.conversation -> dmw.api.routes.content.project_content.process_contracts",
+    "dmw.api.routes.threads.hosting -> dmw.api.routes.content.dependencies",
     "dmw.api.routes.threads.workflow_action_bodies -> dmw.api.routes.content.project_content.declaration_bodies",
     "dmw.api.routes.threads.workflow_action_bodies -> dmw.api.routes.content.project_content.process_contracts",
     # Data owner: extract shared dependencies and inbox bodies under dmw.api outside routes.
