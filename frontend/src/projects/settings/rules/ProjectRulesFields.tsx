@@ -118,8 +118,7 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
         onChange={onChange && ((on) => { onChange({ ...rules, publishToResearchSpace: on }); })} />
 
       {ROLE_RULES.map(({ field, name, hint }) => (
-        <FieldGroup key={field} className="flex flex-wrap gap-x-4 gap-y-1"
-          legend={<span className="inline-flex items-center gap-1">{ruleName(t, name)}<HoverHint name={ruleName(t, name)}>{t(`projects.settings.rules.${hint}`)}</HoverHint></span>}>
+        <FieldGroup key={field} className="flex flex-wrap gap-x-4 gap-y-1" legend={ruleName(t, name)} explanation={t(`projects.settings.rules.${hint}`)}>
           {PROJECT_ROLE_CHOICES.map((role) => (
             <OptionLabel key={role}>
               <input type="checkbox" checked={rules[field].includes(role)} disabled={onChange === undefined}

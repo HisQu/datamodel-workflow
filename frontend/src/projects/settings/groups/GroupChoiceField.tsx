@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Group } from "../../../api/groupsApi";
 import EmptyState from "../../../ui/feedback/EmptyState";
-import HoverHint from "../../../ui/feedback/HoverHint";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { groupPathName } from "./groupNames";
@@ -54,7 +53,7 @@ export default function GroupChoiceField({ legend, hint, none, groupIds, groups,
   };
 
   return (
-    <FieldGroup legend={hint === undefined ? legend : <span className="inline-flex items-center gap-1">{legend}<HoverHint name={legend}>{hint}</HoverHint></span>} className="space-y-1">
+    <FieldGroup legend={legend} explanation={hint} className="space-y-1">
       {rows.length === 0 ? (
         <EmptyState size="small">{none}</EmptyState>
       ) : (
