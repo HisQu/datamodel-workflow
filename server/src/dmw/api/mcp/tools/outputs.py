@@ -98,16 +98,27 @@ class SubmitAnnotationsInput(McpToolSchema):
     """A document version; the Thread's subject when omitted."""
 
 
+class RefusedAnnotation(McpToolSchema):
+    index: int
+    """The annotation's index in this submission."""
+    reason: str
+
+
 class SubmitAnnotationsOutput(McpToolSchema):
     accepted: int
+    """How many of this submission's annotations were recorded."""
     annotations: AnnotationSet
+    """Everything this turn recorded for the document, earlier submissions included."""
+    refused: list[RefusedAnnotation]
 
 
 class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
     name: ClassVar[str] = "submit_annotations"
     description: ClassVar[str] = (
-        "Submit the step's annotations, all at once: each by segment path, quote, occurrence "
-        "and label. Invalid items are listed by index; nothing is recorded until all are valid."
+        "Submit the step's annotations: each by segment path, quote, occurrence and label. "
+        "Those that anchor are recorded; each refused one is listed by index with its reason. "
+        "Submit only the corrected ones again: this turn's annotations are added to, and a "
+        "span already recorded with the same label is replaced, not doubled."
     )
     action: ClassVar[Action | None] = None
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -133,7 +144,7 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
             await context.content.collection_versions.require_in_project(
                 context.loaded.thread.project_id, document
             )
-        output, entry = await context.threads.tool_support.submit_annotations(
+        recorded = await context.threads.tool_support.submit_annotations(
             context.active,
             [
                 AnnotationDraft(
@@ -148,13 +159,22 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
             ],
             document=document,
         )
+        output = recorded.output
         return ToolResult(
-            output=SubmitAnnotationsOutput(accepted=len(output.annotations), annotations=output),
+            output=SubmitAnnotationsOutput(
+                accepted=recorded.added,
+                annotations=output,
+                refused=[RefusedAnnotation.model_validate(item) for item in recorded.refused],
+            ),
             recorded_arguments={
                 "count": len(arguments.annotations),
                 "document": arguments.document,
             },
-            result_summary={"accepted": len(output.annotations), "output_entry": entry},
+            result_summary={
+                "accepted": recorded.added,
+                "refused": len(recorded.refused),
+                "output_entry": recorded.entry,
+            },
             references_read=(*(output.documents or (output.document,)), output.label_list),
         )
 

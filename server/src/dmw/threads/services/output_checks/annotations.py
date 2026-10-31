@@ -30,6 +30,20 @@ class AnnotationDraft:
     document: str | None = None
 
 
+type SpanKey = tuple[str, int, int, str]
+
+
+def span_key(annotation: Annotation) -> SpanKey:
+    """What makes two annotations the same: their document, code-point span and label. The
+    offsets count in the whole document, so the segment path they were named by doesn't."""
+    return (
+        annotation.segment.partition("#")[0],
+        annotation.start,
+        annotation.end,
+        annotation.label,
+    )
+
+
 def anchor_annotations(  # noqa: PLR0913 - legacy helper with the selected-source resolver
     document: CorpusDocument,
     reference: VersionRef,
@@ -41,7 +55,7 @@ def anchor_annotations(  # noqa: PLR0913 - legacy helper with the selected-sourc
 ) -> tuple[list[Annotation], list[JsonValue]]:
     annotations: list[Annotation] = []
     problems: list[JsonValue] = []
-    seen: set[tuple[str, int, int, str]] = set()
+    seen: set[SpanKey] = set()
     for index, draft in enumerate(drafts):
         reason = _problem_of(draft, labels)
         if reason is None:
@@ -64,27 +78,20 @@ def anchor_annotations(  # noqa: PLR0913 - legacy helper with the selected-sourc
             )
             if isinstance(anchored, str):
                 reason = anchored
-            elif (
-                anchored.segment.partition("#")[0],
-                anchored.start,
-                anchored.end,
-                draft.label,
-            ) in seen:
-                reason = "The same span already has this label."
             else:
-                seen.add(
-                    (anchored.segment.partition("#")[0], anchored.start, anchored.end, draft.label)
+                annotation = Annotation(
+                    segment=anchored.segment,
+                    start=anchored.start,
+                    end=anchored.end,
+                    quote=draft.quote,
+                    label=draft.label,
+                    note=draft.note,
                 )
-                annotations.append(
-                    Annotation(
-                        segment=anchored.segment,
-                        start=anchored.start,
-                        end=anchored.end,
-                        quote=draft.quote,
-                        label=draft.label,
-                        note=draft.note,
-                    )
-                )
+                if span_key(annotation) in seen:
+                    reason = "The same span already has this label."
+                else:
+                    seen.add(span_key(annotation))
+                    annotations.append(annotation)
         if reason is not None:
             problems.append({"index": index, "reason": reason})
     return annotations, problems
