@@ -52,7 +52,9 @@
       "id": "reference-format",
       "owners": ["shared/references/shortReferences.ts"],
       "selectors": [
-        "FunctionDeclaration[id.name=/^(short(Version|Commit|Hash|Name|Id)|localName|formatVersionForDisplay)$/]"
+        "FunctionDeclaration[id.name=/^(short(Version|Commit|Hash|Name|Id)|localName|formatVersionForDisplay)$/]",
+        "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]",
+        "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.property.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]"
       ],
       "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), or ReferenceDisplay"
     },
@@ -147,9 +149,48 @@
       "id": "empty-state",
       "owners": ["ui/feedback/"],
       "selectors": [
-        "ConditionalExpression[test.operator='==='][test.left.property.name='length'][test.right.value=0] > JSXElement.consequent > JSXOpeningElement[name.name='p']"
+        "ConditionalExpression[test.operator='==='][test.left.property.name='length'][test.right.value=0] > JSXElement.consequent > JSXOpeningElement[name.name='p']",
+        "LogicalExpression[operator='&&'][left.operator='==='][left.left.property.name='length'][left.right.value=0] > JSXElement > JSXOpeningElement[name.name='p']",
+        "IfStatement[test.operator='==='][test.left.property.name='length'][test.right.value=0] ReturnStatement > JSXElement > JSXOpeningElement[name.name='p']"
       ],
       "use": "EmptyState (src/ui/feedback/EmptyState.tsx), with a next step where there is one"
+    },
+    {
+      "id": "http-client",
+      "owners": ["api/"],
+      "selectors": ["ImportDeclaration[source.value=/httpClient$/]"],
+      "use": "a typed client function in src/api/, backed by api/http/httpClient, which owns transport and decoding"
+    },
+    {
+      "id": "request-lifecycle",
+      "owners": [
+        "shared/loading/",
+        "api/",
+        "ui/content/useCopyToClipboard.ts",
+        "shell/detour/DetourBack.tsx",
+        "shell/workspace/workspaceController.ts",
+        "features/auth/pageTransition.ts"
+      ],
+      "selectors": [
+        "NewExpression[callee.name='AbortController']",
+        "CallExpression[callee.name='setTimeout']",
+        "CallExpression[callee.object.name=/^(window|globalThis)$/][callee.property.name='setTimeout']"
+      ],
+      "use": "useLoad or useSubmission (src/shared/loading/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce and page-transition scheduling belong to their named owners; other live or polling timers need a site-specific baseline reason"
+    },
+    {
+      "id": "listbox",
+      "owners": ["ui/forms/"],
+      "selectors": ["JSXAttribute[name.name='role'][value.value=/^(listbox|option)$/]"],
+      "use": "SuggestionList and suggestionNavigation (src/ui/forms/) for shared choice controls and keyboard handling"
+    },
+    {
+      "id": "page-width",
+      "owners": ["ui/layout/"],
+      "selectors": [
+        "FunctionDeclaration[id.name=/Page$/] > BlockStatement > ReturnStatement > JSXElement > JSXOpeningElement > JSXAttribute[name.name='className'][value.value=/max-w-/]"
+      ],
+      "use": "PageFrame in src/ui/layout/ (CP-09); this narrow guard covers named Page function declarations with literal root className only"
     }
   ],
   "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",
