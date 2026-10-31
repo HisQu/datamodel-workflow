@@ -210,3 +210,19 @@ it("offers only the PC a busy Run runs on, and says why it can't move", async ()
   expect(choices).toEqual(["pc-a"]);
   expect(container.textContent).toContain("The agent is working.");
 });
+
+// Spec: W-22 slice 4 (Sol r2 S3): the form's Accept says why while module C refuses accepting, as the offer's Accept does.
+it("keeps the choice's button, unavailable, while what it sends is refused", async () => {
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const submitted: HostingChoice[] = [];
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: null };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Accept", submitting: false, submitRefused: "The agent is working.", onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  const accept = [...container.querySelectorAll("button")].find((button) => button.textContent === "Accept");
+  expect(accept?.getAttribute("aria-disabled")).toBe("true");
+  await act(async () => { accept?.click(); await Promise.resolve(); });
+  expect(submitted).toEqual([]);
+});

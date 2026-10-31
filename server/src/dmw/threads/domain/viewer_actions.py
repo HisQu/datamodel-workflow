@@ -62,9 +62,11 @@ class ViewerActionName(StrEnum):
     """Run the Run on one of one's own PCs, or change how it runs on the one it runs on."""
     MOVE_HOSTING = "move_hosting"
     """Move a live Run to another of one's own PCs."""
-    HAND_OFF = "hand_off"
-    """The host role changing hands now: accepting an offer, approving a request; whose decision
-    it is, the offer says."""
+    ACCEPT_HOSTING = "accept_hosting"
+    """Accept the host role someone offered: to run it on one's own PC, which needs PROPOSE_CHANGE.
+    Which offers are one's own to accept, the offers inbox says."""
+    APPROVE_HOSTING = "approve_hosting"
+    """Approve a request for one's host role; which requests, the offers inbox says."""
     RENAME = "rename"
     CHANGE_SETTINGS = "change_settings"
     """The Run's settings and bindings: its route, its LLM, the entry it works on."""
@@ -229,7 +231,13 @@ def _hosting_actions(view: PathView, actor: str, *, may_propose: bool) -> list[V
             action=ViewerActionName.ATTACH,
             refusal=hosting or (None if may_propose else ActionRefusal.NO_PROPOSE_PERMISSION),
         ),
-        ViewerAction(action=ViewerActionName.HAND_OFF, refusal=hand_off_refusal(view)),
+        ViewerAction(
+            action=ViewerActionName.ACCEPT_HOSTING,
+            # The permission outlasts an open turn, so it is the reason shown first.
+            refusal=(None if may_propose else ActionRefusal.NO_PROPOSE_PERMISSION)
+            or hand_off_refusal(view),
+        ),
+        ViewerAction(action=ViewerActionName.APPROVE_HOSTING, refusal=hand_off_refusal(view)),
         ViewerAction(
             action=ViewerActionName.REQUEST_HOSTING,
             refusal=take_hosting_refusal(view, actor, may_propose=may_propose),

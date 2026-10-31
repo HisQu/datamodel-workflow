@@ -131,7 +131,7 @@ function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; 
   const { overview } = useThreadContext();
   const requests = openHostOffers(useHostOfferInbox()).filter((offer) => offer.threadId === threadId && offer.state === "requested");
   // Module C's decision (W-22 slice 4): the role changes hands only with no turn open, and says so.
-  const handing = actionDecision(overview.viewer, "hand_off");
+  const approving = actionDecision(overview.viewer, "approve_hosting");
   const { state, submit } = useSubmission();
   const busy = state.status === "submitting";
   const decide = (offerId: string, action: () => Promise<unknown>) => {
@@ -148,7 +148,7 @@ function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; 
         variant="primary"
         size="xs"
         disabled={busy}
-        unavailable={handing.refusal === null ? undefined : t(`threads.refusals.${handing.refusal}`)}
+        unavailable={approving.refusal === null ? undefined : t(`threads.refusals.${approving.refusal}`)}
         onClick={() => { decide(request.offerId, () => approveHostRequest(request.offerId, lastEntryNumber)); }}
       >
         {t("threads.header.handOver")}

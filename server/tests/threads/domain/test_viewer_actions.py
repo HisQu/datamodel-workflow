@@ -194,7 +194,8 @@ _HOSTING = frozenset(
         ViewerActionName.SWITCH_WORKFLOW,
         ViewerActionName.RUN_ON_MANY,
         ViewerActionName.MOVE_HOSTING,
-        ViewerActionName.HAND_OFF,
+        ViewerActionName.ACCEPT_HOSTING,
+        ViewerActionName.APPROVE_HOSTING,
     }
 )
 
@@ -264,13 +265,19 @@ def test_a_running_turn_holds_the_run_on_its_pc_and_the_role_with_its_host() -> 
     log.attached()
     idle = _hosting(log, HOST)
     assert idle[ViewerActionName.MOVE_HOSTING] is None
-    assert idle[ViewerActionName.HAND_OFF] is None
+    assert idle[ViewerActionName.ACCEPT_HOSTING] is None
+    assert idle[ViewerActionName.APPROVE_HOSTING] is None
+    reader = _hosting(log, OTHER, may_propose=False)
+    assert reader[ViewerActionName.ACCEPT_HOSTING] is ActionRefusal.NO_PROPOSE_PERMISSION, (
+        "hosting runs it on their PC (Sol r2 S4)"
+    )
 
     turn = TurnId.generate()
     log.requested(turn, step_key="annotate")
     busy = _hosting(log, HOST)
     assert busy[ViewerActionName.MOVE_HOSTING] is ActionRefusal.TURN_OPEN
-    assert busy[ViewerActionName.HAND_OFF] is ActionRefusal.TURN_OPEN
+    assert busy[ViewerActionName.ACCEPT_HOSTING] is ActionRefusal.TURN_OPEN
+    assert busy[ViewerActionName.APPROVE_HOSTING] is ActionRefusal.TURN_OPEN
     assert busy[ViewerActionName.ATTACH] is None, "its settings on the same PC"
     assert ViewerActionName.MOVE_HOSTING not in _hosting(
         LogBuilder().started(workflow=True), HOST

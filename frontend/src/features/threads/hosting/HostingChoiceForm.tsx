@@ -31,6 +31,8 @@ interface HostingChoiceFormProps {
   submitting: boolean;
   /** Why the Run can't move to another PC now (module C's `move_hosting`): only the PC it runs on is offered, with this. */
   moveRefused?: string;
+  /** Why the choice can't be sent now (module C's decision on what it submits): its button stays, unavailable, and says why. */
+  submitRefused?: string;
   onSubmit: (choice: HostingChoice) => void;
   onCancel: () => void;
 }
@@ -111,7 +113,7 @@ function ChoiceFields({ connectors, current, moveRefused, ...rest }: HostingChoi
 }
 
 /** The profile on one connector, and how the Thread's LLM fits it; starts over when it changes. */
-function RouteFields({ threadId, connector: listed, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
+function RouteFields({ threadId, connector: listed, current, submitLabel, submitting, submitRefused, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
   const { t } = useTranslation();
   // The PC's report and the route options, read together with the picker's and renewed with its Refresh.
   const optionsOf = useCallback((connectorId: string, signal: AbortSignal) => listRouteOptions(threadId, connectorId, signal), [threadId]);
@@ -173,6 +175,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           variant="primary"
           size="sm"
           disabled={submitting || profile === null}
+          unavailable={submitRefused}
           onClick={() => {
             if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools });
           }}
