@@ -1,0 +1,108 @@
+# `just sandbox`: walks on disposable DMW stacks, as fleet jobs
+
+A walk drives the web app headless as the fictional people of a seeded DMW and returns its
+screenshots, logs and verdict. It runs as a fleet job on a host the fleet picks, never on the PC
+that asks; the job brings up its own stack, restores a prepared seed, walks, and removes the
+stack on every exit.
+
+## Use
+
+```sh
+just sandbox walk scripts/sandbox_runner/walks/smoke.json   # one walk
+just sandbox walk a.json b.json --commit 4010b984b           # the app at any commit (default HEAD)
+just sandbox walk a.json --results DIR                       # results there instead of a new run folder
+just sandbox walk a.json --dry-run                           # print the jobs, submit nothing
+```
+
+The walks that share a seed run as one job: one stack, one seed restore, the walks one after
+another in the order given, each seeing what the ones before it did. Walks of several seeds make
+several jobs, submitted and waited for as one set (`gate_runner.fleet.JobSet`): once one fails,
+the set cancels the others. The job runs this tool from
+the commit you run it at (committed) and tests the app at `--commit`. The command waits
+(`--deadline MINUTES`, default 120), copies each job's results into
+`.local/sandbox.results/<run>/<job id>/` and prints one verdict per job; exit 0 only if every walk
+ran to its end. Ctrl-C cancels its jobs; `fleet why <id>` says what a job waits for. Set
+`FLEET_OWNER` to your own thread. A seed with RG_data reads the justfile's `rg_data`
+(`RG_DATA_DIRECTORY` names another clone).
+
+A job's results: `summary.json` (commits, host, the seed restored or built and its seconds, and
+per walk its outcome, seconds, the host's load as it started, and each segment's actions done and
+the first that failed); `<walk>/shots/<shot>.png` and `failed-<segment>.png`; `logs/`
+(`drive-<walk>.log` with CONTROLS, URL, PAGE ERROR and CONSOLE ERROR lines, and ACTION FAILED
+with Playwright's call log, `server.log`,
+`web.log`, `seed.log`); `gate.log`, ending with the host's memory peak.
+
+## A walk file
+
+```json
+{"seed": "rg-texts",
+ "segments": [
+   {"as": "administrator", "actions": [{"goto": "/workflows", "shot": "workflows", "dump": true}]},
+   {"as": "historian", "locale": "en-GB", "width": 900,
+    "actions": [{"goto": "/threads", "full": true, "shot": "threads-900"}]},
+   {"actions": [{"goto": "/sign-in"}, {"fill": "…", "label": "E-mail"}, {"click": "Sign in", "wait": 1500}]}]}
+```
+
+- **`seed`:** `rg-texts` (Ada Curator, administrator; Konrad Quellenfeld, historian and
+  contributor in RG and texts; RG's sample and the texts project, by the repo's own seed
+  recipes), or a world of the app's own: `staged:<module>` or `staged-over-api:<module>` (below).
+- **A segment** runs as its person (`as`, a name in the seed's accounts) or signed out without
+  one. Its person, `locale` (default `de-DE`) and window (`width` 1280, `height` 1000) pick its
+  browser context; later segments with the same go on where it left off.
+- **Actions:** `goto` (a path, or `@name` from the seed's pages), `click` and `hover` (a text, or
+  `true` with a `selector`), `fill`, `press`, `wait`. One per object; `wait` beside one pauses
+  after it; any may add `shot` (the file is `<shot>.png`), `full` (the window grows to the
+  tallest scrolling pane first) and `dump` (the page's controls). The options are in the header
+  of [`frontend/scripts/sandbox/drive.ts`](../../frontend/scripts/sandbox/drive.ts), the format's
+  owner. A walk stops at its first failed action.
+
+## A world of the app's own
+
+`python -m <module> --sandbox-stage` runs in the server's environment at the app's commit:
+`staged:` after MongoDB is up and before the server starts, reading the server's configuration as
+the server does (`DMW_LOCAL_CONFIGURATION_FILE`); `staged-over-api:` against the started app,
+given `SANDBOX_ORIGIN` (the API is at `<origin>/api`) and `SANDBOX_SETUP_TOKEN`. It writes into
+`SANDBOX_SEED_OUT` `accounts.json` (`{"<person>": {"email", "name", "password"}}`) and
+`pages.json` (`{"<name>": "<path>"}`). A new world needs no change to this tool.
+
+## A held stack, for walks driven from this PC
+
+```sh
+just sandbox up --run vf1 --commit b1de1c211 --for 120   # a background task: it stays until down
+just sandbox down --run vf1
+```
+
+For walks an agent drives step by step with live agent turns. The stack runs as a fleet job of
+two steps (`up` seeds it and returns its accounts; `hold` serves it), reached from this PC
+through `fleet forward`; the connectors and their dedicated agent logins stay here (decision D1).
+`up` pairs the published connector (from `.local/connector-releases`, never installed) for Ada
+and Konrad when the seed made them, prints `READY <origin>`, and keeps them running. Its run
+folder, `.local/sandbox.runs/<run>/`, has the layout the walk helpers read: `state.json`
+(`origin`, `worktree` for their browser packages, `connector_exe`, `phase`, `job`),
+`accounts.json`, `connectors/<role>/`, `logs/`. A stack is held at most 120 minutes; `down`, the
+job's end or the forward's makes the connectors forget it and cancels the job.
+
+## How it works
+
+- **The job** ([job.py](job.py)): kind `dmw.sandbox`, its cores and memory, and git inputs (the
+  tool's commit, the app's, RG_data's); nothing names a host. Its step starts containers itself,
+  so the fleet places it only where it sweeps Docker.
+- **On the host** ([job_body.py](job_body.py), [held.py](held.py)): the app's files go into one of
+  the gate's snapshot slots (`gate_runner.snapshot`), so installed packages carry over; the job
+  stops itself at its deadline and on `fleet cancel`.
+- **The stack** ([stack.py](stack.py)): MongoDB and mongot from `scripts/mongo_search.py` (1 GiB
+  each, labelled with the job, `--rm`), the server from `scripts/templates/server.toml` and the
+  web dev server, on loopback ports.
+- **The seed** ([seeds.py](seeds.py)): built once per host and stored as a snapshot (`mongodump
+  --archive`, the data folder, the seed files) in `~/fleet/cache/dmw-sandbox/seeds/`; later jobs
+  restore it in seconds. Its key covers the code that writes it, RG_data's commit and the MongoDB
+  image; it lasts a day (worlds hold what times out); a host keeps the three most recently used.
+- **This PC** ([cli.py](cli.py), [session.py](session.py), [connectors.py](connectors.py)): submits,
+  waits, collects; for a held stack, the forward and the connectors.
+
+## Extend
+
+- **An action:** add it to `ACTION_KEYS`, `Step`, `step()` and `run()` in drive.ts, and to its
+  header, when a walk needs it.
+- **A seed recipe here:** an `ApiSeed` in `RECIPES` ([seeds.py](seeds.py)); a world the app owns
+  needs none (`staged:`).

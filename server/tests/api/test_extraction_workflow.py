@@ -14,7 +14,6 @@ from tests.api.routes.data.test_instance_data_routes import (
     _ok_list,
     _problems,
     _statement,
-    api_world,
 )
 from tests.api.routes.threads.test_threads_routes import _rpc, _started_turn, _tool
 from tests.api.threads_setup import accept_turn, message, receive_until
@@ -24,15 +23,17 @@ from tests.threads.fictional_threads import finished_payload
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
 
 pytestmark = pytest.mark.mongo_integration
-__all__ = ["api_world"]
 
 
-def test_library_extraction_records_a_review_with_stable_individuals(api_world: ApiWorld) -> None:
-    world = api_world
-    library_thread(world)
+def test_library_extraction_records_a_review_with_stable_individuals(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    world = library_world
+    library_thread(world, seeded_library.library_project_id)
 
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)

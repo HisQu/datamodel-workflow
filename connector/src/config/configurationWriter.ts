@@ -81,11 +81,29 @@ export class ConfigurationWriter {
       throw new ConfigurationError(this.configurationFile, [`no agent named ${agentId}`]);
     }
     if (current(ownTable) === value) return "unchanged";
-    const edited = withAgentLine(text, this.configurationFile, agentId, `${key} = ${stringifyToml({ value }).replace(/^value = /, "").trim()}`, ownTable !== undefined);
+    const edited = withTableLine(text, this.configurationFile, agentTable(agentId), `${key} = ${stringifyToml({ value }).replace(/^value = /, "").trim()}`, ownTable !== undefined);
     // A line edit can miss: a matching line inside a multi-line string, a table written inline.
     // Only a file that says what was asked is written; anything else is left to the owner.
     if (current(agentTableOf(edited, this.configurationFile, agentId)) !== value) {
       throw new ConfigurationError(this.configurationFile, [`agents.${agentId} is written in a way DMW cannot change safely; set ${key} there by hand`]);
+    }
+    this.write(edited);
+    return "changed";
+  }
+
+  /**
+   * Sets the PC's agents at once (`[limits] agents_at_once`, connector.md CN-14): a number, or
+   * `"unlimited"`. The two limits it replaced, where the file still names them, stay as comments.
+   */
+  setAgentsAtOnce(value: number | "unlimited"): ConfigurationChange {
+    const text = this.read();
+    const limits = limitsTableOf(text, this.configurationFile);
+    const retired = limits !== undefined && retiredLimitKeys.some((key) => key in limits);
+    if (limits?.["agents_at_once"] === value && !retired) return "unchanged";
+    const setting = `agents_at_once = ${stringifyToml({ value }).replace(/^value = /, "").trim()}`;
+    const edited = withRetiredLimitsCommented(withTableLine(text, this.configurationFile, limitsTable, setting, limits !== undefined));
+    if (limitsTableOf(edited, this.configurationFile)?.["agents_at_once"] !== value) {
+      throw new ConfigurationError(this.configurationFile, ["[limits] is written in a way DMW cannot change safely; set agents_at_once there by hand"]);
     }
     this.write(edited);
     return "changed";
@@ -128,9 +146,45 @@ function appendBlock(text: string, lines: readonly string[]): string {
 
 const tableHeader = /^\s*\[\s*[^\]]/;
 
-function isHeaderOf(line: string, agentId: string): boolean {
-  const match = /^\s*\[\s*agents\s*\.\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*\]\s*(?:#.*)?$/.exec(line);
-  return match !== null && (match[1] ?? match[2] ?? match[3]) === agentId;
+/** A table `withTableLine` edits: how it is written when added, and how its header line is found. */
+interface TableHeader {
+  readonly header: string;
+  readonly matches: (line: string) => boolean;
+}
+
+function agentTable(agentId: string): TableHeader {
+  return {
+    header: `[agents.${agentId}]`,
+    matches: (line) => {
+      const match = /^\s*\[\s*agents\s*\.\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*\]\s*(?:#.*)?$/.exec(line);
+      return match !== null && (match[1] ?? match[2] ?? match[3]) === agentId;
+    },
+  };
+}
+
+const limitsTable: TableHeader = { header: "[limits]", matches: (line) => /^\s*\[\s*limits\s*\]\s*(?:#.*)?$/.test(line) };
+
+/** The limits `agents_at_once` replaced (CN-14), read into it while the file names them. */
+const retiredLimitKeys = ["maximum_agent_processes", "maximum_concurrent_turns"] as const;
+
+/** The `[limits]` table as the file writes it, or `undefined` without one; a broken file is reported, never edited. */
+function limitsTableOf(text: string, configurationFile: string): Record<string, unknown> | undefined {
+  parseConfiguration(text, configurationFile);
+  return (parseToml(text) as { limits?: Record<string, unknown> }).limits;
+}
+
+/** The text with the retired limits' lines in `[limits]` kept as comments. */
+function withRetiredLimitsCommented(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const header = lines.findIndex((line) => limitsTable.matches(line));
+  if (header === -1) return text;
+  let end = lines.findIndex((line, index) => index > header && tableHeader.test(line));
+  if (end === -1) end = lines.length;
+  for (let index = header + 1; index < end; index += 1) {
+    const line = lines[index] ?? "";
+    if (retiredLimitKeys.some((key) => new RegExp(`^\\s*${key}\\s*=`).test(line))) lines[index] = `# ${line.trim()}  (agents_at_once replaces it)`;
+  }
+  return lines.join(lineBreakOf(text));
 }
 
 /**
@@ -167,15 +221,16 @@ function isBlankOrComment(line: string): boolean {
   return trimmed === "" || trimmed.startsWith("#");
 }
 
-/** Sets `setting` (`key = value`) in the agent's `[agents.<id>]` table, adding the table at the end if it has none. */
-function withAgentLine(text: string, configurationFile: string, agentId: string, setting: string, hasTable: boolean): string {
+/** Sets `setting` (`key = value`) in the table, adding the table at the end if the file has none. */
+function withTableLine(text: string, configurationFile: string, table: TableHeader, setting: string, hasTable: boolean): string {
   const key = setting.slice(0, setting.indexOf(" "));
-  if (!hasTable) return appendBlock(text, [`[agents.${agentId}]`, setting]);
+  if (!hasTable) return appendBlock(text, [table.header, setting]);
   const lineBreak = lineBreakOf(text);
   const lines = text.split(/\r?\n/);
-  const header = lines.findIndex((line) => isHeaderOf(line, agentId));
+  const header = lines.findIndex((line) => table.matches(line));
   if (header === -1) {
-    throw new ConfigurationError(configurationFile, [`agents.${agentId} is not written as its own [agents.${agentId}] table; set ${key} there by hand`]);
+    const name = table.header.slice(1, -1);
+    throw new ConfigurationError(configurationFile, [`${name} is not written as its own ${table.header} table; set ${key} there by hand`]);
   }
   let end = lines.findIndex((line, index) => index > header && tableHeader.test(line));
   if (end === -1) end = lines.length;

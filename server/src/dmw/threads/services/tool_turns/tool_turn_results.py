@@ -72,7 +72,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ToolUploadTokens
     from dmw.threads.protocol.tool_turns import ToolTurnFinished, ToolValue

@@ -55,7 +55,7 @@ function coalesce(pending: ProgressEvent[], event: ProgressEvent): ProgressEvent
   if (event.kind === "tool_call") {
     return [...pending.filter((earlier) => !(earlier.kind === "tool_call" && earlier.tool_call_id === event.tool_call_id)), event];
   }
-  if (event.kind === "plan" || event.kind === "work_progress") {
+  if (event.kind === "plan" || event.kind === "work_progress" || event.kind === "model_download") {
     return [...pending.filter((earlier) => earlier.kind !== event.kind), event];
   }
   return [...pending, event];

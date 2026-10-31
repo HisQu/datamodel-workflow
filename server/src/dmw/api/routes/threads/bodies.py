@@ -36,6 +36,7 @@ from dmw.threads import (
     ThreadOverview,
     ThreadSettings,
     ThreadStepPlan,
+    ThreadViewer,
     TurnKind,
     TurnRecord,
     TurnRoute,
@@ -45,6 +46,9 @@ from dmw.threads import (
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+    from dmw.api.routes.threads.dependencies import ThreadCaller
+    from dmw.kernel.ids import ThreadId
 
 ClientKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,100}$")]
 """The client's idempotency key: a retry with the same key returns the first result."""
@@ -318,9 +322,11 @@ class ThreadBody(_Body):
     """Set when the Thread is a saved example run imported from a recording: when and with
     which agent and connector it ran. Its turns did not run on this server."""
     facts: ThreadFacts
+    viewer: ThreadViewer
+    """What the caller may do now (W-22 slice 2); built for this caller, never shared."""
 
     @classmethod
-    def of(cls, overview: ThreadOverview) -> Self:
+    def of(cls, overview: ThreadOverview, viewer: ThreadViewer) -> Self:
         thread = overview.loaded.thread
         return cls(
             thread_id=str(thread.thread_id),
@@ -329,7 +335,14 @@ class ThreadBody(_Body):
             first_own_number=thread.first_own_number,
             imported_example=overview.imported_example,
             facts=thread_facts(overview),
+            viewer=viewer,
         )
+
+
+async def overview_body(caller: ThreadCaller, thread_id: ThreadId) -> ThreadBody:
+    """The Run's overview with the viewer section built for `caller`."""
+    overview = await caller.threads.reads.overview(thread_id)
+    return ThreadBody.of(overview, await caller.viewer(overview))
 
 
 class EntriesPageBody(_Body):

@@ -209,11 +209,15 @@ def _invite(state: RoundTrip, email: str) -> tuple[dict[str, str], str]:
         if m.to == email and m.template is EmailTemplate.EMAIL_VERIFICATION
     )
     token = parse_qs(urlsplit(mail.link).query)["token"][0]
-    state.post("/api/accounts/email-verifications/confirmation", {"token": token})
-    pending = state.client.get("/api/accounts/users/pending", headers=state.administrator_headers)
-    assert pending.status_code == 200, pending.text
-    user_id = next(str(u["id"]) for u in pending.json() if u["email"] == email)
-    state.post(f"/api/accounts/users/{user_id}/approve", {})
+    confirmed = state.post("/api/accounts/email-verifications/confirmation", {"token": token})
+    # An administrator's invitation needs no approval (F133, PP-D1): only others wait here.
+    if confirmed["account_state"] != "active":
+        pending = state.client.get(
+            "/api/accounts/users/pending", headers=state.administrator_headers
+        )
+        assert pending.status_code == 200, pending.text
+        user_id = next(str(u["id"]) for u in pending.json() if u["email"] == email)
+        state.post(f"/api/accounts/users/{user_id}/approve", {})
     session = state.post(
         "/api/accounts/sessions",
         {

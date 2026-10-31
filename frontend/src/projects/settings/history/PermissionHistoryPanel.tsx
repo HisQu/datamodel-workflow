@@ -76,6 +76,12 @@ function EventText({ event }: { event: PermissionEvent }) {
       ? <>{t("permissionHistory.rulesFromDefaults")}</>
       : <>{t("permissionHistory.rulesChanged", { rules: event.rules.changed.map((name) => ruleName(t, name)).join(", ") })}</>;
   }
+  if (event.curatedKinds !== null) {
+    const group = event.group?.name ?? "";
+    return event.curatedKinds.length === 0
+      ? <>{t("permissionHistory.groupCurationTaken", { group })}</>
+      : <>{t("permissionHistory.changes.group_curation_changed", { group, kinds: event.curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") })}</>;
+  }
   let scope = "";
   if (event.itemKind !== null) {
     const kind = itemKindText(event.itemKind, t);

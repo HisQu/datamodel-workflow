@@ -80,8 +80,12 @@ class WaitKind(StrEnum):
 class FoldedStep:
     step_key: str
     progress: StepProgressState
-    lacks_input: bool
-    """Due, and the runner waits for a person to give an input (`PersonInputs`)."""
+    missing_inputs: tuple[str, ...]
+    """Due, and the runner waits for a person to give these inputs (`PersonInputs`)."""
+
+    @property
+    def lacks_input(self) -> bool:
+        return bool(self.missing_inputs)
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,8 +151,9 @@ def folded_steps(
         FoldedStep(
             step_key=step.key,
             progress=progress.state,
-            lacks_input=progress.state is StepProgressState.DUE
-            and bool(person_inputs.get(step.key)),
+            missing_inputs=tuple(sorted(person_inputs.get(step.key, ())))
+            if progress.state is StepProgressState.DUE
+            else (),
         )
         for step in outline.steps
         if (progress := view.step_progress.get(step.key)) is not None

@@ -16,8 +16,15 @@ right version only if both files are canonical. This script therefore
 and repeats until nothing changes, because a new prompt version changes the step that
 pins it, which changes the Workflow that pins the step.
 
-Files under `upcoming/` (wave 2) are pinned the same way. The server cannot parse them
-yet (their Python tools and corpus-scope selectors come with later work packages), so this
+The pins are the ones the server reads in a definition (`definition_references`), never a
+text that only looks like one (C1-01). Every one moves, lineage included: in the shipped
+library, a Workflow or step that is derived from another one records the other's new version
+when it gets its own (K2, built provisionally, awaiting acceptance); the versions already
+released keep theirs. A declared default is read against the shipped core's data types: no
+seed ontology module makes a class an item.
+
+Files under `upcoming/` (wave 2) are pinned the same way. The server cannot parse some of
+them yet (their Python tools come with later work packages); those hold no pin, so this
 script leaves their bytes alone; `just check-json-layout` keeps their JSON in the readable
 layout, which is the form the server writes (D-4).
 """
@@ -34,12 +41,16 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Final
 
+from dmw.content.process import definition_references
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_files import (
     DefinitionLimits,
     parse_definition,
     serialise_definition,
 )
+from dmw.content.process.definition_references import ReferencePurpose
 from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import VersionRef
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parent
 CURRENT_DIRECTORY: Final = SEED_DIRECTORY / "items"
@@ -54,7 +65,6 @@ DEFINITION_DIRECTORIES: Final = (
     "artifacts",
 )
 ITEM_ID: Final = r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
-PIN: Final = re.compile(rf"(?P<item>{ITEM_ID})@(?P<blob>[0-9a-f]{{40}})")
 DECLARED_ITEM_ID: Final = re.compile(rf"item_id\W+(?P<item>{ITEM_ID})")
 """The first `item_id` of a file, in any of the formats' headers."""
 _CONTENT_DEFAULTS: Final = tomllib.loads(
@@ -110,13 +120,27 @@ def canonical(content: bytes) -> bytes:
 
 
 def repinned(content: bytes, versions: dict[str, str]) -> bytes:
-    """`content` with every pin to a seed item pointing at that item's current version."""
-
-    def current(match: re.Match[str]) -> str:
-        blob = versions.get(match.group("item"), match.group("blob"))
-        return f"{match.group('item')}@{blob}"
-
-    return PIN.sub(current, content.decode()).encode()
+    """`content` with every pin to a seed item pointing at that item's current version, in
+    canonical form where one moves; a file the server cannot parse keeps its bytes."""
+    try:
+        stored = parse_definition(content)
+    except DmwError:
+        return content
+    types = core_types()
+    pins: dict[str, str] = {}
+    for _path, text in definition_references.structured_references(
+        stored.content, {}, purpose=ReferencePurpose.EVERY, types=types
+    ):
+        pin = VersionRef.parse(text)
+        current = versions.get(str(pin.item_id), str(pin.version))
+        if current != str(pin.version):
+            pins[text] = f"{pin.item_id}@{current}"
+    if not pins:
+        return content
+    moved = definition_references.repinned(
+        stored.content, pins, purpose=ReferencePurpose.EVERY, types=types
+    )
+    return serialise_definition(stored.item_id, moved, LIMITS)
 
 
 def fixed(path: Path, content: bytes, versions: dict[str, str]) -> bytes:

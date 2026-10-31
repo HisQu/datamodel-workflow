@@ -60,7 +60,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.domain.workflow_event_entries import WorkflowEventPayload
 from dmw.threads.persistence.imports import stored_import
-from dmw.threads.persistence.threads import StoredThread
+from dmw.threads.persistence.thread_records import StoredThread
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:

@@ -1,7 +1,11 @@
 {
   "accounts": {
+    "addToGroup": "In Gruppe aufnehmen …",
     "empty": "Keine Konten.",
+    "filter": "Konto suchen",
     "historyOnly": "Nur Historie",
+    "putIn": "{{name}} in eine Gruppe aufnehmen",
+    "state": "Status",
     "states": {
       "active": "Aktiv",
       "disabled": "Deaktiviert",
@@ -9,6 +13,7 @@
       "pending_verification": "E-Mail nicht bestätigt",
       "rejected": "Abgelehnt"
     },
+    "takeOut": "Aus {{group}} herausnehmen",
     "title": "Alle Konten"
   },
   "deletedProjects": {
@@ -37,12 +42,12 @@
     "delete": "Löschen",
     "deleteExplained": "Ihre Mitglieder verlieren die Rollen, die Projekte ihr gaben. Gruppen darin müssen zuerst verschoben oder gelöscht werden. Die Berechtigungshistorie behält, was sie innehatte.",
     "deleteTitle": "Die Gruppe {{name}} löschen?",
-    "hint": "Gruppen einmal anlegen und ihnen in Projekten Rollen geben, damit Berechtigungen nicht Person für Person vergeben werden. Eine Gruppe kann in einer anderen liegen; ihre Mitglieder zählen dann auch als Mitglieder der äußeren Gruppe.",
     "inside": "Liegt in",
     "memberCount_one": "{{count}} Mitglied",
     "memberCount_other": "{{count}} Mitglieder",
     "members": "Mitglieder",
     "name": "Name",
+    "newAccountsJoin": "Neue Konten kommen hierher",
     "newGroup": "Neue Gruppe",
     "none": "Noch keine Gruppen.",
     "save": "Speichern",
@@ -64,9 +69,12 @@
       "deleted_project_restore_days": "Wiederherstellungsfrist gelöschter Projekte",
       "member_project_limit": "Projektgrenze",
       "members_create_projects": "Mitglieder legen Projekte an",
+      "new_account_groups": "Gruppen für neue Konten",
       "new_projects": "Regeln für neue Projekte",
       "server_key_groups": "Gruppen für die Schlüssel des Servers"
     },
+    "newAccountGroups": "Gruppen, in die neue Konten kommen",
+    "newAccountGroupsHint": "Ab jetzt kommt jedes Konto, das aktiv wird, in diese Gruppen.",
     "newProjects": "Neue Projekte beginnen mit",
     "newProjectsHint": "Jedes Projekt kann seine Regeln danach selbst ändern. Eine Änderung hier lässt bestehende Projekte, wie sie sind.",
     "none": "Die Installation hat noch keine Einstellungen.",
@@ -74,6 +82,16 @@
     "serverKeyGroupsHint": "Projekte dürfen für die Schlüssel des Servers nur diese Gruppen nennen, und nur ihre Mitglieder laufen dort. Eine zurückgenommene Gruppe gilt sofort nicht mehr.",
     "serverKeyGroupsNone": "Noch keine Gruppen der Installation. Lege zuerst unter Gruppen eine an.",
     "title": "Einstellungen der Installation"
+  },
+  "invitations": {
+    "administrator": "mit Administrationsrechten",
+    "by": "Eingeladen von {{name}}",
+    "expires": "Gültig bis {{time}}",
+    "into": "zu {{project}} als {{role}}",
+    "joins": "kommt in {{groups}}",
+    "needsApproval": "braucht die Freigabe der Administration",
+    "revoke": "Zurückziehen",
+    "title": "Offene Einladungen"
   },
   "onlyAdministrators": "Nur Administratorinnen und Administratoren verwalten die Installation.",
   "pages": {

@@ -50,7 +50,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.events import EventBus
     from dmw.threads.memories.services.step_answers import MemoryStepAnswers
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.ports import PersonStepAudience
     from dmw.threads.services.dependencies import ServiceContext
 

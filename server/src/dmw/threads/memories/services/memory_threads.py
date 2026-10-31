@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import HumanStepDefinition, ReviewMemoryResponse, WorkflowPurpose
+from dmw.threads.domain.answering import REVIEW_MEMORY_RESPONSE
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import ThreadBindings
@@ -23,7 +24,6 @@ from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.memories.domain.states import MemoryState
 from dmw.threads.protocol.turns import TurnKind
-from dmw.threads.services.thread_actions.memory_answers import REVIEW_MEMORY_RESPONSE
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule

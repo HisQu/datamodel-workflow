@@ -12,10 +12,54 @@ the participant holds the Thread and runs them on their own connector.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from dmw.threads.domain.lifecycles import ThreadState
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+REVIEW_CHANGE_SET_RESPONSE: Final = "review_change_set"
+DECIDE_RESULTS_RESPONSE: Final = "decide_results"
+REVIEW_MEMORY_RESPONSE: Final = "review_memory"
+
+
+class RequestAudience(StrEnum):
+    """Who may answer a person step's request (W-22 slice 1): the one its response kind names,
+    whoever hosts, or else whoever may write in the Run."""
+
+    HOST = "host"
+    """A saved Run's request: only its host writes."""
+    PARTICIPANTS = "participants"
+    """A live Run's request: anyone who may write in it."""
+    CHANGE_SET_CURATORS = "change_set_curators"
+    """A change set's review: the curators of its touched items decide (ADR-0026-D2)."""
+    RESULT_CURATORS = "result_curators"
+    """A result's acceptance: the result's curators decide (ADR-0026 slice 3a)."""
+    MEMORY_OWNER = "memory_owner"
+    """A proposed memory's review: its owner decides (ADR-0031 D5)."""
+
+    @property
+    def writes(self) -> bool:
+        """Answered by whoever may write in the Run (`guards.may_write`), not by an owner."""
+        return self in {RequestAudience.HOST, RequestAudience.PARTICIPANTS}
+
+
+_OWNED_BY: Final = {
+    REVIEW_CHANGE_SET_RESPONSE: RequestAudience.CHANGE_SET_CURATORS,
+    DECIDE_RESULTS_RESPONSE: RequestAudience.RESULT_CURATORS,
+    REVIEW_MEMORY_RESPONSE: RequestAudience.MEMORY_OWNER,
+}
+
+
+def request_audience(response_kind: str, state: ThreadState) -> RequestAudience:
+    """Who may answer a request of `response_kind` in a Run in `state`; a closed Run's guards
+    refuse every answer."""
+    owner = _OWNED_BY.get(response_kind)
+    if owner is not None:
+        return owner
+    return RequestAudience.PARTICIPANTS if state is ThreadState.LIVE else RequestAudience.HOST
 
 
 @dataclass(frozen=True, slots=True)

@@ -89,3 +89,10 @@ class GroupGrantId(TypedIdentifier):
     """One role a project gives one group (F18)."""
 
     __slots__ = ()
+
+
+@final
+class GroupCurationId(TypedIdentifier):
+    """The item kinds one project lets one group curate (F133)."""
+
+    __slots__ = ()

@@ -116,9 +116,16 @@
               {"type": "null"}
             ]
           },
-          "user": {"$ref": "#/components/schemas/UserBody"}
+          "user": {"$ref": "#/components/schemas/UserBody"},
+          "waits_for": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AccountWait"},
+              {"type": "null"}
+            ],
+            "description": "What the new account waits for; None: it is active, sign in (F133)."
+          }
         },
-        "required": ["user", "membership"],
+        "required": ["user", "membership", "waits_for"],
         "title": "AcceptedInvitationBody",
         "type": "object"
       },
@@ -166,6 +173,28 @@
         "title": "AccessSetting",
         "type": "string"
       },
+      "AccessSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "curated_kinds": {
+            "items": {"type": "string"},
+            "title": "Curated Kinds",
+            "type": "array"
+          },
+          "group_id": {"title": "Group Id", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "role": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRole"},
+              {"type": "null"}
+            ],
+            "description": "None: the group only curates here."
+          }
+        },
+        "required": ["group_id", "name", "role", "curated_kinds"],
+        "title": "AccessSourceBody",
+        "type": "object"
+      },
       "AccountPermissionEvent": {
         "additionalProperties": false,
         "description": "An installation permission transition in the same append-only history.",
@@ -209,6 +238,12 @@
         "required": ["user_id", "display_name", "email_hint"],
         "title": "AccountSuggestionBody",
         "type": "object"
+      },
+      "AccountWait": {
+        "description": "What a pending account waits for now, said plainly to its owner and to administrators\n(F133: \"communicate clearly what things are waiting for\").",
+        "enum": ["confirm_email", "confirm_email_then_approval", "approval"],
+        "title": "AccountWait",
+        "type": "string"
       },
       "AcknowledgementBody": {
         "additionalProperties": false,
@@ -287,6 +322,23 @@
           "manage_deleted_projects"
         ],
         "title": "Action",
+        "type": "string"
+      },
+      "ActionRefusal": {
+        "description": "Why an action is not open to a person now; the web says it, and where it can be done.",
+        "enum": [
+          "closed",
+          "saved_not_host",
+          "not_host",
+          "not_own_route",
+          "turn_open",
+          "request_waiting",
+          "no_comment_permission",
+          "no_active_workflow",
+          "step_not_skippable",
+          "step_already_ran"
+        ],
+        "title": "ActionRefusal",
         "type": "string"
       },
       "ActorMapping": {
@@ -2329,9 +2381,12 @@
             "description": "The GTA sidecar of the API-key routes; `null` before it first started."
           },
           "maximum_concurrent_turns": {
-            "minimum": 1,
-            "title": "Maximum Concurrent Turns",
-            "type": "integer"
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before\nPK-2 report their turn limit.",
+            "title": "Maximum Concurrent Turns"
           },
           "permission_profiles": {
             "items": {"$ref": "#/components/schemas/ProfileReport"},
@@ -5091,7 +5146,7 @@
           "reviewed_head": {"title": "Reviewed Head", "type": "string"},
           "reviewer": {"title": "Reviewer", "type": "string"},
           "reviewer_grants": {
-            "description": "The curator assignments that let the reviewer decide, as they were then; see the project's permission history.",
+            "description": "What let the reviewer decide then: curator assignment IDs, or `group:<group id>:<item kind>` for a group's curation; see the project's permission history.",
             "items": {"type": "string"},
             "title": "Reviewer Grants",
             "type": "array"
@@ -7294,6 +7349,20 @@
         "title": "GroupCreationBody",
         "type": "object"
       },
+      "GroupCurationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "kinds": {
+            "description": "Every item kind the group curates; none takes it.",
+            "items": {"type": "string"},
+            "title": "Kinds",
+            "type": "array"
+          }
+        },
+        "required": ["kinds"],
+        "title": "GroupCurationBody",
+        "type": "object"
+      },
       "GroupMemberBody": {
         "additionalProperties": false,
         "properties": {
@@ -8640,7 +8709,8 @@
           "creator_curates",
           "new_projects",
           "server_key_groups",
-          "deleted_project_restore_days"
+          "deleted_project_restore_days",
+          "new_account_groups"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -8698,6 +8768,12 @@
             "title": "Member Project Limit"
           },
           "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
+          "new_account_groups": {
+            "description": "The IDs of the installation groups every new account joins when it first becomes active (F133, built provisionally).",
+            "items": {"type": "string"},
+            "title": "New Account Groups",
+            "type": "array"
+          },
           "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"},
           "server_key_groups": {
             "description": "The IDs of the installation groups account administrators approved for the server's paid API keys; projects name only these (Q-SK-1, built provisionally).",
@@ -8712,7 +8788,8 @@
           "creator_curates",
           "new_projects",
           "server_key_groups",
-          "deleted_project_restore_days"
+          "deleted_project_restore_days",
+          "new_account_groups"
         ],
         "title": "InstallationSettingsValuesBody",
         "type": "object"
@@ -8911,6 +8988,12 @@
         "properties": {
           "account_role": {"$ref": "#/components/schemas/AccountRole"},
           "email": {"title": "Email", "type": "string"},
+          "groups": {
+            "description": "The groups the person joins once active: installation groups from an administrator, or the invited project's own groups (F133).",
+            "items": {"type": "string"},
+            "title": "Groups",
+            "type": "array"
+          },
           "membership": {
             "anyOf": [
               {"$ref": "#/components/schemas/InvitedMembershipBody"},
@@ -8922,10 +9005,16 @@
         "title": "InvitationBody",
         "type": "object"
       },
-      "InvitationResponseBody": {
+      "InvitationOfferBody": {
         "additionalProperties": false,
+        "description": "An invitation with the names of what it offers (F133).",
         "properties": {
           "account_role": {"$ref": "#/components/schemas/AccountRole"},
+          "approves_account": {
+            "description": "An account administrator's invitation: the person waits for no approval.",
+            "title": "Approves Account",
+            "type": "boolean"
+          },
           "email": {"title": "Email", "type": "string"},
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
           "finished_at": {
@@ -8934,6 +9023,104 @@
               {"type": "null"}
             ],
             "title": "Finished At"
+          },
+          "group_ids": {
+            "description": "The groups the person joins once active (F133).",
+            "items": {"type": "string"},
+            "title": "Group Ids",
+            "type": "array"
+          },
+          "group_names": {
+            "items": {"type": "string"},
+            "title": "Group Names",
+            "type": "array"
+          },
+          "id": {"title": "Id", "type": "string"},
+          "invited_at": {"format": "date-time", "title": "Invited At", "type": "string"},
+          "invited_by": {"title": "Invited By", "type": "string"},
+          "invited_by_name": {
+            "description": "Empty if the inviter's account is gone.",
+            "title": "Invited By Name",
+            "type": "string"
+          },
+          "membership": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/InvitedMembershipResponseBody"},
+              {"type": "null"}
+            ]
+          },
+          "needs_approval": {
+            "description": "The account it makes waits for an administrator (installation policy and who issued it).",
+            "title": "Needs Approval",
+            "type": "boolean"
+          },
+          "project_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Project Name"
+          },
+          "state": {"$ref": "#/components/schemas/InvitationState"}
+        },
+        "required": [
+          "id",
+          "email",
+          "account_role",
+          "membership",
+          "state",
+          "invited_by",
+          "invited_at",
+          "expires_at",
+          "finished_at",
+          "group_ids",
+          "approves_account",
+          "invited_by_name",
+          "project_name",
+          "group_names",
+          "needs_approval"
+        ],
+        "title": "InvitationOfferBody",
+        "type": "object"
+      },
+      "InvitationPreviewBody": {
+        "additionalProperties": false,
+        "description": "In a body, not the URL, so the token stays out of logs and history.",
+        "properties": {
+          "acceptance_token": {
+            "format": "password",
+            "title": "Acceptance Token",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": ["acceptance_token"],
+        "title": "InvitationPreviewBody",
+        "type": "object"
+      },
+      "InvitationResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "account_role": {"$ref": "#/components/schemas/AccountRole"},
+          "approves_account": {
+            "description": "An account administrator's invitation: the person waits for no approval.",
+            "title": "Approves Account",
+            "type": "boolean"
+          },
+          "email": {"title": "Email", "type": "string"},
+          "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "finished_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Finished At"
+          },
+          "group_ids": {
+            "description": "The groups the person joins once active (F133).",
+            "items": {"type": "string"},
+            "title": "Group Ids",
+            "type": "array"
           },
           "id": {"title": "Id", "type": "string"},
           "invited_at": {"format": "date-time", "title": "Invited At", "type": "string"},
@@ -8955,7 +9142,9 @@
           "invited_by",
           "invited_at",
           "expires_at",
-          "finished_at"
+          "finished_at",
+          "group_ids",
+          "approves_account"
         ],
         "title": "InvitationResponseBody",
         "type": "object"
@@ -11371,6 +11560,42 @@
         "title": "PcRequestUnanswered",
         "type": "string"
       },
+      "PendingAccountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "account_role": {"$ref": "#/components/schemas/AccountRole"},
+          "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "display_name": {"title": "Display Name", "type": "string"},
+          "email": {"title": "Email", "type": "string"},
+          "id": {"title": "Id", "type": "string"},
+          "invitation": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/InvitationOfferBody"},
+              {"type": "null"}
+            ],
+            "description": "The invitation the account came from: who invited whom into what (F133)."
+          },
+          "invited": {"title": "Invited", "type": "boolean"},
+          "state": {"$ref": "#/components/schemas/AccountState"},
+          "waits_for": {
+            "$ref": "#/components/schemas/AccountWait",
+            "description": "What the account waits for now; `approval` is the administrator's (F133)."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "account_role",
+          "state",
+          "created_at",
+          "invited",
+          "waits_for",
+          "invitation"
+        ],
+        "title": "PendingAccountBody",
+        "type": "object"
+      },
       "PendingProposalBody": {
         "additionalProperties": false,
         "properties": {
@@ -11437,6 +11662,7 @@
           "group_role_granted",
           "group_role_changed",
           "group_role_revoked",
+          "group_curation_changed",
           "project_deleted",
           "project_restored",
           "project_purged"
@@ -11474,12 +11700,23 @@
             "description": "For a rule record: the rules it set or changed.",
             "title": "Changed Rules"
           },
+          "curated_kinds": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a group's curation: the kinds it curates from then on.",
+            "title": "Curated Kinds"
+          },
           "group": {
             "anyOf": [
               {"$ref": "#/components/schemas/HistoryGroupBody"},
               {"type": "null"}
             ],
-            "description": "For a group's role (F18): the group and its name then."
+            "description": "For a group's role (F18) or curation (F133): the group and its name then."
           },
           "id": {"title": "Id", "type": "string"},
           "item_id": {
@@ -11535,6 +11772,61 @@
           "reason"
         ],
         "title": "PermissionEventBody",
+        "type": "object"
+      },
+      "PersonAccessBody": {
+        "additionalProperties": false,
+        "description": "A person with access to the project: what they hold, from where, and what they may do\nthere now (F133). The web app shows these as they come.",
+        "properties": {
+          "account_state": {
+            "$ref": "#/components/schemas/AccountState",
+            "description": "Anything but active: they hold their access and may do nothing until active."
+          },
+          "actions": {
+            "description": "What they may do in the project now.",
+            "items": {"$ref": "#/components/schemas/Action"},
+            "title": "Actions",
+            "type": "array"
+          },
+          "curated_kinds": {
+            "description": "The kinds they curate, their own and groups'.",
+            "items": {"type": "string"},
+            "title": "Curated Kinds",
+            "type": "array"
+          },
+          "last_project_administrator": {"title": "Last Project Administrator", "type": "boolean"},
+          "own_role": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRole"},
+              {"type": "null"}
+            ],
+            "description": "None: only groups give them access."
+          },
+          "role": {
+            "$ref": "#/components/schemas/ProjectRole",
+            "description": "The strongest of their own role and their groups'."
+          },
+          "single_item_curations": {"title": "Single Item Curations", "type": "integer"},
+          "sources": {
+            "description": "The groups reaching them that give a role or curation here.",
+            "items": {"$ref": "#/components/schemas/AccessSourceBody"},
+            "title": "Sources",
+            "type": "array"
+          },
+          "user": {"$ref": "#/components/schemas/MemberUserBody"}
+        },
+        "required": [
+          "user",
+          "role",
+          "own_role",
+          "sources",
+          "curated_kinds",
+          "single_item_curations",
+          "last_project_administrator",
+          "account_state",
+          "actions"
+        ],
+        "title": "PersonAccessBody",
         "type": "object"
       },
       "PersonBody": {
@@ -12311,6 +12603,7 @@
               "workspace_access_denied",
               "tool_input_unavailable",
               "tool_environment_failed",
+              "tool_model_unavailable",
               "tool_output_upload_failed",
               "no_active_turn",
               "tool_not_allowed",
@@ -12745,6 +13038,12 @@
       "ProjectGroupBody": {
         "additionalProperties": false,
         "properties": {
+          "curated_kinds": {
+            "description": "The item kinds the group curates here.",
+            "items": {"type": "string"},
+            "title": "Curated Kinds",
+            "type": "array"
+          },
           "group_id": {"title": "Group Id", "type": "string"},
           "members": {
             "description": "The people put into the group themselves.",
@@ -12762,7 +13061,7 @@
             "title": "Parent Id"
           },
           "people_reached": {
-            "description": "Everyone the role reaches: the members and those of the groups inside it.",
+            "description": "Everyone the role and curation reach: the members and those of the groups inside it.",
             "items": {"$ref": "#/components/schemas/GroupPersonBody"},
             "title": "People Reached",
             "type": "array"
@@ -12780,7 +13079,7 @@
               {"$ref": "#/components/schemas/ProjectRole"},
               {"type": "null"}
             ],
-            "description": "None: one of the project's own groups that holds no role yet."
+            "description": "None: a group that holds no role here, its own or one that only curates."
           }
         },
         "required": [
@@ -12789,6 +13088,7 @@
           "project_id",
           "parent_id",
           "role",
+          "curated_kinds",
           "members",
           "people_reached"
         ],
@@ -13030,10 +13330,21 @@
         "additionalProperties": false,
         "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
         "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/RequestAudience",
+            "description": "Who may answer it (W-22 slice 1)."
+          },
           "request_entry": {"title": "Request Entry", "type": "integer"},
-          "step_key": {"title": "Step Key", "type": "string"}
+          "response_kind": {"title": "Response Kind", "type": "string"},
+          "step_key": {"title": "Step Key", "type": "string"},
+          "workflow_left": {
+            "default": false,
+            "description": "The Run left its Workflow while it waits; the request stays open.",
+            "title": "Workflow Left",
+            "type": "boolean"
+          }
         },
-        "required": ["request_entry", "step_key"],
+        "required": ["request_entry", "step_key", "response_kind", "audience"],
         "title": "ProjectedHumanStep",
         "type": "object"
       },
@@ -13041,6 +13352,12 @@
         "additionalProperties": false,
         "properties": {
           "display_state": {"$ref": "#/components/schemas/StepDisplayState"},
+          "missing_inputs": {
+            "description": "The inputs a person gives first, while it needs input.",
+            "items": {"type": "string"},
+            "title": "Missing Inputs",
+            "type": "array"
+          },
           "progress": {"$ref": "#/components/schemas/StepProgressState"},
           "step_key": {"title": "Step Key", "type": "string"}
         },
@@ -14402,6 +14719,12 @@
         "required": ["status"],
         "title": "RequestAcceptedBody",
         "type": "object"
+      },
+      "RequestAudience": {
+        "description": "Who may answer a person step's request (W-22 slice 1): the one its response kind names,\nwhoever hosts, or else whoever may write in the Run.",
+        "enum": ["host", "participants", "change_set_curators", "result_curators", "memory_owner"],
+        "title": "RequestAudience",
+        "type": "string"
       },
       "RequestStateChangeBody": {
         "additionalProperties": false,
@@ -18532,9 +18855,10 @@
             "title": "Parent"
           },
           "project_id": {"title": "Project Id", "type": "string"},
-          "thread_id": {"title": "Thread Id", "type": "string"}
+          "thread_id": {"title": "Thread Id", "type": "string"},
+          "viewer": {"$ref": "#/components/schemas/ThreadViewer"}
         },
-        "required": ["thread_id", "project_id", "parent", "first_own_number", "facts"],
+        "required": ["thread_id", "project_id", "parent", "first_own_number", "facts", "viewer"],
         "title": "ThreadBody",
         "type": "object"
       },
@@ -19156,6 +19480,19 @@
           "uses_llm"
         ],
         "title": "ThreadStepPlanBody",
+        "type": "object"
+      },
+      "ThreadViewer": {
+        "additionalProperties": false,
+        "description": "What the person reading may do now, by the Run's rules and their project permission.",
+        "properties": {
+          "actions": {
+            "items": {"$ref": "#/components/schemas/ViewerAction"},
+            "title": "Actions",
+            "type": "array"
+          }
+        },
+        "title": "ThreadViewer",
         "type": "object"
       },
       "TitleChangedPayload": {
@@ -21787,6 +22124,44 @@
         "title": "VersionsUsed",
         "type": "object"
       },
+      "ViewerAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {"$ref": "#/components/schemas/ViewerActionName"},
+          "refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ActionRefusal"},
+              {"type": "null"}
+            ],
+            "description": "Why it is not open to this person now; `None` when it is."
+          },
+          "target": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The open turn's ID, the waiting request's entry number, or a step key.",
+            "title": "Target"
+          }
+        },
+        "required": ["action"],
+        "title": "ViewerAction",
+        "type": "object"
+      },
+      "ViewerActionName": {
+        "enum": [
+          "post_message",
+          "request_reply",
+          "cancel_turn",
+          "answer_request",
+          "run_step",
+          "skip_step",
+          "run_to",
+          "stop_run_to"
+        ],
+        "title": "ViewerActionName",
+        "type": "string"
+      },
       "WaitKind": {
         "enum": ["approval", "slot"],
         "title": "WaitKind",
@@ -23701,7 +24076,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {"$ref": "#/components/schemas/InvitationResponseBody"},
+                  "items": {"$ref": "#/components/schemas/InvitationOfferBody"},
                   "title": "Response List Invitations Api Accounts Invitations Get",
                   "type": "array"
                 }
@@ -23873,6 +24248,127 @@
           }
         },
         "summary": "Accept an invitation: create the account, and join its project",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/invitations/groups": {
+      "get": {
+        "operationId": "list_invitation_groups_api_accounts_invitations_groups_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/GroupBody"},
+                  "title": "Response List Invitation Groups Api Accounts Invitations Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The groups the caller may name in an invitation, into a project or none (F133)",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/invitations/preview": {
+      "post": {
+        "operationId": "preview_invitation_api_accounts_invitations_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/InvitationPreviewBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvitationOfferBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: unknown token."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What an invitation offers, for whoever holds its token, before accepting",
         "tags": ["accounts"]
       }
     },
@@ -24961,7 +25457,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {"$ref": "#/components/schemas/UserBody"},
+                  "items": {"$ref": "#/components/schemas/PendingAccountBody"},
                   "title": "Response List Pending Users Api Accounts Users Pending Get",
                   "type": "array"
                 }
@@ -34710,6 +35206,79 @@
         "tags": ["projects"]
       }
     },
+    "/api/projects/{project_id}/access": {
+      "get": {
+        "operationId": "list_people_with_access_api_projects__project_id__access_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/PersonAccessBody"},
+                  "title": "Response List People With Access Api Projects  Project Id  Access Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: project, account or member."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Everyone with a role here, where it comes from, and what each may do (F133)",
+        "tags": ["projects"]
+      }
+    },
     "/api/projects/{project_id}/attached-data": {
       "get": {
         "operationId": "read_attached_choices_api_projects__project_id__attached_data_get",
@@ -39067,6 +39636,92 @@
           }
         },
         "summary": "Create one of the project's own groups",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/groups/{group_id}/curation": {
+      "put": {
+        "operationId": "set_group_curation_api_projects__project_id__groups__group_id__curation_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupCurationBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: an item kind's format, a project's group elsewhere, or no change."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Set the item kinds a group curates in the project (those who manage curators)",
         "tags": ["projects"]
       }
     },

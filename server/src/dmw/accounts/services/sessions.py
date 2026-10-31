@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.credentials import Password, SecretToken, TokenPurpose
 from dmw.accounts.domain.identifiers import SessionId
@@ -17,7 +18,7 @@ from dmw.accounts.domain.sessions import (
     SessionEvent,
     SessionState,
 )
-from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountState
+from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountState, AccountWait
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     lost_transition_error,
@@ -26,6 +27,7 @@ from dmw.accounts.services.shared_lookups import (
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from datetime import timedelta
 
     from dmw.accounts.domain.credentials import PasswordHash
@@ -35,6 +37,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.identity import SessionRecords, UserRecords
     from dmw.accounts.ports import Clock, IdentityProvider, PasswordHasher
     from dmw.accounts.services.login_throttle import LoginThrottle
+    from dmw.accounts.services.onboarding import AccountOnboarding
     from dmw.accounts.services.request_throttle import ClientAddress
     from dmw.kernel.ids import UserId
 
@@ -93,14 +96,26 @@ def _startable(user: User | None, authentication: Authentication) -> User:
     return user
 
 
+_WAIT_MESSAGES: Final[Mapping[AccountWait, str]] = MappingProxyType(
+    {
+        AccountWait.CONFIRM_EMAIL: "Confirm your email address; the link is in the mail we sent.",
+        AccountWait.CONFIRM_EMAIL_THEN_APPROVAL: "Confirm your email address; the link is in "
+        "the mail we sent. Then an administrator approves the account.",
+        AccountWait.APPROVAL: "An administrator has not approved this account yet.",
+    }
+)
+
+
+def _pending(state: AccountState, wait: AccountWait) -> DmwError:
+    """Said only to someone who knows the password: what the account waits for (F133)."""
+    return DmwError(
+        ErrorCode.ACCOUNT_PENDING,
+        _WAIT_MESSAGES[wait],
+        details={"state": state.value, "waits_for": wait.value},
+    )
+
+
 def _not_active(state: AccountState) -> DmwError:
-    if state in PENDING_ACCOUNT_STATES:
-        message = (
-            "Confirm your email address first; the link is in the mail we sent."
-            if state is AccountState.PENDING_VERIFICATION
-            else "An administrator has not approved this account yet."
-        )
-        return DmwError(ErrorCode.ACCOUNT_PENDING, message, details={"state": state.value})
     if state is AccountState.REJECTED:
         return DmwError(ErrorCode.ACCOUNT_DISABLED, "This registration was not approved.")
     return DmwError(ErrorCode.ACCOUNT_DISABLED, "This account is disabled.")
@@ -110,11 +125,14 @@ def _not_active(state: AccountState) -> DmwError:
 class PasswordIdentityProvider:
     """`IdentityProvider[PasswordCredentials]`: DMW's own email-and-password login."""
 
-    __slots__ = ("_decoy_hash", "_hasher", "_users")
+    __slots__ = ("_decoy_hash", "_hasher", "_onboarding", "_users")
 
-    def __init__(self, users: UserRecords, hasher: PasswordHasher) -> None:
+    def __init__(
+        self, users: UserRecords, hasher: PasswordHasher, onboarding: AccountOnboarding
+    ) -> None:
         self._users = users
         self._hasher = hasher
+        self._onboarding = onboarding
         self._decoy_hash: PasswordHash | None = None
 
     async def authenticate(self, credentials: PasswordCredentials) -> Authentication:
@@ -124,6 +142,8 @@ class PasswordIdentityProvider:
             raise _invalid_credentials()
         if not await self._hasher.verify(found.password_hash, credentials.password):
             raise _invalid_credentials()
+        if found.user.state in PENDING_ACCOUNT_STATES:
+            raise _pending(found.user.state, await self._onboarding.waits_for(found.user))
         if found.user.state is not AccountState.ACTIVE:
             # Said only to someone who knows the password.
             raise _not_active(found.user.state)

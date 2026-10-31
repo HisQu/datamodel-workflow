@@ -355,7 +355,7 @@ admin API is `GET /api/server-keys` (keys with budget and usage, and the server 
 - **Web app:** `frontend/src/features/serverKeys/` (page with keys, budgets and use, the
   server hosts and the providers' spend; forms, API, tests, `serverKeys.json` in English and
   German), under **Administration › Server keys**. The project settings name the groups
-  (`projects/settings/rules/ServerKeyGroupsField.tsx`). Help: `server-keys.md` (en, de).
+  (`projects/settings/groups/GroupChoiceField.tsx`). Help: `server-keys.md` (en, de).
 
 ### After the slice
 

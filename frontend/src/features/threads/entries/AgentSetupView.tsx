@@ -1,3 +1,4 @@
+import { allows } from "../page/viewerActions";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentSetupRecord } from "../../../api/generated/threadLive/serverToBrowser";
@@ -69,12 +70,13 @@ export function AgentSetupSummary({ setup }: { setup: AgentSetupRecord }) {
  */
 export function TryWithDmwOnly({ turnStep }: { turnStep: TurnStep | null }) {
   const { t } = useTranslation();
-  const { threadId, mayWrite, openTurn } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
   const { state, submit } = useSubmission();
   // One key per click: a retry after a network failure is the same request.
   const [clientRequestId, setClientRequestId] = useState(newClientKey);
-  if (!mayWrite || openTurn !== null) return null;
   const stepKey = turnStep?.stepKey ?? null;
+  // Module C's decision for this viewer: the reply's request, or the step's run (W-22 slice 2).
+  if (!(stepKey === null ? allows(overview.viewer, "request_reply") : allows(overview.viewer, "run_step", stepKey))) return null;
   return (
     <div className="space-y-1">
       <AppButton

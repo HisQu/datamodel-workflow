@@ -77,6 +77,11 @@ export class CapabilityReporter implements AgentObservations {
     this.changeListeners.push(listener);
   }
 
+  /** The PC owner changed a setting the report carries (agents at once, CN-14): the server hears of it. */
+  settingsChanged(): void {
+    this.notifyChange();
+  }
+
   agentIsReady(agentId: string): boolean {
     const state = this.agents.get(agentId);
     return state?.probe?.kind === "initialized" && state.observedStatus === null;
@@ -333,7 +338,8 @@ export class CapabilityReporter implements AgentObservations {
             }],
       ),
       skill_servers: Object.keys(configuration.skill_servers),
-      maximum_concurrent_turns: configuration.limits.maximum_concurrent_turns,
+      // The PC owner's agents at once (CN-14); `null`: unlimited.
+      maximum_concurrent_turns: configuration.limits.agents_at_once === "unlimited" ? null : configuration.limits.agents_at_once,
       facts: assembled.facts,
       gta: this.dependencies.gta.identity,
       approval_page: this.dependencies.approvalPageUrl == null ? null : { url: this.dependencies.approvalPageUrl },

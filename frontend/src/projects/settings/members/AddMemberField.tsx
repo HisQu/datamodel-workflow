@@ -1,21 +1,27 @@
 import { useEffect, useId, useState, type KeyboardEvent, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
+import type { Group } from "../../../api/groupsApi";
 import { invite, type IssuedInvitation } from "../../../api/invitationsApi";
 import { addProjectMember, PROJECT_ROLE_CHOICES, suggestMembers, type AccountSuggestion, type ProjectRole } from "../../../api/projectsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { loadAfterTypingPause, type PausedLoadState } from "../../../shared/loading/afterTypingPause";
+import type { LoadHandle } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import GroupChoiceField from "../groups/GroupChoiceField";
 import InvitationLink from "./InvitationLink";
 
 interface AddMemberFieldProps {
   projectId: string;
   /** The project's role for new members (ST-1), preselected. */
   initialRole: ProjectRole;
+  /** The groups an invitation from here may name, as the server says (F133). */
+  offeredGroups: LoadHandle<readonly Group[]>;
   onAdded: () => void;
 }
 
@@ -30,7 +36,7 @@ interface FoundAccounts {
  * it. Only when the lookup finds no account does the field invite the typed email, and the
  * acceptance link shows once for the inviter to send on (DMW sends no mail yet).
  */
-export default function AddMemberField({ projectId, initialRole, onAdded }: AddMemberFieldProps) {
+export default function AddMemberField({ projectId, initialRole, offeredGroups, onAdded }: AddMemberFieldProps) {
   const { t } = useTranslation();
   const fieldId = useId();
   const listId = `${fieldId}-suggestions`;
@@ -48,6 +54,11 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
   }
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const { state, submit } = useSubmission();
+  // An invitation names only groups the server offers now; while the offer reloads, the choice
+  // stays as it is and nothing is sent (F133).
+  const [groups, setGroups] = useState<readonly string[]>([]);
+  const offer = offeredGroups.state;
+  const chosenGroups = offer.status === "loaded" ? groups.filter((id) => offer.value.some((group) => group.groupId === id)) : groups;
 
   const query = text.trim();
   useEffect(() => {
@@ -58,6 +69,7 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
   const current = chosen === null && found?.query === query ? found.state : null;
   const suggestions = listOpen && current?.status === "loaded" ? current.value : [];
   const nothingMatches = current?.status === "loaded" && current.value.length === 0;
+  const mayInvite = nothingMatches && offer.status === "loaded";
   const active = Math.min(activeIndex, suggestions.length - 1);
 
   const choose = (suggestion: AccountSuggestion) => {
@@ -86,8 +98,9 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
       if (chosen !== null) {
         await addProjectMember(projectId, chosen.userId, role);
         onAdded();
-      } else if (nothingMatches) {
-        setIssued(await invite({ email: query, accountRole: "member", membership: { projectId, role } }));
+      } else if (mayInvite) {
+        setIssued(await invite({ email: query, accountRole: "member", membership: { projectId, role }, groups: chosenGroups }));
+        setGroups([]);
       } else {
         return;
       }
@@ -154,13 +167,18 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
             </select>
           )}
         </Field>
-        <AppButton type="submit" variant={nothingMatches ? "secondary" : "primary"} size="sm" disabled={state.status === "submitting" || (chosen === null && !nothingMatches)}>
+        <AppButton type="submit" variant={nothingMatches ? "secondary" : "primary"} size="sm"
+          disabled={state.status === "submitting" || (chosen === null && !mayInvite)}>
           {state.status === "submitting" ? t("login.pleaseWait") : t(nothingMatches ? "projects.members.add.invite" : "projects.members.add.submit")}
         </AppButton>
       </div>
       <p id={`${fieldId}-help`} className={FORM_HELP_TEXT_CLASS} aria-live="polite">
         {chosen === null ? t("projects.members.add.help") : t("projects.members.add.chosen", { name: chosen.displayName, emailHint: chosen.emailHint })}
       </p>
+      {nothingMatches ? <LoadStatus state={offer} loadingLabel={t("common.loading")} onRetry={offeredGroups.reload} compact={true} /> : null}
+      {nothingMatches && offer.status === "loaded" && offer.value.length > 0 ? (
+        <GroupChoiceField legend={t("projects.invitation.groups")} none="" groupIds={chosenGroups} groups={offer.value} offered={null} onChange={setGroups} />
+      ) : null}
       {current?.status === "failed" ? <ErrorNotice error={current.error} /> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {issued !== null ? <InvitationLink issued={issued} /> : null}

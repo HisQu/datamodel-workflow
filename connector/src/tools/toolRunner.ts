@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { Logger } from "../logging/logger.js";
-import { ensureToolLocalData, localModelSnapshot, toolLocalData, type ToolLocalData } from "./localData.js";
+import { ensureToolLocalData, toolLocalData, type ToolLocalData } from "./localData.js";
+import { ModelProvisioner } from "./modelProvisioning.js";
 import { uploadOutputFiles } from "./outputUploads.js";
 import { directoryBytes, prepareRunFolder, removeRunFolder, writeRunRequest, type RunFolder } from "./runFolder.js";
 import { buildToolRequest, readToolResult } from "./toolIoFormat.js";
@@ -12,7 +13,6 @@ import type {
   JsonValue,
   ToolInputFileReport,
   ToolOutputUploader,
-  ToolModelIdentity,
   ToolRunLimits,
   ToolRunOutcome,
   ToolRunResult,
@@ -21,7 +21,7 @@ import type {
   ToolRuntimeKind,
 } from "./toolRunTypes.js";
 import { stageWorkspaceFiles } from "./workspaceInputs.js";
-import { watchWorkProgress, type WorkProgress } from "./workProgress.js";
+import { watchWorkProgress, type ToolRunProgress } from "./workProgress.js";
 import { SourceInputCache } from "./sourceInputs/cache.js";
 import { stageSourceInputs } from "./sourceInputs/stage.js";
 import { stageSourceVersions } from "./sourceInputs/sourceVersions.js";
@@ -39,6 +39,8 @@ export interface ToolRunnerOptions {
   /** How often the tool's count of its work is read (F67: "every second or so"). */
   readonly progressCheckMilliseconds?: number;
   readonly maximumSourceCacheBytes?: number;
+  /** How long fetching a model a tool names may take (`[tool_runtimes.python] install_timeout_seconds`). */
+  readonly modelFetchTimeoutMilliseconds: number;
 }
 
 const defaultOutputCheckMilliseconds = 250;
@@ -56,17 +58,19 @@ export class ToolRunner {
   private readonly runtimes: ReadonlyMap<ToolRuntimeKind, ToolRuntime>;
   private readonly localData: ToolLocalData;
   private readonly sourceCache: SourceInputCache;
+  private readonly models: ModelProvisioner;
 
   constructor(private readonly options: ToolRunnerOptions) {
     this.runtimes = new Map(options.runtimes.map((runtime) => [runtime.kind, runtime]));
     this.localData = toolLocalData(options.dataDirectory);
     ensureToolLocalData(this.localData);
     this.sourceCache = new SourceInputCache(path.join(options.dataDirectory, "source-cache"), options.maximumSourceCacheBytes ?? 512 * 1024 * 1024);
-  }
-
-  /** Whether a model's exact checkpoint is in this PC's model folder (fetched at install time). */
-  hasModel(model: ToolModelIdentity): boolean {
-    return fs.existsSync(localModelSnapshot(this.localData, model));
+    this.models = new ModelProvisioner({
+      localData: this.localData,
+      timeoutMilliseconds: options.modelFetchTimeoutMilliseconds,
+      logger: options.logger,
+      ...(options.progressCheckMilliseconds === undefined ? {} : { progressCheckMilliseconds: options.progressCheckMilliseconds }),
+    });
   }
 
   /** The runtime's identity without a tool, or `undefined` when this PC does not offer it. */
@@ -74,13 +78,16 @@ export class ToolRunner {
     return this.runtimes.get(kind)?.identity;
   }
 
-  /** `onProgress` receives each new count the tool reports of its work while it runs. */
+  /**
+   * `onProgress` receives the bytes of a model fetched for the run, then each new count the
+   * tool reports of its work while it runs.
+   */
   async run(
     specification: ToolRunSpecification,
     stopSignal: AbortSignal,
     uploader: ToolOutputUploader | null = null,
     sourceReader: SourceInputReader | null = null,
-    onProgress: ((progress: WorkProgress) => void) | null = null,
+    onProgress: ((progress: ToolRunProgress) => void) | null = null,
   ): Promise<ToolRunResult> {
     const runtime = this.runtimes.get(specification.runtime);
     if (runtime === undefined) return { outcome: failed("runtime_unavailable"), runtime: null, inputFiles: noInputFiles };
@@ -91,6 +98,20 @@ export class ToolRunner {
       return { outcome: failed("environment_failed", null, preparation.problem), runtime: runtime.identity, inputFiles: noInputFiles };
     }
     const prepared = preparation.prepared;
+    // Before the tool's own time starts, as its environment is: a model it names comes once per PC (V-4).
+    if (specification.model !== null) {
+      const { model } = specification;
+      // Changed from the callback, so kept in an object the compiler does not narrow.
+      const download = { received: null as number | null };
+      const provisioning = await this.models.ensure(model, prepared.modelFetch(model, this.localData.modelDirectory), stopSignal, (receivedBytes) => {
+        download.received = receivedBytes;
+        onProgress?.({ kind: "model_download", model, receivedBytes, finished: false });
+      });
+      if (provisioning.kind === "stopped") return { outcome: { kind: "stopped" }, runtime: prepared.identity, inputFiles: noInputFiles };
+      if (provisioning.kind === "failed") return { outcome: failed("model_unavailable", null, provisioning.problem), runtime: prepared.identity, inputFiles: noInputFiles };
+      // The download is over where the tool starts; whether the tool then counts its work is its own.
+      if (download.received !== null) onProgress?.({ kind: "model_download", model, receivedBytes: download.received, finished: true });
+    }
     const runSignal = AbortSignal.any([stopSignal, AbortSignal.timeout(specification.limits.timeoutMilliseconds)]);
     const folder = prepareRunFolder(this.options.dataDirectory, specification.runId, {
       toolFileName: specification.tool.fileName,
@@ -127,11 +148,11 @@ export class ToolRunner {
     prepared: PreparedRuntime,
     folder: RunFolder,
     stopSignal: AbortSignal,
-    onProgress: ((progress: WorkProgress) => void) | null,
+    onProgress: ((progress: ToolRunProgress) => void) | null,
   ): Promise<ToolRunOutcome> {
     const { logger } = this.options;
     const startedAt = Date.now();
-    const progressWatch = onProgress === null ? null : watchWorkProgress(folder.progressFile, this.options.progressCheckMilliseconds ?? defaultProgressCheckMilliseconds, onProgress);
+    const progressWatch = onProgress === null ? null : watchWorkProgress(folder.progressFile, this.options.progressCheckMilliseconds ?? defaultProgressCheckMilliseconds, (work) => { onProgress({ kind: "work", ...work }); });
     const exit = await runToolProcess(prepared.launch(folder, specification.limits, runAccess(folder, specification, this.localData)), {
       timeoutMilliseconds: specification.limits.timeoutMilliseconds,
       outputDirectory: folder.outputDirectory,

@@ -145,6 +145,10 @@ class InstallationSettingsValuesBody(RequestBody):
         description="How many days an administrator can restore a deleted project before it "
         "may be purged (F121, built provisionally).",
     )
+    new_account_groups: list[str] = Field(
+        description="The IDs of the installation groups every new account joins when it first "
+        "becomes active (F133, built provisionally)."
+    )
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
@@ -155,6 +159,7 @@ class InstallationSettingsValuesBody(RequestBody):
             new_projects=ProjectRulesBody.of(settings.new_projects),
             server_key_groups=sorted(str(group) for group in settings.server_key_groups),
             deleted_project_restore_days=settings.deleted_project_restore_days,
+            new_account_groups=sorted(str(group) for group in settings.new_account_groups),
         )
 
     def domain(self) -> InstallationSettings:
@@ -165,6 +170,7 @@ class InstallationSettingsValuesBody(RequestBody):
             new_projects=self.new_projects.domain(),
             server_key_groups=frozenset(GroupId.parse(group) for group in self.server_key_groups),
             deleted_project_restore_days=self.deleted_project_restore_days,
+            new_account_groups=frozenset(GroupId.parse(group) for group in self.new_account_groups),
         )
 
 

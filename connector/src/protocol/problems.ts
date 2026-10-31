@@ -29,6 +29,7 @@ export type ConnectorProblemCode = Extract<
   | "workspace_access_denied"
   | "tool_runtime_unavailable"
   | "tool_environment_failed"
+  | "tool_model_unavailable"
   | "tool_input_unavailable"
   | "tool_timed_out"
   | "tool_failed"

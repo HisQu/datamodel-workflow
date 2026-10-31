@@ -224,8 +224,10 @@ def second_user(live: LiveServer) -> dict[str, str]:
     token = parse_qs(urlsplit(mail.link).query)["token"][0]
     verified = api.post("/api/accounts/email-verifications/confirmation", json={"token": token})
     assert verified.status_code == 200, verified.text
-    pending = api.get("/api/accounts/users/pending", headers=administrator).json()
-    user = next(user for user in pending if user["email"] == OUTSIDER_EMAIL)
-    approved = api.post(f"/api/accounts/users/{user['id']}/approve", headers=administrator)
-    assert approved.status_code == 200, approved.text
+    # An administrator's invitation needs no approval (F133, PP-D1): only others wait here.
+    if verified.json()["account_state"] != "active":
+        pending = api.get("/api/accounts/users/pending", headers=administrator).json()
+        user = next(user for user in pending if user["email"] == OUTSIDER_EMAIL)
+        approved = api.post(f"/api/accounts/users/{user['id']}/approve", headers=administrator)
+        assert approved.status_code == 200, approved.text
     return _log_in(api, OUTSIDER_EMAIL)  # type: ignore[arg-type] # duck-typed client

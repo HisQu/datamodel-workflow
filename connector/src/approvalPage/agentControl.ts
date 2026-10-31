@@ -1,4 +1,5 @@
 import type { ProgramMissing } from "../agentPrograms/agentPrograms.js";
+import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { AgentSignInStart } from "../protocol/messages.js";
 import type { PermissionMode } from "../routes/acp/acpSessionOpener.js";
 
@@ -83,7 +84,14 @@ export interface AgentControl {
   downloadProgram(agentId: string): boolean;
   /** Writes the agent's permission mode to connector.toml; whether the agent offers that mode. */
   setPermissionMode(agentId: string, mode: string): boolean;
+  /** How many agents may run on this PC at once (connector.md CN-14). */
+  agentsAtOnce(): AgentsAtOnce;
+  /** Writes it to connector.toml and applies it at once; whether it could be written. */
+  setAgentsAtOnce(value: AgentsAtOnce): boolean;
 }
+
+/** The PC owner's setting: a number of agents, or no limit (Johannes, 30 Oct). */
+export type AgentsAtOnce = ConnectorConfiguration["limits"]["agents_at_once"];
 
 export type AgentPageAction =
   | { readonly kind: "agents_check" }
@@ -91,13 +99,18 @@ export type AgentPageAction =
   | { readonly kind: "agent_enabled"; readonly agent_id: string; readonly enabled: boolean }
   | { readonly kind: "agent_program"; readonly agent_id: string; readonly program: "bundled" | "own" }
   | { readonly kind: "agent_download"; readonly agent_id: string }
-  | { readonly kind: "agent_permission_mode"; readonly agent_id: string; readonly mode: string };
+  | { readonly kind: "agent_permission_mode"; readonly agent_id: string; readonly mode: string }
+  | { readonly kind: "agents_at_once"; readonly value: AgentsAtOnce };
 
 /** Parses a write to the agent part of the page; `null` if it is not one. */
 export function agentPageActionOf(path: string, body: unknown): AgentPageAction | null {
   if (body === null || typeof body !== "object") return null;
   if (path === "/api/agents/check") return { kind: "agents_check" };
   const fields = body as Record<string, unknown>;
+  const atOnce = fields["agents_at_once"];
+  if (path === "/api/agents/at-once") {
+    return atOnce === "unlimited" || (typeof atOnce === "number" && Number.isSafeInteger(atOnce) && atOnce >= 1) ? { kind: "agents_at_once", value: atOnce } : null;
+  }
   const agentId = fields["agent_id"];
   if (typeof agentId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(agentId)) return null;
   if (path === "/api/agents/sign-in") return { kind: "agent_sign_in", agent_id: agentId };
@@ -125,5 +138,7 @@ export function applyAgentPageAction(control: AgentControl, action: AgentPageAct
       return control.downloadProgram(action.agent_id);
     case "agent_permission_mode":
       return control.setPermissionMode(action.agent_id, action.mode);
+    case "agents_at_once":
+      return control.setAgentsAtOnce(action.value);
   }
 }

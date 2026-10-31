@@ -7,6 +7,8 @@ export interface ActionMenuItem {
   readonly label: string;
   readonly onSelect: () => void;
   readonly disabled?: boolean;
+  /** Why it can't be chosen now (P-B): it stays in the menu and says so. */
+  readonly unavailable?: string;
 }
 
 interface ActionMenuProps {
@@ -26,6 +28,7 @@ export default function ActionMenu({ label, items }: ActionMenuProps) {
             id: item.id,
             label: item.label,
             disabled: item.disabled,
+            unavailable: item.unavailable,
             action: { kind: "select", onSelect: item.onSelect },
           })),
         },

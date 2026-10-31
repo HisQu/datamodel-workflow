@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.keyed_locks import KeyedLocks
+from dmw.threads.domain.viewer_actions import thread_viewer
 from dmw.threads.live.messages import (
     EntriesMessage,
     ResyncRequired,
@@ -31,7 +32,12 @@ from dmw.threads.live.messages import (
     TurnSnapshotMessage,
 )
 from dmw.threads.live.project_feed import ProjectFeed
-from dmw.threads.protocol.turns import MessageDeltaEvent, ToolCallEvent, WorkProgressEvent
+from dmw.threads.protocol.progress import (
+    MessageDeltaEvent,
+    ModelDownloadEvent,
+    ToolCallEvent,
+    WorkProgressEvent,
+)
 from dmw.threads.services.thread_reads.facts import thread_facts
 
 if TYPE_CHECKING:
@@ -48,7 +54,8 @@ if TYPE_CHECKING:
         TurnProgressed,
     )
     from dmw.threads.live.messages import LiveModel, ThreadListing
-    from dmw.threads.services.thread_reads.reads import ThreadReads
+    from dmw.threads.ports import PersonStepAudience
+    from dmw.threads.services.thread_reads.reads import ThreadOverview, ThreadReads
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -87,6 +94,8 @@ class _TurnSnapshot:
     tool_calls: dict[str, ToolCallSnapshot] = field(default_factory=dict)
     work: WorkProgressEvent | None = None
     """A tool's latest count of its work."""
+    model_download: ModelDownloadEvent | None = None
+    """The bytes of the model fetched for a tool run, before its work starts."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,10 +116,23 @@ class LivePolicy:
 
 @final
 class LiveHub:
-    __slots__ = ("_connections", "_feed", "_policy", "_reads", "_snapshots", "_state_order")
+    __slots__ = (
+        "_audience",
+        "_connections",
+        "_feed",
+        "_policy",
+        "_reads",
+        "_snapshots",
+        "_state_order",
+    )
 
-    def __init__(self, reads: ThreadReads, policy: LivePolicy) -> None:
+    def __init__(
+        self, reads: ThreadReads, policy: LivePolicy, audience: PersonStepAudience | None = None
+    ) -> None:
+        """`audience`: module A's COMMENT, which each follower's viewer section needs; without
+        it every follower counts as one who may comment, as placements count them."""
         self._reads = reads
+        self._audience = audience
         self._policy = policy
         self._connections: set[LiveConnection] = set()
         self._snapshots: dict[str, _TurnSnapshot] = {}
@@ -245,6 +267,8 @@ class LiveHub:
                 )
             elif isinstance(progress, WorkProgressEvent):
                 snapshot.work = progress
+            elif isinstance(progress, ModelDownloadEvent):
+                snapshot.model_download = progress
         message = TurnProgressMessage(
             type="turn_progress",
             thread_id=str(event.thread_id),
@@ -297,13 +321,35 @@ class LiveHub:
         older one still on its way (BA10-01). Also without followers: the read retires the
         snapshots of turns that ended (Sol round 3, S5)."""
         async with self._state_order.held(thread_id):
-            state = await self._thread_state(thread_id)
-            if state is None:
+            overview = await self._thread_state(thread_id)
+            if overview is None or not followers:
                 return
+            facts = thread_facts(overview)
+            commenters = await self._commenters(overview, followers)
             for connection in followers:
-                await self._send(connection, state)
+                viewer = thread_viewer(
+                    overview.loaded.view,
+                    str(connection.user_id),
+                    overview.loaded.outline,
+                    may_comment=connection.user_id in commenters,
+                    serves_participants=overview.serves_participants,
+                )
+                await self._send(
+                    connection,
+                    ThreadStateMessage(
+                        type="thread_state", thread_id=str(thread_id), facts=facts, viewer=viewer
+                    ),
+                )
 
-    async def _thread_state(self, thread_id: ThreadId) -> ThreadStateMessage | None:
+    async def _commenters(
+        self, overview: ThreadOverview, followers: Sequence[LiveConnection]
+    ) -> frozenset[UserId]:
+        people = frozenset(connection.user_id for connection in followers)
+        if self._audience is None:
+            return people
+        return await self._audience.may_comment(overview.loaded.thread.project_id, people)
+
+    async def _thread_state(self, thread_id: ThreadId) -> ThreadOverview | None:
         """Fold the Thread once for all its followers, and retire the snapshots of its turns
         no longer open; only those from before the read, which shows no turn started since."""
         snapshot_turns = [
@@ -324,9 +370,7 @@ class LiveHub:
         for turn_id in snapshot_turns:
             if open_turn is None or open_turn.turn_id != turn_id:
                 self._snapshots.pop(turn_id, None)
-        return ThreadStateMessage(
-            type="thread_state", thread_id=str(thread_id), facts=thread_facts(overview)
-        )
+        return overview
 
     async def _send_snapshot(self, connection: LiveConnection, thread_id: ThreadId) -> None:
         for turn_id, snapshot in list(self._snapshots.items()):
@@ -342,6 +386,7 @@ class LiveHub:
                     messages=list(snapshot.messages),
                     tool_calls=list(snapshot.tool_calls.values()),
                     work=snapshot.work,
+                    model_download=snapshot.model_download,
                 ),
             )
 

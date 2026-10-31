@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     )
     from dmw.accounts.persistence.ports.projects import (
         CuratorAssignmentRecords,
+        GroupCurationRecords,
         GroupGrantRecords,
         GroupMemberRecords,
         GroupRecords,
@@ -73,6 +74,9 @@ class AccountRecords(Protocol):
 
     @property
     def group_grants(self) -> GroupGrantRecords: ...
+
+    @property
+    def group_curations(self) -> GroupCurationRecords: ...
 
     @property
     def device_authorizations(self) -> DeviceAuthorizationRecords: ...

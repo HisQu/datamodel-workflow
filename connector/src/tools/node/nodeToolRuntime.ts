@@ -4,7 +4,7 @@ import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import type { RunFolder } from "../runFolder.js";
 import { toolEnvironment } from "../toolEnvironment.js";
 import type { FailureMarkers, PreparedRuntime, RunAccess, RunFolderSupportFile, RuntimePreparation, ToolRuntime } from "../toolRuntime.js";
-import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../toolRunTypes.js";
+import type { ToolModelIdentity, ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../toolRunTypes.js";
 
 /** The version `tool-sdk/node/dmw-tool-sdk.mjs` declares as `sdkVersion`. */
 export const nodeToolSdkVersion = "dmw-tool-sdk/1";
@@ -39,6 +39,11 @@ export class NodeToolRuntime implements ToolRuntime, PreparedRuntime {
   /** Node tools import only Node's built-ins and the SDK: nothing to install. */
   prepare(): Promise<RuntimePreparation> {
     return Promise.resolve({ kind: "ready", prepared: this });
+  }
+
+  /** Node tools carry no embedding package to fetch a model with. */
+  modelFetch(_model: ToolModelIdentity, _modelDirectory: string): ProcessLaunch | null {
+    return null;
   }
 
   launch(folder: RunFolder, limits: ToolRunLimits, access: RunAccess): ProcessLaunch {
