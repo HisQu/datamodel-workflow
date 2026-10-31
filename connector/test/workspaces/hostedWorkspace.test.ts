@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -99,6 +100,17 @@ function pc(server: string, name: string): HostedWorkspace {
   return new HostedWorkspace(path.join(directory(), name), new GitCli(), remoteUrl(server));
 }
 
+/** The bytes of every Git object a PC's repositories hold, loose and packed: what reached it. */
+function heldObjectBytes(workspace: HostedWorkspace): number {
+  const folder = path.dirname(workspace.workFolder);
+  const sources = path.join(folder, "sources");
+  const repositories = [workspace.workFolder, ...(fs.existsSync(sources) ? fs.readdirSync(sources).map((name) => path.join(sources, name)) : [])];
+  return repositories.reduce((total, repository) => {
+    const counts = Object.fromEntries(git(repository, "count-objects", "-v").split("\n").map((line) => line.split(": ")));
+    return total + (Number(counts["size"]) + Number(counts["size-pack"])) * 1024;
+  }, 0);
+}
+
 describe("a hosted workspace on two PCs", () => {
   it("saves a note from the first PC and gives it to a freshly paired second one", async () => {
     const server = directory();
@@ -195,6 +207,29 @@ describe("mounted sources", () => {
     expect(fs.existsSync(path.join(checkout, "entries", "2.txt"))).toBe(false);
     expect(fs.existsSync(path.join(checkout, "other"))).toBe(false);
     expect(workspace.status().mounts[0]?.held).toBe(first);
+  });
+
+  it("opens a workspace and materialises one selected entry of a large source through the real orchestration, never fetching the rest (SC-7, SC-8, T3-03)", async () => {
+    const server = directory();
+    bare(server, workspaceId);
+    bare(server, sourceId);
+    // 3,000 entries of about 1 KiB that don't compress: fetching them all would bring about 2.3 MiB.
+    const entries = Object.fromEntries(Array.from({ length: 3000 }, (_, index) => [`entries/${String(index)}.txt`, `${randomBytes(768).toString("base64")}\n`]));
+    const pin = commitToSource(server, entries, null);
+    const workspace = pc(server, "pc1");
+
+    await workspace.open(change([mount(pin, [])]));
+    await workspace.materialiseMounts(() => true);
+    const opened = heldObjectBytes(workspace);
+    await workspace.open(change([mount(pin, ["entries/7.txt"])]));
+    await workspace.materialiseMounts(() => true);
+    const materialised = heldObjectBytes(workspace) - opened;
+
+    // The server measures 1,242 bytes and 77,430 bytes for this shape (content.md, transfer budgets).
+    expect(opened).toBeLessThan(512 * 1024);
+    expect(materialised).toBeLessThan(512 * 1024);
+    const checkout = path.join(path.dirname(workspace.workFolder), "sources", "register");
+    expect(fs.readFileSync(path.join(checkout, "entries", "7.txt"), "utf8")).toBe(entries["entries/7.txt"]);
   });
 
   it("moves a checkout to the new pin only when no turn runs, and drops it when unmounted", async () => {
