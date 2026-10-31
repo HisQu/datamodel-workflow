@@ -447,8 +447,10 @@ sequenceDiagram
 - `dmw-export-schemas <schema folder>` (server) writes
   `schema/connector-protocol/server-to-connector.schema.json` and
   `connector-to-server.schema.json`: JSON Schema 2020-12, one discriminated union on
-  `type` each, the error code enum included. It also writes `schema/thread-live/`
-  ([threads.md T-17](threads.md#t-17--schemas)).
+  `type` each, the error code enum included; and `frozen-source-scope.schema.json`, C's
+  descriptor of a frozen source scope (`frozen_scopes/models.py` `FrozenScope`), which the
+  connector checks a tool input against before it reads the scope's units (C3-09). It also
+  writes `schema/thread-live/` ([threads.md T-17](threads.md#t-17--schemas)).
 - `schema/connector-protocol/examples/<type>.json`: one example per message type,
   written by hand, fictional values. Server tests parse each with the Pydantic models and
   write it back unchanged; connector tests validate each with Ajv against the exported

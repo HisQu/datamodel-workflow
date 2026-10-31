@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { sha256Digest } from "../../src/protocol/canonicalJson.js";
 import { listingDigestOf, selects } from "../../src/tools/sourceInputs/sourceVersions.js";
 import { ScopeDigest } from "../../src/tools/sourceInputs/stage.js";
-import type { FrozenSourceScope, FrozenSourceUnit, SourceTreeEntry } from "../../src/tools/sourceInputs/types.js";
+import { frozenSourceScope, type FrozenSourceScope, type FrozenSourceUnit, type SourceTreeEntry } from "../../src/tools/sourceInputs/types.js";
 
 interface Golden {
   readonly scope: {
@@ -42,6 +42,15 @@ describe("the server's golden source inputs (schema/source-inputs/golden.json)",
     const digest = new ScopeDigest(versions);
     for (const unit of units) digest.add(unit);
     expect(digest.digest()).toBe(scope_digest);
+  });
+
+  it("checks a scope's descriptor against C's published contract before reading it: the golden one passes, one without its scope or with a field C doesn't know is refused (C3-09)", () => {
+    const { versions, units, scope_digest } = golden.scope;
+    const descriptor = { format: "dmw-source-scope/1", scope: { kind: "fictional" }, scope_digest, unit_count: units.length, ...versions };
+    expect(frozenSourceScope(descriptor)).toEqual(descriptor);
+    const { scope: _scope, ...withoutScope } = descriptor;
+    expect(() => frozenSourceScope(withoutScope)).toThrow("Invalid frozen source scope descriptor.");
+    expect(() => frozenSourceScope({ ...descriptor, unit_texts: [] })).toThrow("Invalid frozen source scope descriptor.");
   });
 
   it("verifies the golden listing's digest and selects the same paths", () => {
