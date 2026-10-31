@@ -30,6 +30,7 @@ it.each([
   try {
     await act(async () => {
       root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorPcLine, { connector, onChanged: () => undefined }))));
+      await Promise.resolve();
     });
     const setup = [...container.querySelectorAll("a")].find((link) => link.textContent === label);
     expect(setup?.getAttribute("href")).toBe("/get-started");
@@ -38,13 +39,13 @@ it.each([
     expect(container.textContent).not.toContain("dmw-connector status");
     const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === details);
     expect(fold).toBeDefined();
-    await act(async () => { fold?.click(); });
+    await act(async () => { fold?.click(); await Promise.resolve(); });
     expect(container.textContent).toContain("systemctl --user start dmw-connector");
     expect(container.textContent).toContain("dmw-connector status");
-    await act(async () => { fold?.click(); });
+    await act(async () => { fold?.click(); await Promise.resolve(); });
     expect(container.textContent).not.toContain("systemctl");
   } finally {
-    await act(async () => { root.unmount(); });
+    await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();
   }
 });

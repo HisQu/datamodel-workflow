@@ -8,7 +8,7 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import { ENGLISH, GERMAN } from "../../../i18n/localeResources";
 import { ProblemBody } from "./LogEventEntries";
 
-vi.mock("../../../api/connectorsApi", async (original) => ({ ...await original<typeof import("../../../api/connectorsApi")>(), listConnectors: vi.fn() }));
+vi.mock("../../../api/connectorsApi", async (original) => ({ ...await original<Record<string, unknown>>(), listConnectors: vi.fn() }));
 vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: { status: "signedOut" } }) }));
 
 // Spec: PK2-T-fixes-brief T2: offline refusal keeps its stored PC and agent names,
@@ -36,15 +36,16 @@ it.each([
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(I18nextProvider, { i18n }, createElement(ProblemBody, { payload: { problem: {
+      root.render(createElement(I18nextProvider, { i18n }, createElement(ProblemBody, { payload: { kind: "problem", concerns: { candidate: null, step_key: null, thread_id: null }, problem: {
         code: "capability_mismatch", title: "Cannot run", status: 409, detail: "",
         details: { missing: ["not_logged_in"], agent_id: "fake", connector_id: "fictional-pc" },
       } } })));
+      await Promise.resolve();
     });
     expect(container.textContent).toBe(expected);
     expect(container.querySelector("button, a")).toBeNull();
   } finally {
-    await act(async () => { root.unmount(); });
+    await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();
   }
 });
