@@ -58,6 +58,7 @@ from dmw.kernel.rdf_vocabularies import RDFS
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
 
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ItemLocation
@@ -184,6 +185,7 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
     libraries: Sequence[PinnedLibrary],
     closure_stores: Sequence[VersionStore],
     closure_modules: Callable[[], Iterable[OntologyModuleVersion]],
+    types: TypeModel,
     only: frozenset[ItemId] | None = None,
     moved: Mapping[str, str] | None = None,
 ) -> ProjectPreflight:
@@ -192,7 +194,8 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
     replaced versions they may pin. `libraries` are the ones it pins directly;
     `closure_stores` hold the libraries it reaches through them, where a version its items
     pin may be. `closure_modules` reads the pinned model closure (`model_closure`), for
-    classes extending release 2's value classes through other classes."""
+    classes extending release 2's value classes through other classes; `types` are its data
+    types, which a declared default is read against (`exact_pins`, C1-01)."""
     stored_files = _files(store, version.commit)
     contents = {stored.file.blob: _required(store, stored.file.blob) for stored in stored_files}
     rewritten = {
@@ -210,7 +213,7 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
     stores = (store, *(library.store for library in libraries), *closure_stores)
     reached: dict[GitObjectId, bool] = {}
     pins_stale = any(
-        reaches_old_terms(stored.file.blob, stores, codec, reached)
+        reaches_old_terms(stored.file.blob, stores, codec, reached, types)
         for stored in stored_files
         if stored.location.item_id in rewritten and stored.location.item_id not in stale
     )
@@ -243,8 +246,10 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
             stale_libraries, None if bindings is None else bindings.reference.item_id, findings
         ),
     }
-    _repin_to_fixpoint(items, rewritten, pins, store, codec)
-    _judge_older_pins(items, rewritten, pins, stores=stores, codec=codec, findings=findings)
+    _repin_to_fixpoint(items, rewritten, pins, store, codec, types=types)
+    _judge_older_pins(
+        items, rewritten, pins, stores=stores, codec=codec, types=types, findings=findings
+    )
     named = frozenset(stale | set(findings.by_item))
     if findings.by_item:
         return ProjectPreflight(
@@ -343,12 +348,14 @@ def _library_pin_moves(
     return moves
 
 
-def _repin_to_fixpoint(
+def _repin_to_fixpoint(  # noqa: PLR0913 - the project's items, their moves and reads
     items: Mapping[ItemId, _Item],
     rewritten: frozenset[ItemId] | set[ItemId],
     pins: dict[str, str],
     store: VersionStore,
     codec: ItemFileCodec,
+    *,
+    types: TypeModel,
 ) -> None:
     """Every rewritten item's final content and blob: its base with every replaced
     version's pin moved, again until no blob changes. `pins` gains the project's own
@@ -358,7 +365,7 @@ def _repin_to_fixpoint(
         for item_id, item in items.items():
             if item_id not in rewritten:
                 continue
-            final = _with_pins(item.base, pins)
+            final = _with_pins(item.base, pins, types)
             if item.blob is None or final != item.final:
                 item.final = final
                 item.blob = store.blob_id_of(codec.serialise(item_id, final))
@@ -374,7 +381,9 @@ def _repin_to_fixpoint(
     raise AssertionError(message)
 
 
-def _with_pins(content: AnyItemContent, pins: Mapping[str, str]) -> AnyItemContent:
+def _with_pins(
+    content: AnyItemContent, pins: Mapping[str, str], types: TypeModel
+) -> AnyItemContent:
     """The item with what it depends on moved as `pins` maps it: its exact pins in structured
     fields (`repinned`, which `exact_pins` reads), and a bindings artifact's library versions
     through its schema. Prose, code, an artifact's own `content` and the lineage an item
@@ -384,9 +393,7 @@ def _with_pins(content: AnyItemContent, pins: Mapping[str, str]) -> AnyItemConte
         return content
     if isinstance(content, ArtifactContent):
         content = _with_library_pins(content, pins)
-    fields = content.model_dump(mode="json", by_alias=True)
-    moved = repinned(fields, pins, purpose=ReferencePurpose.RUN)
-    return content if moved == fields else type(content).model_validate(moved)
+    return repinned(content, pins, purpose=ReferencePurpose.RUN, types=types)
 
 
 def _with_library_pins(artifact: ArtifactContent, pins: Mapping[str, str]) -> ArtifactContent:
@@ -409,6 +416,7 @@ def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the fin
     *,
     stores: Sequence[VersionStore],
     codec: ItemFileCodec,
+    types: TypeModel,
     findings: _Findings,
 ) -> None:
     """A pin no move covers, of a version that names an old term or pins one that does."""
@@ -420,7 +428,7 @@ def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the fin
             or isinstance(item.final, OntologyModuleContent | ShapesContent)
         ):
             continue
-        for pin in exact_pins(item.final):
+        for pin in exact_pins(item.final, types):
             if pin in pins.values():
                 continue
             blob = pinned_version(pin)
@@ -431,7 +439,7 @@ def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the fin
             )
             if target is not None and target.stored_blob == blob:
                 continue
-            if reaches_old_terms(blob, stores, codec, reached):
+            if reaches_old_terms(blob, stores, codec, reached, types):
                 findings.add(item_id, Judgement(TermUse.PIN, pin, _OLDER_PIN))
 
 

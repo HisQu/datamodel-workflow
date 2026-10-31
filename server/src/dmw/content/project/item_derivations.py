@@ -42,7 +42,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
     from dmw.content.process.definition_context import BlobReader
     from dmw.content.process.definition_files import ProcessContent
@@ -190,7 +190,12 @@ class _Derivation:
             for pin in self._run_pins(version)
             if self._reaches_source(pin)
         }
-        content = _repinned(self._read(version, "within"), pins)
+        content = repinned(
+            self._read(version, "within"),
+            pins,
+            purpose=ReferencePurpose.RUN,
+            types=self.context.types(),
+        )
         if stored_item_file(self.context, content.item_kind, version.item_id) is not None:
             moved = self._version(version.item_id, content)
             self._edits.append(ReplaceItem(version.item_id, content, based_on=version.version))
@@ -235,10 +240,11 @@ class _Derivation:
         content = self._readable(version)
         if content is None:
             return ()
-        fields = content.model_dump(mode="json")
         return tuple(
             VersionRef.parse(text)
-            for _path, text in structured_references(fields, {}, purpose=ReferencePurpose.RUN)
+            for _path, text in structured_references(
+                content, {}, purpose=ReferencePurpose.RUN, types=self.context.types()
+            )
         )
 
     def _read(self, version: VersionRef, role: str) -> ProcessContent:
@@ -293,9 +299,3 @@ def _sources_of(content: ProcessContent) -> tuple[VersionRef, ...]:
             return content.derived_from_steps
         case _:
             return ()
-
-
-def _repinned(content: ProcessContent, pins: Mapping[str, str]) -> ProcessContent:
-    """`content` running the versions `pins` maps its run pins to; lineage stays."""
-    fields = content.model_dump(mode="json", by_alias=True)
-    return type(content).model_validate(repinned(fields, pins, purpose=ReferencePurpose.RUN))
