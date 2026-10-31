@@ -32,7 +32,6 @@ vi.mock("../../../api/curatorsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof CuratorsApi>()),
   listCuratorAssignments: vi.fn(() => Promise.resolve([{ assignmentId: "lea-tool", userId: "lea", itemKind: "tool", itemId: null }])),
 }));
-vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../session/sessionContext", () => ({
   useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "lea" } } } }),
 }));
@@ -54,8 +53,9 @@ afterEach(async () => {
 
 async function renderWith(permitted: ReadonlySet<PermittedAction>) {
   const people = { state: { status: "loaded" as const, value: PEOPLE }, reload: vi.fn(), refresh: vi.fn() };
+  const invitationGroups = { state: { status: "loaded" as const, value: [] }, reload: vi.fn(), refresh: vi.fn() };
   await act(async () => {
-    root.render(createElement(MembersSection, { projectId: "project", people, newMemberRole: "contributor", curatableKinds: ["tool", "step"], permitted, onChanged: vi.fn() }));
+    root.render(createElement(MembersSection, { projectId: "project", people, invitationGroups, newMemberRole: "contributor", curatableKinds: ["tool", "step"], permitted, onChanged: vi.fn() }));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });

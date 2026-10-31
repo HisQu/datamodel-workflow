@@ -29,7 +29,7 @@ const historians = { group_id: "fictional-g", name: "Historians", project_id: nu
 const offer = (overrides: Partial<Offer> = {}): Offer => ({
   id: "fictional-i", email: "gus@example.org", account_role: "member", membership: { project_id: "fictional-p", role: "reader" }, state: "pending",
   invited_by: "fictional-l", invited_at: at, expires_at: "2026-11-05T08:00:00Z", finished_at: null, group_ids: [], approves_account: false,
-  invited_by_name: "Lena Leitung", project_name: "Fictional register", group_names: ["Reviewers"], ...overrides,
+  invited_by_name: "Lena Leitung", project_name: "Fictional register", group_names: ["Reviewers"], needs_approval: true, ...overrides,
 });
 
 let container: HTMLDivElement;
@@ -164,7 +164,7 @@ it("approves where the approval is the administrator's, then the pending list go
 });
 
 it("says what a pending account waits for and who invited it, without an approval that isn't due", async () => {
-  pending = [{ ...registration, state: "pending_verification", waits_for: "confirm_email", invitation: offer({ email: "dan@example.org", approves_account: true, group_names: [] }) }];
+  pending = [{ ...registration, state: "pending_verification", waits_for: "confirm_email", invitation: offer({ email: "dan@example.org", approves_account: true, needs_approval: false, group_names: [] }) }];
   await render();
   const row = sectionTitled("Pending accounts")?.querySelector("li");
   expect(row?.textContent).toContain("Waits to confirm their email; then the account is active.");

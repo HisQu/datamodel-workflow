@@ -6,8 +6,10 @@ import { invite } from "../../../api/invitationsApi";
 import type * as InvitationsApi from "../../../api/invitationsApi";
 import { addProjectMember, suggestMembers, type ProjectRole } from "../../../api/projectsApi";
 import type * as ProjectsApi from "../../../api/projectsApi";
+import type { Group } from "../../../api/groupsApi";
 import i18n from "../../../i18n";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
+import type { LoadHandle, LoadState } from "../../../shared/loading/useLoad";
 import AddMemberField from "./AddMemberField";
 
 vi.mock("../../../api/invitationsApi", async (importOriginal) => ({
@@ -19,19 +21,18 @@ vi.mock("../../../api/projectsApi", async (importOriginal) => ({
   suggestMembers: vi.fn(),
   addProjectMember: vi.fn(() => Promise.resolve()),
 }));
-// The groups the server lets this invitation name: the project's own (F133).
-vi.mock("../../../api/groupsApi", () => ({
-  listInvitationGroups: vi.fn(() => Promise.resolve([{ groupId: "fictional-reviewers", name: "Reviewers", projectId: "project", parentId: null }])),
-}));
-
 const LEA = { userId: "fictional-lea", displayName: "Lea Reader", emailHint: "l…@example.org" };
+// The groups the server lets this invitation name: the project's own (F133).
+const REVIEWERS: Group = { groupId: "fictional-reviewers", name: "Reviewers", projectId: "project", parentId: null };
+const offerOf = (state: LoadState<readonly Group[]>): LoadHandle<readonly Group[]> => ({ state, reload: vi.fn(), refresh: vi.fn() });
+const OFFERED = offerOf({ status: "loaded", value: [REVIEWERS] });
 let container: HTMLDivElement;
 let root: Root;
 const onAdded = vi.fn();
-const render = (role: ProjectRole) =>
+const render = (role: ProjectRole, offeredGroups = OFFERED) =>
   act(async () => {
     await Promise.resolve();
-    root.render(createElement(AddMemberField, { projectId: "project", initialRole: role, onAdded }));
+    root.render(createElement(AddMemberField, { projectId: "project", initialRole: role, offeredGroups, onAdded }));
   });
 const field = () => container.querySelector<HTMLInputElement>('input[role="combobox"]');
 const typeAndPause = (text: string) =>
@@ -120,6 +121,23 @@ describe("AddMemberField", () => {
     await act(async () => { reviewers?.querySelector("input")?.click(); await Promise.resolve(); });
     await submit();
 
+    expect(invite).toHaveBeenCalledWith({ email: "pia@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" }, groups: ["fictional-reviewers"] });
+  });
+
+  it("keeps the groups chosen while the offer is read again, and sends nothing until it is in", async () => {
+    vi.mocked(suggestMembers).mockResolvedValue([]);
+    await render("contributor");
+    await typeAndPause("pia@example.org");
+    const reviewers = [...container.querySelectorAll("label")].find((label) => label.textContent.includes("Reviewers"));
+    await act(async () => { reviewers?.querySelector("input")?.click(); await Promise.resolve(); });
+
+    await render("contributor", offerOf({ status: "loading" }));
+    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+    await submit();
+    expect(invite).not.toHaveBeenCalled();
+
+    await render("contributor");
+    await submit();
     expect(invite).toHaveBeenCalledWith({ email: "pia@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" }, groups: ["fictional-reviewers"] });
   });
 });

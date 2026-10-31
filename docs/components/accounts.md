@@ -653,8 +653,9 @@ were rejected: a second record that drifts from what people hold.
   unchanged. `covering_grants` returns own assignment IDs and `group:<group id>:<kind>`;
   module B stores them as before. `curators.kind_curators` (the process graph's curators and
   the source push's maintainers) reads the same holdings (`holdings_in`), so every reader of
-  "who curates this kind" agrees with `can`. History: `group_curation_changed` with the group's name and
-  its kinds afterwards; deleting a group records an empty set; a purge erases them.
+  "who curates this kind" agrees with `can`. History: `group_curation_changed` with the
+  group's name and its kinds afterwards; deleting a group records an empty set; a purge
+  erases them.
 - **GP-2 · People with access.** `members.people_with_access` (`GET /api/projects/{p}/access`,
   `read_project`): everyone with a role, own or through a group, with the strongest role,
   their own role, the groups that give a role or curation, the kinds they curate, and their
@@ -664,21 +665,24 @@ were rejected: a second record that drifts from what people hold.
   `GET …/members` stays for the other readers.
 - **GP-3 · Default groups.** The installation setting `new_account_groups` (installation
   groups only, `installation_group`; none at the first start and in older records).
-  `AccountOnboarding.activated` puts an account into them, and into its invitation's groups,
-  when it first becomes active: on approval, on confirming the email where no approval is
-  needed, and on an administrator's invitation accepted without mail. Enabling a disabled
-  account doesn't; existing accounts keep their groups (PP-D3).
+  `AccountOnboarding.join_groups` puts an account into them, and into its invitation's groups,
+  just before it first becomes active: on approval, on confirming the email where no approval
+  is needed, and on an administrator's invitation accepted without mail. It runs before the
+  state is written and skips groups the account is already in, so a failed write leaves the
+  account pending and a retry completes it. Enabling a disabled account doesn't; existing
+  accounts keep their groups (PP-D3).
 - **GP-4 · Invitations carry groups.** `InvitationTerms.groups`: installation groups from an
   account administrator, the invited project's own groups from whoever manages its members
   (`invitation_group`); `GET /api/accounts/invitations/groups?project_id=` lists exactly the
-  groups the caller may name, for both invitation forms. `POST /api/accounts/invitations/preview` shows the token's holder who
-  invited them and what they get; the listing and the pending accounts carry the same offer,
-  by name.
+  groups the caller may name, for both invitation forms. `POST /api/accounts/invitations/preview`
+  shows the token's holder who invited them and what they get; the listing and the pending
+  accounts carry the same offer, by name, with `needs_approval` from `AccountOnboarding`.
 - **GP-5 · Invitations that approve** (PP-D1, PP-D2). An account administrator's invitation
   stores `approves_account`. Where mail is delivered, confirming the email activates the
   account (`verify_email_open`) and no review mail goes out; where none is, accepting
   activates it (`approve_unverified`, the inviter as actor). A project administrator's
-  invitation still waits for an administrator (M-7).
+  invitation follows the installation's approval policy, as a sign-up does (M-7): where
+  `sign_up.approval` requires approval, its account waits for an administrator.
 - **GP-6 · What an account waits for.** `AccountWait` (`confirm_email`,
   `confirm_email_then_approval`, `approval`), from `AccountOnboarding.waits_for`: in the
   login refusal's `details.waits_for`, the acceptance response and the pending list. Approving

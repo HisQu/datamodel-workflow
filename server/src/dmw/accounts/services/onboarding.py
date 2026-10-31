@@ -2,10 +2,12 @@
 administrator's approval, what it waits for now, and what it gets once it is active.
 
 An account administrator's invitation is the approval (PP-D1), so confirming the email is all
-its owner still does. Once active for the first time, the account joins the installation's
-default groups (`new_account_groups`, as Keycloak's and Atlassian's default groups) and the
-groups its invitation named, as GitHub's organisation invitations name teams. Every way into
-`active` for the first time comes through `activated`; enabling a disabled account doesn't.
+its owner still does. On becoming active for the first time, the account joins the
+installation's default groups (`new_account_groups`, as Keycloak's and Atlassian's default
+groups) and the groups its invitation named, as GitHub's organisation invitations name teams.
+Every way into `active` for the first time calls `join_groups` before it writes the state, so
+a failure leaves the account pending and the same way in completes it; enabling a disabled
+account doesn't call it.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from dmw.accounts.domain.users import account_wait
 from dmw.kernel.config import SignUpApproval
 
 if TYPE_CHECKING:
+    from dmw.accounts.domain.invitations import Invitation
     from dmw.accounts.domain.users import AccountWait, User
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.ports import AccountRecords
@@ -44,13 +47,18 @@ class AccountOnboarding:
         self._approval = approval
         self._outbox = outbox
 
+    def invitation_needs_approval(self, invitation: Invitation) -> bool:
+        """Whether the account an invitation makes waits for an administrator: the
+        installation approves sign-ups, and no account administrator issued it (PP-D1)."""
+        return self._approval is SignUpApproval.REQUIRED and not invitation.approves_account
+
     async def needs_approval(self, user: User) -> bool:
-        """The installation approves sign-ups, and no account administrator's invitation
-        made this account (PP-D1)."""
-        if self._approval is SignUpApproval.NONE:
-            return False
+        """`invitation_needs_approval` for the invitation that made the account; without one,
+        the installation's policy for sign-ups."""
         invitation = await self._storage.invitations.find_accepted_by(user.id)
-        return invitation is None or not invitation.approves_account
+        if invitation is None:
+            return self._approval is SignUpApproval.REQUIRED
+        return self.invitation_needs_approval(invitation)
 
     async def waits_for(self, user: User) -> AccountWait:
         """What the pending account waits for now (`account_wait`)."""
@@ -60,10 +68,11 @@ class AccountOnboarding:
             needs_approval=await self.needs_approval(user),
         )
 
-    async def activated(self, user: User, *, actor: UserId) -> None:
-        """The account just became active for the first time: it joins the default groups,
-        added by `actor`, and its invitation's groups, added by whoever invited. A group
-        removed since is skipped; a group it is in already stays as it is."""
+    async def join_groups(self, user: User, *, actor: UserId) -> None:
+        """The account is about to become active for the first time: it joins the default
+        groups, added by `actor`, and its invitation's groups, added by whoever invited. Called
+        before the state is written, and safe to call again: a group it is in already stays as
+        it is, and a group removed since is skipped."""
         invitation = await self._storage.invitations.find_accepted_by(user.id)
         invited = invitation.group_ids if invitation is not None else frozenset()
         defaults = (await self._installed.current()).new_account_groups

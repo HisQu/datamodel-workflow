@@ -47,8 +47,8 @@ export interface InvitationOffer {
   readonly projectName: string | null;
   readonly projectRole: ProjectRole | null;
   readonly groupNames: readonly string[];
-  /** An administrator's invitation: the person waits for no approval. */
-  readonly approvesAccount: boolean;
+  /** The account it makes waits for an administrator, as the server says. */
+  readonly needsApproval: boolean;
 }
 
 export function invite(request: InvitationRequest): Promise<IssuedInvitation> {
@@ -119,7 +119,7 @@ export function decodeInvitationOffer(invitation: JsonObject): InvitationOffer {
     projectName: readNullableString(invitation, "project_name"),
     projectRole: membership === null || membership === undefined ? null : readOneOf(readObject(membership, "membership"), "role", PROJECT_ROLES),
     groupNames: readStringList(invitation, "group_names"),
-    approvesAccount: readBoolean(invitation, "approves_account"),
+    needsApproval: readBoolean(invitation, "needs_approval"),
   };
 }
 

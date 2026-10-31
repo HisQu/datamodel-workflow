@@ -8,6 +8,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import Field from "../../../ui/forms/Field";
 import GroupChoiceField from "../groups/GroupChoiceField";
@@ -31,11 +32,11 @@ export default function InvitationForm({ onInvited }: { onInvited: () => void })
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const { state, submit } = useSubmission();
   // The groups this invitation may name, as the server says, for the project chosen or none.
+  // While the offer loads the choice stays as it is and nothing is sent; once it is in, a group
+  // chosen for another project falls away.
   const loadGroups = useCallback((signal: AbortSignal) => listInvitationGroups(projectId === "" ? null : projectId, signal), [projectId]);
-  const { state: offeredGroups } = useLoad(loadGroups);
-  const groupsOffered = offeredGroups.status === "loaded" ? offeredGroups.value : [];
-  // A group chosen for another project falls away when the project changes.
-  const chosenGroups = groups.filter((id) => groupsOffered.some((group) => group.groupId === id));
+  const { state: offer, reload: reloadOffer } = useLoad(loadGroups);
+  const chosenGroups = offer.status === "loaded" ? groups.filter((id) => offer.value.some((group) => group.groupId === id)) : groups;
   const loadProjects = useCallback((signal: AbortSignal) => listProjects(signal), []);
   const { state: projects } = useLoad(loadProjects);
   // The installation's own project changes only through releases (F62).
@@ -43,6 +44,7 @@ export default function InvitationForm({ onInvited }: { onInvited: () => void })
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (offer.status !== "loaded") return;
     submit(async () => {
       setIssued(await invite({
         email: email.trim(),
@@ -89,11 +91,14 @@ export default function InvitationForm({ onInvited }: { onInvited: () => void })
           </Field>
         )}
       </div>
-      <GroupChoiceField legend={t("projects.invitation.groups")} none={t("administration.installation.serverKeyGroupsNone")}
-        groupIds={chosenGroups} groups={groupsOffered} offered={null}
-        onChange={setGroups} />
+      <LoadStatus state={offer} loadingLabel={t("common.loading")} onRetry={reloadOffer} compact={true} />
+      {offer.status === "loaded" ? (
+        <GroupChoiceField legend={t("projects.invitation.groups")} none={t("administration.installation.serverKeyGroupsNone")}
+          groupIds={chosenGroups} groups={offer.value} offered={null}
+          onChange={setGroups} />
+      ) : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      <AppButton type="submit" variant="primary" size="sm" disabled={state.status === "submitting" || email.trim() === ""}>
+      <AppButton type="submit" variant="primary" size="sm" disabled={state.status === "submitting" || email.trim() === "" || offer.status !== "loaded"}>
         {state.status === "submitting" ? t("login.pleaseWait") : t("projects.invitation.submit")}
       </AppButton>
       {issued !== null ? <InvitationLink issued={issued} /> : <p className={FORM_HELP_TEXT_CLASS}>{t("projects.invitation.noMail")}</p>}

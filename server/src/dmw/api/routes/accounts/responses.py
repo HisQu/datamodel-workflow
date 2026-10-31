@@ -199,6 +199,10 @@ class InvitationOfferBody(InvitationResponseBody):
     invited_by_name: str = Field(description="Empty if the inviter's account is gone.")
     project_name: str | None
     group_names: list[str]
+    needs_approval: bool = Field(
+        description="The account it makes waits for an administrator (installation policy and "
+        "who issued it)."
+    )
 
     @classmethod
     def of_offer(cls, offer: InvitationOffer, *, now: datetime) -> InvitationOfferBody:
@@ -207,6 +211,7 @@ class InvitationOfferBody(InvitationResponseBody):
             invited_by_name=offer.invited_by,
             project_name=offer.project_name,
             group_names=list(offer.group_names),
+            needs_approval=offer.needs_approval,
         )
 
 

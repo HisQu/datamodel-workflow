@@ -8958,6 +8958,11 @@
               {"type": "null"}
             ]
           },
+          "needs_approval": {
+            "description": "The account it makes waits for an administrator (installation policy and who issued it).",
+            "title": "Needs Approval",
+            "type": "boolean"
+          },
           "project_name": {
             "anyOf": [
               {"type": "string"},
@@ -8981,7 +8986,8 @@
           "approves_account",
           "invited_by_name",
           "project_name",
-          "group_names"
+          "group_names",
+          "needs_approval"
         ],
         "title": "InvitationOfferBody",
         "type": "object"

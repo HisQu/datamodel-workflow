@@ -33,7 +33,7 @@ function InvitationRow({ invitation, onRevoked }: { invitation: InvitationOffer;
           <p className="app-text-muted text-xs">{offerLine(t, invitation)}</p>
           <p className="app-text-muted text-xs">
             {t("administration.invitations.expires", { time: formatDateTime(invitation.expiresAt, i18n.language) })}
-            {invitation.approvesAccount ? "" : ` · ${t("administration.invitations.needsApproval")}`}
+            {invitation.needsApproval ? ` · ${t("administration.invitations.needsApproval")}` : ""}
           </p>
         </div>
         <AppButton size="sm" variant="secondary" disabled={state.status === "submitting"}

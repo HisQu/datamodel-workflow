@@ -218,6 +218,8 @@ class RegistrationService:
                 else AccountEvent.VERIFY_EMAIL_OPEN
             )
             target = user.state if event is None else ACCOUNT_STATE_MACHINE.apply(user.state, event)
+            if event is not None and target is AccountState.ACTIVE:
+                await self._onboarding.join_groups(user, actor=user.id)
             proven = await self._users.mark_email_verified(
                 user, target=target, generation=generation, password_hash=password_hash
             )
@@ -227,8 +229,6 @@ class RegistrationService:
                 await self._history.account_changed(proven, user.state, actor=user.id)
                 if proven.state is AccountState.PENDING_APPROVAL:
                     self._mail(proven, EmailTemplate.AWAITING_APPROVAL, APP_START_PAGE)
-                if proven.state is AccountState.ACTIVE:
-                    await self._onboarding.activated(proven, actor=user.id)
             return proven
         raise DmwError(
             ErrorCode.EMAIL_LINK_CONFLICT,

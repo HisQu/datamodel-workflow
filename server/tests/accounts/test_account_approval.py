@@ -229,6 +229,11 @@ async def test_approval_none_also_applies_to_verified_invitations_without_review
             issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Open Invitee")
         )
         assert accepted.user.state is AccountState.PENDING_VERIFICATION
+        # Where nobody needs approval, the listing doesn't say this one does (F133, M-7).
+        offers = await accounts.invitations.offers_accepted_by(
+            principal_of(administrator), [accepted.user.id]
+        )
+        assert not offers[accepted.user.id].needs_approval
         verified = await accounts.registration.confirm_verification(
             token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
         )

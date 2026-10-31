@@ -101,3 +101,6 @@ class InvitationOffer:
     project_name: str | None
     group_names: tuple[str, ...]
     """The groups that still exist, by name."""
+    needs_approval: bool
+    """The account it makes waits for an administrator, by the installation's policy and who
+    issued it (`AccountOnboarding.invitation_needs_approval`)."""

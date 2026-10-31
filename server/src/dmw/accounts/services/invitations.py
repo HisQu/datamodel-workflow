@@ -269,6 +269,7 @@ class InvitationService:
                         if group_id in groups
                     )
                 ),
+                needs_approval=self._onboarding.invitation_needs_approval(invitation),
             )
             for invitation in invitations
         ]
@@ -323,12 +324,13 @@ class InvitationService:
     async def _activate_unverified(self, user: User, invitation: Invitation) -> User:
         """An administrator's invitation where the server delivers no mail: nobody can confirm
         the email, and the administrator vouches for the address they handed the link to, as
-        `approve_unverified` lets them (PP-D2)."""
+        `approve_unverified` lets them (PP-D2). Its groups first: a failure leaves it waiting
+        for an administrator, whose approval completes it."""
+        await self._onboarding.join_groups(user, actor=invitation.invited_by)
         active = await apply_account_event(
             self._storage.users, user, AccountEvent.APPROVE_UNVERIFIED
         )
         await self._history.account_changed(active, user.state, actor=invitation.invited_by)
-        await self._onboarding.activated(active, actor=invitation.invited_by)
         return active
 
     async def _create_account(

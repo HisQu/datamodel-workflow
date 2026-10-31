@@ -10274,6 +10274,11 @@ export interface components {
              */
             invited_by_name: string;
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
+            /**
+             * Needs Approval
+             * @description The account it makes waits for an administrator (installation policy and who issued it).
+             */
+            needs_approval: boolean;
             /** Project Name */
             project_name: string | null;
             state: components["schemas"]["InvitationState"];

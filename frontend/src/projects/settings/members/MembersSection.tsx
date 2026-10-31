@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Group } from "../../../api/groupsApi";
 import type { PermittedAction } from "../../../api/permittedActions";
 import { assignKindCurator, listCuratorAssignments, removeCuratorAssignment, type CuratorAssignment } from "../../../api/curatorsApi";
 import { changeMemberRole, PROJECT_ROLE_CHOICES, removeProjectMember, type PersonAccess, type ProjectRole } from "../../../api/projectsApi";
@@ -23,6 +24,8 @@ interface MembersSectionProps {
   projectId: string;
   /** Everyone with access; the settings page reads it again on every permission change. */
   people: LoadHandle<readonly PersonAccess[]>;
+  /** The groups an invitation from here may name, read again with every group change. */
+  invitationGroups: LoadHandle<readonly Group[]>;
   /** Preselected in the field that adds and invites (ST-1). */
   newMemberRole: ProjectRole;
   curatableKinds: readonly string[];
@@ -45,7 +48,7 @@ const RULED_ACTIONS: readonly PermittedAction[] = ["make_release", "use_server_k
  * (F15); the last project administrator can neither leave nor step down (F12). Who may manage
  * curators sets what a member curates. Everyone else sees their own access and whom to ask.
  */
-export default function MembersSection({ projectId, people: peopleRead, newMemberRole, curatableKinds, permitted, onChanged }: MembersSectionProps) {
+export default function MembersSection({ projectId, people: peopleRead, invitationGroups, newMemberRole, curatableKinds, permitted, onChanged }: MembersSectionProps) {
   const { t } = useTranslation();
   const { state: people, reload: reloadPeople } = peopleRead;
   const loadAssignments = useCallback((signal: AbortSignal) => listCuratorAssignments(projectId, signal), [projectId]);
@@ -87,7 +90,7 @@ export default function MembersSection({ projectId, people: peopleRead, newMembe
           </table>
         </>
       ) : null}
-      {mayManageMembers ? <AddMemberField projectId={projectId} initialRole={newMemberRole} onAdded={refresh} /> : null}
+      {mayManageMembers ? <AddMemberField projectId={projectId} initialRole={newMemberRole} offeredGroups={invitationGroups} onAdded={refresh} /> : null}
     </Section>
   );
 }

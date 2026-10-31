@@ -27,7 +27,7 @@ from dmw.accounts import (
     SessionTransport,
     build_accounts_module,
 )
-from dmw.accounts.persistence.groups import GROUP_CURATIONS_COLLECTION_NAME
+from dmw.accounts.persistence.groups import GROUP_CURATIONS_COLLECTION_NAME, GroupMemberRepository
 from dmw.accounts.persistence.invitations import INVITATIONS_COLLECTION_NAME
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -235,6 +235,7 @@ async def test_a_project_administrators_invitation_still_waits_for_an_administra
         ("Fictional reviewers",),
     )
     assert not offer.invitation.approves_account
+    assert offer.needs_approval
 
     await accounts.users.approve(admin, invited.id)
     groups = await accounts.groups.project_groups(admin, project.id)
@@ -273,6 +274,18 @@ async def test_new_accounts_join_the_default_groups_once(accounts: AccountsModul
     )
     assert verified.state is AccountState.PENDING_APPROVAL
     assert await _group_members(accounts, admin, everyone) == set()
+    # A group that can't be written leaves the account waiting; approving again completes it.
+    original = GroupMemberRepository.insert
+    with pytest.MonkeyPatch.context() as broken:
+
+        async def unavailable(*_args: object) -> bool:
+            raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional: the database is away.")
+
+        broken.setattr(GroupMemberRepository, "insert", unavailable)
+        with pytest.raises(DmwError):
+            await accounts.users.approve(admin, verified.id)
+    assert GroupMemberRepository.insert is original
+    assert [user.id for user in await accounts.users.list_pending(admin)] == [verified.id]
     approved = await accounts.users.approve(admin, verified.id)
 
     assert project_group.value.details["rule"] == "installation_group"

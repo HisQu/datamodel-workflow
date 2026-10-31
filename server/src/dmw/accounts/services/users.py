@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permissions import Action, InstallationResource, Principal
 from dmw.accounts.domain.users import (
+    ACCOUNT_STATE_MACHINE,
     PENDING_ACCOUNT_STATES,
     AccountEvent,
     AccountKind,
@@ -36,6 +37,28 @@ if TYPE_CHECKING:
 def _awaiting_approval(user: User) -> bool:
     """Only claimed registrations in a pending state await an administrator decision."""
     return user.state in PENDING_ACCOUNT_STATES and not user.invited
+
+
+def _check(user: User, event: AccountEvent) -> None:
+    """Refuse what an administrator may not do to this account, before anything is written."""
+    if user.kind is AccountKind.INSTALLATION:
+        # The installation owns the DMW project and its library (ADR-0037 D1).
+        raise DmwError(
+            ErrorCode.PERMISSION_DENIED,
+            "The installation's own account is not managed here.",
+            details={"action": Action.MANAGE_ACCOUNTS.value, "reason": "installation"},
+        )
+    if event in (
+        AccountEvent.APPROVE,
+        AccountEvent.APPROVE_UNVERIFIED,
+        AccountEvent.REJECT,
+    ) and not _awaiting_approval(user):
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "This account is not awaiting an administrator decision.",
+            details={"state": user.state.value, "event": event.value},
+        )
+    ACCOUNT_STATE_MACHINE.apply(user.state, event)
 
 
 @final
@@ -110,12 +133,11 @@ class UserAdministrationService:
         unverified_without_mail = (
             user.state is AccountState.PENDING_VERIFICATION and not self._outbox.delivers
         )
-        approved = await self._apply(
-            principal,
-            user,
-            AccountEvent.APPROVE_UNVERIFIED if unverified_without_mail else AccountEvent.APPROVE,
-        )
-        await self._onboarding.activated(approved, actor=principal.user_id)
+        event = AccountEvent.APPROVE_UNVERIFIED if unverified_without_mail else AccountEvent.APPROVE
+        _check(user, event)
+        # Its groups first: a failure leaves it waiting, and approving again completes it.
+        await self._onboarding.join_groups(user, actor=principal.user_id)
+        approved = await self._apply(principal, user, event)
         self._outbox.submit(
             account_email(approved, EmailTemplate.ACCOUNT_APPROVED, self._links.page(SIGN_IN_PAGE))
         )
@@ -158,23 +180,7 @@ class UserAdministrationService:
         return await self._apply(principal, await existing_user(self._users, user_id), event)
 
     async def _apply(self, principal: Principal, user: User, event: AccountEvent) -> User:
-        if user.kind is AccountKind.INSTALLATION:
-            # The installation owns the DMW project and its library (ADR-0037 D1).
-            raise DmwError(
-                ErrorCode.PERMISSION_DENIED,
-                "The installation's own account is not managed here.",
-                details={"action": Action.MANAGE_ACCOUNTS.value, "reason": "installation"},
-            )
-        if event in (
-            AccountEvent.APPROVE,
-            AccountEvent.APPROVE_UNVERIFIED,
-            AccountEvent.REJECT,
-        ) and not _awaiting_approval(user):
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "This account is not awaiting an administrator decision.",
-                details={"state": user.state.value, "event": event.value},
-            )
+        _check(user, event)
         changed = await apply_account_event(self._users, user, event)
         await self._history.account_changed(changed, user.state, actor=principal.user_id)
         return changed

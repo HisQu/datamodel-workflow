@@ -28,6 +28,7 @@ const OFFER = {
   invited_by_name: "Lena Leitung",
   project_name: "Fictional register",
   group_names: ["Reviewers"],
+  needs_approval: true,
 } satisfies ApiSchema<"InvitationOfferBody">;
 
 describe("an invitation (F-11)", () => {
@@ -51,7 +52,7 @@ describe("an invitation (F-11)", () => {
       projectName: "Fictional register",
       projectRole: "contributor",
       groupNames: ["Reviewers"],
-      approvesAccount: false,
+      needsApproval: true,
     });
   });
 
