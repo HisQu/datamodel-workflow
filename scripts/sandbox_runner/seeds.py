@@ -100,7 +100,8 @@ class StagedSeed:
     name: str
     module: str
     over_api: bool
-    keyed_paths: tuple[str, ...] = ("server/src", "server/tests")
+    # server/seed: the server installs its library from there as it starts, and a stage may read it.
+    keyed_paths: tuple[str, ...] = ("server/src", "server/seed", "server/tests")
     rg_source: None = None
 
     @property
