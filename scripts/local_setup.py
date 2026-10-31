@@ -388,11 +388,9 @@ def connector_configuration(origin: str, claude_config_dir: str | None = None) -
 
 
 def gta_requirement(schema_text: str | None = None) -> str:
-    """The pinned GTA, read from the connector configuration's defaults, the one place
-    that names its commit (ADR-0020): the file here, or `schema_text`, its text at a commit."""
-    if schema_text is None:
-        schema_text = CONNECTOR_CONFIGURATION_SCHEMA.read_text(encoding="utf-8")
-    schema = json.loads(schema_text)
+    """The pinned GTA from the connector configuration's defaults, the one place naming its
+    commit (ADR-0020): the file here, or `schema_text`, that file's text at a commit."""
+    schema = json.loads(schema_text or CONNECTOR_CONFIGURATION_SCHEMA.read_text(encoding="utf-8"))
     requirement: str = schema["$defs"]["GtaConfiguration"]["properties"]["requirement"]["default"]
     return requirement
 
