@@ -135,6 +135,11 @@
     },
     "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungssatz vor: "
   },
+  "bilingual": {
+    "blocked": "Name und Beschreibung in jeder begonnenen Sprache schreiben oder diese Sprache leeren.",
+    "field": "{{field}} · {{language}}",
+    "incomplete": "{{language}}: Name und Beschreibung beide schreiben oder beide leeren."
+  },
   "capabilities": {
     "about": "Allgemein",
     "addEntry": "Festlegung hinzufügen",
@@ -182,12 +187,14 @@
     "blocked_one": "So gespeichert ließe sich die Änderung nicht übernehmen: Sie bringt {{count}} neue Shapes-Verletzung.",
     "blocked_other": "So gespeichert ließe sich die Änderung nicht übernehmen: Sie bringt {{count}} neue Shapes-Verletzungen.",
     "checking": "Wird geprüft…",
-    "hint": "Dieselben Prüfungen wie bei einem Commit, danach die Shapes der Prüfung. Ein Entwurf mit Problemen kann trotzdem in einen Änderungssatz; eine neue Shapes-Verletzung verhindert sein Übernehmen.",
     "passes": "Keine Probleme: Der Server würde das speichern.",
     "passesShapes": "Keine Probleme: Der Server würde das speichern, und die Shapes der Prüfung finden nichts Neues.",
     "preExisting_one": "{{count}} Verletzung gab es schon vor dieser Änderung; sie verhindert das Übernehmen nicht.",
     "preExisting_other": "{{count}} Verletzungen gab es schon vor dieser Änderung; sie verhindern das Übernehmen nicht.",
+    "problems_one": "{{count}} Problem: Der Entwurf lässt sich erst hinzufügen, wenn es behoben ist.",
+    "problems_other": "{{count}} Probleme: Der Entwurf lässt sich erst hinzufügen, wenn sie behoben sind.",
     "shapesChecking": "Die Definition ist gültig. Die Shapes der Prüfung laufen…",
+    "showProblems": "Probleme zeigen",
     "title": "Prüfung durch den Server",
     "uncompared_one": "{{count}} Prüfung führt nur einen Teil ihrer Verletzungen auf und wurde daher nicht mit dem aktuellen Stand verglichen.",
     "uncompared_other": "{{count}} Prüfungen führen nur einen Teil ihrer Verletzungen auf und wurden daher nicht mit dem aktuellen Stand verglichen."
