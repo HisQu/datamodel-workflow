@@ -62,7 +62,11 @@
       "chooseSearch": "Find an item in the library",
       "optional": "optional",
       "required": "required",
-      "reset": "Reset"
+      "reset": "Reset",
+      "results": {
+        "loading": "Loading results to decide…",
+        "none": "No result waits for you to decide it."
+      }
     },
     "label": "Current step",
     "newStep": "New step…",
@@ -836,6 +840,7 @@
       "memory": "Memory",
       "release": "Release",
       "release_request": "Release request",
+      "result": "Result",
       "source_version": "Source version",
       "term_cards": "Term cards",
       "text": "Text",

@@ -1,9 +1,23 @@
 {
+  "anotherProject": "of another project",
   "appOutdated": {
     "message": "Reload the page to continue with the new version.",
     "title": "DMW was updated"
   },
-  "details": "Details",
+  "definition": {
+    "invalid": "This value isn't valid here.",
+    "missing": "Required.",
+    "string_pattern_mismatch": "Not in the form this field takes.",
+    "string_too_long_one": "At most {{count}} character.",
+    "string_too_long_other": "At most {{count}} characters.",
+    "string_too_short_one": "Must not be empty.",
+    "string_too_short_other": "At least {{count}} characters.",
+    "too_long_one": "At most one entry.",
+    "too_long_other": "At most {{count}} entries.",
+    "too_short_one": "At least one entry.",
+    "too_short_other": "At least {{count}} entries."
+  },
+  "details": "Technical details",
   "invalidAddress": {
     "message": "“{{address}}” does not name a page or an item of DMW. Check the link, or use the sections above.",
     "title": "Nothing to open at this address"
@@ -243,6 +257,12 @@
     },
     "resource_not_found": {
       "message": "What you asked for does not exist, or not in this version. Check the link or the reference.",
+      "reasons": {
+        "held_by_library": {
+          "message": "Change it in that library.",
+          "title": "Belongs to the library <project/>"
+        }
+      },
       "resourceKinds": {
         "connector": "This connector does not exist, or it is not yours. Reload the list of connectors.",
         "device_authorization": "No pairing has this code. Compare it with the code your connector shows. If the connector has stopped or restarted, start pairing again on the PC.",
@@ -352,6 +372,12 @@
     },
     "tool_runtime_unavailable": {
       "message": "It needs a newer DMW Connector or the tool's runtime.",
+      "reasons": {
+        "connector_outdated": {
+          "message": "Update the connector on {{pc}}, then run the step again.",
+          "title": "DMW Connector is out of date"
+        }
+      },
       "title": "That PC can't run this kind of tool"
     },
     "tool_timed_out": {

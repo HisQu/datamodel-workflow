@@ -16,7 +16,6 @@ from dmw.data.knowledge.domain.datasets import (
     ReleaseContext,
 )
 from dmw.data.knowledge.domain.lineages import accepted_head, lineage_of
-from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.domain.values import DatasetId
 from dmw.data.knowledge.exporters.ports import ExportPackage
 from dmw.data.knowledge.graphs.packages import (
@@ -31,6 +30,7 @@ from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.rdf import Iri, canonical_n_quads
+from dmw.kernel.refs import ResultKey
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.curation import CurationDecision, ExtractionRecord
     from dmw.data.knowledge.domain.datasets import DatasetMetadata
     from dmw.data.knowledge.domain.release_checks import ReleaseChecks
+    from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import UserId
     from dmw.kernel.rdf import Quad

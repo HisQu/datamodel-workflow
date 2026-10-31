@@ -174,7 +174,7 @@ async def _held_by_a_pinned_library(
         f"project can't replace it. Derive it instead: a `derive` edit names the version "
         "you changed and the Workflow version that runs it, and makes this project's own "
         "copy of it and of each of the library's Workflows on the way (ADR-0037 D7).",
-        details={**error.details, "owning_project_id": str(holder)},
+        details={**error.details, "reason": "held_by_library", "owning_project_id": str(holder)},
     )
 
 

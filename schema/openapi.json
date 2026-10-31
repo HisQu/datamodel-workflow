@@ -5283,6 +5283,22 @@
       "DefinitionProblemBody": {
         "additionalProperties": false,
         "properties": {
+          "check": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The field check that failed, by its validator's name, such as `missing`, `too_short` or `string_pattern_mismatch`, for a form to say in the reader's language; null for a rule, which `message` says in a sentence.",
+            "title": "Check"
+          },
+          "limit": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "A length check's bound: the least or most characters or entries.",
+            "title": "Limit"
+          },
           "message": {"title": "Message", "type": "string"},
           "path": {
             "description": "Where the problem is, such as `content.placeholders.text`.",
@@ -21883,7 +21899,8 @@
           "release_request",
           "release",
           "html_page",
-          "memory"
+          "memory",
+          "result"
         ],
         "title": "ValueKind",
         "type": "string"
@@ -40433,6 +40450,18 @@
               ],
               "description": "Only results in this state.",
               "title": "State"
+            }
+          },
+          {
+            "description": "Only the results the caller may start a run deciding now, as \"Accept the knowledge data\" picks one (A8): undecided, asked of no acceptance step yet, and curated by the caller.",
+            "in": "query",
+            "name": "decidable",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only the results the caller may start a run deciding now, as \"Accept the knowledge data\" picks one (A8): undecided, asked of no acceptance step yet, and curated by the caller.",
+              "title": "Decidable",
+              "type": "boolean"
             }
           }
         ],

@@ -62,7 +62,11 @@
       "chooseSearch": "Element in der Bibliothek finden",
       "optional": "optional",
       "required": "erforderlich",
-      "reset": "Zurücksetzen"
+      "reset": "Zurücksetzen",
+      "results": {
+        "loading": "Zu entscheidende Ergebnisse werden geladen…",
+        "none": "Kein Ergebnis wartet auf Ihre Entscheidung."
+      }
     },
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt…",
@@ -841,6 +845,7 @@
       "memory": "Erinnerung",
       "release": "Veröffentlichung",
       "release_request": "Veröffentlichungsauftrag",
+      "result": "Ergebnis",
       "source_version": "Quellversion",
       "term_cards": "Begriffskarten",
       "text": "Text",

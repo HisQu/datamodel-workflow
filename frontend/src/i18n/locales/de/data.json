@@ -75,6 +75,8 @@
     "human_review": "Von einer Person geprüft"
   },
   "index": {
+    "annotations_one": "{{count}} Annotation",
+    "annotations_other": "{{count}} Annotationen",
     "statementsResults_one": "{{count}} Ergebnis",
     "statementsResults_other": "{{count}} Ergebnisse",
     "statements_one": "{{count}} Aussage",

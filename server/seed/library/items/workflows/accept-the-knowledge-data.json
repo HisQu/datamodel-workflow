@@ -2,10 +2,10 @@
   "declared_inputs": [
     {
       "accepts": [
-        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+        {"type": "https://w3id.org/hisqu/dmw/process#RecordedResult"}
       ],
       "default": null,
-      "description": "The result to decide, by its key (`<thread>#<entry>`, with `/r<n>` for a carried revision).",
+      "description": "The result to decide.",
       "destination": "accept.result",
       "label": "Result",
       "name": "result",
@@ -30,7 +30,7 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@b293879e63da02e7b170c03dc64b3d89c77bb4c7"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@8b2b91fe6bd0fc2046137786679a8bdf50a40499"
     }
   ],
   "structure": {"kind": "sequence"},
