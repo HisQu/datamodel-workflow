@@ -110,8 +110,7 @@ def walk(options: argparse.Namespace) -> int:
     if cli is None:
         message = f"no fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH)"
         raise SandboxError(message)
-    results = options.results or new_results_folder()
-    results.mkdir(parents=True, exist_ok=True)
+    results = options.results or run_folder()
     submitted: list[str] = []
     try:
         for spec in jobs:
@@ -120,23 +119,28 @@ def walk(options: argparse.Namespace) -> int:
                 raise SandboxError(message)
             submitted.append(job_id)
             print(f"Submitted {job_id} ({job.KIND}); `fleet why {job_id}` says what it waits for.")
+        print(f"Each job's results go into {results} as it ends.")
         deadline = time.monotonic() + options.deadline * 60
         verdicts = [collected(cli, job_id, deadline, results) for job_id in submitted]
     except KeyboardInterrupt:
         for job_id in submitted:
             capture([cli, "cancel", job_id])
         raise
-    print(f"\nResults in {results}:")
+    print("\nVerdicts:")
     for verdict in verdicts:
         print(f"  {verdict.job_id}: {verdict.state}, {verdict.outcome} ({verdict.results.name})")
     return 0 if all(verdict.passed for verdict in verdicts) else 1
 
 
 def collected(cli: str, job_id: str, deadline: float, results: Path) -> Verdict:
-    """Wait for the job, copy its results here, and read its summary."""
+    """Wait for the job, copy its results here, and read its summary. A cancelled job has none,
+    so the run's folder is made only once a job brings some."""
     ended = fleet.wait(cli, job_id, deadline)
-    copied = capture([cli, "results", job_id, "--to", str(results)])
     folder = results / job_id
+    if ended["state"] == "cancelled":
+        return Verdict(job_id, ended["state"], "cancelled", folder)
+    made(results)
+    copied = capture([cli, "results", job_id, "--to", str(results)])
     summary = folder / job_body.SUMMARY_FILE
     if copied.returncode != 0 or not summary.is_file():
         reason = copied.stderr.strip() or "it wrote no summary"
@@ -168,10 +172,16 @@ def rg_data_input(recipe: SeedRecipe, commit: str) -> tuple[Path, str] | None:
     return repository, rg_commit
 
 
-def new_results_folder() -> Path:
-    """A run folder in the workspace's .local, beside the shared checkout, with its owner note."""
+def run_folder() -> Path:
+    """A new run's folder in the workspace's .local, beside the shared checkout."""
     run_name = f"{time.strftime('%Y%m%d-%H%M')}-{secrets.token_hex(2)}"
-    folder = worktree_root(ROOT).parent / RESULTS_FOLDER / run_name
+    return worktree_root(ROOT).parent / RESULTS_FOLDER / run_name
+
+
+def made(folder: Path) -> None:
+    """The results folder, with its owner note, the first time a job brings results."""
+    if folder.is_dir():
+        return
     folder.mkdir(parents=True)
     (folder / "OWNER.txt").write_text(
         "Results of one `just sandbox walk` run (scripts/sandbox_runner/README.md): fictional "
@@ -179,4 +189,3 @@ def new_results_folder() -> Path:
         "accepted.\n",
         encoding="utf-8",
     )
-    return folder

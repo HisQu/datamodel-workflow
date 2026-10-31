@@ -11,8 +11,9 @@
 // browser context: the first segment with a combination opens it and signs in, later ones go on
 // where it left off. The walk stops at the first action that fails, with failed-<segment>.png and
 // the page's controls. A shot name used twice in a walk is refused before anything starts.
-// Actions, in order; any may add "shot": "name" ("full": true grows the window to the tallest
-// scrolling pane first, since the app scrolls inside its panes) and "dump": true:
+// Actions, in order, one per object; any may add "wait": ms (a pause after it), "shot": "name"
+// ("full": true grows the window to the tallest scrolling pane first, since the app scrolls
+// inside its panes) and "dump": true:
 //   {"goto": "/path" or "@page", a page the seed names}  {"reload": true}  {"press": "Enter"}  {"wait": ms}
 //   {"click": "text or /regex/i", "role"?: "button|link|tab|option|menuitem|checkbox|radio",
 //    "nth"?: 0, "exact"?: false, "optional"?: false, "timeout"?: 10000}, or {"click": true, "selector": "css", ...}
@@ -61,6 +62,8 @@ type Step =
   | { readonly kind: "scrollText"; readonly text: string; readonly exact: boolean; readonly nth: number };
 interface Action {
   readonly step: Step;
+  // Milliseconds to wait after the step, before its dump and shot.
+  readonly pause: number;
   readonly shot: string | undefined;
   readonly full: boolean;
   readonly dump: boolean;
@@ -143,33 +146,43 @@ function aim(fields: Fields, key: string): Aim {
   return { by: "text", text: text(fields, key), role: ariaRole(fields), exact: flag(fields, "exact"), nth };
 }
 
-function step(fields: Fields): Step {
-  if ("goto" in fields) return { kind: "goto", path: text(fields, "goto") };
-  if ("reload" in fields) return { kind: "reload" };
-  if ("scrollBottom" in fields) return { kind: "scrollBottom" };
-  if ("openDetails" in fields) return { kind: "openDetails" };
-  if ("press" in fields) return { kind: "press", key: text(fields, "press") };
-  if ("wait" in fields) return { kind: "wait", ms: count(fields, "wait", 0) };
-  if ("click" in fields) {
-    return { kind: "click", aim: aim(fields, "click"), optional: flag(fields, "optional"), timeout: count(fields, "timeout", 10000) };
+// An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
+const ACTION_KEYS = [
+  "goto", "reload", "scrollBottom", "openDetails", "press", "click", "hover",
+  "fill", "type", "select", "waitText", "waitGone", "text", "scrollText",
+] as const;
+type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
+
+function step(fields: Fields, kind: ActionKey): Step {
+  switch (kind) {
+    case "goto": return { kind, path: text(fields, kind) };
+    case "reload": case "scrollBottom": case "openDetails": return { kind };
+    case "press": return { kind, key: text(fields, kind) };
+    case "wait": return { kind, ms: count(fields, kind, 0) };
+    case "click": return { kind, aim: aim(fields, kind), optional: flag(fields, "optional"), timeout: count(fields, "timeout", 10000) };
+    case "hover": return { kind, aim: aim(fields, kind) };
+    case "fill": case "type": return { kind, value: text(fields, kind), target: target(fields) };
+    case "select": return { kind, value: text(fields, kind), label: text(fields, "label") };
+    case "waitText": case "waitGone": return { kind, text: text(fields, kind), timeout: count(fields, "timeout", 60000) };
+    case "text": return { kind, selector: text(fields, kind), max: count(fields, "max", 3000) };
+    case "scrollText": return { kind, text: text(fields, kind), exact: flag(fields, "exact"), nth: count(fields, "nth", 0) };
   }
-  if ("hover" in fields) return { kind: "hover", aim: aim(fields, "hover") };
-  if ("fill" in fields) return { kind: "fill", value: text(fields, "fill"), target: target(fields) };
-  if ("type" in fields) return { kind: "type", value: text(fields, "type"), target: target(fields) };
-  if ("select" in fields) return { kind: "select", value: text(fields, "select"), label: text(fields, "label") };
-  if ("waitText" in fields) return { kind: "waitText", text: text(fields, "waitText"), timeout: count(fields, "timeout", 60000) };
-  if ("waitGone" in fields) return { kind: "waitGone", text: text(fields, "waitGone"), timeout: count(fields, "timeout", 60000) };
-  if ("text" in fields) return { kind: "text", selector: text(fields, "text"), max: count(fields, "max", 3000) };
-  if ("scrollText" in fields) {
-    return { kind: "scrollText", text: text(fields, "scrollText"), exact: flag(fields, "exact"), nth: count(fields, "nth", 0) };
-  }
-  throw new Error(`no action this driver knows in ${Object.keys(fields).join(", ")}`);
 }
 
 function action(value: unknown, where: string): Action {
   const fields = fieldsOf(value, where);
   try {
-    return { step: step(fields), shot: optionalText(fields, "shot"), full: flag(fields, "full"), dump: flag(fields, "dump") };
+    const kinds = ACTION_KEYS.filter((key) => key in fields);
+    if (kinds.length > 1) throw new Error(`one action per object, not ${kinds.join(" and ")}`);
+    const kind = kinds[0] ?? ("wait" in fields ? "wait" : undefined);
+    if (kind === undefined) throw new Error(`no action this driver knows in ${Object.keys(fields).join(", ")}`);
+    return {
+      step: step(fields, kind),
+      pause: kind === "wait" ? 0 : count(fields, "wait", 0),
+      shot: optionalText(fields, "shot"),
+      full: flag(fields, "full"),
+      dump: flag(fields, "dump"),
+    };
   } catch (error) {
     throw new Error(`${where}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
@@ -358,6 +371,7 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
       try {
         for (const planned of segment.actions) {
           await run(page, given.origin, named, planned.step);
+          if (planned.pause > 0) await page.waitForTimeout(planned.pause);
           if (planned.dump) await controls(page);
           if (planned.shot !== undefined) await shoot(page, path.join(shots, `${planned.shot}.png`), planned.full, segment);
           completed += 1;
