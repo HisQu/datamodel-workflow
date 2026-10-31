@@ -35,6 +35,7 @@ from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.documents import SearchIndexDefinition
 from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 from dmw.threads import ThreadsStepCatalogue
+from tests.content.conftest import settings_for
 from tests.content.fictional_corpora import (
     FLAT_RECORDS,
     FLAT_SEGMENTATION,
@@ -44,10 +45,10 @@ from tests.content.fictional_corpora import (
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.content.support import FixedProjectCurators, version_store_provider
+from tests.support import clear_dmw_environment
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
-    from pathlib import Path
 
     from dmw.content import ContentModule
     from dmw.content.domain.segmentation import SegmentationConfiguration
@@ -60,26 +61,33 @@ ACTOR: Final = UserId.generate()
 LIGHT: Final = "sqlite_fts5"
 MONGODB_SEARCH: Final = "mongodb_search"
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio(loop_scope="module"), pytest.mark.xdist_group("corpus_search")]
 
 
 @pytest_asyncio.fixture(
+    scope="module",
+    loop_scope="module",
     params=[
         LIGHT,
         pytest.param(MONGODB_SEARCH, marks=pytest.mark.mongo_integration),
-    ]
+    ],
 )
 async def search_module(
-    request: pytest.FixtureRequest, settings: DmwSettings, tmp_path: Path, recorded: Recorded
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory, recorded: Recorded
 ) -> AsyncIterator[ContentModule]:
+    tmp_path = tmp_path_factory.mktemp("corpus-search")
+    with pytest.MonkeyPatch.context() as patch:
+        clear_dmw_environment(patch)
+        settings = (
+            settings_for(tmp_path) if request.param == LIGHT else mongo_test_settings(tmp_path)
+        )
     if request.param == LIGHT:
         async with _module(settings, connection=None, recorded=recorded) as module:
             yield module
         return
-    mongo_settings = mongo_test_settings(tmp_path)
-    async with mongo_test_connection(mongo_settings) as connection:
+    async with mongo_test_connection(settings) as connection:
         await _require_mongot(connection)
-        async with _module(mongo_settings, connection=connection, recorded=recorded) as module:
+        async with _module(settings, connection=connection, recorded=recorded) as module:
             yield module
 
 
@@ -93,9 +101,19 @@ class Recorded:
         return self.data
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def recorded() -> Recorded:
     return Recorded()
+
+
+@pytest.fixture(autouse=True)
+def isolated_attached_data(recorded: Recorded) -> None:
+    recorded.data = []
+
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def register(search_module: ContentModule) -> CollectionVersionRef:
+    return await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
 
 
 async def _require_mongot(connection: DatabaseConnection) -> None:
@@ -181,10 +199,8 @@ async def _keys(
 
 
 async def test_words_are_required_in_the_document_not_in_one_segment(
-    search_module: ContentModule,
+    search_module: ContentModule, register: CollectionVersionRef
 ) -> None:
-    register = await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
-
     result: CorpusSearchResult = await search_module.corpus_search.search(
         [register], "cleric AND benefice", segment_type=None, limit=10
     )
@@ -204,10 +220,8 @@ async def test_words_are_required_in_the_document_not_in_one_segment(
 
 
 async def test_or_alternatives_segment_types_and_folded_accents(
-    search_module: ContentModule,
+    search_module: ContentModule, register: CollectionVersionRef
 ) -> None:
-    register = await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
-
     assert sorted(await _keys(search_module, [register], "abbess OR layman")) == ["1/2", "1/3"]
     assert sorted(await _keys(search_module, [register], "cleric dispensation OR layman")) == [
         "1/1",
@@ -238,13 +252,13 @@ async def test_a_search_sees_only_the_versions_it_names(search_module: ContentMo
 
     assert await _keys(search_module, [first], "scribe") == []
     assert await _keys(search_module, [second.version], "scribe") == ["1/4"]
+    assert await _keys(search_module, [first], "scribe") == []
     assert await _keys(search_module, [second.version], "cleric") == ["1/1"]
 
 
 async def test_one_search_over_several_corpora_names_each_hits_corpus(
-    search_module: ContentModule,
+    search_module: ContentModule, register: CollectionVersionRef
 ) -> None:
-    register = await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
     notes = await _corpus(search_module, FLAT_RECORDS, FLAT_SEGMENTATION)
 
     result = await search_module.corpus_search.search(
@@ -258,9 +272,9 @@ async def test_one_search_over_several_corpora_names_each_hits_corpus(
     ]
 
 
-async def test_fuzzy_words_need_mongodb_search(search_module: ContentModule) -> None:
-    register = await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
-
+async def test_fuzzy_words_need_mongodb_search(
+    search_module: ContentModule, register: CollectionVersionRef
+) -> None:
     if search_module.corpus_search.engine.engine.value == LIGHT:
         with pytest.raises(DmwError) as refused:
             await _keys(search_module, [register], "Fabelman~1")
@@ -271,9 +285,9 @@ async def test_fuzzy_words_need_mongodb_search(search_module: ContentModule) -> 
         assert await _keys(search_module, [register], "Fabelman~1 dispensaton~2") == ["1/1"]
 
 
-async def test_queries_without_a_word_or_corpus_are_refused(search_module: ContentModule) -> None:
-    register = await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
-
+async def test_queries_without_a_word_or_corpus_are_refused(
+    search_module: ContentModule, register: CollectionVersionRef
+) -> None:
     for query in ("  ", '""', "x" * 501):
         with pytest.raises(DmwError) as empty:
             await _keys(search_module, [register], query)
@@ -290,12 +304,11 @@ _MODEL: Final = "https://dmw.example.org/model#"
 
 
 async def test_the_search_and_the_lists_filter_by_the_data_attached(
-    search_module: ContentModule, recorded: Recorded
+    search_module: ContentModule, recorded: Recorded, register: CollectionVersionRef
 ) -> None:
     """F88, F91 and Simeon's search (CO-12): every kind, label and term named is required;
     `NothingAttached` is v1's raw regests; each hit and entry shows its most developed form
     first, as the process ontology orders the kinds."""
-    register = await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
     listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
     ids = {entry.key: entry.reference.item_id for entry in listed.documents}
     labels = ItemId.generate()

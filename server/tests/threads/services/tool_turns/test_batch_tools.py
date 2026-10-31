@@ -45,7 +45,7 @@ from dmw.threads.protocol.tool_turns import ToolValue
 from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
-from tests.content.process.test_process_item_checks import _paths, _step, _tool_step
+from tests.content.process.item_checks import support
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _entries, _start
@@ -62,11 +62,11 @@ def test_batch_tools_are_library_independent() -> None:
     catalogue = ThreadsStepCatalogue()
     for reference in (PLAN_BATCHES, ASSEMBLE_VITA):
         assert catalogue.builtin_tool(reference) is not None
-    step = _tool_step(tool=str(PLAN_BATCHES), parameters={"batch_size": 2})
-    assert _paths(_step(step)) == set()
-    bad = _tool_step(tool=str(PLAN_BATCHES), parameters={"batch_size": 0})
-    assert _paths(_step(bad))
-    assembly = _tool_step(
+    step = support.tool_step(tool=str(PLAN_BATCHES), parameters={"batch_size": 2})
+    assert support.paths(support.step(step)) == set()
+    bad = support.tool_step(tool=str(PLAN_BATCHES), parameters={"batch_size": 0})
+    assert support.paths(support.step(bad))
+    assembly = support.tool_step(
         tool=str(ASSEMBLE_VITA),
         inputs={
             "plan": {"source": "input", "input": "plan"},
@@ -78,7 +78,7 @@ def test_batch_tools_are_library_independent() -> None:
         },
         parameters={"vita": "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40},
     )
-    assert _paths(_step(assembly)) == set()
+    assert support.paths(support.step(assembly)) == set()
 
 
 @pytest.mark.asyncio

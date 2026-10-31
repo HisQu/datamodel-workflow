@@ -13,36 +13,28 @@ import pytest
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
 from dmw.content.process.value_kinds import ValueKind
-from tests.content.process.test_process_item_checks import (
-    LABEL_LIST,
-    _agent_step,
-    _paths,
-    _reference,
-    _Repository,
-    _step,
-    _workflow,
-)
+from tests.content.process.item_checks import support
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-ANNOTATE: Final = _reference(60)
-REVIEW: Final = _reference(61)
+ANNOTATE: Final = support.reference(60)
+REVIEW: Final = support.reference(61)
 
 
-def _repository(destination: str) -> _Repository:
-    repository = _Repository()
+def _repository(destination: str) -> support.Repository:
+    repository = support.Repository()
     repository.add(
         ANNOTATE,
-        _step(
-            _agent_step(
+        support.step(
+            support.agent_step(
                 placeholders={
                     "labels": {
                         "source": "selector",
                         "selector": {
                             "kind": "label_list",
                             "version": 1,
-                            "label_list": {"version": str(LABEL_LIST)},
+                            "label_list": {"version": str(support.LABEL_LIST)},
                             "include_examples": "none",
                             "include_guidelines": False,
                         },
@@ -64,7 +56,7 @@ def _repository(destination: str) -> _Repository:
     )
     repository.add(
         REVIEW,
-        _step(
+        support.step(
             {
                 "kind": "human",
                 "name": "Review the annotations",
@@ -95,7 +87,7 @@ def _use(key: str, step: object, reviews: str | None = None) -> JsonValue:
 
 
 def _problems(steps: list[JsonValue], destination: str = "content_change_set") -> set[str]:
-    return _paths(_workflow(steps), _repository(destination))
+    return support.paths(support.workflow(steps), _repository(destination))
 
 
 def test_one_chain_of_reviews_is_valid() -> None:
@@ -152,8 +144,10 @@ def test_results_for_knowledge_data_may_be_reviewed_twice() -> None:
 def test_a_required_slot_nothing_binds_is_valid_only_when_a_person_is_asked_for_it() -> None:
     """W-7 invariant 4 as amended (Johannes, 27 Oct, point 8; built provisionally with
     ADR-0032, awaiting acceptance): the Workflow declares the input, so its step asks."""
-    unbound = _workflow([_use("review", REVIEW)])
-    assert _paths(unbound, _repository("content_change_set")) == {"content.steps.0.input_bindings"}
+    unbound = support.workflow([_use("review", REVIEW)])
+    assert support.paths(unbound, _repository("content_change_set")) == {
+        "content.steps.0.input_bindings"
+    }
 
     asked = unbound.model_copy(
         update={
@@ -169,4 +163,4 @@ def test_a_required_slot_nothing_binds_is_valid_only_when_a_person_is_asked_for_
             )
         }
     )
-    assert _paths(asked, _repository("content_change_set")) == set()
+    assert support.paths(asked, _repository("content_change_set")) == set()
