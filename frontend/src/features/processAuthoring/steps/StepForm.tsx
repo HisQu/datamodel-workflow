@@ -90,9 +90,11 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
   };
 
   // A chosen version is pinned at once, so the server checks it; a new prompt is pinned by the save.
+  // The choice may land after a read: it changes the pin only, never edits made meanwhile.
   const changeInstructions = (next: PromptDraft | null) => {
     setInstructions(next);
-    if (step.kind === "agent") setStep(withAgentInstructions(step, next?.kind === "existing" ? next.reference : null));
+    const pin = next?.kind === "existing" ? next.reference : null;
+    setStep((current) => (current.kind === "agent" ? withAgentInstructions(current, pin) : current));
   };
 
   const added = async (changeSetId: string) => {

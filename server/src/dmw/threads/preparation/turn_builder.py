@@ -194,6 +194,8 @@ class TurnBuilder:
             body.isolated, route, tuple(body.tools.skill_servers), agent_setup
         )
         fresh = session.mode is AgentSessionMode.FRESH
+        # A talk's reviewed instructions go again only into a session that opens fresh.
+        instructions = body.instructions if body.talk is None or fresh else None
         blocks: list[InputBlock] = []
         if fresh:
             excluded = frozenset(message.number for message in plan.covers)
@@ -204,8 +206,8 @@ class TurnBuilder:
             )
         if body.history is not None:
             blocks.append(body.history)
-        if body.instructions is not None:
-            blocks.append(body.instructions.block)
+        if instructions is not None:
+            blocks.append(instructions.block)
         if body.prompt_block is not None:
             blocks.append(body.prompt_block)
         # A curator's send-back comment is input to the step it sent back to (ADR-0026 Q6).
@@ -245,7 +247,7 @@ class TurnBuilder:
                 input_entries=body.input_entries,
                 agent_instructions=settings.agent_instructions if fresh else None,
                 step_instructions=(
-                    str(body.instructions.reference) if body.instructions is not None else None
+                    str(instructions.reference) if instructions is not None else None
                 ),
                 history_preamble=(
                     settings.history_preamble

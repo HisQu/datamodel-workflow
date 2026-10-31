@@ -42,6 +42,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.preparation.instruction_blocks import reviewed_instructions
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.review_changes import review_changes, span_of
 from dmw.threads.preparation.turn_bodies import TurnBody
@@ -215,6 +216,7 @@ async def talk_body(
         history=history,
         session=session,
         agent_setup=request.agent_setup,
+        instructions=reviewed_instructions(request),
         talk=TalkUse(
             talk_step=str(talk.talk_step),
             review_entry=talk.review_entry,

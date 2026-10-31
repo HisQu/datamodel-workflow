@@ -1,6 +1,7 @@
 """Spec: WD-1+3 VA-05 and D-2 (Johannes, 30 and 31 Oct): an agent step's own agent instructions
 reach the agent as a block of their own in that step's turn, never as the session's system
-message, so a later step in the same session doesn't inherit them. The turn records the pin it
+message, so a later step in the same session doesn't inherit them. A talk, a run of the
+reviewed step, sends them again where its session opens fresh. The turn records the pin it
 sent. A connector that hasn't agreed `step_instructions/1` is sent no such turn: it fails
 before any contact. Through the real path over a disposable MongoDB with a fake connector;
 fictional content only."""
@@ -12,12 +13,28 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import PromptContent
+from dmw.content.public.process import AgentStepDefinition, PromptContent, SessionMode
 from dmw.kernel.refs import VersionRef
-from dmw.threads.domain.turn_entries import TurnFinishedPayload
-from dmw.threads.protocol.turns import STEP_INSTRUCTIONS_FEATURE, InputPurpose
+from dmw.threads import TalkRequest
+from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
+from dmw.threads.protocol.connector_messages import AGENT_SESSION_EVICTION_FEATURE
+from dmw.threads.protocol.turns import (
+    STEP_INSTRUCTIONS_FEATURE,
+    AgentSessionMode,
+    InputPurpose,
+    TurnKind,
+)
 from tests.support import at
-from tests.threads.batch_support import annotate_and_finish, settle, started_turns, turn_requests
+from tests.threads.batch_support import (
+    REVIEW_OUTPUT_STEP,
+    TALK_PROMPT,
+    annotate_and_finish,
+    offering_talk,
+    settle,
+    started_turns,
+    talk_step_content,
+    turn_requests,
+)
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, annotation_step
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
@@ -87,6 +104,50 @@ async def test_a_connector_without_the_feature_is_sent_no_turn_with_step_instruc
     assert finished.provider_contact.value == "none"
 
 
+async def test_a_talk_whose_shared_session_opens_fresh_sends_the_reviewed_steps_instructions(
+    world: World,
+) -> None:
+    """Spec: Sol S2 r1 S1: the reviewed step ran in the Run's session, which the PC then gave
+    away; the talk opens a fresh session, so it carries the step's own instructions again, as the
+    reviewed turn sent them."""
+    loaded, careful = await _started(world, ("careful",), talk=True)
+    thread_id = loaded.thread.thread_id
+
+    features = [STEP_INSTRUCTIONS_FEATURE, AGENT_SESSION_EVICTION_FEATURE]
+    async with connected(world, features=features) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        first = started_turns(socket)[0]
+        await annotate_and_finish(world, socket, first)
+        await settle(world, socket)
+        evicted = {"session_key": str(at(first, "agent_session", "key")), "reason": "evicted"}
+        socket.push("agent_session.closed", evicted)
+        await socket.until_handled()
+        waiting = (await world.threads.runner.load(thread_id)).view.open_human_step
+        assert waiting is not None
+        talk = await world.threads.conversation.request_turn(
+            thread_id,
+            turn_kind=TurnKind.STEP,
+            step_key=None,
+            step=None,
+            input_entries={},
+            client_key="talk",
+            actor=world.host,
+            talk=TalkRequest(
+                review_entry=waiting.request_entry, request="Mark every place.", reviewed=None
+            ),
+        )
+
+    payload = talk.payload
+    assert isinstance(payload, TurnRequestedPayload)
+    assert payload.session.mode is AgentSessionMode.FRESH
+    sent = [
+        block.text for block in payload.input if block.purpose is InputPurpose.STEP_INSTRUCTIONS
+    ]
+    assert sent == [CAREFUL.text]
+    assert payload.versions_used.step_instructions == str(careful)
+
+
 def _blocks(start: dict[str, object]) -> list[tuple[str, str]]:
     """A `turn.start`'s input blocks: purpose and text."""
     blocks = start["input"]
@@ -94,20 +155,41 @@ def _blocks(start: dict[str, object]) -> list[tuple[str, str]]:
     return [(str(at(block, "purpose")), str(at(block, "text"))) for block in blocks]
 
 
-async def _started(world: World, keys: tuple[str, ...]) -> tuple[LoadedThread, VersionRef]:
-    """A Thread running the annotation step under each key, with its own instructions on the
-    first only; the Thread and those instructions' version."""
+async def _started(
+    world: World, keys: tuple[str, ...], *, talk: bool = False
+) -> tuple[LoadedThread, VersionRef]:
+    """A Thread running the annotation step in the Run's session under each key, with its own
+    instructions on the first only, then (with `talk`) a review of the first's output that
+    offers a talk with its agent; the Thread and those instructions' version."""
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)
     labels = (await proposal.add(LABELS)).split("@")[0]
     careful = await proposal.add(CAREFUL)
-    plain = annotation_step(prompt, labels, required=True, destination="content_change_set")
-    definition = plain.definition.model_copy(
-        update={"name": "Annotate carefully", "agent_instructions": careful}
+    isolated = annotation_step(prompt, labels, required=True, destination="content_change_set")
+    assert isinstance(isolated.definition, AgentStepDefinition)
+    session = isolated.definition.session.model_copy(update={"mode": SessionMode.THREAD})
+    shared = isolated.definition.model_copy(update={"session": session})
+    instructed = await proposal.add(
+        isolated.model_copy(
+            update={
+                "definition": shared.model_copy(
+                    update={"name": "Annotate carefully", "agent_instructions": careful}
+                )
+            }
+        )
     )
-    instructed = await proposal.add(plain.model_copy(update={"definition": definition}))
-    uninstructed = await proposal.add(plain) if len(keys) > 1 else instructed
+    uninstructed = (
+        await proposal.add(isolated.model_copy(update={"definition": shared}))
+        if len(keys) > 1
+        else instructed
+    )
     steps = [use(key, instructed if index == 0 else uninstructed) for index, key in enumerate(keys)]
+    if talk:
+        talk_step = await proposal.add(talk_step_content(await proposal.add(TALK_PROMPT)))
+        review = await proposal.add(offering_talk(REVIEW_OUTPUT_STEP, talk_step))
+        steps.append(
+            use("review", review, {"annotations": {"from_step": keys[0], "part": "result"}})
+        )
     pipeline = await proposal.add(workflow(steps))
     version = await proposal.merge()
     loaded = await world.threads.starts.start(

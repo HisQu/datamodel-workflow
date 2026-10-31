@@ -3,9 +3,9 @@
 A fresh session opens with the run's agent instructions and the history preamble; on an API
 route the run's instructions become the session's system message. A step's own agent
 instructions go in that step's turn as a block of their own, in every session mode, so they
-never become the shared session's: a later step without its own doesn't inherit them. A talk
-sends none: the reviewed turn's block is in the session's history, or in the earlier exchange a
-rebuilt talk carries.
+never become the shared session's: a later step without its own doesn't inherit them. A talk, a
+run of the reviewed step, sends the reviewed turn's block again only where its session opens
+fresh: a continued or resumed session holds it, and a rebuilt talk's earlier exchange carries it.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import AgentStepDefinition
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.settings import ThreadSettings
+    from dmw.threads.domain.turn_entries import TurnRequestedPayload
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +46,16 @@ async def step_instructions(
     return StepInstructions(
         reference, InputBlock(purpose=InputPurpose.STEP_INSTRUCTIONS, text=prompt.text)
     )
+
+
+def reviewed_instructions(request: TurnRequestedPayload) -> StepInstructions | None:
+    """The step's own instructions as the reviewed turn sent them, frozen; `None` where it sent
+    none, as every turn recorded before them."""
+    blocks = [block for block in request.input if block.purpose is InputPurpose.STEP_INSTRUCTIONS]
+    pin = request.versions_used.step_instructions
+    if not blocks or pin is None:
+        return None
+    return StepInstructions(VersionRef.parse(pin), blocks[0])
 
 
 async def session_opening_blocks(

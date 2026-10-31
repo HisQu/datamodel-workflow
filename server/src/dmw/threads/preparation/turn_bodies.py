@@ -64,8 +64,9 @@ class TurnBody:
     `None` follows the Thread's settings and the request."""
     talk: TalkUse | None = None
     instructions: StepInstructions | None = None
-    """The step's own agent instructions, a block in its turn (D-2); `None` for a reply, a talk
-    and a step without its own."""
+    """The step's own agent instructions, a block in its turn (D-2); a talk's are the reviewed
+    turn's, sent again only where its session opens fresh. `None` for a reply and a step
+    without its own."""
 
 
 def reply_turn_body(view: PathView, policy: PreparationPolicy) -> TurnBody:
