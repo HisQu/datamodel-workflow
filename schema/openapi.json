@@ -804,6 +804,13 @@
       "AgentStepDefinition": {
         "additionalProperties": false,
         "properties": {
+          "agent_instructions": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Agent Instructions"
+          },
           "context_compaction": {"$ref": "#/components/schemas/CompactionMethod"},
           "declared_inputs": {
             "anyOf": [

@@ -5263,6 +5263,8 @@ export interface components {
         AgentStatus: "ready" | "not_installed" | "not_logged_in" | "failed";
         /** AgentStepDefinition */
         AgentStepDefinition: {
+            /** Agent Instructions */
+            agent_instructions?: string | null;
             context_compaction: components["schemas"]["CompactionMethod"];
             /** Declared Inputs */
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;

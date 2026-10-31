@@ -400,6 +400,14 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
     match definition:
         case AgentStepDefinition():
             _pin(triples, subject, DMWP.term("usesPrompt"), definition.prompt, iris)
+            if definition.agent_instructions is not None:
+                _pin(
+                    triples,
+                    subject,
+                    DMWP.term("usesAgentInstructions"),
+                    definition.agent_instructions,
+                    iris,
+                )
             triples.add(subject, DMWP.term("sessionMode"), SESSION_MODES[definition.session.mode])
             for use in definition.skills:
                 _pin(triples, subject, DMWP.term("usesSkill"), use.skill, iris)

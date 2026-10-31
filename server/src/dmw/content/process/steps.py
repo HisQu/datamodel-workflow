@@ -30,6 +30,7 @@ from dmw.content.process.definition_values import (
     KeyName,
     LocalName,
     VersionRefText,
+    is_unset,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import (
@@ -187,6 +188,9 @@ class AgentStepDefinition(DefinitionModel):
     translations: Translations = None
     prompt: VersionRefText
     """The prompt version, pinned (W-5)."""
+    agent_instructions: Annotated[VersionRefText | None, Field(exclude_if=is_unset)] = None
+    """This step's own agent instructions: a prompt version with no placeholders, sent as written
+    in the step's turn beside the run's (WD-1+3 VA-05, D-2). `None`: the run's alone."""
     placeholders: dict[KeyName, PlaceholderSource] = Field(max_length=MAXIMUM_PLACEHOLDERS)
     inputs: dict[KeyName, InputSlot] = Field(max_length=MAXIMUM_INPUT_SLOTS)
     skills: tuple[SkillUse, ...] = Field(max_length=MAXIMUM_SKILLS)
