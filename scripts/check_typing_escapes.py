@@ -22,12 +22,10 @@ import re
 import subprocess
 import sys
 import tokenize
-import tomllib
 from collections import Counter
-from dataclasses import dataclass
 from pathlib import Path
 
-type Key = tuple[str, str, str, str]
+from ratchet_baseline import Baseline, Key, compare
 IGNORE = re.compile(r"#\s*(?:type|pyright)\s*:\s*ignore\b", re.IGNORECASE)
 SKIPPED = {"node_modules", ".venv", "dist", "hosted-sources", "__pycache__", "generated"}
 # server/pyproject.toml:133-141 and justfile check-tool-* own Any elsewhere via strict mypy.
@@ -200,52 +198,30 @@ def measure(root: Path) -> Counter[Key]:
     return counts
 
 
-@dataclass(frozen=True)
-class Baselined:
-    count: int
-    reason: str
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="repository root")
     parser.add_argument("--tighten", action="store_true", help="lower/remove entries; never raise")
     args = parser.parse_args()
     path = args.root / "scripts/typing_escapes_baseline.toml"
-    original = path.read_text(encoding="utf-8")
-    baseline: dict[Key, Baselined] = {}
-    for e in tomllib.loads(original).get("entries", []):
-        key = (e["language"], e["path"], e["symbol"], e["kind"])
-        if (
-            key in baseline
-            or not e["reason"].strip()
-            or type(e["count"]) is not int
-            or e["count"] < 1
-        ):
-            parser.error(f"invalid or duplicate baseline entry: {key}")
-        baseline[key] = Baselined(e["count"], e["reason"])
+    try:
+        baseline = Baseline(path, "entries", ("language", "path", "symbol", "kind"), "count")
+    except ValueError as error:
+        parser.error(str(error))
     counts = measure(args.root)
     problems: list[str] = []
-    for key in sorted(counts.keys() | baseline.keys()):
-        actual, listed = counts[key], baseline.get(key)
-        label = ":".join(key)
-        if listed is None:
+    for change in compare(counts, baseline.entries, args.tighten):
+        label = ":".join(change.key)
+        actual = change.after
+        before = change.before
+        if before is None:
             problems.append(f"{label}: new escape ({actual})")
-        elif actual > listed.count:
-            problems.append(f"{label}: grew {listed.count} -> {actual}")
-        elif actual < listed.count and not args.tighten:
-            problems.append(f"{label}: {listed.count} -> {actual}; run with --tighten")
-    if args.tighten and not problems:
-        blocks = [line for line in original.splitlines() if line.startswith("#")]
-        for key, listed in sorted(baseline.items()):
-            if count := counts[key]:
-                fields = zip(("language", "path", "symbol", "kind"), key, strict=True)
-                blocks.append(
-                    "\n[[entries]]\n"
-                    + "\n".join(f"{k} = {json.dumps(v)}" for k, v in fields)
-                    + f"\ncount = {count}\nreason = {json.dumps(listed.reason)}"
-                )
-        path.write_text("\n".join(blocks) + "\n", encoding="utf-8")
+        elif actual > before:
+            problems.append(f"{label}: grew {before} -> {actual}")
+        else:
+            problems.append(f"{label}: {before} -> {actual}; run with --tighten")
+    if args.tighten:
+        baseline.write(counts)
     print(f"Typing escapes: {counts.total()} escape(s)")
     for (language, file, symbol, kind), count in sorted(counts.items()):
         print(f"{count:>3} {language} {file} {symbol} {kind}")
