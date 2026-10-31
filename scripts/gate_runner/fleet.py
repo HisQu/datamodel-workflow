@@ -151,9 +151,12 @@ def run_set(
 ) -> int | None:
     """One job for each unit, waited for together within the deadline; each job's log line and
     then one verdict naming the lanes that failed, and those cancelled once one had (JobSet).
-    The gate's exit status, or None when the coordinator can't be reached before any job was
-    queued."""
-    jobs = JobSet(cli)
+    A merge gate cancels the rest on its first failed lane, freeing the fleet; a builder's lets
+    every lane end, so one round reports each lane's verdict (PK-4+5, 31 Oct 2026: a focused
+    failure cancelled the static and server lanes). The gate's exit status, or None when the
+    coordinator can't be reached before any job was queued."""
+    merge = any(unit.purpose is Purpose.MERGE for unit in units)
+    jobs = JobSet(cli, cancel_on_failure=merge)
     if jobs.submit([job(unit, checkout) for unit in units]) is None:
         return None
     lanes = dict(zip(jobs.ids, (unit.label for unit in units), strict=True))
@@ -248,10 +251,12 @@ class JobSet:
     """Fleet jobs submitted and waited for together: the gate's lanes, or `just sandbox`'s jobs.
     The fleet has no wait or cancel for a set yet (its F63), so the set waits on each job as
     `wait` does, side by side. Once the set can't pass, it cancels the jobs still open: on a
-    refusal, a job that ends other than done, a wait that fails, or an interrupt (the signed-off
-    shape, 31 Oct 2026; Sol r1 on slice 2)."""
+    refusal, a wait that fails, or an interrupt (the signed-off shape, 31 Oct 2026; Sol r1 on
+    slice 2); and, with `cancel_on_failure`, on a job that ends other than done. Without it the
+    rest run on, so one round reports every job's end (a builder's gate)."""
 
     cli: str
+    cancel_on_failure: bool = True
     ids: list[str] = field(default_factory=list)
     ended: dict[str, dict[str, str]] = field(default_factory=dict)
     cancelled: list[str] = field(default_factory=list)
@@ -274,9 +279,10 @@ class JobSet:
         return list(self.ids)
 
     def wait_all(self, deadline: float) -> dict[str, dict[str, str]]:
-        """Each job's end (state, note, results path), taken as it comes, until `deadline`. The
-        first that ends other than done cancels the rest, whose waits then end as cancelled; a
-        wait that fails, or an interrupt, cancels those still open and ends the set."""
+        """Each job's end (state, note, results path), taken as it comes, until `deadline`. With
+        `cancel_on_failure`, the first that ends other than done cancels the rest, whose waits
+        then end as cancelled; a wait that fails, or an interrupt, cancels those still open and
+        ends the set."""
         waiting = [job_id for job_id in self.ids if job_id not in self.ended]
         with ThreadPoolExecutor(max_workers=max(1, len(waiting))) as pool:
             futures = {pool.submit(wait, self.cli, job_id, deadline): job_id for job_id in waiting}
@@ -291,7 +297,7 @@ class JobSet:
             try:
                 for future in as_completed(futures):
                     self.ended[futures[future]] = answer = future.result()
-                    if answer.get("state") != DONE:
+                    if answer.get("state") != DONE and self.cancel_on_failure:
                         record_ended()
                         self.cancel_open()
             except FleetError as error:

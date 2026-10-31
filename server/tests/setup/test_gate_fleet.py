@@ -361,6 +361,29 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
     assert last == verdict.format(FICTIONAL_COMMIT[:9])
 
 
+# Spec: the orchestrator, 31 Oct 2026: the gate decides once, by purpose, whether a failed
+# lane cancels the rest: a merge gate does, freeing the fleet; a builder's gate doesn't.
+@pytest.mark.parametrize(("purpose", "cancels"), [("merge", True), ("build", False), (None, False)])
+def test_only_a_merge_gate_cancels_its_lanes_on_the_first_failure(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, purpose: str | None, *, cancels: bool
+) -> None:
+    made: list[bool] = []
+    job_set = fleet.JobSet
+
+    def recorded(cli: str, *, cancel_on_failure: bool) -> object:
+        made.append(cancel_on_failure)
+        return job_set(cli, cancel_on_failure=cancel_on_failure)
+
+    monkeypatch.setattr(fleet, "JobSet", recorded)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    monkeypatch.setattr(fleet, "submit", lambda _cli, _spec: None)  # nothing queued
+    decides = "batch C at e8fc21ae7" if purpose == "merge" else None
+    units = [gate_unit("static", purpose=purpose, decides=decides)]
+
+    assert fleet.run_set("fleet", units, Path("/c"), 60) is None
+    assert made == [cancels]
+
+
 def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
