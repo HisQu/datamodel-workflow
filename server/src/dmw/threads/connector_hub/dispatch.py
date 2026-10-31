@@ -28,6 +28,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.input_features import unagreed_input
 from dmw.threads.connector_hub.tool_offers import ToolOffers
+from dmw.threads.connector_hub.tool_uploads import upload_declaration
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
@@ -47,7 +48,6 @@ from dmw.threads.protocol.tool_turns import (
     ToolModelLocation,
     ToolOutputDeclaration,
     ToolOutputUpload,
-    ToolOutputUploadDeclaration,
     ToolRunRequest,
     ToolRuntimeRoute,
     ToolTurnStart,
@@ -64,7 +64,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
-    from dmw.content.public.process import ValueKind
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ThreadId
     from dmw.threads.connector_hub.connection import ConnectorConnection
@@ -353,7 +352,9 @@ class TurnSender:
             parameters=dict(run.parameters),
             inputs=dict(run.inputs),
             outputs={
-                name: ToolOutputDeclaration(kind=kind, upload=self._upload_of(kind))
+                name: ToolOutputDeclaration(
+                    kind=kind, upload=upload_declaration(kind, self._maximum_upload_bytes)
+                )
                 for name, kind in run.outputs.items()
             },
             limits=run.limits,
@@ -425,16 +426,6 @@ class TurnSender:
                 },
             ),
             provider_contact=ProviderContact.NONE,
-        )
-
-    def _upload_of(self, kind: ValueKind) -> ToolOutputUploadDeclaration | None:
-        upload = UPLOADED_VALUE_KINDS.get(kind)
-        if upload is None:
-            return None
-        return ToolOutputUploadDeclaration(
-            field=upload.field,
-            media_type=upload.media_type,
-            maximum_bytes=self._maximum_upload_bytes,
         )
 
     async def _output_upload(
