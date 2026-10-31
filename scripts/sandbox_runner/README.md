@@ -28,7 +28,8 @@ ran to its end. Ctrl-C cancels its jobs; `fleet why <id>` says what a job waits 
 A job's results: `summary.json` (commits, host, the seed restored or built and its seconds, and
 per walk its outcome, seconds, the host's load as it started, and each segment's actions done and
 the first that failed); `<walk>/shots/<shot>.png` and `failed-<segment>.png`; `logs/`
-(`drive-<walk>.log` with CONTROLS, URL, PAGE ERROR and CONSOLE ERROR lines, `server.log`,
+(`drive-<walk>.log` with CONTROLS, URL, PAGE ERROR and CONSOLE ERROR lines, and ACTION FAILED
+with Playwright's call log, `server.log`,
 `web.log`, `seed.log`); `gate.log`, ending with the host's memory peak.
 
 ## A walk file

@@ -353,6 +353,10 @@ async function walk(given: Walk): Promise<SegmentResult[]> {
       } catch (error) {
         const message = error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
         say(`ACTION FAILED: ${message}`);
+        // Playwright's call log, below the first line, names the stage a timeout hung in (D2b).
+        if (error instanceof Error) {
+          for (const line of error.message.split("\n").slice(1)) say(`  ${line}`);
+        }
         results.push({ person: segment.person ?? null, actions: segment.actions.length, completed, failed: { action: completed + 1, error: message } });
         // The failure's evidence, as far as the page still gives it: it never hides the verdict.
         try {
