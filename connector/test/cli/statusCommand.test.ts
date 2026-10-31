@@ -8,7 +8,7 @@ import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { serverDataDirectory } from "../../src/config/paths.js";
 import { writePairingRecord } from "../../src/identity/pairingRecord.js";
 import { ProcessLock } from "../../src/runtime/processLock.js";
-import { builtInAgentsOffToml, temporaryDirectory } from "../support/fixtures.js";
+import { builtInAgentsOffToml, temporaryDirectory, testConfiguration, useFakeAgent } from "../support/fixtures.js";
 
 const { context, lines } = vi.hoisted(() => ({ context: vi.fn(), lines: vi.fn() }));
 vi.mock("../../src/cli/commandContext.js", () => ({ createCommandContext: context, withCommandGta: (_context: unknown, read: (gta: { identity: null }) => unknown) => Promise.resolve(read({ identity: null })) }));
@@ -38,4 +38,17 @@ it("shows a durable revocation without logs and ignores an old runtime's mark af
   fs.writeFileSync(path.join(directory, "pairing-ended-fictional-old.json"), JSON.stringify({ reason: "revoked", at: "2026-10-30T00:00:00Z" }));
   await statusCommand({});
   expect(lines.mock.calls.flat().find((line: string) => line.startsWith(`  ${origin}:`))).toContain("paired as fictional-new");
+});
+
+// Spec: CW-2. An agent whose login expired answers `initialize` as ever; status opens the session that tells, and never says it is ready.
+it("says an agent whose session asks for a login is not signed in, not ready", async () => {
+  const configuration = testConfiguration();
+  configuration.api_routes = {};
+  context.mockReturnValue({ configuration, paths: { dataDirectory: temporaryDirectory("status-login"), configurationFile: "fictional.toml" } });
+  useFakeAgent("auth_required");
+  lines.mockClear();
+  await statusCommand({});
+  const agentLine = lines.mock.calls.flat().find((line: string) => line.startsWith("  fake ("));
+  expect(agentLine).toContain("not signed in");
+  expect(agentLine).not.toContain("ready");
 });

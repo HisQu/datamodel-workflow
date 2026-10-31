@@ -787,7 +787,8 @@ until a turn's session had reported it (found rehearsing MVP 2 on a fresh PC, 20
 ACP agents report no context size; a step that requires `context_tokens` needs a project
 override, which **Go live…** offers.
 
-**`status`** shows each agent (ACP `initialize` only) and API route (GTA's LLM listing
+**`status`** shows each agent (ACP `initialize`, then the probe session "Check again" opens
+and closes without a prompt, since an expired login still answers `initialize`; CW-2) and API route (GTA's LLM listing
 and route status, no LLM request) as ready, not installed, not logged in, missing key or
 key refused, with the next step, and the GTA version that runs. **`keys set`** checks a
 key on every route that uses it through GTA's listing and route status, both free, and
