@@ -29,9 +29,14 @@ function tokenFromFragment(hash: string): string {
  * account still waits for, as the server says. The inviter passes the link on.
  */
 export default function InvitationAcceptancePage() {
-  const { t } = useTranslation();
   const location = useLocation();
-  const [linkToken] = useState(() => tokenFromFragment(location.hash));
+  const linkToken = tokenFromFragment(location.hash);
+  // Another invitation's link opened in the same tab starts afresh: its offer, its acceptance.
+  return <InvitationAcceptance key={linkToken} linkToken={linkToken} />;
+}
+
+function InvitationAcceptance({ linkToken }: { linkToken: string }) {
+  const { t } = useTranslation();
   const loadOffer = useCallback(
     (signal: AbortSignal) => (linkToken === "" ? Promise.resolve(null) : previewInvitation(linkToken, signal)),
     [linkToken],

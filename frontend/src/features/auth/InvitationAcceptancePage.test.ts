@@ -1,0 +1,71 @@
+// @vitest-environment happy-dom
+// Spec: F133: an invitation's link shows who invited the person and what they get, and accepting
+// accepts that invitation. A second link opened in the same tab is the second one's, offer and
+// acceptance alike (taste round 1 found the page kept the first).
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { acceptInvitation } from "../../api/accountsApi";
+import type * as AccountsApi from "../../api/accountsApi";
+import { previewInvitation, type InvitationOffer } from "../../api/invitationsApi";
+import type * as InvitationsApi from "../../api/invitationsApi";
+import i18n from "../../i18n";
+import InvitationAcceptancePage from "./InvitationAcceptancePage";
+
+vi.mock("../../api/invitationsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof InvitationsApi>()),
+  previewInvitation: vi.fn(),
+}));
+vi.mock("../../api/accountsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof AccountsApi>()),
+  acceptInvitation: vi.fn(() => Promise.resolve(null)),
+}));
+
+const offer = (email: string): InvitationOffer => ({
+  invitationId: `fictional-${email}`, email, accountRole: "member", state: "pending", expiresAt: "2026-11-07T10:00:00Z",
+  invitedBy: "Ada Fiktiva", projectName: null, projectRole: null, groupNames: [], needsApproval: false,
+});
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => { await Promise.resolve(); root.unmount(); });
+  container.remove();
+  vi.clearAllMocks();
+});
+
+const type = (id: string, value: string) => {
+  const input = container.querySelector<HTMLInputElement>(`#${id}`);
+  if (input === null) throw new Error(`No field ${id}`);
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+it("shows and accepts the invitation of the link opened last in the tab", async () => {
+  vi.mocked(previewInvitation).mockImplementation((token) => Promise.resolve(offer(token === "first" ? "gus@example.org" : "ida@example.org")));
+  const router = createMemoryRouter([{ path: "/invitation", element: createElement(InvitationAcceptancePage) }], { initialEntries: ["/invitation#token=first"] });
+  await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+  expect(container.textContent).toContain("gus@example.org");
+
+  await act(async () => { await router.navigate("/invitation#token=second"); await Promise.resolve(); });
+  expect(container.textContent).toContain("ida@example.org");
+  expect(container.textContent).not.toContain("gus@example.org");
+
+  await act(async () => {
+    type("invitation-name", "Ida Invited");
+    type("invitation-password", "fictional-password-1234");
+    type("invitation-confirmation", "fictional-password-1234");
+    await Promise.resolve();
+  });
+  await act(async () => { container.querySelector("form")?.requestSubmit(); await Promise.resolve(); });
+  expect(acceptInvitation).toHaveBeenCalledWith({ acceptanceToken: "second", displayName: "Ida Invited", password: "fictional-password-1234" });
+});
