@@ -106,8 +106,8 @@ function heldObjectBytes(workspace: HostedWorkspace): number {
   const sources = path.join(folder, "sources");
   const repositories = [workspace.workFolder, ...(fs.existsSync(sources) ? fs.readdirSync(sources).map((name) => path.join(sources, name)) : [])];
   return repositories.reduce((total, repository) => {
-    const counts = Object.fromEntries(git(repository, "count-objects", "-v").split("\n").map((line) => line.split(": ")));
-    return total + (Number(counts["size"]) + Number(counts["size-pack"])) * 1024;
+    const counts = new Map(git(repository, "count-objects", "-v").split("\n").map((line): [string, string] => [line.split(": ")[0] ?? "", line.split(": ")[1] ?? ""]));
+    return total + (Number(counts.get("size")) + Number(counts.get("size-pack"))) * 1024;
   }, 0);
 }
 

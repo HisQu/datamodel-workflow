@@ -94,7 +94,7 @@ describe("the library tools in the connector's sandbox", () => {
 
       const values = {
         ...fixture.inputs,
-        ...Object.fromEntries(Object.entries(scopes).map(([name, scope]) => [name, { kind: "text_units", value: scope.descriptor as unknown as JsonValue }])),
+        ...Object.fromEntries(Object.entries(scopes).map(([name, scope]) => [name, { kind: "text_units", value: scope.descriptor }])),
       };
       const request: ToolRunRequest = {
         tool: { ref: reference, blob_id: blobId, name: details.tool_name, file_name: `${details.tool_name}${path.extname(tool)}`, text },

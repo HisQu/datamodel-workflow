@@ -48,7 +48,7 @@ it("says an agent whose session asks for a login is not signed in, not ready", a
   useFakeAgent("auth_required");
   lines.mockClear();
   await statusCommand({});
-  const agentLine = lines.mock.calls.flat().find((line: string) => line.startsWith("  fake ("));
+  const agentLine = (lines.mock.calls.flat() as string[]).find((line) => line.startsWith("  fake ("));
   expect(agentLine).toContain("not signed in");
   expect(agentLine).not.toContain("ready");
 });
