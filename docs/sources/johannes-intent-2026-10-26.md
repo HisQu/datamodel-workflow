@@ -2216,3 +2216,13 @@ To the orchestrator, 31 Oct, about 03:05, with a screenshot of overseer (a DMW f
 To the orchestrator, 31 Oct, about 03:30, after it paused the streams until 07:35 and kept only the gate work running:
 
 > well one package you can at least keep moving forward untill then
+
+To the orchestrator, 31 Oct, about 11:15:
+
+> How are you doing ? Ehats being dome, give me a bigger picture update of the progress
+
+To the orchestrator, 31 Oct, 12:26, answering Q-1 (how the private HisQu/Embedding package reaches historians'
+PCs: (a) ship it with the connector, (b) only to signed-in, paired PCs, (c) HisQu publishes it):
+
+> As long as hugging phase and the publishers are fine with me shipping their model then sure
+> We will have to check the eval on the embedding model test too i would like to get an overview which eval model actually works for me
