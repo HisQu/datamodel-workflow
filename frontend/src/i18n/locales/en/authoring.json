@@ -492,7 +492,7 @@
       "title": "Tool"
     },
     "unnamed": "unnamed",
-    "versionNotice": "This makes a new version. Workflows keep the version they pin until their graph pins the new one.",
+    "versionNotice": {"inRoot": "Saved as a copy; the Workflow it is in uses it once the change is merged.", "inWorkflow": "This Workflow uses the new version once you save the Workflow.", "pinned": "Workflows keep the version they pin until they are updated."},
     "withAgent": "Write it with the agent instead"
   },
   "unsaved": {

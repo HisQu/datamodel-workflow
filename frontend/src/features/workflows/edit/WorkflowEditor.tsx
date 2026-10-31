@@ -21,7 +21,7 @@ import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCh
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { workflowChanges } from "../model/workflowChanges";
-import { workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
 import ExportsPanel from "./ExportsPanel";
@@ -145,14 +145,16 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
 
   const stepAdded = async (addedTo: string, reference: string | null) => {
     setStepChangeSetId(addedTo);
-    const forKey = drawer?.forKey ?? null;
+    const edited = drawer !== null && drawer.forKey !== null ? (drawer.base?.reference ?? null) : null;
     setDrawer(null);
     if (reference === null) {
       return;
     }
-    if (forKey !== null) {
-      dispatch({ type: "repin", key: forKey, reference });
-      setMessage(t("workflows.edit.repinned", { key: forKey }));
+    if (edited !== null) {
+      // Every placement of the edited version takes the saved one (D-8): the Workflow's own save then carries it.
+      const keys = draft.steps.flatMap((step) => ((isStepUse(step) ? step.step : step.workflow) === edited ? [step.key] : []));
+      dispatch({ type: "repin", from: edited, to: reference });
+      setMessage(t("workflows.edit.repinned", { keys: keys.join(", "), count: keys.length }));
       return;
     }
     await readAuthoredItem(reference).then((item) => {

@@ -119,10 +119,17 @@ describe("workflowDraft", () => {
   });
 
   it("moves, re-pins and unbinds", () => {
-    const draft = apply(BASE, { type: "move", key: "decide_links", before: "gather_links" }, { type: "repin", key: "gather_links", reference: GATHER_NEXT }, { type: "unbind", key: "decide_links", slot: "links" });
+    const draft = apply(BASE, { type: "move", key: "decide_links", before: "gather_links" }, { type: "repin", from: GATHER, to: GATHER_NEXT }, { type: "unbind", key: "decide_links", slot: "links" });
     expect(draft.steps.map((step) => step.key)).toEqual(["decide_links", "gather_links"]);
     expect(draft.steps[1]).toMatchObject({ step: GATHER_NEXT });
     expect(draft.steps[0]).toMatchObject({ input_bindings: {} });
+  });
+
+  it("re-pins every placement of the saved step's version, and only those (WD-1+3 D-8)", () => {
+    // B's cascade gives all placements of the source in a Workflow one copy; the editor's draft follows it.
+    const twice = apply(BASE, { type: "add", use: { kind: "step", reference: GATHER }, role: "main", name: "Gather links" });
+    const repinned = apply(twice, { type: "repin", from: GATHER, to: GATHER_NEXT });
+    expect(repinned.steps.map((step) => ("step" in step ? step.step : step.workflow))).toEqual([GATHER_NEXT, DECIDE, GATHER_NEXT]);
   });
 
   it("derives unique keys from names", () => {

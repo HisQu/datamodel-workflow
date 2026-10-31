@@ -145,8 +145,10 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
           blockedBy={blockedBy}
           onSaved={markSaved}
           onAdded={added}
-          // How items, versions and Workflows relate is Help's (OW-12); only what changes for others stays.
-          notice={base === null ? undefined : <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.versionNotice")}</p>}
+          // How items, versions and Workflows relate is Help's (OW-12); only what changes for others stays:
+          // in the Workflow editor's drawer its save repins the draft (D-8); a derive chosen within a
+          // Workflow updates that Workflow in the change set (PK-12); otherwise pins stay.
+          notice={base === null ? undefined : <p className={FORM_HELP_TEXT_CLASS}>{t(`authoring.step.versionNotice.${onAdded !== undefined ? "inWorkflow" : target.derivation?.chosen === true ? "inRoot" : "pinned"}`)}</p>}
         />
       </div>
     </div>
