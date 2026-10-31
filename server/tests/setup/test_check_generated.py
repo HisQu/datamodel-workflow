@@ -122,3 +122,23 @@ def test_a_stale_set_leaves_a_patch_that_applies_to_the_fresh_files(
 
 def test_a_generator_that_wrote_nothing_leaves_no_patch(guard: ModuleType) -> None:
     assert guard.stale_patch(_set(guard), {}, {"a.ts": "one\n"}) == ""
+
+
+# Spec: Sol r1 on the patch (31 Oct 2026): a run that fails before it compares, a generator that
+# can't start included, leaves no earlier run's patch for a gate to collect as its own.
+def test_a_run_that_fails_before_comparing_leaves_no_earlier_patch(
+    guard: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    earlier = tmp_path / guard.CHECK_OUTPUTS / guard.PATCH_NAME
+    earlier.parent.mkdir(parents=True)
+    earlier.write_text("an earlier run's patch\n", encoding="utf-8")
+
+    def generate(_repository: Path, _scratch: Path) -> None:
+        message = "frontend/node_modules is missing"
+        raise guard.GenerationError(message)
+
+    monkeypatch.setattr(guard, "generate", generate)
+
+    with pytest.raises(guard.GenerationError):
+        guard.check(tmp_path, tmp_path / "scratch")
+    assert not earlier.exists()

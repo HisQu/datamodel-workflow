@@ -363,14 +363,23 @@ def test_a_gate_on_windows_names_old_leftovers_and_removes_them_only_when_told(
 
 # Spec: the product lead, 31 Oct 2026: what a check leaves to apply in the snapshot's
 # .local/check-out goes into the gate's results, also when the gate fails, so a fleet job's
-# results carry it back.
+# results carry it back; Sol r1 on the patch: also when the phase log can't be written.
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+@pytest.mark.parametrize("log_written", [True, False])
 def test_the_results_carry_what_the_checks_left_to_apply(
-    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, log_written: bool
 ) -> None:
     snapshot, results = tmp_path / "gate", tmp_path / "results"
     monkeypatch.setattr(gate, "prepare_snapshot", lambda *_args: None)
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
+    phases = phase_log()
+    if not log_written:
+
+        def unreadable_report(*_args: object) -> None:
+            message = "the JUnit report can't be read"
+            raise PermissionError(message)
+
+        monkeypatch.setattr(phases, "write", unreadable_report)
 
     def stale_checks(checkout: Path, _phases: object) -> None:
         (checkout / gate.CHECK_OUTPUTS).mkdir(parents=True)
@@ -383,7 +392,7 @@ def test_the_results_carry_what_the_checks_left_to_apply(
             gate_unit("static"),
             snapshot,
             results,
-            phase_log(),
+            phases,
             [],
             "static",
             stale_checks,

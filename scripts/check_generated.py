@@ -303,6 +303,9 @@ def stale_patch(generated: GeneratedSet, fresh: dict[str, str], committed: dict[
 
 
 def check(repository: Path, scratch: Path) -> list[str]:
+    # An earlier run's patch goes first: a run that fails before it compares leaves none.
+    path = repository / CHECK_OUTPUTS / PATCH_NAME
+    path.unlink(missing_ok=True)
     generate(repository, scratch)
     failures: list[str] = []
     patch = ""
@@ -315,8 +318,6 @@ def check(repository: Path, scratch: Path) -> list[str]:
             patch += stale_patch(generated, fresh, committed)
         else:
             print(f"ok  {generated.name} ({len(fresh)} files)")
-    path = repository / CHECK_OUTPUTS / PATCH_NAME
-    path.unlink(missing_ok=True)
     if patch:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(patch.encode("utf-8"))

@@ -354,13 +354,16 @@ def run_in_snapshot(  # noqa: PLR0913
         failure = str(error)
         raise
     finally:
+        # Neither record hides the gate's own outcome, nor keeps the other from being made.
         try:
             phases.write(results, snapshot / "server" / OUTCOME_REPORT, failure)
+        except OSError as error:
+            print(f"\nThe phase log could not be written to {results}: {error}", flush=True)
+        try:
             if (outputs := snapshot / CHECK_OUTPUTS).is_dir():
                 shutil.copytree(outputs, results / CHECK_OUTPUTS_RESULT, dirs_exist_ok=True)
         except OSError as error:
-            # The record must not hide the gate's own outcome.
-            print(f"\nThe phase log could not be written to {results}: {error}", flush=True)
+            print(f"\nThe check outputs could not be copied to {results}: {error}", flush=True)
         if unit.clean:
             remove_tree(snapshot)
     print(f"\nGATE PASSED at {phases.commit} ({phases.run_id}), scope {phases.scope}: {verdict}.")
