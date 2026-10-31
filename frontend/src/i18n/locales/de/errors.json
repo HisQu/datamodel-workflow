@@ -351,7 +351,7 @@
       "title": "Das Ergebnis des Werkzeugs kam nicht bei DMW an"
     },
     "tool_runtime_unavailable": {
-      "message": "Ihm fehlt das Embedding-Modell oder ein neuerer DMW Connector.",
+      "message": "Ihm fehlt ein neuerer DMW Connector oder die Laufzeit des Werkzeugs.",
       "title": "Dieser PC kann diese Art Werkzeug nicht ausführen"
     },
     "tool_timed_out": {
