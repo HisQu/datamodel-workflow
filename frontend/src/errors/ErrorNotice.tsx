@@ -1,7 +1,9 @@
 import { useContext } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useIssueReport } from "../features/issueReports/issueReportContext";
 import { ProjectContext } from "../projects/projectContext";
+import { appPaths } from "../shared/routing/appPaths";
 import AppButton from "../ui/buttons/AppButton";
 import StatusMessage from "../ui/feedback/StatusMessage";
 import { describeUiError } from "./errorDescriptions";
@@ -29,9 +31,11 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const { t } = useTranslation();
 
   const description = describeUiError(error);
-  const project = useProjectName(description.namedProject);
-  const values = description.namedProject === undefined ? description.messageValues : { ...description.messageValues, project: project ?? t("errors.anotherProject") };
-  const title = failedWhat ?? t(description.titleKey, values);
+  const project = useNamedProject(description.namedProject);
+  const values = project === null ? description.messageValues : { ...description.messageValues, project: project.name ?? t("errors.anotherProject") };
+  // A project the title names is a link to it where the reader may open it (P-B), else plain.
+  const named = project?.opens === undefined ? <span /> : <Link to={appPaths.projectSettings(project.opens)} className="app-link" />;
+  const title = failedWhat ?? (project === null ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: named }} />);
   const message = remedy ?? t(description.messageKey, values);
   // A tab on an older build recovers by loading the new one (F89), never by asking again.
   const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
@@ -72,11 +76,17 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   );
 }
 
-/** A project's name as the projects list has it (the web's one owner of project names); `null` where it isn't listed or the notice shows outside the projects, as at sign-in. */
-function useProjectName(projectId: string | undefined): string | null {
-  const projects = useContext(ProjectContext)?.projects;
-  if (projectId === undefined || projects?.status !== "loaded") return null;
-  return projects.value.find((candidate) => candidate.projectId === projectId)?.name ?? null;
+/**
+ * A project the text names, as the projects list has it (the web's one owner of project
+ * names): its name, and its ID where the reader may open it; `null` where the text names
+ * none. Outside the projects, as at sign-in, it has neither.
+ */
+function useNamedProject(projectId: string | undefined): { readonly name: string | null; readonly opens?: string } | null {
+  const context = useContext(ProjectContext);
+  if (projectId === undefined) return null;
+  const listed = context?.projects.status === "loaded" ? context.projects.value.find((candidate) => candidate.projectId === projectId) : undefined;
+  if (listed === undefined || context === null) return { name: null };
+  return context.mayChoose(listed) ? { name: listed.name, opens: listed.projectId } : { name: listed.name };
 }
 
 /**

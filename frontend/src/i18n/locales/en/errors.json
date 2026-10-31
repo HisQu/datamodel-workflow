@@ -260,7 +260,7 @@
       "reasons": {
         "held_by_library": {
           "message": "Change it in that library.",
-          "title": "Belongs to the library {{project}}"
+          "title": "Belongs to the library <project>{{project}}</project>"
         }
       },
       "resourceKinds": {
