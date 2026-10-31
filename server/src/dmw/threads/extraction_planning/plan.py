@@ -19,7 +19,7 @@ the text or judges meaning.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Final, Literal, cast
 
 from dmw.kernel.json_forms import jcs_digest
 
@@ -95,7 +95,7 @@ class Unplannable:
 
 @dataclass(frozen=True, slots=True)
 class BatchPlan:
-    format: str
+    format: Literal["dmw-batch-plan/1"]
     budget: PlanBudget
     units: tuple[PlanUnit, ...]
     unplannable: tuple[Unplannable, ...]
