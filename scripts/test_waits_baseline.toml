@@ -259,14 +259,6 @@ reason = "removable: QLR1-W030: after turn.accepted, await tool_support.active_t
 
 [[entries]]
 language = "python"
-path = "server/tests/threads/preparation/test_step_instructions.py"
-symbol = "test_a_connector_without_the_feature_is_sent_no_turn_with_step_instructions"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: asserts an absence (no turn.start) after attach with a fixed 0.5 s; await the refusal's Thread entry the hub records, then assert no turn.start (S5's slice 2, batch 21)."
-
-[[entries]]
-language = "python"
 path = "server/tests/threads/services/mcp_calls/test_run_tool.py"
 symbol = "test_a_tool_the_turn_was_not_given_is_refused_and_nothing_runs"
 kind = "asyncio.sleep"

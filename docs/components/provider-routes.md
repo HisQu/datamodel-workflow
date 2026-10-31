@@ -64,7 +64,9 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 - **Report.** `api_routes` lists every active server key, with the LLMs GTA listed when
   the key was added; who may run on them is checked per turn (PR-4). One
   profile, `server_dmw_tools`: no workspace; read, write, execute and fetch denied. No
-  agents. Features: none, so tool turns fail with `tool_runtime_unavailable` (ADR-0015).
+  agents. Features: every input purpose's (`step_instructions/1`), since the host is of the
+  server's release; no tool feature, so tool turns fail with `tool_runtime_unavailable`
+  (ADR-0015).
 - **Turns.** On `turn.start` the host checks the input digest, admits and reserves
   (PR-4, PR-5), sends `turn.accepted`, runs GTA's `completion.tool_loop` (PR-7), streams
   text and tool progress, settles the budget and sends `turn.finished`. `turn.cancel`
