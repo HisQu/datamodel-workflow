@@ -36,6 +36,14 @@ Six rules of the workspace check (`docs/components/web-app.md`, WA-13), over `fr
   through `shared/selection/`. `document.getElementById`, `document.querySelector(All)` or a
   `getSelection` call in `frontend/src/features/` is a finding.
 
+One rule of the kernel's references (C1-01), over the server's code (`server/src/dmw`):
+
+- `version-reference`: only `dmw.kernel.refs` (the text forms) and `dmw.kernel.reference_texts`
+  (the field types built on them) read a version reference, `<id>@<object id>`. A regular
+  expression or a field's `pattern=` that names `@` with a 40- or 64-character hash, or a
+  `split`, `rsplit`, `partition` or `rpartition` on `"@"`, elsewhere is a finding; one on an
+  e-mail address is not.
+
 Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed
 file may not gain sites, and the list only shrinks. Test files are not checked. Run from the
 repository root (`just check-one-owner`); `--root` checks another folder, which the check's own
@@ -74,6 +82,9 @@ _REGEX_CONSTRUCTOR: Final = re.compile(r"\bRegExp\(\s*([\"'`])((?:[^\\]|\\.)*?)\
 _PYTHON_REGEX_CALLS: Final = frozenset(
     {"compile", "match", "fullmatch", "search", "sub", "subn", "findall", "finditer", "split"}
 )
+# A version reference's object ID: a Git hash of 40 (SHA-1) or 64 (SHA-256) hex characters.
+_OBJECT_ID_LENGTH: Final = re.compile(r"\{(?:40|64)\}")
+_AT_SPLITS: Final = frozenset({"split", "rsplit", "partition", "rpartition"})
 
 _VOCABULARY_FILE: Final = "server/src/dmw/content/process/graph/dmw-process.ttl"
 _STANDARD_NAMESPACES: Final = "server/src/dmw/kernel/rdf_vocabularies.py"
@@ -216,6 +227,46 @@ def _python_service_sites(path: Path) -> Iterator[int]:
                 for pattern in patterns
             ):
                 yield node.lineno
+
+
+def _literal_text(node: ast.expr) -> str:
+    """A string's literal text; an f-string's literal parts, joined."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        return "".join(
+            part.value
+            for part in node.values
+            if isinstance(part, ast.Constant) and isinstance(part.value, str)
+        )
+    return ""
+
+
+def _names_version_reference(pattern: str) -> bool:
+    return "@" in pattern and _OBJECT_ID_LENGTH.search(pattern) is not None
+
+
+def version_reference_sites(path: Path) -> Iterator[int]:
+    if path.suffix != ".py":
+        return
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+        if not isinstance(node, ast.Call):
+            continue
+        method = node.func.attr if isinstance(node.func, ast.Attribute) else ""
+        first = _literal_text(node.args[0]) if node.args else ""
+        # A regular expression, or a field's `pattern=` (Pydantic's Field, StringConstraints).
+        patterns = [first] if method in _PYTHON_REGEX_CALLS else []
+        patterns += [
+            _literal_text(keyword.value) for keyword in node.keywords if keyword.arg == "pattern"
+        ]
+        if any(_names_version_reference(pattern) for pattern in patterns) or (
+            # A split at "@"; an e-mail address splits there too, into local part and domain.
+            method in _AT_SPLITS
+            and first == "@"
+            and isinstance(node.func, ast.Attribute)
+            and "email" not in ast.unparse(node.func.value).lower()
+        ):
+            yield node.lineno
 
 
 def _repository_of(path: Path) -> Path | None:
@@ -386,6 +437,17 @@ RULES: Final = (
             "may show the same view"
         ),
         sites=_web_line_sites(_DOCUMENT_LOOKUP),
+    ),
+    Rule(
+        name="version-reference",
+        roots=("server/src/dmw",),
+        owners=("server/src/dmw/kernel/refs.py", "server/src/dmw/kernel/reference_texts.py"),
+        fix=(
+            "parse it once with dmw.kernel.refs (VersionRef.parse, CollectionVersionRef.parse, "
+            "GitObjectId.parse), or type the field with dmw.kernel.reference_texts, and use its "
+            "parts (C1-01): a local split or pattern guesses the shape again"
+        ),
+        sites=version_reference_sites,
     ),
 )
 

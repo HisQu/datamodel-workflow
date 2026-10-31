@@ -79,3 +79,116 @@ rule = "view-lookup"
 path = "frontend/src/features/help/view/HelpOutline.tsx"
 count = 1
 reason = "The help outline finds its page's headings to mark the one in view. Same help window route as HelpCenterPage, shown once per document."
+
+# version-reference: only dmw.kernel.refs and dmw.kernel.reference_texts read `<id>@<object id>`
+# (C1-01). Counted at origin/v2 03698fb95 merged with C1-01 (dac1c1894), which moved module B's
+# definition reading onto the kernel. Each owner moves its sites onto VersionRef.parse,
+# CollectionVersionRef.parse or a reference_texts field type and deletes its row.
+
+# Module B (content).
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/content/corpus/seed_source.py"
+count = 1
+reason = "The corpus seed source's converter reference is a Field(pattern=) with its own copy of the syntax. Owner: B corpus; a reference_texts field type."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/content/git_host/source_connections.py"
+count = 1
+reason = "A local regex for a version reference (40 or 64 hex). Owner: B Git hosting (source connections)."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/content/process/discovery/index.py"
+count = 1
+reason = "The usage index splits a target reference at '@' to index the item as well. Owner: B process discovery; VersionRef.parse(...).item_id."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/content/reviews/bulk.py"
+count = 1
+reason = "Bulk marking splits a check result's id at '@' to get the item. Owner: B reviews."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/content/upgrades/process_ontology_1/currentness.py"
+count = 1
+reason = "pinned_version splits a pin at '@' for its object id. Owner: B ontology upgrade 1."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/content/upgrades/process_ontology_1/preflight.py"
+count = 1
+reason = "The preflight splits a pin at '@' for its item. Owner: B ontology upgrade 1, with currentness.py."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/content/term_alignment/vocabulary_search.py"
+count = 1
+reason = "Not a version reference: strips an RDF literal's language tag ('label@en') before matching. Stays."
+
+# Seeding.
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/seeding/change_set_history.py"
+count = 2
+reason = "History replay splits item references at '@' for their commit. Owner: seeding."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/seeding/change_set_replay.py"
+count = 2
+reason = "Replay splits the current reference at '@' for based_on. Owner: seeding."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/seeding/document_versions.py"
+count = 1
+reason = "Splits a corpus version at '@'; CollectionVersionRef.parse owns it. Owner: seeding."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/seeding/library_pins.py"
+count = 3
+reason = "Library pins split references at '@' and build one by pasting. Owner: seeding."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/seeding/process_seeding.py"
+count = 3
+reason = "Process seeding splits references and the corpus version at '@'. Owner: seeding."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/seeding/saved_runs.py"
+count = 3
+reason = "Saved runs keep a local version-reference regex and split bindings at '@'. Owner: seeding."
+
+# Module C (threads).
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/threads/domain/recording_mapping.py"
+count = 1
+reason = "VERSION_REFERENCE, a local regex the recording mapping and imports.py's payload scan use. Owner: C recordings."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/threads/persistence/threads.py"
+count = 1
+reason = "The thread store splits the workflow reference at '@' for its item. Owner: C persistence."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/threads/protocol/tool_turns.py"
+count = 2
+reason = "Two StringConstraints(pattern=) copies of the syntax in the connector protocol. The generated schemas carry them to the connector, so move to a reference_texts type only with an identical schema (check-generated). Owner: C connector protocol."
+
+[[sites]]
+rule = "version-reference"
+path = "server/src/dmw/threads/services/thread_actions/imports.py"
+count = 1
+reason = "Imports split a recorded reference at '@'. Owner: C thread actions, with recording_mapping.py."
