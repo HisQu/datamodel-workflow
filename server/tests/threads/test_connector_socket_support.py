@@ -12,13 +12,22 @@ from tests.threads.waiting import wait_until
 pytestmark = pytest.mark.asyncio
 
 
-async def test_a_delayed_ack_waits_for_the_requested_count_despite_other_frames() -> None:
+async def test_a_delayed_ack_waits_for_the_requested_count_despite_other_frames(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Spec: T1-05: a second acknowledgement after five seconds still meets the real deadline.
+    loop = asyncio.get_running_loop()
+    clock, elapsed = loop.time, 0.0
+    monkeypatch.setattr(loop, "time", lambda: clock() + elapsed)
     socket = FakeConnectorSocket()
     await socket.send('{"type":"turn.finished.ack"}')
 
     async def later() -> None:
+        nonlocal elapsed
         await socket.send('{"type":"unrelated"}')
-        await asyncio.sleep(5.1)
+        elapsed = 5.1
+        for _ in range(3):
+            await asyncio.sleep(0)  # Dispatch due timers and their waiting tasks before the ack.
         await socket.send('{"type":"turn.finished.ack"}')
 
     sending = asyncio.create_task(later())
