@@ -205,7 +205,7 @@ def beside_state_sites(path: Path) -> Iterator[int]:
 
 
 def _python_service_sites(path: Path) -> Iterator[int]:
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+    for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             if node.value == "SERVICE":  # a keyword list; lower case is ordinary text
                 yield node.lineno

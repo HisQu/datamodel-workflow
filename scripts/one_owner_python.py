@@ -47,7 +47,8 @@ def version_reference_sites(path: Path) -> Iterator[int]:
     if path.suffix != ".py":
         return
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        # Bytes, so Python applies its own source encoding rules (a BOM, a coding declaration).
+        tree = ast.parse(path.read_bytes(), filename=str(path))
     except SyntaxError:
         return  # no Python calls to read; the server's lint owns the syntax
     for node in ast.walk(tree):
