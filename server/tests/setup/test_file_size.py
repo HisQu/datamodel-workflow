@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
-from ratchet_baseline import Baseline, Baselined, compare
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from types import ModuleType
 
 REPOSITORY: Final = Path(__file__).resolve().parents[3]
@@ -37,20 +37,17 @@ def _write_lines(root: Path, relative: str, lines: int) -> None:
     path.write_text("x = 1\n" * lines, encoding="utf-8")
 
 
-def _baseline(path: Path) -> Baseline:
-    return Baseline(path, "files", ("path",), "lines")
-
-
 def _problems(
-    guard: ModuleType, counts: dict[str, int], entries: dict[tuple[str, ...], Baselined]
+    guard: ModuleType, counts: dict[str, int], entries: Mapping[tuple[str, ...], object]
 ) -> list[str]:
     relevant = {(path,): count for path, count in counts.items() if count > guard.FAIL_LINES}
-    return guard.problems(compare(relevant, entries), counts)
+    problems: list[str] = guard.problems(guard.compare(relevant, entries), counts)
+    return problems
 
 
 def test_the_repository_is_within_its_baseline(guard: ModuleType) -> None:
     counts = guard.measure(REPOSITORY)
-    baseline = _baseline(guard.BASELINE_FILE)
+    baseline = guard.Baseline(guard.BASELINE_FILE, "files", ("path",), "lines")
 
     assert any(path.endswith(".py") for path in counts), "the scan found no Python files"
     assert any(path.startswith("frontend/src/") for path in counts), "nor the web app's source"
@@ -60,7 +57,7 @@ def test_the_repository_is_within_its_baseline(guard: ModuleType) -> None:
 
 def test_every_file_over_the_limit_is_in_the_baseline_with_a_reason(guard: ModuleType) -> None:
     counts = guard.measure(REPOSITORY)
-    baseline = _baseline(guard.BASELINE_FILE)
+    baseline = guard.Baseline(guard.BASELINE_FILE, "files", ("path",), "lines")
 
     over = {path for path, lines in counts.items() if lines > guard.FAIL_LINES}
 
@@ -99,7 +96,9 @@ def test_the_web_app_and_the_connector_are_held_to_the_same_limit(
 
 def test_a_listed_file_may_not_grow(guard: ModuleType, tmp_path: Path) -> None:
     _write_lines(tmp_path, "big.py", 601)
-    baseline = {("big.py",): Baselined(count=600, reason="split later")}
+    baseline: dict[tuple[str, ...], object] = {
+        ("big.py",): guard.Baselined(count=600, reason="split later")
+    }
 
     found = _problems(guard, guard.measure(tmp_path), baseline)
 
@@ -111,7 +110,9 @@ def test_a_listed_file_that_shrank_must_lower_the_baseline(
     guard: ModuleType, tmp_path: Path
 ) -> None:
     _write_lines(tmp_path, "big.py", 550)
-    baseline = {("big.py",): Baselined(count=600, reason="split later")}
+    baseline: dict[tuple[str, ...], object] = {
+        ("big.py",): guard.Baselined(count=600, reason="split later")
+    }
 
     counts = guard.measure(tmp_path)
     found = _problems(guard, counts, baseline)
@@ -120,9 +121,9 @@ def test_a_listed_file_that_shrank_must_lower_the_baseline(
     assert "shrank from 600 to 550" in found[0]
     path = tmp_path / "baseline.toml"
     path.write_text('[[files]]\npath = "big.py"\nlines = 600\nreason = "split later"\n')
-    loaded = _baseline(path)
+    loaded = guard.Baseline(path, "files", ("path",), "lines")
     assert loaded.write({("big.py",): 550})
-    assert _baseline(path).entries[("big.py",)].count == 550
+    assert guard.Baseline(path, "files", ("path",), "lines").entries[("big.py",)].count == 550
 
 
 def test_tightening_drops_files_within_the_limit_and_files_that_are_gone(
@@ -134,10 +135,10 @@ def test_tightening_drops_files_within_the_limit_and_files_that_are_gone(
         '[[files]]\npath = "now_small.py"\nlines = 600\nreason = "was big"\n'
         '[[files]]\npath = "deleted.py"\nlines = 700\nreason = "was big"\n'
     )
-    baseline = _baseline(path)
+    baseline = guard.Baseline(path, "files", ("path",), "lines")
     assert len(_problems(guard, guard.measure(tmp_path), baseline.entries)) == 2
     assert guard.main(["--root", str(tmp_path), "--baseline", str(path), "--tighten"]) == 0
-    assert _baseline(path).entries == {}
+    assert guard.Baseline(path, "files", ("path",), "lines").entries == {}
 
 
 # Spec: BV-8: generated code is left out by its path, so a hand-written folder that happens to be
@@ -158,14 +159,14 @@ def test_environments_caches_and_generated_code_are_not_scanned(
     }
 
 
-def test_a_baseline_entry_without_a_reason_is_refused(tmp_path: Path) -> None:
+def test_a_baseline_entry_without_a_reason_is_refused(guard: ModuleType, tmp_path: Path) -> None:
     baseline_file = tmp_path / "baseline.toml"
     baseline_file.write_text(
         '[[files]]\npath = "a.py"\nlines = 600\nreason = " "\n', encoding="utf-8"
     )
 
     with pytest.raises(ValueError, match=r"a\.py has no reason"):
-        _baseline(baseline_file)
+        guard.Baseline(baseline_file, "files", ("path",), "lines")
 
 
 @pytest.mark.parametrize("listed", [False, True])

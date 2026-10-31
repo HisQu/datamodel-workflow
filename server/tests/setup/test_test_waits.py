@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from ratchet_baseline import Baseline
 
 SCRIPT = Path(__file__).resolve().parents[3] / "scripts/check_test_waits.py"
 
@@ -77,4 +76,4 @@ def test_growth_and_removal_require_the_right_baseline_action(repository: Path) 
     source.write_text("")
     assert check(repository).returncode == 1
     assert check(repository, "--tighten").returncode == 0
-    assert Baseline(path, "entries", ("language", "path", "symbol", "kind"), "count").entries == {}
+    assert "[[entries]]" not in path.read_text()

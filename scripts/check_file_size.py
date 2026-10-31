@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Final
 
-from ratchet_baseline import Baseline, Change, compare
+from ratchet_baseline import Baseline, Baselined, Change, compare
 
 BASELINE_FILE: Final = Path(__file__).with_name("file_size_baseline.toml")
 WARN_LINES: Final = 400
