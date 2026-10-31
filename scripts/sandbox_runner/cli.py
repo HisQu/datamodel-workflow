@@ -2,6 +2,7 @@
 """`just sandbox` on this PC, and the jobs' steps on their fleet host.
 
 just sandbox walk <walk.json>... [--commit REV] [--deadline MINUTES] [--results DIR] [--dry-run]
+                 [--decides TEXT]
     one fleet job per walk file; waits for them all, copies each job's results into
     .local/sandbox.results/<run>/<job id>/ beside the shared checkout, and prints each verdict
 just sandbox up --run NAME [--commit REV] [--seed NAME] [--for MINUTES] [--deadline MINUTES]
@@ -41,6 +42,13 @@ def seed_recipe(text: str) -> SeedRecipe:
         raise argparse.ArgumentTypeError(str(error)) from error
 
 
+def decision(text: str) -> str:
+    if not text.strip():
+        message = "--decides names what the walk decides"
+        raise argparse.ArgumentTypeError(message)
+    return text.strip()
+
+
 def held_minutes(text: str) -> int:
     minutes = int(text)
     if not 1 <= minutes <= job.MOST_HELD_MINUTES:
@@ -59,6 +67,12 @@ def parser() -> argparse.ArgumentParser:
     walk.add_argument("walks", nargs="+", type=Path, metavar="WALK.json")
     walk.add_argument("--results", type=Path, help="where results go (default: a new run folder)")
     walk.add_argument("--dry-run", action="store_true", help="print the jobs, submit nothing")
+    walk.add_argument(
+        "--decides",
+        type=decision,
+        metavar="TEXT",
+        help="what the walk decides, for a walk that decides a deploy: it ranks with merge gates",
+    )
     up = commands.add_parser("up", help="a held stack for walkers and connectors on this PC")
     up.add_argument("--run", required=True, help="the run folder's name")
     up.add_argument(
@@ -190,7 +204,8 @@ def walk(options: argparse.Namespace) -> int:
     for each in walks:
         batches.setdefault(each.seed, []).append(each)
     jobs = [
-        job.spec(batch, sources(options.commit, recipe(seed))) for seed, batch in batches.items()
+        job.spec(batch, sources(options.commit, recipe(seed)), options.decides)
+        for seed, batch in batches.items()
     ]
     if options.dry_run:
         for spec in jobs:
