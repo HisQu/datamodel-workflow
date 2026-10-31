@@ -5,11 +5,6 @@
 # Each entry says why the file is still long and where it goes.
 
 [[files]]
-path = "server/tests/content/process/test_process_item_checks.py"
-lines = 573
-reason = "Over the limit when the ratchet was added; split by check family when next changed."
-
-[[files]]
 path = "scripts/local_setup.py"
 lines = 548
 reason = "The local setup command line with every subcommand; split by subcommand when next changed."

@@ -59,7 +59,9 @@ if TYPE_CHECKING:
 async def test_the_seed_example_breaks_no_process_shape(
     settings: DmwSettings,
 ) -> None:
-    report = await report_on(settings, graph_of(seed_versions()))
+    report = await report_on(
+        settings, graph_of(seed_versions()), questions=("pcq-1", "pcq-2", "pcq-3", "pcq-5", "pcq-6")
+    )
     shapes = result_of(report, SHAPES_ID)
     violated = {
         finding.message.split(":")[0]
@@ -339,8 +341,8 @@ async def test_ps10_flags_exact_copies(settings: DmwSettings) -> None:
 @pytest.mark.asyncio
 async def test_ps12_and_pcq3_want_a_curator_for_every_item(settings: DmwSettings) -> None:
     prompt = fictional_prompt("Asks for entities.")
-    curated = await report_on(settings, graph_of([prompt]))
-    uncurated = await report_on(settings, graph_of([prompt], curators={}))
+    curated = await report_on(settings, graph_of([prompt]), questions=("pcq-3",))
+    uncurated = await report_on(settings, graph_of([prompt], curators={}), questions=("pcq-3",))
     assert findings_of(curated, "PS-12") == []
     assert findings_of(uncurated, "PS-12") == ["warning"]
     assert result_of(curated, "pcq-3").status is CheckStatus.PASSED
@@ -351,7 +353,7 @@ async def test_ps12_and_pcq3_want_a_curator_for_every_item(settings: DmwSettings
 async def test_pcq7_lists_the_tools_that_call_a_model(settings: DmwSettings) -> None:
     tool = next(v for v in seed_versions() if v.kind is ProjectItemKind.TOOL)
     embedding = new_version(tool.content.model_copy(update={"model_use": ModelUse.EMBEDDING}))
-    report = await report_on(settings, graph_of([tool, embedding]))
+    report = await report_on(settings, graph_of([tool, embedding]), questions=("pcq-7",))
     result = result_of(report, "pcq-7")
     assert result.status is CheckStatus.NOT_CHECKED
     assert result.solution_count == 1
