@@ -12,7 +12,7 @@ const wireContract = JSON.parse(readFileSync(new URL("../../schema/openapi.json"
 function enumKeys(value) {
   if (value === null || typeof value !== "object") return [];
   return [
-    ...(Array.isArray(value.enum) ? value.enum.filter((key) => typeof key === "string" && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(key)) : []),
+    ...(Array.isArray(value.enum) ? value.enum : [value.const]).filter((key) => typeof key === "string" && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(key)),
     ...Object.values(value).flatMap(enumKeys),
   ];
 }
