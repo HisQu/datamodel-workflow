@@ -144,6 +144,8 @@ def _list_steps(client: TestClient) -> None:
 
 
 def _workflow(step: str, description: str) -> dict[str, JsonValue]:
+    """A Workflow of one person step whose required `draft` a run gives (W-7 B): a Workflow
+    input fills it, so the Workflow is valid and the step still asks a person for it."""
     return {
         "kind": "workflow",
         "name": "Check a fictional draft",
@@ -160,6 +162,17 @@ def _workflow(step: str, description: str) -> dict[str, JsonValue]:
         ],
         "exports": {},
         "derived_from": None,
+        "declared_inputs": [
+            {
+                "name": "draft",
+                "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
+                "required": True,
+                "default": None,
+                "label": "Draft",
+                "description": "The fictional draft to check.",
+                "destination": "check.draft",
+            }
+        ],
     }
 
 
@@ -224,12 +237,13 @@ def test_an_earlier_workflow_version_is_planned_for_its_graph(tmp_path: Path) ->
         release_test_database(settings)
 
 
-def test_a_libraries_draft_workflow_is_not_planned_for_a_project_that_pins_it(
+def test_only_reviewed_workflow_versions_the_project_may_name_are_planned(
     tmp_path: Path,
 ) -> None:
-    """WD-1+3, Sol round 2 S2: the plan read names what the project may name (`may_reference`,
-    M-3, JD-2): a reviewed Workflow of the library version it pins, never the library's drafts,
-    which the library's object store holds too."""
+    """WD-1+3, Sol rounds 2 and 3, S2: the plan read plans a reviewed Workflow of the library
+    version the project pins, never the library's drafts, which its object store holds too
+    (`may_reference`, M-3, JD-2), nor a draft of the project's own, whose pins were never
+    reviewed (`is_reviewed`, P-5)."""
     settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(application.create_app(settings)) as client:
@@ -277,11 +291,25 @@ def test_a_libraries_draft_workflow_is_not_planned_for_a_project_that_pins_it(
             )
             assert proposed.status_code == 201, proposed.text
             (draft,) = [str(at(item, "new")) for item in each(proposed.json(), "items")]
+            own = client.post(
+                f"/api/projects/{project_id}/content/change-sets",
+                json={
+                    "title": "Fictional own draft",
+                    "edits": [{"operation": "create", "content": _workflow(step, "An own draft.")}],
+                },
+                headers=administrator,
+            )
+            assert own.status_code == 201, own.text
+            (own_draft,) = [str(at(item, "new")) for item in each(own.json(), "items")]
 
             plans = f"/api/projects/{project_id}/content/workflows/{{}}/step-plans"
             assert client.get(plans.format(published), headers=reader).status_code == 200
             _assert_problem(
                 client.get(plans.format(draft), headers=reader), 404, "resource_not_found"
+            )
+            # An own draft's pins were never reviewed (Sol round 3, S2): its plans are the editor's.
+            _assert_problem(
+                client.get(plans.format(own_draft), headers=reader), 404, "resource_not_found"
             )
     finally:
         release_test_database(settings)

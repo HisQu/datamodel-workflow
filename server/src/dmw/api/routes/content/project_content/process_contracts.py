@@ -48,6 +48,7 @@ from dmw.content.public.process import (
     translated,
     translated_name,
 )
+from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.services import (
     Preparation,
     PreparedWorkflow,
@@ -448,14 +449,21 @@ class WorkflowStepPlansBody(Body):
 async def read_workflow_step_plans(
     project_id: str, workflow: str, caller: Caller, version: VersionQuery = None
 ) -> WorkflowStepPlansBody:
-    """Any Workflow version the project may name, an earlier one too, as module B plans a run's
-    steps (`step_plans`), not only one the project lists (`prepare`). What it may name is the
-    library owner's rule (`may_reference`, M-3, JD-2): its own versions, and what a library
-    version it pins holds in its reviewed history, never a library's drafts."""
+    """Any reviewed Workflow version the project may name, an earlier one too, as module B plans
+    a run's steps (`step_plans`), not only one the project lists (`prepare`). It may name its
+    own versions and what a library version it pins holds in its reviewed history, never a
+    library's drafts (`may_reference`, M-3, JD-2); and only a version merged into its
+    project's `main` (`is_reviewed`, P-5), since only reviewed items' pins were admitted (M-3:
+    "pins inside reviewed items are the project's own content or its libraries'"). A draft's
+    plans are the editor's (WD-1+3 slice 4)."""
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     reference = VersionRef.parse(workflow)
-    if not await caller.content.project_libraries.may_reference(project, reference):
+    content = caller.content
+    if not (
+        await content.project_libraries.may_reference(project, reference)
+        and await content.process_items.is_reviewed(reference, ProjectItemKind.WORKFLOW)
+    ):
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
             "No Workflow version this project can name matches this reference.",

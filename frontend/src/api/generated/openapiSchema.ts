@@ -2983,10 +2983,13 @@ export interface paths {
         };
         /**
          * One exact Workflow version's step plans before anything ran, pins resolved at a model version (the latest if none is named): what its graph shows; writes nothing
-         * @description Any Workflow version the project may name, an earlier one too, as module B plans a run's
-         *     steps (`step_plans`), not only one the project lists (`prepare`). What it may name is the
-         *     library owner's rule (`may_reference`, M-3, JD-2): its own versions, and what a library
-         *     version it pins holds in its reviewed history, never a library's drafts.
+         * @description Any reviewed Workflow version the project may name, an earlier one too, as module B plans
+         *     a run's steps (`step_plans`), not only one the project lists (`prepare`). It may name its
+         *     own versions and what a library version it pins holds in its reviewed history, never a
+         *     library's drafts (`may_reference`, M-3, JD-2); and only a version merged into its
+         *     project's `main` (`is_reviewed`, P-5), since only reviewed items' pins were admitted (M-3:
+         *     "pins inside reviewed items are the project's own content or its libraries'"). A draft's
+         *     plans are the editor's (WD-1+3 slice 4).
          */
         get: operations["read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get"];
         put?: never;
