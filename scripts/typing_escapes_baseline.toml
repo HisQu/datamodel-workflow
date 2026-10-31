@@ -179,14 +179,6 @@ reason = "inherent: ajv-formats CommonJS default export is wrapped under NodeNex
 [[entries]]
 language = "typescript"
 path = "connector/src/tools/sourceInputs/types.ts"
-symbol = "frozenSourceScope.scope"
-kind = "as-unknown-as"
-count = 1
-reason = "A JSON object is probed for the frozen-source format before its descriptor fields are checked through an asserted view; no generated runtime decoder owns that scope contract yet. PK-5 source-input/SDK work should consume one."
-
-[[entries]]
-language = "typescript"
-path = "connector/src/tools/sourceInputs/types.ts"
 symbol = "frozenSourceVersion.version"
 kind = "as-unknown-as"
 count = 1

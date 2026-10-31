@@ -2375,9 +2375,12 @@
             "description": "The GTA sidecar of the API-key routes; `null` before it first started."
           },
           "maximum_concurrent_turns": {
-            "minimum": 1,
-            "title": "Maximum Concurrent Turns",
-            "type": "integer"
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before\nPK-2 report their turn limit.",
+            "title": "Maximum Concurrent Turns"
           },
           "permission_profiles": {
             "items": {"$ref": "#/components/schemas/ProfileReport"},
@@ -12588,6 +12591,7 @@
               "workspace_access_denied",
               "tool_input_unavailable",
               "tool_environment_failed",
+              "tool_model_unavailable",
               "tool_output_upload_failed",
               "no_active_turn",
               "tool_not_allowed",

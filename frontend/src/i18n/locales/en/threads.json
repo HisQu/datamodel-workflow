@@ -607,6 +607,10 @@
     "turn_open": "The agent is working. Wait for it or stop it."
   },
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
+  "routeNotReady": {
+    "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
+    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there and try again."
+  },
   "search": {
     "entry": "Entry #{{number}}",
     "label": "Search Runs",
@@ -901,7 +905,12 @@
     "tools": "Tools"
   },
   "turnActivity": {
+    "agentsAtOnce_one": "It runs one agent at a time.",
+    "agentsAtOnce_other": "It runs at most {{count}} agents at once.",
     "awaitingApproval": "Waiting for its tool's approval",
+    "changeAgentsAtOnce": "Change it on {{pc}}",
+    "fetchingModel": "Downloading the embedding model",
+    "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Tool running",
     "waitingForSlot": "Waiting for a free slot on {{pc}}",
     "workDone": "{{done}} of {{total}}"

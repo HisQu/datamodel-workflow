@@ -1143,7 +1143,15 @@ export type Kind33 = "plan";
 export type Done = number;
 export type Kind34 = "work_progress";
 export type Total = number;
-export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
+/**
+ * The model is on the PC and the tool starts: the step no longer says it downloads.
+ */
+export type Finished = boolean;
+export type Kind35 = "model_download";
+export type ReceivedBytes = number;
+export type Events = (
+  MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent | ModelDownloadEvent
+)[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
 export type TurnId10 = string;
@@ -2570,10 +2578,24 @@ export interface WorkProgressEvent {
   total: Total;
 }
 /**
+ * The bytes of the local model a tool names received so far, fetched once per PC before the
+ * tool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent
+ * only where both sides list `tool_model_provisioning/1`.
+ */
+export interface ModelDownloadEvent {
+  finished: Finished;
+  kind: Kind35;
+  received_bytes: ReceivedBytes;
+}
+/**
  * The running turn so far, for a browser that subscribes mid-turn.
  */
 export interface TurnSnapshotMessage {
   messages: Messages;
+  /**
+   * The bytes of the local model fetched for a tool run before its work starts (V-4).
+   */
+  model_download?: ModelDownloadEvent | null;
   progress_sequence: ProgressSequence1;
   thread_id: ThreadId6;
   tool_calls: ToolCalls;

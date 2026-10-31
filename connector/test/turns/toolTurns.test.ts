@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -12,12 +11,11 @@ import { CombinedSessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnRoute } from "../../src/routes/turnRoute.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/consentStore.js";
 import { toolConsentGate, type ToolConsentGate } from "../../src/tools/consent/toolConsent.js";
-import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, everySlotFree, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
-import { fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
+import { fictionalLocalModel, modelFetchedEarlier, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
 
@@ -30,9 +28,8 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const consentRequests: ToolConsentRequest[] = [];
   const journal = TurnJournal.open(journalFile);
   const dataDirectory = temporaryDirectory("tool-data");
-  // The fictional model's checkpoint, as `just embedding-model-fetch` leaves it.
-  fs.mkdirSync(localModelSnapshot(toolLocalData(dataDirectory), fictionalLocalModel), { recursive: true });
-  const tools = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
+  modelFetchedEarlier(dataDirectory, fictionalLocalModel);
+  const tools = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
     toolConsent: askOwner ? toolConsentGate(consentStore, { onRequest: (request) => consentRequests.push(request) }, "accepted") : runEveryVersion,
@@ -43,6 +40,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
     sessions: new CombinedSessionDirectory([]),
     agentIsReady: () => true,
     agentSlots: everySlotFree,
+    reportsModelDownload: () => true,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
   });
@@ -148,12 +146,17 @@ describe("tool turns on the connector", () => {
     ["a tool file that is not its blob", { tamper: (request) => ({ ...request, tool: { ...request.tool, text: `${request.tool.text}\n// changed` } }) }, "turn_input_digest_mismatch"],
     ["an embedding tool over an API (GTA, ADR-0020)", { modelUse: "embedding", model: { ...fictionalLocalModel, location: "api" } }, "tool_runtime_unavailable"],
     ["an embedding tool that names no model", { modelUse: "embedding" }, "protocol_message_invalid"],
-    ["an embedding tool whose model is not on this PC", { modelUse: "embedding", model: { ...fictionalLocalModel, revision: "f".repeat(40) } }, "tool_runtime_unavailable"],
     ["a tool that uses no model but names one", { modelUse: "none", model: fictionalLocalModel }, "protocol_message_invalid"],
   ] satisfies [string, ToolTurnOptions, string][])("is refused for %s", (_case, options, code) => {
     const test = setUp();
     test.runner.handleTurnStart(toolTurnStartMessage(options));
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code } });
+  });
+
+  it("accepts an embedding tool whose model isn't on this PC yet: the run fetches it, and a runtime without a fetch fails it tool_model_unavailable (V-4)", async () => {
+    const finished = await runToolTurn({ modelUse: "embedding", model: { ...fictionalLocalModel, revision: "f".repeat(40) } });
+    expect(finished).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "tool_model_unavailable" } });
+    expect(finished.problem?.detail).toContain("isn't on this PC");
   });
 
   it("runs an embedding tool with a local model: the tool gets the model, contacts no provider, and the run names the model", async () => {
@@ -169,7 +172,7 @@ describe("tool turns on the connector", () => {
   });
 
   it("is refused as busy, retriable, when every tool run slot is taken", () => {
-    const test = setUp(undefined, "maximum_concurrent_tool_runs = 1\nmaximum_concurrent_turns = 4");
+    const test = setUp(undefined, "maximum_concurrent_tool_runs = 1");
     test.runner.handleTurnStart(toolTurnStartMessage({ behaviour: "sleep" }));
     test.runner.handleTurnStart(toolTurnStartMessage());
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: true, problem: { code: "connector_busy" } });

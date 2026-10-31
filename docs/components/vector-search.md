@@ -300,8 +300,10 @@ connector endpoint.
 **As built (component).**
 
 - **Embedding model provisioning:** `embedding model fetch --model-cache <folder>` (or
-  `embedding.local_encoder.fetch_model`) downloads `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` once at install
-  time, about 420 MB. The fetched commit was `e8c3b32edf5434bc2275fc9bab85f82640a19130`.
+  `embedding.local_encoder.fetch_model`) downloads a checkpoint at the revision it is given.
+  DMW's embedding tools name `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` at
+  `4328cf26390c98c5e3c738b4460a05b95f4911f5` in their headers, the revision their index
+  manifests record; the header is the pin, and the connector fetches exactly it on first use.
   At run time `resolve_cached_model(folder, model_id, revision)` finds the checkpoint
   without network. The CLI sets `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE`. A build and
   a text query ran with every socket connection refused.
@@ -483,8 +485,10 @@ written as seed files. This section is the framework they build on. The drafts i
   commit `4328cf26390c98c5e3c738b4460a05b95f4911f5`, about 1.1 GB. An embedding model evaluation runs
   in parallel and may recommend another. The embedding model is never code: a project binds it in a
   settings artifact (embedding model ID, revision, index name, expansion on or off and the table),
-  so a curator changes it by change set. `just embedding-model-fetch [model] [revision]`
-  puts it into the connector's embedding model folder once; the run itself has no network.
+  so a curator changes it by change set. The connector fetches it into its embedding model
+  folder once, on the first run that needs it, after the PC owner's consent
+  ([connector.md](connector.md), local data); in a clone `just embedding-model-fetch [model]
+  [revision]` does the same by hand. The run itself has no network.
   `--device auto` builds on a GPU when there is one.
 - **V-5, indexes.** `embedding index build|update|query --backend faiss` writes the same
   manifest as the JSON index (embedding model ID and revision, preprocessing with the table digest,
@@ -534,9 +538,10 @@ acceptance of V-4 and V-7.
   (`tool_turn_requested.run.model`), in the run digest (the memo key) and in the run's
   runtime identity, which the server checks against the request
   ([processes.md, As built: local embedding tools](processes.md#as-built-local-embedding-tools-2026-10-20)).
-  The connector admits the run only when that exact checkpoint is in its embedding model folder
-  (`models--<owner>--<name>/snapshots/<revision>`, as `just embedding-model-fetch` writes
-  it); otherwise `tool_runtime_unavailable` names the fetch command. The tool reads the
+  Where that exact checkpoint isn't in the connector's embedding model folder yet
+  (`models--<owner>--<name>/snapshots/<revision>`), the run fetches it first, before the
+  tool's time starts; a fetch that fails fails the run `tool_model_unavailable`, saying why
+  (PK-2). A connector without `tool_model_provisioning/1` refuses the run instead. The tool reads the
   identity with the SDK's `model()` and loads that checkpoint from `model_folder()`. *Deviation from "As built: the framework" above:* the embedding model is fixed by
   the reviewed tool version, not bound through a settings artifact, so the server knows it
   before the run and the PC owner's consent covers it. A project changes its embedding model by a

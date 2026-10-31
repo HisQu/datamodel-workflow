@@ -68,7 +68,7 @@ describe("frozen source inputs on the connector", () => {
     const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [], installTimeoutMilliseconds: 300_000, uvCacheDirectory: null, directory: path.join(dataDirectory, "environments"), logger: silentLogger });
     const runtime = PythonToolRuntime.offer(uv, environments);
     if (runtime === null) throw new Error("uv did not start.");
-    const runner = new ToolRunner({ dataDirectory, runtimes: [runtime], stderrLogBytes: 2048, logger: silentLogger });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [runtime], stderrLogBytes: 2048, logger: silentLogger });
     const fixture = corpus(32);
     const base = specification(fixture.scope, 7);
     const source = `# /// script
@@ -88,7 +88,7 @@ write_result({"report": {"count": count, "complete_count": len(read_request()["i
   it("runs 3,000 units exactly once, records the digest, and refetches nothing on the second run", async () => {
     const dataDirectory = temporaryDirectory("source-inputs");
     const maximumBytes = 4 * 1024 * 1024;
-    const runner = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 2048, logger: silentLogger, maximumSourceCacheBytes: maximumBytes });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 2048, logger: silentLogger, maximumSourceCacheBytes: maximumBytes });
     const first = corpus(3000);
     const run = (index: number, fixture = first) => runner.run(specification(fixture.scope, index), new AbortController().signal, null, fixture.reader);
     const result = await run(1);
@@ -107,7 +107,7 @@ write_result({"report": {"count": count, "complete_count": len(read_request()["i
 
   it("stages accepted instance data, one statement unit each, like any source unit", async () => {
     const dataDirectory = temporaryDirectory("statement-inputs");
-    const runner = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 2048, logger: silentLogger });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 2048, logger: silentLogger });
     const fixture = corpus(250, false, "statement");
     const result = await runner.run(specification(fixture.scope, 8), new AbortController().signal, null, fixture.reader);
     expect(result.outcome).toEqual({ kind: "completed", outputs: { report: { count: 250, complete_count: 250, scope_digest: fixture.scope.scope_digest } } });
@@ -116,7 +116,7 @@ write_result({"report": {"count": count, "complete_count": len(read_request()["i
 
   it("refuses an oversized page, corrupt bodies and a missing turn read", async () => {
     const dataDirectory = temporaryDirectory("source-input-limits");
-    const runner = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger });
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger });
     const fixture = corpus(129);
     const oversized: SourceInputReader = { ...fixture.reader, page: async (...args) => { const page = await fixture.reader.page(...args); return { ...page, units: [...page.units, page.units[0] as FrozenSourceUnit] }; } };
     const result = await runner.run(specification(fixture.scope, 4), new AbortController().signal, null, oversized);

@@ -99,6 +99,7 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.domain.viewer_actions import ThreadViewer, thread_viewer
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.models import TextPage, TextRead, UnitPage
+from dmw.threads.frozen_scopes.schema_export import write_frozen_source_scope_schema
 from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePage
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
@@ -441,5 +442,6 @@ __all__ = [
     "thread_viewer",
     "tool_value_digest",
     "write_connector_protocol_schemas",
+    "write_frozen_source_scope_schema",
     "write_thread_live_schemas",
 ]

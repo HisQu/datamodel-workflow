@@ -51,19 +51,24 @@ an entry; only the final result is.
 
 ## Amendment 2026-10-29: idle sessions give way (X-2)
 
-Status: built provisionally, awaiting acceptance (PK-3).
+Status: accepted by Johannes, 30 Oct, with the limit as a connector setting. His words,
+recorded in `61a118bde` ([sources](../sources/johannes-intent-2026-10-26.md)): "Should be a
+settings where you can set limited or unlimited and have a medium default limited like 5 or so
+by default". Built in PK-3 (eviction) and PK-2 (the setting).
 
 The decision left open when a cache entry goes. Sessions closed only on save, close, hand-off,
-a settings change, a reset or token expiry, while the connector admits at most
-`maximum_agent_processes` agent processes. So with that many live Threads holding idle
-sessions, the next Thread's agent turns were refused as busy for as long as the others stayed
-live (X-2, the workflow walks of 29 Oct).
+a settings change, a reset or token expiry, while the connector admitted at most four agent
+processes. So with that many live Threads holding idle sessions, the next Thread's agent turns
+were refused as busy for as long as the others stayed live (X-2, the workflow walks of 29 Oct).
 
 - **Decision.** The host's connector evicts as a cache does: when a new session needs a slot
   and none is free, the least recently used idle session closes and is reported
   `agent_session.closed`, reason `evicted`, under the new protocol feature
   `agent_session_eviction/1`. A busy session never gives way; with every slot busy, the turn
-  waits in the server's queue, shown as waiting for a free slot on that PC. Detail:
+  waits in the server's queue, shown as waiting for a free slot on that PC.
+- **The limit is the PC owner's setting.** One connector setting, agents at once, limited
+  (default 5) or unlimited, replaces the connector's two earlier limits on turns (2) and agent
+  processes (4). Detail:
   [connector.md CN-14](../components/connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct),
   [threads.md T-5](../components/threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth).
 - **Options weighed.** (1) Server-side eviction with the existing `agent_session.close`: works
@@ -73,5 +78,6 @@ live (X-2, the workflow walks of 29 Oct).
   evicts, atomically with admission: chosen; the owner of the slots decides who gives way.
 - **Consequences.** A Thread keeps its agent's cached context only while it keeps its slot
   (F106's "hit cache"); an evicted Thread continues fresh from its log, as after a connector
-  restart. The Thread used last keeps its session longest. Installed connectors 0.1.2 to 0.1.4
+  restart. The Thread used last keeps its session longest. With the setting unlimited, no
+  session gives way and the PC's memory is the limit. Installed connectors 0.1.2 to 0.1.4
   never evict; their busy turns wait honestly until a slot frees.
