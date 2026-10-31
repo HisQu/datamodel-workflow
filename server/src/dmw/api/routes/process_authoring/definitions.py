@@ -1,6 +1,7 @@
 """Process authoring for the web forms (authoring-ui AU-3, AU-9): validate a definition
 draft, and read the step catalogue. Both are thin: validation is the function the MCP tool
-`validate_definition` calls, and the catalogue is module C's, through module B's port.
+`validate_definition` calls, with module B's plans of a Workflow draft beside it (WD-1+3
+D-6), and the catalogue is module C's, through module B's port.
 Neither writes anything. Both need `read_project` in the project.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
@@ -16,7 +17,7 @@ from dmw.accounts import Action
 from dmw.api.mcp.tools.process_discovery import FindProcessItemsOutput, ProcessSearchHit
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller, RequestLanguage
 from dmw.api.routes.process_authoring.bodies import (
     DefinitionValidationBody,
     DefinitionValidationResultBody,
@@ -136,19 +137,33 @@ async def search_library(
     responses=VALIDATION_RESPONSES,
 )
 async def validate_definition(
-    project_id: str, body: DefinitionValidationBody, caller: Caller
+    project_id: str, body: DefinitionValidationBody, caller: Caller, language: RequestLanguage
 ) -> DefinitionValidationResultBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     item_id = ItemId.parse(body.item_id) if body.item_id is not None else ItemId.generate()
     items = caller.content.process_items
-    problems = await items.validate_definition(project, item_id, body.content)
+    # Validation and plans read one version of main, so a merge between them can't split them
+    # (WD-1+3 D-6); a project with no content yet has none, and its draft gets no plans.
+    version = (
+        await caller.model_version(project, None)
+        if await caller.content.project_content.find_project_content(project) is not None
+        else None
+    )
+    problems = await items.validate_definition(
+        project, item_id, body.content, at_commit=None if version is None else version.commit
+    )
     shapes = (
         await items.draft_shape_violations(project, item_id, body.content)
         if body.check_shapes and not problems
         else None
     )
-    return DefinitionValidationResultBody.of(problems, shapes)
+    plans = (
+        await caller.content.process_contracts.draft_plans(version, item_id, body.content)
+        if version is not None and not problems
+        else None
+    )
+    return DefinitionValidationResultBody.of(problems, shapes, plans, language)
 
 
 @process_authoring_router.get(

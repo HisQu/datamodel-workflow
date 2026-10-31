@@ -21,6 +21,7 @@ import {
   subscribingProjectList,
   type ProjectThreadList,
 } from "../list/projectThreads";
+import { EarlierReads } from "./earlierEntries";
 import { appendEntries, emptyThreadLog, lastNumberOf, prependEntries, type LogUpdate, type ThreadLog } from "./threadLog";
 import { applyTurnProgress, applyTurnSnapshot, type TurnProgressView } from "./turnProgress";
 
@@ -45,7 +46,6 @@ export interface ThreadLiveClientOptions {
 }
 
 const REFILL_PAGE = 200;
-const EARLIER_PAGE = 100;
 
 interface WatchedThread {
   watchers: number;
@@ -76,14 +76,31 @@ export class ThreadLiveClient {
   private connection: LiveConnectionState = INITIAL_LIVE_CONNECTION_STATE;
   private socket: WebSocket | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Earlier entries a watcher wants, read into its Thread's log (WD-4). */
+  private readonly earlier = new EarlierReads({
+    baseOf: (threadId) => this.threads.get(threadId)?.snapshot.log.base ?? null,
+    read: (threadId, after, limit) => this.options.readEntries(threadId, after, limit),
+    prepend: (threadId, block) => {
+      const log = this.threads.get(threadId)?.snapshot.log;
+      if (log === undefined) return null;
+      this.applyLogUpdate(threadId, prependEntries(log, block), {});
+      return this.threads.get(threadId)?.snapshot.log.base ?? null;
+    },
+    loading: (threadId, loading, error) => { this.update(threadId, error === null ? { loadingEarlier: loading } : { loadingEarlier: loading, error }); },
+  });
 
   constructor(private readonly options: ThreadLiveClientOptions) {}
 
-  /** Follow a Thread. A new one starts after `startAfter`; returns the matching unwatch. */
+  /**
+   * Follow a Thread. A new one starts after `startAfter`; a watcher that wants earlier entries
+   * than the log held, such as the Run view opened beside its graph (WD-4), has them read in.
+   * Returns the matching unwatch.
+   */
   watch(threadId: string, startAfter: number): () => void {
     const existing = this.threads.get(threadId);
     if (existing !== undefined) {
       existing.watchers += 1;
+      if (startAfter < existing.snapshot.log.base) void this.loadEarlier(threadId, startAfter);
     } else {
       this.threads.set(threadId, {
         watchers: 1,
@@ -139,26 +156,9 @@ export class ThreadLiveClient {
     return () => this.listeners.delete(listener);
   }
 
-  /** Read the page of entries before the first one held. */
-  async loadEarlier(threadId: string): Promise<void> {
-    const watched = this.threads.get(threadId);
-    if (watched === undefined || watched.snapshot.loadingEarlier || watched.snapshot.log.base === 0) {
-      return;
-    }
-    const base = watched.snapshot.log.base;
-    const after = Math.max(0, base - EARLIER_PAGE);
-    this.update(threadId, { loadingEarlier: true });
-    try {
-      const page = await this.options.readEntries(threadId, after, base - after);
-      const current = this.threads.get(threadId)?.snapshot;
-      if (current !== undefined) {
-        this.applyLogUpdate(threadId, prependEntries(current.log, page.entries), { loadingEarlier: false });
-      }
-    } catch (caught) {
-      const error = toUiError(caught);
-      reportUiError(error);
-      this.update(threadId, { loadingEarlier: false, error });
-    }
+  /** Read the page of entries before the first one held, or with `from`, every entry after it (`EarlierReads`). */
+  loadEarlier(threadId: string, from: number | null = null): Promise<void> {
+    return this.earlier.load(threadId, from);
   }
 
   /** Try to connect at once, for example after signing in again. */

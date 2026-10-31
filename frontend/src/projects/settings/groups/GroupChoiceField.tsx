@@ -7,6 +7,7 @@ import { groupPathName } from "./groupNames";
 
 interface GroupChoiceFieldProps {
   legend: string;
+  /** What the choice does, on hover or focus beside the legend. */
   hint?: string;
   /** Shown when there is nothing to choose. */
   none: string;
@@ -52,7 +53,7 @@ export default function GroupChoiceField({ legend, hint, none, groupIds, groups,
   };
 
   return (
-    <FieldGroup legend={legend} hint={hint} className="space-y-1">
+    <FieldGroup legend={legend} explanation={hint} className="space-y-1">
       {rows.length === 0 ? (
         <EmptyState size="small">{none}</EmptyState>
       ) : (

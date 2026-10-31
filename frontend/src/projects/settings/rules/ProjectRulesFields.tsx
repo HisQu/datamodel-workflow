@@ -2,10 +2,11 @@ import { useTranslation } from "react-i18next";
 import type { Group } from "../../../api/groupsApi";
 import { PROJECT_ROLE_CHOICES, type ProjectRole, type ProjectSummary } from "../../../api/projectsApi";
 import { SELF_MERGE_VALUES, type ProjectRuleName, type ProjectRules, type RoleRuleField, type SelfMerge } from "../../../api/settingsApi";
+import HoverHint from "../../../ui/feedback/HoverHint";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { ruleName } from "../settingsTexts";
 import LibraryPinningField from "./LibraryPinningField";
 import GroupChoiceField from "../groups/GroupChoiceField";
@@ -57,22 +58,27 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
 
   return (
     <div className="space-y-4 text-sm">
-      <Field label={ruleName(t, "new_member_role")} hint={t("projects.settings.rules.newMemberRoleHint")} layout="inline">
-        {(control) =>
-          onChange === undefined ? (
-            <span id={control.id} className="font-semibold">{roleName(rules.newMemberRole)}</span>
-          ) : (
-            <select {...control} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-xs`} value={rules.newMemberRole}
-              onChange={(event) => { onChange({ ...rules, newMemberRole: event.target.value as ProjectRole }); }}>
-              {PROJECT_ROLE_CHOICES.map((role) => <option key={role} value={role}>{roleName(role)}</option>)}
-            </select>
-          )
-        }
-      </Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <Field label={ruleName(t, "new_member_role")} layout="inline">
+          {(control) =>
+            onChange === undefined ? (
+              <span id={control.id} className="font-semibold">{roleName(rules.newMemberRole)}</span>
+            ) : (
+              <select {...control} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-xs`} value={rules.newMemberRole}
+                onChange={(event) => { onChange({ ...rules, newMemberRole: event.target.value as ProjectRole }); }}>
+                {PROJECT_ROLE_CHOICES.map((role) => <option key={role} value={role}>{roleName(role)}</option>)}
+              </select>
+            )
+          }
+        </Field>
+        <HoverHint name={ruleName(t, "new_member_role")}>{t("projects.settings.rules.newMemberRoleHint")}</HoverHint>
+      </div>
 
       <div className="space-y-1">
-        <p className="app-label">{ruleName(t, "merge_rules")}</p>
-        <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.mergeRulesHint")}</p>
+        <p className="app-label flex items-center gap-1">
+          {ruleName(t, "merge_rules")}
+          <HoverHint name={ruleName(t, "merge_rules")}>{t("projects.settings.rules.mergeRulesHint")}</HoverHint>
+        </p>
         <table className="w-full text-left">
           <thead>
             <tr className="app-text-muted text-xs">
@@ -106,26 +112,13 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
         </table>
       </div>
 
-      <div className="space-y-1">
-        <OptionLabel>
-          <input type="checkbox" checked={rules.personalSkillsInSharedThreads} disabled={onChange === undefined}
-            onChange={(event) => { onChange?.({ ...rules, personalSkillsInSharedThreads: event.target.checked }); }} />
-          {ruleName(t, "personal_skills_in_shared_threads")}
-        </OptionLabel>
-        <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.personalSkillsHint")}</p>
-      </div>
-
-      <div className="space-y-1">
-        <OptionLabel>
-          <input type="checkbox" checked={rules.publishToResearchSpace} disabled={onChange === undefined}
-            onChange={(event) => { onChange?.({ ...rules, publishToResearchSpace: event.target.checked }); }} />
-          {ruleName(t, "publish_to_researchspace")}
-        </OptionLabel>
-        <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.publishToResearchSpaceHint")}</p>
-      </div>
+      <ToggleRule name="personal_skills_in_shared_threads" hint="personalSkillsHint" checked={rules.personalSkillsInSharedThreads}
+        onChange={onChange && ((on) => { onChange({ ...rules, personalSkillsInSharedThreads: on }); })} />
+      <ToggleRule name="publish_to_researchspace" hint="publishToResearchSpaceHint" checked={rules.publishToResearchSpace}
+        onChange={onChange && ((on) => { onChange({ ...rules, publishToResearchSpace: on }); })} />
 
       {ROLE_RULES.map(({ field, name, hint }) => (
-        <FieldGroup key={field} legend={ruleName(t, name)} hint={t(`projects.settings.rules.${hint}`)} className="flex flex-wrap gap-x-4 gap-y-1">
+        <FieldGroup key={field} className="flex flex-wrap gap-x-4 gap-y-1" legend={ruleName(t, name)} explanation={t(`projects.settings.rules.${hint}`)}>
           {PROJECT_ROLE_CHOICES.map((role) => (
             <OptionLabel key={role}>
               <input type="checkbox" checked={rules[field].includes(role)} disabled={onChange === undefined}
@@ -136,14 +129,8 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
         </FieldGroup>
       ))}
 
-      <div className="space-y-1">
-        <OptionLabel>
-          <input type="checkbox" checked={rules.installationMergesSystemChanges} disabled={onChange === undefined}
-            onChange={(event) => { onChange?.({ ...rules, installationMergesSystemChanges: event.target.checked }); }} />
-          {ruleName(t, "installation_merges_system_changes")}
-        </OptionLabel>
-        <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.installationMergesSystemChangesHint")}</p>
-      </div>
+      <ToggleRule name="installation_merges_system_changes" hint="installationMergesSystemChangesHint" checked={rules.installationMergesSystemChanges}
+        onChange={onChange && ((on) => { onChange({ ...rules, installationMergesSystemChanges: on }); })} />
 
       <GroupChoiceField legend={ruleName(t, "server_key_groups")} hint={t("projects.settings.rules.serverKeyGroupsHint")}
         none={t("projects.settings.rules.serverKeyGroupsNone")} groupIds={rules.serverKeyGroups}
@@ -152,6 +139,29 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
 
       <LibraryPinningField pinningProjects={rules.pinningProjects} choices={pinningChoices}
         onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />
+    </div>
+  );
+}
+
+interface ToggleRuleProps {
+  name: ProjectRuleName;
+  /** The key under `projects.settings.rules` of what the rule does. */
+  hint: string;
+  checked: boolean;
+  /** Omitted: shown read-only. */
+  onChange: ((on: boolean) => void) | undefined;
+}
+
+/** A rule that is on or off, with what it does on hover or focus. */
+function ToggleRule({ name, hint, checked, onChange }: ToggleRuleProps) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-1">
+      <OptionLabel>
+        <input type="checkbox" checked={checked} disabled={onChange === undefined} onChange={(event) => { onChange?.(event.target.checked); }} />
+        {ruleName(t, name)}
+      </OptionLabel>
+      <HoverHint name={ruleName(t, name)}>{t(`projects.settings.rules.${hint}`)}</HoverHint>
     </div>
   );
 }

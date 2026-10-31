@@ -1,11 +1,24 @@
 import { useTranslation } from "react-i18next";
 import type { AskedInput, StepPlan } from "../../../api/content/stepPlans";
+import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
 import { namesText, reasonText, type StepNameOf } from "./planText";
 
-/** Where a step it waits for is in this Thread's run, when that says more than its plan (TR-B1-02). */
-export type ProducerProgress = "running" | "waitingForApproval" | "failed";
+/**
+ * What a step it waits for is doing in this Run, as module C shows it (W-22), where that says
+ * more than its plan (TR-B1-02): a step requested, waiting or failed is not one that "can run
+ * now", whatever its plan says. The other states leave the words to the plan.
+ */
+const PRODUCER_WORD: Partial<Readonly<Record<StepDisplayState, string>>> = {
+  needs_input: "needs",
+  input: "input",
+  approval: "waitingForApproval",
+  slot: "waiting",
+  queued: "queued",
+  running: "running",
+  failed: "failed",
+};
 
 interface StepReadinessProps {
   plan: StepPlan;
@@ -22,8 +35,8 @@ interface StepReadinessProps {
    * input is named with the step whose field fills it, never edited twice (OW-04).
    */
   asked?: "editors" | "reference";
-  /** Where each step it waits for is in the Thread's run; `null` where only its plan says it (the start). */
-  progressOf?: (stepKey: string) => ProducerProgress | null;
+  /** Each step it waits for as module C shows it in this Run; `null` where only its plan says it (the start). */
+  stateOf?: (stepKey: string) => StepDisplayState | null;
 }
 
 /**
@@ -33,7 +46,7 @@ interface StepReadinessProps {
  * passes the rest on. Module B decides all of it (ADR-0032 D7); this words it. Where the
  * steps asked for are on the same form, the asked inputs point to their one field there.
  */
-export default function StepReadiness({ plan, plans, stepName, values, onChange, keyOf = (input) => input.destination, asked = "editors", progressOf = () => null }: StepReadinessProps) {
+export default function StepReadiness({ plan, plans, stepName, values, onChange, keyOf = (input) => input.destination, asked = "editors", stateOf = () => null }: StepReadinessProps) {
   const { t } = useTranslation();
   const labelOf = (name: string) => plan.inputs.find((input) => input.name === name)?.label ?? name;
   const byStep = groupByStep(plan.asked);
@@ -47,7 +60,7 @@ export default function StepReadiness({ plan, plans, stepName, values, onChange,
           <p>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map(stepName), t) })}</p>
           <ul className="ml-4 list-disc">
             {plan.waitsFor.map((key) => (
-              <li key={key}>{producerText(plans.get(key), progressOf(key), key, t, stepName)}</li>
+              <li key={key}>{producerText(plans.get(key), stateOf(key), key, t, stepName)}</li>
             ))}
           </ul>
           <p>{t("threads.plan.wiring")}</p>
@@ -75,10 +88,10 @@ export default function StepReadiness({ plan, plans, stepName, values, onChange,
   );
 }
 
-function producerText(producer: StepPlan | undefined, progress: ProducerProgress | null, key: string, t: ReturnType<typeof useTranslation>["t"], stepName: StepNameOf): string {
+function producerText(producer: StepPlan | undefined, state: StepDisplayState | null, key: string, t: ReturnType<typeof useTranslation>["t"], stepName: StepNameOf): string {
   const step = stepName(key);
-  // A step already requested or failed isn't one that "can run now", whatever its plan says.
-  if (progress !== null) return t(`threads.plan.producer.${progress}`, { step });
+  const said = state === null ? undefined : PRODUCER_WORD[state];
+  if (said !== undefined) return t(`threads.plan.producer.${said}`, { step });
   if (producer === undefined || producer.ready) return t("threads.plan.producer.ready", { step });
   if (producer.reasons.length > 0) return t("threads.plan.producer.needs", { step });
   return t("threads.plan.producer.waits", { step, steps: namesText(producer.waitsFor.map(stepName), t) });

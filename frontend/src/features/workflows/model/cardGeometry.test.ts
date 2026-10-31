@@ -35,6 +35,29 @@ describe("cardGeometry's words", () => {
     }
   });
 
+  // Spec: WD-1+3's finding at 1280 px, German: "Agentenschritt" was cut beside its icon and the raised hand. The kind
+  // mark's icons share the header row, so a card is wide enough for them too.
+  it("widens a card for its kind mark's icons, so the kind's word beside them is not cut", () => {
+    const assess = node("assess");
+    // "6 Agentenschritt", its icon and the raised hand, Edit and the chevron.
+    const withIcons = cardGeometry(assess, { density: "standard", open: false, words: { ...words(assess, 16, []), icons: 2, edit: true } });
+    const { characterWidth, chevron, icon } = CARD.words;
+    expect(withIcons.headerLines).toBe(1);
+    expect(withIcons.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 16 * characterWidth + 2 * icon + 2 * chevron - 1);
+  });
+
+  // Spec: taste r2 T1-1 and r3 T3-1 (WD-4): on the run graph a card's line says what its step waits for, so a long one
+  // ("Waits for an answer from someone who may write in this Run.", cut after "thi…" in two lines) takes a third line; the
+  // card grows down, never wider, so a narrow pane beside the Run still frames it.
+  it("gives a run graph card's long line a third line at the card's own width", () => {
+    const review = node("review_annotations");
+    const short = cardGeometry(review, { density: "standard", open: false, words: { ...words(review, 13, []), line: "Done.".length } });
+    const long = cardGeometry(review, { density: "standard", open: false, words: { ...words(review, 13, []), line: "Waits for an answer from someone who may write in this Run.".length } });
+    expect([short.factShown, long.factShown]).toEqual([2, 3]);
+    expect(long.width).toBe(short.width);
+    expect(long.height - short.height).toBe(CARD.factLine);
+  });
+
   it("puts the chips on a second line when the header outgrows the widest card, and moves the ports down with it", () => {
     const assess = node("assess");
     const oneLine = cardGeometry(assess, { density: "standard", open: false, words: words(assess, 14, [15]) });

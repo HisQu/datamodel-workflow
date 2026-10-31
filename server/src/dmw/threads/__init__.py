@@ -84,7 +84,7 @@ from dmw.threads.domain.placements import (
 )
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
 from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
-from dmw.threads.domain.status_projection import ThreadFacts
+from dmw.threads.domain.status_projection import ProjectedValue, ThreadFacts
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     ChangeSetResult,
@@ -335,6 +335,7 @@ __all__ = [
     "PersonalMemoryPolicyName",
     "PlacementEvent",
     "PlacementState",
+    "ProjectedValue",
     "ProviderSpend",
     "ReceivedFrame",
     "RecordedThread",

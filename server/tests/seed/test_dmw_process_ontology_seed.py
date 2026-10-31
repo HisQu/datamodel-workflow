@@ -22,12 +22,11 @@ from dmw.kernel.checks import CheckRequest, InferenceMode, RdfGraphSource, Shape
 from dmw.kernel.config import load_settings
 from dmw.kernel.released_ontologies import released_ontologies, released_ontology
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
-from tests.api.test_dmw_library import _dmw_project, _installing, _log_in_headers, _wait_for
-from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryWorld
+from tests.api.test_dmw_library import _dmw_project, _log_in_headers, _wait_for
 from tests.content.versioning.test_change_set_routes import (
     ADMINISTRATOR_EMAIL,
     PASSWORD,
-    _project_with_reader,
 )
 from tests.seeding.in_process import TestClientTransport
 from tests.support import at
@@ -117,78 +116,72 @@ async def test_the_development_shapes_find_a_missing_german_label_in_either_onto
 
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
-def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path)
-    try:
-        with _installing(settings, tmp_path, SEEDS / "library") as client:
-            fictional, _, _, reader = _project_with_reader(client)
-            headers = _log_in_headers(client)
-            core = str(_wait_for(lambda: _dmw_project(client, headers))["id"])
-            api = DmwApiClient(TestClientTransport(client))
-            user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
-            development = seed_processes(
-                api,
-                read_process_seed(DEVELOPMENT_SEED),
-                project_name="DMW process ontology",
-                user=user,
-            ).project_id
+@pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP)
+def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(
+    shipped_library_world: ShippedLibraryWorld,
+) -> None:
+    client = shipped_library_world.client
+    fictional, reader = shipped_library_world.reader_project, shipped_library_world.reader
+    headers = _log_in_headers(client)
+    core = str(_wait_for(lambda: _dmw_project(client, headers))["id"])
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
+    development = seed_processes(
+        api,
+        read_process_seed(DEVELOPMENT_SEED),
+        project_name="DMW process ontology",
+        user=user,
+    ).project_id
 
-            checks = _get(client, headers, f"/api/projects/{development}/content/ontology/checks")
-            failing = [result for result in _list(checks, "results") if result["status"] != "pass"]
-            assert failing == []
-            # The development shapes and questions ran, beside the library's model shapes.
-            checked = [str(result["check_id"]) for result in _list(checks, "results")]
-            assert any(check.startswith(f"{DEVELOPMENT_SHAPES_ID}@") for check in checked)
-            kinds = [result["kind"] for result in _list(checks, "results")]
-            assert kinds.count("competency_question") == 11
+    checks = _get(client, headers, f"/api/projects/{development}/content/ontology/checks")
+    failing = [result for result in _list(checks, "results") if result["status"] != "pass"]
+    assert failing == []
+    # The development shapes and questions ran, beside the library's model shapes.
+    checked = [str(result["check_id"]) for result in _list(checks, "results")]
+    assert any(check.startswith(f"{DEVELOPMENT_SHAPES_ID}@") for check in checked)
+    kinds = [result["kind"] for result in _list(checks, "results")]
+    assert kinds.count("competency_question") == 11
 
-            own = _modules(client, headers, development)
-            assert {
-                (module["name"], module["graph"], module["library"] is None) for module in own
-            } == {
-                (PROCESS_MODULE, "model", True),
-                (TERMS_MODULE, "model", True),
-                (PROCESS_MODULE, "process", False),
-                (TERMS_MODULE, "model", False),
-            }
-            core_modules = _modules(client, headers, core)
-            assert {(module["name"], module["graph"]) for module in core_modules} == {
-                (PROCESS_MODULE, "process"),
-                (TERMS_MODULE, "model"),
-            }
-            assert all(module["library"] is None for module in core_modules)
-            # Only the closure's core marks the DMW basis (Sol r1 P3).
-            assert {module["name"] for module in own if module["core"]} == {PROCESS_MODULE}
-            assert [module["library"] is None for module in own if module["core"]] == [False]
-            terms = _get(client, headers, f"/api/projects/{core}/content/ontology/terms")
-            assert WORKFLOW in {term["iri"] for term in _list(terms, "terms")}
+    own = _modules(client, headers, development)
+    assert {(module["name"], module["graph"], module["library"] is None) for module in own} == {
+        (PROCESS_MODULE, "model", True),
+        (TERMS_MODULE, "model", True),
+        (PROCESS_MODULE, "process", False),
+        (TERMS_MODULE, "model", False),
+    }
+    core_modules = _modules(client, headers, core)
+    assert {(module["name"], module["graph"]) for module in core_modules} == {
+        (PROCESS_MODULE, "process"),
+        (TERMS_MODULE, "model"),
+    }
+    assert all(module["library"] is None for module in core_modules)
+    # Only the closure's core marks the DMW basis (Sol r1 P3).
+    assert {module["name"] for module in own if module["core"]} == {PROCESS_MODULE}
+    assert [module["library"] is None for module in own if module["core"]] == [False]
+    terms = _get(client, headers, f"/api/projects/{core}/content/ontology/terms")
+    assert WORKFLOW in {term["iri"] for term in _list(terms, "terms")}
 
-            # The words of a version's process ontology come from its pinned core (F73).
-            words = _get(client, headers, f"/api/content/process-terms?project={development}")
-            assert words["core"] != _get(client, headers, "/api/content/process-terms")["core"]
-            assert str(words["core"]).startswith("01a1812f-c444-7725-a8a7-438a45f48f07@")
+    # The words of a version's process ontology come from its pinned core (F73).
+    words = _get(client, headers, f"/api/content/process-terms?project={development}")
+    assert words["core"] != _get(client, headers, "/api/content/process-terms")["core"]
+    assert str(words["core"]).startswith("01a1812f-c444-7725-a8a7-438a45f48f07@")
 
-            # The projects overview shows each project's real pin (BA11-05, H-09).
-            listed = {
-                project["id"]: project
-                for project in client.get("/api/projects", headers=headers).json()
-            }
-            assert listed[core]["basis"] is None
-            assert at(listed[development], "basis", "release") == PROCESS_RELEASE.version
-            assert at(listed[development], "basis", "update_change_set_id") is None
+    # The projects overview shows each project's real pin (BA11-05, H-09).
+    listed = {
+        project["id"]: project for project in client.get("/api/projects", headers=headers).json()
+    }
+    assert listed[core]["basis"] is None
+    assert at(listed[development], "basis", "release") == PROCESS_RELEASE.version
+    assert at(listed[development], "basis", "update_change_set_id") is None
 
-            # The core is for administrators (F62, A2); its items stay readable through a
-            # project that pins it.
-            refused = client.get(f"/api/projects/{core}", headers=reader)
-            assert refused.status_code == 403, refused.text
-            refused = client.get(f"/api/projects/{core}/content/ontology/terms", headers=reader)
-            assert refused.status_code == 403, refused.text
-            basis = _modules(client, reader, fictional)
-            assert (PROCESS_MODULE, "process") in {
-                (module["name"], module["graph"]) for module in basis
-            }
-    finally:
-        release_test_database(settings)
+    # The core is for administrators (F62, A2); its items stay readable through a
+    # project that pins it.
+    refused = client.get(f"/api/projects/{core}", headers=reader)
+    assert refused.status_code == 403, refused.text
+    refused = client.get(f"/api/projects/{core}/content/ontology/terms", headers=reader)
+    assert refused.status_code == 403, refused.text
+    basis = _modules(client, reader, fictional)
+    assert (PROCESS_MODULE, "process") in {(module["name"], module["graph"]) for module in basis}
 
 
 def _modules(

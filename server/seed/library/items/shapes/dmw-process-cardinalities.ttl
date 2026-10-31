@@ -129,6 +129,7 @@ dmwpc:WorkflowStepCardinality a sh:NodeShape ;
 dmwpc:AgentStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:AgentStepDefinition ;
     sh:property [ sh:path dmwp:usesPrompt ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path dmwp:usesAgentInstructions ; sh:maxCount 1 ] ,
         [ sh:path dmwp:sessionMode ; sh:minCount 1 ; sh:maxCount 1 ;
             sh:in ( dmwp:ThreadSession dmwp:IsolatedSession ) ;
             sh:message "An agent step runs in the Thread's session or an isolated one." ] .

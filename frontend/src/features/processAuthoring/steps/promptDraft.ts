@@ -16,9 +16,9 @@ export function promptDraftOf(reference: string): PromptDraft {
   return { kind: "existing", reference };
 }
 
-/** The edit that creates a new prompt; `null` for an existing one. */
-export function newPromptEdit(prompt: PromptDraft, fallbackName: string): ItemEdit | null {
-  if (prompt.kind !== "new") {
+/** The edit that creates a new prompt; `null` for an existing one or none. */
+export function newPromptEdit(prompt: PromptDraft | null, fallbackName: string): (ItemEdit & { readonly operation: "create"; readonly item_id: string }) | null {
+  if (prompt?.kind !== "new") {
     return null;
   }
   const name = prompt.name.trim() === "" ? fallbackName : prompt.name.trim();

@@ -11,6 +11,7 @@ import { itemTypeText } from "../../workflows/inputCards/typeWords";
 import type { ItemAtVersion } from "../prepare";
 import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
+import { valueText } from "../status/valueText";
 import { shownValue, sourceNote, sourceText, type StepNameOf } from "./planText";
 import ValueEditor from "./ValueEditor";
 
@@ -56,7 +57,8 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  */
 export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
-  const prefilledOf = (input: Input) => input.value ?? (input.source === "wired_pending" ? null : input.default);
+  // An input an earlier step's output fills shows what that step made (`made`), never its default (Sol c1, C1-01).
+  const prefilledOf = (input: Input) => (input.made !== null ? null : (input.value ?? (input.source === "wired_pending" ? null : input.default)));
   // The item an item input holds, given here or prefilled: a value holds only its reference.
   const itemReferenceOf = (input: Input): string | null => {
     const held = values?.[keyOf(input)] ?? prefilledOf(input);
@@ -113,7 +115,10 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
               <ResultPicker projectId={pickResultIn} label={input.label} value={given ?? prefilled} required={input.required} onPick={(picked) => { onChange({ ...values, [key]: picked }); }} />
             ) : editable && !(pickIn !== undefined && input.accepts.length === 1) ? (
               <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={given ?? prefilled} onChange={(value) => { onChange({ ...values, [key]: value }); }} />
-            ) : editable ? null : prefilled === null ? null : typeof prefilled === "boolean" ? (
+            ) : editable ? null : input.made !== null ? (
+              // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value.
+              <p className={VALUE_PREVIEW_CLASS}>{valueText(input.made, t)}</p>
+            ) : prefilled === null ? null : typeof prefilled === "boolean" ? (
               <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={prefilled} disabled={true} onChange={() => undefined} />
             ) : (
               <p className={VALUE_PREVIEW_CLASS}>{item === null ? shownValue(prefilled) : item.name}</p>
