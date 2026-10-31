@@ -221,6 +221,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `content-public-only-outside` | protected | Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132) |
 | `threads-internals-private` | protected | Threads (C): other code imports only the package itself, never its submodules |
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
+| `transfer-adapters-skip-thread-storage` | forbidden | Threads' transfer adapters (source reads, tool uploads) take an admitted tool turn; they don't read Thread turns or entries from storage |
 | `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |
 | `threads-services-layers` | layers | Threads' services: use cases on the shared wiring and tool turns, on turns, on the Thread log |
 | `api-route-independence` | independence | Route packages never import one another; shared dependencies and bodies live under dmw.api (S4's import cycle, 5851464e5) |

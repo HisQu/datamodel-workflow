@@ -268,6 +268,20 @@ protected_modules = ["dmw.data.**"]
 allowed_importers = ["dmw.data"]
 broken_contract_guidance = "Export what you need from dmw.data (its __init__) and import it from there."
 
+[[tool.importlinter.contracts]]
+id = "transfer-adapters-skip-thread-storage"
+name = "Threads' transfer adapters (source reads, tool uploads) take an admitted tool turn; they don't read Thread turns or entries from storage"
+type = "forbidden"
+source_modules = ["dmw.threads.frozen_scopes.service", "dmw.threads.services.tool_turns.tool_uploads"]
+forbidden_modules = ["dmw.threads.persistence"]
+allow_indirect_imports = true
+ignore_imports = [
+    # Each admits its own tool turn from storage (F102 S-06); CP-10's one tool-turn service
+    # returns the admitted turn to both.
+    "dmw.threads.frozen_scopes.service -> dmw.threads.persistence.storage",
+    "dmw.threads.services.tool_turns.tool_uploads -> dmw.threads.persistence.storage",
+]
+
 # Layers inside a module (code-structure-2026-10-25 section 7.1): a sub-package imports only the
 # layers below it. ignore_imports is a ratchet of today's upward imports, each with the fix it
 # waits for; the list only shrinks.
