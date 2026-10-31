@@ -28,6 +28,8 @@ export default function AccountsPage() {
   const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
   const { state: groups, reload: reloadGroups, refresh: refreshGroups } = useLoad(loadGroups);
   const waiting = invitations.status === "loaded" ? invitations.value.filter((invitation) => invitation.state === "pending") : [];
+  // What each pending account waits for, as the server says, also where all accounts are listed.
+  const waits = new Map(pending.status === "loaded" ? pending.value.map((account) => [account.userId, account.waitsFor] as const) : []);
 
   return (
     <div className="w-full max-w-4xl space-y-4">
@@ -46,7 +48,7 @@ export default function AccountsPage() {
       <LoadStatus state={accounts} loadingLabel={t("common.loading")} onRetry={reloadAccounts} />
       <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reloadGroups} />
       {accounts.status === "loaded" && groups.status === "loaded" ? (
-        <AccountsTable accounts={accounts.value} groups={groups.value} onChanged={refreshGroups} />
+        <AccountsTable accounts={accounts.value} waits={waits} groups={groups.value} onChanged={refreshGroups} />
       ) : null}
     </div>
   );

@@ -660,7 +660,8 @@ were rejected: a second record that drifts from what people hold.
   `read_project`): everyone with a role, own or through a group, with the strongest role,
   their own role, the groups that give a role or curation, the kinds they curate, and their
   project actions now, from `permitted_actions` per person; an account that isn't active keeps
-  its holdings, shows its state and has no actions. The web app shows it as it is, and the
+  its holdings, shows its state (a pending one what it waits for, `AccountOnboarding.waits_for`)
+  and has no actions. The web app shows it as it is, and the
   settings page reads it again after every change of roles, groups, curation or rules.
   `GET …/members` stays for the other readers.
 - **GP-3 · Default groups.** The installation setting `new_account_groups` (installation

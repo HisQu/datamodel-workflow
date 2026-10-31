@@ -54,7 +54,7 @@ export default function GroupRow({ projectId, group, pathName, curatableKinds, m
           {mayManage ? (
             <Field label={t("projects.settings.groups.roleOf", { name: group.name })} labelHidden={true}>
               {(control) => (
-                <select {...control} className={FORM_COMPACT_CONTROL_CLASS} value={group.role ?? ""} disabled={roleChange.state.status === "submitting"}
+                <select {...control} className={`${FORM_COMPACT_CONTROL_CLASS} min-w-max`} value={group.role ?? ""} disabled={roleChange.state.status === "submitting"}
                   onChange={(event) => { changeRole(event.target.value as ProjectRole | ""); }}>
                   <option value="">{t("projects.settings.groups.noRole")}</option>
                   {PROJECT_ROLE_CHOICES.map((role) => <option key={role} value={role}>{t(`permissionHistory.roles.${role}`)}</option>)}
@@ -79,16 +79,18 @@ export default function GroupRow({ projectId, group, pathName, curatableKinds, m
             </span>
           )}
         </td>
-        <td className="whitespace-nowrap py-2 text-right">
-          {mayManageCurators ? (
-            <AppButton variant="ghost" size="sm" aria-expanded={open === "curation"} onClick={() => { setOpen(open === "curation" ? null : "curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
-          ) : null}
-          {mayManage && own ? (
-            <>
-              <AppButton variant="ghost" size="sm" aria-expanded={open === "members"} onClick={() => { setOpen(open === "members" ? null : "members"); }}>{t("projects.settings.groups.members")}</AppButton>
-              <AppButton variant="ghost" size="sm" onClick={() => { setOpen("delete"); }}>{t("projects.settings.groups.delete")}</AppButton>
-            </>
-          ) : null}
+        <td className="py-2">
+          <div className="flex flex-wrap justify-end gap-x-1">
+            {mayManageCurators ? (
+              <AppButton variant="ghost" size="sm" aria-expanded={open === "curation"} onClick={() => { setOpen(open === "curation" ? null : "curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
+            ) : null}
+            {mayManage && own ? (
+              <>
+                <AppButton variant="ghost" size="sm" aria-expanded={open === "members"} onClick={() => { setOpen(open === "members" ? null : "members"); }}>{t("projects.settings.groups.members")}</AppButton>
+                <AppButton variant="ghost" size="sm" onClick={() => { setOpen("delete"); }}>{t("projects.settings.groups.delete")}</AppButton>
+              </>
+            ) : null}
+          </div>
           {open === "delete" ? (
             <ConfirmAction
               title={t("projects.settings.groups.deleteTitle", { name: group.name })}

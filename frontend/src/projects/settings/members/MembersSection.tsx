@@ -5,6 +5,7 @@ import type { PermittedAction } from "../../../api/permittedActions";
 import { assignKindCurator, listCuratorAssignments, removeCuratorAssignment, type CuratorAssignment } from "../../../api/curatorsApi";
 import { changeMemberRole, PROJECT_ROLE_CHOICES, removeProjectMember, type PersonAccess, type ProjectRole } from "../../../api/projectsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { accountStatus } from "../../../features/administration/accounts/accountStatus";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -140,7 +141,31 @@ function PersonRow({ projectId, person, assignments, curatableKinds, permitted, 
   };
   const member = person.ownRole !== null;
   const throughGroups = new Map(person.sources.flatMap((source) => source.curatedKinds.map((kind) => [kind, source.name] as const)));
+  const groupCuration = person.sources.flatMap(({ groupId, name, curatedKinds }) => (curatedKinds.length === 0 ? [] : [{ groupId, name, kinds: curatedKinds }]));
   const ruled = RULED_ACTIONS.filter((action) => person.actions.has(action));
+  const ownRole = member && permitted.has("manage_members") ? (
+    <Field key="own" label={t("projects.settings.members.roleOf", { name: person.displayName })} labelHidden={true}>
+      {(control) => (
+        <select {...control} aria-describedby={keptBy} className={`${FORM_COMPACT_CONTROL_CLASS} min-w-max`} value={person.ownRole ?? undefined} disabled={roleChange.state.status === "submitting"}
+          onChange={(event) => { changeRole(event.target.value as ProjectRole); }}>
+          {PROJECT_ROLE_CHOICES.map((role) => (
+            <option key={role} value={role} disabled={person.lastProjectAdministrator && role !== person.ownRole}>{t(`permissionHistory.roles.${role}`)}</option>
+          ))}
+        </select>
+      )}
+    </Field>
+  ) : person.ownRole === null ? null : <Chip key="own">{t(`permissionHistory.roles.${person.ownRole}`)}</Chip>;
+  // Where each role comes from, for everyone alike: the one the server names strongest first.
+  const groupRoles = person.sources
+    .flatMap(({ groupId, name, role }) => (role === null ? [] : [{ groupId, name, role }]))
+    .sort((left, right) => Number(right.role === person.role) - Number(left.role === person.role))
+    .map(({ groupId, name, role }) => (
+      <p key={groupId} className="flex flex-wrap items-center gap-1 text-xs">
+        <Chip>{t(`permissionHistory.roles.${role}`)}</Chip>
+        <span className="app-text-muted">{t("projects.settings.members.throughGroup", { group: name })}</span>
+      </p>
+    ));
+  const roles = person.ownRole === person.role ? [ownRole, ...groupRoles] : [...groupRoles, ownRole];
 
   return (
     <Fragment>
@@ -148,48 +173,32 @@ function PersonRow({ projectId, person, assignments, curatableKinds, permitted, 
         <td className="py-2 pr-3">
           <p className="font-semibold">{person.displayName}</p>
           <p className="app-text-muted break-all text-xs">{person.email}</p>
-          {person.accountState === "active" ? null : <Chip>{t(`administration.accounts.states.${person.accountState}`)}</Chip>}
+          {person.accountState === "active" ? null : <Chip>{accountStatus(t, person.accountState, person.waitsFor)}</Chip>}
         </td>
-        <td className="py-2 pr-3">
-          {member && permitted.has("manage_members") ? (
-            <Field label={t("projects.settings.members.roleOf", { name: person.displayName })} labelHidden={true}>
-              {(control) => (
-                <select {...control} aria-describedby={keptBy} className={FORM_COMPACT_CONTROL_CLASS} value={person.ownRole ?? undefined} disabled={roleChange.state.status === "submitting"}
-                  onChange={(event) => { changeRole(event.target.value as ProjectRole); }}>
-                  {PROJECT_ROLE_CHOICES.map((role) => (
-                    <option key={role} value={role} disabled={person.lastProjectAdministrator && role !== person.ownRole}>{t(`permissionHistory.roles.${role}`)}</option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          ) : (
-            <Chip>{t(`permissionHistory.roles.${person.role}`)}</Chip>
-          )}
-          {person.sources.flatMap(({ groupId, name, role }) => (role === null ? [] : [
-            <p key={groupId} className="app-text-muted mt-1 text-xs">
-              {t("projects.settings.members.throughGroup", { group: name, role: t(`permissionHistory.roles.${role}`) })}
-            </p>,
-          ]))}
+        <td className="space-y-1 py-2 pr-3">
+          {roles}
           {permitted.has("manage_members") && person.lastProjectAdministrator ? (
             <p id={lastAdministratorHintId} className="app-text-muted mt-1 text-xs">{t("projects.settings.members.lastAdministrator")}</p>
           ) : null}
           {roleChange.state.status === "failed" ? <ErrorNotice error={roleChange.state.error} /> : null}
         </td>
         <td className="py-2 pr-3">
-          <CurationCell summary={curationSummary(person.curatedKinds, person.singleItemCurations, curatableKinds)} />
+          <CurationCell summary={curationSummary(ownKindWide(assignments, person.userId), person.singleItemCurations, curatableKinds)} throughGroups={groupCuration} />
         </td>
         <td className="py-2 pr-3">
           <div className="flex flex-wrap gap-1">
             {ruled.map((action) => <Chip key={action}>{t(`projects.settings.members.ruled.${action}`)}</Chip>)}
           </div>
         </td>
-        <td className="whitespace-nowrap py-2 text-right">
-          {member && permitted.has("manage_curators") ? (
-            <AppButton variant="ghost" size="sm" aria-expanded={open === "curation"} onClick={() => { setOpen(open === "curation" ? null : "curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
-          ) : null}
-          {member && permitted.has("manage_members") ? (
-            <AppButton variant="ghost" size="sm" disabled={person.lastProjectAdministrator} aria-describedby={keptBy} onClick={() => { setOpen("remove"); }}>{t("projects.settings.members.remove")}</AppButton>
-          ) : null}
+        <td className="py-2">
+          <div className="flex flex-wrap justify-end gap-x-1">
+            {member && permitted.has("manage_curators") ? (
+              <AppButton variant="ghost" size="sm" aria-expanded={open === "curation"} onClick={() => { setOpen(open === "curation" ? null : "curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
+            ) : null}
+            {member && permitted.has("manage_members") ? (
+              <AppButton variant="ghost" size="sm" disabled={person.lastProjectAdministrator} aria-describedby={keptBy} onClick={() => { setOpen("remove"); }}>{t("projects.settings.members.remove")}</AppButton>
+            ) : null}
+          </div>
         </td>
         {open === "remove" ? (
           <ConfirmAction

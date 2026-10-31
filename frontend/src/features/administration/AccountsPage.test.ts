@@ -172,6 +172,16 @@ it("says what a pending account waits for and who invited it, without an approva
   expect([...row?.querySelectorAll("button") ?? []].map((button) => button.textContent)).toEqual(["Reject"]);
 });
 
+it("says in all accounts what a pending account waits for, as the pending list does", async () => {
+  const eva = accounts.find((account) => account.id === "fictional-e");
+  if (eva === undefined) throw new Error("Eva missing");
+  pending = [{ ...eva, waits_for: "approval", invitation: null }];
+  await render();
+  const row = accountRows().find((candidate) => candidate.textContent.includes("eva@example.org"));
+  expect(row?.textContent).toContain("Pending approval");
+  expect(row?.textContent).not.toContain("Email not confirmed");
+});
+
 it("lists open invitations with what they give, and revokes one", async () => {
   invitations = [
     offer(),

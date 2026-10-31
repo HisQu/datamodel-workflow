@@ -72,7 +72,7 @@ export default function ResetPasswordPage() {
             type="password"
             aria-label={t("reset.newPassword")}
             placeholder={t("reset.newPassword")}
-            className={`mb-1 ${FORM_CONTROL_CLASS}`}
+            className={`mb-3 ${FORM_CONTROL_CLASS}`}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
@@ -80,7 +80,6 @@ export default function ResetPasswordPage() {
             autoComplete="new-password"
             required
           />
-          <p className="app-text-muted mb-3 text-xs">{t("newAccount.passwordHint")}</p>
           <input
             type="password"
             aria-label={t("reset.confirmPassword")}
