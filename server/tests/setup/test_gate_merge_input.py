@@ -6,15 +6,20 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
+import json
+import subprocess
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.setup.gate_support import FICTIONAL_COMMIT
 from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
-    import argparse
     from pathlib import Path
+
+    from tests.setup.gate_support import Unit
 
 REFUSALS = {
     "conflict": "notes.txt",
@@ -24,59 +29,67 @@ REFUSALS = {
 
 
 # Spec: F2 refuses, before any work, a full gate that would run the tray stage on a Linux host:
-# a Linux fleet target, or this host for a local run (F2 Sol r1 S1). A static gate has no tray
-# stage, so it goes ahead, as does a full gate without tray changes or on Windows.
+# a Linux lane, or this host when it runs Linux (F2 Sol r1 S1). The database-free lane has no
+# tray stage, so it goes ahead, as does a full gate without tray changes or on Windows.
 @pytest.mark.parametrize(
-    ("argv", "tray", "linux_here", "refused"),
+    ("lane", "tray", "linux_here", "refused"),
     [
-        (["--on", "linux-full", "--purpose", "build"], "run", False, True),
-        (["--on", "linux-full", "--purpose", "build"], "skip", False, False),
-        (["--on", "linux"], "run", False, False),
-        (["--local"], "run", True, True),
-        (["--local", "--static-only"], "run", True, False),
-        (["--local"], "run", False, False),
+        ("linux-full", True, False, True),
+        ("linux-full", False, False, False),
+        ("linux", True, False, False),
+        ("this-pc", True, True, True),
+        ("this-pc", True, False, False),
     ],
 )
 def test_a_linux_host_never_runs_the_tray_stage(
-    monkeypatch: pytest.MonkeyPatch, argv: list[str], tray: str, *, linux_here: bool, refused: bool
+    monkeypatch: pytest.MonkeyPatch, lane: str, *, tray: bool, linux_here: bool, refused: bool
 ) -> None:
-    cli = importlib.import_module("gate_runner.cli")
-    here = dataclasses.replace(cli.fleet.TARGETS["this-pc"], linux=linux_here)
-    monkeypatch.setitem(cli.fleet.TARGETS, "this-pc", here)
-    arguments = cli.parser().parse_args([*argv, "--check-tray", tray])
-    if not arguments.local:
-        arguments = cli.with_target_options(arguments)
+    plan = importlib.import_module("gate_runner.plan")
+    here = dataclasses.replace(plan.LANES["this-pc"], linux=linux_here)
+    monkeypatch.setitem(plan.LANES, "this-pc", here)
+    found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=tray)
+    request = plan.Request(lane=lane)
     if refused:
-        with pytest.raises(cli.GateError, match="--on this-pc"):
-            cli.refuse_unrunnable_options(arguments)
+        with pytest.raises(plan.GateError, match="--on this-pc"):
+            plan.unit_for(request, FICTIONAL_COMMIT, found)
     else:
-        cli.refuse_unrunnable_options(arguments)
+        unit = plan.unit_for(request, FICTIONAL_COMMIT, found)
+        assert (plan.Stage.TRAY in unit.stages) == (tray and lane == "this-pc")
 
 
-# Spec: F2: the submitting checkout selects the tray stage (cli.main) and the fleet job's step
-# carries the choice; the job's own gate, on a Linux host whose snapshot has no origin/v2, uses
-# it and never selects again, so a fleet gate without tray changes is not refused there.
-def test_a_fleet_job_keeps_the_tray_choice_it_was_given(
+# Spec: GR-1 (31 Oct 2026): the submitting checkout plans the stages, and the fleet job runs the
+# unit it was given; on a Linux host whose snapshot has no origin/v2 it never plans again, so a
+# fleet gate without tray changes is not refused there.
+def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     fleet = importlib.import_module("gate_runner.fleet")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda: {"name": "gta"})
-    submitted = cli.parser().parse_args(["--on", "linux-full", "--purpose", "build"])
-    submitted.packaged_install, submitted.check_tray = "skip", "skip"
-    spec = fleet.job("linux-full", "0" * 40, tmp_path, cli.forwarded(submitted), None)
-    steps = spec["steps"]
-    assert isinstance(steps, list)
-    (step,) = steps
+    plan = importlib.import_module("gate_runner.plan")
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {"name": "gta"})
+    found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    submitted = plan.unit_for(
+        plan.Request(lane="linux-full", purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found
+    )
+    spec = fleet.job(submitted, tmp_path)
+    (step,) = spec["steps"]
     on_the_worker = step[step.index("scripts/gate.py") + 1 :]
-    linux = dataclasses.replace(fleet.TARGETS["this-pc"], linux=True)
-    monkeypatch.setitem(fleet.TARGETS, "this-pc", linux)
-    monkeypatch.setattr(cli.levels, "classified", lambda: None)  # would select the tray stage
-    monkeypatch.setenv("FLEET_OUT", str(tmp_path))
-    gated: list[str] = []
-    monkeypatch.setattr(cli, "local_gate", lambda arguments: gated.append(arguments.check_tray))
-    cli.main(on_the_worker)
-    assert gated == ["skip"]
+    monkeypatch.setattr(
+        cli.levels, "classified", lambda: pytest.fail("a fleet job's gate plans nothing")
+    )
+    for name, value in {**spec["env"], "FLEET_OUT": str(tmp_path)}.items():
+        monkeypatch.setenv(name, value)
+    ran: list[Unit] = []
+
+    def local_gate(unit: Unit, **_kwargs: object) -> int:
+        ran.append(unit)
+        return 0
+
+    monkeypatch.setattr(cli, "local_gate", local_gate)
+
+    assert cli.main(on_the_worker) == 0
+    assert ran == [dataclasses.replace(submitted, workers=spec["requires"]["cores"])]
+    assert plan.Stage.TRAY not in submitted.stages
 
 
 # Spec: PI-5 gates the merge tree without refs; a HEAD containing origin/v2 is gated as it is;
@@ -101,15 +114,16 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
     # No tray change: on a Linux host the tray refusal would come first (F2).
-    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: False)
+    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: None if state.endswith("here") else "fleet")
     inputs: list[str] = []
 
-    def job(_target: str, rev: str, *_args: object, **_kwargs: object) -> dict[str, object]:
-        inputs.append(rev)
+    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+        inputs.append(unit.revision)
         return {}
 
-    def local_gate(_arguments: argparse.Namespace) -> int:
+    def local_gate(_unit: object, **_kwargs: object) -> int:
         inputs.append("the local fallback")
         return 0
 
@@ -136,8 +150,8 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     assert git(shared, "show-ref") == refs
 
 
-# Spec: PI-4/5 Sol r4 R4-1: a merge gate checks HEAD as it is, also when origin/v2 moves after its
-# preflight passed (a fetch in between): it never swaps in a merge commit.
+# Spec: PI-4/5 Sol r4 R4-1: a merge gate checks HEAD as it is, also when origin/v2 moves after it
+# was read (a fetch while the gate plans): it never swaps in a merge commit.
 def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_preflight(
     shared: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -145,23 +159,108 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
     fleet = importlib.import_module("gate_runner.fleet")
     tip = git(shared, "rev-parse", "HEAD").strip()
     moved = git(shared, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", "fetched").strip()
-    preflight = cli.refuse_unrunnable_options
     inputs: list[str] = []
+    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
 
-    def preflight_then_fetch(arguments: argparse.Namespace) -> None:
-        preflight(arguments)
+    def classified_then_fetch(*_args: object) -> SimpleNamespace:
         git(shared, "update-ref", "refs/remotes/origin/v2", moved)
+        return no_stage
 
-    def job(_target: str, rev: str, *_args: object, **_kwargs: object) -> dict[str, object]:
-        inputs.append(rev)
+    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+        inputs.append(unit.revision)
         return {}
 
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
-    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: False)  # no tray change
-    monkeypatch.setattr(cli, "refuse_unrunnable_options", preflight_then_fetch)
+    monkeypatch.setattr(cli.levels, "classified", classified_then_fetch)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
     monkeypatch.setattr(fleet, "job", job)
 
     assert cli.main(["--dry-run", "--purpose", "merge", "--decides", "a fictional batch"]) == 0
     assert inputs == [tip]
+
+
+# Spec: Sol r1 on slice 1 (31 Oct 2026): HEAD and the integration commit are read once, so the
+# commit classified is the commit gated, also when HEAD moves while the gate is submitted.
+def test_the_commit_classified_is_the_commit_gated(
+    shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    fleet = importlib.import_module("gate_runner.fleet")
+    first = git(shared, "rev-parse", "HEAD").strip()
+    commit(shared, "later.txt", "a commit landing while the gate is submitted\n")
+    later = git(shared, "rev-parse", "HEAD").strip()
+    heads = iter([first, later, later])
+    classified_at: list[str] = []
+    gated: list[str] = []
+
+    def classified(_root: Path, tip: str, _integration: str) -> SimpleNamespace:
+        classified_at.append(tip)
+        return SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+
+    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+        gated.append(unit.revision)
+        return {}
+
+    monkeypatch.setattr(cli, "ROOT", shared)
+    monkeypatch.setattr(cli, "head", lambda **_: next(heads))
+    monkeypatch.setattr(cli.levels, "classified", classified)
+    monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "job", job)
+
+    assert cli.main(["--dry-run", "--purpose", "build"]) == 0
+    assert gated == classified_at == [first]
+
+
+# Spec: Sol r1 and r2 on slice 1 (31 Oct 2026): the GTA a fleet job is given is the one the
+# commit it gates pins, fetched from the repository that pin names, not from this checkout's.
+def test_the_pinned_gta_is_read_at_the_gated_commit(
+    shared: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    gta_input = importlib.import_module("gate_runner.gta_input")
+
+    def pin(gta_commit: str, repository: str = "HisQu/GTA") -> None:
+        requirement = f"gta @ git+ssh://git@example.invalid/{repository}.git@{gta_commit}"
+        schema = {
+            "$defs": {"GtaConfiguration": {"properties": {"requirement": {"default": requirement}}}}
+        }
+        (shared / gta_input.SCHEMA_PATH).parent.mkdir(parents=True, exist_ok=True)
+        commit(shared, gta_input.SCHEMA_PATH, json.dumps(schema))  # noqa: TID251 - a fictional schema
+
+    pin("a" * 40, "HisQu/GTA-committed")
+    gated = git(shared, "rev-parse", "HEAD").strip()
+    pin("b" * 40, "HisQu/GTA-later")
+    monkeypatch.setattr(gta_input, "ROOT", shared)
+    monkeypatch.setattr(gta_input, "MIRROR", tmp_path / "gta.git")
+    fetched: list[list[str]] = []
+    capture = gta_input.capture
+
+    def fetch(argv: list[str], **kwargs: object) -> object:
+        if "fetch" in argv:
+            fetched.append(argv[argv.index("fetch") + 2 :])
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        return capture(argv, **kwargs)
+
+    monkeypatch.setattr(gta_input, "capture", fetch)
+
+    assert gta_input.pinned_commit(gated) == "a" * 40
+    assert gta_input.pinned_commit(git(shared, "rev-parse", "HEAD").strip()) == "b" * 40
+    assert gta_input.fleet_input(gated)["source"] == {
+        "git": (tmp_path / "gta.git").as_posix(),
+        "rev": "a" * 40,
+    }
+    assert fetched == [["git@example.invalid:HisQu/GTA-committed.git", "a" * 40]]
+
+
+# Spec: Sol r3 on slice 1 (31 Oct 2026): a gated commit whose schema is empty is refused; its
+# pin is never taken from this checkout's file instead.
+def test_an_empty_schema_at_the_gated_commit_is_refused(
+    shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gta_input = importlib.import_module("gate_runner.gta_input")
+    (shared / gta_input.SCHEMA_PATH).parent.mkdir(parents=True, exist_ok=True)
+    commit(shared, gta_input.SCHEMA_PATH, "")
+    monkeypatch.setattr(gta_input, "ROOT", shared)
+
+    with pytest.raises(gta_input.GateError, match="to read the pinned GTA from"):
+        gta_input.pinned_requirement(git(shared, "rev-parse", "HEAD").strip())

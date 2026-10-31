@@ -38,7 +38,7 @@ class Scope(StrEnum):
     SELECTED_SERVER = "selected-server"
     """Only the named server test paths (`--tests`)."""
     STATIC_ONLY = "static-only"
-    """Only the database-free checks (`--static-only`)."""
+    """Only the database-free checks (the `linux` lane, plan.py)."""
 
 
 class PhaseStatus(StrEnum):

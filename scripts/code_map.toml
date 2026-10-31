@@ -94,11 +94,16 @@ contract = [
   "server/seed/dmw-process-ontology",
 ]
 # L3: the enforcement surfaces, and paths naming them. The sandbox is the connector's tool
-# sandbox; the disposable stacks of `just sandbox` (scripts/, frontend/scripts/) enforce nothing.
+# sandbox: its SDK and guard, the runtimes that launch a tool with its grants, the grants, and
+# the child environment's allow-list; the disposable stacks of `just sandbox` (scripts/,
+# frontend/scripts/) enforce nothing.
 security = [
   "server/src/dmw/accounts", "server/src/dmw/api/routes/accounts", "frontend/src/session",
   "frontend/nginx.conf",
   "deploy", "compose.production.yml", "compose.caddy.yml", "connector/tool-sdk",
+  "connector/src/tools/toolRunner.ts", "connector/src/tools/toolEnvironment.ts",
+  "connector/src/tools/node/nodeToolRuntime.ts", "connector/src/tools/python/pythonToolRuntime.ts",
+  "connector/src/childProcess/environment.ts",
   "server/src/dmw/api/security_headers.py", "**/*permission*", "connector/**/*sandbox*",
   "**/*sign_in*",
   "**/*signin*", "**/*sign-in*", "**/*pairing*", "**/*credential*", "**/*password*",
