@@ -30,6 +30,7 @@ class InstallationSettingName(StrEnum):
     NEW_PROJECTS = "new_projects"
     SERVER_KEY_GROUPS = "server_key_groups"
     DELETED_PROJECT_RESTORE_DAYS = "deleted_project_restore_days"
+    NEW_ACCOUNT_GROUPS = "new_account_groups"
 
 
 DEFAULT_DELETED_PROJECT_RESTORE_DAYS: Final = 30
@@ -56,6 +57,11 @@ class InstallationSettings:
     deleted_project_restore_days: int = DEFAULT_DELETED_PROJECT_RESTORE_DAYS
     """How many days an administrator can restore a deleted project before it may be purged
     (F121, built provisionally). Within `DELETED_PROJECT_RESTORE_DAYS_RANGE`."""
+    new_account_groups: frozenset[GroupId] = frozenset()
+    """The installation groups every new account joins when it first becomes active, as
+    Keycloak's and Atlassian's default groups (Johannes, 30 Oct: "new users to be put in a
+    default group"; F133, built provisionally). Existing accounts keep their groups (PP-D3).
+    None at the first start, and in records made before the setting existed."""
 
     @classmethod
     def from_configuration(cls, settings: AccountsSettings) -> Self:

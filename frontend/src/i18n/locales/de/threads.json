@@ -613,6 +613,10 @@
     "turn_open": "Der Agent arbeitet. Warten Sie oder brechen Sie den Zug ab."
   },
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
+  "routeNotReady": {
+    "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
+    "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an und versuchen Sie es erneut."
+  },
   "search": {
     "entry": "Eintrag #{{number}}",
     "label": "Durchläufe durchsuchen",
@@ -911,7 +915,12 @@
     "tools": "Werkzeuge"
   },
   "turnActivity": {
+    "agentsAtOnce_one": "Dort arbeitet höchstens ein Agent gleichzeitig.",
+    "agentsAtOnce_other": "Dort arbeiten höchstens {{count}} Agenten gleichzeitig.",
     "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
+    "changeAgentsAtOnce": "Auf {{pc}} ändern",
+    "fetchingModel": "Lädt das Embedding-Modell",
+    "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Werkzeug läuft",
     "waitingForSlot": "Wartet auf einen freien Platz auf {{pc}}",
     "workDone": "{{done}} von {{total}}"

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.ontology_core import PACKAGED_CORE
 from dmw.content.process.graph.process_graph import (
@@ -139,6 +140,7 @@ def graph_of(
             content_version=HEAD,
             project_id=project,
             versions=tuple(versions),
+            types=core_types(),
             curators=curators if curators is not None else EVERY_KIND_CURATED,
         ),
         IRIS,

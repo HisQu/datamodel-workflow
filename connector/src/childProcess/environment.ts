@@ -17,6 +17,8 @@ export type ChildEnvironmentPolicy =
   | { readonly kind: "uv"; readonly gitOverSsh: boolean }
   /** The GTA sidecar (`gta serve --stdio`). */
   | { readonly kind: "gta_sidecar" }
+  /** Fetching a local model a tool names into the PC's model folder, from its public host: no token. */
+  | { readonly kind: "model_fetch" }
   /** The user's Git, for hosted workspaces; it talks HTTP to DMW, with a token DMW adds. */
   | { readonly kind: "git" };
 
@@ -59,6 +61,7 @@ function passedBy(policy: ChildEnvironmentPolicy, platform: NodeJS.Platform): re
     case "uv":
       return policy.gitOverSsh ? [...passedToPython, "SSH_AUTH_SOCK", "GIT_SSH", "GIT_SSH_COMMAND"] : passedToPython;
     case "gta_sidecar":
+    case "model_fetch":
       return passedToPython;
     case "git":
       return passedToGit;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CuratorAssignment } from "../../../api/curatorsApi";
-import { curationChanges, curationSummary } from "./curationSummary";
+import { curationChanges, curationSummary, ownKindWide } from "./curationSummary";
 
 /** As the server lists them: the curatable kinds come from its settings response. */
 const KINDS = ["artifact", "corpus", "knowledge_data", "ontology_module", "step", "tool"];
@@ -9,19 +9,20 @@ const kindWide = (userId: string, itemKind: string): CuratorAssignment => ({ ass
 
 describe("curationSummary", () => {
   it("says a creator curates every kind", () => {
-    const summary = curationSummary(KINDS.map((kind) => kindWide("cora", kind)), "cora", KINDS);
+    const summary = curationSummary([...KINDS].reverse(), 0, KINDS);
     expect(summary.everyKind).toBe(true);
     expect(summary.kindWide).toEqual(KINDS);
   });
 
-  it("lists one member's kinds in a fixed order and counts single items apart", () => {
-    const assignments = [
-      kindWide("ben", "tool"),
-      kindWide("ben", "ontology_module"),
-      kindWide("cora", "shapes"),
-      { assignmentId: "one", userId: "ben", itemKind: "step", itemId: "a-step" },
-    ];
-    expect(curationSummary(assignments, "ben", KINDS)).toEqual({ kindWide: ["ontology_module", "tool"], everyKind: false, singleItems: 1 });
+  it("lists the kinds in the server's order, unknown ones last, and counts single items apart", () => {
+    expect(curationSummary(["tool", "shapes", "ontology_module"], 1, KINDS)).toEqual({ kindWide: ["ontology_module", "tool", "shapes"], everyKind: false, singleItems: 1 });
+  });
+});
+
+describe("ownKindWide", () => {
+  it("takes one member's kind-wide assignments, not single items or other members'", () => {
+    const assignments = [kindWide("ben", "tool"), kindWide("cora", "shapes"), { assignmentId: "one", userId: "ben", itemKind: "step", itemId: "a-step" }];
+    expect(ownKindWide(assignments, "ben")).toEqual(["tool"]);
   });
 });
 

@@ -11,6 +11,7 @@ import { parseCollectionVersionRef, parseDocumentVersionRef } from "../../../sha
 import { useProjects } from "../../../projects/projectContext";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProcess, type ProcessScope } from "../data/useProcess";
+import { useWorkflowPlans } from "../data/useWorkflowPlans";
 import EditAddressRedirect from "../../threads/prepare/author/EditAddressRedirect";
 import { stepProgressOf, type StepProgressState } from "../../../api/threads/threadDecoders";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
@@ -64,6 +65,7 @@ function WorkflowViewOf({ reference }: { reference: string }) {
   const run = useThreadRun(searchParams.get(WORKFLOW_THREAD_PARAMETER), reference);
   // A Thread's run reads its project items as the Thread does, at its bound content version (F103).
   const { state, reload } = useProcess(reference, run?.scope ?? null);
+  const plans = useWorkflowPlans(reference, run?.scope ?? null);
   useTabTitle(state.status === "loaded" ? { kind: "workflow", name: state.value.workflow.name } : null);
   const setDisplay = (next: ProcessDisplay) => {
     setSearchParams(
@@ -115,6 +117,7 @@ function WorkflowViewOf({ reference }: { reference: string }) {
           </header>
           <ProcessView
             process={state.value}
+            plans={plans}
             display={display}
             onDisplayChange={setDisplay}
             density={density}

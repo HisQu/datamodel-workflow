@@ -1,6 +1,6 @@
 import { downloadsByItself, offersInstallPage, programMissingOf, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { bundledProgramOf, pinnedDownloadOf } from "../agentPrograms/bundledPrograms.js";
-import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry } from "../approvalPage/agentControl.js";
+import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry, AgentsAtOnce } from "../approvalPage/agentControl.js";
 import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { agentProgramOf, builtInAgents, isBuiltInAgent, neverAskingModeOf } from "../config/agentCatalogue.js";
@@ -113,6 +113,25 @@ export class RuntimeAgentControl implements AgentControl {
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;
       this.input.logger.log("warn", "agent_permission_mode_refused", { agent_id: agentId, problem: error.message });
+      return false;
+    }
+  }
+
+  agentsAtOnce(): AgentsAtOnce {
+    return this.input.configuration.limits.agents_at_once;
+  }
+
+  /** The running limits object is the one the slot registry reads at each check, so it applies at once (CN-14). */
+  setAgentsAtOnce(value: AgentsAtOnce): boolean {
+    try {
+      if (new ConfigurationWriter(this.input.configurationFile).setAgentsAtOnce(value) === "unchanged" && this.agentsAtOnce() === value) return true;
+      this.input.configuration.limits.agents_at_once = value;
+      this.input.logger.log("info", "agents_at_once_set", { agents_at_once: value });
+      this.reporter?.settingsChanged();
+      return true;
+    } catch (error) {
+      if (!(error instanceof ConfigurationError)) throw error;
+      this.input.logger.log("warn", "agents_at_once_refused", { problem: error.message });
       return false;
     }
   }

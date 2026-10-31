@@ -315,7 +315,7 @@
       "title": "Too many tool calls"
     },
     "tool_consent_required": {
-      "message": "This version of the tool has not run on the host's PC before. Its owner approves it on that PC's approval page; then run the step again.",
+      "message": "This version of the tool has not run on the host's PC before. Its owner approves it on that PC's approval page; then the step continues by itself.",
       "title": "Approve this tool on the host's PC"
     },
     "tool_environment_failed": {
@@ -329,6 +329,10 @@
     "tool_input_unavailable": {
       "message": "It may be a file on that PC that has moved, or a document the server couldn't send. Details say which; run the step again once it's there.",
       "title": "An input the tool needs isn't available"
+    },
+    "tool_model_unavailable": {
+      "message": "Downloading it to that PC failed. Details say why; run the step again once that's fixed.",
+      "title": "The embedding model isn't on that PC yet"
     },
     "tool_not_allowed": {
       "message": "The agent asked for a DMW tool this turn may not use.",
@@ -347,7 +351,7 @@
       "title": "The tool's result couldn't be sent to DMW"
     },
     "tool_runtime_unavailable": {
-      "message": "It lacks the embedding model or a newer DMW Connector.",
+      "message": "It needs a newer DMW Connector or the tool's runtime.",
       "title": "That PC can't run this kind of tool"
     },
     "tool_timed_out": {

@@ -25,7 +25,13 @@ from dmw.threads.domain.entries import ThreadEntry
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.status_projection import ThreadFacts, ThreadProjection
 from dmw.threads.domain.viewer_actions import ThreadViewer
-from dmw.threads.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind, WorkProgressEvent
+from dmw.threads.protocol.progress import (
+    ModelDownloadEvent,
+    ProgressEvent,
+    ToolCallStatus,
+    ToolKind,
+    WorkProgressEvent,
+)
 
 MAXIMUM_LISTED_THREADS: Final = 200
 
@@ -128,6 +134,8 @@ class TurnSnapshotMessage(LiveModel):
     tool_calls: list[ToolCallSnapshot]
     work: WorkProgressEvent | None = None
     """A tool's latest count of its work, for its progress bar (F67)."""
+    model_download: ModelDownloadEvent | None = None
+    """The bytes of the local model fetched for a tool run before its work starts (V-4)."""
 
 
 class ThreadListing(LiveModel):

@@ -1,7 +1,7 @@
-import fs from "node:fs";
 import path from "node:path";
 
 import { readJsonFile, writeJsonFileAtomically } from "../../storage/atomicJsonFile.js";
+import { ExclusiveLock, LockBusyError } from "../../storage/exclusiveLock.js";
 import type { ToolDetails } from "./toolDetails.js";
 
 /**
@@ -66,10 +66,8 @@ export interface LibraryOffer extends LibraryLabel {
 const answersFileName = "tool-consent.json";
 const requestsFileName = "tool-consent-requests.json";
 const librariesFileName = "tool-consent-libraries.json";
-/** Held while one answer is read and written, by `run` and the `tools` command alike. */
-const lockFileName = "tool-consent.lock";
-/** A write takes milliseconds: a lock older than this was left by a process that ended. */
-const staleLockMilliseconds = 5000;
+/** Held while one answer is read and written, by `run` and the `tools` command alike (`ExclusiveLock`). */
+const lockFileName = "tool-consent-lock.sqlite";
 const lockWaitMilliseconds = 2000;
 /** Library versions kept for the page; older ones are asked tool by tool again. */
 const maximumKeptLibraryOffers = 10;
@@ -212,26 +210,21 @@ export class ToolConsentStore {
   }
 
   /**
-   * Runs `change` holding the lock file, which another process's answer holds only for
-   * milliseconds; waits up to two seconds for it, and takes over one its process left.
+   * Runs `change` holding the store's lock, which another process's answer holds only for
+   * milliseconds; waits up to two seconds for it. A holder keeps it until it is done or ends.
    */
   private locked<T>(change: () => T): T {
-    const deadline = Date.now() + lockWaitMilliseconds;
-    for (;;) {
-      try {
-        fs.writeFileSync(this.lockFile, String(process.pid), { flag: "wx" });
-        break;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-        if (lockAge(this.lockFile) > staleLockMilliseconds) fs.rmSync(this.lockFile, { force: true });
-        else if (Date.now() > deadline) throw new Error("Another answer to a tool approval is being written; try again.", { cause: error });
-        else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
-      }
+    let lock: ExclusiveLock;
+    try {
+      lock = ExclusiveLock.acquire(this.lockFile, lockWaitMilliseconds);
+    } catch (error) {
+      if (error instanceof LockBusyError) throw new Error("Another answer to a tool approval is being written; try again.", { cause: error });
+      throw error;
     }
     try {
       return change();
     } finally {
-      fs.rmSync(this.lockFile, { force: true });
+      lock.release();
     }
   }
 
@@ -258,14 +251,5 @@ export class ToolConsentStore {
   private requests(): readonly ToolConsentRequest[] {
     const file = readJsonFile(this.requestsFile) as RequestsFile | undefined;
     return (file?.requests ?? []).map((request) => ({ ...requestDefaults, ...request }) as ToolConsentRequest);
-  }
-}
-
-/** How long ago the lock file was written; 0 when it is gone already. */
-function lockAge(lockFile: string): number {
-  try {
-    return Date.now() - fs.statSync(lockFile).mtimeMs;
-  } catch {
-    return 0;
   }
 }

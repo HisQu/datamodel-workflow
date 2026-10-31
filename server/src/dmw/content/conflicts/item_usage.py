@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from dmw.content.domain.project_items import ProjectItemVersion
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.rdf.canonical_graphs import CanonicalGraph
@@ -59,17 +60,20 @@ class ItemUsage:
     """For steps and Workflows: per term, the pinned version that uses it."""
 
 
-def connected_item_usages(
+def connected_item_usages(  # noqa: PLR0913 - how the head is read and what changed
     store: VersionStore,
     head: GitObjectId,
     *,
     codec: ItemFileCodec,
+    types: TypeModel,
     changed_terms: frozenset[str],
     own_changes: Mapping[ItemId, frozenset[str]],
 ) -> list[ItemUsage]:
     """Every item at `head` that uses a changed term. `own_changes` are, per ontology
-    module, the terms its own diff changed: a module is not connected to its own change."""
-    reader = _PinnedReader(store, codec, changed_terms)
+    module, the terms its own diff changed: a module is not connected to its own change.
+    `types` are the data types at `head`, which an agent step's declared defaults are read
+    against."""
+    reader = _PinnedReader(store, codec, types, changed_terms)
     usages: list[ItemUsage] = []
     for item_file in list_item_files(store, head):
         reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
@@ -88,13 +92,18 @@ def connected_item_usages(
 class _PinnedReader:
     """Reads item versions by reference, so pinned versions are read as pinned."""
 
-    __slots__ = ("_changed_terms", "_codec", "_store")
+    __slots__ = ("_changed_terms", "_codec", "_store", "_types")
 
     def __init__(
-        self, store: VersionStore, codec: ItemFileCodec, changed_terms: frozenset[str]
+        self,
+        store: VersionStore,
+        codec: ItemFileCodec,
+        types: TypeModel,
+        changed_terms: frozenset[str],
     ) -> None:
         self._store = store
         self._codec = codec
+        self._types = types
         self._changed_terms = changed_terms
 
     def version(self, reference: VersionRef) -> ProjectItemVersion | None:
@@ -121,11 +130,10 @@ class _PinnedReader:
             case LabelListContent(labels=labels):
                 return frozenset(iri for label in labels for iri in label.ontology_terms), {}
             case StepContent(definition=AgentStepDefinition()):
-                fields = content.model_dump(mode="json")
                 return self._through(
                     VersionRef.parse(text)
                     for _path, text in structured_references(
-                        fields, {}, purpose=ReferencePurpose.RUN
+                        content, {}, purpose=ReferencePurpose.RUN, types=self._types
                     )
                 )
             case StepContent(definition=ToolStepDefinition(tool_reference=VersionRef() as tool)):

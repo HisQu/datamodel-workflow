@@ -3,11 +3,11 @@ import type { Group } from "../../../api/groupsApi";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { groupPathName } from "../groups/groupNames";
+import { groupPathName } from "./groupNames";
 
-interface ServerKeyGroupsFieldProps {
+interface GroupChoiceFieldProps {
   legend: string;
-  hint: string;
+  hint?: string;
   /** Shown when there is nothing to choose. */
   none: string;
   groupIds: readonly string[];
@@ -24,12 +24,12 @@ interface ServerKeyGroupsFieldProps {
 }
 
 /**
- * Groups for the server's paid API keys (MA-C4, Q-SK-1; built provisionally): the
- * installation's approved groups, which account administrators choose, or a project's rule
- * `server_key_groups`, chosen among them. A chosen group the user cannot see is shown by its
- * ID; one whose approval was withdrawn says it has no effect.
+ * Choosing groups, the one way the web app does it: the groups approved for the server's paid
+ * API keys (MA-C4, Q-SK-1) and a project's rule `server_key_groups` among them, the groups new
+ * accounts join, and the groups an invitation names (F133). A chosen group the user cannot see
+ * is shown by its ID; one no longer offered says it has no effect.
  */
-export default function ServerKeyGroupsField({ legend, hint, none, groupIds, groups, offered, onChange }: ServerKeyGroupsFieldProps) {
+export default function GroupChoiceField({ legend, hint, none, groupIds, groups, offered, onChange }: GroupChoiceFieldProps) {
   const { t } = useTranslation();
   const named = new Set(groupIds);
   const byId = new Map(groups.map((group) => [group.groupId, group]));

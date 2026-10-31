@@ -10,6 +10,7 @@ from dmw.content.process.discovery.library_search import list_items, search_item
 from dmw.content.process.discovery.ranking import rank_items
 from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -105,14 +106,18 @@ class ProcessDiscoveryService:
     async def index_at(self, version: CollectionVersionRef) -> ProcessIndex:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         context = self._context
-        return await in_worker_thread(
-            lambda: context.process_indexes.at(
+
+        def index() -> ProcessIndex:
+            store = context.open_store(version.collection_id)
+            return context.process_indexes.at(
                 version,
-                context.open_store(version.collection_id),
+                store,
                 context.item_files,
                 context.step_catalogue,
+                version_types(context, version, store),
             )
-        )
+
+        return await in_worker_thread(index)
 
 
 def _matches_kind(item: DiscoverableItem, kinds: Sequence[ProjectItemKind] | None) -> bool:

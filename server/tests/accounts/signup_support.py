@@ -19,13 +19,26 @@ from dmw.accounts import (
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME, UserRepository
 from dmw.kernel.config import load_settings
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from tests.accounts.support import CLIENT_ADDRESS, PASSWORD, email, open_test_accounts
+from tests.accounts.support import (
+    CLIENT_ADDRESS,
+    PASSWORD,
+    DeliveringEmailSender,
+    email,
+    open_test_accounts,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, EmailAddress, Principal, RenderedEmail, User
+    from dmw.accounts import (
+        AccountsModule,
+        EmailAddress,
+        EmailSender,
+        Principal,
+        RenderedEmail,
+        User,
+    )
     from tests.accounts.support import ControlledClock
 
 """From the documentation range: no real client."""
@@ -33,8 +46,13 @@ if TYPE_CHECKING:
 
 @asynccontextmanager
 async def signup_accounts(
-    tmp_path: Path, clock: ControlledClock, *, self_registration: str = "with_approval"
+    tmp_path: Path,
+    clock: ControlledClock,
+    *,
+    self_registration: str = "with_approval",
+    email_sender: EmailSender | None = None,
 ) -> AsyncIterator[AccountsModule]:
+    """`email_sender`: a `DeliveringEmailSender` for a server that sends mail."""
     approval = "none" if self_registration == "open" else "required"
     async with open_test_accounts(
         tmp_path,
@@ -43,16 +61,17 @@ async def signup_accounts(
             f'self_registration = "{self_registration}"\n'
             f'[accounts.sign_up]\napproval = "{approval}"'
         ),
+        email_sender=email_sender,
     ) as module:
         yield module
 
 
 async def sent_emails(accounts: AccountsModule) -> tuple[RenderedEmail, ...]:
-    """What the `none` adapter kept, once the outbox is done."""
+    """What the `none` adapter, or a delivering stand-in, kept once the outbox is done."""
     await accounts.email_outbox.wait_until_sent()
     sender = accounts.email_sender
-    assert isinstance(sender, RecordingEmailSender)
-    return sender.recorded
+    assert isinstance(sender, RecordingEmailSender | DeliveringEmailSender)
+    return tuple(sender.recorded)
 
 
 async def last_email(accounts: AccountsModule, template: EmailTemplate) -> RenderedEmail:

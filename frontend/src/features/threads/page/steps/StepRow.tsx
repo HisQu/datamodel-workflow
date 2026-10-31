@@ -72,7 +72,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
         <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm">
           <StepNumber number={number} />
           <span className="app-text">{stepName(stepKey)}</span>
-          {definitionKind === null ? null : <StepKindMark kind={definitionKind} />}
+          {definitionKind === null ? null : <StepKindMark kind={definitionKind} needsPerson={plan?.needsPerson === true} />}
           {optional ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
           {state === undefined || state === "not_due" ? null : <StepStateChip state={state} />}
           {onRun === null ? null : (

@@ -1137,6 +1137,21 @@ export const serverToBrowserSchema: object = {
       "title": "MessagePayload",
       "type": "object"
     },
+    "ModelDownloadEvent": {
+      "description": "The bytes of the local model a tool names received so far, fetched once per PC before the\ntool's time starts (vector-search.md V-4): what the step shows while the model comes. Sent\nonly where both sides list `tool_model_provisioning/1`.",
+      "properties": {
+        "finished": {
+          "description": "The model is on the PC and the tool starts: the step no longer says it downloads.",
+          "title": "Finished",
+          "type": "boolean"
+        },
+        "kind": {"const": "model_download", "title": "Kind", "type": "string"},
+        "received_bytes": {"minimum": 0, "title": "Received Bytes", "type": "integer"}
+      },
+      "required": ["kind", "received_bytes", "finished"],
+      "title": "ModelDownloadEvent",
+      "type": "object"
+    },
     "OpenRun": {
       "additionalProperties": false,
       "description": "A tool run the agent asked for (`run_tool`) that has not finished (W2-6).",
@@ -3583,7 +3598,8 @@ export const serverToBrowserSchema: object = {
               {"$ref": "#/$defs/MessageDeltaEvent"},
               {"$ref": "#/$defs/ToolCallEvent"},
               {"$ref": "#/$defs/PlanEvent"},
-              {"$ref": "#/$defs/WorkProgressEvent"}
+              {"$ref": "#/$defs/WorkProgressEvent"},
+              {"$ref": "#/$defs/ModelDownloadEvent"}
             ]
           },
           "title": "Events",
@@ -3780,6 +3796,14 @@ export const serverToBrowserSchema: object = {
           "items": {"type": "string"},
           "title": "Messages",
           "type": "array"
+        },
+        "model_download": {
+          "anyOf": [
+            {"$ref": "#/$defs/ModelDownloadEvent"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The bytes of the local model fetched for a tool run before its work starts (V-4)."
         },
         "progress_sequence": {"title": "Progress Sequence", "type": "integer"},
         "thread_id": {"title": "Thread Id", "type": "string"},

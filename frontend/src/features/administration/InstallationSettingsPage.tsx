@@ -3,7 +3,7 @@ import { listInstallationGroups } from "../../api/groupsApi";
 import { useTranslation } from "react-i18next";
 import { changeInstallationSettings, readInstallationSettings, type InstallationSettings, type InstallationSettingsRecord } from "../../api/settingsApi";
 import ProjectRulesFields from "../../projects/settings/rules/ProjectRulesFields";
-import ServerKeyGroupsField from "../../projects/settings/rules/ServerKeyGroupsField";
+import GroupChoiceField from "../../projects/settings/groups/GroupChoiceField";
 import { personName } from "../../projects/settings/settingsTexts";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -78,7 +78,11 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
           onChange={(event) => { onChange?.({ ...settings, creatorCurates: event.target.checked }); }} />
         {t("administration.installation.creatorCurates")}
       </OptionLabel>
-      <ServerKeyGroupsField legend={t("administration.installation.serverKeyGroups")} hint={t("administration.installation.serverKeyGroupsHint")}
+      <GroupChoiceField legend={t("administration.installation.newAccountGroups")} hint={t("administration.installation.newAccountGroupsHint")}
+        none={t("administration.installation.serverKeyGroupsNone")} groupIds={settings.newAccountGroups}
+        groups={installationGroups} offered={null}
+        onChange={readOnly ? undefined : (newAccountGroups) => { onChange({ ...settings, newAccountGroups }); }} />
+      <GroupChoiceField legend={t("administration.installation.serverKeyGroups")} hint={t("administration.installation.serverKeyGroupsHint")}
         none={t("administration.installation.serverKeyGroupsNone")} groupIds={settings.serverKeyGroups}
         groups={installationGroups} offered={null}
         onChange={readOnly ? undefined : (serverKeyGroups) => { onChange({ ...settings, serverKeyGroups }); }} />

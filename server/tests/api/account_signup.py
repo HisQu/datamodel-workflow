@@ -27,6 +27,8 @@ def verify_and_approve(client: TestClient, email: str, administrator: dict[str, 
     token = parse_qs(urlsplit(mail.link).query)["token"][0]
     verified = client.post("/api/accounts/email-verifications/confirmation", json={"token": token})
     assert verified.status_code == 200, verified.text
+    if verified.json()["account_state"] == "active":
+        return  # An administrator's invitation needs no approval (F133, PP-D1).
     pending = client.get("/api/accounts/users/pending", headers=administrator)
     assert pending.status_code == 200, pending.text
     user = next(user for user in pending.json() if user["email"] == email)
