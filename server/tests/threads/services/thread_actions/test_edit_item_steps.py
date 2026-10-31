@@ -68,14 +68,11 @@ def _edit_step() -> StepContent:
     )
 
 
-async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: World) -> None:
-    proposal = Proposal(world)
+async def _edit_pipeline(proposal: Proposal) -> str:
+    """The "Edit an item" Workflow: edit, review, merge."""
     edit = await proposal.add(_edit_step())
     review = await proposal.add(change_set_review_step())
     merge = await proposal.add(merge_step())
-    edited = await proposal.add(
-        PromptContent(kind="prompt", name="Fictional prompt", text="Describe the register.")
-    )
     shipped = workflow(
         [
             use("edit", edit, start="on_request"),
@@ -83,7 +80,15 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
             use("merge", merge, {"change_set": {"from_step": "review", "part": "result"}}),
         ]
     ).model_copy(update={"declared_inputs": (_ITEM_INPUT,), "purpose": WorkflowPurpose.EDIT_ITEM})
-    pipeline = await proposal.add(shipped)
+    return await proposal.add(shipped)
+
+
+async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: World) -> None:
+    proposal = Proposal(world)
+    pipeline = await _edit_pipeline(proposal)
+    edited = await proposal.add(
+        PromptContent(kind="prompt", name="Fictional prompt", text="Describe the register.")
+    )
     version = await proposal.merge()
     loaded = await world.threads.starts.start(
         project_id=world.project_id,
@@ -175,3 +180,32 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
         await world.threads.reads.recent_workflows(world.project_id, frozenset({other}), limit=3)
         == []
     )
+
+
+async def test_an_edit_within_a_workflow_version_names_both_and_starts(world: World) -> None:
+    """Spec: ADR-0037 D7 (PK-12): an edit made as a Run's Workflow runs the item names that
+    Workflow version after the item, and the Thread starts on the item and is filed under
+    the whole text, which the web app reads back."""
+    proposal = Proposal(world)
+    pipeline = await _edit_pipeline(proposal)
+    edited = await proposal.add(
+        PromptContent(kind="prompt", name="Fictional prompt", text="Describe the register.")
+    )
+    version = await proposal.merge()
+    within = f"{edited} within {pipeline}"
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Edit a fictional prompt within its Workflow",
+        workflow=VersionRef.parse(pipeline),
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="edit-within-start",
+        input_values={"item": within},
+    )
+    started = (await world.threads.runner.load(loaded.thread.thread_id)).view.open_human_step
+    assert started is not None
+    assert started.step_key == "edit"
+    listed = await world.threads.reads.list_threads(world.project_id, limit=50)
+    thread_id = str(loaded.thread.thread_id)
+    assert [line.edited_item for line in listed if line.thread_id == thread_id] == [within]

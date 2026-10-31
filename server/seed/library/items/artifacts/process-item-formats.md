@@ -32,7 +32,7 @@ Three header lines, one empty line, then the Markdown body, kept byte for byte.
 
 ## Step (`dmw-step/2`)
 
-One JSON format with `kind` `agent`, `human` or `tool`. All fields are required; write `null` or `[]` where a field does not apply.
+One JSON format with `kind` `agent`, `human` or `tool`. All fields are required; write `null` or `[]` where a field does not apply. A project's copy of a library step also has `derived_from`, the exact step versions it was derived from; leave it out otherwise.
 
 **Agent step:** `name`, `description`, `prompt` (pinned), `placeholders` (each `{"source": "selector", "selector": …}` or `{"source": "input", "input": "<slot>"}`), `inputs` (slot → `{"accepts": [value kinds], "required": true|false}`), `skills` (`[{"skill": <pinned>, "use": "offered"|"requested"}]`), `tools` (`{"dmw": [MCP tool names], "item_tools": [], "skill_servers": []}`), `output`, `session` (`{"mode": "thread"|"isolated"}`), `context_compaction` (`{"method": "none"|"fit_to_budget", "version": 1, "parameters": {…}}`), `requirements` (`[{"capability": "tools", "equals": true}, {"capability": "context_tokens", "at_least": 32000}]`), `limits` (`null`, or `timeout_seconds`, `maximum_tool_rounds`, `maximum_tool_runs`).
 
@@ -54,7 +54,7 @@ A step's `parameters` are fixed per step version. They hold only values that are
 
 ## Workflow (`dmw-workflow/2`)
 
-`name`, `description`, `structure` (`{"kind": "sequence"}`), `steps`, `exports`, `derived_from` (`null`).
+`name`, `description`, `structure` (`{"kind": "sequence"}`), `steps`, `exports`, `derived_from` (`null`, or the exact Workflow versions it was derived from).
 
 - A step use: `{"key", "step": <pinned>, "role": "main"|"input", "start": "automatic"|"on_request", "input_bindings": {"<slot>": {"from_step": "<earlier key>", "part": "<part>"}}}`.
 - A sub-Workflow use: `{"key", "workflow": <pinned>, "role": "input"}`. Its `exports` are its parts here.

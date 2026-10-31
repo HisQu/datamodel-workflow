@@ -10,6 +10,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.canonical_json import canonical_json_bytes
+from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.steps import StepContent
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import (
     ITEM_KIND_LAYOUTS,
     PROJECT_CONTENT_MANIFEST_PATH,
@@ -82,6 +85,30 @@ def list_item_files(store: VersionStore, commit: GitObjectId) -> list[StoredItem
             )
         )
     return item_files
+
+
+def held_derivations(
+    store: VersionStore, commit: GitObjectId, codec: ItemFileCodec
+) -> dict[VersionRef, tuple[VersionRef, ...]]:
+    """The Workflows and steps at the commit, by each exact version they record deriving
+    from (P-16): which of the project's items are copies of which version."""
+    found: dict[VersionRef, list[VersionRef]] = {}
+    for item_file in list_item_files(store, commit):
+        if item_file.location.kind not in {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP}:
+            continue
+        reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
+        version = read_item_version(store, reference, codec)
+        content = version.content if isinstance(version, ProcessItemVersion) else None
+        sources = (
+            content.derived_from_workflows
+            if isinstance(content, WorkflowContent)
+            else content.derived_from_steps
+            if isinstance(content, StepContent)
+            else ()
+        )
+        for source in sources:
+            found.setdefault(source, []).append(reference)
+    return {source: tuple(copies) for source, copies in found.items()}
 
 
 def ontology_module_files(store: VersionStore, commit: GitObjectId) -> dict[ItemId, bytes]:

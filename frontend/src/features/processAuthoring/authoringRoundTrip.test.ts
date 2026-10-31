@@ -103,6 +103,19 @@ describe("authoring round trips", () => {
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: withoutDescription });
   });
 
+  // Spec: AU-3 (draft/itemEdits.ts): a new item is saved under the ID its form chose, so a save after another edit is the same item.
+  it("saves a new label list as one item across edits", async () => {
+    await mount(createElement(LabelListForm, { projectId: "fictional-project", base: null }));
+    await change("authoring.labelList.name", "Fictional letter labels");
+    const first = await savedEdit();
+    await change("authoring.labelList.description", "For fictional letters.");
+    const second = await savedEdit();
+    expect(first).toMatchObject({ operation: "create", content: { kind: "label_list", name: "Fictional letter labels", description: "", labels: [] } });
+    // A create without an ID gets a new one from the server each time.
+    expect(first?.item_id).toBeTypeOf("string");
+    expect(second).toEqual({ operation: "create", item_id: first?.item_id, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
+  });
+
   it("keeps label-list metadata when editing its description", async () => {
     const stored = { kind: "label_list", name: "Fictional labels", description: "Original description.", labels: [], ...METADATA };
     const decoded = decodeProcessItemContent("label_list", stored);
@@ -117,6 +130,8 @@ describe("authoring round trips", () => {
     const stored = { ...newStepDefinition(kind, "Fictional step", "Explains fictional letters."), ...METADATA, types: ["urn:fictional:SpecialStep"], declared_inputs: [], declared_outputs: [] };
     const decoded = decodeProcessItemContent("step", { kind: "step", definition: stored });
     if (decoded?.kind !== "step") throw new Error("fixture");
+    // The project's own step, on main: its edit replaces it rather than deriving a copy (ADR-0037 D7).
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: BASE.reference }] })));
     await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: decoded.definition } }));
     await change("authoring.step.name", "Changed name");
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { kind: "step", definition: { ...stored, name: "Changed name" } } });
