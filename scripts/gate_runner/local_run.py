@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 import mongo_search
 import pinned_versions
+from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
 
 from . import fleet, gta_input, packaged_install
 from .common import (
@@ -355,6 +356,17 @@ def run_in_snapshot(  # noqa: PLR0913
             prepare_snapshot(snapshot, unit.revision)
         with phases.phase("server-environment") as phase:
             run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot, phase=phase)
+        if unit.stages & {Stage.SERVER_TESTS, Stage.DB_FREE_TESTS}:
+            # The server runs the ResearchSpace tool from that tool's own environment, and its
+            # tests skip without one: a lane that runs them makes it, never relying on what a
+            # host's slot kept (31 Oct 2026: two skipped in the rest shard on khaleesi-wsl).
+            with phases.phase("tool-environment") as phase:
+                tool_folder = RESEARCHSPACE_TOOL_DIRECTORY.relative_to(REPOSITORY_ROOT).as_posix()
+                run(
+                    [tool("uv"), "sync", "--directory", tool_folder, "--locked"],
+                    snapshot,
+                    phase=phase,
+                )
         if node:
             with phases.phase("node-packages") as phase:
                 install_node_packages(snapshot, phase)

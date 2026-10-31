@@ -12,6 +12,7 @@ import pytest
 from tests.setup.gate_support import gate_unit
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from tests.setup.gate_support import Unit
@@ -217,3 +218,49 @@ def test_a_shard_runs_its_folders_or_everything_outside_the_others(
     ]
     assert ignored[: len(ignores)] == list(ignores)
     assert common.EXCHANGE_TEST in ignored
+
+
+# Spec: slice 3's measurement (31 Oct 2026): the ResearchSpace tool's tests skipped in the rest
+# shard on a host whose snapshot slot held no environment for it. Every lane that runs server
+# tests makes the tool's environment, as the server runs it; another lane doesn't.
+@pytest.mark.parametrize(
+    ("unit", "synced"),
+    [
+        (lambda: gate_unit("server", shard="rest"), True),
+        (lambda: gate_unit("static"), True),
+        (lambda: gate_unit("packaged"), False),
+    ],
+)
+def test_a_lane_that_runs_server_tests_makes_the_tools_environment(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    unit: Callable[[], object],
+    *,
+    synced: bool,
+) -> None:
+    gate = importlib.import_module("gate_runner.local_run")
+    commands: list[list[str]] = []
+
+    def run(command: list[str], *_args: object, **_kwargs: object) -> str:
+        commands.append(command)
+        return ""
+
+    monkeypatch.setattr(gate, "prepare_snapshot", lambda *_args: None)
+    monkeypatch.setattr(gate, "install_node_packages", lambda *_args: None)
+    monkeypatch.setattr(gate, "tool", lambda name: name)
+    monkeypatch.setattr(gate, "run", run)
+
+    gate.run_in_snapshot(
+        unit(),
+        tmp_path / "gate",
+        tmp_path / "results",
+        phase_models.PhaseLog("test", "head", phase_models.Scope.SHARD),
+        [],
+        "ran",
+        lambda *_: None,
+        node=False,
+        dry_run=False,
+    )
+
+    tool_sync = ["uv", "sync", "--directory", "tools/researchspace-config", "--locked"]
+    assert (tool_sync in commands) is synced

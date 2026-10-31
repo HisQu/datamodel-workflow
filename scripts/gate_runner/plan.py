@@ -108,25 +108,24 @@ LANES: Final = {
         profile="focused",
         ships_gta=True,
     ),
-    # One shard of the server suite (SHARDS) against its own databases, no exchange stack. The
-    # whole suite in one job peaked at mongod 1.08 GiB and mongot 0.37 GiB under 2g caps and a
-    # 7.9 GB host rise with 8 workers (dmw-gate-server-87826d43-0df8, 31 Oct 2026), so a shard
-    # takes the focused profile. Unmeasured per shard: a first guess of 4 workers and the
-    # profile's 2 GiB plus theirs; est_min the largest shard's 1,400 test-seconds over 4 workers,
-    # plus its databases, times 1.5.
+    # One shard of the server suite (SHARDS) against its own databases, no exchange stack, on the
+    # focused profile. Measured at ccd657d89 (31 Oct 2026, 4 workers each): 3.0 to 4.7 min, host
+    # rise 2.1 to 3.7 GB (api the most), mongod 0.60 to 0.74 GiB and mongot 0.21 to 0.53 GiB under
+    # the profile's 1g caps. ram_gb covers the largest; est_min the longest times 1.5.
     "server": Lane(
         needs=frozenset({Need.DOCKER}),
-        ask=Ask(cores=4, ram_gb=4, est_min=10),
+        ask=Ask(cores=4, ram_gb=4, est_min=7),
         stages=frozenset({Stage.SERVER_TESTS}),
         profile="focused",
         ships_gta=True,
     ),
-    # The exchange test against its stack (QLever and NRESE) and a MongoDB. Unmeasured as a lane:
-    # a first guess; a host without the pinned NRESE image builds it first (350 s on GamerGrill,
-    # dmw-gate-server-d5fc4f34-7e7c), beyond est_min.
+    # The exchange test against its stack (QLever and NRESE) and a MongoDB. Measured at ccd657d89
+    # (31 Oct 2026, the image built already): 0.8 min, 1.3 GB host rise. A host without the
+    # pinned NRESE image builds it first, beyond est_min: 350 s and a 2.4 GB rise on GamerGrill
+    # (dmw-gate-server-d5fc4f34-7e7c), which ram_gb covers.
     "exchange": Lane(
         needs=frozenset({Need.DOCKER}),
-        ask=Ask(cores=2, ram_gb=5, est_min=8),
+        ask=Ask(cores=2, ram_gb=3, est_min=2),
         stages=frozenset({Stage.SERVER_TESTS, Stage.EXCHANGE}),
         profile="focused",
         ships_gta=True,
