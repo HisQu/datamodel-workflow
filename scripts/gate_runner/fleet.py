@@ -79,6 +79,8 @@ CAPABILITIES: Final = {
 }
 # Lifts a kind's ceiling for a gate that decides a merge (fleet F64); the grant sets its height.
 MERGE_GATE_CLASS: Final = "merge-gate"
+# Ranks with merge gates for a job that decides a deploy: a sandbox, a rehearsal (fleet's class).
+DEPLOY_CHECK_CLASS: Final = "deploy-check"
 
 
 class FleetError(GateError):

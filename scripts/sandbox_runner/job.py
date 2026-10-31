@@ -28,7 +28,6 @@ PRIORITY_REASON: Final = (
 # class), in a kind of the same needs that runs one per host; the fleet folds the kind back into
 # KIND once a slot can name a class (the fleet owner, 31 Oct 2026).
 DEPLOY_KIND: Final = "dmw.sandbox-deploy"
-DEPLOY_CHECK_CLASS: Final = "deploy-check"
 # ram_gb, measured 31 Oct 2026 (`Host memory during the gate`): 2.1 GB peak rise with the rg-texts
 # seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
 # (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
@@ -103,7 +102,7 @@ def step(argv: list[str]) -> list[str]:
 
 def common(sources: Sources, decides: str | None) -> dict[str, object]:
     """What every sandbox job declares: its kind, priority, asks and git inputs. A job that
-    `decides` a deploy is a deploy check (DEPLOY_KIND, DEPLOY_CHECK_CLASS), and says what it
+    `decides` a deploy is a deploy check (DEPLOY_KIND, fleet.DEPLOY_CHECK_CLASS), and says what it
     decides as its priority reason."""
     inputs: list[dict[str, object]] = [
         {
@@ -123,7 +122,7 @@ def common(sources: Sources, decides: str | None) -> dict[str, object]:
         if decides is None
         else {
             "kind": DEPLOY_KIND,
-            "priority_class": DEPLOY_CHECK_CLASS,
+            "priority_class": fleet.DEPLOY_CHECK_CLASS,
             "priority_reason": decides,
         }
     )
