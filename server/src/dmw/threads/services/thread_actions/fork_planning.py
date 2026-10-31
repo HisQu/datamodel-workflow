@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.fork_continuation import ForkContinuation
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.settings import ThreadBindings
-    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
 

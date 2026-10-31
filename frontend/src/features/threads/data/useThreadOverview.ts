@@ -23,5 +23,5 @@ export function useThreadOverview(threadId: string, live: LiveThreadSnapshot | u
 
 /** The overview with the newer facts by revision; on a tie the live state's, which came later. Pure. */
 export function currentOverview(overview: ThreadOverview, live: ThreadStateMessage | null): ThreadOverview {
-  return live === null || live.facts.projection.revision < overview.projection.revision ? overview : withFacts(overview, live.facts);
+  return live === null || live.facts.projection.revision < overview.projection.revision ? overview : withFacts(overview, live.facts, live.viewer);
 }

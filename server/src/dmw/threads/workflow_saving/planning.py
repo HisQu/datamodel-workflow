@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.process import (
     AgentStepDefinition,
     CompactionMethod,
-    EqualsRequirement,
     InputBinding,
     InputSource,
     OutputPartName,
@@ -45,6 +44,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.preparation.turn_policy import reply_requirements
 from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 if TYPE_CHECKING:
@@ -240,14 +240,7 @@ def reply_step(workflow_name: str, key: str, picked: PickedEntry, prompt: str) -
             output=TextOutput(kind="text"),
             session=SessionPolicy(mode=SessionMode.THREAD),
             context_compaction=NONE_COMPACTION,
-            requirements=(
-                EqualsRequirement(capability="text", equals=True),
-                *(
-                    (EqualsRequirement(capability="tools", equals=True),)
-                    if picked.dmw_tools
-                    else ()
-                ),
-            ),
+            requirements=reply_requirements(picked.dmw_tools),
             limits=None,
         ),
     )

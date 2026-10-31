@@ -95,7 +95,7 @@ if TYPE_CHECKING:
         LibraryPinPermission,
         MemoryPermissions,
         ParticipantDirectory,
-        PersonStepAudience,
+        PeoplePermissions,
         ReleasePermission,
         ReleasePublisher,
         RemovedProjects,
@@ -127,7 +127,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
     result_curation: ResultCuration | None = None,
-    person_step_audience: PersonStepAudience | None = None,
+    people_permissions: PeoplePermissions | None = None,
     auto_settle: AutoSettlePolicies | None = None,
     releases: KnowledgeReleases | None = None,
     release_permission: ReleasePermission | None = None,
@@ -322,12 +322,12 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     )
     builder.connect_memories(memories.memories)
     builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup, memory_permissions))
-    live = LiveHub(reads, LivePolicy.of(settings))
+    live = LiveHub(reads, LivePolicy.of(settings), people_permissions)
     memory_answers = MemoryStepAnswers(memories.memories, storage)
     placements = ThreadPlacements(
         context,
         events,
-        audience=person_step_audience,
+        permissions=people_permissions,
         memory_answers=memory_answers,
         auto_settle=auto_settle,
     )

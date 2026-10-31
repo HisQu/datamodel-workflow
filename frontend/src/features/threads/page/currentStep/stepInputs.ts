@@ -1,5 +1,4 @@
 import type { DisabledReason, PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
-import { processTerm } from "../../../../api/content/processTerms";
 
 /**
  * What the current step asks and what it folds away (F56), from module B's plan (ADR-0032
@@ -9,9 +8,9 @@ import { processTerm } from "../../../../api/content/processTerms";
  * one place; the plan decides, this only sorts.
  */
 export interface StepInputs {
-  /** Required inputs nothing fills that a run's value can fill: asked, in the plan's order. */
+  /** The inputs the plan says a person gives (`asksPerson`): asked, in the plan's order. */
   readonly asked: readonly PlannedInput[];
-  /** The step reads the entry the Thread works on, and it works on none: asked as "Which entry?". */
+  /** The input the plan says a person picks the entry for (`asksEntry`): asked as "Which entry?". */
   readonly entry: PlannedInput | null;
   /** Inputs with a value or a source, and optional ones nothing fills: folded. */
   readonly folded: readonly PlannedInput[];
@@ -21,20 +20,13 @@ export interface StepInputs {
   readonly otherReasons: readonly DisabledReason[];
 }
 
-/** The entry a Thread works on: a document or a segment of one (ADR-0032 D1). */
-const ENTRY_TYPES: ReadonlySet<string> = new Set([processTerm("CorpusEntry"), processTerm("Document"), processTerm("Segment")]);
-
-function readsEntry(input: PlannedInput): boolean {
-  return input.accepts.some((reference) => ENTRY_TYPES.has(reference.type));
-}
-
 /**
  * `base` sorts: the plan before this attempt's values, so an input stays where the person
  * answers it while they type. `current` gives the values: the plan for the values given.
  */
 export function stepInputs(base: StepPlan, current: StepPlan): StepInputs {
-  const isAsked = (input: PlannedInput) => input.required && input.source === "missing" && input.takesValue;
-  const isEntry = (input: PlannedInput) => input.source === "missing" && !input.takesValue && readsEntry(input);
+  const isAsked = (input: PlannedInput) => input.asksPerson;
+  const isEntry = (input: PlannedInput) => input.asksEntry;
   const askedNames = new Set(base.inputs.filter(isAsked).map((input) => input.name));
   const entryNames = new Set(base.inputs.filter(isEntry).map((input) => input.name));
   const asked = current.inputs.filter((input) => askedNames.has(input.name));

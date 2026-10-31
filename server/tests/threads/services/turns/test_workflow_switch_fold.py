@@ -7,18 +7,17 @@ A log from before F126 folds as before. Pure, over synthetic logs; fictional IDs
 
 from __future__ import annotations
 
-from types import MappingProxyType
 from typing import Final
 
 import pytest
 
-from dmw.content.public.process import OutputPartName, StepStart, WorkflowRole
+from dmw.content.public.process import OutputPartName, StepStart
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ThreadId, TurnId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.entries import HumanInputPayload, ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.domain.path_types import Departure, OutlineStep, WorkflowOutline
+from dmw.threads.domain.path_types import Departure, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import NOTHING, decide
 from dmw.threads.domain.turn_entries import InstanceDataSet, InstanceEvidence, InstanceStatement
@@ -27,38 +26,24 @@ from dmw.threads.domain.workflow_event_entries import (
     WorkflowEventKind,
     WorkflowEventPayload,
 )
+from dmw.threads.preparation.wiring_facts import person_inputs
+from tests.content.fictional_definitions import REVIEW_STEP
 from tests.threads.log_builder import OUTLINE, WORKFLOW, LogBuilder
+from tests.threads.planned_workflows import agent_step, planned
 
 _BLOB: Final = "4c29f623ecb8af5d9411ee19bfc48f9f839c9e9e"
 SWITCHED_TO: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId(_BLOB))
 DOCUMENT: Final = "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40
 
 
-def _step(
-    key: str, kind: str, start: StepStart, asks_person: frozenset[str] = frozenset()
-) -> OutlineStep:
-    return OutlineStep(
-        key=key,
-        step=VersionRef(item_id=ItemId.generate(), version=GitObjectId(_BLOB)),
-        start=start,
-        kind="agent" if kind == "agent" else "human",
-        role=WorkflowRole.MAIN,
-        runs_on_server=False,
-        input_bindings=MappingProxyType({}),
-        requirements=None,
-        asks_person=asks_person,
-    )
-
-
 # The Workflow switched to checks what it is given first, which a person gives unless an
 # output is carried in, then annotates under a key the first Workflow also uses.
-OTHER: Final = WorkflowOutline(
+SWITCHED: Final = planned(
+    ("check", REVIEW_STEP.definition, StepStart.AUTOMATIC, {}),
+    ("annotate", agent_step(), StepStart.ON_REQUEST, {}),
     workflow=SWITCHED_TO,
-    steps=(
-        _step("check", "human", StepStart.AUTOMATIC, frozenset({"annotations"})),
-        _step("annotate", "agent", StepStart.ON_REQUEST),
-    ),
 )
+OTHER: Final = SWITCHED.outline
 
 
 def _statements() -> InstanceDataSet:
@@ -137,9 +122,12 @@ def test_the_left_workflows_outputs_move_aside_so_a_shared_step_key_reads_nothin
     ] == [(str(WORKFLOW), "annotate", OutputPartName.ANSWER, answer)]
     assert view.step_progress["check"].state is StepProgressState.DUE
     assert view.step_progress["annotate"].state is StepProgressState.NOT_DUE
-    # Nothing runs by itself: the person runs the new first step (T-7, F100).
+    # Nothing runs by itself: the person runs the new first step (T-7, F100), giving what
+    # it checks, as nothing was carried in.
     assert not view.step_progress["check"].automatic_eligible
-    assert decide(view, OTHER, serves_participants=False) == NOTHING
+    asked = person_inputs(SWITCHED.planner, view)
+    assert asked["check"] == frozenset({"annotations"})
+    assert decide(view, OTHER, asked, serves_participants=False) == NOTHING
 
 
 def test_the_named_output_fills_the_input_of_the_workflow_switched_to() -> None:
@@ -170,7 +158,9 @@ def test_the_named_output_fills_the_input_of_the_workflow_switched_to() -> None:
         )
     )
     running = fold_path(log.entries, OTHER, first_own_number=1)
-    decision = decide(running, OTHER, serves_participants=False)
+    asked = person_inputs(SWITCHED.planner, running)
+    assert asked["check"] == frozenset()
+    decision = decide(running, OTHER, asked, serves_participants=False)
     assert getattr(decision, "step_key", None) == "check"
 
 

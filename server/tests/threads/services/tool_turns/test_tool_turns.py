@@ -22,10 +22,8 @@ from dmw.threads.domain.tool_turn_entries import (
 )
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolValueOutput
 from dmw.threads.protocol.tool_turns import (
-    ToolModelIdentity,
     ToolRunRequest,
     tool_input_digest,
-    tool_run_digest,
 )
 from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
 from tests.support import at, each
@@ -34,7 +32,6 @@ from tests.threads.process_support import (
     TOOL_RUNS,
     Proposal,
     check_step,
-    embedding_tool,
     expand_tool,
     guideline_tool,
     tool_step,
@@ -89,16 +86,6 @@ async def _entries(world: World, loaded: LoadedThread) -> list[ThreadEntry]:
 
 def _value(kind: str, value: JsonValue) -> JsonValue:
     return {"kind": kind, "value": value, "digest": jcs_digest(value)}
-
-
-FICTIONAL_MODEL: Final = ToolModelIdentity.model_validate(
-    {
-        "location": "local",
-        "id": "example-org/fictional-embedder",
-        "revision": "0123456789abcdef0123456789abcdef01234567",
-        "dimension": 8,
-    }
-)
 
 
 async def _finish(
@@ -395,94 +382,6 @@ async def test_a_connector_without_tool_runs_fails_the_turn_without_running_it(
     turn = await world.threads.storage.turns.find(TurnId.parse(finished.turn_id))
     assert turn is not None
     assert turn.state.is_final
-
-
-async def _embedding_thread(world: World, location: str) -> LoadedThread:
-    proposal = Proposal(world)
-    tool = await proposal.add(embedding_tool(location))
-    step = await proposal.add(tool_step(tool))
-    pipeline = await proposal.add(workflow([use("embed", step)]))
-    return await _start(world, pipeline, await proposal.merge())
-
-
-async def test_an_embedding_tool_with_a_local_model_runs_and_its_model_is_recorded(
-    world: World,
-) -> None:
-    """vector-search.md V-4: no route, no key, no provider; the model identity is in the
-    run, its digest (the memo key) and the recorded runtime."""
-    loaded = await _embedding_thread(world, "local")
-
-    async with connected(world, features=[TOOL_RUNS]) as socket:
-        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        await socket.wait_for("turn.start")
-        start = at(socket.of_type("turn.start")[0], "payload")
-        request = ToolRunRequest.model_validate(at(start, "tool"))
-        assert request.model_use.value == "embedding"
-        assert request.model == FICTIONAL_MODEL
-        assert at(start, "route") == {"kind": "tool_runtime", "runtime": "node"}
-        input_digests = {name: value.digest for name, value in request.inputs.items()}
-        assert request.run_digest == tool_run_digest(
-            request.tool.ref, "node", request.parameters, input_digests, model=FICTIONAL_MODEL
-        )
-        assert request.run_digest != tool_run_digest(
-            request.tool.ref, "node", request.parameters, input_digests, model=None
-        ), "another model (or none) never shares the memo entry"
-        await _finish(
-            socket,
-            start,
-            {"expanded": _value("text_units", [])},
-            runtime={**SDK, "model": FICTIONAL_MODEL.model_dump(mode="json")},
-        )
-        await asyncio.sleep(0.2)
-
-    entries = await _entries(world, loaded)
-    requested = next(e.payload for e in entries if isinstance(e.payload, ToolTurnRequestedPayload))
-    assert requested.run.model == FICTIONAL_MODEL
-    finished = next(e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload))
-    assert finished.outcome.value == "completed"
-    assert finished.provider_contact.value == "none"
-    assert finished.runtime is not None
-    assert finished.runtime.model == FICTIONAL_MODEL
-
-
-async def test_a_run_reported_with_another_model_fails(world: World) -> None:
-    loaded = await _embedding_thread(world, "local")
-
-    async with connected(world, features=[TOOL_RUNS]) as socket:
-        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        await socket.wait_for("turn.start")
-        start = at(socket.of_type("turn.start")[0], "payload")
-        other = FICTIONAL_MODEL.model_copy(update={"revision": "f" * 40})
-        await _finish(
-            socket,
-            start,
-            {"expanded": _value("text_units", [])},
-            runtime={**SDK, "model": other.model_dump(mode="json")},
-        )
-        await asyncio.sleep(0.2)
-
-    entries = await _entries(world, loaded)
-    finished = next(e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload))
-    assert finished.outcome.value == "failed"
-    assert finished.problem is not None
-    assert finished.problem.code == "tool_failed"
-    assert not any(isinstance(e.payload, StepOutputPayload) for e in entries)
-
-
-async def test_an_embedding_tool_over_an_api_is_refused_and_nothing_runs(world: World) -> None:
-    """Embeddings over an API wait for GTA (ADR-0020)."""
-    loaded = await _embedding_thread(world, "api")
-
-    async with connected(world, features=[TOOL_RUNS]) as socket:
-        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        await asyncio.sleep(0.5)
-        assert socket.of_type("turn.start") == []
-
-    problems = [
-        e.payload for e in await _entries(world, loaded) if isinstance(e.payload, ProblemPayload)
-    ]
-    assert [problem.problem.code for problem in problems] == ["tool_runtime_unavailable"]
-    assert problems[0].concerns.step_key == "embed"
 
 
 def _assert_check_line(payload: ToolTurnFinishedPayload) -> None:

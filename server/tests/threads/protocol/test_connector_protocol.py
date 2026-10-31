@@ -8,10 +8,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from pydantic import ValidationError
 
 from dmw.kernel.errors import ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.json_forms.rfc8785 import jcs_text
+from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.codec import (
     CONNECTOR_TO_SERVER_ADAPTER,
     CONNECTOR_TO_SERVER_MESSAGE_TYPES,
@@ -23,7 +25,7 @@ from dmw.threads.protocol.codec import (
     decode_connector_frame,
     turn_input_digest,
 )
-from dmw.threads.protocol.connector_messages import TurnFinishedMessage
+from dmw.threads.protocol.connector_messages import Heartbeat, TurnFinishedMessage
 from dmw.threads.protocol.schema_export import (
     CONNECTOR_PROTOCOL_DIRECTORY_NAME,
     connector_protocol_schemas,
@@ -232,3 +234,32 @@ def test_timestamps_round_trip_at_millisecond_precision() -> None:
     assert format_timestamp(moment) == "2026-10-19T12:00:00.123Z"
     with pytest.raises(ValueError, match="RFC 3339"):
         parse_timestamp("2026-10-19T12:00:00Z")
+
+
+def _hello_report() -> dict[str, object]:
+    payload = _example(EXAMPLES_DIRECTORY / "connector.hello.json")["payload"]
+    assert isinstance(payload, dict)
+    report = payload["report"]
+    assert isinstance(report, dict)
+    return report
+
+
+def test_a_report_says_agents_at_once_as_a_number_or_null_for_no_limit() -> None:
+    """connector.md CN-14: `maximum_concurrent_turns` is the PC owner's agents at once, `null`
+    where they set no limit; a connector before PK-2 sends its turn limit, a number too."""
+    for value in (None, 5):
+        report = CapabilityReport.model_validate(
+            {**_hello_report(), "maximum_concurrent_turns": value}
+        )
+        assert report.maximum_concurrent_turns == value
+    with pytest.raises(ValidationError):
+        CapabilityReport.model_validate({**_hello_report(), "maximum_concurrent_turns": 0})
+
+
+def test_a_heartbeat_says_the_free_agent_slots_or_null_for_no_limit() -> None:
+    """connector.md CN-14: `free_turn_slots` counts the agent slots free now; `null`: no limit."""
+    for value in (None, 0, 3):
+        heartbeat = Heartbeat.model_validate({"running_turn_ids": [], "free_turn_slots": value})
+        assert heartbeat.free_turn_slots == value
+    with pytest.raises(ValidationError):
+        Heartbeat.model_validate({"running_turn_ids": [], "free_turn_slots": -1})

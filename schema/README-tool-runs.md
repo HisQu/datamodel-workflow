@@ -50,7 +50,9 @@ from these files. Design: [processes.md](../docs/components/processes.md), plan:
   in the field; the connector PUTs the file to `<url>/<output>` with `Authorization: Bearer
   <token>`, gets `{sha256, size_bytes}`, and puts that into the value. Failure:
   `tool_output_upload_failed`. An environment that cannot be installed:
-  `tool_environment_failed`.
+  `tool_environment_failed`. A local model the tool names that could not be fetched to the PC
+  (feature `tool_model_provisioning/1`; its bytes arrive as `model_download` progress):
+  `tool_model_unavailable`.
 
 ## Item formats (module B, `server/src/dmw/content/process/`)
 

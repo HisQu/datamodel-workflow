@@ -1,4 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
+import { requestJson, withQuery } from "../http/httpClient";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readTypeLineage, type TypeLineage } from "./typeLineage";
 import { readTypeRef, type DataTypeRef } from "./workflowsApi";
@@ -64,6 +65,10 @@ export interface PlannedInput {
   readonly lineages: readonly TypeLineage[];
   /** With `takesItem`: the kinds whose versions may fill it; a project subtype is checked on the version when the step runs. */
   readonly itemKinds: readonly ItemKind[];
+  /** With what has run and this run's values, a person gives it: required, a value fills it, and nothing else does. */
+  readonly asksPerson: boolean;
+  /** With what has run, a person picks the entry it reads: it takes a corpus entry, not a value, and the Thread works on none. */
+  readonly asksEntry: boolean;
 }
 
 /** A required input of a step this one waits for, asked here: its value goes to `stepKey`. */
@@ -114,6 +119,10 @@ export interface StepPlan {
   readonly prompt: string | null;
   /** An agent step's LLM route slot; `null` for other steps. */
   readonly llmRequirements: LlmRequirements | null;
+  /** By its placement alone: a person gives one of its inputs, or answers it (Johannes, 30 Oct). A run doesn't change it. */
+  readonly needsPerson: boolean;
+  /** An LLM carries out part of it; `null` while its tool doesn't resolve. */
+  readonly usesLlm: boolean | null;
 }
 
 /** The Workflow prepared for one start: its exposed inputs, its steps' plans and what the start asks for. */
@@ -126,6 +135,24 @@ export interface PreparedWorkflow {
   readonly steps: readonly StepPlan[];
   /** Step inputs no exposed input fills that the start asks for, sent by destination. */
   readonly asked: readonly AskedInput[];
+}
+
+/**
+ * Each step's plan of one Workflow version before anything ran, by flat step key, as module B plans a run's steps,
+ * pins resolved at the project's content version (`commit`; the latest with `null`): what the graph shows each
+ * placement's axes from (WD-1+3). Any version the project can read, an earlier one too, unlike `prepare`, which
+ * starts only Workflows the project lists. Writes nothing.
+ */
+export function readWorkflowPlans(projectId: string, workflow: string, commit: string | null, signal?: AbortSignal): Promise<ReadonlyMap<string, StepPlan>> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows/${encodeURIComponent(workflow)}/step-plans`, { version: commit }),
+    signal,
+    decodeResponse: (body) => {
+      const steps = readArray(readObject(body, "Workflow step plans")["steps"], "step plans", readStepPlan);
+      return new Map(steps.map((plan) => [plan.stepKey, plan]));
+    },
+  });
 }
 
 export function readPreparedWorkflow(object: JsonObject): PreparedWorkflow {
@@ -159,6 +186,8 @@ export function readStepPlan(value: unknown): StepPlan {
     asked: readArray(object["asked"], "asked inputs", readAskedInput),
     prompt: object["prompt"] === undefined ? null : readNullableString(object, "prompt"),
     llmRequirements: object["llm_requirements"] === undefined || object["llm_requirements"] === null ? null : readLlmRequirements(readObject(object["llm_requirements"], "llm_requirements")),
+    needsPerson: readBoolean(object, "needs_person"),
+    usesLlm: object["uses_llm"] === null ? null : readBoolean(object, "uses_llm"),
   };
 }
 
@@ -185,7 +214,7 @@ function readReason(value: unknown): DisabledReason {
   };
 }
 
-/** A prepared Workflow input has no `wired_from` or `takes_value`: it is filled at the start. */
+/** A prepared Workflow input has no `wired_from`, `takes_value`, `asks_person` or `asks_entry`: it is filled at the start. */
 function readPlannedInput(object: JsonObject): PlannedInput {
   const wire = object["wired_from"] === undefined || object["wired_from"] === null ? null : readObject(object["wired_from"], "wired_from");
   return {
@@ -202,6 +231,8 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     takesItem: object["takes_item"] === undefined ? false : readBoolean(object, "takes_item"),
     lineages: object["lineages"] === undefined ? [] : readArray(object["lineages"], "type lineages", readTypeLineage),
     itemKinds: object["item_kinds"] === undefined ? [] : readArray(object["item_kinds"], "item kinds", (kind) => readOneOf({ kind }, "kind", ITEM_KINDS)),
+    asksPerson: object["asks_person"] === undefined ? false : readBoolean(object, "asks_person"),
+    asksEntry: object["asks_entry"] === undefined ? false : readBoolean(object, "asks_entry"),
   };
 }
 

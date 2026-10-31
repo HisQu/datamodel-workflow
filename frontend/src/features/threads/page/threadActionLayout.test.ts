@@ -1,46 +1,37 @@
 import { describe, expect, it } from "vitest";
 import { threadActionLayout, type ThreadActionFacts } from "./threadActionLayout";
 
-const HOST_SAVED: ThreadActionFacts = {
-  state: "saved",
-  viewerIsHost: true,
-  mayWrite: true,
-  mayFork: true,
-  maySaveAsWorkflow: true,
-  mayRunOnManyDocuments: false,
-  workflow: "none",
+const NONE: ThreadActionFacts = {
+  reopen: false,
+  fork: false,
+  saveAsWorkflow: false,
+  runOnManyDocuments: false,
+  handOff: false,
+  leaveWorkflow: false,
+  resumeWorkflow: false,
+  mayWrite: false,
 };
-const HOST_LIVE: ThreadActionFacts = { ...HOST_SAVED, state: "live" };
-const READER_SAVED: ThreadActionFacts = { ...HOST_SAVED, viewerIsHost: false, mayWrite: false, maySaveAsWorkflow: false };
+/** A live Run's host, with a Workflow followed and a batch possible. */
+const HOST_LIVE: ThreadActionFacts = { ...NONE, fork: true, saveAsWorkflow: true, runOnManyDocuments: true, handOff: true, leaveWorkflow: true, mayWrite: true };
+const READER: ThreadActionFacts = { ...NONE, fork: true };
 
 describe("the header's actions", () => {
+  // Who has which is module C's (W-22 slice 4, tests/threads/domain/test_viewer_actions.py); the header orders them.
   it("shows every action the host has on one row, none hidden (F67)", () => {
-    expect(threadActionLayout({ ...HOST_LIVE, mayRunOnManyDocuments: true, workflow: "active" }).actions).toEqual([
-      "fork",
-      "saveAsWorkflow",
-      "runOnManyDocuments",
-      "handOff",
-      "leaveWorkflow",
-    ]);
-    expect(threadActionLayout({ ...HOST_SAVED, workflow: "left" }).actions).toContain("resumeWorkflow");
-    expect(threadActionLayout({ ...HOST_SAVED, workflow: "completed" }).actions).not.toContain("leaveWorkflow");
+    expect(threadActionLayout(HOST_LIVE).actions).toEqual(["fork", "saveAsWorkflow", "runOnManyDocuments", "handOff", "leaveWorkflow"]);
   });
 
   it("has no Go offline, answering switch or Close: the PC, the agent and settling own them (F69)", () => {
-    const actions: readonly string[] = threadActionLayout({ ...HOST_LIVE, mayRunOnManyDocuments: true, workflow: "active" }).actions;
+    const actions: readonly string[] = threadActionLayout(HOST_LIVE).actions;
     for (const removed of ["goOffline", "answerEveryMessage", "answerWhenAddressed", "close"]) {
       expect(actions).not.toContain(removed);
     }
   });
 
-  it("offers a reader only what members may do, Fork leading", () => {
-    expect(threadActionLayout(READER_SAVED)).toEqual({ actions: ["fork"], leading: "fork" });
-    expect(threadActionLayout({ ...READER_SAVED, mayFork: false })).toEqual({ actions: [], leading: null });
+  it("leads a viewer who can't write to Fork, and a closed Run's host to Reopen", () => {
+    expect(threadActionLayout(READER)).toEqual({ actions: ["fork"], leading: "fork" });
+    expect(threadActionLayout(NONE)).toEqual({ actions: [], leading: null });
     expect(threadActionLayout(HOST_LIVE).leading).toBeNull();
-  });
-
-  it("lets the host reopen a Thread closed before F69, and nothing else that writes", () => {
-    expect(threadActionLayout({ ...HOST_SAVED, state: "closed", mayWrite: false })).toEqual({ actions: ["reopen", "fork", "saveAsWorkflow"], leading: "reopen" });
-    expect(threadActionLayout({ ...READER_SAVED, state: "closed" }).actions).toEqual(["fork"]);
+    expect(threadActionLayout({ ...READER, reopen: true, saveAsWorkflow: true })).toEqual({ actions: ["reopen", "fork", "saveAsWorkflow"], leading: "reopen" });
   });
 });

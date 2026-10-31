@@ -3,8 +3,8 @@ import { describeComposer, type ComposerFacts } from "./answeringState";
 
 const LIVE_AND_IDLE: ComposerFacts = {
   threadState: "live",
-  viewerIsHost: true,
-  servesParticipants: false,
+  posting: { allowed: true, refusal: null },
+  replying: { allowed: true, refusal: null },
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
@@ -41,13 +41,17 @@ describe("composer answering state", () => {
   });
 
   it("runs a participant's message on their own agent: never on the host's PC (R2)", () => {
-    expect(outlook({ viewerIsHost: false }).agentOutlook).toBe("runsWhenYouHost");
-    expect(outlook({ viewerIsHost: false, servesParticipants: true }).agentOutlook).toBeNull();
-    expect(outlook({ viewerIsHost: false, servesParticipants: true, turnOpen: true }).agentOutlook).toBe("joinsNextTurn");
+    // Module C refuses the participant's reply on the host's PC with `not_own_route`, even while a turn is open.
+    expect(outlook({ replying: { allowed: false, refusal: "not_own_route" } }).agentOutlook).toBe("runsWhenYouHost");
+    expect(outlook({ replying: { allowed: false, refusal: "not_own_route" }, turnOpen: true }).agentOutlook).toBe("runsWhenYouHost");
+    // On a server host it runs: only the open turn holds it back.
+    expect(outlook({ replying: { allowed: false, refusal: "turn_open" }, turnOpen: true }).agentOutlook).toBe("joinsNextTurn");
   });
 
-  it("lets only the host write while saved, and nobody once closed", () => {
-    expect(outlook({ threadState: "saved", viewerIsHost: false })).toMatchObject({ availability: { canWrite: false, reason: "savedNotHost" }, agentOutlook: null });
-    expect(outlook({ threadState: "closed" }).availability).toEqual({ canWrite: false, reason: "closed" });
+  it("says why the viewer may not write, as module C decides it (T-8; X01)", () => {
+    expect(outlook({ posting: { allowed: false, refusal: "saved_not_host" } })).toMatchObject({ availability: { canWrite: false, reason: "savedNotHost" }, agentOutlook: null });
+    expect(outlook({ posting: { allowed: false, refusal: "closed" } }).availability).toEqual({ canWrite: false, reason: "closed" });
+    // X01: a reader without COMMENT, whom the web used to offer writing in a live Run.
+    expect(outlook({ posting: { allowed: false, refusal: "no_comment_permission" } }).availability).toEqual({ canWrite: false, reason: "noCommentPermission" });
   });
 });

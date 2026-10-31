@@ -23,10 +23,12 @@ const asked: AskedInput = {
   takesItem: false,
   lineages: [],
   itemKinds: [],
+  asksPerson: true,
+  asksEntry: false,
   stepKey: "extract",
   destination: "extract.notes",
 };
-const waiting: StepPlan = { stepKey: "summarise", name: "Summarise", stepKind: "agent", ready: false, waitsFor: ["extract"], reasons: [], inputs: [], asked: [asked], prompt: null, llmRequirements: null };
+const waiting: StepPlan = { stepKey: "summarise", name: "Summarise", stepKind: "agent", ready: false, waitsFor: ["extract"], reasons: [], inputs: [], asked: [asked], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: true };
 const plans = new Map<string, StepPlan>([["summarise", waiting]]);
 
 function markup(mode: "editors" | "reference"): string {

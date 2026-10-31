@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 import mongo_search
 import pinned_versions
+from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
 
 from . import fleet, gta_input, packaged_install
 from .common import (
@@ -44,7 +45,7 @@ from .plan import LANES, GateUnit, Stage
 from .runs import GateRun, leftover_runs, remove_run
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
 from .stale import DEFAULT_AGE_HOURS, stale_runs
-from .static_checks import SERVER_TESTS_RECIPE, check_recipes, run_static_checks
+from .static_checks import SERVER_TESTS_RECIPE, check_recipes, leaf_table, run_static_checks
 from .watch import SAMPLE_SECONDS
 
 if TYPE_CHECKING:
@@ -70,8 +71,10 @@ def nrese_image_tag(commit: str) -> str:
 
 def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int:
     # The snapshot owns its environments: a host's no-sync flag (set while servers run from the
-    # checkout) must not reach the snapshot's uv. The gate runs uv nowhere else.
-    os.environ.pop("UV_NO_SYNC", None)
+    # checkout), or an environment it points uv at, must not reach the snapshot's uv, whose
+    # projects each keep their own .venv (Sol r2 on slice 3). The gate runs uv nowhere else.
+    for variable in ("UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT"):
+        os.environ.pop(variable, None)
     # A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
     # cleanup never runs there and nothing sweeps Docker (the fleet owner, until its F66 and F15
     # step 2): a gate starting on Windows removes its earlier runs' leftovers (the orchestrator,
@@ -130,14 +133,25 @@ def gate(
             if not with_tests:
                 # The server lane runs these tests against the databases.
                 leaves = [leaf for leaf in leaves if leaf != SERVER_TESTS_RECIPE]
-            run_static_checks(checkout, phases, environment=environment, recipes=leaves)
+            # Every leaf runs past a failure, so one round names every failing check (PK-2: six
+            # fleet rounds for six findings, 31 Oct 2026); a merge gate's too, whose failures
+            # are fixed together. The rest cost minutes within this one job.
+            try:
+                run_static_checks(
+                    checkout, phases, environment=environment, keep_going=True, recipes=leaves
+                )
+            finally:
+                print(f"\nThe static checks, leaf by leaf:\n{leaf_table(leaves, phases)}")
 
         tests = (
             "including"
             if with_tests
             else f"without {SERVER_TESTS_RECIPE}, which the server lane runs:"
         )
-        steps = [f"just {CHECK_RECIPE} on the snapshot, {tests} database-free server tests"]
+        steps = [
+            f"just {CHECK_RECIPE} on the snapshot, {tests} database-free server tests; every "
+            "leaf runs past a failure, then a table of each leaf's exit code"
+        ]
         verdict = f"database-free checks (just {CHECK_RECIPE})"
         return run_in_snapshot(
             unit, snapshot, results, phases, steps, verdict, static, node=node, dry_run=dry_run
@@ -239,7 +253,9 @@ def server_tests(  # noqa: PLR0913
     run_only = ("--junitxml=", "--numprocesses=", "--dist=")
     rerun = [*(part for part in pytest if not part.startswith(run_only)), "--numprocesses=0"]
     pytest += unit.tests
-    pytest += [f"--ignore={name}" for name in exclusions]
+    # A shard's own ignores (the `rest` shard: the other shards' folders) beside the opt-in
+    # exclusions, which no shard runs.
+    pytest += [f"--ignore={name}" for name in [*unit.ignores, *exclusions]]
     steps = plan(
         unit,
         gate_run,
@@ -342,6 +358,17 @@ def run_in_snapshot(  # noqa: PLR0913
             prepare_snapshot(snapshot, unit.revision)
         with phases.phase("server-environment") as phase:
             run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot, phase=phase)
+        if unit.stages & {Stage.SERVER_TESTS, Stage.DB_FREE_TESTS}:
+            # The server runs the ResearchSpace tool from that tool's own environment, and its
+            # tests skip without one: a lane that runs them makes it, never relying on what a
+            # host's slot kept (31 Oct 2026: two skipped in the rest shard on khaleesi-wsl).
+            with phases.phase("tool-environment") as phase:
+                tool_folder = RESEARCHSPACE_TOOL_DIRECTORY.relative_to(REPOSITORY_ROOT).as_posix()
+                run(
+                    [tool("uv"), "sync", "--directory", tool_folder, "--locked"],
+                    snapshot,
+                    phase=phase,
+                )
         if node:
             with phases.phase("node-packages") as phase:
                 install_node_packages(snapshot, phase)

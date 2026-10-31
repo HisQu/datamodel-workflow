@@ -3,7 +3,6 @@ pure tables over synthetic logs, folded by the same function the runner uses."""
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -14,6 +13,7 @@ from dmw.threads import TurnKind
 from dmw.threads.domain.answering import waiting_for_sender
 from dmw.threads.domain.entries import HostChangedPayload, ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.path_types import NO_PERSON_INPUTS
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import (
     COMPLETE_WORKFLOW,
@@ -27,7 +27,7 @@ from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder, settings
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
 
 
 def _view(log: LogBuilder, *, first_own: int = 1, workflow: bool = True) -> PathView:
@@ -35,10 +35,15 @@ def _view(log: LogBuilder, *, first_own: int = 1, workflow: bool = True) -> Path
 
 
 def _decide(
-    view: PathView, outline: WorkflowOutline | None, *, serves_participants: bool = False
+    view: PathView,
+    outline: WorkflowOutline | None,
+    *,
+    serves_participants: bool = False,
+    person_inputs: PersonInputs = NO_PERSON_INPUTS,
 ) -> Decision:
-    """On a PC's connector unless the test names a server host."""
-    return decide(view, outline, serves_participants=serves_participants)
+    """On a PC's connector unless the test names a server host; no step waits for a person's
+    input unless the test names one."""
+    return decide(view, outline, person_inputs, serves_participants=serves_participants)
 
 
 # ---------------------------------------------------------------- whose turn (R2)
@@ -245,17 +250,15 @@ def test_an_automatic_step_hands_over_the_hosts_messages_only() -> None:
 
 def test_an_automatic_step_waits_for_the_inputs_a_person_gives() -> None:
     """F33 and point 8 (built provisionally, awaiting acceptance): a step with a required
-    input a person gives does not start by itself until the start gave it."""
-    (annotate, *rest) = OUTLINE.steps
-    outline = replace(OUTLINE, steps=(replace(annotate, asks_person=frozenset({"notes"})), *rest))
-
+    input a person still gives, as module B plans it with what has run, does not start by
+    itself; once nothing is left to give, it does. What fills the input is B's plan
+    (`tests/threads/preparation/test_person_inputs.py`)."""
     log = LogBuilder().started(workflow=True).attached()
-    view = fold_path(log.entries, outline, first_own_number=1)
-    assert isinstance(_decide(view, outline), NoDecision)
+    view = fold_path(log.entries, OUTLINE, first_own_number=1)
 
-    given = LogBuilder().started(workflow=True, input_values={"annotate.notes": "Fictional notes"})
-    given.attached()
-    decision = _decide(fold_path(given.entries, outline, first_own_number=1), outline)
+    waiting = _decide(view, OUTLINE, person_inputs={"annotate": frozenset({"notes"})})
+    assert isinstance(waiting, NoDecision)
+    decision = _decide(view, OUTLINE, person_inputs={"annotate": frozenset()})
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "annotate"
 

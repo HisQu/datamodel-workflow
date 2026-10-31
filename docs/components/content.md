@@ -1207,7 +1207,11 @@ Rests on [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md),
   reopen 800 bytes (ceiling 256 KiB); first materialisation of one selected 939-byte entry
   77,430 bytes (ceiling selected + 2 MiB); an update of one selected entry 77,658 bytes
   (ceiling changed + 512 KiB). This is a scaled fixture, not the proposed 1 GiB fixture F;
-  the opening costs do not depend on the source's size, which stays on the server.
+  the opening costs do not depend on the source's size, which stays on the server. These
+  figures are the Git bytes the server sees, from a test that runs its own Git; what the
+  connector itself holds through `HostedWorkspace.open` and `materialiseMounts` is measured by
+  `connector/test/workspaces/hostedWorkspace.test.ts` (T3-03): 75,776 bytes after one selected
+  entry of 3,000, and 2,581,504 without the partial clone, which fails the test.
 - **Not built here:** the connector's report of what it holds back to the server, the turn
   record naming the source commits its workspace held, the guided setup that lists hosted
   workspaces and writes `[workspaces]` entries, a `workspaces` command and any web page for

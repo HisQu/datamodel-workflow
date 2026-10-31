@@ -15,6 +15,8 @@ export interface OpenTurnView {
   readonly requestedAt: string;
   /** A tool's latest count of its work, from the live progress; `null` before or without one. */
   readonly work: WorkProgress | null;
+  /** The bytes of the local model fetched for the tool's run so far, before its work starts (V-4); `null` without a fetch. */
+  readonly modelBytes: number | null;
   /** It waits for an approval, even while its request isn't held to name the tool. */
   readonly awaitingApproval: boolean;
   /** The host's PC has had no free slot for it since then (X-2); `null` while it doesn't wait for one. */
@@ -46,8 +48,6 @@ export interface ThreadContextValue {
   readonly requestInStep: number | null;
   /** Human step requests a newer output superseded: asked again, answers settle nothing. */
   readonly supersededRequests: ReadonlySet<number>;
-  /** Whether the viewer may append now (T-8). */
-  readonly mayWrite: boolean;
   readonly openTurn: OpenTurnView | null;
   /** The turns running now, as module C says (W-22): the open turn and its agent's tool runs. */
   readonly openRuns: ReadonlySet<string>;

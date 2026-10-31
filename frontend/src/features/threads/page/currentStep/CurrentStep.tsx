@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
-import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
 import { usePaneQuery } from "../../../../shell/workspace";
@@ -27,7 +26,7 @@ import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
-import { mayRunStep } from "./stepRunPermission";
+import { actionOffer } from "../viewerActions";
 import StepReads from "../steps/StepReads";
 import { currentStepStateText } from "../../status/stepStateWords";
 
@@ -41,10 +40,11 @@ const STATE_TONE: Readonly<Record<LabelledStepState, ChipTone>> = {
 
 interface CurrentStepProps {
   focus: StepFocusView;
-  progress: Readonly<Record<string, StepProgressState>>;
   runner: StepRunner;
   /** The values typed into this step, held by the step list (PC-3). */
   draft: RunDraft;
+  /** The earlier steps that ran (or a run skipped, PC-4) and this viewer may run again, each by its own decision: the step list's. */
+  earlier: readonly string[];
 }
 
 /**
@@ -57,9 +57,9 @@ interface CurrentStepProps {
  * runs once it is approved (TR-B1-01); Failed offers Try again. Nothing failed is retried on
  * its own: a call that may have reached the provider is never repeated automatically (T-11).
  */
-export default function CurrentStep({ focus, progress, runner, draft }: CurrentStepProps) {
+export default function CurrentStep({ focus, runner, draft, earlier }: CurrentStepProps) {
   const { t } = useTranslation();
-  const { overview, viewerIsHost, mayWrite, openTurn, stepName, currentStep: section } = useThreadContext();
+  const { overview, viewerIsHost, openTurn, stepName, currentStep: section } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [editing, setEditing] = useState(false);
@@ -81,10 +81,14 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
   const plan = draftPlan ?? basePlan;
   const inputs = basePlan === undefined || plan === undefined ? null : stepInputs(basePlan, plan);
   const busy = runner.state.status === "submitting" || openTurn !== null;
-  const mayRun = mayRunStep(mayWrite, overview.state, summary?.kind ?? null);
+  // Module C's decision for this viewer and step (W-22 slices 2 and 4); readiness is the plan's. Refused for who the
+  // viewer is, Run says why; refused by where the Run is (closed, a turn open, another request waiting), it isn't offered.
+  const running = actionOffer(overview.viewer, "run_step", current.stepKey);
+  const mayRun = running !== null && running.refusal === null;
+  const runUnavailable = running?.refusal == null ? undefined : t(`threads.refusals.${running.refusal}`);
+  // Skip refused for who the viewer is stays under Change step and says why; edit and swap stay the host's.
+  const skipping = actionOffer(overview.viewer, "skip_step", current.stepKey);
   const labelled = current.state === "ready" || current.state === "needsInput" ? null : current.state;
-  // A step a run skipped runs again from here too (PC-4).
-  const earlier = Object.entries(progress).flatMap(([stepKey, state]) => (state === "done" || state === "skipped" ? [stepKey] : []));
 
   const run = (stepKey: string) => {
     runner.run(stepKey, stepKey === current.stepKey ? runValues : undefined);
@@ -128,7 +132,7 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
       <>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="app-title text-sm font-semibold">{step?.number ?? current.position}. {stepName(current.stepKey)}</h3>
-            {summary === null ? null : <StepKindMark kind={summary.kind} />}
+            {summary === null ? null : <StepKindMark kind={summary.kind} needsPerson={basePlan?.needsPerson === true} />}
             {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
             {labelled === null ? null : <Chip tone={STATE_TONE[labelled]} size="compact">{currentStepStateText(labelled, t)}</Chip>}
           </div>
@@ -161,19 +165,22 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
               )}
             </>
           )}
-          {viewerIsHost && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
+          {running !== null && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} onClick={() => { run(current.stepKey); }}>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run")}
                 </AppButton>
               )}
+              {skipping !== null || viewerIsHost ? (
               <ChangeStepMenu
                 failed={current.state === "failed"}
                 busy={busy}
-                earlier={mayRun ? earlier : []}
+                skip={skipping === null ? null : { unavailable: skipping.refusal === null ? undefined : t(`threads.refusals.${skipping.refusal}`) }}
+                hostChanges={viewerIsHost}
+                earlier={earlier}
                 stepName={stepName}
                 onSkip={() => { runner.act("skipped", current.stepKey); }}
                 onEdit={() => { setEditing(true); }}
@@ -181,6 +188,7 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
                 onNewStep={() => { preparation.prepare({ kind: "author", projectId: overview.projectId, returnTo: here, itemKind: "step", draft: null, name: "" }); }}
                 onRunAgainFrom={run}
               />
+              ) : null}
             </div>
           ) : null}
           {editing && step !== undefined ? (

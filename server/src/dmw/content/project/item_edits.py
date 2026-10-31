@@ -51,6 +51,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.bindings import BindingsAt, ProjectBindings
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.definition_context import BlobReader
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.vocabulary_types import ClassParents
@@ -94,6 +95,9 @@ class ItemEditContext:
     catalogue: StepCatalogue
     new_item_id: Callable[[], ItemId]
     maximum_edits_per_commit: int
+    types: Callable[[], TypeModel]
+    """The data types of the tree the edits apply to, which a stored definition's declared
+    defaults are read against, built only when a derivation reads its pins (C1-01)."""
     stored_bindings: BindingsAt | None = None
     """The bindings artifact in the tree the edits apply to (PG-5)."""
     ontology_modules: Callable[[], Mapping[ItemId, bytes]] = no_ontology_modules

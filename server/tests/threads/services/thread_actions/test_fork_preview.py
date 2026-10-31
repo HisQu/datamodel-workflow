@@ -14,7 +14,7 @@ import pytest
 from dmw.api.routes.threads.bodies import ThreadBody
 from dmw.api.routes.threads.fork_bodies import ForkPreviewBody
 from dmw.kernel.refs import VersionRef
-from dmw.threads import ForkRequest
+from dmw.threads import ForkRequest, ThreadViewer
 from dmw.threads.domain.entries import ForkOriginPayload, KeptInputChange
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from tests.threads.batch_support import (
@@ -148,7 +148,7 @@ async def test_a_kept_step_notes_the_label_list_the_fork_binds_anew(world: World
         KeptInputChange(step_key="annotate", input="labels", read=labels_read, now=new_labels),
     ), "the review is a human step: it read nothing to note"
     assert fork.view.step_progress["annotate"].state.value == "done", "nothing reruns by itself"
-    shown = ThreadBody.of(await world.threads.reads.overview(fork.thread.thread_id))
+    shown = ThreadBody.of(await world.threads.reads.overview(fork.thread.thread_id), ThreadViewer())
     assert shown.facts.kept_input_changes == list(_origin(fork).kept_input_changes), (
         "the Thread shows the note on its kept step (R3-03)"
     )

@@ -1,11 +1,12 @@
 import path from "node:path";
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
 
+import { childEnvironment } from "../../childProcess/environment.js";
 import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import type { RunFolder } from "../runFolder.js";
 import { toolEnvironment } from "../toolEnvironment.js";
 import type { FailureMarkers, PreparedRuntime, RunAccess, RunFolderSupportFile, RuntimePreparation, ToolRuntime } from "../toolRuntime.js";
-import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../toolRunTypes.js";
+import type { ToolModelIdentity, ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../toolRunTypes.js";
 import { ToolEnvironmentRefused, type PythonEnvironment, type PythonEnvironments } from "./pythonEnvironments.js";
 import { readScriptMetadata } from "./scriptMetadata.js";
 import type { UvProgram } from "./uvProgram.js";
@@ -91,6 +92,16 @@ function preparedRuntime(environment: PythonEnvironment): PreparedRuntime {
           // Without a locale, Python on Linux would set this itself (PEP 538); set it here, the same everywhere.
           ...(process.platform === "win32" ? {} : { LC_CTYPE: "C.UTF-8" }),
         }),
+      };
+    },
+    // The tool's own environment carries the Embedding package its header pins, so the fetch is
+    // that package's (`embedding model fetch`), at exactly the revision the header names.
+    modelFetch(model: ToolModelIdentity, modelDirectory: string): ProcessLaunch {
+      return {
+        command: environment.interpreter,
+        args: ["-I", "-m", "embedding.cli", "model", "fetch", "--model-cache", modelDirectory, "--model-id", model.id, "--model-revision", model.revision],
+        cwd: modelDirectory,
+        environment: childEnvironment({ kind: "model_fetch" }, { HF_HUB_DISABLE_TELEMETRY: "1", HF_HUB_DISABLE_PROGRESS_BARS: "1" }),
       };
     },
   };

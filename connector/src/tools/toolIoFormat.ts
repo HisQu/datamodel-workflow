@@ -30,7 +30,7 @@ export interface ToolRequestDocument {
   readonly workspace: ToolWorkspaceGrant | null;
   /** Derived data kept on this PC across runs, read and write (`localData.ts`). */
   readonly derived_data_folder: string;
-  /** Model files fetched at install time, read only (`localData.ts`). */
+  /** Model files fetched once per PC, read only (`localData.ts`). */
   readonly model_folder: string;
   /**
    * The model an embedding tool loads from `model_folder` (its reviewed header's `[model]`):

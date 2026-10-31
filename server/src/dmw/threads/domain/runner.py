@@ -1,15 +1,17 @@
 """The runner's decision: a pure function over the folded path (threads.md T-7).
 
-`decide(view, outline, serves_participants=…)` says what should happen next and nothing
-else. The runner service writes the decision as a conditional append on the view's last
-entry number, so two tasks that decide at once cannot both write, and a step is never
-requested twice.
+`decide(view, outline, person_inputs, serves_participants=…)` says what should happen next
+and nothing else. The runner service writes the decision as a conditional append on the
+view's last entry number, so two tasks that decide at once cannot both write, and a step is
+never requested twice.
 
 Order: an open turn or a closed Thread means nothing. With an active Workflow, the first
-due step is considered: a human step is requested; an `automatic` agent step is requested
-with the host's own uncovered messages, but only if it became due through progress in this
-Thread. Otherwise the next sender's messages give a `reply` turn for that sender (T-6, R2:
-one sender per turn, on a route that may run it); a waiting human step or `on_request` step
+due step is considered: one a person still gives an input to waits for them, as module B
+plans it with what has run (F33, point 8); a human step is requested; an `automatic` agent
+step is requested with the host's own uncovered messages, but only if it became due
+through progress in this Thread. Otherwise the next sender's messages give a `reply` turn
+for that sender (T-6, R2: one sender per turn, on a route that may run it); a waiting human
+step or `on_request` step
 does not hold the conversation up, and neither does a participant whose messages wait until
 they hold the Thread. A candidate the log already records a problem
 for (`blocked_candidates`) is not tried again until something changes. A Thread without
@@ -38,7 +40,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 
-from dmw.content.public.process import StepStart, at_step
+from dmw.content.public.process import StepStart
 from dmw.kernel.ids import UserId
 from dmw.threads.domain.answering import own_messages, replies
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
@@ -47,7 +49,7 @@ from dmw.threads.protocol.turns import TurnKind
 
 if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage
-    from dmw.threads.domain.path_types import OutlineStep, PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,15 +118,20 @@ def reply_candidate(last_message: int) -> str:
 
 
 def decide(
-    view: PathView, outline: WorkflowOutline | None, *, serves_participants: bool
+    view: PathView,
+    outline: WorkflowOutline | None,
+    person_inputs: PersonInputs,
+    *,
+    serves_participants: bool,
 ) -> Decision:
-    """`serves_participants`: the attached connector also runs other participants' turns
-    (a server host, ADR-0023); a PC's connector runs only its host's."""
+    """`person_inputs`: what a person still gives each step first, by module B's plan with
+    what has run; `serves_participants`: the attached connector also runs other
+    participants' turns (a server host, ADR-0023); a PC's connector runs only its host's."""
     if view.state is ThreadState.CLOSED or view.open_turn is not None:
         return NOTHING
     if outline is not None and view.workflow_active and view.workflow == str(outline.workflow):
         host_messages = own_messages(view.uncovered_messages, view.host)
-        workflow_decision = _workflow_decision(view, outline, host_messages)
+        workflow_decision = _workflow_decision(view, outline, person_inputs, host_messages)
         if workflow_decision is not None:
             return workflow_decision
     if view.attached_connector is None:
@@ -182,17 +189,6 @@ def run_skips(outline: WorkflowOutline) -> dict[str, tuple[str, ...]]:
     return skips
 
 
-def asks_person_first(view: PathView, step: OutlineStep) -> bool:
-    """A person gives one of the step's required inputs first, then runs it (F33, point 8):
-    neither the start, the run's values nor an output a switch carried in (F126) gave it."""
-    given = (
-        at_step(view.start_values, step.key).keys()
-        | view.run_values_for(step.key).keys()
-        | view.carried_slots(step.key)
-    )
-    return not step.asks_person <= given
-
-
 def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
     """The host runs the Workflow to `target` (F100), and `key` is at or before it."""
     keys = outline.keys
@@ -205,7 +201,10 @@ def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
 
 
 def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
-    view: PathView, outline: WorkflowOutline, host_messages: tuple[UncoveredMessage, ...]
+    view: PathView,
+    outline: WorkflowOutline,
+    person_inputs: PersonInputs,
+    host_messages: tuple[UncoveredMessage, ...],
 ) -> Decision | None:
     states = [view.step_progress[step.key].state for step in outline.steps]
     if not view.workflow_completed and all(
@@ -233,7 +232,7 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             return RecordWorkflowEvent(WorkflowEventKind.SKIPPED, step.key)
         if not (progress.automatic_eligible or run_to) or candidate in view.blocked_candidates:
             return None
-        if asks_person_first(view, step):
+        if person_inputs.get(step.key):
             return None
         if step.kind == "human":
             waiting = view.open_human_step is not None

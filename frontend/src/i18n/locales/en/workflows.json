@@ -1,4 +1,10 @@
 {
+  "axes": {
+    "inputsCovered": "Inputs covered",
+    "needsPerson": "Person input needed",
+    "withLlm": "With LLM",
+    "withoutLlm": "Without LLM"
+  },
   "changes": {
     "bindingAdded": "link {{target}} ← {{source}}",
     "bindingChanged": "link {{target}}: {{before}} → {{after}}",
@@ -210,6 +216,7 @@
       "from": "From",
       "gives": "Gives",
       "holds": "Holds",
+      "kind": "Kind",
       "madeBy": "Made by",
       "mayCall": "May call",
       "prompt": "Prompt",
@@ -359,6 +366,7 @@
     "meanings": {
       "inputNeed": "Solid outline: a value must be there before the step runs; a default can provide it. Dotted: the step can run without one.",
       "passesResult": "An earlier step's output fills this input. The line carries a value.",
+      "personInput": "A person gives one of this step's inputs before it runs: no earlier step, default or Run data covers it.",
       "portLabel": "What the port is for, then what it takes or gives in words, such as Text or Annotations. “Type not declared”: the step's definition names none.",
       "readsSaved": "A saved or prepared input from the band above fills this input. It is still data.",
       "then": "This step follows that step. The line passes no value.",

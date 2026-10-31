@@ -110,4 +110,19 @@ describe("MenuButton", () => {
     await act(async () => { await Promise.resolve(); document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
     expect(container.querySelector('[role="menu"]')).toBeNull();
   });
+
+  it("keeps an unavailable item in the keyboard order with its reason, and choosing it does nothing (P-B, W-22)", async () => {
+    const unavailable: MenuSection = { id: "step", items: [{ id: "skip", label: "Skip", disabled: true, unavailable: "Only the host can do this.", action: { kind: "select", onSelect: () => { chosen("skip"); } } }] };
+    await act(async () => {
+      await Promise.resolve();
+      root.render(createElement(MenuButton, { sections: [unavailable], renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Change step") }));
+    });
+    trigger()?.focus();
+    await key(trigger(), { key: "ArrowDown" });
+    const item = document.activeElement as HTMLButtonElement | null;
+    expect(item?.textContent).toBe("SkipOnly the host can do this.");
+    expect(item?.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => { await Promise.resolve(); item?.click(); });
+    expect(chosen).not.toHaveBeenCalled();
+  });
 });

@@ -1,3 +1,4 @@
+import { actionDecision } from "../page/viewerActions";
 import { StopIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import ProgressBar from "../../../ui/feedback/ProgressBar";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
 import { formatElapsed, turnActivityKey } from "../status/turnActivity";
+import OpenOnPc from "../../connectors/pcPage/OpenOnPc";
 import ToolApprovalNotice from "../entries/ToolApprovalNotice";
 import { useApprovalTarget } from "../entries/useApprovalPage";
 
@@ -22,13 +24,17 @@ export default function TurnControls() {
   const { t } = useTranslation();
   const { threadId, openTurn, stepName, runApprovals, viewerIsHost, overview } = useThreadContext();
   const { state, submit } = useSubmission();
-  // While it waits for a slot, the host sees their PC by name; anyone else, "the host's PC".
+  // While it waits for a slot, the host sees their PC by name, how many agents run there at once
+  // and where that is changed (CN-14); anyone else, "the host's PC".
   const waitsForSlot = openTurn !== null && openTurn.waitingForSlotSince !== null;
-  const hostPc = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null)?.pc ?? t("threads.toolApproval.hostPc");
+  const target = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null, waitsForSlot);
+  const hostPc = target?.pc ?? t("threads.toolApproval.hostPc");
+  const agentLimit = waitsForSlot && openTurn.executor === "agent" && typeof target?.agentsAtOnce === "number" ? target.agentsAtOnce : null;
   if (openTurn === null) {
     return null;
   }
   const cancelling = openTurn.state === "cancelling" || state.status === "submitting";
+  const cancelDecision = actionDecision(overview.viewer, "cancel_turn", openTurn.turnId);
 
   const cancel = () => {
     submit(async () => {
@@ -59,6 +65,9 @@ export default function TurnControls() {
           {t(turnActivityKey(openTurn), { pc: hostPc })}
           {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
         </span>
+        {openTurn.modelBytes === null ? null : (
+          <span className="app-text-muted tabular-nums">{t("threads.turnActivity.modelReceived", { megabytes: Math.round(openTurn.modelBytes / 1_000_000) })}</span>
+        )}
         {openTurn.work === null ? null : (
           <span className="flex items-center gap-2">
             <ProgressBar value={(openTurn.work.done / openTurn.work.total) * 100} className="w-32" />
@@ -66,12 +75,33 @@ export default function TurnControls() {
           </span>
         )}
         <Elapsed since={openTurn.waitingForSlotSince ?? openTurn.requestedAt} />
-        <AppButton variant="danger" size="xs" onClick={cancel} disabled={cancelling}>
+        <AppButton
+          variant="danger"
+          size="xs"
+          onClick={cancel}
+          disabled={cancelling}
+          unavailable={cancelDecision.refusal === null ? undefined : t(`threads.refusals.${cancelDecision.refusal}`)}
+        >
           <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {cancelling ? t("threads.composer.cancelling") : t("threads.composer.cancelTurn")}
         </AppButton>
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       </div>
+      {agentLimit === null || target === null ? null : (
+        <div className="space-y-1 text-xs">
+          <p className="app-text-muted">{t("threads.turnActivity.agentsAtOnce", { count: agentLimit })}</p>
+          {target.pageServed ? (
+            <OpenOnPc
+              connectorId={target.connectorId}
+              pc={target.pc}
+              section="agents"
+              label={t("threads.turnActivity.changeAgentsAtOnce", { pc: target.pc })}
+              command={{ args: "tools page", aboutServer: true }}
+              variant="secondary"
+            />
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

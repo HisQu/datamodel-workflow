@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { StepPlan } from "../../../api/content/stepPlans";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS, type WorkflowGraphDensity, type WorkflowGraphLayout } from "../../../api/userPreferencesApi";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -11,12 +12,15 @@ import GraphLegend from "../graph/GraphLegend";
 import type { CanvasSizing } from "../graph/WorkflowCanvas";
 import { GraphActionsContext, type GraphActions } from "../graph/graphActions";
 import { graphProgress } from "../model/graphProgress";
+import { placementAxes } from "../model/placementAxes";
 import { expandableNodeIds, workflowGraph } from "../model/workflowGraph";
 import WorkflowOutline from "../outline/WorkflowOutline";
 import { PROCESS_DISPLAYS, type ProcessDisplay } from "./processDisplay";
 
 interface ProcessViewProps {
   process: LoadedProcess;
+  /** The Workflow's step plans before anything ran, by flat step key (`useWorkflowPlans`): each card's axes. */
+  plans: ReadonlyMap<string, StepPlan>;
   display: ProcessDisplay;
   onDisplayChange: (display: ProcessDisplay) => void;
   /** How much the cards show: the view's own choice (F76). */
@@ -50,7 +54,7 @@ const ContextGraphView = lazy(() => import("../context/ContextGraphView"));
  * every input open at the detailed density. The user opens inputs one by one, or all at
  * once, opens a card on its settings, and can switch to the list view.
  */
-export default function ProcessView({ process, display, onDisplayChange, density, onDensityChange, layout: orientation, onLayoutChange, progress, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
+export default function ProcessView({ process, plans, display, onDisplayChange, density, onDensityChange, layout: orientation, onLayoutChange, progress, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
   const { t } = useTranslation();
   const allExpandable = useMemo(() => expandableNodeIds(process.workflow, process.catalogue), [process]);
   const [expandedByUser, setExpandedByUser] = useState<ReadonlySet<string> | null>(null);
@@ -63,6 +67,7 @@ export default function ProcessView({ process, display, onDisplayChange, density
   const here = useHerePath();
   const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
   const states = useMemo(() => (progress === null ? NO_PROGRESS : graphProgress(graph, progress)), [graph, progress]);
+  const axes = useMemo(() => placementAxes(graph, plans), [graph, plans]);
 
   const toggle = useCallback(
     (nodeId: string) => {
@@ -130,13 +135,13 @@ export default function ProcessView({ process, display, onDisplayChange, density
         {display === "graph" ? (
           <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
             {showContext && contextProjectId !== null ? (
-              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} density={density} orientation={orientation} opened={opened} stepLinkInThread={stepLinkInThread} />
+              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} axes={axes} canvas={canvas} density={density} orientation={orientation} opened={opened} stepLinkInThread={stepLinkInThread} />
             ) : (
-              <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} orientation={orientation} opened={opened} stepLinkInThread={stepLinkInThread} />
+              <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} axes={axes} className="app-card overflow-hidden" sizing={canvas} density={density} orientation={orientation} opened={opened} stepLinkInThread={stepLinkInThread} />
             )}
           </Suspense>
         ) : (
-          <WorkflowOutline graph={graph} states={states} />
+          <WorkflowOutline graph={graph} states={states} axes={axes} />
         )}
       </div>
     </GraphActionsContext.Provider>
