@@ -86,9 +86,14 @@ def project_holdings(  # noqa: PLR0913 - the project's records, by keyword
         source = AccessSource(
             group=group, role=roles.get(group_id), curated_kinds=kinds.get(group_id, frozenset())
         )
-        for reached in with_inner_groups([group_id], groups):
-            for user_id in in_group.get(reached, ()):
-                sources_of.setdefault(user_id, []).append(source)
+        # A person in the group and in a group inside it is reached once.
+        reached = {
+            user_id
+            for inner in with_inner_groups([group_id], groups)
+            for user_id in in_group.get(inner, ())
+        }
+        for user_id in reached:
+            sources_of.setdefault(user_id, []).append(source)
     own_kinds: dict[UserId, set[ItemKindName]] = {}
     single_items: dict[UserId, int] = {}
     for assignment in assignments:
@@ -99,7 +104,9 @@ def project_holdings(  # noqa: PLR0913 - the project's records, by keyword
     administrators = sum(role is ProjectRole.PROJECT_ADMINISTRATOR for role in own.values())
     holdings: list[PersonHolding] = []
     for user_id in own.keys() | sources_of.keys():
-        sources = _distinct(sources_of.get(user_id, ()))
+        sources = tuple(
+            sorted(sources_of.get(user_id, ()), key=lambda source: source.group.name.key)
+        )
         role = strongest_role([own.get(user_id), *(source.role for source in sources)])
         if role is None:
             continue
@@ -121,11 +128,3 @@ def project_holdings(  # noqa: PLR0913 - the project's records, by keyword
             )
         )
     return holdings
-
-
-def _distinct(sources: Iterable[AccessSource]) -> tuple[AccessSource, ...]:
-    """Each group once, by name: one reached through two enclosing groups is one source."""
-    seen: dict[GroupId, AccessSource] = {}
-    for source in sources:
-        seen.setdefault(source.group.id, source)
-    return tuple(sorted(seen.values(), key=lambda source: source.group.name.key))

@@ -80,6 +80,7 @@
     "title": "Installation settings"
   },
   "invitations": {
+    "administrator": "with administrator rights",
     "by": "Invited by {{name}}",
     "expires": "Valid until {{time}}",
     "into": "to {{project}} as {{role}}",

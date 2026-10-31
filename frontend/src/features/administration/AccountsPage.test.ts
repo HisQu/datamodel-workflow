@@ -173,12 +173,17 @@ it("says what a pending account waits for and who invited it, without an approva
 });
 
 it("lists open invitations with what they give, and revokes one", async () => {
-  invitations = [offer(), offer({ id: "fictional-used", email: "used@example.org", state: "accepted" })];
+  invitations = [
+    offer(),
+    offer({ id: "fictional-ina", email: "ina@example.org", account_role: "administrator", membership: null, group_names: [], needs_approval: false }),
+    offer({ id: "fictional-used", email: "used@example.org", state: "accepted" }),
+  ];
   await render();
   const section = sectionTitled("Open invitations");
   expect(section?.textContent).toContain("gus@example.org");
   expect(section?.textContent).toContain("Invited by Lena Leitung · to Fictional register as reader · joins Reviewers");
   expect(section?.textContent).toContain("needs an administrator's approval");
+  expect(section?.textContent).toContain("Invited by Lena Leitung · with administrator rights");
   expect(section?.textContent).not.toContain("used@example.org");
   const revoke = [...(section?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "Revoke");
   await act(async () => { revoke?.click(); await Promise.resolve(); });

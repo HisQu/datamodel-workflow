@@ -70,6 +70,7 @@ function OfferSummary({ offer }: { offer: InvitationOffer }) {
           ? t("invitation.offer", { name: offer.invitedBy })
           : t("invitation.offerProject", { name: offer.invitedBy, project: offer.projectName, role: t(`permissionHistory.roles.${offer.projectRole}`) })}
       </p>
+      {offer.accountRole === "administrator" ? <p>{t("invitation.offerAdministrator")}</p> : null}
       {offer.groupNames.length > 0 ? <p>{t("invitation.offerGroups", { groups: offer.groupNames.join(", ") })}</p> : null}
       <p className="app-text-muted">{t("invitation.forEmail", { email: offer.email })}</p>
     </div>

@@ -97,7 +97,7 @@ describe("MembersSection", () => {
     expect(container.querySelector("tbody select")).toBeNull();
   });
 
-  it("keeps a person's own curation removable where a group gives the same kind", async () => {
+  it("keeps a person's own curation removable where a group gives the same kind, and saves only a change", async () => {
     const [, , , lea] = await renderWith(new Set<PermittedAction>(["manage_curators"]));
     const edit = [...(lea?.querySelectorAll("button") ?? [])].find((button) => button.textContent === i18n.t("projects.settings.curation.edit"));
     await act(async () => { edit?.click(); await Promise.resolve(); });
@@ -106,5 +106,9 @@ describe("MembersSection", () => {
     const box = throughGroup[0]?.querySelector<HTMLInputElement>("input[type=checkbox]");
     expect(box?.checked).toBe(true);
     expect(box?.disabled).toBe(false);
+    const save = () => [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("projects.settings.curation.save"));
+    expect(save()?.disabled).toBe(true);
+    await act(async () => { box?.click(); await Promise.resolve(); });
+    expect(save()?.disabled).toBe(false);
   });
 });

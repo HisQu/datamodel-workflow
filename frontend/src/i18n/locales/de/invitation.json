@@ -6,6 +6,7 @@
     "revoked": "Diese Einladung wurde zurückgezogen. Bitten Sie die einladende Person um eine neue."
   },
   "offer": "{{name}} hat Sie zu DMW eingeladen.",
+  "offerAdministrator": "Sie erhalten Administrationsrechte für DMW.",
   "offerGroups": "Sie kommen in diese Gruppen: {{groups}}.",
   "offerProject": "{{name}} hat Sie zu {{project}} eingeladen, als {{role}}.",
   "ready": "Ihr Konto ist bereit. Melden Sie sich an.",

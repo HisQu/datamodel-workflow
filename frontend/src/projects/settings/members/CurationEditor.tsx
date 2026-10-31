@@ -33,6 +33,7 @@ export default function CurationEditor({ title, curatableKinds, initial, through
   const [wanted, setWanted] = useState<ReadonlySet<string>>(() => new Set(initial));
   const { state, submit } = useSubmission();
   const pending = state.status === "submitting";
+  const changed = wanted.size !== initial.length || initial.some((kind) => !wanted.has(kind));
   const toggle = (kind: string) => {
     setWanted((current) => {
       const next = new Set(current);
@@ -74,7 +75,7 @@ export default function CurationEditor({ title, curatableKinds, initial, through
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>{t("common.cancel")}</AppButton>
-        <AppButton variant="primary" size="sm" disabled={pending} onClick={save}>{t("projects.settings.curation.save")}</AppButton>
+        <AppButton variant="primary" size="sm" disabled={pending || !changed} onClick={save}>{t("projects.settings.curation.save")}</AppButton>
       </div>
     </section>
   );
