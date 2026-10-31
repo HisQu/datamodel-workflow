@@ -14,7 +14,9 @@ import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import { ChangeSetStepContext, COMMIT_ONLY } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
+import { incompleteLanguages } from "../../processAuthoring/draft/bilingualTexts";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
+import ItemTextFields from "../../processAuthoring/draft/ItemTextFields";
 import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot } from "../../processAuthoring/draft/itemEdits";
 import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
@@ -66,6 +68,7 @@ type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | nu
 export default function WorkflowEditor({ projectId, base, process, options, density, onClose, carry = null }: WorkflowEditorProps) {
   const { t } = useTranslation();
   const headingId = useId();
+  const aboutId = useId();
   const [draft, setDraft] = useState<WorkflowContent>(base.content);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -236,6 +239,10 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           />
         )}
         <div className="space-y-3">
+          <section className="app-card space-y-2 p-3" aria-labelledby={aboutId}>
+            <h3 id={aboutId} className="app-title text-sm font-semibold">{t("workflows.edit.about")}</h3>
+            <ItemTextFields item={draft} nameLabel={t("workflows.edit.aboutName")} descriptionLabel={t("workflows.edit.aboutDescription")} check={check} onChange={setDraft} />
+          </section>
           <ExportsPanel draft={draft} ports={ports} dispatch={dispatch} />
           <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
             <h3 id={headingId} className="app-title text-sm font-semibold">{t("workflows.edit.changes")}</h3>
@@ -252,7 +259,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           projectId={projectId}
           defaultTitle={t("workflows.edit.changeSetTitle", { name: draft.name })}
           commits={commits}
-          blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : null}
+          blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
           onSaved={markSaved}
           onAdded={workflowAdded}
           initialChangeSetId={stepChangeSetId}
