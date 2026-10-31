@@ -250,7 +250,25 @@ The web app's top-level folders under src/, highest layer first. app/ composes f
 | 2 | `features/`, `projects/`, `shell/` |
 | 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `theme/`, `ui/`, `vite-env.d.ts/` |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 0 files and the feature each reaches into, with reasons, in `layers.json`. It only shrinks.
+Baseline: 13 imports against the order, each with its reason. It only shrinks.
+
+| File | Imports | Reason |
+|---|---|---|
+| `api/connectorStatus.test.ts` | `features/` | import { catalogueNote, joinedNotes, omittedNote } from "../features/connectors/management/catalogueNote"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/authoring/processContentDecoders.test.ts` | `features/` | import { itemEditAt } from "../../../features/processAuthoring/draft/itemEdits"; import { workflowDraft } from "../../../features/workflows/model/workflowDraft"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/authoring/stepCatalogueApi.test.ts` | `features/` | import { selectorChoices } from "../../../features/processAuthoring/steps/selectorChoices"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/authoring/stepDecoders.test.ts` | `features/` | import { newStepDefinition, stepContentOf } from "../../../features/processAuthoring/steps/stepDefinitions"; import { itemEditAt } from "../../../features/processAuthoring/draft/itemEdits"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/historicalReview.test.ts` | `features/` | import HistoricalDecisions from "../../features/reviews/page/HistoricalDecisions"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/processItemsApi.test.ts` | `features/` | import { newStepDefinition } from "../../features/processAuthoring/steps/stepDefinitions"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/invitationsApi.test.ts` | `features/` | import { itemKindText } from "../features/workflows/inputCards/typeWords"; move the shared bindings below features or move this caller to the feature layer. |
+| `errors/ErrorNotice.test.ts` | `projects/` | import { ProjectContext, type ProjectContextValue } from "../projects/projectContext"; move the shared bindings below features or move this caller to the feature layer. |
+| `errors/ErrorNotice.tsx` | `features/` | import { useIssueReport } from "../features/issueReports/issueReportContext"; move the shared bindings below features or move this caller to the feature layer. |
+| `errors/ErrorNotice.tsx` | `projects/` | import { ProjectContext } from "../projects/projectContext"; move the shared bindings below features or move this caller to the feature layer. |
+| `i18n/locales.test.ts` | `features/` | import type { ClosedAuthorizationState } from "../features/connectors/pairing/pairingFlow"; import { SEGMENTATION_TEMPLATES } from "../features/sources/import/corpusImport"; import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft"; import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches"; import type { AgentOutlook } from "../features/threads/composer/answeringState"; import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus"; import { STEP_STATE_WORDS } from "../features/threads/status/stepStateWords"; import { PROFILE_PAGES } from "../features/profile/profilePages"; import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay"; import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields"; import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthoring/steps/stepDefinitions"; import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs"; import { NEW_ITEMS } from "../features/workflows/library/newItems"; import { BIND_REFUSALS } from "../features/workflows/model/workflowPorts"; move the shared bindings below features or move this caller to the feature layer. |
+| `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
+| `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
+
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 360 files and the feature each reaches into, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

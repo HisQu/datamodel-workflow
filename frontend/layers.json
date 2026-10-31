@@ -1,5 +1,71 @@
 {
-  "baseline": [],
+  "baseline": [
+    {
+      "file": "api/connectorStatus.test.ts",
+      "imports": "features",
+      "reason": "import { catalogueNote, joinedNotes, omittedNote } from \"../features/connectors/management/catalogueNote\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "api/content/authoring/processContentDecoders.test.ts",
+      "imports": "features",
+      "reason": "import { itemEditAt } from \"../../../features/processAuthoring/draft/itemEdits\"; import { workflowDraft } from \"../../../features/workflows/model/workflowDraft\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "api/content/authoring/stepCatalogueApi.test.ts",
+      "imports": "features",
+      "reason": "import { selectorChoices } from \"../../../features/processAuthoring/steps/selectorChoices\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "api/content/authoring/stepDecoders.test.ts",
+      "imports": "features",
+      "reason": "import { newStepDefinition, stepContentOf } from \"../../../features/processAuthoring/steps/stepDefinitions\"; import { itemEditAt } from \"../../../features/processAuthoring/draft/itemEdits\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "api/content/historicalReview.test.ts",
+      "imports": "features",
+      "reason": "import HistoricalDecisions from \"../../features/reviews/page/HistoricalDecisions\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "api/content/processItemsApi.test.ts",
+      "imports": "features",
+      "reason": "import { newStepDefinition } from \"../../features/processAuthoring/steps/stepDefinitions\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "api/invitationsApi.test.ts",
+      "imports": "features",
+      "reason": "import { itemKindText } from \"../features/workflows/inputCards/typeWords\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "errors/ErrorNotice.test.ts",
+      "imports": "projects",
+      "reason": "import { ProjectContext, type ProjectContextValue } from \"../projects/projectContext\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "errors/ErrorNotice.tsx",
+      "imports": "features",
+      "reason": "import { useIssueReport } from \"../features/issueReports/issueReportContext\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "errors/ErrorNotice.tsx",
+      "imports": "projects",
+      "reason": "import { ProjectContext } from \"../projects/projectContext\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "i18n/locales.test.ts",
+      "imports": "features",
+      "reason": "import type { ClosedAuthorizationState } from \"../features/connectors/pairing/pairingFlow\"; import { SEGMENTATION_TEMPLATES } from \"../features/sources/import/corpusImport\"; import { DRAFT_PROBLEMS } from \"../features/ontology/proposals/termEditDraft\"; import { TERM_EDIT_KINDS } from \"../features/ontology/proposals/termPatches\"; import type { AgentOutlook } from \"../features/threads/composer/answeringState\"; import { THREAD_DISPLAY_STATUSES } from \"../features/threads/status/threadStatus\"; import { STEP_STATE_WORDS } from \"../features/threads/status/stepStateWords\"; import { PROFILE_PAGES } from \"../features/profile/profilePages\"; import { PROCESS_DISPLAYS } from \"../features/workflows/view/processDisplay\"; import { REVIEWED_TEXT_FIELD_NAMES } from \"../features/reviews/diff/textFields\"; import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from \"../features/processAuthoring/steps/stepDefinitions\"; import { LIBRARY_TABS } from \"../features/workflows/library/libraryTabs\"; import { NEW_ITEMS } from \"../features/workflows/library/newItems\"; import { BIND_REFUSALS } from \"../features/workflows/model/workflowPorts\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "i18n/locales.test.ts",
+      "imports": "shell",
+      "reason": "import { APP_SECTIONS } from \"../shell/appSections\"; move the shared bindings below features or move this caller to the feature layer."
+    },
+    {
+      "file": "shared/routing/appPaths.ts",
+      "imports": "features",
+      "reason": "import { LIBRARY_TAB_PARAMETER, type LibraryTab } from \"../../features/workflows/library/libraryTabs\"; move the shared bindings below features or move this caller to the feature layer."
+    }
+  ],
   "description": "The web app's top-level folders under src/, highest layer first. app/ composes features, projects and shell; those import the shared jobs below them. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).",
   "layers": [
     ["app"],
@@ -9,7 +75,1808 @@
   "siblings": "free",
   "sourceRoot": "src",
   "surfaces": {
-    "baseline": [],
+    "baseline": [
+      {
+        "file": "api/connectorStatus.test.ts",
+        "imports": "features/connectors",
+        "reason": "import { catalogueNote, joinedNotes, omittedNote } from \"../features/connectors/management/catalogueNote\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "api/content/authoring/processContentDecoders.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { itemEditAt } from \"../../../features/processAuthoring/draft/itemEdits\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "api/content/authoring/processContentDecoders.test.ts",
+        "imports": "features/workflows",
+        "reason": "import { workflowDraft } from \"../../../features/workflows/model/workflowDraft\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "api/content/authoring/stepCatalogueApi.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { selectorChoices } from \"../../../features/processAuthoring/steps/selectorChoices\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "api/content/authoring/stepDecoders.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { newStepDefinition, stepContentOf } from \"../../../features/processAuthoring/steps/stepDefinitions\"; import { itemEditAt } from \"../../../features/processAuthoring/draft/itemEdits\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "api/content/historicalReview.test.ts",
+        "imports": "features/reviews",
+        "reason": "import HistoricalDecisions from \"../../features/reviews/page/HistoricalDecisions\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "api/content/processItemsApi.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { newStepDefinition } from \"../../features/processAuthoring/steps/stepDefinitions\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "api/invitationsApi.test.ts",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../features/workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/administration",
+        "reason": "import AccountsPage from \"../features/administration/AccountsPage\"; import AdministrationLayout from \"../features/administration/AdministrationLayout\"; import DeletedProjectsPage from \"../features/administration/DeletedProjectsPage\"; import GroupsPage from \"../features/administration/GroupsPage\"; import InstallationSettingsPage from \"../features/administration/InstallationSettingsPage\"; export these bindings from features/administration/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/auth",
+        "reason": "import AuthCubeShell from \"../features/auth/AuthCubeShell\"; import FirstAdministratorSetupPage from \"../features/auth/FirstAdministratorSetupPage\"; import ForgotPasswordPage from \"../features/auth/ForgotPasswordPage\"; import InvitationAcceptancePage from \"../features/auth/InvitationAcceptancePage\"; import RegisterPage from \"../features/auth/RegisterPage\"; import ResetPasswordPage from \"../features/auth/ResetPasswordPage\"; import WaitingForApprovalPage from \"../features/auth/WaitingForApprovalPage\"; import VerifyEmailPage from \"../features/auth/VerifyEmailPage\"; export these bindings from features/auth/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/batches",
+        "reason": "import BatchVitaPage from \"../features/batches/BatchVitaPage\"; import BatchPage from \"../features/batches/BatchPage\"; export these bindings from features/batches/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/connectors",
+        "reason": "import ConnectorsPage from \"../features/connectors/management/ConnectorsPage\"; import ConnectorPairingPage from \"../features/connectors/pairing/ConnectorPairingPage\"; import ConnectorSetupPage from \"../features/connectors/setup/ConnectorSetupPage\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/discussion",
+        "reason": "import ProjectIssuesPage from \"../features/discussion/ProjectIssuesPage\"; export these bindings from features/discussion/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/help",
+        "reason": "import { helpHandle } from \"../features/help/helpArticles\"; import LegacyGuideRedirect from \"../features/help/LegacyGuideRedirect\"; return { Component: (await import(\"../features/help/view/HelpCenterPage\")).default }; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/importProposals",
+        "reason": "import ImportProposalPage from \"../features/importProposals/ImportProposalPage\"; export these bindings from features/importProposals/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/issueReports",
+        "reason": "import IssueReportPage from \"../features/issueReports/IssueReportPage\"; export these bindings from features/issueReports/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/items",
+        "reason": "import ItemPage from \"../features/items/ItemPage\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import ReleasePage from \"../features/knowledgeData/releases/ReleasePage\"; import ResearchSpaceAdministrationPage from \"../features/knowledgeData/releases/ResearchSpaceAdministrationPage\"; import ExtractionPage from \"../features/knowledgeData/extractions/ExtractionPage\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/memories",
+        "reason": "import MyMemoriesPage from \"../features/memories/MyMemoriesPage\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/ontology",
+        "reason": "import OntologyPage from \"../features/ontology/OntologyPage\"; import TermsPage from \"../features/ontology/page/TermsPage\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import NewArtifactPage from \"../features/processAuthoring/artifacts/NewArtifactPage\"; import NewLabelListPage from \"../features/processAuthoring/labelLists/NewLabelListPage\"; import NewSkillPage from \"../features/processAuthoring/skills/NewSkillPage\"; import NewCapabilityOverridesPage from \"../features/processAuthoring/capabilities/NewCapabilityOverridesPage\"; import NewStepPage from \"../features/processAuthoring/steps/NewStepPage\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/profile",
+        "reason": "import ConnectionCallbackPage from \"../features/profile/connections/ConnectionCallbackPage\"; import ProfileLayout from \"../features/profile/ProfileLayout\"; import PreferencesPage from \"../features/profile/preferences/PreferencesPage\"; import ProfilePage from \"../features/profile/ProfilePage\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/reviews",
+        "reason": "import ReviewPage from \"../features/reviews/page/ReviewPage\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/serverKeys",
+        "reason": "import ServerKeysPage from \"../features/serverKeys/ServerKeysPage\"; export these bindings from features/serverKeys/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/sources",
+        "reason": "import SourceDocumentPage from \"../features/sources/document/SourceDocumentPage\"; import SourcesIndexPage from \"../features/sources/SourcesIndexPage\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/threads",
+        "reason": "import ThreadsHome from \"../features/threads/list/ThreadsHome\"; import ThreadPage from \"../features/threads/page/ThreadPage\"; import RunGraphPage from \"../features/threads/runGraph/RunGraphPage\"; import ThreadPreparationPage from \"../features/threads/prepare/ThreadPreparationPage\"; import { ItemEditAddress } from \"../features/threads/prepare/author/EditAddressRedirect\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "app/appRoutes.tsx",
+        "imports": "features/workflows",
+        "reason": "import WorkflowPage from \"../features/workflows/page/WorkflowPage\"; import WorkflowsIndexPage from \"../features/workflows/library/WorkflowsIndexPage\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "errors/ErrorNotice.tsx",
+        "imports": "features/issueReports",
+        "reason": "import { useIssueReport } from \"../features/issueReports/issueReportContext\"; export these bindings from features/issueReports/index.ts."
+      },
+      {
+        "file": "features/annotation/AnnotationSetView.tsx",
+        "imports": "features/items",
+        "reason": "import ItemReferenceName from \"../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/annotation/AnnotationSetView.tsx",
+        "imports": "features/sources",
+        "reason": "import DocumentVersionName from \"../sources/document/DocumentVersionName\"; import { segmentDisplayName } from \"../sources/document/documentNames\"; import { useSourceDocument } from \"../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/annotation/useAnnotationSetEditing.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { useUnsavedDraft } from \"../processAuthoring/draft/useUnsavedDraft\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/auth/InvitationAcceptancePage.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/auth/LandingPage.tsx",
+        "imports": "features/guide",
+        "reason": "import GuideLink from \"../guide/GuideLink\"; export these bindings from features/guide/index.ts."
+      },
+      {
+        "file": "features/auth/LoginForm.tsx",
+        "imports": "features/connectors",
+        "reason": "import { signInDestination, signInMayOpenGuide } from \"../connectors/setup/afterSignIn\"; import { loadConnectorSetup } from \"../connectors/setup/useConnectorSetup\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/batches/BatchPage.tsx",
+        "imports": "features/items",
+        "reason": "import ItemReferenceName from \"../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/batches/BatchVitaPage.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import ABoxView from \"../knowledgeData/abox/ABoxView\"; import { assembleResults } from \"../knowledgeData/abox/aboxViewModel\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/batches/StartBatchDialog.tsx",
+        "imports": "features/threads",
+        "reason": "import LlmPicker from \"../threads/llmChoice/LlmPicker\"; import { withoutEffort } from \"../threads/llmChoice/llmOptions\"; import { useLlmChoices } from \"../threads/llmChoice/useLlmChoices\"; import { optionOf, settingsWithChoice, type TurnRoute } from \"../threads/hosting/routeChoices\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/chatReferences/SentToChat.tsx",
+        "imports": "features/threads",
+        "reason": "import { useHerePath, useThreadPreparation } from \"../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/connectors/management/ConnectorsPage.tsx",
+        "imports": "features/help",
+        "reason": "import HelpArticleLink from \"../../help/HelpArticleLink\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/connectors/models/ContextSizeField.tsx",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/connectors/models/ContextSizeField.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import AddToChangeSet from \"../../processAuthoring/draft/AddToChangeSet\"; import { itemEditAt, type ItemTarget } from \"../../processAuthoring/draft/itemEdits\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/connectors/models/ContextSizeField.tsx",
+        "imports": "features/threads",
+        "reason": "import { useThreadContext } from \"../../threads/page/threadPageContext\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/connectors/models/contextSizeOverride.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import type { CapabilityOverridesContent } from \"../../processAuthoring/capabilities/overrideDrafts\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/connectors/setup/setupProgress.ts",
+        "imports": "features/threads",
+        "reason": "import { routeChoicesOf } from \"../../threads/hosting/routeChoices\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/discussion/DiscussionPanel.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/editing/useEditSession.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { useUnsavedDraft } from \"../processAuthoring/draft/useUnsavedDraft\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/guide/GuideLink.tsx",
+        "imports": "features/help",
+        "reason": "import { HELP_START } from \"../help/helpArticles\"; import { useHelpOpener } from \"../help/opening/helpOpening\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/help/HelpMenu.tsx",
+        "imports": "features/issueReports",
+        "reason": "import { useIssueReport } from \"../issueReports/issueReportContext\"; export these bindings from features/issueReports/index.ts."
+      },
+      {
+        "file": "features/help/opening/helpOpening.ts",
+        "imports": "features/profile",
+        "reason": "import { useUserPreferences } from \"../../profile/preferences/userPreferences\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "features/importProposals/ImportProposalList.tsx",
+        "imports": "features/reviews",
+        "reason": "import ReviewStateBadge from \"../reviews/list/ReviewStateBadge\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/importProposals/ImportProposalPage.tsx",
+        "imports": "features/reviews",
+        "reason": "import ReviewStateBadge from \"../reviews/list/ReviewStateBadge\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/importProposals/ImportProposalPage.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/issueReports/IssueReportPage.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { useUnsavedDraft } from \"../processAuthoring/draft/useUnsavedDraft\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/issueReports/IssueReportProvider.test.ts",
+        "imports": "features/help",
+        "reason": "import HelpMenu from \"../help/HelpMenu\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/items/ItemPage.tsx",
+        "imports": "features/discussion",
+        "reason": "import DiscussionPanel from \"../discussion/DiscussionPanel\"; export these bindings from features/discussion/index.ts."
+      },
+      {
+        "file": "features/items/ItemPage.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/items/ProcessItemActions.tsx",
+        "imports": "features/threads",
+        "reason": "import { editIntent, useThreadPreparation } from \"../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/items/artifact/ArtifactContentView.tsx",
+        "imports": "features/annotation",
+        "reason": "import AnnotationSetView from \"../../annotation/AnnotationSetView\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/items/artifact/ArtifactContentView.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { annotationSetOf, checklistRows, editorOf, glossaryRows, wordingsText } from \"../../processAuthoring/artifacts/artifactTables\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/items/artifact/ArtifactDetails.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/items/artifact/ArtifactVersions.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { CONTROL_ROW_TEXT_CLASS } from \"../../processAuthoring/shared/authoringStyles\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/abox/ABoxSource.tsx",
+        "imports": "features/sources",
+        "reason": "import { useSourceDocument } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/abox/ABoxView.test.ts",
+        "imports": "features/sources",
+        "reason": "import { READ_THROUGH } from \"../../sources/document/sourceDocumentCache\"; import { SourceDocumentContext } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/abox/TermLink.tsx",
+        "imports": "features/ontology",
+        "reason": "import { useTermName } from \"../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/abox/aboxViewModel.ts",
+        "imports": "features/ontology",
+        "reason": "import { orderedLabels } from \"../../ontology/viewer/ontologyModel\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/datasets/ReleaseChecksPanel.tsx",
+        "imports": "features/reviews",
+        "reason": "import CheckResultList from \"../../reviews/checks/CheckResultList\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/extractions/ExtractionPage.tsx",
+        "imports": "features/sources",
+        "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/extractions/LineageNotice.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/lenses/TermDataUses.tsx",
+        "imports": "features/sources",
+        "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/provenance/ProvenancePanel.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/provenance/ProvenancePanel.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/releases/ReleaseButton.tsx",
+        "imports": "features/threads",
+        "reason": "import { useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/releases/ReleasePage.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/releases/ReleaseRequestSummary.tsx",
+        "imports": "features/versions",
+        "reason": "import ContentVersionName from \"../../versions/labels/ContentVersionName\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/releases/ReleaseRequestSummary.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/releases/ReleaseSteps.tsx",
+        "imports": "features/ontology",
+        "reason": "import { versionName } from \"../../ontology/modelVersions\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/releases/ReleaseSteps.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/releases/releaseContext.ts",
+        "imports": "features/ontology",
+        "reason": "import { listModelVersions } from \"../../ontology/modelVersions\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/results/AcceptResultStep.tsx",
+        "imports": "features/threads",
+        "reason": "import { decidedResultOf } from \"../../threads/entries/humanStepResponse\"; import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/results/ResultPicker.tsx",
+        "imports": "features/sources",
+        "reason": "import { useDocumentName } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/results/ResultView.tsx",
+        "imports": "features/annotation",
+        "reason": "import AnnotationSetView from \"../../annotation/AnnotationSetView\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/memories/MemorySavedBody.tsx",
+        "imports": "features/threads",
+        "reason": "import { ToolCallBody } from \"../threads/entries/TurnEntries\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/memories/keep/KeepAsMemory.tsx",
+        "imports": "features/threads",
+        "reason": "import { useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/memories/keep/passageInput.ts",
+        "imports": "features/threads",
+        "reason": "import type { EntryPassageRef } from \"../../threads/prepare/threadIntent\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/memories/memoryUnderReview.ts",
+        "imports": "features/threads",
+        "reason": "import { reviewedMemoryOf } from \"../threads/entries/humanStepResponse\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/memories/steps/KeepMemoryStep.tsx",
+        "imports": "features/threads",
+        "reason": "import { inputText } from \"../../threads/entries/humanStepResponse\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/memories/steps/ReviewMemoryStep.tsx",
+        "imports": "features/threads",
+        "reason": "import { reviewedMemoryOf } from \"../../threads/entries/humanStepResponse\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/ontology/OntologyPage.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import ReleaseButton from \"../knowledgeData/releases/ReleaseButton\"; import { RELEASE_ACTION } from \"../knowledgeData/releases/releasePermission\"; import ReleasesMenu from \"../knowledgeData/releases/ReleasesMenu\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/ontology/OntologyPage.tsx",
+        "imports": "features/versions",
+        "reason": "import { labelOf, useVersionLabels } from \"../versions/labels/useVersionLabels\"; import { modelVersionName } from \"../versions/labels/versionChoiceText\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/ontology/checks/VersionChecksPanel.tsx",
+        "imports": "features/reviews",
+        "reason": "import CheckResultList from \"../../reviews/checks/CheckResultList\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/ontology/checks/versionCheckSummary.ts",
+        "imports": "features/reviews",
+        "reason": "import { CHECK_STATUS_TONE } from \"../../reviews/checks/checkStatusTone\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/ontology/modelVersions.ts",
+        "imports": "features/changeSets",
+        "reason": "import { readableChangeSetTitle } from \"../changeSets/changeSetTitle\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/ontology/page/ModelVersionPicker.tsx",
+        "imports": "features/versions",
+        "reason": "import { useContentVersionName } from \"../../versions/labels/useContentVersionName\"; import { labelOf } from \"../../versions/labels/useVersionLabels\"; import { modelVersionText } from \"../../versions/labels/versionChoiceText\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/ontology/proposals/AddSubclassDialog.tsx",
+        "imports": "features/changeSets",
+        "reason": "import ChangeSetPicker from \"../../changeSets/ChangeSetPicker\"; import type { ChangeSetChoice } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/ontology/proposals/AddSubclassDialog.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import type { ChangeSetStep, StepSave } from \"../../processAuthoring/draft/changeSetStep\"; import StepSaveNotice from \"../../processAuthoring/draft/StepSaveNotice\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/ontology/proposals/termProposals.ts",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/ontology/slice/SliceBar.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/ontology/term/TermDetailCard.tsx",
+        "imports": "features/changeSets",
+        "reason": "import ChangeSetPicker from \"../../changeSets/ChangeSetPicker\"; import type { ChangeSetChoice } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/ontology/term/TermDetailCard.tsx",
+        "imports": "features/discussion",
+        "reason": "import DiscussionPanel from \"../../discussion/DiscussionPanel\"; export these bindings from features/discussion/index.ts."
+      },
+      {
+        "file": "features/ontology/term/TermDetailCard.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { ChangeSetStepContext, type StepSave } from \"../../processAuthoring/draft/changeSetStep\"; import StepSaveNotice from \"../../processAuthoring/draft/StepSaveNotice\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/ontology/term/TermDetailCard.tsx",
+        "imports": "features/threads",
+        "reason": "import { useStepBeforeThread } from \"../../threads/prepare/author/editStep\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/ontology/term/TermInPlaceEditing.test.ts",
+        "imports": "features/threads",
+        "reason": "import { startEdit } from \"../../threads/prepare/startCommands\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/ontology/term/TermUsageList.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import TermDataUses from \"../../knowledgeData/lenses/TermDataUses\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/ontology/term/TermUsageList.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/artifacts/ArtifactForm.tsx",
+        "imports": "features/annotation",
+        "reason": "import EditableAnnotationSet from \"../../annotation/EditableAnnotationSet\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/artifacts/ArtifactForm.tsx",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/artifacts/ArtifactForm.tsx",
+        "imports": "features/threads",
+        "reason": "import { editIntent, useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/authoringRoundTrip.test.ts",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/capabilities/CapabilityOverridesForm.tsx",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/draft/AddToChangeSet.test.ts",
+        "imports": "features/changeSets",
+        "reason": "import { commitToChangeSet } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/draft/AddToChangeSet.tsx",
+        "imports": "features/changeSets",
+        "reason": "import ChangeSetPicker from \"../../changeSets/ChangeSetPicker\"; import type { ChangeSetChoice, CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/draft/DefinitionPanel.tsx",
+        "imports": "features/items",
+        "reason": "import FieldChangeList from \"../../items/changes/FieldChangeList\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/draft/changeSetStep.test.ts",
+        "imports": "features/changeSets",
+        "reason": "import { commitToChangeSet } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/draft/changeSetStep.ts",
+        "imports": "features/changeSets",
+        "reason": "import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/labelLists/LabelListForm.test.ts",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/labelLists/LabelListForm.tsx",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/similar/SimilarItemsPanel.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/similar/UseInWorkflow.tsx",
+        "imports": "features/threads",
+        "reason": "import { editIntent } from \"../../threads/prepare/author/authorChoices\"; import { useThreadPreparation } from \"../../threads/prepare/useThreadPreparation\"; import { useHerePath } from \"../../threads/prepare/useHerePath\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/skills/SkillForm.tsx",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/skills/SkillForm.tsx",
+        "imports": "features/threads",
+        "reason": "import { useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/steps/AgentStepBehaviour.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/steps/StepForm.tsx",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/steps/StepForm.tsx",
+        "imports": "features/threads",
+        "reason": "import { useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/profile/connections/ExternalConnections.tsx",
+        "imports": "features/help",
+        "reason": "import HelpArticleLink from \"../../help/HelpArticleLink\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/profile/preferences/PersonalPreferences.tsx",
+        "imports": "features/threads",
+        "reason": "import { setToolCallDisplay, TOOL_CALL_DISPLAYS, useToolCallDisplay } from \"../../threads/preferences/toolCallDisplay\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/alignment/TermAlignmentsPanel.tsx",
+        "imports": "features/ontology",
+        "reason": "import { compactIri } from \"../../ontology/viewer/types\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/reviews/candidates/CandidateBlock.tsx",
+        "imports": "features/ontology",
+        "reason": "import TermSearch from \"../../ontology/browse/TermSearch\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/reviews/candidates/ResolvedCandidate.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/checks/CheckFindingView.tsx",
+        "imports": "features/items",
+        "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/reviews/conflicts/ConflictRowView.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/reviews/conflicts/conflictTermNames.ts",
+        "imports": "features/ontology",
+        "reason": "import { orderedLabels } from \"../../ontology/viewer/ontologyModel\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/reviews/context/ContextPane.tsx",
+        "imports": "features/discussion",
+        "reason": "import DiscussionPanel from \"../../discussion/DiscussionPanel\"; export these bindings from features/discussion/index.ts."
+      },
+      {
+        "file": "features/reviews/context/ContextPane.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/context/ContextPane.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/reviews/context/PresenceBar.tsx",
+        "imports": "features/threads",
+        "reason": "import type { MemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/context/ReviewRequests.tsx",
+        "imports": "features/threads",
+        "reason": "import type { MemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/decide/DownloadMenu.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/decide/proposalMarkdown.ts",
+        "imports": "features/changeSets",
+        "reason": "import { readableChangeSetTitle } from \"../../changeSets/changeSetTitle\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/reviews/focus/ItemUnit.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/reviews/inbox/InboxView.tsx",
+        "imports": "features/changeSets",
+        "reason": "import { readableChangeSetTitle } from \"../../changeSets/changeSetTitle\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/reviews/inbox/InboxView.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames, type MemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/inbox/KnowledgeDataSection.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import { proposalPath } from \"../../knowledgeData/extractions/proposalPath\"; import OpenReview from \"../../knowledgeData/results/OpenReview\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/reviews/inbox/KnowledgeDataSection.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/inbox/useReviewInbox.test.ts",
+        "imports": "features/changeSets",
+        "reason": "import { notifyChangeSetsChanged } from \"../../changeSets/changeSetEvents\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/reviews/inbox/useReviewInbox.ts",
+        "imports": "features/changeSets",
+        "reason": "import { onChangeSetsChanged } from \"../../changeSets/changeSetEvents\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/reviews/labels/LabelListUnit.tsx",
+        "imports": "features/items",
+        "reason": "import { useItemVersionPair } from \"../../items/changes/useItemVersionPair\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/reviews/outline/reviewOutline.ts",
+        "imports": "features/ontology",
+        "reason": "import { RDFS_LABEL } from \"../../ontology/proposals/termPatches\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/reviews/page/DecisionForm.tsx",
+        "imports": "features/items",
+        "reason": "import { ItemNameContext } from \"../../items/itemNameContext\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/reviews/page/DecisionForm.tsx",
+        "imports": "features/versions",
+        "reason": "import MergeVersionFields from \"../../versions/merge/MergeVersionFields\"; import { useVersionPlan } from \"../../versions/merge/useVersionPlan\"; import { confirmedBumps, NO_CHANGED_BUMPS } from \"../../versions/merge/versionConfirmation\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/reviews/page/DecisionHistory.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/page/DecisionHistory.tsx",
+        "imports": "features/versions",
+        "reason": "import ConfirmedVersions from \"../../versions/merge/ConfirmedVersions\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/reviews/page/DefinitionDiff.tsx",
+        "imports": "features/items",
+        "reason": "import { useItemVersionPair } from \"../../items/changes/useItemVersionPair\"; import FieldChangeList from \"../../items/changes/FieldChangeList\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/reviews/page/ReviewHeader.tsx",
+        "imports": "features/changeSets",
+        "reason": "import { readableChangeSetTitle } from \"../../changeSets/changeSetTitle\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/reviews/page/ReviewHeader.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/page/ReviewWorkspace.tsx",
+        "imports": "features/threads",
+        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/page/TermDiscussionsPanel.tsx",
+        "imports": "features/discussion",
+        "reason": "import DiscussionPanel from \"../../discussion/DiscussionPanel\"; export these bindings from features/discussion/index.ts."
+      },
+      {
+        "file": "features/reviews/page/TermDiscussionsPanel.tsx",
+        "imports": "features/ontology",
+        "reason": "import { compactIri } from \"../../ontology/viewer/types\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/reviews/page/TextFieldDiffs.tsx",
+        "imports": "features/items",
+        "reason": "import { useItemVersionPair } from \"../../items/changes/useItemVersionPair\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/reviews/page/WorkflowGraphDiff.tsx",
+        "imports": "features/items",
+        "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/reviews/page/WorkflowGraphDiff.tsx",
+        "imports": "features/workflows",
+        "reason": "import { workflowGraphDiff, type DiffStatus, type GraphDiffNode } from \"../../workflows/model/workflowChanges\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/reviews/state/decisionRules.test.ts",
+        "imports": "features/versions",
+        "reason": "import { NO_CHANGED_BUMPS } from \"../../versions/merge/versionConfirmation\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/reviews/state/decisionRules.ts",
+        "imports": "features/versions",
+        "reason": "import type { BumpChoices } from \"../../versions/merge/versionConfirmation\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/search/attached/attachedFilter.test.ts",
+        "imports": "features/ontology",
+        "reason": "import { termName, type TermCards } from \"../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/search/attached/useAttachedChoices.ts",
+        "imports": "features/ontology",
+        "reason": "import { termName, useProjectTermCards } from \"../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/search/library/LibrarySearchControls.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/search/picker/LibraryPicker.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/sources/SourcesIndexPage.tsx",
+        "imports": "features/batches",
+        "reason": "import ProjectBatches from \"../batches/ProjectBatches\"; export these bindings from features/batches/index.ts."
+      },
+      {
+        "file": "features/sources/SourcesIndexPage.tsx",
+        "imports": "features/connectors",
+        "reason": "import ConnectorSetupButton from \"../connectors/setup/ConnectorSetupButton\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/sources/SourcesIndexPage.tsx",
+        "imports": "features/importProposals",
+        "reason": "import ImportProposalList from \"../importProposals/ImportProposalList\"; export these bindings from features/importProposals/index.ts."
+      },
+      {
+        "file": "features/sources/connections/connectionState.ts",
+        "imports": "features/threads",
+        "reason": "import type { ThreadDisplayStatus } from \"../../threads/status/threadStatus\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/sources/document/DocumentAtVersion.tsx",
+        "imports": "features/threads",
+        "reason": "import { useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AddedToDocumentSection.tsx",
+        "imports": "features/annotation",
+        "reason": "import AnnotationSetView from \"../../../annotation/AnnotationSetView\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AddedToDocumentSection.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import CurationStateBadge from \"../../../knowledgeData/extractions/CurationStateBadge\"; import { proposalPath } from \"../../../knowledgeData/extractions/proposalPath\"; import OpenReview from \"../../../knowledgeData/results/OpenReview\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AddedToDocumentSection.tsx",
+        "imports": "features/threads",
+        "reason": "import { useLiveProject } from \"../../../threads/live/threadLiveContext\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AnnotationSetEdit.test.ts",
+        "imports": "features/annotation",
+        "reason": "import { withLabel } from \"../../../annotation/annotationEditing\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AnnotationSetEdit.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { DraftGuardContext } from \"../../../processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AnnotationSetEdit.tsx",
+        "imports": "features/annotation",
+        "reason": "import EditableAnnotationSet from \"../../../annotation/EditableAnnotationSet\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AnnotationSetEdit.tsx",
+        "imports": "features/changeSets",
+        "reason": "import ChangeSetPicker from \"../../../changeSets/ChangeSetPicker\"; import type { ChangeSetChoice } from \"../../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AnnotationSetEdit.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { itemEditAt, replacingTargetOf } from \"../../../processAuthoring/draft/itemEdits\"; import type { StepSave } from \"../../../processAuthoring/draft/changeSetStep\"; import StepSaveNotice from \"../../../processAuthoring/draft/StepSaveNotice\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AnnotationSetEdit.tsx",
+        "imports": "features/threads",
+        "reason": "import { useStepBeforeThread } from \"../../../threads/prepare/author/editStep\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/sources/document/regest/DocumentRegest.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import { groupIndividuals } from \"../../../knowledgeData/abox/aboxViewModel\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/sources/document/regest/RegestPartSection.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import type { Individual } from \"../../../knowledgeData/abox/aboxViewModel\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/sources/document/regest/RegestStatementCard.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import { describeStatement, mostSpecificClasses, type Individual, type StatementDescription, type StatementValue } from \"../../../knowledgeData/abox/aboxViewModel\"; import TermLink from \"../../../knowledgeData/abox/TermLink\"; import { proposalPath } from \"../../../knowledgeData/extractions/proposalPath\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/sources/document/regest/RegestStatementCard.tsx",
+        "imports": "features/ontology",
+        "reason": "import { termName, useTermCards, type TermCards } from \"../../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/sources/import/CloudImportForm.tsx",
+        "imports": "features/help",
+        "reason": "import HelpArticleLink from \"../../help/HelpArticleLink\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/sources/import/ImportWorkflowField.tsx",
+        "imports": "features/help",
+        "reason": "import HelpArticleLink from \"../../help/HelpArticleLink\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/sources/import/ImportWorkflowField.tsx",
+        "imports": "features/workflows",
+        "reason": "import { loadProcess } from \"../../workflows/data/processCatalogue\"; import { projectProcessReader } from \"../../workflows/data/projectProcessReader\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/sources/import/LocalImportForm.tsx",
+        "imports": "features/help",
+        "reason": "import HelpArticleLink from \"../../help/HelpArticleLink\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/sources/import/PrivateRepositoryStep.tsx",
+        "imports": "features/profile",
+        "reason": "import { connectAndReturnHere } from \"../../profile/connections/connectProvider\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "features/sources/import/importSetup.ts",
+        "imports": "features/ontology",
+        "reason": "import { hasNoContentYet } from \"../../ontology/modelVersions\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/sources/import/useImportPreparation.ts",
+        "imports": "features/threads",
+        "reason": "import { useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/sources/sidebar/SourcesSidebar.tsx",
+        "imports": "features/versions",
+        "reason": "import { labelOf, useVersionLabels } from \"../../versions/labels/useVersionLabels\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/composer/Composer.test.ts",
+        "imports": "features/chatReferences",
+        "reason": "import { sendToChat } from \"../../chatReferences/referenceTray\"; export these bindings from features/chatReferences/index.ts."
+      },
+      {
+        "file": "features/threads/composer/ToolRunForm.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import ParameterControl from \"../../processAuthoring/steps/ParameterControl\"; import { useToolInterface } from \"../../processAuthoring/steps/useToolInterface\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/composer/TurnControls.tsx",
+        "imports": "features/connectors",
+        "reason": "import OpenOnPc from \"../../connectors/pcPage/OpenOnPc\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/composer/useSuggestionSources.ts",
+        "imports": "features/sources",
+        "reason": "import { useCorpusSelection } from \"../../sources/corpus/corpusSelectionContext\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/data/stepNames.test.ts",
+        "imports": "features/workflows",
+        "reason": "import type { LoadedProcess } from \"../../workflows/data/processCatalogue\"; import { agentStepSummary } from \"../../workflows/model/processFixtures\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/data/stepNames.ts",
+        "imports": "features/workflows",
+        "reason": "import { FLATTENED_KEY_SEPARATOR } from \"../../workflows/model/workflowGraph\"; import type { LoadedProcess } from \"../../workflows/data/processCatalogue\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/data/useThreadProcess.ts",
+        "imports": "features/workflows",
+        "reason": "import { loadProcess, type LoadedProcess } from \"../../workflows/data/processCatalogue\"; import { projectProcessReader } from \"../../workflows/data/projectProcessReader\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/entries/EntryFrame.tsx",
+        "imports": "features/memories",
+        "reason": "import { ENTRY_BODY_ATTRIBUTE } from \"../../memories/keep/selectionPassages\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "features/threads/entries/HumanStepEntries.tsx",
+        "imports": "features/annotation",
+        "reason": "import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from \"../../annotation/annotationEditing\"; import AnnotationSetView from \"../../annotation/AnnotationSetView\"; import { useAnnotationSetEditing } from \"../../annotation/useAnnotationSetEditing\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/threads/entries/HumanStepEntries.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import { mayRelease } from \"../../knowledgeData/releases/releasePermission\"; import ReleasePartAnswer from \"../../knowledgeData/releases/ReleasePartAnswer\"; import { readReleaseRequest, type ReleasePart } from \"../../knowledgeData/releases/releaseRequest\"; import ReleaseRequestSummary from \"../../knowledgeData/releases/ReleaseRequestSummary\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/threads/entries/InstanceDataOutput.tsx",
+        "imports": "features/sources",
+        "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; import { segmentDisplayName } from \"../../sources/document/documentNames\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/entries/InstanceDataOutput.tsx",
+        "imports": "features/versions",
+        "reason": "import ContentVersionName from \"../../versions/labels/ContentVersionName\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/entries/LogEventEntries.tsx",
+        "imports": "features/versions",
+        "reason": "import BoundVersions from \"../../versions/labels/BoundVersions\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ReviewTalkGuard.test.ts",
+        "imports": "features/annotation",
+        "reason": "import type { AnnotationSetEditor } from \"../../annotation/useAnnotationSetEditing\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ReviewTalkGuard.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { DraftGuardContext, type DirtyEditor } from \"../../processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/entries/RouteNotReady.tsx",
+        "imports": "features/connectors",
+        "reason": "import OpenOnPc from \"../../connectors/pcPage/OpenOnPc\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/entries/SliceLink.tsx",
+        "imports": "features/ontology",
+        "reason": "import { slicePath, termCardIris } from \"../../ontology/slice/sliceLens\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ThreadEntryView.tsx",
+        "imports": "features/memories",
+        "reason": "import { agentMemorySave } from \"../../memories/agentSave\"; import MemorySavedBody from \"../../memories/MemorySavedBody\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ThreadEntryView.tsx",
+        "imports": "features/workflows",
+        "reason": "import { stepKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ToolApprovalNotice.tsx",
+        "imports": "features/connectors",
+        "reason": "import OpenOnPc from \"../../connectors/pcPage/OpenOnPc\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ToolTurnEntries.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import ReleaseMade from \"../../knowledgeData/releases/ReleaseMade\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ToolTurnEntries.tsx",
+        "imports": "features/ontology",
+        "reason": "import { termName, useProjectTermCards } from \"../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ToolTurnEntries.tsx",
+        "imports": "features/reviews",
+        "reason": "import CheckResultList from \"../../reviews/checks/CheckResultList\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/threads/entries/ToolTurnEntries.tsx",
+        "imports": "features/sources",
+        "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; import { segmentDisplayName } from \"../../sources/document/documentNames\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/entries/TurnEntries.tsx",
+        "imports": "features/annotation",
+        "reason": "import AnnotationSetView from \"../../annotation/AnnotationSetView\"; export these bindings from features/annotation/index.ts."
+      },
+      {
+        "file": "features/threads/entries/VersionsUsedList.tsx",
+        "imports": "features/versions",
+        "reason": "import BoundVersions from \"../../versions/labels/BoundVersions\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/entries/VersionsUsedList.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/entries/humanStepResponse.ts",
+        "imports": "features/knowledgeData",
+        "reason": "import { RELEASE_PARTS, type ReleasePart } from \"../../knowledgeData/releases/releaseRequest\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/threads/entries/logBlocks.ts",
+        "imports": "features/memories",
+        "reason": "import { agentMemorySave } from \"../../memories/agentSave\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "features/threads/entries/structuredOutputs.test.ts",
+        "imports": "features/items",
+        "reason": "import { ItemNameCache } from \"../../items/itemNameCache\"; import { ItemNameContext } from \"../../items/itemNameContext\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/threads/entries/structuredOutputs.test.ts",
+        "imports": "features/sources",
+        "reason": "import { SourceDocumentCache } from \"../../sources/document/sourceDocumentCache\"; import { SourceDocumentContext } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/entries/useApprovalPage.ts",
+        "imports": "features/connectors",
+        "reason": "import { useRefreshWhile } from \"../../connectors/setup/useConnectorSetup\"; import { isAnotherPc, readThisPcMark, type ThisPcMark } from \"../../connectors/thisPc/thisPc\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/hosting/HostingChoiceForm.test.ts",
+        "imports": "features/profile",
+        "reason": "import { changePreferences } from \"../../profile/preferences/userPreferences\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "features/threads/hosting/HostingChoiceForm.tsx",
+        "imports": "features/connectors",
+        "reason": "import ConnectorCommandLine from \"../../connectors/ConnectorCommandLine\"; import PairCommand from \"../../connectors/PairCommand\"; import ContextSizeField from \"../../connectors/models/ContextSizeField\"; import ConnectorSetupButton from \"../../connectors/setup/ConnectorSetupButton\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/hosting/HostingLine.tsx",
+        "imports": "features/connectors",
+        "reason": "import ConnectorSetupButton from \"../../connectors/setup/ConnectorSetupButton\"; import { isAnotherPc, readThisPcMark } from \"../../connectors/thisPc/thisPc\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/hosting/KeptInputNoteLine.tsx",
+        "imports": "features/items",
+        "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/threads/hosting/RouteCapabilityDetails.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { prefillQuery } from \"../../processAuthoring/capabilities/overrideDrafts\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/hosting/capabilityFacts.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import type { OverridePrefill } from \"../../processAuthoring/capabilities/overrideDrafts\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/list/ProjectInbox.test.ts",
+        "imports": "features/reviews",
+        "reason": "import { fictionalReview } from \"../../reviews/state/reviewFixtures\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/threads/list/ProjectInbox.tsx",
+        "imports": "features/reviews",
+        "reason": "import KnowledgeDataSection from \"../../reviews/inbox/KnowledgeDataSection\"; import { InboxRows } from \"../../reviews/inbox/InboxView\"; import { myOpenCount, waitingCount } from \"../../reviews/inbox/inboxCounts\"; import { refreshReviewInbox, revalidateReviewInbox, useReviewInbox } from \"../../reviews/inbox/useReviewInbox\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/threads/list/ThreadFiledUnder.tsx",
+        "imports": "features/items",
+        "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/threads/list/ThreadListRow.test.ts",
+        "imports": "features/sources",
+        "reason": "import { READ_THROUGH } from \"../../sources/document/sourceDocumentCache\"; import { SourceDocumentContext } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/llmChoice/LlmPicker.tsx",
+        "imports": "features/profile",
+        "reason": "import { changePreferences, useUserPreferences } from \"../../profile/preferences/userPreferences\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "features/threads/llmChoice/RunsWithCard.tsx",
+        "imports": "features/connectors",
+        "reason": "import ConnectorSetupButton from \"../../connectors/setup/ConnectorSetupButton\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/llmChoice/RunsWithRow.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/llmChoice/llmOptions.ts",
+        "imports": "features/workflows",
+        "reason": "import { resolvePresentation } from \"../../workflows/presentation/resolvePresentation\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/ThreadActions.tsx",
+        "imports": "features/batches",
+        "reason": "import StartBatchDialog from \"../../batches/StartBatchDialog\"; export these bindings from features/batches/index.ts."
+      },
+      {
+        "file": "features/threads/page/ThreadActions.tsx",
+        "imports": "features/workflowSaving",
+        "reason": "import SaveAsWorkflowDialog from \"../../workflowSaving/SaveAsWorkflowDialog\"; export these bindings from features/workflowSaving/index.ts."
+      },
+      {
+        "file": "features/threads/page/ThreadSubjectLink.tsx",
+        "imports": "features/sources",
+        "reason": "import { useDocumentName } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/page/ThreadView.tsx",
+        "imports": "features/memories",
+        "reason": "import KeepAsMemory from \"../../memories/keep/KeepAsMemory\"; import ThreadMemories from \"../../memories/ThreadMemories\"; import { agentMemorySave } from \"../../memories/agentSave\"; import { memoryUnderReview } from \"../../memories/memoryUnderReview\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/CurrentStep.tsx",
+        "imports": "features/versions",
+        "reason": "import WorkflowEditButtons from \"../../../versions/workflowEdit/WorkflowEditButtons\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/CurrentStep.tsx",
+        "imports": "features/workflows",
+        "reason": "import { OptionalChip } from \"../../../workflows/graph/NodeControls\"; import StepKindMark from \"../../../workflows/graph/StepKindMark\"; import { stepKindOfDefinition } from \"../../../workflows/graph/stepKind\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/EditStepView.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { ChangeSetStepContext } from \"../../../processAuthoring/draft/changeSetStep\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/EditStepView.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { answeringStep, ChangeSetStepContext } from \"../../../processAuthoring/draft/changeSetStep\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/EditedItemEditor.tsx",
+        "imports": "features/ontology",
+        "reason": "import TermEditView from \"../../../ontology/term/TermEditView\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/EditedItemEditor.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import ItemEditForm from \"../../../processAuthoring/ItemEditForm\"; import { useAuthoringOptions } from \"../../../processAuthoring/draft/authoringOptions\"; import { DerivationRootContext } from \"../../../processAuthoring/draft/itemEdits\"; import { hasEditForm } from \"../../../processAuthoring/itemEditForms\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/EditedItemEditor.tsx",
+        "imports": "features/profile",
+        "reason": "import { useUserPreferences } from \"../../../profile/preferences/userPreferences\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/EditedItemEditor.tsx",
+        "imports": "features/workflows",
+        "reason": "import WorkflowEditMode from \"../../../workflows/edit/WorkflowEditMode\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/EntryQuestion.tsx",
+        "imports": "features/workflows",
+        "reason": "import InputCard from \"../../../workflows/inputCards/InputCard\"; import { plannedCardFacts } from \"../../../workflows/inputCards/inputCardFacts\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/WaitingStepView.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import AcceptResultStep from \"../../../knowledgeData/results/AcceptResultStep\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/WaitingStepView.tsx",
+        "imports": "features/memories",
+        "reason": "import KeepMemoryStep from \"../../../memories/steps/KeepMemoryStep\"; import ReviewMemoryStep from \"../../../memories/steps/ReviewMemoryStep\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/WaitingStepView.tsx",
+        "imports": "features/reviews",
+        "reason": "import ReviewWorkspace from \"../../../reviews/page/ReviewWorkspace\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/stepUses.test.ts",
+        "imports": "features/workflows",
+        "reason": "import { ANNOTATE_AND_MODEL, CORPUS_DESCRIPTION, fixtureCatalogue, fixtureWorkflow, GUIDELINE, LABEL_LIST, PREPARE_SUBJECT } from \"../../../workflows/model/processFixtures\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/stepUses.ts",
+        "imports": "features/workflows",
+        "reason": "import type { LoadedProcess } from \"../../../workflows/data/processCatalogue\"; import { expandableNodeIds, workflowGraph, type GraphNode, type SourceGraphNode, type StepGraphNode } from \"../../../workflows/model/workflowGraph\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/useStepFocus.ts",
+        "imports": "features/workflows",
+        "reason": "import type { LoadedProcess } from \"../../../workflows/data/processCatalogue\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/steps/StepReads.tsx",
+        "imports": "features/workflows",
+        "reason": "import { spaced } from \"../../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/steps/StepRow.tsx",
+        "imports": "features/workflows",
+        "reason": "import { OptionalChip, StepNumber, StepStateChip } from \"../../../workflows/graph/NodeControls\"; import StepKindMark from \"../../../workflows/graph/StepKindMark\"; import { stepKindOfDefinition } from \"../../../workflows/graph/stepKind\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/steps/WorkflowSteps.tsx",
+        "imports": "features/workflows",
+        "reason": "import { stepKindOfDefinition } from \"../../../workflows/graph/stepKind\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/steps/runReach.test.ts",
+        "imports": "features/workflows",
+        "reason": "import type { StepKind } from \"../../../workflows/graph/stepKind\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/steps/runReach.ts",
+        "imports": "features/workflows",
+        "reason": "import type { StepKind } from \"../../../workflows/graph/stepKind\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/switch/switchWords.ts",
+        "imports": "features/workflows",
+        "reason": "import { kindsText } from \"../../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/ThreadPreparationPage.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { ChangeSetStepContext } from \"../../processAuthoring/draft/changeSetStep\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/author/AuthorPreparation.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import AddToChangeSet from \"../../../processAuthoring/draft/AddToChangeSet\"; import UnsavedDraftGuard from \"../../../processAuthoring/draft/UnsavedDraftGuard\"; import { useUnsavedDraft } from \"../../../processAuthoring/draft/useUnsavedDraft\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/author/AuthorPreparation.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { ChangeSetStepContext, type ChangeSetStep } from \"../../../processAuthoring/draft/changeSetStep\"; import { DraftGuardContext } from \"../../../processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/author/editStep.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import type { ChangeSetStep } from \"../../../processAuthoring/draft/changeSetStep\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/author/editStep.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { answeringStep, type ChangeSetStep } from \"../../../processAuthoring/draft/changeSetStep\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/fork/ForkPreparation.tsx",
+        "imports": "features/versions",
+        "reason": "import { labelOf, useVersionLabels } from \"../../../versions/labels/useVersionLabels\"; import { versionChoiceText } from \"../../../versions/labels/versionChoiceText\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/import/ImportPreparation.tsx",
+        "imports": "features/sources",
+        "reason": "import ImportForms from \"../../../sources/import/ImportForms\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/memory/MemoryPreparation.tsx",
+        "imports": "features/memories",
+        "reason": "import PassageList from \"../../../memories/keep/PassageList\"; import { suggestedMemoryTitle } from \"../../../memories/keep/memoryTitle\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/release/ReleasePreparation.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import { mayRelease } from \"../../../knowledgeData/releases/releasePermission\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/DocumentSetField.tsx",
+        "imports": "features/search",
+        "reason": "import HighlightedSnippet from \"../../../search/query/HighlightedSnippet\"; export these bindings from features/search/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/DocumentSetField.tsx",
+        "imports": "features/sources",
+        "reason": "import { useCorpusSelection } from \"../../../sources/corpus/corpusSelectionContext\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/EarlierRuns.tsx",
+        "imports": "features/versions",
+        "reason": "import { labelOf, useVersionLabels } from \"../../../versions/labels/useVersionLabels\"; import VersionLabelText from \"../../../versions/labels/VersionLabelText\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/RunPreparation.tsx",
+        "imports": "features/connectors",
+        "reason": "import ConnectorSetupButton from \"../../../connectors/setup/ConnectorSetupButton\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/RunPreparation.tsx",
+        "imports": "features/sources",
+        "reason": "import { useCorpusSelection } from \"../../../sources/corpus/corpusSelectionContext\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/RunVersions.tsx",
+        "imports": "features/versions",
+        "reason": "import WorkflowContentVersions from \"../../../versions/contentVersions/WorkflowContentVersions\"; import { labelOf, useVersionLabels } from \"../../../versions/labels/useVersionLabels\"; import { versionChoiceText } from \"../../../versions/labels/versionChoiceText\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/RunVersions.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/StartPlan.tsx",
+        "imports": "features/workflows",
+        "reason": "import StepKindMark from \"../../../workflows/graph/StepKindMark\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/WorkflowChoice.tsx",
+        "imports": "features/workflows",
+        "reason": "import WorkflowGroupList from \"../../../workflows/list/WorkflowGroupList\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/startBlockers.ts",
+        "imports": "features/workflows",
+        "reason": "import { typesText } from \"../../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/startCommands.ts",
+        "imports": "features/memories",
+        "reason": "import { ORIGIN_INPUT, PASSAGES_INPUT, originInputText, passagesInputText } from \"../../memories/keep/passageInput\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "features/threads/runGraph/RunGraphHeader.tsx",
+        "imports": "features/versions",
+        "reason": "import { labelOf, useVersionLabels } from \"../../versions/labels/useVersionLabels\"; import { versionLabelText } from \"../../versions/labels/versionText\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/runGraph/RunGraphPage.tsx",
+        "imports": "features/workflows",
+        "reason": "import type { LoadedProcess } from \"../../workflows/data/processCatalogue\"; import ProcessView from \"../../workflows/view/ProcessView\"; import { useProcessViewChoices } from \"../../workflows/view/useProcessViewChoices\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/stepPlans/PlannedInputsList.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import ResultPicker from \"../../knowledgeData/results/ResultPicker\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "features/threads/stepPlans/PlannedInputsList.tsx",
+        "imports": "features/workflows",
+        "reason": "import InputCard from \"../../workflows/inputCards/InputCard\"; import { pickViewsOf } from \"../../workflows/presentation/resolvePresentation\"; import { plannedCardFacts } from \"../../workflows/inputCards/inputCardFacts\"; import { useItemFacts } from \"../../workflows/inputCards/itemFacts\"; import { itemTypeText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/stepPlans/ValueEditor.tsx",
+        "imports": "features/workflows",
+        "reason": "import { typesHint } from \"../../workflows/inputCards/typeWords\"; import { editViewsOf } from \"../../workflows/presentation/resolvePresentation\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/stepPlans/planText.ts",
+        "imports": "features/workflows",
+        "reason": "import { typesText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/versions/contentVersions/WorkflowContentVersions.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/versions/labels/BoundVersions.tsx",
+        "imports": "features/workflows",
+        "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/versions/labels/versionChoiceText.ts",
+        "imports": "features/ontology",
+        "reason": "import { messageSubject } from \"../../ontology/modelVersions\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "features/workflowSaving/SaveAsWorkflowDialog.tsx",
+        "imports": "features/workflows",
+        "reason": "import { stepKindText } from \"../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/workflows/context/stepContext.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { newStepDefinition } from \"../../processAuthoring/steps/stepDefinitions\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/workflows/context/stepContext.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { placeholderNames } from \"../../processAuthoring/steps/stepDefinitions\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/workflows/data/projectProcessReader.ts",
+        "imports": "features/versions",
+        "reason": "import { resolveVersionLabels } from \"../../versions/labels/useVersionLabels\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/ExportsPanel.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { KEY_NAME_PATTERN } from \"../../processAuthoring/steps/stepDefinitions\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/NodeInspector.tsx",
+        "imports": "features/items",
+        "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/WorkflowChangeList.tsx",
+        "imports": "features/items",
+        "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/WorkflowEditMode.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { useAuthoringOptions } from \"../../processAuthoring/draft/authoringOptions\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/WorkflowEditor.tsx",
+        "imports": "features/changeSets",
+        "reason": "import type { CommitBuilder } from \"../../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/WorkflowEditor.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import AddToChangeSet from \"../../processAuthoring/draft/AddToChangeSet\"; import { ChangeSetStepContext, COMMIT_ONLY } from \"../../processAuthoring/draft/changeSetStep\"; import type { AuthoringOptions } from \"../../processAuthoring/draft/authoringOptions\"; import DefinitionPanel from \"../../processAuthoring/draft/DefinitionPanel\"; import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot } from \"../../processAuthoring/draft/itemEdits\"; import { useUnsavedDraft } from \"../../processAuthoring/draft/useUnsavedDraft\"; import { useDefinitionCheck } from \"../../processAuthoring/draft/useDefinitionCheck\"; import StepForm, { type StepBase } from \"../../processAuthoring/steps/StepForm\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/WorkflowEditor.tsx",
+        "imports": "features/threads",
+        "reason": "import { editIntent, useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/editorProblems.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { definitionPath } from \"../../processAuthoring/draft/useDefinitionCheck\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/workflows/edit/useEditorCatalogue.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { readToolInterface } from \"../../processAuthoring/steps/useToolInterface\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/workflows/graph/GraphLegend.tsx",
+        "imports": "features/help",
+        "reason": "import { helpSection } from \"../../help/content/helpContent\"; import { helpLanguageOf } from \"../../help/content/helpLanguage\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/workflows/graph/NodeControls.tsx",
+        "imports": "features/threads",
+        "reason": "import type { ItemAtVersion } from \"../../threads/prepare\"; import { STEP_STATE_CHIP } from \"../../threads/status/stepStateTone\"; import { stepStateText } from \"../../threads/status/stepStateWords\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/graph/cardInteraction.ts",
+        "imports": "features/threads",
+        "reason": "import type { ItemAtVersion } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/graph/cardWords.ts",
+        "imports": "features/threads",
+        "reason": "import { stepStateText } from \"../../threads/status/stepStateWords\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/graph/editTarget.ts",
+        "imports": "features/threads",
+        "reason": "import type { ItemAtVersion } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/graph/graphActions.ts",
+        "imports": "features/threads",
+        "reason": "import type { ItemAtVersion } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/graph/nodeText.ts",
+        "imports": "features/threads",
+        "reason": "import { stepStateText } from \"../../threads/status/stepStateWords\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/graph/runLines.ts",
+        "imports": "features/threads",
+        "reason": "import { valueText } from \"../../threads/status/valueText\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/inputCards/EditItemButton.tsx",
+        "imports": "features/threads",
+        "reason": "import type { ItemAtVersion } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/inputCards/InputCard.tsx",
+        "imports": "features/threads",
+        "reason": "import type { ItemAtVersion } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/inputCards/inputCardFacts.ts",
+        "imports": "features/threads",
+        "reason": "import type { ItemAtVersion } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/inputCards/itemFacts.ts",
+        "imports": "features/versions",
+        "reason": "import { resolveVersionLabels } from \"../../versions/labels/useVersionLabels\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/workflows/library/WorkflowsIndexPage.tsx",
+        "imports": "features/threads",
+        "reason": "import { useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/list/WorkflowGroupList.test.ts",
+        "imports": "features/threads",
+        "reason": "import { notifyThreadListChanged } from \"../../threads/data/threadListEvents\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/list/WorkflowGroupList.tsx",
+        "imports": "features/profile",
+        "reason": "import { changePreferences, useUserPreferences } from \"../../profile/preferences/userPreferences\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "features/workflows/list/WorkflowGroupList.tsx",
+        "imports": "features/threads",
+        "reason": "import { namesText } from \"../../threads/stepPlans/planText\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/list/useRecentWorkflows.ts",
+        "imports": "features/threads",
+        "reason": "import { onThreadListChanged } from \"../../threads/data/threadListEvents\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/page/WorkflowActions.tsx",
+        "imports": "features/threads",
+        "reason": "import { editIntent, useThreadPreparation, type EditWay } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/page/WorkflowPage.tsx",
+        "imports": "features/threads",
+        "reason": "import EditAddressRedirect from \"../../threads/prepare/author/EditAddressRedirect\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/presentation/literalViews.test.ts",
+        "imports": "features/threads",
+        "reason": "import ValueEditor from \"../../threads/stepPlans/ValueEditor\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/presentation/parentViews.test.ts",
+        "imports": "features/threads",
+        "reason": "import ValueEditor from \"../../threads/stepPlans/ValueEditor\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/view/ProcessView.tsx",
+        "imports": "features/threads",
+        "reason": "import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/view/useProcessViewChoices.ts",
+        "imports": "features/profile",
+        "reason": "import { useUserPreferences } from \"../../profile/preferences/userPreferences\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "i18n/locales.test.ts",
+        "imports": "features/connectors",
+        "reason": "import type { ClosedAuthorizationState } from \"../features/connectors/pairing/pairingFlow\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "i18n/locales.test.ts",
+        "imports": "features/ontology",
+        "reason": "import { DRAFT_PROBLEMS } from \"../features/ontology/proposals/termEditDraft\"; import { TERM_EDIT_KINDS } from \"../features/ontology/proposals/termPatches\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "i18n/locales.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from \"../features/processAuthoring/steps/stepDefinitions\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "i18n/locales.test.ts",
+        "imports": "features/profile",
+        "reason": "import { PROFILE_PAGES } from \"../features/profile/profilePages\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "i18n/locales.test.ts",
+        "imports": "features/reviews",
+        "reason": "import { REVIEWED_TEXT_FIELD_NAMES } from \"../features/reviews/diff/textFields\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "i18n/locales.test.ts",
+        "imports": "features/sources",
+        "reason": "import { SEGMENTATION_TEMPLATES } from \"../features/sources/import/corpusImport\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "i18n/locales.test.ts",
+        "imports": "features/threads",
+        "reason": "import type { AgentOutlook } from \"../features/threads/composer/answeringState\"; import { THREAD_DISPLAY_STATUSES } from \"../features/threads/status/threadStatus\"; import { STEP_STATE_WORDS } from \"../features/threads/status/stepStateWords\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "i18n/locales.test.ts",
+        "imports": "features/workflows",
+        "reason": "import { PROCESS_DISPLAYS } from \"../features/workflows/view/processDisplay\"; import { LIBRARY_TABS } from \"../features/workflows/library/libraryTabs\"; import { NEW_ITEMS } from \"../features/workflows/library/newItems\"; import { BIND_REFUSALS } from \"../features/workflows/model/workflowPorts\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "projects/settings/ProjectSettingsPage.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import { RELEASE_ACTION } from \"../../features/knowledgeData/releases/releasePermission\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "projects/settings/export/ExportSection.tsx",
+        "imports": "features/knowledgeData",
+        "reason": "import ReleaseButton from \"../../../features/knowledgeData/releases/ReleaseButton\"; import ReleaseDownloads from \"../../../features/knowledgeData/releases/ReleaseDownloads\"; import { onReleasesChanged } from \"../../../features/knowledgeData/releases/releaseChanges\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "projects/settings/history/PermissionHistoryPanel.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../../features/workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "projects/settings/members/CurationCell.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../../features/workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "projects/settings/members/CurationEditor.tsx",
+        "imports": "features/workflows",
+        "reason": "import { itemKindText } from \"../../../features/workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "projects/settings/members/MembersSection.tsx",
+        "imports": "features/administration",
+        "reason": "import { accountStatus } from \"../../../features/administration/accounts/accountStatus\"; export these bindings from features/administration/index.ts."
+      },
+      {
+        "file": "shared/routing/appPaths.ts",
+        "imports": "features/workflows",
+        "reason": "import { LIBRARY_TAB_PARAMETER, type LibraryTab } from \"../../features/workflows/library/libraryTabs\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "shell/AccountMenu.test.ts",
+        "imports": "features/processAuthoring",
+        "reason": "import { DraftGuardContext } from \"../features/processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "shell/AccountMenu.tsx",
+        "imports": "features/connectors",
+        "reason": "import { useConnectorSetupGlow } from \"../features/connectors/setup/useConnectorSetup\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "shell/AccountMenu.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { DraftGuardContext } from \"../features/processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "shell/AccountMenu.tsx",
+        "imports": "features/profile",
+        "reason": "import { PROFILE_PAGES } from \"../features/profile/profilePages\"; export these bindings from features/profile/index.ts."
+      },
+      {
+        "file": "shell/AppShell.tsx",
+        "imports": "features/issueReports",
+        "reason": "import IssueReportProvider from \"../features/issueReports/IssueReportProvider\"; export these bindings from features/issueReports/index.ts."
+      },
+      {
+        "file": "shell/AppShell.tsx",
+        "imports": "features/items",
+        "reason": "import ItemNameProvider from \"../features/items/ItemNameProvider\"; export these bindings from features/items/index.ts."
+      },
+      {
+        "file": "shell/AppShell.tsx",
+        "imports": "features/sources",
+        "reason": "import SourceDocumentProvider from \"../features/sources/document/SourceDocumentProvider\"; import CorpusSelectionProvider from \"../features/sources/corpus/CorpusSelectionProvider\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "shell/AppShell.tsx",
+        "imports": "features/threads",
+        "reason": "import ThreadLiveProvider from \"../features/threads/live/ThreadLiveProvider\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "shell/Sidebar.tsx",
+        "imports": "features/sources",
+        "reason": "import SourcesSidebar from \"../features/sources/sidebar/SourcesSidebar\"; export these bindings from features/sources/index.ts."
+      },
+      {
+        "file": "shell/Sidebar.tsx",
+        "imports": "features/threads",
+        "reason": "import ThreadsSidebar from \"../features/threads/list/ThreadsSidebar\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "shell/Sidebar.tsx",
+        "imports": "features/workflows",
+        "reason": "import WorkflowsSidebar from \"../features/workflows/library/WorkflowsSidebar\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "shell/TopBar.tsx",
+        "imports": "features/help",
+        "reason": "import { helpArticleOfMatches } from \"../features/help/helpArticles\"; import HelpMenu from \"../features/help/HelpMenu\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "shell/TopBar.tsx",
+        "imports": "features/reviews",
+        "reason": "import ReviewInboxBadge from \"../features/reviews/inbox/ReviewInboxBadge\"; export these bindings from features/reviews/index.ts."
+      },
+      {
+        "file": "shell/TopBar.tsx",
+        "imports": "features/threads",
+        "reason": "import HostOfferBadge from \"../features/threads/hosting/HostOfferBadge\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "shell/workspace/ChromeRouter.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { DraftGuardContext, type DraftGuardContextValue } from \"../../features/processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "shell/workspace/legacyLinks.ts",
+        "imports": "features/ontology",
+        "reason": "import { ONTOLOGY_QUERY_KEYS, readOntologySelectionFromQuery, withOntologyView } from \"../../features/ontology/ontologySelection\"; export these bindings from features/ontology/index.ts."
+      },
+      {
+        "file": "shell/workspace/tabs/TabHost.tsx",
+        "imports": "features/processAuthoring",
+        "reason": "import { DraftGuardContext } from \"../../../features/processAuthoring/draft/draftGuardContext\"; import UnsavedDraftGuard from \"../../../features/processAuthoring/draft/UnsavedDraftGuard\"; export these bindings from features/processAuthoring/index.ts."
+      }
+    ],
     "description": "Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08).",
     "entry": "index.ts",
     "folders": ["features"]
