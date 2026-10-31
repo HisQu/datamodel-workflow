@@ -14,7 +14,6 @@ from typing import Annotated, Final, Literal
 from pydantic import Field, StringConstraints, model_validator
 
 from dmw.content.public.process import FlatStepKey
-from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText
 from dmw.data.knowledge.domain.values import KeyName, KnowledgeModel, ShortText
 from dmw.kernel.ids import ChangeSetId, ThreadId
 from dmw.kernel.json_forms import JcsDigest
@@ -22,6 +21,7 @@ from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ConnectorIdText,
     ProjectIdText,
+    ResultKeyText,
     SegmentRefText,
     ThreadEntryRefText,
     ThreadIdText,
@@ -30,7 +30,7 @@ from dmw.kernel.reference_texts import (
     VersionRefText,
     parsed_by,
 )
-from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
+from dmw.kernel.refs import ResultKey, SegmentRef, ThreadEntryRef, VersionRef
 
 MAXIMUM_QUOTE: Final = 2000
 MAXIMUM_NOTE: Final = 2000

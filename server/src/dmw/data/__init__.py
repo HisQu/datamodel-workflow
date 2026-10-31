@@ -67,7 +67,7 @@ from dmw.data.knowledge.domain.release_checks import (
     ShapesOutcome,
     TermsOutcome,
 )
-from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText, ResultReference
+from dmw.data.knowledge.domain.result_keys import ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, evidence_spans
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId, ExportId
 from dmw.data.knowledge.graphs.identifiers import (
@@ -113,6 +113,8 @@ from dmw.data.knowledge.services.releases import ReleaseView
 from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
 from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
+from dmw.kernel.reference_texts import ResultKeyText
+from dmw.kernel.refs import ResultKey
 
 __all__ = [
     "DATA_CURATABLE_ITEM_KINDS",

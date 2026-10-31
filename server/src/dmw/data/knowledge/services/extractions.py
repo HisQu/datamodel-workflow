@@ -21,7 +21,6 @@ from dmw.data.knowledge.domain.lineages import (
     proposals_to_supersede,
     stale_correction,
 )
-from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, carried_facts
 from dmw.data.knowledge.domain.values import CurationDecisionId
 from dmw.data.knowledge.graphs.packages import (
@@ -32,11 +31,13 @@ from dmw.data.knowledge.graphs.packages import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, term_text
+from dmw.kernel.refs import ResultKey
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from dmw.data.knowledge.domain.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.rdf import Quad

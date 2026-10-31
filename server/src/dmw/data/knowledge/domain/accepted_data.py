@@ -7,8 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final, Self, override
 
-from dmw.data.knowledge.domain.result_keys import ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import ResultKey
 
 STATEMENTS: Final = "/statements/"
 
