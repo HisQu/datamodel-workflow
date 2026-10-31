@@ -10,7 +10,6 @@ from typing import Annotated, Final, Literal
 from pydantic import AfterValidator, AwareDatetime, ConfigDict, Field, StringConstraints
 
 from dmw.data.knowledge.domain.facts import AbsoluteIri, RecordedEvidence, RecordedStatement
-from dmw.data.knowledge.domain.result_keys import ResultKeyText
 from dmw.data.knowledge.domain.values import (
     DatasetIdText,
     Digest,
@@ -25,6 +24,7 @@ from dmw.kernel.rdf import Quad
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ProjectIdText,
+    ResultKeyText,
     ThreadEntryRefText,
     ThreadIdText,
     UserIdText,

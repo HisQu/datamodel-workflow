@@ -5,7 +5,7 @@ type StatusTone = "success" | "error" | "warning" | "info";
 
 interface StatusMessageProps {
   tone: StatusTone;
-  title?: string;
+  title?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }
@@ -28,7 +28,7 @@ export default function StatusMessage({ tone, title, children, className }: Stat
   return (
     <div className={classNames("app-status p-4", TONE_CLASS[tone], className)}>
       {title ? <p className={classNames("app-status-body app-status-title", TONE_TITLE_CLASS[tone])}>{title}</p> : null}
-      <div className={classNames("app-status-body", title && "app-status-body-with-title")}>{children}</div>
+      <div className={classNames("app-status-body", title ? "app-status-body-with-title" : null)}>{children}</div>
     </div>
   );
 }

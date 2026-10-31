@@ -127,12 +127,16 @@ class MongoExtractionRecords:
         state: CurationState | None,
         limit: int | None,
         instance_data_only: bool = False,
+        unclaimed: bool = False,
     ) -> list[ExtractionRecord]:
         query: Document = {"project_id": project_id.value}
         if state is not None:
             query["state"] = state.value
         if instance_data_only:
             query["facts.instance_data"] = {"$ne": None}
+        if unclaimed:
+            # Matches a stored null and a record written before the field existed.
+            query["acceptance_subject"] = None
         documents = await self._collection.find_many(
             query,
             sort=[("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],

@@ -16,6 +16,7 @@ from dmw.content.public.process import (
     PinnedItemSelector,
     ValueKind,
     at_step,
+    given_value_problems,
     listed_references,
     picked_reference,
     step_values,
@@ -408,7 +409,6 @@ def _human_step_inputs(
     for slot, accepted in step.inputs.items():
         if slot in values:
             value = values[slot]
-            text_value = isinstance(value, str) and ValueKind.TEXT in accepted.accepts
             inputs.append(
                 HumanStepInput(
                     slot=slot,
@@ -417,7 +417,7 @@ def _human_step_inputs(
                     text=value if isinstance(value, str) else readable_json_text(value),
                     value=ToolValueOutput(
                         output_kind="value",
-                        value_kind=ValueKind.TEXT if text_value else accepted.accepts[0],
+                        value_kind=_given_kind(accepted.accepts, value),
                         value=value,
                         digest=tool_value_digest(value),
                     ),
@@ -443,6 +443,14 @@ def _human_step_inputs(
             )
         )
     return tuple(inputs)
+
+
+def _given_kind(accepts: Sequence[ValueKind], value: JsonValue) -> ValueKind:
+    """The kind a given value is recorded as: text where the slot takes text, else the
+    first accepted kind whose check takes it, so a result's key is a `result` (A8)."""
+    if isinstance(value, str) and ValueKind.TEXT in accepts:
+        return ValueKind.TEXT
+    return next((kind for kind in accepts if not given_value_problems(kind, value)), accepts[0])
 
 
 def request_translations(step: HumanStepDefinition) -> dict[str, RequestTranslation] | None:

@@ -40,6 +40,7 @@
     "connectAnother": "Connect another PC",
     "details": "Details",
     "enterCode": "Enter a code",
+    "getConnector": "Get DMW Connector",
     "hideDetails": "Hide details",
     "intro": "Your PC runs the agents of your Runs, with your own accounts.",
     "lastSeen": "Last seen {{when}}",

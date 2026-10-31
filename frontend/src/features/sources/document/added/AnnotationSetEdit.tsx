@@ -8,7 +8,7 @@ import EditableAnnotationSet from "../../../annotation/EditableAnnotationSet";
 import ChangeSetPicker from "../../../changeSets/ChangeSetPicker";
 import type { ChangeSetChoice } from "../../../changeSets/changeSetChoice";
 import { EditSessionBar, useEditSession } from "../../../editing";
-import { itemEditAt } from "../../../processAuthoring/draft/itemEdits";
+import { itemEditAt, replacingTargetOf } from "../../../processAuthoring/draft/itemEdits";
 import type { StepSave } from "../../../processAuthoring/draft/changeSetStep";
 import StepSaveNotice from "../../../processAuthoring/draft/StepSaveNotice";
 import { useStepBeforeThread } from "../../../threads/prepare/author/editStep";
@@ -46,7 +46,7 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
     const item = await readAuthoredItem(reference);
     if (item.content?.kind !== "artifact") throw new Error("The annotation set is no longer an artifact.");
     const artifact = { ...item.content.definition, content: annotationSetContent(edited) };
-    const target = { itemId: item.itemId, base: reference };
+    const target = replacingTargetOf({ itemId: item.itemId, reference });
     setSaved(await step.save(projectId, choice, [async (head) => [await itemEditAt(projectId, head, target, artifact)]]));
     setBaseline(edited);
   });

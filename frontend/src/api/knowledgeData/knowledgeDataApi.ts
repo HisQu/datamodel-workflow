@@ -48,6 +48,16 @@ export function listExtractions(
   });
 }
 
+/** The results the caller may start a run deciding now, newest first: what "Accept the knowledge data" offers to pick (A8). */
+export function listDecidableResults(projectId: string, signal?: AbortSignal): Promise<ExtractionSummary[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`${project(projectId)}/knowledge-data/extractions`, { decidable: "true" }),
+    signal,
+    decodeResponse: items(readExtractionSummary),
+  });
+}
+
 /** What was recorded on any version of a document, both kinds, every state, newest first (the Documents lens). */
 export function listDocumentResults(projectId: string, documentId: string, signal?: AbortSignal): Promise<DocumentResult[]> {
   return requestJson({

@@ -47,6 +47,8 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
     assert at(generation, "step_key") == "annotate"
     assert at(extraction, "can_decide") is False
 
+    decidable = f"/api/projects/{world.project_id}/knowledge-data/extractions?decidable=true"
+    assert each(ok(client.get(decidable, headers=world.headers)), "items") == [], "no curator"
     denied = client.post(f"{path}/review", headers=world.headers)
     assert denied.status_code == 403, denied.text
     assert denied.json()["code"] == "permission_denied"
@@ -64,8 +66,11 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
     # ADR-0026 slice 3a, Q8: no route decides beside the acceptance step.
     gone = client.post(f"{path}/decisions", headers=world.headers, json={"kind": "accept"})
     assert gone.status_code in {404, 405}, gone.text
+    # A8: what "Accept the knowledge data" offers to pick: this curator's undecided result.
+    assert each(ok(client.get(decidable, headers=world.headers)), "items") == [summary]
     add_acceptance_workflow(client, world.headers, world.project_id, administrator)
     decide_in_review(client, world.headers, f"{thread_id}#{entry}")
+    assert each(ok(client.get(decidable, headers=world.headers)), "items") == [], "decided"
     accepted = ok(client.get(path, headers=world.headers))
     assert at(accepted, "state") == "accepted"
     assert at(accepted, "decisions", 0, "curator") == administrator

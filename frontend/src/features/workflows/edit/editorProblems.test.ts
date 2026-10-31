@@ -22,9 +22,9 @@ describe("editorProblems", () => {
     const problems = editorProblems(
       DRAFT,
       [
-        { path: "content.steps.1.step", message: "The step version does not exist." },
-        { path: "content.steps.0.input_bindings", message: "Required input 'note' is not bound." },
-        { path: "content.exports", message: "Something about exports." },
+        { path: "content.steps.1.step", message: "The step version does not exist.", check: null, limit: null },
+        { path: "content.steps.0.input_bindings", message: "Required input 'note' is not bound.", check: null, limit: null },
+        { path: "content.exports", message: "Something about exports.", check: null, limit: null },
       ],
       DESCRIBE,
     );

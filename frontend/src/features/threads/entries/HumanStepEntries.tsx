@@ -49,12 +49,12 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
   const inStep = requestInStep === entry.number;
   const superseded = supersededRequests.has(entry.number);
   const hostName = viewerIsHost ? null : nameOf(overview.host);
-  // While it waits: whom for, where it is answered, or, once the Workflow was left and no step shows it, who brings it back (W-22 slice 1).
+  // While it waits and no step shows it (W-22 slice 1): once the Workflow was left, who brings it back, for everyone; else
+  // whom it waits for, or where it is answered. Shown in the current step, the step says it, once (IM-THREAD).
   const waitLine =
-    waiting === null ? null
-    : !mayAnswer ? requestWaitText(waiting, answering.refusal, hostName, t)
+    waiting === null || inStep ? null
     : waiting.workflow_left === true ? workflowLeftText(hostName, t)
-    : inStep ? null
+    : !mayAnswer ? requestWaitText(waiting, answering.refusal, hostName, t)
     : t("threads.humanStep.answerInCurrentStep");
   return (
     <div className="space-y-2">

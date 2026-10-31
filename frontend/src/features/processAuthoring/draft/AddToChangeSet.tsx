@@ -83,7 +83,8 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
       />
       {notice}
       {blockedBy === null ? null : <p className="app-help-text text-xs">{blockedBy}</p>}
-      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      {/* The full notice: a refused save is reported with its request's reference (J2-09); side lists keep the short one. */}
+      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
       {saved !== null && submission.state.status === "succeeded" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
       <AppButton variant="primary" size="sm" disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")} onClick={() => { void add(); }}>
         {sending ? t("authoring.changeSet.adding") : t("authoring.changeSet.add")}

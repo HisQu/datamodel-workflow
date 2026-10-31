@@ -59,6 +59,15 @@ class DefinitionValidationBody(_Body):
 class DefinitionProblemBody(_Body):
     path: str = Field(description="Where the problem is, such as `content.placeholders.text`.")
     message: str
+    check: str | None = Field(
+        default=None,
+        description="The field check that failed, by its validator's name, such as `missing`, "
+        "`too_short` or `string_pattern_mismatch`, for a form to say in the reader's language; "
+        "null for a rule, which `message` says in a sentence.",
+    )
+    limit: int | None = Field(
+        default=None, description="A length check's bound: the least or most characters or entries."
+    )
 
 
 class DefinitionValidationResultBody(_Body):
@@ -86,7 +95,12 @@ class DefinitionValidationResultBody(_Body):
         return cls(
             valid=not problems,
             problems=[
-                DefinitionProblemBody(path=problem.path, message=problem.message)
+                DefinitionProblemBody(
+                    path=problem.path,
+                    message=problem.message,
+                    check=problem.check,
+                    limit=problem.limit,
+                )
                 for problem in problems
             ],
             shapes=ShapeViolationsBody.of(shapes) if shapes is not None else None,

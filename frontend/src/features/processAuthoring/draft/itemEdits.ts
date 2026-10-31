@@ -6,14 +6,34 @@ import { newItemId } from "../../../shared/references/itemIds";
 
 /**
  * Which item a draft saves (AU-3): a new item with the ID the form chose, or the next
- * version of an existing one, made on the version the user started from.
+ * version of an existing one, made on the version the user started from. An existing one
+ * says whether it becomes this project's copy where the project doesn't hold it, such as a
+ * library's (ADR-0037 D7): `null` where module B can't continue such a copy when it is saved
+ * again, so the server refuses a library's item and the error says where it is changed.
  */
-export interface ItemTarget {
-  readonly itemId: string;
-  /** The `VersionRef` the draft started from; `null` for a new item. */
-  readonly base: string | null;
-  /** How the draft becomes this project's copy instead, where it is one (ADR-0037 D7). */
-  readonly derivation?: Derivation;
+export type ItemTarget =
+  | { readonly itemId: string; readonly base: null }
+  | {
+      readonly itemId: string;
+      /** The `VersionRef` the draft started from. */
+      readonly base: string;
+      readonly derivation: Derivation | null;
+    };
+
+type ExistingItem = { readonly itemId: string; readonly reference: string } | null;
+
+/**
+ * A step's or Workflow's target, made once per form so a save tried again derives under the
+ * same copy ID: a new item, or `base` changed as the Run's chosen Workflow version runs it,
+ * if any. Module B continues only these kinds' copies: they record their source.
+ */
+export function derivingTargetOf(base: ExistingItem, chosenWithin: string | null): ItemTarget {
+  return base === null ? { itemId: newItemId(), base: null } : { itemId: base.itemId, base: base.reference, derivation: derivationOf(chosenWithin, null) };
+}
+
+/** Another kind's target: a new item, or the next version of `base`, never a copy. */
+export function replacingTargetOf(base: ExistingItem): ItemTarget {
+  return base === null ? { itemId: newItemId(), base: null } : { itemId: base.itemId, base: base.reference, derivation: null };
 }
 
 /**
@@ -58,9 +78,8 @@ export async function itemEditAt(projectId: string, head: string | null, target:
   if (target.base === null && atHead === null) {
     return { operation: "create", item_id: target.itemId, content };
   }
-  const derivation = target.derivation;
-  if (target.base !== null && derivation !== undefined && (derivation.chosen || (atHead === null && (await itemReferenceAt(projectId, null, target.itemId)) === null))) {
-    return { operation: "derive", source: target.base, content, within: derivation.within, item_id: derivation.itemId };
+  if (target.base !== null && target.derivation !== null && (target.derivation.chosen || (atHead === null && (await itemReferenceAt(projectId, null, target.itemId)) === null))) {
+    return { operation: "derive", source: target.base, content, within: target.derivation.within, item_id: target.derivation.itemId };
   }
   const shown = target.base === null ? null : parseDocumentVersionRef(target.base)?.version ?? null;
   const basedOn = (atHead === null ? null : parseDocumentVersionRef(atHead)?.version) ?? shown;
@@ -75,6 +94,6 @@ export async function referenceInChangeSet(projectId: string, changeSetId: strin
 
 /** The version a target's draft has in the change set: the copy's where it was derived, else the item's own. */
 export async function savedReference(projectId: string, changeSetId: string, target: ItemTarget): Promise<string | null> {
-  const copy = target.derivation === undefined ? null : await referenceInChangeSet(projectId, changeSetId, target.derivation.itemId);
+  const copy = target.base === null || target.derivation === null ? null : await referenceInChangeSet(projectId, changeSetId, target.derivation.itemId);
   return copy ?? referenceInChangeSet(projectId, changeSetId, target.itemId);
 }

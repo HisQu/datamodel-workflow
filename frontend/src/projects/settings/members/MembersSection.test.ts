@@ -15,7 +15,7 @@ import MembersSection from "./MembersSection";
 
 const person = (overrides: Partial<PersonAccess> & Pick<PersonAccess, "userId" | "displayName">): PersonAccess => ({
   email: `${overrides.userId}@example.org`, role: "reader", ownRole: "reader", sources: [], curatedKinds: [], singleItemCurations: 0,
-  lastProjectAdministrator: false, accountState: "active", actions: new Set<PermittedAction>(["read_project"]), ...overrides,
+  lastProjectAdministrator: false, accountState: "active", waitsFor: null, actions: new Set<PermittedAction>(["read_project"]), ...overrides,
 });
 
 const PEOPLE: readonly PersonAccess[] = [
@@ -24,8 +24,10 @@ const PEOPLE: readonly PersonAccess[] = [
   person({ userId: "bea", displayName: "Bea Away", role: "project_administrator", ownRole: "project_administrator", accountState: "disabled", actions: new Set() }),
   person({ userId: "emil", displayName: "Emil Group", role: "contributor", ownRole: null,
     sources: [{ groupId: "historians", name: "Historians", role: "contributor", curatedKinds: ["tool"] }], curatedKinds: ["tool"] }),
-  person({ userId: "lea", displayName: "Lea Reader", curatedKinds: ["tool"],
+  person({ userId: "lea", displayName: "Lea Reader", role: "contributor", curatedKinds: ["tool"],
     sources: [{ groupId: "historians", name: "Historians", role: "contributor", curatedKinds: ["tool"] }] }),
+  person({ userId: "pia", displayName: "Pia Pending", ownRole: "contributor", role: "contributor", accountState: "pending_verification", waitsFor: "approval",
+    actions: new Set(), curatedKinds: ["step"], sources: [{ groupId: "reviewers", name: "Reviewers", role: null, curatedKinds: ["step"] }] }),
 ];
 
 vi.mock("../../../api/curatorsApi", async (importOriginal) => ({
@@ -65,7 +67,7 @@ async function renderWith(permitted: ReadonlySet<PermittedAction>) {
 describe("MembersSection", () => {
   it("greys out the last project administrator's Remove and other roles, and says why", async () => {
     const [ada, , , lea] = await renderWith(new Set<PermittedAction>(["manage_members"]));
-    const removable = (row: Element | undefined) => !row?.querySelector<HTMLButtonElement>("td:last-child button")?.disabled;
+    const removable = (row: Element | undefined) => ![...(row?.querySelectorAll("button") ?? [])].find((button) => button.textContent === i18n.t("projects.settings.members.remove"))?.disabled;
     const enabledRoles = (row: Element | undefined) => [...(row?.querySelectorAll("option") ?? [])].filter((option) => !option.disabled).map((option) => option.value);
     const hint = i18n.t("projects.settings.members.lastAdministrator");
 
@@ -76,11 +78,28 @@ describe("MembersSection", () => {
     expect(lea?.textContent).not.toContain(hint);
   });
 
-  it("shows a role a group gives with its group, and offers no own-role controls for it", async () => {
+  it("shows a role a group gives once, with its group, and offers no own-role controls for it", async () => {
     const [, , emil] = await renderWith(new Set<PermittedAction>(["manage_members", "manage_curators"]));
-    expect(emil?.textContent).toContain("contributor through Historians");
+    const roleCell = emil?.querySelector("td:nth-child(2)")?.textContent;
+    expect(roleCell).toBe("contributorthrough Historians");
     expect(emil?.querySelector("select")).toBeNull();
     expect(emil?.querySelector("button")).toBeNull();
+  });
+
+  it.each([
+    { viewer: "someone who manages people", permitted: new Set<PermittedAction>(["manage_members"]) },
+    { viewer: "a reader", permitted: new Set<PermittedAction>() },
+  ])("lists where each role comes from, the strongest first, for $viewer", async ({ permitted }) => {
+    const [, , , lea] = await renderWith(permitted);
+    const sources = [...(lea?.querySelector("td:nth-child(2)")?.children ?? [])].map((source) => source.querySelector("select")?.value ?? source.textContent);
+    expect(sources).toEqual(["contributorthrough Historians", "reader"]);
+  });
+
+  it("says what a pending account waits for, as the server says, and names the group a curation comes through", async () => {
+    const pia = (await renderWith(new Set<PermittedAction>()))[4];
+    expect(pia?.textContent).toContain(i18n.t("administration.accounts.states.pending_approval"));
+    expect(pia?.textContent).not.toContain(i18n.t("administration.accounts.states.pending_verification"));
+    expect(pia?.querySelector("td:nth-child(3)")?.textContent).toContain("through Reviewers");
   });
 
   it("shows what the project's rules give someone, as the server says", async () => {
@@ -92,7 +111,7 @@ describe("MembersSection", () => {
   it("says an account can't act, and names only people who can as those who can change things", async () => {
     const [, bea] = await renderWith(new Set<PermittedAction>());
     expect(bea?.textContent).toContain("Disabled");
-    expect(container.textContent).toContain("Your role here: reader. Who can change it: Ada Admin.");
+    expect(container.textContent).toContain("Your role here: contributor. Who can change it: Ada Admin.");
     expect(container.textContent).not.toContain("Bea Away.");
     expect(container.querySelector("tbody select")).toBeNull();
   });

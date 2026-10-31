@@ -94,7 +94,7 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
       />
       <div ref={inputsRef} tabIndex={-1} className="space-y-4 outline-none">
         {plan === null ? null : <CarriedChoices workflow={plan} made={made} chosen={carried} disabled={switching} onChoose={setCarried} />}
-        {chosen === null ? null : <StartPlan state={prepared} values={values} onValuesChange={setValues} disabled={switching} />}
+        {chosen === null ? null : <StartPlan projectId={overview.projectId} state={prepared} values={values} onValuesChange={setValues} disabled={switching} />}
       </div>
       {chosen !== null && openHumanStepEntry !== null ? (
         <StatusMessage tone="warning"><p>{t("threads.switch.withdraws")}</p></StatusMessage>
