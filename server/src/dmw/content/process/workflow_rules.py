@@ -62,7 +62,8 @@ def workflow_problems(
             DefinitionProblem(
                 f"{use_path}.input_bindings", f"Required input '{slot}' is not bound."
             )
-            for slot in _unfilled_required_slots(use, definition, exposed)
+            for slot, fill in slot_fills(use, definition, exposed).items()
+            if fill is InputFill.MISSING and definition.slots()[slot].required
         )
         definitions.append((use, use_path, definition))
         if parts is not None:
@@ -269,18 +270,6 @@ def slot_fills(
         return InputFill.DEFAULT if slot in defaulted else InputFill.MISSING
 
     return {slot: fill(slot) for slot in sorted(definition.slots())}
-
-
-def _unfilled_required_slots(
-    use: StepUse, definition: StepDefinition, exposed: frozenset[str]
-) -> list[str]:
-    """The required slots of a step use that nothing fills (`slot_fills`)."""
-    slots = definition.slots()
-    return [
-        slot
-        for slot, fill in slot_fills(use, definition, exposed).items()
-        if fill is InputFill.MISSING and slots[slot].required
-    ]
 
 
 def _sub_workflow_parts(
