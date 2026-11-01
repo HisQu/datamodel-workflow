@@ -74,7 +74,11 @@ function importVisitors(check) {
     ImportDeclaration: (node) => check(node, node.source.value),
     ExportAllDeclaration: (node) => check(node, node.source.value),
     ExportNamedDeclaration: (node) => node.source && check(node, node.source.value),
-    ImportExpression: (node) => node.source.type === "Literal" && check(node, node.source.value),
+    ImportExpression(node) {
+      const source = node.source;
+      if (source.type === "Literal") check(node, source.value);
+      if (source.type === "TemplateLiteral" && source.expressions.length === 0) check(node, source.quasis[0].value.cooked);
+    },
   };
 }
 

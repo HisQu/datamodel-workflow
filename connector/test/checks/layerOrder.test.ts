@@ -56,6 +56,13 @@ describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () 
     expect(messages[2]).toContain("may not import src/routes/");
   });
 
+  // Spec: QL-R9b-2 R2 applies layer boundaries to constant-template dynamic imports.
+  it("refuses an upward constant-template dynamic import", () => {
+    expect(messagesOf("protocol/a.ts", 'export const later = import(`../routes/a.js`);')).toEqual([
+      expect.stringContaining("may not import src/routes/"),
+    ]);
+  });
+
   it("lets folders in one layer import each other when the declaration says so", () => {
     expect(messagesOf("gta/client.ts", 'import { b } from "../hub/b.js";\nexport const all = [b];\n', [], "free")).toEqual([]);
   });
@@ -132,6 +139,13 @@ describe("the public surface of a feature folder (ESLint dmw/public-surface)", (
       expect.stringContaining("src/features/threads/ shows only its index.ts to code outside it"),
     ]);
     expect(surfaceMessagesOf("shared/routing/appPaths.ts", 'export { LIBRARY_TAB_PARAMETER } from "../../features/workflows/library/libraryTabs";\n')).toHaveLength(1);
+  });
+
+  // Spec: DR-A-08 applies to constant-template dynamic imports (QL-R9b-2 R2).
+  it("refuses a constant-template dynamic import of another feature's internals", () => {
+    expect(surfaceMessagesOf("shared/routing/appPaths.ts", 'export const later = import(`../../features/threads/status/threadStatus`);')).toEqual([
+      expect.stringContaining("src/features/threads/ shows only its index.ts to code outside it"),
+    ]);
   });
 
   it("allows the feature's own files and its index.ts", () => {
