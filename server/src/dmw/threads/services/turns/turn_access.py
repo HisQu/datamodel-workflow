@@ -1,8 +1,5 @@
-"""A connector turn runs for its host (Q-42) only while they may read its project. Every send
-of it, a first one, a retry's or a reconnect's, and every read of its frozen source inputs
-asks module A again (`ProjectReaders`). Once A refuses, the turn ends failed with
-`permission_denied`, reason `project_access_ended`, and its Thread shows why; nothing more
-goes to the connector, and the turn's source-read token is revoked with its result."""
+"""The one owner of ending a connector turn whose host may no longer read its project
+(`ProjectReaders`), asked at every send and every read of its frozen source inputs."""
 
 from __future__ import annotations
 
@@ -37,9 +34,8 @@ class TurnAccess:
         self._events = events
 
     async def ended(self, turn_id: TurnId, *, sent_before: bool) -> bool:
-        """Whether the turn's host may no longer read its project; if so, it has ended. A
-        turn sent before may already run at its connector: whether it reached a provider is
-        then unknown (`possible`)."""
+        """Whether the turn's host may no longer read its project; if so, it has ended failed
+        and its Thread shows why. A turn sent before may run already: contact `possible`."""
         turn = await self._storage.turns.find(turn_id)
         if turn is None or await self._readers.may_read(turn.project_id, turn.host):
             return False

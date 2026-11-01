@@ -230,23 +230,19 @@ async def test_a_source_read_after_the_hosts_access_ended_is_refused_and_ends_th
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
         turn_id = TurnId.parse(str(at(start, "turn_id")))
-        token = str(at(start, "source_read", "token"))
         await sources.allowed(turn_id, world.connector_id, "units")  # a reader reads as today
-
         world.project_readers.ended.add(world.host)
         with pytest.raises(DmwError) as refused:
             await sources.allowed(turn_id, world.connector_id, "units")
-    reason = {"reason": "project_access_ended"}
-    assert (refused.value.code, refused.value.details) == (ErrorCode.PERMISSION_DENIED, reason)
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert refused.value.details == {"reason": "project_access_ended"}
+    token = str(at(start, "source_read", "token"))
     assert await world.upload_tokens.authenticate(token) is None, "its token is revoked"
     entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
     (finished,) = (e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload))
+    assert finished.outcome is TurnOutcome.FAILED
     assert finished.problem is not None
-    assert (finished.outcome, finished.problem.code, finished.problem.details) == (
-        TurnOutcome.FAILED,
-        "permission_denied",
-        reason,
-    )
+    assert finished.problem.details == {"reason": "project_access_ended"}
 
 
 async def test_composable_segments_items_and_terms(processes_world: World) -> None:

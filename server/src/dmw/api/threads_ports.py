@@ -252,9 +252,7 @@ class AccountsRemovedProjects:
 
 @final
 class AccountsProjectReaders:
-    """`read_project` for a connector turn's host while they are still active: removed from
-    the project, without the group that gave them a role, or the project adopted as the DMW
-    core, their turn ends (ADR-0037 D5)."""
+    """`read_project` for a connector turn's host while they are still active."""
 
     __slots__ = ("_accounts",)
 
