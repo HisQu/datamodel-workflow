@@ -22,6 +22,9 @@ class RefusalConcern(StrEnum):
 
     VIEWER = "viewer"
     """Who the person is: the action stays in view, unavailable, with its reason."""
+    PREREQUISITE = "prerequisite"
+    """The action applies to this person but waits for something first, such as a merge for
+    its approvals: it stays in view, unavailable, with what must happen."""
     STATE = "state"
     """Where the thing is now: the action isn't offered."""
 

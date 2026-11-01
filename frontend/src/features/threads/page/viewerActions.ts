@@ -34,11 +34,12 @@ export interface ActionOffer {
 }
 
 /** The action as the screen offers it; `null` when it isn't shown. Module C says what a refusal is about (P-B): one
- * about who the viewer is keeps the action in view with its reason; one about where the Run is now leaves it out. */
+ * about who the viewer is, or about what must happen first, keeps the action in view with its reason; one about where
+ * the Run is now leaves it out. */
 export function actionOffer(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): ActionOffer | null {
   const found = listed(viewer, action, target);
   if (found === undefined) return null;
   const refusal = found.refusal ?? null;
   if (refusal === null) return { refusal: null };
-  return found.concern === "viewer" ? { refusal } : null;
+  return found.concern === "state" ? null : { refusal };
 }
