@@ -69,7 +69,7 @@ def create(origin: str, setup_token: str) -> Accounts:
         origin,
         "POST",
         "/accounts/invitations",
-        {"email": historian.email, "account_role": "member", "membership": None},
+        {"email": historian.email, "account_role": "member"},
         token,
     )
     accepted = api(
