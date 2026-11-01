@@ -1,11 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useTabTitle } from "../../../shell/workspace";
-import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import { formatDocumentVersionRef, type CollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import ActionBar from "../../../ui/layout/ActionBar";
-import { shortReference } from "../../../shared/references/shortReferences";
-import Chip from "../../../ui/feedback/Chip";
+import DocumentVersionLabel from "./DocumentVersionLabel";
 
 interface DocumentHeaderProps {
   reference: DocumentVersionRef;
@@ -13,12 +12,15 @@ interface DocumentHeaderProps {
   documentKey: string | null;
   /** A segment is in focus: the start action works on it (F27). */
   segmentFocused: boolean;
+  /** The latest version of the corpus that holds the document, which names its version; `null` while unknown. */
+  corpusVersion: CollectionVersionRef | null;
+  projectId: string | null;
   /** `null` when the user may not start Threads in the chosen project. */
   onStartThread: (() => void) | null;
 }
 
 /** Title and actions of a document page; shown whether or not the document has loaded. */
-export default function DocumentHeader({ reference, documentKey, segmentFocused, onStartThread }: DocumentHeaderProps) {
+export default function DocumentHeader({ reference, documentKey, corpusVersion, projectId, segmentFocused, onStartThread }: DocumentHeaderProps) {
   const { t } = useTranslation();
   useTabTitle(documentKey === null ? null : { kind: "document", name: documentKey });
 
@@ -29,9 +31,7 @@ export default function DocumentHeader({ reference, documentKey, segmentFocused,
           <h2 className="app-text text-xl font-bold">
             {t("sources.document.title", { documentKey: documentKey ?? reference.documentId })}
           </h2>
-          <Chip size="regular" title={reference.version}>
-            {t("sources.document.version", { version: shortReference("gitObject", reference.version) })}
-          </Chip>
+          <DocumentVersionLabel reference={reference} corpusVersion={corpusVersion} projectId={projectId} />
           <CopyReference value={formatDocumentVersionRef(reference)} />
         </div>
         <ActionBar>
