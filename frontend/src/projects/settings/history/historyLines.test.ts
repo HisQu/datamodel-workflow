@@ -19,6 +19,7 @@ function event(id: string, change: PermissionEvent["change"], at: string, overri
     at,
     reconstructed: false,
     rules: null,
+    reason: null,
     group: null,
     curatedKinds: null,
     ...overrides,

@@ -43,7 +43,7 @@ function HistoryEntry({ line }: { line: HistoryLine }) {
         {itemKinds === null ? <EventText event={event} /> : t("permissionHistory.becameKindCurator", { count: itemKinds.length })}
       </p>
       {itemKinds === null ? null : <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindText(kind, t)).join(", ")}</p>}
-      {event.rules === null || event.rules.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.rules.reason })}</p>}
+      {event.reason === null || event.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.reason })}</p>}
       <p className="app-text-muted text-xs">
         {formatDateTime(event.at, i18n.language)},{" "}
         {event.actor === null ? t("permissionHistory.reconstructed") : t("permissionHistory.by", { name: personName(t, event.actor) })}
