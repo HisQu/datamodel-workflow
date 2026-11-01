@@ -10,9 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.content.candidates.model import CandidateState
 from dmw.content.discussions.model import DiscussionSubject, SubjectKind
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.marks import (
     MarkHistoryEntry,
     MarkVerdict,
@@ -34,10 +36,11 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.content.conflicts.model import ConflictFinding
     from dmw.content.discussions.model import CommentId
+    from dmw.content.reviews.bulk import BulkRefusal
     from dmw.content.reviews.marks import MarkView
     from dmw.content.reviews.units import ReviewUnit
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
@@ -65,6 +68,8 @@ class UnitsAndMarks:
     head: GitObjectId
     units: tuple[ReviewUnit, ...]
     marks: tuple[MarkView, ...]
+    bulk_refusals: Mapping[str, BulkRefusal]
+    """By unit key, why a unit isn't marked OK in bulk; one not listed may be (CU-9)."""
 
 
 @final
@@ -93,11 +98,28 @@ class ReviewMarkService:
         self._review_requests = review_requests
 
     async def units_and_marks(self, change_set_id: ChangeSetId) -> UnitsAndMarks:
-        head, units = await self.units(change_set_id)
+        state = await self.review_state(change_set_id)
+        head, units = state.head, state.units
         await self._context.records.ensure_ready()
         marks = await self._context.records.review_marks.list_for(change_set_id)
         return UnitsAndMarks(
-            head=head, units=units, marks=current_marks(marks, units_by_key(units), head)
+            head=head,
+            units=units,
+            marks=current_marks(marks, units_by_key(units), head),
+            bulk_refusals=await self.bulk_refusals(change_set_id, state, units),
+        )
+
+    async def bulk_refusals(
+        self, change_set_id: ChangeSetId, state: ReviewUnitsState, units: Sequence[ReviewUnit]
+    ) -> Mapping[str, BulkRefusal]:
+        """Which of `units` aren't marked OK in bulk at `state`'s head, and why: what the
+        units read serves and what the bulk command refuses with, from one rule."""
+        candidates = await self._context.records.term_candidates.list_for(change_set_id)
+        return bulk_mark_refusals(
+            units,
+            findings=state.findings,
+            check_results=state.check_results,
+            open_candidate_terms={c.term for c in candidates if c.state is CandidateState.OPEN},
         )
 
     async def units(self, change_set_id: ChangeSetId) -> tuple[GitObjectId, tuple[ReviewUnit, ...]]:

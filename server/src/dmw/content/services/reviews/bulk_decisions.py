@@ -13,7 +13,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.content.candidates.model import CandidateState, ResolutionKind, ResolutionRequest
-from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.units import units_by_key
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -72,13 +71,7 @@ class BulkDecisionService:
                 details={"field": "unit_keys", "unknown_unit_keys": unknown},
             )
         units = [by_key[key] for key in dict.fromkeys(unit_keys)]
-        candidates = await self._context.records.term_candidates.list_for(change_set_id)
-        refusals = bulk_mark_refusals(
-            units,
-            findings=state.findings,
-            check_results=state.check_results,
-            open_candidate_terms={c.term for c in candidates if c.state is CandidateState.OPEN},
-        )
+        refusals = await self._review_marks.bulk_refusals(change_set_id, state, units)
         if refusals:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,

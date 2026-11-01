@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
 from dmw.content.public.reviews import (
+    BulkRefusal,
     CandidateScores,
     CandidateSourceKind,
     CandidateState,
@@ -369,10 +370,14 @@ class ReviewUnitBody(_Body):
     removed_triples: list[str]
     added_count: int
     removed_count: int
+    bulk_refusal: BulkRefusal | None = Field(
+        description="Why it isn't marked OK in bulk at this head; null: it may be (CU-9)."
+    )
 
     @classmethod
-    def of(cls, unit: ReviewUnit) -> Self:
+    def of(cls, unit: ReviewUnit, bulk_refusal: BulkRefusal | None) -> Self:
         return cls(
+            bulk_refusal=bulk_refusal,
             key=unit.key,
             kind=unit.kind,
             digest=unit.digest,
@@ -419,7 +424,7 @@ class UnitsBody(_Body):
     def of(cls, units: UnitsAndMarks) -> Self:
         return cls(
             head=str(units.head),
-            units=[ReviewUnitBody.of(unit) for unit in units.units],
+            units=[ReviewUnitBody.of(u, units.bulk_refusals.get(u.key)) for u in units.units],
             marks=[ReviewMarkBody.of(mark) for mark in units.marks],
         )
 

@@ -192,7 +192,14 @@ async def test_bulk_decisions_take_only_the_safe_units_and_low_scored_proposals(
         ABBEY: BulkRefusal.OPEN_CANDIDATE.value,
         "conversation": BulkRefusal.NOT_A_CHANGE.value,
     }
-    assert not (await content_module.review_marks.units_and_marks(change_set)).marks
+    served = await content_module.review_marks.units_and_marks(change_set)
+    assert not served.marks
+    # Spec: SOT-02 slice 1c: the units read serves what the bulk command refuses, unit by unit.
+    every = [unit.key for unit in state.units]
+    with pytest.raises(DmwError) as all_refused:
+        await bulk.mark_ok(change_set, state=state, head=head, unit_keys=every, actor=ADA)
+    expected = {key: refusal.value for key, refusal in served.bulk_refusals.items()}
+    assert all_refused.value.details["refused"] == expected
 
     marks = await bulk.mark_ok(change_set, state=state, head=head, unit_keys=[PRIORY], actor=ADA)
     assert [(m.unit_key, m.verdict) for m in marks] == [(PRIORY, MarkVerdict.OK)]
