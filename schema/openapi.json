@@ -15626,7 +15626,9 @@
           "merge",
           "resubmit",
           "edit",
-          "request_review"
+          "request_review",
+          "propose_candidate",
+          "rerun_conflict_check"
         ],
         "title": "ReviewActionName",
         "type": "string"

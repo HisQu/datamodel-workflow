@@ -18,7 +18,7 @@ const CONCERNS: Readonly<Record<ReviewRefusal, RefusalConcern>> = {
 /** Module B's decisions as the server serves them: open, but for the refusals named; resubmit waits for a send-back. */
 export function servedActions(refusals: Partial<Record<ReviewActionName, ReviewRefusal | null>> = {}): readonly ReviewAction[] {
   const refused: Partial<Record<ReviewActionName, ReviewRefusal | null>> = { resubmit: "change_set_state", ...refusals };
-  return (["approve", "request_changes", "scrap", "merge", "resubmit", "edit", "request_review"] as const).map((action) => {
+  return (["approve", "request_changes", "scrap", "merge", "resubmit", "edit", "request_review", "propose_candidate", "rerun_conflict_check"] as const).map((action) => {
     const refusal = refused[action] ?? null;
     return { action, refusal, concern: refusal === null ? null : CONCERNS[refusal] };
   });

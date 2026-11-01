@@ -27,6 +27,8 @@ const REVIEW_ACTIONS = enumMembers<ReviewActionName>({
   resubmit: true,
   edit: true,
   request_review: true,
+  propose_candidate: true,
+  rerun_conflict_check: true,
 });
 const REVIEW_REFUSALS = enumMembers<ReviewRefusal>({
   nothing_to_review: true,

@@ -35,6 +35,7 @@ export default function CandidateBlock({
   termName,
   labels,
   canEdit,
+  canPropose,
   onChanged,
 }: {
   views: readonly CandidateView[];
@@ -46,6 +47,8 @@ export default function CandidateBlock({
   termName: string;
   labels: Readonly<Record<string, string>>;
   canEdit: boolean;
+  /** Proposing a possible duplicate needs only COMMENT (module B's `propose_candidate`). */
+  canPropose: boolean;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
@@ -235,7 +238,7 @@ export default function CandidateBlock({
       {closed.map((view) => (
         <ResolvedCandidate key={view.candidate.candidateId} view={view} targetName={targetName(view)} labels={labels} projectId={projectId} />
       ))}
-      {canEdit ? (
+      {canPropose ? (
         <div className="space-y-1">
           <AppButton
             size="sm"

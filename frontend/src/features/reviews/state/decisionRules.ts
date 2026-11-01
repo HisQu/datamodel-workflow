@@ -4,7 +4,7 @@ import type { BumpChoices } from "../../versions/merge/versionConfirmation";
 import { mergeReady, type ReviewPageState } from "./reviewPageState";
 
 /** What the decision bar offers: decide on the head (R-1), merge it (R-2), or resubmit. */
-export type DecisionAction = Exclude<ReviewActionName, "edit" | "request_review">;
+export type DecisionAction = Extract<ReviewActionName, "approve" | "request_changes" | "scrap" | "merge" | "resubmit">;
 
 /** What the caller types when deciding. */
 export interface DecisionInput {

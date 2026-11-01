@@ -44,6 +44,9 @@ class ReviewActionName(StrEnum):
     """Change its items and resolve its possible duplicates from the review."""
     REQUEST_REVIEW = "request_review"
     """Ask a project member to look at it."""
+    PROPOSE_CANDIDATE = "propose_candidate"
+    """Propose that a term it adds may duplicate an existing one."""
+    RERUN_CONFLICT_CHECK = "rerun_conflict_check"
 
 
 class ReviewRefusal(DecisionRefusal):
@@ -86,10 +89,11 @@ class ReviewAction(
 def review_actions(
     view: ReviewView, *, may_propose: bool, may_comment: bool, answering: StepRefusal | None
 ) -> list[ReviewAction]:
-    """`may_propose`: module A's PROPOSE_CHANGE in the change set's project, which editing
-    and a resubmission need, and the scrapping of a change set that changes nothing (R-1).
-    `may_comment`: A's COMMENT there, which asking for a review needs. `answering`: module
-    C's refusal of the Run's review step the decisions answer through."""
+    """`may_propose`: module A's PROPOSE_CHANGE in the change set's project, which editing,
+    a resubmission and a conflict check's rerun need, and the scrapping of a change set that
+    changes nothing (R-1). `may_comment`: A's COMMENT there, which asking for a review and
+    proposing a possible duplicate need. `answering`: module C's refusal of the Run's review
+    step the decisions answer through."""
     state = view.change_set.record.state
     touched = bool(view.change_set.diff.items)
     curating = None if view.summary.caller_curates else ReviewRefusal.CURATES_NONE
@@ -101,7 +105,8 @@ def review_actions(
     )
     scrapping = curating if touched else proposing
     empty = None if touched else ReviewRefusal.NOTHING_TO_REVIEW
-    # Commits and review requests: while it takes commits (`commit_to_change_set`, `request`).
+    # Commits, review requests and possible duplicates: while it takes commits
+    # (`commit_to_change_set`, `ReviewRequestService.request`, `CandidateService`).
     reviewed = None if state in STATES_THAT_TAKE_COMMITS else ReviewRefusal.CHANGE_SET_STATE
     commenting = None if may_comment else PermissionRefusal.MISSING_PERMISSION
     name, event = ReviewActionName, ChangeSetEvent
@@ -113,6 +118,8 @@ def review_actions(
         _decided(name.RESUBMIT, proposing, _taken(state, event.RESUBMIT)),
         _decided(name.EDIT, proposing, reviewed),
         _decided(name.REQUEST_REVIEW, commenting, reviewed),
+        _decided(name.PROPOSE_CANDIDATE, commenting, reviewed),
+        _decided(name.RERUN_CONFLICT_CHECK, proposing),
     ]
 
 
