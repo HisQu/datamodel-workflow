@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.accounts import SystemGroup
+from tests.api.project_groups import project_group_id
 from tests.api.routes.data.knowledge_world import curated, member, ok
 from tests.support import at, each
 
@@ -99,9 +101,9 @@ def test_publishing_is_a_project_rule_module_d_reads(api_world: ApiWorld) -> Non
     assert (status["available"], status["status"]) == (False, None)
 
 
-def test_only_the_roles_the_rules_name_make_releases(api_world: ApiWorld) -> None:
-    """F17 (built provisionally): by default only project administrators release; the
-    project's Rules can let contributors do it, with a reason."""
+def test_only_groups_that_hold_releases_make_them(api_world: ApiWorld) -> None:
+    """F17 (built provisionally) as permissions revision 3 has it (GS-5): by default only the
+    project's Administrators hold Releases; switched on for Contributors, they release too."""
     world = api_world
     client = world.client
     source, _, _ = curated(world)
@@ -112,17 +114,21 @@ def test_only_the_roles_the_rules_name_make_releases(api_world: ApiWorld) -> Non
     )
     releases = f"/api/projects/{world.project_id}/releases"
     request = {"metadata": METADATA, "members": [source], "expected_latest_version": 0}
-    settings = f"/api/projects/{world.project_id}/settings"
-    rules = at(ok(client.get(settings, headers=contributor)), "rules")
-    assert isinstance(rules, dict)
-    assert rules["release_roles"] == ["project_administrator"]
-
     refused = client.post(releases, headers=contributor, json=request)
     assert refused.json()["code"] == "permission_denied"
     assert refused.json()["details"]["action"] == "make_release"
 
-    roles = ["contributor", "project_administrator"]
-    change = {"rules": {**rules, "release_roles": roles}, "reason": "Fictional demo."}
-    ok(client.put(settings, headers=world.headers, json=change))
+    contributors = project_group_id(
+        client, world.headers, world.project_id, SystemGroup.CONTRIBUTORS
+    )
+    given = client.put(
+        f"/api/accounts/groups/{contributors}/grants",
+        headers=world.headers,
+        json={
+            "grants": [{"permission": p} for p in ("view", "propose", "release")],
+            "reason": None,
+        },
+    )
+    assert given.status_code == 204, given.text
     released = ok(client.post(releases, headers=contributor, json=request), 201)
     assert at(released, "version", "number") == 1

@@ -8,8 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from tests.api.account_signup import verify_and_approve
+from tests.api.project_groups import join_project_group, project_group_id
 from tests.api.threads_setup import (
     PASSWORD,
     SERVER_ORIGIN,
@@ -67,12 +69,13 @@ def _member_session(world: ApiWorld) -> tuple[str, str, str]:
     )
     assert accepted.status_code == 201, accepted.text
     verify_and_approve(world.client, email, world.headers)
-    member = world.client.post(
-        f"/api/projects/{world.project_id}/members",
-        headers=world.headers,
-        json={"user_id": accepted.json()["user"]["id"], "role": "contributor"},
+    join_project_group(
+        world.client,
+        world.headers,
+        world.project_id,
+        SystemGroup.CONTRIBUTORS,
+        accepted.json()["user"]["id"],
     )
-    assert member.status_code == 201, member.text
     login = world.client.post(
         "/api/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "cookie"}
     )
@@ -110,8 +113,11 @@ def test_revocation_closes_live_subscriptions(
                 "/api/accounts/sessions/current", headers={"cookie": cookie, "X-CSRF-Token": csrf}
             )
         else:
+            contributors = project_group_id(
+                world.client, world.headers, world.project_id, SystemGroup.CONTRIBUTORS
+            )
             removed = world.client.delete(
-                f"/api/projects/{world.project_id}/members/{user_id}", headers=world.headers
+                f"/api/accounts/groups/{contributors}/members/{user_id}", headers=world.headers
             )
         assert removed.status_code == 204, removed.text
         if trigger == "message":

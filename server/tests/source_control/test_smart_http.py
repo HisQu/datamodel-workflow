@@ -14,10 +14,12 @@ from typing import TYPE_CHECKING
 import httpx2
 import pytest
 
+from dmw.accounts import SystemGroup
 from dmw.content.git_host import host as host_module
 from dmw.content.git_host.host import GitRepositoryHost
 from dmw.content.git_host.model import PushRule, PushVerdict
 from dmw.content.git_host.push_policy import decide_push
+from tests.api.project_groups import join_project_group, leave_project_group
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.source_control.live_git import (
     commit_file,
@@ -125,23 +127,15 @@ def test_a_reader_may_clone_but_not_push_and_a_removed_member_loses_access(
             == 0
         )
         reader = second_user(live)
-        added = live.api.post(
-            f"/api/projects/{live.project_id}/members",
-            json={"user_id": own_user_id(live, reader), "role": "reader"},
-            headers=live.administrator,
-        )
-        assert added.status_code == 201, added.text
+        readers = (live.api, live.administrator, live.project_id, SystemGroup.READERS)
+        join_project_group(*readers, own_user_id(live, reader))
         reader_remote = live.remote(source, live.issue_token(reader))
 
         assert git("clone", reader_remote, str(tmp_path / "reader"), cwd=tmp_path).returncode == 0
         pushed = git("push", reader_remote, "HEAD:refs/heads/mine", cwd=work)
         assert pushed.returncode != 0
 
-        removed = live.api.delete(
-            f"/api/projects/{live.project_id}/members/{added.json()['user']['id']}",
-            headers=live.administrator,
-        )
-        assert removed.status_code == 204, removed.text
+        leave_project_group(*readers, own_user_id(live, reader))
         assert git("fetch", reader_remote, cwd=tmp_path / "reader").returncode != 0
 
 

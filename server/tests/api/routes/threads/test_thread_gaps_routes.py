@@ -11,12 +11,14 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.api.threads_ports import AccountsPeoplePermissions
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from tests.api.account_signup import verify_and_approve
+from tests.api.project_groups import join_project_group, leave_project_group
 from tests.api.threads_setup import (
     PASSWORD,
     SERVER_ORIGIN,
@@ -98,13 +100,12 @@ def _recipient(world: ApiWorld) -> tuple[str, dict[str, str]]:
         json={"email": RECIPIENT_EMAIL, "password": PASSWORD, "transport": "bearer"},
     )
     session.raise_for_status()
-    members = each(_ok(world, "GET", f"/api/projects/{world.project_id}/members", world.headers))
-    (user_id,) = (
-        str(at(member, "user", "id"))
-        for member in members
-        if at(member, "user", "display_name") == "Bea Fictional"
-    )
-    return user_id, {"Authorization": f"Bearer {session.json()['session_token']}"}
+    headers = {"Authorization": f"Bearer {session.json()['session_token']}"}
+    return _own_id(world, headers), headers
+
+
+def _own_id(world: ApiWorld, headers: dict[str, str]) -> str:
+    return str(at(_ok(world, "GET", "/api/accounts/sessions/current", headers), "user", "id"))
 
 
 def test_incoming_host_offers_follow_permissions_and_close_when_decided(
@@ -131,15 +132,10 @@ def test_incoming_host_offers_follow_permissions_and_close_when_decided(
     assert [at(item, "offer_id") for item in own] == [offer_id]
     assert _ok(world, "GET", f"/api/threads/{world.thread_id}/host-offers", recipient_headers) == []
 
-    _ok(world, "DELETE", f"/api/projects/{world.project_id}/members/{recipient}", world.headers)
+    contributors = (world.client, world.headers, world.project_id, SystemGroup.CONTRIBUTORS)
+    leave_project_group(*contributors, recipient)
     assert _ok(world, "GET", "/api/host-offers", recipient_headers) == [], "project not readable"
-    _ok(
-        world,
-        "POST",
-        f"/api/projects/{world.project_id}/members",
-        world.headers,
-        json={"user_id": recipient, "role": "contributor"},
-    )
+    join_project_group(*contributors, recipient)
     assert len(each(_ok(world, "GET", "/api/host-offers", recipient_headers))) == 1
 
     _ok(world, "POST", f"/api/host-offers/{offer_id}/decline", recipient_headers)
@@ -321,12 +317,7 @@ def test_a_review_step_asks_the_curators_of_its_items(api_world: ApiWorld) -> No
     routes; a contributor curates nothing. The curating branch, on the real modules."""
     world = api_world
     recipient, _ = _recipient(world)
-    members = each(_ok(world, "GET", f"/api/projects/{world.project_id}/members", world.headers))
-    (administrator,) = (
-        str(at(member, "user", "id"))
-        for member in members
-        if at(member, "user", "display_name") == "Ada Fictional"
-    )
+    administrator = _own_id(world, world.headers)
     resources = world.client.app_state["application_resources"]
     assert isinstance(resources, ApplicationResources)
     permissions = AccountsPeoplePermissions(resources.accounts, resources.content)

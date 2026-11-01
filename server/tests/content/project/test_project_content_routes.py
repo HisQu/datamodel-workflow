@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.api.project_groups import curate_kind
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
-    _assign_curator,
     _project_with_reader,
     _proposal,
 )
@@ -29,7 +29,7 @@ def test_an_exact_model_version_resolves_outside_the_newest_page(client: TestCli
     old = client.post(content, headers=administrator).json()["latest_version"]
     proposed = client.post(f"{content}/change-sets", headers=administrator, json=_proposal()).json()
     for kind in ("ontology_module", "shapes", "competency_question"):
-        _assign_curator(client, administrator, project, actor, kind)
+        curate_kind(client, administrator, project, actor, kind)
     review = client.get(
         f"/api/content/change-sets/{proposed['change_set']['change_set_id']}/review",
         headers=administrator,

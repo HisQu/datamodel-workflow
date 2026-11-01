@@ -282,42 +282,20 @@ def _attach(client: httpx2.Client, headers: dict[str, str], thread_id: str, host
     )
 
 
-def _name_server_key_groups(
-    client: httpx2.Client, headers: dict[str, str], project_id: str, groups: list[str]
+def _set_server_keys(
+    client: httpx2.Client, headers: dict[str, str], group_id: str, *, on: bool
 ) -> None:
-    path = f"/api/projects/{project_id}/settings"
-    rules = at(_ok(client.get(path, headers=headers)), "rules")
-    assert isinstance(rules, dict)
-    _ok(
-        client.put(
-            path,
-            json={
-                "rules": {**rules, "server_key_groups": groups},
-                "reason": "Fictional: who runs on the server's keys.",
-            },
-            headers=headers,
-        )
-    )
-
-
-def _approve_server_key_groups(
-    client: httpx2.Client, headers: dict[str, str], groups: list[str]
-) -> None:
-    """An account administrator approves the groups for the server's keys (Q-SK-1)."""
-    path = "/api/accounts/installation-settings"
-    records = client.get(path, headers=headers).json()
-    assert isinstance(records, list)
-    current = at(records, -1, "settings")
-    assert isinstance(current, dict)
-    approved = client.put(
-        path,
+    """Switch the group's "Run agents on the server's API keys" on, with a reason (GS-4,
+    Q-SK-1), or off."""
+    switched = client.put(
+        f"/api/accounts/groups/{group_id}/grants",
         json={
-            "settings": {**current, "server_key_groups": groups},
-            "reason": "Fictional: the research group's key users.",
+            "grants": [{"permission": "server_keys"}] if on else [],
+            "reason": "Fictional: the research group's key users." if on else None,
         },
         headers=headers,
     )
-    assert approved.status_code == 200, approved.text
+    assert switched.status_code == 204, switched.text
 
 
 def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # noqa: PLR0915
@@ -335,18 +313,20 @@ def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         )
         group = _ok(
             client.post(
-                "/api/accounts/groups", json={"name": "Fictional key users"}, headers=headers
+                f"/api/projects/{world.project_id}/groups",
+                json={"name": "Fictional key users"},
+                headers=headers,
             ),
             201,
         )
+        group_id = str(group["group_id"])
         added = client.post(
-            f"/api/accounts/groups/{group['group_id']}/members",
+            f"/api/accounts/groups/{group_id}/members",
             json={"user_id": at(administrator, "id")},
             headers=headers,
         )
         assert added.status_code == 204, added.text
-        _approve_server_key_groups(client, headers, [str(group["group_id"])])
-        _name_server_key_groups(client, headers, world.project_id, [str(group["group_id"])])
+        _set_server_keys(client, headers, group_id, on=True)
 
         key = _ok(
             client.post(
@@ -454,9 +434,9 @@ def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         assert at(refusal, "problem", "code") == "rate_limited"
         assert at(refusal, "problem", "details", "reason") == "server_budget_exhausted"
 
-        # Once no project names a group of theirs, the host goes offline at the next sync;
-        # its connector stays theirs.
-        _name_server_key_groups(client, headers, world.project_id, [])
+        # Once no group of theirs gives the server's keys, the host goes offline at the next
+        # sync; its connector stays theirs.
+        _set_server_keys(client, headers, group_id, on=False)
         _until(lambda: server_host() is None)
 
     mongo: pymongo.MongoClient[dict[str, object]]

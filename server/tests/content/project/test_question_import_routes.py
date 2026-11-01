@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
+from tests.api.project_groups import curate_kind
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -16,7 +17,6 @@ from tests.content.mongo_support import (
 from tests.content.project.test_question_imports import FIXTURE
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
-    _assign_curator,
     _project_with_reader,
 )
 
@@ -55,7 +55,7 @@ def test_import_requires_permission_proposes_then_skips_pending_and_merged_ids(
     listing = client.get(f"/api/projects/{project}/content/items", headers=admin).json()
     assert listing["total_item_count"] == 0
     assert client.post(route, headers=admin, json=body).json() is None
-    _assign_curator(client, admin, project, admin_id, "competency_question")
+    curate_kind(client, admin, project, admin_id, "competency_question")
     change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
     merge = {"reviewed_head": view["head"], "reason": "Reviewed fictional questions."}
     _assert_problem(

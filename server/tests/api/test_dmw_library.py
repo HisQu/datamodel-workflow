@@ -143,11 +143,11 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
                 library = _dmw_project(client, administrator)
                 assert library is not None
                 assert (library["id"], library["name"]) == (library_id, "DMW")
-                members = client.get(f"/api/projects/{library_id}/members", headers=administrator)
-                assert {str(at(member, "user", "display_name")) for member in members.json()} == {
-                    "Ada Fictional",
-                    "DMW",
-                }
+                access = client.get(f"/api/projects/{library_id}/access", headers=administrator)
+                assert {
+                    str(at(person, "display_name"))
+                    for person in each(access.json(), "named_people")
+                } == {"Ada Fictional", "DMW"}
                 # Its own load merges the retired tool's removal, though two members now
                 # hold the project (four eyes are for people).
                 assert _TOOL_NAME not in _items(client, administrator, library_id)

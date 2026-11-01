@@ -1,6 +1,6 @@
-"""Permission groups over HTTP (F18, built provisionally): a project gives a group a role,
-the role reaches the groups inside it, a person holds the strongest role they are given,
-and every grant is in the permission history. Fictional people only."""
+"""Permission groups over HTTP (permissions revision 3, GS-1): a project includes an
+installation group, its grants reach the groups inside it, a person may do whatever any of
+their groups allows, and every change is in the permission history. Fictional people only."""
 
 from __future__ import annotations
 
@@ -31,9 +31,13 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 OUTSIDER_EMAIL = "cy.fictional@example.invalid"
+VIEW_AND_PROPOSE = [{"permission": "view"}, {"permission": "propose"}]
+NO_OVERRIDES = {"overrides": [], "reason": None}
 
 
-def test_a_project_gives_groups_roles(tmp_path: Path) -> None:
+def test_a_project_includes_groups_and_their_grants_reach_the_groups_inside(
+    tmp_path: Path,
+) -> None:
     settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(application.create_app(settings)) as client:
@@ -48,14 +52,24 @@ def test_an_invitation_link_says_what_it_gives(tmp_path: Path) -> None:
         with TestClient(application.create_app(settings)) as client:
             project_id, administrator, _, _ = _project_with_reader(client)
             editors = _group_id(
-                client.post("/api/accounts/groups", headers=administrator, json={"name": "Editors"})
+                client.post(
+                    "/api/accounts/groups",
+                    headers=administrator,
+                    json={
+                        "name": "Editors",
+                        "grants": [
+                            *VIEW_AND_PROPOSE,
+                            {"permission": "curate", "item_kind": "tool"},
+                        ],
+                    },
+                )
             )
-            given = client.put(
-                f"/api/projects/{project_id}/groups/{editors}/role",
+            included = client.put(
+                f"/api/projects/{project_id}/access/included/{editors}",
                 headers=administrator,
-                json={"role": "contributor"},
+                json=NO_OVERRIDES,
             )
-            assert given.status_code == 204, given.text
+            assert included.status_code == 204, included.text
             _invitation_preview(client, administrator, project_id, editors)
     finally:
         release_test_database(settings)
@@ -68,7 +82,11 @@ def _groups(client: TestClient) -> None:
     project = f"/api/projects/{project_id}"
 
     editors = _group_id(
-        client.post("/api/accounts/groups", headers=administrator, json={"name": "Editors"})
+        client.post(
+            "/api/accounts/groups",
+            headers=administrator,
+            json={"name": "Editors", "grants": VIEW_AND_PROPOSE},
+        )
     )
     juniors = _group_id(
         client.post(
@@ -92,24 +110,24 @@ def _groups(client: TestClient) -> None:
             json={"user_id": user_id},
         )
         assert added.status_code == 204, added.text
+    # An installation group gives project permissions only where a project includes it.
     _problem(client.get(project, headers=outsider), "permission_denied")
 
-    # A role given to the outer group reaches the inner group's members.
-    role = f"{project}/groups/{editors}/role"
-    _problem(client.put(role, headers=reader, json={"role": "contributor"}), "permission_denied")
-    given = client.put(role, headers=administrator, json={"role": "contributor"})
+    # Grants of the outer group reach the inner group's members once the project includes it.
+    included = f"{project}/access/included/{editors}"
+    _problem(client.put(included, headers=reader, json=NO_OVERRIDES), "permission_denied")
+    given = client.put(included, headers=administrator, json=NO_OVERRIDES)
     assert given.status_code == 204, given.text
     assert "propose_change" in each(_ok(client.get(project, headers=outsider)), "permitted_actions")
     listed = each(_ok(client.get("/api/projects", headers=outsider)))
     assert project_id in {at(item, "id") for item in listed}
-    # The reader holds the strongest role given: their own reader role, or the group's.
+    # The reader may do whatever any of their groups allows: Readers' View, Editors' Propose.
     assert "propose_change" in each(_ok(client.get(project, headers=reader)), "permitted_actions")
-    groups = each(_ok(client.get(f"{project}/groups", headers=reader)))
-    assert [(at(item, "name"), at(item, "role")) for item in groups] == [("Editors", "contributor")]
-    reached = {at(person, "user_id") for person in each(groups[0], "people_reached")}
-    assert reached == {outsider_id, reader_id}
+    access = _ok(client.get(f"{project}/access", headers=reader))
+    (listed_editors,) = (g for g in each(access, "groups") if at(g, "group_id") == editors)
+    assert set(each(listed_editors, "people_ids")) == {outsider_id, reader_id}
 
-    # A project's own group is given roles in that project only.
+    # A project's own group serves that project only.
     own = _group_id(
         client.post(f"{project}/groups", headers=administrator, json={"name": "Reviewers"})
     )
@@ -117,29 +135,26 @@ def _groups(client: TestClient) -> None:
         _ok(client.post("/api/projects", headers=administrator, json={"name": "Other"}), 201), "id"
     )
     elsewhere = client.put(
-        f"/api/projects/{other}/groups/{own}/role", headers=administrator, json={"role": "reader"}
+        f"/api/projects/{other}/access/included/{own}", headers=administrator, json=NO_OVERRIDES
     )
     _problem(elsewhere, "invalid_value")
 
-    # Removing the inner group takes the role from its members; the history keeps the grant.
+    # Removing the inner group takes the grants from its members; the history keeps each change.
     _problem(
         client.delete(f"/api/accounts/groups/{editors}", headers=administrator), "invalid_value"
     )
     removed = client.delete(f"/api/accounts/groups/{juniors}", headers=administrator)
     assert removed.status_code == 204, removed.text
     _problem(client.get(project, headers=outsider), "permission_denied")
-    taken = client.delete(role, headers=administrator)
-    assert taken.status_code == 204, taken.text
+    excluded = client.delete(included, headers=administrator)
+    assert excluded.status_code == 204, excluded.text
     history = each(_ok(client.get(f"{project}/permission-history", headers=administrator)))
     group_lines = [
-        (at(line, "change"), at(line, "group", "name"), at(line, "role"))
+        (at(line, "change"), at(line, "group", "name"))
         for line in history
-        if at(line, "group") is not None
+        if at(line, "change") in {"group_included", "group_excluded"}
     ]
-    assert group_lines == [
-        ("group_role_granted", "Editors", "contributor"),
-        ("group_role_revoked", "Editors", None),
-    ]
+    assert group_lines == [("group_included", "Editors"), ("group_excluded", "Editors")]
 
 
 def _invitation_preview(
@@ -147,12 +162,6 @@ def _invitation_preview(
 ) -> None:
     """F133: an invitation's link says what its holder will hold, with the ontology's words for
     the kinds they will curate and no others; once withdrawn, only that."""
-    curation = client.put(
-        f"/api/projects/{project_id}/groups/{editors}/curation",
-        headers=administrator,
-        json={"kinds": ["tool"]},
-    )
-    assert curation.status_code == 204, curation.text
     invitation = client.post(
         "/api/accounts/invitations",
         headers=administrator,
@@ -166,7 +175,12 @@ def _invitation_preview(
     link = {"acceptance_token": at(_ok(invitation, 201), "acceptance_token")}
 
     preview = at(_ok(client.post("/api/accounts/invitations/preview", json=link)), "preview")
-    assert at(preview, "holding", "role") == "contributor"
+    # Invited as a reader, Editors add proposing and curating tools.
+    assert {
+        (at(grant, "permission"), at(grant, "item_kind"))
+        for grant in each(preview, "holding", "grants")
+    } == {("view", None), ("propose", None), ("curate", "tool")}
+    assert at(preview, "holding", "groups") == ["Readers", "Editors"]
     words = at(preview, "kind_words")
     tool = at(words, "item_kinds", "tool")
     assert at(words, "item_kinds") == {"tool": tool}

@@ -26,6 +26,7 @@ from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.seeding import DmwApiClient, UrllibTransport
 from tests.api.companion_live import DMW_PORT
+from tests.api.project_groups import curate_kind
 from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.content.corpus.test_corpus_lookup_routes import (
     ADMINISTRATOR_EMAIL,
@@ -288,14 +289,12 @@ def live_stack(directory: Path, companion_configuration: str = "") -> Iterator[R
                 state.curator_headers, curator_id = _invite(state, CURATOR_EMAIL)
                 state.historian_headers, state.historian_id = _invite(state, HISTORIAN_EMAIL)
                 for kind in ("corpus", "knowledge_data"):
-                    state.post(
-                        f"/api/projects/{state.project_id}/curators",
-                        {
-                            "user_id": curator_id,
-                            "item_kind": kind,
-                            "item_id": None,
-                        },
-                        status=201,
+                    curate_kind(
+                        state.client,
+                        state.administrator_headers,
+                        state.project_id,
+                        curator_id,
+                        kind,
                     )
                 yield state
             finally:
