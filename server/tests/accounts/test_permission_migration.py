@@ -26,7 +26,12 @@ from dmw.accounts.domain.permission_mapping import (
 from dmw.accounts.domain.permission_migration import migrate
 from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.projects import CurationScope
+from dmw.accounts.persistence.storage import ACCOUNTS_COLLECTION_NAMES
+from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
+from dmw.api.permission_groups_dry_run import dry_run_on
 from dmw.kernel.ids import ItemId
+from dmw.kernel.persistence.documents import SortDirection
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import (
     TEST_CURATABLE_ITEM_KINDS,
     create_project,
@@ -40,7 +45,10 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_migration import LegacyPermissions
     from dmw.accounts.domain.permission_state import PermissionState
+    from dmw.kernel.config import DmwSettings
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.persistence.documents import Document
+    from dmw.kernel.persistence.ports import DatabaseConnection
 
 TOOL = ItemKindName("tool")
 STEP = ItemKindName("step")
@@ -150,6 +158,40 @@ async def test_the_migration_changes_nobodys_access(accounts: AccountsModule) ->
     assert dry_run.differences == ()
     assert dry_run.questions > 500
     assert dry_run.report.release_snapshots == ()
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_the_dry_run_command_writes_nothing(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """It runs on an installation's own database: not even the server's one-time start-up
+    preparation may change a record there."""
+    world = await _world(accounts)
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        # A record that module A's start-up preparation would still change (PK-10's reset).
+        await connection.document_collection(USERS_COLLECTION_NAME).update_one(
+            {"_id": world.administrator.id.value},
+            {
+                "$set": {"preferences.personal_memory_policy": "keep"},
+                "$unset": {"personal_memory_policy_reset": ""},
+            },
+        )
+        before = await _every_record(connection)
+
+        result = await dry_run_on(mongo_accounts_settings)
+
+        assert result.differences == ()
+        assert await _every_record(connection) == before
+
+
+async def _every_record(connection: DatabaseConnection) -> dict[str, list[Document]]:
+    return {
+        name: await connection.document_collection(name).find_many(
+            {}, sort=(("_id", SortDirection.ASCENDING),), limit=None
+        )
+        for name in ACCOUNTS_COLLECTION_NAMES
+    }
 
 
 @pytest.mark.mongo_integration

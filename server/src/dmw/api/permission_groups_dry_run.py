@@ -46,7 +46,7 @@ def main() -> int:
     except DmwError as error:
         sys.stderr.write(f"The server's configuration is invalid: {error.message}\n")
         return EXIT_CODE_CONFIGURATION_INVALID
-    result = asyncio.run(_dry_run(settings))
+    result = asyncio.run(dry_run_on(settings))
     sys.stdout.write("".join(f"{line}\n" for line in describe(result)))
     return EXIT_CODE_DIFFERENCES if result.differences else 0
 
@@ -72,7 +72,10 @@ def describe(result: PermissionGroupsDryRun) -> list[str]:
     return lines
 
 
-async def _dry_run(settings: DmwSettings) -> PermissionGroupsDryRun:
+async def dry_run_on(settings: DmwSettings) -> PermissionGroupsDryRun:
+    """The dry run over the configured database. It skips module A's start-up preparation
+    (indexes, the one-time preference reset and history backfills), which writes: the server
+    that owns the database has prepared it already."""
     async with open_mongo_database_connection(settings.mongo) as connection:
         accounts = build_accounts_module(
             connection,
@@ -84,7 +87,6 @@ async def _dry_run(settings: DmwSettings) -> PermissionGroupsDryRun:
                 ItemKindName(kind) for kind in (*CURATABLE_ITEM_KINDS, *DATA_CURATABLE_ITEM_KINDS)
             ),
         )
-        await accounts.ensure_storage_ready()
         return await accounts.permission_migration.dry_run()
 
 
