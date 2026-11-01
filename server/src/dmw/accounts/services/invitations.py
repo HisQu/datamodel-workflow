@@ -1,15 +1,11 @@
 """Invitation-based sign-up (FR-ACCESS-1).
 
-An administrator invites into the installation, optionally as an administrator; a project
-administrator invites into their project. Either may name groups the person joins once
-active (F133). The acceptance token goes back to the inviter (invitations send no mail).
-Accepting creates the account and puts it into the project's starter group of the invited
-role (permissions revision 3, GS-5). The
-account must verify its email and pass the installation approval policy before
-authenticating, except that an account administrator's invitation is the approval (PP-D1):
-where the server delivers mail, confirming the email activates the account; where it
-delivers none, accepting does, as the administrator handed the link over (PP-D2). Both are
-built provisionally, awaiting acceptance.
+An invitation carries groups, a project's or the installation's, and whoever may manage them
+may send it (GS-7). The acceptance token goes back to the inviter (invitations send no mail).
+Accepting creates the account and puts it into the groups at once; one from before groups
+carried them joins its role's starter group (GS-5). No invited account waits for an
+administrator (PD-1): where the server delivers mail, confirming the email activates the
+account; where it delivers none, accepting does, as the inviter handed the link over (PP-D2).
 
 MongoDB runs without transactions here, so accepting is ordered: first the conditional
 write that marks the invitation accepted (the commit point; exactly one concurrent caller
@@ -252,17 +248,16 @@ class InvitationService:
         if state is not InvitationState.PENDING:
             return state
         (offer,) = await self._offers([invitation])
-        joins = await self._onboarding.groups_to_join(invitation)
+        starter = await self._carried_groups(invitation) - invitation.group_ids
+        joins = [
+            *await self._onboarding.groups_to_join(invitation),
+            *(await self._storage.groups.list_by_ids(starter) if starter else []),
+        ]
         membership = invitation.membership
         holding = None
         groups = await self._reader.whole()
         if membership is not None:
-            starter = (
-                groups.system_group(STARTER_GROUP_OF_ROLE[membership.role], membership.project_id)
-                if membership.role is not None
-                else None
-            )
-            joined = [group.id for group in joins] + ([starter] if starter is not None else [])
+            joined = [group.id for group in joins]
             holding = offered_access(groups, membership.project_id, joined, UserId.generate())
         names = {} if holding is None else {g: groups.groups[g].name.text for g in holding.groups}
         return InvitationPreview(
@@ -289,6 +284,17 @@ class InvitationService:
             if offer.invitation.accepted_user_id is not None
         }
 
+    async def _carried_groups(self, invitation: Invitation) -> frozenset[GroupId]:
+        """The groups accepting joins (GS-7): those it names and, for an invitation made before
+        groups carried them, its role's starter group (GS-5)."""
+        membership = invitation.membership
+        if membership is None or membership.role is None:
+            return invitation.group_ids
+        starter = await self._starter.group_of(
+            membership.project_id, STARTER_GROUP_OF_ROLE[membership.role]
+        )
+        return invitation.group_ids | ({starter} if starter is not None else frozenset())
+
     async def _offers(self, invitations: list[Invitation]) -> list[InvitationOffer]:
         """The invitations with the names of their inviters, projects and groups."""
         inviters = await self._storage.users.find_by_ids(
@@ -300,10 +306,13 @@ class InvitationService:
                 {inv.membership.project_id for inv in invitations if inv.membership is not None}
             )
         }
+        carried = {
+            invitation.id: await self._carried_groups(invitation) for invitation in invitations
+        }
         groups = {
             group.id: group
             for group in await self._storage.groups.list_by_ids(
-                {group_id for invitation in invitations for group_id in invitation.group_ids}
+                {group_id for group_ids in carried.values() for group_id in group_ids}
             )
         }
         return [
@@ -319,7 +328,7 @@ class InvitationService:
                 group_names=tuple(
                     sorted(
                         groups[group_id].name.text
-                        for group_id in invitation.group_ids
+                        for group_id in carried[invitation.id]
                         if group_id in groups
                     )
                 ),
