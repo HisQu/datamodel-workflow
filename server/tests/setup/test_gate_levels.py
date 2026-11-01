@@ -48,6 +48,21 @@ def outcome(*files: tuple[object, ...], rules: object = RULES) -> tuple[str, set
         ),
         ([("server/src/dmw/api/routes/accounts/dependencies.py", 6)], "security"),  # S6, CSRF
         ([("frontend/src/session/SessionProvider.tsx", 6)], "security"),  # 467978ca1, sign-out
+        (  # wt/proposal-lock-race (S4, 1 Nov): planned L2, raised by hand; its lines, verbatim
+            [
+                (
+                    "server/src/dmw/content/services/change_sets/proposal_retries.py",
+                    129,
+                    (
+                        "+    return await _tried_while_locked(commit_or_find)",
+                        "+                expected_head=record.base_commit,",
+                        "+    conflict stands after about 100 ms, git's own wait for a ref lock",
+                    ),
+                ),
+                ("server/src/dmw/content/domain/change_sets.py", 22),
+            ],
+            "concurrency",
+        ),
     ],
 )
 def test_the_witnesses_are_l3(files: list[tuple[object, ...]], trigger: str) -> None:
@@ -133,6 +148,18 @@ def test_concurrency_from_added_lines() -> None:
         "+ a = RLock()",
         "+ a: asyncio.Lock",
         "+ asyncio.gather(",
+        # Git refs in a transaction (S4's proposal-lock race, 1 Nov 2026).
+        '+ pin = [git, "update-ref", ref, commit]',
+        "+ store.update_references([ReferenceUpdate(name=branch, expected=head, new=new)])",
+        "+ with self._repository.transaction() as transaction:",
+        "+ transaction.lock_ref(str(update.name))",
+        "+ transaction.set_target(str(update.name), update.new, message=message)",
+        "+ transaction.remove(str(update.name))",
+        '+ raise DmwError("The reference was locked by another writer")',
+        "+ archive = change_set_archive_reference(change_set_id, outcome)",
+        "+ # git's own wait for a ref lock (core.filesRefLockTimeout)",
+        "+ return await _tried_while_locked(work)",
+        "+ expected_head=record.base_commit,",
     ):
         assert outcome((source, 1, (line,))) == ("L3", {"concurrency"})
     for path, line in (
