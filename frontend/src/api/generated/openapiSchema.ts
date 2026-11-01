@@ -3592,6 +3592,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who may review changes to one item now (anyone who reads the project) */
+        get: operations["read_item_reviewers_api_projects__project_id__reviewers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/reviews": {
         parameters: {
             query?: never;
@@ -12408,8 +12425,18 @@ export interface components {
              * @description For a group's curation: the kinds it curates from then on.
              */
             curated_kinds?: string[] | null;
+            /**
+             * Grants
+             * @description For a group made or its set changed: its set from then on.
+             */
+            grants?: components["schemas"]["GrantBody"][] | null;
             /** @description For a group's role (F18) or curation (F133): the group and its name then. */
             group?: components["schemas"]["HistoryGroupBody"] | null;
+            /**
+             * Group Order
+             * @description For a reorder: the list from then on, first on top.
+             */
+            group_order?: string[] | null;
             /** Id */
             id: string;
             /**
@@ -12419,6 +12446,11 @@ export interface components {
             item_id: string | null;
             /** Item Kind */
             item_kind: string | null;
+            /**
+             * Overrides
+             * @description For an installation group the project included: what it switched on or off.
+             */
+            overrides?: components["schemas"]["OverrideBody"][] | null;
             /**
              * Reason
              * @description Why the rules were changed; empty for a project's first rules.
@@ -37747,6 +37779,91 @@ export interface operations {
                 };
             };
             /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_item_reviewers_api_projects__project_id__reviewers_get: {
+        parameters: {
+            query: {
+                item_kind: string;
+                item_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessPersonBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;

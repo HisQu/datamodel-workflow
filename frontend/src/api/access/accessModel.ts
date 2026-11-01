@@ -177,7 +177,7 @@ export function decodeAccessList(body: unknown): AccessList {
     itemKinds: readStringList(list, "item_kinds"),
     namedGroups: decodeNamedGroups(list),
     namedPeople: new Map(readArray(list["named_people"], "named people", (item) => {
-      const person = decodePerson(readObject(item, "person"));
+      const person = decodeAccessPerson(readObject(item, "person"));
       return [person.userId, person] as const;
     })),
   };
@@ -186,7 +186,7 @@ export function decodeAccessList(body: unknown): AccessList {
 export function decodePersonPanel(body: unknown): PersonPanel {
   const panel = readObject(body, "person panel");
   return {
-    person: decodePerson(readObject(panel["person"], "person")),
+    person: decodeAccessPerson(readObject(panel["person"], "person")),
     lines: readArray(panel["lines"], "lines", (item) => decodeLine(readObject(item, "line"))),
     managerGroupIds: readStringList(panel, "manager_group_ids"),
     namedGroups: decodeNamedGroups(panel),
@@ -277,7 +277,8 @@ function decodeNamedGroup(group: JsonObject): NamedGroup {
   };
 }
 
-function decodePerson(person: JsonObject): AccessPerson {
+/** A person as the access routes name them (`AccessPersonBody`). */
+export function decodeAccessPerson(person: JsonObject): AccessPerson {
   return {
     userId: readString(person, "user_id"),
     displayName: readString(person, "display_name"),

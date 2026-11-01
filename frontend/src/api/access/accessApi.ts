@@ -1,8 +1,9 @@
 import type { ApiSchema } from "../apiSchema";
-import { jsonBody, requestJson, requestWithoutContent } from "../http/httpClient";
-import { readInteger, readObject, readString } from "../http/jsonDecoding";
+import { jsonBody, requestJson, requestWithoutContent, withQuery } from "../http/httpClient";
+import { readArray, readInteger, readObject, readString } from "../http/jsonDecoding";
 import {
   decodeAccessList,
+  decodeAccessPerson,
   decodePersonPanel,
   decodeSuggestions,
   grantBody,
@@ -36,6 +37,19 @@ export async function listProjectPeople(projectId: string, signal?: AbortSignal)
   return list.people.flatMap((person) => {
     const known = list.namedPeople.get(person.userId);
     return known === undefined ? [] : [known];
+  });
+}
+
+/**
+ * The active people the project's list reaches who may review one item now: Curate for its
+ * kind through a group, with View, or curating the item itself (accounts.md GS-2, GS-6).
+ */
+export function listItemReviewers(projectId: string, item: { readonly kind: string; readonly itemId: string }, signal?: AbortSignal): Promise<readonly AccessPerson[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`${projectPath(projectId)}/reviewers`, { item_kind: item.kind, item_id: item.itemId }),
+    signal,
+    decodeResponse: (body) => readArray(body, "reviewers", (person) => decodeAccessPerson(readObject(person, "reviewer"))),
   });
 }
 
