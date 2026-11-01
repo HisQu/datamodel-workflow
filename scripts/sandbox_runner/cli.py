@@ -26,7 +26,7 @@ from gate_runner import fleet
 from gate_runner.common import ROOT, GateError, capture, run, tool
 from worktree_guards import Refused, worktree_root
 
-from . import SandboxError, held, job, job_body, session
+from . import SandboxError, held, job, job_body, relay, session
 from .seeds import SeedRecipe, recipe, rg_data_commit
 from .walks import Walk, read_walk
 
@@ -119,6 +119,11 @@ def parser() -> argparse.ArgumentParser:
         steps.add_argument("--seed", required=True, type=seed_recipe)
         steps.add_argument("--app-commit", required=True)
         steps.add_argument("--deadline", type=int, required=True)
+    # Inside a walk's network namespace: its origin carried to the host, then the driver (relay.py).
+    inside = commands.add_parser("relay-in")
+    inside.add_argument("--socket", required=True)
+    inside.add_argument("--port", type=int, required=True)
+    inside.add_argument("driver", nargs=argparse.REMAINDER)
     return parser
 
 
@@ -128,6 +133,9 @@ def main(argv: list[str] | None = None) -> int:
     options = parser().parse_args(argv)
     if options.command.startswith("job"):
         return job_step(options)
+    if options.command == "relay-in":
+        driver = options.driver[1:] if options.driver[:1] == ["--"] else options.driver
+        return relay.run_inside(options.socket, options.port, driver)
     try:
         match options.command:
             case "walk":

@@ -24,7 +24,7 @@ INTEGRATION_REF: Final = "origin/v2"
 SERVER_SOURCE: Final = PurePosixPath("server/src/dmw")
 # A justfile line or recipe naming the gate, verify (`_verify` too), the static checks or workers.
 GATE_WORDS: Final = re.compile(
-    rf"(?<![\w-])_?(gate|verify|check[-_]leaves|CHECK_WORKERS|stack_labels|{CHECK_RECIPE}|"
+    rf"(?<![\w-])_?(gate|verify|check[-_]leaves|CHECK_WORKERS|{CHECK_RECIPE}|"
     rf"{VISIBLE_IDS_RECIPE}|{packaged_install.RECIPE})(?![\w-])"
 )
 # Added lines that lock (as DMW spells it), start or gather tasks, append conditionally, run a

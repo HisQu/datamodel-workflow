@@ -48,8 +48,6 @@ nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1"
 workers := env("CHECK_WORKERS", "")
 # The connector data folder whose dedicated agent logins `just verify`'s live turns use; empty: the shared checkout's (.claude/skills/verify/live_acp_turn.mjs).
 connector_data := env("DMW_CONNECTOR_DATA_DIRECTORY", "")
-# More Docker labels for the disposable stack `check-visible-ids` starts, space-separated KEY=VALUE: `just gate` sets its run's, so its cleanup finds the stack after an interrupt.
-stack_labels := ""
 
 # List the recipes.
 default:
@@ -435,7 +433,7 @@ check-scripts-types:
     uv run --directory server mypy --platform win32 --exclude /demo/ ../scripts
     uv run --directory server mypy --platform linux --exclude /demo/ ../scripts
 
-# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
+# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a Docker container, volume or network labelled outside docker_labels.py (batch 19), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 [group('quick')]
 check-one-owner:
     python scripts/check_one_owner.py
@@ -489,7 +487,7 @@ check-browser:
 
 # P-I (F94), also a phase of `just gate`: the main pages, headless on a fictional world (a disposable MongoDB, the web dev server on free ports), show no raw IDs, hashes or URNs beyond frontend/scripts/visible-ids-baseline.json; `--list` prints each, `--shots <folder>` saves screenshots in English and German.
 check-visible-ids *flags: check-browser
-    python scripts/mongo_search.py run --owner visible-ids {{ replace_regex(stack_labels, '(\S+)', '--label $1') }} dmw-visible-ids-{{uuid()}} uv run --directory server python -m tests.e2e.visible_text_world {{flags}}
+    python scripts/mongo_search.py run --owner visible-ids dmw-visible-ids-{{uuid()}} uv run --directory server python -m tests.e2e.visible_text_world {{flags}}
 
 # Type check, lint, tests, provider boundary and build of the connector.
 check-connector:
@@ -507,7 +505,7 @@ test-tray-update-signing:
 
 # The Linux packaged connector end to end (RE-7): build HEAD's release in a limited container (or use `folder`), install and pair on a clean PC, run a real library Python tool through its own runtime, upgrade and remove it. Needs Docker; owned resources go on exit; time and cgroup memory peaks are printed.
 test-connector-install-linux folder="":
-    bash connector/packaging/unix/test-install-linux.sh {{ replace_regex(stack_labels, '(\S+)', '--label $1') }} {{ if folder == "" { "" } else { quote(folder) } }}
+    bash connector/packaging/unix/test-install-linux.sh {{ if folder == "" { "" } else { quote(folder) } }}
 
 # Build the connector as one executable (connector/dist-sea/); the release job builds the tray and installer around it (docs/connector-release.md).
 package-connector:

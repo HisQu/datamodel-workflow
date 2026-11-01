@@ -8,7 +8,6 @@ Thread worked on, after the turn's uploads are gone. Fictional data only.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from typing import TYPE_CHECKING, Final
 
@@ -28,6 +27,7 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, workflow
 from tests.threads.services.tool_turns.test_ingestion_turns import PYTHON_RUNTIME
 from tests.threads.services.tool_turns.test_tool_turns import NO_USAGE
+from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -155,7 +155,7 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread, page: bytes)
         assert at(start, "tool", "outputs", "page", "upload", "media_type") == "text/html"
         turn_id = TurnId.parse(str(at(start, "turn_id")))
         socket.push("turn.accepted", {"turn_id": str(turn_id), "attempt": 1})
-        await asyncio.sleep(0.1)
+        # TurnSender._send_tool_turn awaits _output_upload before sending turn.start.
         stored = await world.threads.tool_uploads.receive(
             turn_id=turn_id, connector_id=world.connector_id, output="page", chunks=_chunks(page)
         )
@@ -186,7 +186,11 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread, page: bytes)
             },
         )
         await socket.wait_for("turn.finished.ack")
-        await asyncio.sleep(0.2)
+        await wait_for_item(
+            lambda: _entries(world, loaded),
+            lambda entry: isinstance(entry.payload, ToolTurnFinishedPayload),
+            "the HTML page tool turn's finish",
+        )
 
 
 async def _entries(world: World, loaded: LoadedThread) -> list[ThreadEntry]:

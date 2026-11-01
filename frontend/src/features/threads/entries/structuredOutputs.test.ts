@@ -118,7 +118,7 @@ describe("Thread annotation entries", () => {
     expect(vi.mocked(readSourceDocument).mock.calls.map(([version]) => version)).toEqual([{ documentId: "0d0c0000-0000-4000-8000-000000000001", version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" }]);
     const heading = host.querySelector("section > p")?.textContent;
     expect(heading).toBe("2 annotations of V12/0003 with labels from Fictional labels @b2c3d4");
-    expect([...host.querySelectorAll("h4")].map((name) => name.textContent)).toEqual(["head", "petition 1"]);
+    expect([...host.querySelectorAll("h4")].map((name) => name.textContent)).toEqual(["Head", "Petition 1"]);
     // Each span reads as "label: quote", with its note; the bars and tags are hidden from screen readers.
     expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
     expect(host.querySelectorAll("button[data-annotation-control], select")).toHaveLength(0);
@@ -190,7 +190,7 @@ describe("Thread annotation entries", () => {
     // Spec: F77 / PK-8: an unreleased model version is named by its date, never a hash.
     expect(host.querySelector("p")?.textContent).toContain("1 statement about V12/0003 against the data model Oct 19, 2026");
     expect(host.querySelector("p")?.textContent).not.toContain("@d4e5f6");
-    expect(host.textContent).toContain("Valdorien. petition 1");
+    expect(host.textContent).toContain("Valdorien. Petition 1");
     expect(host.textContent).not.toContain("0d0c0000");
     expect(host.textContent).not.toContain("c0de0000");
   });
@@ -207,6 +207,6 @@ describe("Thread annotation entries", () => {
     };
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output: twoDocuments } }));
     expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
-    expect(host.textContent).toContain("Not shown in the text:Person: Eve (head)");
+    expect(host.textContent).toContain("Not shown in the text:Person: Eve (Head)");
   });
 });

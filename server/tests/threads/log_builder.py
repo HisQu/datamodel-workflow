@@ -219,6 +219,11 @@ class LogBuilder:
         self._hosting(HostingChange.CLOSED, HostingReason.CLOSED_BY_PARTICIPANT)
         return self
 
+    def went_offline(self) -> LogBuilder:
+        """The host's connector went offline: the Run is saved."""
+        self._hosting(HostingChange.SAVED, HostingReason.CONNECTOR_OFFLINE)
+        return self
+
     def _hosting(self, change: HostingChange, reason: HostingReason) -> None:
         self._add(
             HostingChangedPayload(

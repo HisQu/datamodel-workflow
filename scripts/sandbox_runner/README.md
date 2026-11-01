@@ -97,10 +97,19 @@ job's end or the forward's makes the connectors forget it and cancels the job.
 
 - **The job** ([job.py](job.py)): kind `dmw.sandbox`, its cores and memory, and git inputs (the
   tool's commit, the app's, RG_data's); nothing names a host. Its step starts containers itself,
-  so the fleet places it only where it sweeps Docker.
+  so the fleet places it only where it sweeps Docker. A walk job declares them (the fleet's F61):
+  MongoDB and mongot with the caps `stack.STACK_PROFILE` starts them with, their memory added to
+  its ask. A held stack doesn't yet: the fleet removes a declared job's own containers when a
+  step ends, and it keeps its databases from `up` to `hold`.
 - **On the host** ([job_body.py](job_body.py), [held.py](held.py)): the app's files go into one of
   the gate's snapshot slots (`gate_runner.snapshot`), so installed packages carry over; the job
   stops itself at its deadline and on `fleet cancel`.
+- **The browser** ([relay.py](relay.py)): in a network namespace of its own (`unshare`, no
+  privileges), so other jobs' Docker networks and containers coming and going on the host can't
+  abort its loads (Chromium flushes every connection on any address or link change). Its origin
+  reaches the host's 127.0.0.1 over a Unix socket. A host that can't make the namespace runs the
+  browser on its own network, says so in `summary.json` (`browser_network`), and a page whose
+  loads a network change aborted fails its walk as NETWORK CHANGED.
 - **The stack** ([stack.py](stack.py)): MongoDB and mongot from `scripts/mongo_search.py` (1 GiB
   each, labelled with the job, `--rm`), the server from `scripts/templates/server.toml` and the
   web dev server, on loopback ports.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { readableTriple } from "../../../shared/formatting/triples";
-import { describeStatement, groupIndividuals, mostSpecificClasses, tripleTerms } from "./aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, mostSpecificClasses, tripleTerms } from "./aboxViewModel";
 
 // A fictional entry and model; no real person or source.
 const EX = "http://fictional.example.invalid/model#";
@@ -52,6 +52,17 @@ describe("instance data named by labels, not IDs (F94)", () => {
     ]);
     expect(petition?.rows.at(-1)?.values[0]?.kind).toBe("individual");
     expect(mostSpecificClasses(petition?.individual.classes ?? [], (iri) => (iri === `${EX}Petition` ? [`${EX}Event`] : []))).toEqual([`${EX}Petition`]);
+  });
+
+  it("shows a statement that only names an individual another statement gives as a value by that value, not again", () => {
+    // Spec: O-1, his words: "condense and nonredundant". Ortwin (typed and labelled) and Sonstwo (typed) are
+    // the Petition's petitioner and "benefice in": shown there, with their classes, not on lines of their own.
+    const individuals = groupIndividuals(statements, "en");
+    const items = statements.map((each) => ({ key: String(each.number), statement: each }));
+    const shown = absorbNamedIndividuals(items, individuals, () => false);
+    expect(shown.map((item) => [item.shown.key, item.absorbed.map((absorbed) => absorbed.key)])).toEqual([["2", ["1", "3"]]]);
+    // A statement that only names someone nobody here gives as a value keeps its own line.
+    expect(absorbNamedIndividuals([items[0], items[2]].filter((item) => item !== undefined), individuals, () => false).map((item) => item.shown.key)).toEqual(["1", "3"]);
   });
 
   it("reads rdf:type by its IRI, not by a local name 'type'", () => {

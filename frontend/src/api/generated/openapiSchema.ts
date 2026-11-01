@@ -11878,6 +11878,8 @@ export interface components {
          * @description A tool run the agent asked for (`run_tool`) that has not finished (W2-6).
          */
         OpenRun: {
+            /** @description What it shows, by the same rule as the open turn (D2-6), at read time. */
+            display_state: components["schemas"]["StepDisplayState"];
             /** Request Entry */
             request_entry: number;
             /** Turn Id */
@@ -13213,8 +13215,42 @@ export interface components {
             /** Step Key */
             step_key: string;
         };
+        /**
+         * ProjectedToolRun
+         * @description A tool run an agent's `run_tool` call asked for in a step's latest attempt.
+         */
+        ProjectedToolRun: {
+            /**
+             * @description By C's one turn rule while open (D2-6); done or failed once finished; at read time.
+             *     `None` for a run left open on the path a fork came from: not finished here (`left_open`).
+             */
+            display_state: components["schemas"]["StepDisplayState"] | null;
+            /** Finished Entry */
+            finished_entry?: number | null;
+            /**
+             * Left Open
+             * @default false
+             */
+            left_open: boolean;
+            /** Request Entry */
+            request_entry: number;
+            /**
+             * Tool
+             * @description The tool version it runs.
+             */
+            tool: string;
+            /** Tool Name */
+            tool_name: string;
+            /** Turn Id */
+            turn_id: string;
+        };
         /** ProjectedTurn */
         ProjectedTurn: {
+            /**
+             * @description What it shows, by C's one turn rule (`turn_display_state`; WD-4 L-2a, D2-6): worked out
+             *     at read time from its record and waits, never stored.
+             */
+            display_state: components["schemas"]["StepDisplayState"];
             /** @description Who runs it: the agent, or a tool (no agent works on a tool step). */
             executor: components["schemas"]["TurnExecutor"];
             /** Request Entry */
@@ -15827,6 +15863,18 @@ export interface components {
              * @description Where it starts.
              */
             request_entry: number;
+            /**
+             * Tool Runs
+             * @description The tool runs its agent asked for (`run_tool`), open ones first, then in the order
+             *     asked (WD-4 L-2a, L2-C2), within the same `DETAIL_VALUES`.
+             */
+            tool_runs?: components["schemas"]["ProjectedToolRun"][];
+            /**
+             * Tool Runs Omitted
+             * @description Its tool runs left out once the detail carries `DETAIL_VALUES`.
+             * @default 0
+             */
+            tool_runs_omitted: number;
         };
         /**
          * StepCatalogueBody
@@ -15883,7 +15931,7 @@ export interface components {
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */

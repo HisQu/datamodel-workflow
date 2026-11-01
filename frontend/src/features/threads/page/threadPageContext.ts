@@ -1,7 +1,8 @@
 import { createContext, useContext, type RefObject } from "react";
+import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
 import type { ToolApproval } from "../entries/toolApproval";
-import type { WorkProgress } from "../live/turnProgress";
+import type { TurnProgressMap, WorkProgress } from "../live/turnProgress";
 
 /** The open turn, from the live state (or the overview before it). */
 export interface OpenTurnView {
@@ -17,8 +18,8 @@ export interface OpenTurnView {
   readonly work: WorkProgress | null;
   /** The bytes of the local model fetched for the tool's run so far, before its work starts (V-4); `null` without a fetch. */
   readonly modelBytes: number | null;
-  /** It waits for an approval, even while its request isn't held to name the tool. */
-  readonly awaitingApproval: boolean;
+  /** What it shows, as module C decides by its one turn rule (WD-4 L-2a, D2-6): an approval, the host offline, a slot, queued or running. */
+  readonly displayState: StepDisplayState;
   /** The host's PC has had no free slot for it since then (X-2); `null` while it doesn't wait for one. */
   readonly waitingForSlotSince: string | null;
 }
@@ -49,8 +50,10 @@ export interface ThreadContextValue {
   /** Human step requests a newer output superseded: asked again, answers settle nothing. */
   readonly supersededRequests: ReadonlySet<number>;
   readonly openTurn: OpenTurnView | null;
-  /** The turns running now, as module C says (W-22): the open turn and its agent's tool runs. */
-  readonly openRuns: ReadonlySet<string>;
+  /** The turns open now, as module C says (W-22): the open turn and its agent's tool runs, each with C's display state (D2-6). */
+  readonly openRuns: ReadonlyMap<string, StepDisplayState>;
+  /** Each open turn's live progress, by turn ID: what a tool block's own line shows while its run works (R3-2). */
+  readonly turnProgress: TurnProgressMap;
   readonly runApprovals: RunApprovals;
   /** A step's name from the Thread's Workflow; the key while it isn't known. */
   readonly stepName: (stepKey: string | null, step?: string | null) => string;
