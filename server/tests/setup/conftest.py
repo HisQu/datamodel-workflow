@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.setup.mongo_support import SCRIPTS
-from tests.setup.worktree_support import git
+from tests.setup.worktree_support import FakeLords, git
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,8 +36,10 @@ def fleet() -> ModuleType:
 
 
 @pytest.fixture
-def worktrees() -> ModuleType:
-    """scripts/worktrees.py, `just wt`'s module."""
+def worktrees(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """scripts/worktrees.py, `just wt`'s module, with a fake Lords that holds no record of a
+    fictional tree (test_worktrees_lords.py gives it others)."""
+    monkeypatch.setattr(importlib.import_module("worktree_lords"), "capture", FakeLords())
     return importlib.import_module("worktrees")
 
 
