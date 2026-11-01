@@ -123,14 +123,16 @@ def write_route_sites(path: Path) -> Iterator[int]:
                 and isinstance(decorator.func, ast.Attribute)
                 and (
                     decorator.func.attr in _WRITE_METHODS
-                    or decorator.func.attr == "api_route"
-                    and any(
-                        isinstance(value, ast.Constant)
-                        and isinstance(value.value, str)
-                        and value.value.lower() in _WRITE_METHODS
-                        for keyword in decorator.keywords
-                        if keyword.arg == "methods"
-                        for value in ast.walk(keyword.value)
+                    or (
+                        decorator.func.attr == "api_route"
+                        and any(
+                            isinstance(value, ast.Constant)
+                            and isinstance(value.value, str)
+                            and value.value.lower() in _WRITE_METHODS
+                            for keyword in decorator.keywords
+                            if keyword.arg == "methods"
+                            for value in ast.walk(keyword.value)
+                        )
                     )
                 )
                 for decorator in node.decorator_list
