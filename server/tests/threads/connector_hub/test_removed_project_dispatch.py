@@ -12,6 +12,7 @@ from dmw.kernel.events import ProjectLifecycleChanged
 from dmw.threads import TurnState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from tests.support import at
+from tests.threads.connector_hub.test_agent_slot_wait import _ask, _free_thread
 from tests.threads.connector_hub.test_connector_hub import _kinds, _turn_state, _workflow_thread
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
@@ -70,6 +71,21 @@ async def test_a_turn_whose_host_lost_read_access_ends_on_reconnect_unsent(world
     assert finished.problem is not None
     assert finished.problem.details == {"reason": "project_access_ended"}
     assert finished.problem.code == "permission_denied"
+    record = await world.threads.storage.threads.find(loaded.thread.thread_id)
+    assert record is not None
+    assert record.open_turn_id is None, "the Run goes on past the ended turn"
+
+
+async def test_a_reply_refused_at_its_first_send_is_not_requested_again(world: World) -> None:
+    """Its messages are pending again (nothing was paid), so deciding again would loop."""
+    thread_id = await _free_thread(world)
+    world.project_readers.ended.add(world.host)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await _ask(world, thread_id, "Who petitioned?", "ask")
+    assert socket.of_type("turn.start") == []
+    kinds = [e.kind.value for e in await world.threads.reads.entries(thread_id, after=0, limit=99)]
+    assert (kinds.count("turn_requested"), kinds.count("turn_finished")) == (1, 1)
 
 
 @pytest.mark.parametrize("saved", [False, True], ids=["live", "saved"])

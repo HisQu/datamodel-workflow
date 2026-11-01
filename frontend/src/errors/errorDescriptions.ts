@@ -162,6 +162,8 @@ export const REASONS_WITH_OWN_TEXT = {
   resource_not_found: ["held_by_library"],
   // A connector older than the tool needs: the one remedy is an update on that PC (PK2-T1).
   tool_runtime_unavailable: ["connector_outdated"],
+  // A turn ended because its host may no longer read the project, not the reader's role (SOT-01b).
+  permission_denied: ["project_access_ended"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;

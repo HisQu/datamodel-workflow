@@ -15,12 +15,13 @@ from dmw.content.versioning.pygit2_store import Pygit2VersionStore
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads import TurnOutcome
+from dmw.threads import TurnOutcome, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.frozen_scopes.models import FrozenScope
 from dmw.threads.frozen_scopes.service import SourceInputs
 from dmw.threads.services.turns.turn_access import TurnAccess
 from tests.support import at
+from tests.threads.connector_hub.test_connector_hub import _turn_state
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, expand_tool, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
@@ -127,7 +128,7 @@ async def test_limits_unknown_and_unbound_scopes(processes_world: World, tmp_pat
     sources = SourceInputs(
         world.content,
         threads.storage,
-        access=TurnAccess(world.project_readers, threads.storage, threads.results, world.events),
+        access=TurnAccess(world.project_readers, threads.storage, threads.results),
         directory=tmp_path / "small-scopes",
         maximum_units=0,
     )
@@ -221,7 +222,8 @@ async def test_workflow_scope_is_recorded_and_only_its_running_connector_can_rea
 async def test_a_source_read_after_the_hosts_access_ended_is_refused_and_ends_the_turn(
     processes_world: World,
 ) -> None:
-    """SOT-01b: the token issued at the send no longer reads once its host may not."""
+    """SOT-01b: the token issued at the send no longer reads once its host may not; while the
+    project is deleted (where A denies every read too), the turn is held instead (F121)."""
     world = processes_world
     loaded = await _scope_thread(world)
     sources = world.threads.source_inputs
@@ -232,8 +234,15 @@ async def test_a_source_read_after_the_hosts_access_ended_is_refused_and_ends_th
         turn_id = TurnId.parse(str(at(start, "turn_id")))
         await sources.allowed(turn_id, world.connector_id, "units")  # a reader reads as today
         world.project_readers.ended.add(world.host)
+        world.removed_projects.removed.add(world.project_id)
+        with pytest.raises(DmwError) as held:
+            await sources.allowed(turn_id, world.connector_id, "units")
+        assert held.value.code is ErrorCode.RESOURCE_NOT_FOUND
+        assert await _turn_state(world.threads, str(turn_id)) is TurnState.DISPATCHED, "held"
+        world.removed_projects.removed.clear()  # restored; the host still may not read
         with pytest.raises(DmwError) as refused:
             await sources.allowed(turn_id, world.connector_id, "units")
+        await socket.wait_for("turn.cancel")  # it may run on at the connector
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
     assert refused.value.details == {"reason": "project_access_ended"}
     token = str(at(start, "source_read", "token"))
@@ -243,6 +252,9 @@ async def test_a_source_read_after_the_hosts_access_ended_is_refused_and_ends_th
     assert finished.outcome is TurnOutcome.FAILED
     assert finished.problem is not None
     assert finished.problem.details == {"reason": "project_access_ended"}
+    still_running = [{"turn_id": str(turn_id), "state": "running"}]
+    async with connected(world, running_turns=still_running) as again:
+        await again.wait_for("turn.cancel")  # and after a reconnect
 
 
 async def test_composable_segments_items_and_terms(processes_world: World) -> None:

@@ -324,7 +324,7 @@ provider ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journ
 | Connection lost during a turn | The connector goes on, keeps the result, and delivers it on reconnect; delivery is idempotent. |
 | Connector stops during a turn | On restart its journal reports the turn `failed`, `turn_interrupted`, `provider_contact: possible`. |
 | Connector never returns | After `turn_orphan_timeout_seconds`: `failed`, `connector_lost`, `provider_contact: possible`. |
-| The host's read access to the project ends during a turn (removed, a group or the account gone, or the project adopted as the DMW core) | Every send, a reconnect's too, and every source read first asks module A (`ProjectReaders`) whether the host may read it. Once not: `failed`, `permission_denied`, reason `project_access_ended`; nothing more is sent and the source-read token is revoked. A deleted project holds its turns instead (F121). |
+| The server sends a turn, or its connector reads one of its frozen source inputs, after the host may no longer read the project | Each send (a first one, a retry's or a reconnect's) and each source read first asks module A (`ProjectReaders`); a deleted project holds the turn instead (F121). Refused: `failed`, `permission_denied`, reason `project_access_ended`; nothing is sent and the source-read token is revoked. A turn sent before may run already: `provider_contact: possible`, and its connector gets `turn.cancel`, again on its next `connector.hello`. The Run goes on. |
 | Server stops after `turn_finished`, before the next automatic step | Startup runs `decide` for every open Thread; the step is requested once, for the first time. |
 
 A turn whose provider may have been reached is never repeated automatically (v1 V1-K15;

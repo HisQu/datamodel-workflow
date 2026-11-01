@@ -145,7 +145,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     screening = SecretScreening(settings.secret_patterns)
     results = TurnResults(storage, log, screening, events=events, now=now)
-    access = TurnAccess(project_readers, storage, results, events)
+    access = TurnAccess(project_readers, storage, results, removed_projects)
     capabilities = CapabilityChecker(
         content,
         content.capability_vocabulary,
@@ -294,7 +294,6 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         results=results,
         access=access,
         now=now,
-        removed_projects=removed_projects,
     )
     hub.connect(
         MessageHandlers(
@@ -315,6 +314,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         sender,
     )
     runner.connect_dispatcher(hub)
+    access.connect(hub, runner)
     context.hub = hub
     reads = ThreadReads(context)
     memories = build_thread_memories(

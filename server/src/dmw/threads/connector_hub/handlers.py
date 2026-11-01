@@ -202,6 +202,7 @@ class MessageHandlers:
                 await parts.sender.send(connection, turn, first=False)
             else:
                 await self._interrupted(turn)
+        await parts.hub.cancel_finished(connection, running)
         live_sessions = set(hello.live_agent_sessions)
         for session in await parts.storage.sessions.active_of_connector(connection.connector_id):
             key = AgentSessionKey(session.session_key)

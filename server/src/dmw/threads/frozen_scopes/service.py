@@ -56,9 +56,9 @@ FROZEN_SCOPE_SELECTORS: Final = frozenset(
 
 
 class RunningTurnAccess(Protocol):
-    """Ends a turn whose host may no longer read its project (`services.turns.turn_access`)."""
+    """Why a turn may not read now, if it may not (`services.turns.turn_access`)."""
 
-    async def ended(self, turn_id: TurnId, *, sent_before: bool) -> bool: ...
+    async def refusal(self, turn_id: TurnId, *, sent_before: bool) -> DmwError | None: ...
 
 
 class SourceInputs:
@@ -185,13 +185,10 @@ class SourceInputs:
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No running tool turn of this connector reads that input.",
             )
-        # The token was issued at the send; whether its host may still read is asked now.
-        if await self._access.ended(turn_id, sent_before=True):
-            raise DmwError(
-                ErrorCode.PERMISSION_DENIED,
-                "The turn's host may no longer read this project.",
-                details={"reason": "project_access_ended"},
-            )
+        # The token was issued at the send; whether the turn may still read is asked now.
+        refusal = await self._access.refusal(turn_id, sent_before=True)
+        if refusal is not None:
+            raise refusal
         return request, request.run.inputs[input_name].value
 
     async def allowed(
