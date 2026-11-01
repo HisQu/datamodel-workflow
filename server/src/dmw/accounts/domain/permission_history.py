@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
+    from dmw.accounts.domain.permission_sets import Grant, GrantSet, Override
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CurationScope, ProjectRole
     from dmw.accounts.domain.users import AccountState
@@ -44,6 +45,22 @@ class PermissionChange(StrEnum):
     PROJECT_RESTORED = "project_restored"
     PROJECT_PURGED = "project_purged"
     """The project's data was erased for good."""
+    # Groups as permission sets (permissions revision 3, accepted by Johannes on 1 Nov 2026).
+    # An installation group's own changes have no project: every project including it sees them.
+    GROUP_MADE = "group_made"
+    GROUP_CHANGED = "group_changed"
+    """Renamed, or moved into another installation group or to the top."""
+    GROUP_REMOVED = "group_removed"
+    GROUP_GRANTS_CHANGED = "group_grants_changed"
+    """The group's own set, from then on."""
+    GROUP_MEMBER_ADDED = "group_member_added"
+    GROUP_MEMBER_REMOVED = "group_member_removed"
+    GROUP_INCLUDED = "group_included"
+    """The project included an installation group, with its overrides there."""
+    GROUP_OVERRIDES_CHANGED = "group_overrides_changed"
+    GROUP_EXCLUDED = "group_excluded"
+    GROUP_ORDER_CHANGED = "group_order_changed"
+    """A scope's list, from then on; it decides management only."""
 
 
 LIFECYCLE_CHANGES: Final = frozenset(
@@ -54,6 +71,21 @@ LIFECYCLE_CHANGES: Final = frozenset(
     }
 )
 """The changes a project's lifecycle records (F121)."""
+
+GROUP_SET_CHANGES: Final = frozenset(
+    {
+        PermissionChange.GROUP_MADE,
+        PermissionChange.GROUP_CHANGED,
+        PermissionChange.GROUP_REMOVED,
+        PermissionChange.GROUP_GRANTS_CHANGED,
+        PermissionChange.GROUP_MEMBER_ADDED,
+        PermissionChange.GROUP_MEMBER_REMOVED,
+        PermissionChange.GROUP_INCLUDED,
+        PermissionChange.GROUP_OVERRIDES_CHANGED,
+        PermissionChange.GROUP_EXCLUDED,
+    }
+)
+"""The changes of groups as permission sets that carry a `GroupChangeRecord`."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -93,12 +125,28 @@ class GroupCurationRecord:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class GroupChangeRecord:
+    """What a group event of permissions revision 3 says: the group, its name and parent then,
+    and, as the change has them, its set or the project's overrides from then on, and the
+    reason given (the server's keys need one)."""
+
+    group_id: GroupId
+    group_name: str
+    parent_id: GroupId | None = None
+    grants: GrantSet | None = None
+    overrides: Mapping[Grant, Override] | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PermissionEvent:
-    """One grant, revocation or rule change in one project. Immutable once recorded."""
+    """One grant, revocation or rule change in one project, or in the installation's groups.
+    Immutable once recorded."""
 
     id: PermissionEventId
     """A UUIDv7: events sort in the order they were recorded."""
-    project_id: ProjectId
+    project_id: ProjectId | None
+    """None for a change of an installation group itself (permissions revision 3)."""
     change: PermissionChange
     user_id: UserId | None
     """Whose permission changed; None for a rule change, which concerns everyone."""
@@ -113,6 +161,10 @@ class PermissionEvent:
     curations only; what groups held is in these events (F18 seam)."""
     group_curation: GroupCurationRecord | None = None
     """For `GROUP_CURATION_CHANGED`."""
+    group_change: GroupChangeRecord | None = None
+    """For the group changes of permissions revision 3."""
+    order: tuple[GroupId, ...] | None = None
+    """For `GROUP_ORDER_CHANGED`."""
     actor: UserId | None
     """Who made the change; None only for events reconstructed from older records."""
     at: datetime

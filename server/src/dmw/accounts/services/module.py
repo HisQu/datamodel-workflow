@@ -19,6 +19,7 @@ from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.external_connections import ExternalConnections, build_external_connections
 from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.services.access_control import AccessControl
+from dmw.accounts.services.access_lists import AccessListService
 from dmw.accounts.services.avatars import AvatarService
 from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
 from dmw.accounts.services.companion_login import CompanionLoginService
@@ -28,20 +29,25 @@ from dmw.accounts.services.connector_setup_guide import ConnectorSetupGuideServi
 from dmw.accounts.services.curators import CuratorService
 from dmw.accounts.services.email_links import EmailTokenIssuer, WebAppLinks
 from dmw.accounts.services.first_administrator import FirstAdministratorService
-from dmw.accounts.services.group_access import GroupAccess
-from dmw.accounts.services.groups import GroupService
 from dmw.accounts.services.installation import InstallationService
 from dmw.accounts.services.installation_settings import (
     InstallationSettingsService,
     InstalledSettings,
 )
 from dmw.accounts.services.invitations import InvitationService
+from dmw.accounts.services.legacy.access_control import LegacyAccessControl
+from dmw.accounts.services.legacy.group_access import GroupAccess
 from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
 from dmw.accounts.services.members import MemberService
 from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
+from dmw.accounts.services.permission_groups.groups import PermissionGroupService
+from dmw.accounts.services.permission_groups.lists import GroupListService
+from dmw.accounts.services.permission_groups.members import GroupMemberService
+from dmw.accounts.services.permission_groups.starter import StarterGroups
 from dmw.accounts.services.permission_history import PermissionHistoryService
 from dmw.accounts.services.permission_migration import PermissionMigration
+from dmw.accounts.services.permission_reader import PermissionReader
 from dmw.accounts.services.project_lifecycle import ProjectLifecycle
 from dmw.accounts.services.project_settings import ProjectSettingsService
 from dmw.accounts.services.projects import ProjectService
@@ -108,8 +114,13 @@ class AccountsModule:
     """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
     members: MemberService
     curators: CuratorService
-    groups: GroupService
-    """Permission groups and the roles projects give them (F18, built provisionally)."""
+    access_lists: AccessListService
+    """What the access screens read: each scope's list and a person's panel (revision 3)."""
+    groups: PermissionGroupService
+    """Groups as permission sets: make, change, remove them and set what each allows."""
+    group_members: GroupMemberService
+    group_lists: GroupListService
+    """Each scope's order, and the installation groups projects include."""
     permission_history: PermissionHistoryService
     project_settings: ProjectSettingsService
     """The project's rules, with history and a reason per change (ST-1)."""
@@ -182,7 +193,14 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     group_access = GroupAccess(
         storage.groups, storage.group_members, storage.group_grants, storage.group_curations
     )
+    reader = PermissionReader(storage)
     access = AccessControl(
+        reader,
+        projects=storage.projects,
+        users=storage.users,
+        curator_assignments=storage.curator_assignments,
+    )
+    legacy_access = LegacyAccessControl(
         storage.memberships,
         storage.curator_assignments,
         installed,
@@ -199,7 +217,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         history=history,
         installed=installed,
         rules=rules,
-        group_access=group_access,
+        reader=reader,
         curatable_kinds=curatable_item_kinds,
         events=events,
     )
@@ -280,17 +298,38 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         if engine is not None
         else None
     )
-    preparation = _OneTimePreparation(storage, history, installed, project_settings)
+    starter = StarterGroups(
+        storage=storage, clock=clock, history=history, curatable_kinds=curatable_item_kinds
+    )
     projects = ProjectService(
         storage=storage,
         access=access,
         clock=clock,
-        history=history,
-        curators=curators,
         installed=installed,
         rules=project_settings,
-        group_access=group_access,
+        starter=starter,
+        reader=reader,
+    )
+    installation = InstallationService(
+        storage=storage, sessions=sessions, projects=projects, starter=starter, clock=clock
+    )
+    permission_migration = PermissionMigration(
+        storage=storage,
+        access=legacy_access,
+        reader=reader,
+        installed=installed,
+        rules=rules,
+        project_settings=project_settings,
         curatable_kinds=curatable_item_kinds,
+        clock=clock,
+    )
+    preparation = _OneTimePreparation(
+        storage,
+        history,
+        installed,
+        project_settings,
+        installation=installation,
+        permission_migration=permission_migration,
     )
     connector_pairing = ConnectorPairingService(
         storage=storage,
@@ -349,9 +388,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             installed=installed,
             events=events,
         ),
-        installation=InstallationService(
-            storage=storage, sessions=sessions, projects=projects, history=history, clock=clock
-        ),
+        installation=installation,
         members=MemberService(
             storage=storage,
             access=access,
@@ -361,31 +398,29 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
         ),
         curators=curators,
-        groups=GroupService(storage=storage, access=access, clock=clock, history=history),
+        access_lists=AccessListService(
+            storage=storage, reader=reader, access=access, curatable_kinds=curatable_item_kinds
+        ),
+        groups=PermissionGroupService(
+            storage=storage, reader=reader, access=access, clock=clock, history=history
+        ),
+        group_members=GroupMemberService(
+            storage=storage, reader=reader, access=access, clock=clock, history=history
+        ),
+        group_lists=GroupListService(
+            storage=storage, reader=reader, access=access, clock=clock, history=history
+        ),
         permission_history=history,
         project_settings=project_settings,
-        permission_migration=PermissionMigration(
-            storage=storage,
-            access=access,
-            installed=installed,
-            rules=rules,
-            project_settings=project_settings,
-            curatable_kinds=curatable_item_kinds,
-            clock=clock,
-        ),
+        permission_migration=permission_migration,
         installation_settings=InstallationSettingsService(
             installed=installed,
             events=storage.permission_events,
             access=access,
-            group_access=group_access,
+            groups=storage.groups,
         ),
         server_key_users=ServerKeyUsers(
-            users=storage.users,
-            projects=storage.projects,
-            access=access,
-            rules=rules,
-            installed=installed,
-            group_access=group_access,
+            users=storage.users, projects=storage.projects, access=access, reader=reader
         ),
         registration=registration,
         onboarding=onboarding,
@@ -456,23 +491,38 @@ def _configured_sender(settings: EmailSettings) -> EmailSender:
 class _OneTimePreparation:
     """Indexes first (invariant 9), then the permission history of older records, the email
     proof it records and the project lifecycle lines a failed write left out (F121), then the
-    first start's installation settings and the rules of projects older than rules (ST-1);
-    all once. A failure is tried again by the next
-    request."""
+    first start's installation settings and the rules of projects older than rules (ST-1), then
+    the installation's account and the move to groups as permission sets (permissions revision
+    3), which refuses to write if anyone's access would change; all once. A failure is tried
+    again by the next request."""
 
-    __slots__ = ("_done", "_history", "_installed", "_lock", "_project_settings", "_storage")
+    __slots__ = (
+        "_done",
+        "_history",
+        "_installation",
+        "_installed",
+        "_lock",
+        "_permission_migration",
+        "_project_settings",
+        "_storage",
+    )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the steps it runs, by service
         self,
         storage: AccountRecords,
         history: PermissionHistoryService,
         installed: InstalledSettings,
         project_settings: ProjectSettingsService,
+        *,
+        installation: InstallationService,
+        permission_migration: PermissionMigration,
     ) -> None:
         self._storage = storage
         self._history = history
         self._installed = installed
         self._project_settings = project_settings
+        self._installation = installation
+        self._permission_migration = permission_migration
         self._lock = asyncio.Lock()
         self._done = False
 
@@ -488,4 +538,6 @@ class _OneTimePreparation:
                 await self._history.reconcile_project_lifecycles()
                 await self._installed.record_first_start()
                 await self._project_settings.record_older_projects()
+                await self._installation.account()
+                await self._permission_migration.apply()
                 self._done = True

@@ -123,6 +123,12 @@ class UserRecords(Protocol):
 
     async def list_in_states(self, states: Iterable[AccountState]) -> list[User]: ...
 
+    async def change_account_role(
+        self, user_id: UserId, *, expected: AccountRole, target: AccountRole
+    ) -> User | None:
+        """Move from `expected` to `target`; None if the account's role is not `expected` now."""
+        ...
+
     async def change_state(
         self, user_id: UserId, *, expected: AccountState, target: AccountState
     ) -> User | None:

@@ -11,15 +11,18 @@ from pydantic import Field
 from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
 from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
 from dmw.accounts.domain.permission_history import (
+    GROUP_SET_CHANGES,
     LIFECYCLE_CHANGES,
     AccountStateChange,
     CurationGrant,
+    GroupChangeRecord,
     GroupCurationRecord,
     GroupRoleRecord,
     MembershipGrant,
     PermissionChange,
     PermissionEvent,
 )
+from dmw.accounts.domain.permission_sets import Grant, Override
 from dmw.accounts.domain.project_settings import (
     ProjectRuleName,
     ProjectSettings,
@@ -55,7 +58,8 @@ PERMISSION_EVENT_INDEXES: Final = (
 
 class _PermissionEventDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
-    project_id: uuid.UUID
+    project_id: uuid.UUID | None
+    """None for an installation group's own change (permissions revision 3)."""
     change: PermissionChange
     user_id: uuid.UUID | None
     role: ProjectRole | None
@@ -74,13 +78,19 @@ class _PermissionEventDocument(StoredDocument):
     group_name: str | None = None
     # Group curation events (F133): the kinds the group curates afterwards.
     curated_kinds: list[str] | None = None
+    # Group events of permissions revision 3: as the change has them, the parent, the set or
+    # the project's overrides afterwards, or a scope's order.
+    parent_id: uuid.UUID | None = None
+    grants: list[str] | None = None
+    overrides: dict[str, Override] | None = None
+    group_ids: list[uuid.UUID] | None = None
 
 
 def _group_records(
     stored: _PermissionEventDocument,
 ) -> tuple[GroupRoleRecord | None, GroupCurationRecord | None]:
     """A group event's role record, or its curation record; neither for other events."""
-    if stored.group_id is None:
+    if stored.group_id is None or stored.change in GROUP_SET_CHANGES:
         return None, None
     group_id = GroupId(stored.group_id)
     name = stored.group_name or ""
@@ -113,7 +123,7 @@ def _event_from(document: Document) -> PermissionEvent:
     group, group_curation = _group_records(stored)
     return PermissionEvent(
         id=PermissionEventId(stored.id),
-        project_id=ProjectId(stored.project_id),
+        project_id=ProjectId(stored.project_id) if stored.project_id is not None else None,
         change=stored.change,
         user_id=UserId(stored.user_id) if stored.user_id is not None else None,
         membership=MembershipGrant(role=stored.role)
@@ -126,6 +136,27 @@ def _event_from(document: Document) -> PermissionEvent:
         reconstructed=stored.reconstructed,
         group=group,
         group_curation=group_curation,
+        group_change=_group_change(stored),
+        order=tuple(GroupId(value) for value in stored.group_ids)
+        if stored.group_ids is not None
+        else None,
+    )
+
+
+def _group_change(stored: _PermissionEventDocument) -> GroupChangeRecord | None:
+    if stored.change not in GROUP_SET_CHANGES or stored.group_id is None:
+        return None
+    return GroupChangeRecord(
+        group_id=GroupId(stored.group_id),
+        group_name=stored.group_name or "",
+        parent_id=GroupId(stored.parent_id) if stored.parent_id is not None else None,
+        grants=frozenset(Grant.parse(text) for text in stored.grants)
+        if stored.grants is not None
+        else None,
+        overrides={Grant.parse(text): value for text, value in stored.overrides.items()}
+        if stored.overrides is not None
+        else None,
+        reason=stored.reason,
     )
 
 
@@ -150,10 +181,11 @@ class PermissionEventRepository:
     async def insert(self, event: PermissionEvent) -> None:
         curation = event.curation
         settings = event.settings
-        group = event.group or event.group_curation
+        group = event.group or event.group_curation or event.group_change
+        change = event.group_change
         document = _PermissionEventDocument(
             id=event.id.value,
-            project_id=event.project_id.value,
+            project_id=event.project_id.value if event.project_id is not None else None,
             change=event.change,
             user_id=event.user_id.value if event.user_id is not None else None,
             role=event.membership.role
@@ -173,11 +205,23 @@ class PermissionEventRepository:
                 ProjectSettingsDocument.of(settings.settings) if settings is not None else None
             ),
             changed=sorted(settings.changed) if settings is not None else None,
-            reason=settings.reason if settings is not None else None,
+            reason=settings.reason if settings is not None else (change.reason if change else None),
             group_id=group.group_id.value if group is not None else None,
             group_name=group.group_name if group is not None else None,
             curated_kinds=sorted(kind.name for kind in event.group_curation.kinds)
             if event.group_curation is not None
+            else None,
+            parent_id=change.parent_id.value
+            if change is not None and change.parent_id is not None
+            else None,
+            grants=sorted(str(grant) for grant in change.grants)
+            if change is not None and change.grants is not None
+            else None,
+            overrides={str(grant): value for grant, value in change.overrides.items()}
+            if change is not None and change.overrides is not None
+            else None,
+            group_ids=[group_id.value for group_id in event.order]
+            if event.order is not None
             else None,
         )
         if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:

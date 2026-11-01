@@ -168,6 +168,92 @@
         "title": "AcceptedResultListBody",
         "type": "object"
       },
+      "AccessListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "givable": {
+            "description": "What the viewer may switch on here.",
+            "items": {"$ref": "#/components/schemas/Permission"},
+            "title": "Givable",
+            "type": "array"
+          },
+          "groups": {
+            "description": "First on top.",
+            "items": {"$ref": "#/components/schemas/ListedGroupBody"},
+            "title": "Groups",
+            "type": "array"
+          },
+          "includable_group_ids": {
+            "description": "Installation groups the project could include (for those who manage it).",
+            "items": {"type": "string"},
+            "title": "Includable Group Ids",
+            "type": "array"
+          },
+          "item_kinds": {
+            "description": "Every kind Curate can name.",
+            "items": {"type": "string"},
+            "title": "Item Kinds",
+            "type": "array"
+          },
+          "named_groups": {
+            "description": "Every group the list names, for paths and names: listed, includable and the groups inside them.",
+            "items": {"$ref": "#/components/schemas/GroupNameBody"},
+            "title": "Named Groups",
+            "type": "array"
+          },
+          "named_people": {
+            "items": {"$ref": "#/components/schemas/AccessPersonBody"},
+            "title": "Named People",
+            "type": "array"
+          },
+          "people": {
+            "items": {"$ref": "#/components/schemas/ListedPersonBody"},
+            "title": "People",
+            "type": "array"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "None for the installation's list.",
+            "title": "Project Id"
+          },
+          "revision": {
+            "description": "Send it back with a new order.",
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project_id",
+          "revision",
+          "groups",
+          "people",
+          "includable_group_ids",
+          "givable",
+          "item_kinds",
+          "named_groups",
+          "named_people"
+        ],
+        "title": "AccessListBody",
+        "type": "object"
+      },
+      "AccessPersonBody": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "False: the account can't sign in, so it may do nothing.",
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {"title": "Display Name", "type": "string"},
+          "user_id": {"title": "User Id", "type": "string"}
+        },
+        "required": ["user_id", "display_name", "active"],
+        "title": "AccessPersonBody",
+        "type": "object"
+      },
       "AccessSetting": {
         "enum": ["allow", "deny"],
         "title": "AccessSetting",
@@ -977,6 +1063,12 @@
         ],
         "title": "AgentStepDefinition",
         "type": "object"
+      },
+      "AllowedBy": {
+        "description": "Sources that are none of the person's groups.",
+        "enum": ["every_signed_in_person", "administrators", "item_curator"],
+        "title": "AllowedBy",
+        "type": "string"
       },
       "AnchorImpact": {
         "enum": ["unchanged", "moved", "changed", "removed"],
@@ -1960,6 +2052,12 @@
         "required": ["vita", "head", "regests", "part", "parts"],
         "title": "BatchUnitVita",
         "type": "object"
+      },
+      "Block": {
+        "description": "What stops an action whatever anyone holds.",
+        "enum": ["project_not_active", "not_deletable", "dmw_core"],
+        "title": "Block",
+        "type": "string"
       },
       "BooleanExpectedResult": {
         "additionalProperties": false,
@@ -4885,6 +4983,16 @@
         "title": "CreateItemBody",
         "type": "object"
       },
+      "CreatedGroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["group_id", "name"],
+        "title": "CreatedGroupBody",
+        "type": "object"
+      },
       "CurationDecision": {
         "additionalProperties": false,
         "properties": {
@@ -7401,6 +7509,59 @@
         "title": "GivenType",
         "type": "object"
       },
+      "GrantBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For `curate`, the item kind; None for every other permission.",
+            "title": "Item Kind"
+          },
+          "permission": {"$ref": "#/components/schemas/Permission"}
+        },
+        "required": ["permission"],
+        "title": "GrantBody",
+        "type": "object"
+      },
+      "GrantChoiceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Item Kind"
+          },
+          "permission": {"$ref": "#/components/schemas/Permission"}
+        },
+        "required": ["permission"],
+        "title": "GrantChoiceBody",
+        "type": "object"
+      },
+      "GrantSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "here": {
+            "description": "Switched on by this project for an included group.",
+            "title": "Here",
+            "type": "boolean"
+          },
+          "path": {
+            "description": "From the giving group down to the person's own group.",
+            "items": {"type": "string"},
+            "title": "Path",
+            "type": "array"
+          }
+        },
+        "required": ["group_id", "path", "here"],
+        "title": "GrantSourceBody",
+        "type": "object"
+      },
       "GraphReceipt": {
         "additionalProperties": false,
         "description": "What the target received of one graph, so the backward direction can tell later\nwhich graphs changed there (K-8).",
@@ -7434,32 +7595,6 @@
         "title": "GraphReceipt",
         "type": "object"
       },
-      "GroupBody": {
-        "additionalProperties": false,
-        "properties": {
-          "group_id": {"title": "Group Id", "type": "string"},
-          "name": {"title": "Name", "type": "string"},
-          "parent_id": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The installation group it sits in.",
-            "title": "Parent Id"
-          },
-          "project_id": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The project of a project group; None for an installation group.",
-            "title": "Project Id"
-          }
-        },
-        "required": ["group_id", "name", "project_id", "parent_id"],
-        "title": "GroupBody",
-        "type": "object"
-      },
       "GroupChangeBody": {
         "additionalProperties": false,
         "properties": {
@@ -7479,12 +7614,19 @@
       "GroupCreationBody": {
         "additionalProperties": false,
         "properties": {
+          "grants": {
+            "description": "Its set; a new group usually starts from a starter's.",
+            "items": {"$ref": "#/components/schemas/GrantChoiceBody"},
+            "title": "Grants",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
           "parent_id": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
+            "description": "An installation group to sit in.",
             "title": "Parent Id"
           }
         },
@@ -7492,18 +7634,26 @@
         "title": "GroupCreationBody",
         "type": "object"
       },
-      "GroupCurationBody": {
+      "GroupGrantsBody": {
         "additionalProperties": false,
         "properties": {
-          "kinds": {
-            "description": "Every item kind the group curates; none takes it.",
-            "items": {"type": "string"},
-            "title": "Kinds",
+          "grants": {
+            "description": "The group's whole set from now on.",
+            "items": {"$ref": "#/components/schemas/GrantChoiceBody"},
+            "title": "Grants",
             "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Needed when it switches on the server's keys (spending).",
+            "title": "Reason"
           }
         },
-        "required": ["kinds"],
-        "title": "GroupCurationBody",
+        "required": ["grants"],
+        "title": "GroupGrantsBody",
         "type": "object"
       },
       "GroupMemberBody": {
@@ -7515,41 +7665,16 @@
         "title": "GroupMemberBody",
         "type": "object"
       },
-      "GroupPersonBody": {
-        "additionalProperties": false,
-        "properties": {
-          "display_name": {"title": "Display Name", "type": "string"},
-          "user_id": {"title": "User Id", "type": "string"}
-        },
-        "required": ["user_id", "display_name"],
-        "title": "GroupPersonBody",
-        "type": "object"
-      },
-      "GroupRoleBody": {
-        "additionalProperties": false,
-        "properties": {
-          "role": {"$ref": "#/components/schemas/ProjectRole"}
-        },
-        "required": ["role"],
-        "title": "GroupRoleBody",
-        "type": "object"
-      },
-      "GroupWithMembersBody": {
+      "GroupNameBody": {
         "additionalProperties": false,
         "properties": {
           "group_id": {"title": "Group Id", "type": "string"},
-          "members": {
-            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
-            "title": "Members",
-            "type": "array"
-          },
           "name": {"title": "Name", "type": "string"},
           "parent_id": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The installation group it sits in.",
             "title": "Parent Id"
           },
           "project_id": {
@@ -7557,12 +7682,39 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The project of a project group; None for an installation group.",
             "title": "Project Id"
           }
         },
-        "required": ["group_id", "name", "project_id", "parent_id", "members"],
-        "title": "GroupWithMembersBody",
+        "required": ["group_id", "name", "parent_id", "project_id"],
+        "title": "GroupNameBody",
+        "type": "object"
+      },
+      "GroupOrderBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_ids": {
+            "description": "The whole list, first on top.",
+            "items": {"type": "string"},
+            "title": "Group Ids",
+            "type": "array"
+          },
+          "revision": {
+            "description": "The revision the list was read at.",
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": ["group_ids", "revision"],
+        "title": "GroupOrderBody",
+        "type": "object"
+      },
+      "GroupOrderResultBody": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {"title": "Revision", "type": "integer"}
+        },
+        "required": ["revision"],
+        "title": "GroupOrderResultBody",
         "type": "object"
       },
       "GtaComponent": {
@@ -8686,6 +8838,27 @@
         "title": "InboxEntryBody",
         "type": "object"
       },
+      "InclusionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "overrides": {
+            "description": "What the project switches on or off for this group.",
+            "items": {"$ref": "#/components/schemas/OverrideChoiceBody"},
+            "title": "Overrides",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Needed when it switches on the server's keys (spending).",
+            "title": "Reason"
+          }
+        },
+        "title": "InclusionBody",
+        "type": "object"
+      },
       "IncomingHostOfferBody": {
         "additionalProperties": false,
         "description": "What waits for the signed-in user to decide, with what it is about: an offer of the\nhost role made to them (`pending`), or a request for their role (`requested`, F55).",
@@ -9563,6 +9736,16 @@
         "title": "ItemCoverageBody",
         "type": "object"
       },
+      "ItemCurationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "item_kind": {"title": "Item Kind", "type": "string"}
+        },
+        "required": ["item_kind", "item_id"],
+        "title": "ItemCurationBody",
+        "type": "object"
+      },
       "ItemDiffBody": {
         "additionalProperties": false,
         "properties": {
@@ -10308,6 +10491,119 @@
         },
         "required": ["iri", "extends"],
         "title": "LineageClassBody",
+        "type": "object"
+      },
+      "ListedGroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "effective": {
+            "description": "What the group gives in this scope.",
+            "items": {"$ref": "#/components/schemas/GrantBody"},
+            "title": "Effective",
+            "type": "array"
+          },
+          "fixed": {
+            "description": "What can't be switched off here.",
+            "items": {"$ref": "#/components/schemas/GrantBody"},
+            "title": "Fixed",
+            "type": "array"
+          },
+          "grants": {
+            "description": "The group's own set; for an installation group, the installation's.",
+            "items": {"$ref": "#/components/schemas/GrantBody"},
+            "title": "Grants",
+            "type": "array"
+          },
+          "group_id": {"title": "Group Id", "type": "string"},
+          "manageable": {
+            "description": "The viewer may change it, its set and its members.",
+            "title": "Manageable",
+            "type": "boolean"
+          },
+          "member_ids": {
+            "description": "The people put into it themselves.",
+            "items": {"type": "string"},
+            "title": "Member Ids",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "overrides": {
+            "description": "In a project, what it switched on or off for this installation group.",
+            "items": {"$ref": "#/components/schemas/OverrideBody"},
+            "title": "Overrides",
+            "type": "array"
+          },
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The installation group it sits in.",
+            "title": "Parent Id"
+          },
+          "people_ids": {
+            "description": "Everyone it reaches: its members and those of the groups inside it. Empty for Everyone, which is every account.",
+            "items": {"type": "string"},
+            "title": "People Ids",
+            "type": "array"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "None for an installation group.",
+            "title": "Project Id"
+          },
+          "system": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SystemGroup"},
+              {"type": "null"}
+            ],
+            "description": "Which of DMW's own groups it is, if any."
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "project_id",
+          "parent_id",
+          "system",
+          "grants",
+          "overrides",
+          "effective",
+          "fixed",
+          "member_ids",
+          "people_ids",
+          "manageable"
+        ],
+        "title": "ListedGroupBody",
+        "type": "object"
+      },
+      "ListedPersonBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_ids": {
+            "description": "The groups of the list that reach them, highest first.",
+            "items": {"type": "string"},
+            "title": "Group Ids",
+            "type": "array"
+          },
+          "item_curations": {
+            "description": "Items they curate on their own.",
+            "items": {"$ref": "#/components/schemas/ItemCurationBody"},
+            "title": "Item Curations",
+            "type": "array"
+          },
+          "manageable": {
+            "description": "The viewer may take them out of groups here.",
+            "title": "Manageable",
+            "type": "boolean"
+          },
+          "user_id": {"title": "User Id", "type": "string"}
+        },
+        "required": ["user_id", "group_ids", "item_curations", "manageable"],
+        "title": "ListedPersonBody",
         "type": "object"
       },
       "LivenessReport": {
@@ -11577,6 +11873,49 @@
         "title": "OutputKind",
         "type": "string"
       },
+      "Override": {
+        "description": "What a project does with one grant of an installation group it includes (PD-3 (b),\naccepted 1 Nov 2026): switch it on there, or off there. Without an override the grant is\nas the installation sets it.",
+        "enum": ["on", "off"],
+        "title": "Override",
+        "type": "string"
+      },
+      "OverrideBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Item Kind"
+          },
+          "override": {
+            "$ref": "#/components/schemas/Override",
+            "description": "`on`: switched on here; `off`: switched off here."
+          },
+          "permission": {"$ref": "#/components/schemas/Permission"}
+        },
+        "required": ["permission", "override"],
+        "title": "OverrideBody",
+        "type": "object"
+      },
+      "OverrideChoiceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Item Kind"
+          },
+          "override": {"$ref": "#/components/schemas/Override"},
+          "permission": {"$ref": "#/components/schemas/Permission"}
+        },
+        "required": ["permission", "override"],
+        "title": "OverrideChoiceBody",
+        "type": "object"
+      },
       "OverrideRouteKind": {
         "enum": ["agent", "api_key"],
         "title": "OverrideRouteKind",
@@ -11666,6 +12005,40 @@
         "enum": ["pending", "used", "superseded", "expired"],
         "title": "PairingTicketState",
         "type": "string"
+      },
+      "PanelLineBody": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed": {"title": "Allowed", "type": "boolean"},
+          "allowed_by": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AllowedBy"},
+              {"type": "null"}
+            ],
+            "description": "A source that is none of their groups."
+          },
+          "grant": {"$ref": "#/components/schemas/GrantBody"},
+          "refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RefusalBody"},
+              {"type": "null"}
+            ]
+          },
+          "sources": {
+            "items": {"$ref": "#/components/schemas/GrantSourceBody"},
+            "title": "Sources",
+            "type": "array"
+          },
+          "with_it": {
+            "description": "Groups here that give it, for a line they lack.",
+            "items": {"type": "string"},
+            "title": "With It",
+            "type": "array"
+          }
+        },
+        "required": ["grant", "allowed", "allowed_by", "refusal", "sources", "with_it"],
+        "title": "PanelLineBody",
+        "type": "object"
       },
       "ParentWorkflowBody": {
         "additionalProperties": false,
@@ -11820,6 +12193,26 @@
         "title": "PerItemChangeSets",
         "type": "object"
       },
+      "Permission": {
+        "description": "The thirteen permissions, in five categories (permissions revision 3, R3-2).",
+        "enum": [
+          "view",
+          "propose",
+          "curate",
+          "release",
+          "server_keys",
+          "manage_people",
+          "change_rules",
+          "delete_project",
+          "create_projects",
+          "manage_accounts",
+          "manage_server_keys",
+          "change_installation",
+          "restore_projects"
+        ],
+        "title": "Permission",
+        "type": "string"
+      },
       "PermissionChange": {
         "enum": [
           "membership_granted",
@@ -11834,7 +12227,17 @@
           "group_curation_changed",
           "project_deleted",
           "project_restored",
-          "project_purged"
+          "project_purged",
+          "group_made",
+          "group_changed",
+          "group_removed",
+          "group_grants_changed",
+          "group_member_added",
+          "group_member_removed",
+          "group_included",
+          "group_overrides_changed",
+          "group_excluded",
+          "group_order_changed"
         ],
         "title": "PermissionChange",
         "type": "string"
@@ -12021,6 +12424,31 @@
         },
         "required": ["user_id", "display_name"],
         "title": "PersonBody",
+        "type": "object"
+      },
+      "PersonPanelBody": {
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "items": {"$ref": "#/components/schemas/PanelLineBody"},
+            "title": "Lines",
+            "type": "array"
+          },
+          "manager_group_ids": {
+            "description": "The groups whose people may change this person's access here.",
+            "items": {"type": "string"},
+            "title": "Manager Group Ids",
+            "type": "array"
+          },
+          "named_groups": {
+            "items": {"$ref": "#/components/schemas/GroupNameBody"},
+            "title": "Named Groups",
+            "type": "array"
+          },
+          "person": {"$ref": "#/components/schemas/AccessPersonBody"}
+        },
+        "required": ["person", "lines", "manager_group_ids", "named_groups"],
+        "title": "PersonPanelBody",
         "type": "object"
       },
       "PersonalInstructionFile": {
@@ -12811,6 +13239,8 @@
               "permission_denied",
               "csrf_token_invalid",
               "last_project_administrator",
+              "last_administrator",
+              "group_order_conflict",
               "first_administrator_setup_closed",
               "account_pending",
               "self_registration_closed",
@@ -13308,66 +13738,6 @@
         },
         "required": ["name"],
         "title": "ProjectCreationBody",
-        "type": "object"
-      },
-      "ProjectGroupBody": {
-        "additionalProperties": false,
-        "properties": {
-          "curated_kinds": {
-            "description": "The item kinds the group curates here.",
-            "items": {"type": "string"},
-            "title": "Curated Kinds",
-            "type": "array"
-          },
-          "group_id": {"title": "Group Id", "type": "string"},
-          "members": {
-            "description": "The people put into the group themselves.",
-            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
-            "title": "Members",
-            "type": "array"
-          },
-          "name": {"title": "Name", "type": "string"},
-          "parent_id": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The installation group it sits in.",
-            "title": "Parent Id"
-          },
-          "people_reached": {
-            "description": "Everyone the role and curation reach: the members and those of the groups inside it.",
-            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
-            "title": "People Reached",
-            "type": "array"
-          },
-          "project_id": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The project of a project group; None for an installation group.",
-            "title": "Project Id"
-          },
-          "role": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectRole"},
-              {"type": "null"}
-            ],
-            "description": "None: a group that holds no role here, its own or one that only curates."
-          }
-        },
-        "required": [
-          "group_id",
-          "name",
-          "project_id",
-          "parent_id",
-          "role",
-          "curated_kinds",
-          "members",
-          "people_reached"
-        ],
-        "title": "ProjectGroupBody",
         "type": "object"
       },
       "ProjectItemEntryBody": {
@@ -14654,6 +15024,28 @@
         },
         "required": ["kind", "version"],
         "title": "ReferenceVocabulariesSelector",
+        "type": "object"
+      },
+      "RefusalBody": {
+        "additionalProperties": false,
+        "properties": {
+          "block": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/Block"},
+              {"type": "null"}
+            ],
+            "description": "What stops it whatever anyone holds."
+          },
+          "missing": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/GrantBody"},
+              {"type": "null"}
+            ],
+            "description": "The grant it needs."
+          }
+        },
+        "required": ["block", "missing"],
+        "title": "RefusalBody",
         "type": "object"
       },
       "RefusalConcern": {
@@ -18418,6 +18810,19 @@
         "required": ["kind"],
         "title": "SystemAuthor",
         "type": "object"
+      },
+      "SystemGroup": {
+        "description": "Groups DMW makes and keeps: the installation's two, and each project's starter groups\n(the former roles, R3-2). Other groups are people's own.",
+        "enum": [
+          "administrators",
+          "everyone",
+          "project_administrators",
+          "curators",
+          "contributors",
+          "readers"
+        ],
+        "title": "SystemGroup",
+        "type": "string"
       },
       "Tag": {"maxLength": 100, "minLength": 1, "type": "string"},
       "TaggedExamples": {
@@ -23937,16 +24342,12 @@
     },
     "/api/accounts/groups": {
       "get": {
-        "operationId": "list_installation_groups_api_accounts_groups_get",
+        "operationId": "read_installation_access_api_accounts_groups_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {
-                  "items": {"$ref": "#/components/schemas/GroupWithMembersBody"},
-                  "title": "Response List Installation Groups Api Accounts Groups Get",
-                  "type": "array"
-                }
+                "schema": {"$ref": "#/components/schemas/AccessListBody"}
               }
             },
             "description": "Successful Response"
@@ -23985,7 +24386,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
           },
           "500": {
             "content": {
@@ -23997,7 +24407,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The installation's groups with their members (administrators)",
+        "summary": "The installation's groups, first on top, with what each allows and whom it reaches",
         "tags": ["projects"]
       },
       "post": {
@@ -24014,7 +24424,7 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/GroupBody"}
+                "schema": {"$ref": "#/components/schemas/CreatedGroupBody"}
               }
             },
             "description": "Successful Response"
@@ -24053,15 +24463,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
           },
           "422": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
             },
-            "description": "Validation Error"
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
           },
           "500": {
             "content": {
@@ -24073,7 +24484,86 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Create an installation group, at the top or inside another (administrators)",
+        "summary": "Make an installation group, at the bottom of the list or inside another",
+        "tags": ["projects"]
+      }
+    },
+    "/api/accounts/groups/order": {
+      "put": {
+        "operationId": "reorder_installation_groups_api_accounts_groups_order_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupOrderBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/GroupOrderResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Reorder the installation's groups; only groups below your highest move",
         "tags": ["projects"]
       }
     },
@@ -24124,15 +24614,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
           },
           "422": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
             },
-            "description": "Validation Error"
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
           },
           "500": {
             "content": {
@@ -24144,7 +24635,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Remove a group, its members and the roles projects give it",
+        "summary": "Remove a group, its members and every project's inclusion of it",
         "tags": ["projects"]
       },
       "put": {
@@ -24166,14 +24657,7 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/GroupBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
+          "204": {"description": "Successful Response"},
           "401": {
             "content": {
               "application/json": {
@@ -24208,15 +24692,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
           },
           "422": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
             },
-            "description": "Validation Error"
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
           },
           "500": {
             "content": {
@@ -24228,7 +24713,87 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Rename a group, or move an installation group",
+        "summary": "Rename a group, or move an installation group into another or to the top",
+        "tags": ["projects"]
+      }
+    },
+    "/api/accounts/groups/{group_id}/grants": {
+      "put": {
+        "operationId": "set_group_grants_api_accounts_groups__group_id__grants_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupGrantsBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Set what a group allows; the server's keys need a reason",
         "tags": ["projects"]
       }
     },
@@ -24287,15 +24852,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
           },
           "422": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
             },
-            "description": "Validation Error"
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
           },
           "500": {
             "content": {
@@ -24364,15 +24930,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
           },
           "422": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
             },
-            "description": "Validation Error"
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
           },
           "500": {
             "content": {
@@ -24740,7 +25307,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {"$ref": "#/components/schemas/GroupBody"},
+                  "items": {"$ref": "#/components/schemas/GroupNameBody"},
                   "title": "Response List Invitation Groups Api Accounts Invitations Groups Get",
                   "type": "array"
                 }
@@ -35675,7 +36242,7 @@
     },
     "/api/projects/{project_id}/access": {
       "get": {
-        "operationId": "list_people_with_access_api_projects__project_id__access_get",
+        "operationId": "read_project_access_api_projects__project_id__access_get",
         "parameters": [
           {
             "in": "path",
@@ -35688,11 +36255,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {
-                  "items": {"$ref": "#/components/schemas/PersonAccessBody"},
-                  "title": "Response List People With Access Api Projects  Project Id  Access Get",
-                  "type": "array"
-                }
+                "schema": {"$ref": "#/components/schemas/AccessListBody"}
               }
             },
             "description": "Successful Response"
@@ -35722,15 +36285,25 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_not_found`: project, account or member."
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
           },
           "422": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
             },
-            "description": "Validation Error"
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
           },
           "500": {
             "content": {
@@ -35742,7 +36315,341 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Everyone with a role here, where it comes from, and what each may do (F133)",
+        "summary": "The project's groups, first on top, and its people (anyone who reads it)",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/access/included/{group_id}": {
+      "delete": {
+        "operationId": "exclude_group_api_projects__project_id__access_included__group_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Stop including an installation group here",
+        "tags": ["projects"]
+      },
+      "put": {
+        "operationId": "include_group_api_projects__project_id__access_included__group_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/InclusionBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Include an installation group here, or change what it switches on or off here",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/access/order": {
+      "put": {
+        "operationId": "reorder_project_groups_api_projects__project_id__access_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupOrderBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/GroupOrderResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Reorder the project's groups; only groups below your highest move",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/access/people/{user_id}": {
+      "get": {
+        "operationId": "read_person_access_api_projects__project_id__access_people__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {"title": "User Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PersonPanelBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One person's access here: each permission, and what gives it or would",
         "tags": ["projects"]
       }
     },
@@ -39894,169 +40801,7 @@
         "tags": ["git host"]
       }
     },
-    "/api/projects/{project_id}/grantable-groups": {
-      "get": {
-        "operationId": "list_grantable_groups_api_projects__project_id__grantable_groups_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {"$ref": "#/components/schemas/GroupBody"},
-                  "title": "Response List Grantable Groups Api Projects  Project Id  Grantable Groups Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: group, project or account."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "The groups the project could give a role (for those who manage members)",
-        "tags": ["projects"]
-      }
-    },
     "/api/projects/{project_id}/groups": {
-      "get": {
-        "operationId": "list_project_groups_api_projects__project_id__groups_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {"$ref": "#/components/schemas/ProjectGroupBody"},
-                  "title": "Response List Project Groups Api Projects  Project Id  Groups Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: group, project or account."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "The groups the project gives a role, and its own groups",
-        "tags": ["projects"]
-      },
       "post": {
         "operationId": "create_project_group_api_projects__project_id__groups_post",
         "parameters": [
@@ -40079,7 +40824,7 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/GroupBody"}
+                "schema": {"$ref": "#/components/schemas/CreatedGroupBody"}
               }
             },
             "description": "Successful Response"
@@ -40118,15 +40863,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
           },
           "422": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
             },
-            "description": "Validation Error"
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
           },
           "500": {
             "content": {
@@ -40138,253 +40884,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Create one of the project's own groups",
-        "tags": ["projects"]
-      }
-    },
-    "/api/projects/{project_id}/groups/{group_id}/curation": {
-      "put": {
-        "operationId": "set_group_curation_api_projects__project_id__groups__group_id__curation_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "group_id",
-            "required": true,
-            "schema": {"title": "Group Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/GroupCurationBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {"description": "Successful Response"},
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: group, project or account."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_value`: an item kind's format, a project's group elsewhere, or no change."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Set the item kinds a group curates in the project (those who manage curators)",
-        "tags": ["projects"]
-      }
-    },
-    "/api/projects/{project_id}/groups/{group_id}/role": {
-      "delete": {
-        "operationId": "take_group_role_api_projects__project_id__groups__group_id__role_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "group_id",
-            "required": true,
-            "schema": {"title": "Group Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "204": {"description": "Successful Response"},
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: group, project or account."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Take a group's role in the project away",
-        "tags": ["projects"]
-      },
-      "put": {
-        "operationId": "give_group_role_api_projects__project_id__groups__group_id__role_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "group_id",
-            "required": true,
-            "schema": {"title": "Group Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/GroupRoleBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {"description": "Successful Response"},
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: group, project or account."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Give a group a role in the project, or change it",
+        "summary": "Make one of the project's own groups, at the bottom of its list",
         "tags": ["projects"]
       }
     },

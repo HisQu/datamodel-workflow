@@ -7,13 +7,15 @@ R3-6), and the proof that nobody gains or loses a thing (accepted by Johannes, 1
   installation action; each project action in each project, deleted ones and DMW's own
   included; reviewing each kind and each item that has its own curator; and the four-eyes
   fact for tools. It writes nothing.
-- `apply` writes the mapped state once, record by record, each with an identifier derived
-  from what it stands for, so a run stopped part way is finished by the next. It only adds:
-  every record of today stays as it is. Then it marks the migration done.
-- `stored_state` reads the new records back, for the proof on a disposable copy and for the
-  switch to `assess` in the next slice.
+- `apply` runs at start-up. It compares first and writes nothing if any answer differs:
+  the server then refuses to start, failing closed. Otherwise it writes the mapped state once,
+  record by record, each with an identifier derived from what it stands for, so a run stopped
+  part way is finished by the next. It only adds: every record of today stays as it is. Then it
+  marks the migration done.
+- `stored_state` reads the new records back (`PermissionReader.whole`).
 
-Until that switch, `can` decides and nothing runs `apply` but the proofs.
+The check before the switch (`LegacyAccessControl`) stays only for this comparison; it goes
+once every installation has applied `permission_groups_r3`.
 """
 
 from __future__ import annotations
@@ -25,8 +27,7 @@ from dmw.accounts.domain.assessment import ProjectFacts, Subject, assess
 from dmw.accounts.domain.groups import GroupMember
 from dmw.accounts.domain.permission_mapping import MIGRATION_NAME
 from dmw.accounts.domain.permission_migration import LegacyPermissions, MigrationReport, migrate
-from dmw.accounts.domain.permission_sets import Grant, Permission
-from dmw.accounts.domain.permission_state import PermissionState
+from dmw.accounts.domain.permission_sets import Grant, Permission, SystemGroup
 from dmw.accounts.domain.permissions import (
     ACTION_RESOURCE_KINDS,
     Action,
@@ -38,19 +39,21 @@ from dmw.accounts.domain.permissions import (
 )
 from dmw.accounts.domain.project_settings import executable_items_need_second_reviewer
 from dmw.accounts.domain.users import AccountRole
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.accounts.domain.identifiers import GroupId
-    from dmw.accounts.domain.projects import CurationScope, Project
+    from dmw.accounts.domain.permission_state import PermissionState
+    from dmw.accounts.domain.projects import Project
     from dmw.accounts.domain.users import User
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
-    from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.installation_settings import InstalledSettings
+    from dmw.accounts.services.legacy.access_control import LegacyAccessControl
+    from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.project_settings import ProjectSettingsService
     from dmw.accounts.services.rules_in_force import RulesInForce
     from dmw.kernel.ids import ProjectId, UserId
@@ -92,6 +95,7 @@ class PermissionMigration:
         "_curatable_kinds",
         "_installed",
         "_project_settings",
+        "_reader",
         "_rules",
         "_storage",
     )
@@ -100,7 +104,8 @@ class PermissionMigration:
         self,
         *,
         storage: AccountRecords,
-        access: AccessControl,
+        access: LegacyAccessControl,
+        reader: PermissionReader,
         installed: InstalledSettings,
         rules: RulesInForce,
         project_settings: ProjectSettingsService,
@@ -109,6 +114,7 @@ class PermissionMigration:
     ) -> None:
         self._storage = storage
         self._access = access
+        self._reader = reader
         self._installed = installed
         self._rules = rules
         self._project_settings = project_settings
@@ -128,8 +134,9 @@ class PermissionMigration:
         )
 
     async def apply(self) -> MigrationReport | None:
-        """Write the mapped state once; the report, or None for an installation without
-        accounts, which has nothing to map yet."""
+        """Write the mapped state once, if nobody's access changes; the report, or None for an
+        installation without accounts, which has nothing to map yet. Raises, writing nothing,
+        if any answer differs."""
         done = await self._storage.permission_migrations.applied(MIGRATION_NAME)
         if done is not None:
             return done
@@ -138,6 +145,14 @@ class PermissionMigration:
             return None
         at = self._clock.now()
         migrated = migrate(await self.legacy(), actor=actor, at=at)
+        questions, differences = await self.compare(migrated.state)
+        if differences:
+            raise DmwError(
+                ErrorCode.INTERNAL_ERROR,
+                "The move to groups as permission sets would change someone's access; nothing "
+                "was written. Run dmw-permission-groups-dry-run for the details.",
+                details={"questions": questions, "differences": len(differences)},
+            )
         await self._write(migrated.state, actor=actor, at=at)
         await self._storage.permission_migrations.mark_applied(
             MIGRATION_NAME, migrated.report, at=at
@@ -175,33 +190,7 @@ class PermissionMigration:
 
     async def stored_state(self) -> PermissionState:
         """The new records as one value."""
-        storage = self._storage
-        projects = await storage.projects.list_by_ids(None)
-        groups = await storage.groups.list_installation_groups()
-        item_curations: dict[tuple[ProjectId, UserId], frozenset[CurationScope]] = {}
-        for project in projects:
-            groups += await storage.groups.list_project_groups(project.id)
-            for assignment in await storage.curator_assignments.list_for(project.id):
-                if assignment.scope.item_id is not None:
-                    key = (project.id, assignment.user_id)
-                    item_curations[key] = item_curations.get(key, frozenset()) | {assignment.scope}
-        members: dict[GroupId, frozenset[UserId]] = {group.id: frozenset() for group in groups}
-        for member in await storage.group_members.list_for(group.id for group in groups):
-            members[member.group_id] = members[member.group_id] | {member.user_id}
-        return PermissionState(
-            groups={group.id: group for group in groups},
-            permissions={
-                permissions.group_id: permissions
-                for permissions in await storage.group_permissions.list_all()
-            },
-            members=members,
-            inclusions={
-                (inclusion.project_id, inclusion.group_id): inclusion
-                for inclusion in await storage.group_inclusions.list_all()
-            },
-            orders={order.project_id: order for order in await storage.group_orders.list_all()},
-            item_curations=item_curations,
-        )
+        return await self._reader.whole()
 
     async def compare(self, state: PermissionState) -> tuple[int, tuple[DecisionDifference, ...]]:
         """Ask both checks every question; how many there were, and where they differ."""
@@ -330,7 +319,10 @@ class PermissionMigration:
     ) -> tuple[bool, bool]:
         """Whether tools need a second reviewer, today and as counted from the new state:
         people who may view the project through their groups, the installation left out."""
-        today = await self._project_settings.executable_items_need_second_reviewer(project.id)
+        today = executable_items_need_second_reviewer(
+            await self._rules.of(project.id),
+            member_count=await self._access.member_count(project.id),
+        )
         view = Grant(Permission.VIEW)
         people = {
             account.id
@@ -349,7 +341,10 @@ class PermissionMigration:
             await storage.groups.insert(group)
         for permissions in state.permissions.values():
             await storage.group_permissions.insert(permissions)
+        administrators = state.system_group(SystemGroup.ADMINISTRATORS)
         for group_id, people in state.members.items():
+            if group_id == administrators:  # the account role says who they are
+                continue
             for user_id in sorted(people, key=str):
                 await storage.group_members.insert(
                     GroupMember(group_id=group_id, user_id=user_id, added_by=actor, added_at=at)

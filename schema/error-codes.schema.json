@@ -111,6 +111,9 @@
     "first_administrator_setup_closed": {
       "const": {"status": 409, "title": "First-administrator setup closed"}
     },
+    "group_order_conflict": {
+      "const": {"status": 409, "title": "Group order changed meanwhile"}
+    },
     "idempotency_key_conflict": {
       "const": {"status": 409, "title": "Idempotency key conflict"}
     },
@@ -143,6 +146,9 @@
     },
     "item_withdrawn": {
       "const": {"status": 422, "title": "Item withdrawn"}
+    },
+    "last_administrator": {
+      "const": {"status": 409, "title": "Last active administrator"}
     },
     "last_project_administrator": {
       "const": {"status": 409, "title": "Last project administrator"}
@@ -364,6 +370,8 @@
     "permission_denied",
     "csrf_token_invalid",
     "last_project_administrator",
+    "last_administrator",
+    "group_order_conflict",
     "first_administrator_setup_closed",
     "account_pending",
     "self_registration_closed",
