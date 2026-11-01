@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next";
 import { itemReferenceAt } from "../../../api/content/changeSetsApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
-import FieldProblems from "../draft/FieldProblems";
+import { incompleteLanguages } from "../draft/bilingualTexts";
+import ItemTextFields from "../draft/ItemTextFields";
 import { derivingTargetOf, itemEditAt, savedReference, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
 import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
@@ -18,9 +19,8 @@ import AgentStepFields from "./AgentStepFields";
 import Section from "../../../ui/forms/Section";
 import HumanStepFields from "./HumanStepFields";
 import { newPromptEdit, NO_PROMPT, promptDraftOf, type PromptDraft } from "./promptDraft";
-import { newStepDefinition, STEP_FORM_KINDS, stepContentOf, withKind } from "./stepDefinitions";
+import { newStepDefinition, STEP_FORM_KINDS, stepContentOf, withAgentInstructions, withKind } from "./stepDefinitions";
 import ToolStepFields from "./ToolStepFields";
-import Field from "../../../ui/forms/Field";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
 /** The step a form starts from: a stored version, or nothing for a new step. */
@@ -36,6 +36,8 @@ interface StepFormProps {
   base: StepBase | null;
   /** Called with the change set and the step's version in it once it is added. */
   onAdded?: (changeSetId: string, stepReference: string | null) => void | Promise<void>;
+  /** The change set the save starts in: the Workflow editor's, so its copies stay together (D-8b). */
+  changeSetId?: string | null;
   /** Lets the enclosing drawer route its close action through this draft guard. */
   closeRef?: Ref<{ requestClose: (close: () => void) => void }>;
 }
@@ -45,41 +47,53 @@ interface StepFormProps {
  * checked by the server as it changes, previewed as the stored file, and added to a change
  * set for review. Nothing is saved before that.
  */
-export default function StepForm({ projectId, options, base, onAdded, closeRef }: StepFormProps) {
+export default function StepForm({ projectId, options, base, onAdded, closeRef, changeSetId = null }: StepFormProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<StepDefinition>(() => base?.definition ?? newStepDefinition("tool"));
   const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
+  const [instructions, setInstructions] = useState<PromptDraft | null>(() => (base?.definition.kind === "agent" && typeof base.definition.agent_instructions === "string" ? promptDraftOf(base.definition.agent_instructions) : null));
   const chosenWithin = useDerivationRoot();
   const [target] = useState<ItemTarget>(() => derivingTargetOf(base, chosenWithin));
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const content = useMemo(() => stepContentOf(step), [step]);
-  const { connectSaver, markSaved, requestClose } = useUnsavedDraft({ step, prompt }, closeRef === undefined ? 0 : 1);
+  const { connectSaver, markSaved, requestClose } = useUnsavedDraft({ step, prompt, instructions }, closeRef === undefined ? 0 : 1);
   useImperativeHandle(closeRef, () => ({ requestClose }));
   const serverCheck = useDefinitionCheck(projectId, content, base === null ? null : target.itemId);
   // A new prompt is written in the same change set: the server cannot see it yet.
   const check: DefinitionCheck = serverCheck.status === "checked" && prompt.kind === "new" ? { ...serverCheck, problems: serverCheck.problems.filter((problem) => definitionPath(problem) !== "prompt") } : serverCheck;
 
-  const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : null;
+  const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : incompleteLanguages(step.translations).length > 0 ? t("authoring.bilingual.blocked") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : null;
 
+  const instructionsName = t("authoring.step.agent.instructionsName", { name: step.name });
   const commits = useCallback((): readonly CommitBuilder[] => {
-    const promptEdit = newPromptEdit(prompt, step.name);
-    if (promptEdit === null || promptEdit.operation !== "create" || prompt.kind !== "new" || step.kind !== "agent") {
+    const created = step.kind === "agent" ? [newPromptEdit(prompt, step.name), newPromptEdit(instructions, instructionsName)].flatMap((edit) => (edit === null ? [] : [edit])) : [];
+    if (step.kind !== "agent" || created.length === 0) {
       return [async (head) => [await itemEditAt(projectId, head, target, stepContentOf(step))]];
     }
-    // The prompt first, then the step that pins the version the prompt's commit wrote.
+    // New prompts first, then the step that pins the versions their commit wrote.
+    const pinned = async (head: string | null, draft: PromptDraft | null, chosen: string | null) =>
+      draft?.kind === "new" ? (head === null ? null : await itemReferenceAt(projectId, head, draft.itemId)) : chosen;
     return [
-      async (head) => [await itemEditAt(projectId, head, { itemId: prompt.itemId, base: null }, promptEdit.content)],
+      async (head) => Promise.all(created.map((edit) => itemEditAt(projectId, head, { itemId: edit.item_id, base: null }, edit.content))),
       async (head) => {
-        const promptReference = head === null ? null : await itemReferenceAt(projectId, head, prompt.itemId);
-        return [await itemEditAt(projectId, head, target, stepContentOf({ ...step, prompt: promptReference ?? "" }))];
+        const pinnedStep = withAgentInstructions({ ...step, prompt: (await pinned(head, prompt, step.prompt)) ?? "" }, await pinned(head, instructions, step.agent_instructions ?? null));
+        return [await itemEditAt(projectId, head, target, stepContentOf(pinnedStep))];
       },
     ];
-  }, [projectId, prompt, step, target]);
+  }, [projectId, prompt, instructions, instructionsName, step, target]);
 
   const changeAgentStep = (next: StepDefinition, nextPrompt: PromptDraft) => {
     setStep(next);
     setPrompt(nextPrompt);
+  };
+
+  // A chosen version is pinned at once, so the server checks it; a new prompt is pinned by the save.
+  // The choice may land after a read: it changes the pin only, never edits made meanwhile.
+  const changeInstructions = (next: PromptDraft | null) => {
+    setInstructions(next);
+    const pin = next?.kind === "existing" ? next.reference : null;
+    setStep((current) => (current.kind === "agent" ? withAgentInstructions(current, pin) : current));
   };
 
   const added = async (changeSetId: string) => {
@@ -108,26 +122,18 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
           </AppButton>
         </div>
         <Section title={t("authoring.step.about")}>
-          <Field label={t("authoring.step.name")}>
-            {(control) => (
-              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={step.name} maxLength={200} onChange={(event) => { setStep({ ...step, name: event.target.value }); }} />
-            )}
-          </Field>
-          <FieldProblems check={check} path="name" />
-          <Field label={t("authoring.step.description")}>
-            {(control) => (
-              <textarea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={step.description} onChange={(event) => { setStep({ ...step, description: event.target.value }); }} />
-            )}
-          </Field>
+          <ItemTextFields item={step} nameLabel={t("authoring.step.name")} descriptionLabel={t("authoring.step.description")} check={check} onChange={setStep} />
         </Section>
         {step.kind === "tool" ? <ToolStepFields step={step} options={options} check={check} onChange={setStep} /> : null}
         {step.kind === "agent" ? (
           <AgentStepFields
             step={step}
             prompt={prompt}
+            instructions={instructions}
             options={options}
             check={check}
             onChange={changeAgentStep}
+            onInstructions={changeInstructions}
           />
         ) : null}
         {step.kind === "human" ? <HumanStepFields step={step} options={options} check={check} onChange={setStep} /> : null}
@@ -144,8 +150,11 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
           blockedBy={blockedBy}
           onSaved={markSaved}
           onAdded={added}
-          // How items, versions and Workflows relate is Help's (OW-12); only what changes for others stays.
-          notice={base === null ? undefined : <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.versionNotice")}</p>}
+          initialChangeSetId={changeSetId}
+          // How items, versions and Workflows relate is Help's (OW-12); only what changes for others stays:
+          // in the Workflow editor's drawer its save repins the draft (D-8); a derive chosen within a
+          // Workflow updates that Workflow in the change set (PK-12); otherwise pins stay.
+          notice={base === null ? undefined : <p className={FORM_HELP_TEXT_CLASS}>{t(`authoring.step.versionNotice.${onAdded !== undefined ? "inWorkflow" : target.base !== null && target.derivation?.chosen === true ? "inRoot" : "pinned"}`)}</p>}
         />
       </div>
     </div>

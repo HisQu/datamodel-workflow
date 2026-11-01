@@ -162,8 +162,8 @@
     },
     "rules": {
       "cellLabel": "{{kind}}, {{role}}",
-      "fromDefaults": "{{rule}}: Vorgabe der Installation beim Anlegen des Projekts ({{at}})",
-      "hint": "Wie dieses Projekt Änderungen prüft. Jede Änderung einer Regel braucht eine Begründung, und der Verlauf der Berechtigungen hält sie fest.",
+      "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
+      "history": "Regelverlauf",
       "installationMergesSystemChangesHint": "Wenn eine DMW-Version Projekte auf eine neue Prozessontologie umstellt, übernimmt DMW diese Änderung selbst. Aus: Die Änderung wartet auf die Kuratierenden dieses Projekts, und hier startet kein Durchlauf, bis sie sie übernommen haben.",
       "kindOfChange": "Art der Änderung",
       "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",

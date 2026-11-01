@@ -6,3 +6,4 @@ export const validateSettings: ValidateFunction;
 export const validateBindings: ValidateFunction;
 export const validateListing: ValidateFunction;
 export const validateFacts: ValidateFunction;
+export const validateProjectedValue: ValidateFunction;

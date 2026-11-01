@@ -143,9 +143,10 @@ def _list_steps(client: TestClient) -> None:
     assert refused.status_code == 422, refused.text
 
 
-def _workflow(step: str, description: str) -> dict[str, JsonValue]:
+def _workflow(step: str, description: str, default: JsonValue = None) -> dict[str, JsonValue]:
     """A Workflow of one person step whose required `draft` a run gives (W-7 B): a Workflow
-    input fills it, so the Workflow is valid and the step still asks a person for it."""
+    input fills it, so the Workflow is valid and the step still asks a person for it, unless
+    the input has a `default`."""
     return {
         "kind": "workflow",
         "name": "Check a fictional draft",
@@ -167,7 +168,7 @@ def _workflow(step: str, description: str) -> dict[str, JsonValue]:
                 "name": "draft",
                 "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
                 "required": True,
-                "default": None,
+                "default": default,
                 "label": "Draft",
                 "description": "The fictional draft to check.",
                 "destination": "check.draft",
@@ -311,5 +312,48 @@ def test_only_reviewed_workflow_versions_the_project_may_name_are_planned(
             _assert_problem(
                 client.get(plans.format(own_draft), headers=reader), 404, "resource_not_found"
             )
+    finally:
+        release_test_database(settings)
+
+
+def test_an_unsaved_workflow_draft_is_planned_as_its_saved_version_would_be(
+    tmp_path: Path,
+) -> None:
+    """WD-1+3 D-6: the editor's draft check returns module B's plans of the unsaved draft,
+    so a Workflow default given in the editor shows the input covered before anything is
+    saved. A draft with problems, or of another kind, has no plans: nothing is known."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            project_id, administrator, administrator_id, reader = _project_with_reader(client)
+            made = _merged(
+                client,
+                administrator,
+                project_id,
+                administrator_id,
+                [_human_step("Check our draft", ["text"])],
+            )
+            (step,) = [str(at(item, "new")) for item in each(made, "items")]
+            validate = f"/api/projects/{project_id}/content/definitions/validate"
+
+            def asked(draft: dict[str, JsonValue]) -> list[object]:
+                checked = client.post(validate, json={"content": draft}, headers=reader)
+                assert checked.status_code == 200, checked.text
+                (check,) = each(checked.json(), "plans")
+                assert (at(check, "step_key"), at(check, "needs_person")) == ("check", True)
+                return [at(item, "asks_person") for item in each(check, "inputs")]
+
+            open_draft = _workflow(step, "Not saved.")
+            assert asked(open_draft) == [True]
+            assert asked(_workflow(step, "Not saved.", default="A fictional draft.")) == [False]
+
+            unbound: dict[str, JsonValue] = {**open_draft, "declared_inputs": []}
+            refused = client.post(validate, json={"content": unbound}, headers=reader)
+            assert refused.status_code == 200, refused.text
+            assert (at(refused.json(), "valid"), at(refused.json(), "plans")) == (False, None)
+            a_step = at(_human_step("Check another draft", ["text"]), "content")
+            stepped = client.post(validate, json={"content": a_step}, headers=reader)
+            assert stepped.status_code == 200, stepped.text
+            assert at(stepped.json(), "plans") is None
     finally:
         release_test_database(settings)

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { StepOutputPayload } from "../../../api/threads/liveMessages";
+import type { StepDisplayState, StepOutputPayload } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
@@ -14,11 +14,14 @@ import ToolAbout from "./ToolAbout";
 import { ToolTurnOutcome, ToolValuePreview } from "./ToolTurnEntries";
 import { AskAboutEntry, StepOutputBody } from "./TurnEntries";
 
-const ACTIVITY_WORDS = {
-  awaitingApproval: "threads.toolStep.awaitingApproval",
-  waitingForSlot: "threads.toolStep.waitingForSlot",
+/** A run's words while it is open, by what module C shows of it (its one turn rule, WD-4 L-2a, D2-6). */
+const ACTIVITY_WORDS: Partial<Readonly<Record<StepDisplayState, string>>> = {
+  approval: "threads.toolStep.awaitingApproval",
+  offline: "threads.toolStep.offline",
+  slot: "threads.toolStep.waitingForSlot",
+  queued: "threads.toolStep.queued",
   running: "threads.toolStep.running",
-} as const;
+};
 
 /**
  * One tool step as one block (design review item 3): the step's name, what came out of it,
@@ -28,7 +31,7 @@ const ACTIVITY_WORDS = {
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, stepName, viewerIsHost, overview, openRuns } = useThreadContext();
+  const { highlightedEntry, stepName, viewerIsHost, overview, openRuns, turnProgress } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -44,12 +47,21 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const finished = block.finished?.payload ?? null;
   const turnStep = { stepKey: block.request.payload.step_key, step: block.request.payload.step };
   const { run } = block.request.payload;
-  // Module C's word for the run (W-22): what its own record waits for, an approval (TA-6) or a free
-  // slot on the host's PC (X-2), the agent's tool runs included; else running. A run that is neither
-  // finished here nor open finished elsewhere, as a branch's copy of its parent's run does.
+  // Module C's state of the run (D2-6): an approval (TA-6), the host offline, a free slot on the host's PC
+  // (X-2), queued or running, the agent's tool runs included. A run that is neither finished here nor
+  // open finished elsewhere, as a branch's copy of its parent's run does.
   const turnId = block.request.payload.turn_id;
-  const wait = (overview.projection.waits ?? []).find((candidate) => candidate.turn_id === turnId)?.kind;
-  const activity = finished !== null || !openRuns.has(turnId) ? null : wait === "approval" ? "awaitingApproval" : wait === "slot" ? "waitingForSlot" : "running";
+  const shown = finished === null ? openRuns.get(turnId) : undefined;
+  const activity = shown === undefined ? undefined : ACTIVITY_WORDS[shown];
+  // Its own live line while it works: the model it fetches first (V-4), then its count of its work (F67), as its run reports
+  // them under its own turn, an agent's `run_tool` call too (R3-2).
+  const live = shown === "running" ? turnProgress.get(turnId) : undefined;
+  const liveLine =
+    live?.modelBytes != null
+      ? `${t("threads.turnActivity.fetchingModel")} · ${t("threads.turnActivity.modelReceived", { megabytes: Math.round(live.modelBytes / 1_000_000) })}`
+      : live?.work != null
+        ? t("threads.turnActivity.workDone", { done: live.work.done, total: live.work.total })
+        : null;
   // Live approvals appear once, beside the composer's activity indicator (RL-1, F104).
   const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin, turnStep.stepKey ?? null);
 
@@ -57,10 +69,11 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
     <li className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">
       <div className="flex items-center gap-2">
         <span className="app-title flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
-          {activity === "running" ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
+          {shown === "running" ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
           {/* A run without a step (an agent's `run_tool` call, a person's run) is named by its tool. */}
           <span className="truncate" title={turnStep.stepKey ?? run.tool}>{turnStep.stepKey === null ? run.tool_name : stepName(turnStep.stepKey, turnStep.step)}</span>
-          {activity === null ? null : <span className="app-text-muted text-xs font-normal">{t(ACTIVITY_WORDS[activity])}</span>}
+          {activity === undefined ? null : <span className="app-text-muted text-xs font-normal">{t(activity)}</span>}
+          {liveLine === null ? null : <span className="app-text-muted text-xs font-normal tabular-nums">{liveLine}</span>}
         </span>
         <EntryTools entry={latest} />
       </div>

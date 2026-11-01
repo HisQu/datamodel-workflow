@@ -17,6 +17,7 @@ const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   exportAdded: "added",
   exportRemoved: "removed",
   exportChanged: "changed",
+  textsChanged: "changed",
 };
 
 /** A Workflow's changes, one line each: "+ binding gather.annotations ← find.annotations" (AU-6). */
@@ -71,5 +72,7 @@ function ChangeText({ change }: { change: WorkflowChange }) {
       return <span className="font-mono">{t(`workflows.changes.${change.kind}`, { name: change.name, source: `${change.from.from_step}.${change.from.part}` })}</span>;
     case "exportChanged":
       return <span className="font-mono">{t("workflows.changes.exportChanged", { name: change.name, before: `${change.before.from_step}.${change.before.part}`, after: `${change.after.from_step}.${change.after.part}` })}</span>;
+    case "textsChanged":
+      return <>{t("workflows.changes.textsChanged")}</>;
   }
 }

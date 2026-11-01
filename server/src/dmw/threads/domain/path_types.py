@@ -141,6 +141,24 @@ class CalledRun:
 
 
 @dataclass(frozen=True, slots=True)
+class ToolCall:
+    """A tool run an agent's `run_tool` call asked for, open or finished (WD-4 L-2a)."""
+
+    turn_id: str
+    request_entry: int
+    agent_request: int | None
+    """The request entry of the agent turn that asked: what joins the call to its step's
+    attempt (`step_requests`); `None` for a reply's call."""
+    tool: str
+    tool_name: str
+    finished_entry: int | None = None
+    outcome: TurnOutcome | None = None
+    left_open: bool = False
+    """Asked on the path this branch forked from and not finished there before the fork: it
+    finishes on that path, never on this one, so it is history here, never active (L2-C2)."""
+
+
+@dataclass(frozen=True, slots=True)
 class OpenHumanStep:
     request_entry: int
     step_key: str
@@ -258,6 +276,8 @@ class PathView:
     """Step key → the curator's comment of a send-back to it (ADR-0026 Q6): the step's next
     turn hands it over, whatever its session."""
     open_called_runs: Mapping[str, CalledRun] = field(default_factory=lambda: MappingProxyType({}))
+    tool_calls: tuple[ToolCall, ...] = ()
+    """Every `run_tool` call of this path, open or finished, in the order asked (WD-4 L-2a)."""
     """Turn ID → each tool run an agent's `run_tool` call asked for that has not finished;
     these run inside their agent turn, beside `open_turn` (W2-6)."""
     step_requests: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
@@ -291,3 +311,41 @@ class PathView:
         """The values a run to a step sent for `step_key` (PC-3); none for another step."""
         values = self.run_values
         return {} if values is None or values.step_key != step_key else values.values
+
+    def attempt_output(self, step_key: str, part: str) -> PartOutput | None:
+        """The part's latest output, if the step's current attempt made it (`_of_attempt`)."""
+        output = self.outputs.get((step_key, part))
+        return output if output is not None and self._of_attempt(step_key, output) else None
+
+    def attempts_outputs(self) -> dict[str, dict[str, PartOutput]]:
+        """Step key → part → the latest output its current attempt made, in one pass."""
+        grouped: dict[str, dict[str, PartOutput]] = {}
+        for (step_key, part), output in self.outputs.items():
+            if self._of_attempt(step_key, output):
+                grouped.setdefault(step_key, {})[part] = output
+        return grouped
+
+    def open_calls_of(self, agent_request: int) -> frozenset[str]:
+        """The open `run_tool` runs that the agent turn requested at `agent_request` asked for."""
+        return frozenset(
+            call.turn_id
+            for call in self.tool_calls
+            if call.agent_request == agent_request and call.turn_id in self.open_called_runs
+        )
+
+    def attempts_calls(self) -> dict[str, list[ToolCall]]:
+        """Step key → the `run_tool` calls of its current attempt, in the order asked: those
+        whose agent turn its latest request started (L2-C2); a reply's call is no step's."""
+        steps = {entry: key for key, entry in self.step_requests.items()}
+        grouped: dict[str, list[ToolCall]] = {}
+        for call in self.tool_calls:
+            step_key = steps.get(call.agent_request) if call.agent_request is not None else None
+            if step_key is not None:
+                grouped.setdefault(step_key, []).append(call)
+        return grouped
+
+    def _of_attempt(self, step_key: str, output: PartOutput) -> bool:
+        """An output is the step's current attempt's when it came after the step's latest
+        request: never an earlier attempt's (W-22), and none before a request."""
+        requested = self.step_requests.get(step_key)
+        return requested is not None and output.entry > requested

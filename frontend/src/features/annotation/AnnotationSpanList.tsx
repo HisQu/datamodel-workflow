@@ -1,4 +1,4 @@
-import { getAnnotationLabelOption } from "./annotationLabels";
+import type { AnnotationLabelOption } from "./annotationLabels";
 import { getAnnotationLabelColorStyle } from "./annotationLabelLayout";
 import type { SpannedAnnotationEntity } from "./annotationSpans";
 import type { EditableAnnotationEntity } from "./AnnotationTextEditor";
@@ -9,6 +9,8 @@ type Span = SpannedAnnotationEntity<EditableAnnotationEntity>;
 interface AnnotationSpanListProps {
   entities: readonly Span[];
   nameOf: (type: string) => string;
+  /** The colours of each label key, as the text shows them. */
+  optionOf: (type: string) => AnnotationLabelOption;
   /** Names the list, such as "Annotations in petition 1". */
   label: string;
   /** The ID of the element holding a span's note and problems, which its label tag refers
@@ -23,7 +25,7 @@ interface AnnotationSpanListProps {
  * others are for screen readers only. A noted span's label tag in the text also takes
  * focus and is described by its note.
  */
-export default function AnnotationSpanList({ entities, nameOf, label, noteIdOf }: AnnotationSpanListProps) {
+export default function AnnotationSpanList({ entities, nameOf, optionOf, label, noteIdOf }: AnnotationSpanListProps) {
   if (entities.length === 0) {
     return null;
   }
@@ -33,7 +35,7 @@ export default function AnnotationSpanList({ entities, nameOf, label, noteIdOf }
     <ul aria-label={label} className={inTextOrder.some(shown) ? "mt-2 space-y-1 text-xs" : "sr-only"}>
       {inTextOrder.map((span) => (
         <li key={span.id} className={classNames(!shown(span) && "sr-only")}>
-          <span className="rounded-sm border px-1 py-px text-[10px] font-semibold" style={getAnnotationLabelColorStyle(getAnnotationLabelOption(span.type))}>
+          <span className="rounded-sm border px-1 py-px text-[10px] font-semibold" style={getAnnotationLabelColorStyle(optionOf(span.type))}>
             {nameOf(span.type)}
           </span>
           <span className="sr-only">: </span>

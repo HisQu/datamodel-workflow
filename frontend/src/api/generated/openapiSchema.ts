@@ -5283,6 +5283,8 @@ export interface components {
         AgentStatus: "ready" | "not_installed" | "not_logged_in" | "failed";
         /** AgentStepDefinition */
         AgentStepDefinition: {
+            /** Agent Instructions */
+            agent_instructions?: string | null;
             context_compaction: components["schemas"]["CompactionMethod"];
             /** Declared Inputs */
             declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
@@ -6235,6 +6237,22 @@ export interface components {
             state: string;
         };
         /**
+         * CarriedCopyBody
+         * @description A copy saved in this change set while the Workflow was edited.
+         */
+        CarriedCopyBody: {
+            /**
+             * Source
+             * @description The exact version it was copied from.
+             */
+            source: string;
+            /**
+             * Version
+             * @description The copy's version in this change set.
+             */
+            version: string;
+        };
+        /**
          * CarriedForwardGeneration
          * @description A curator carried an accepted result across an exact source update (K-11).
          */
@@ -6300,6 +6318,31 @@ export interface components {
             entry: number;
             /** Part */
             part: string;
+        };
+        /**
+         * CarryCopiesBody
+         * @description A Workflow's edit with the copies made while editing it: each takes every placement of
+         *     its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
+         *     (WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;
+         *     agents derive within a Workflow instead, so their tool doesn't offer it.
+         */
+        CarryCopiesBody: {
+            /** Copies */
+            copies: components["schemas"]["CarriedCopyBody"][];
+            /** Edit */
+            edit: components["schemas"]["ReplaceItemBody"] | components["schemas"]["DeriveItemBody"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "carry";
+            /**
+             * Submitted
+             * @description The draft's placements by key as the editor last saved them, or as it opened them before any save: a placement changed since is never continued in an earlier save's copy.
+             */
+            submitted: {
+                [key: string]: string;
+            };
         };
         /** ChangeCountsBody */
         ChangeCountsBody: {
@@ -6389,13 +6432,14 @@ export interface components {
              */
             client_key?: string | null;
             /** Edits */
-            edits: components["schemas"]["ItemEditBody"][];
+            edits: components["schemas"]["ChangeSetEditBody"][];
             /**
              * Expected Head
              * @description The head the edits were made on.
              */
             expected_head: string;
         };
+        ChangeSetEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"] | components["schemas"]["DeriveItemBody"] | components["schemas"]["CarryCopiesBody"];
         /**
          * ChangeSetEvent
          * @enum {string}
@@ -6447,7 +6491,7 @@ export interface components {
              * Edits
              * @description Item edits of the first commit; edits that change nothing open no change set.
              */
-            edits: components["schemas"]["ItemEditBody"][];
+            edits: components["schemas"]["ChangeSetEditBody"][];
             /** Title */
             title: string;
         };
@@ -8042,6 +8086,11 @@ export interface components {
         };
         /** DefinitionValidationResultBody */
         DefinitionValidationResultBody: {
+            /**
+             * Plans
+             * @description For a Workflow draft without problems that flattens: each flat step's plan before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
+             */
+            plans?: components["schemas"]["StepPlanBody"][] | null;
             /** Problems */
             problems: components["schemas"]["DefinitionProblemBody"][];
             /** @description With `check_shapes`, for a process item without problems: what the review's shapes say about it saved on top of `main` (reviews.md R-3). */
@@ -10093,7 +10142,7 @@ export interface components {
          * @description Why a block is in the frozen input (threads.md T-4).
          * @enum {string}
          */
-        InputPurpose: "agent_instructions" | "history_preamble" | "pending_messages" | "step_prompt" | "turn_note";
+        InputPurpose: "agent_instructions" | "history_preamble" | "pending_messages" | "step_instructions" | "step_prompt" | "turn_note";
         /**
          * InputSegment
          * @description One segment of an imported document's own tree, with its children in text order.
@@ -10627,7 +10676,6 @@ export interface components {
             /** @description Set for ontology modules and shapes. */
             triples: components["schemas"]["TripleDiffBody"] | null;
         };
-        ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"] | components["schemas"]["DeriveItemBody"];
         /**
          * ItemLifecycle
          * @description `{"state": "deprecated", "reason": "…", "replaced_by": "<item id>" | "none"}`.
@@ -11142,11 +11190,6 @@ export interface components {
             /** Part */
             part: string;
             /**
-             * Preview
-             * @description What it gave, as far as it is shown before its entry.
-             */
-            preview: string;
-            /**
              * Step Key
              * @description The step that made it, in `workflow`.
              */
@@ -11156,6 +11199,8 @@ export interface components {
              * @description That step's name; `null` when its version no longer reads.
              */
             step_name: string | null;
+            /** @description What it gave, as a person reads it at a glance; its entry shows all of it. */
+            value: components["schemas"]["ProjectedValue"];
             /**
              * Workflow
              * @description The Workflow version the step ran under.
@@ -11833,6 +11878,8 @@ export interface components {
          * @description A tool run the agent asked for (`run_tool`) that has not finished (W2-6).
          */
         OpenRun: {
+            /** @description What it shows, by the same rule as the open turn (D2-6), at read time. */
+            display_state: components["schemas"]["StepDisplayState"];
             /** Request Entry */
             request_entry: number;
             /** Turn Id */
@@ -13117,6 +13164,25 @@ export interface components {
          */
         ProjectState: "active" | "deleted" | "purging" | "purged";
         /**
+         * ProjectedGroup
+         * @description A sub-workflow of the Workflow the Thread follows: its steps taken together.
+         */
+        ProjectedGroup: {
+            display_state: components["schemas"]["StepDisplayState"];
+            /**
+             * Group Key
+             * @description Its flattened key: the prefix of its steps' keys.
+             */
+            group_key: string;
+            /**
+             * Settled Steps
+             * @description How many of its steps are done or skipped: a group that stopped part way says so.
+             */
+            settled_steps: number;
+            /** Steps */
+            steps: number;
+        };
+        /**
          * ProjectedHumanStep
          * @description The person step waiting for its answer. It stays open when the Thread leaves its
          *     Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
@@ -13149,8 +13215,42 @@ export interface components {
             /** Step Key */
             step_key: string;
         };
+        /**
+         * ProjectedToolRun
+         * @description A tool run an agent's `run_tool` call asked for in a step's latest attempt.
+         */
+        ProjectedToolRun: {
+            /**
+             * @description By C's one turn rule while open (D2-6); done or failed once finished; at read time.
+             *     `None` for a run left open on the path a fork came from: not finished here (`left_open`).
+             */
+            display_state: components["schemas"]["StepDisplayState"] | null;
+            /** Finished Entry */
+            finished_entry?: number | null;
+            /**
+             * Left Open
+             * @default false
+             */
+            left_open: boolean;
+            /** Request Entry */
+            request_entry: number;
+            /**
+             * Tool
+             * @description The tool version it runs.
+             */
+            tool: string;
+            /** Tool Name */
+            tool_name: string;
+            /** Turn Id */
+            turn_id: string;
+        };
         /** ProjectedTurn */
         ProjectedTurn: {
+            /**
+             * @description What it shows, by C's one turn rule (`turn_display_state`; WD-4 L-2a, D2-6): worked out
+             *     at read time from its record and waits, never stored.
+             */
+            display_state: components["schemas"]["StepDisplayState"];
             /** @description Who runs it: the agent, or a tool (no agent works on a tool step). */
             executor: components["schemas"]["TurnExecutor"];
             /** Request Entry */
@@ -13168,6 +13268,34 @@ export interface components {
             /** Turn Id */
             turn_id: string;
             turn_kind: components["schemas"]["TurnKind"];
+        };
+        /**
+         * ProjectedValue
+         * @description A value a step's attempt made, as a person reads it at a glance: how a text begins, or
+         *     how many a set holds. The entry that holds it shows all of it.
+         */
+        ProjectedValue: {
+            /**
+             * Count
+             * @description How many a set holds: annotations, statements, text units, a list.
+             */
+            count?: number | null;
+            /**
+             * Entry
+             * @description The entry that holds it, where the Run view opens it.
+             */
+            entry: number;
+            kind: components["schemas"]["ValueKind"];
+            /**
+             * Name
+             * @description The output part.
+             */
+            name: string;
+            /**
+             * Text
+             * @description A text's or a choice's beginning, cut to `VALUE_TEXT_CHARACTERS`.
+             */
+            text?: string | null;
         };
         /**
          * ProjectedWait
@@ -15714,6 +15842,41 @@ export interface components {
             start: number;
         };
         /**
+         * StepAttempt
+         * @description A step's latest attempt in the Workflow the Thread follows now (WD-4); what it shows
+         *     is that attempt's own, never an earlier one's (W-22).
+         */
+        StepAttempt: {
+            /**
+             * Outputs
+             * @description The latest output of each part it made so far.
+             */
+            outputs?: components["schemas"]["ProjectedValue"][];
+            /**
+             * Outputs Omitted
+             * @description Its outputs left out once the detail carries `DETAIL_VALUES`; the Run view shows them.
+             * @default 0
+             */
+            outputs_omitted: number;
+            /**
+             * Request Entry
+             * @description Where it starts.
+             */
+            request_entry: number;
+            /**
+             * Tool Runs
+             * @description The tool runs its agent asked for (`run_tool`), open ones first, then in the order
+             *     asked (WD-4 L-2a, L2-C2), within the same `DETAIL_VALUES`.
+             */
+            tool_runs?: components["schemas"]["ProjectedToolRun"][];
+            /**
+             * Tool Runs Omitted
+             * @description Its tool runs left out once the detail carries `DETAIL_VALUES`.
+             * @default 0
+             */
+            tool_runs_omitted: number;
+        };
+        /**
          * StepCatalogueBody
          * @description What steps may name. Lists keep the catalogue's order.
          */
@@ -15745,12 +15908,30 @@ export interface components {
         };
         StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"] | components["schemas"]["ToolStepDefinition"] | components["schemas"]["TalkStepDefinition"];
         /**
+         * StepDetail
+         * @description A step with its latest attempt: the detail the overview and the live state carry; a
+         *     list line carries `ProjectedStep` only.
+         */
+        StepDetail: {
+            /** @description `None` before the step's first request. */
+            attempt?: components["schemas"]["StepAttempt"] | null;
+            display_state: components["schemas"]["StepDisplayState"];
+            /**
+             * Missing Inputs
+             * @description The inputs a person gives first, while it needs input.
+             */
+            missing_inputs?: string[];
+            progress: components["schemas"]["StepProgressState"];
+            /** Step Key */
+            step_key: string;
+        };
+        /**
          * StepDisplayState
          * @description What one Workflow step shows: its progress (T-7), split where a person sees a
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */
@@ -16591,6 +16772,11 @@ export interface components {
          * @description The step and turn detail of the same projection: on the overview and the live state.
          */
         ThreadDetail: {
+            /**
+             * Groups
+             * @description Each sub-workflow of it, outer before inner, in the order of its first step.
+             */
+            groups?: components["schemas"]["ProjectedGroup"][];
             /** Open Runs */
             open_runs?: components["schemas"]["OpenRun"][];
             open_turn?: components["schemas"]["ProjectedTurn"] | null;
@@ -16610,7 +16796,7 @@ export interface components {
              * Steps
              * @description Every step of the Workflow the Thread follows, in its order.
              */
-            steps?: components["schemas"]["ProjectedStep"][];
+            steps?: components["schemas"]["StepDetail"][];
             /**
              * Superseded Requests
              * @description Person step requests a rerun or a switch withdrew (RF-03): history, not to be answered.
@@ -18339,7 +18525,11 @@ export interface components {
          * @description Every exact version a turn's input was built from (invariant 6, NFR-16).
          */
         VersionsUsed: {
-            /** Agent Instructions */
+            /**
+             * Agent Instructions
+             * @description The run's agent instructions that opened the agent's conversation: set where the turn
+             *     started one, fresh or isolated (F-4; isolated ones before it opened without).
+             */
             agent_instructions: string | null;
             compaction: components["schemas"]["CompactionReport"] | null;
             /** Content Version */
@@ -18371,6 +18561,12 @@ export interface components {
             server_version: string;
             /** Step */
             step: string | null;
+            /**
+             * Step Instructions
+             * @description The step's own agent instructions this turn sent as their own block (WD-1+3 D-2); left
+             *     out when none, as in every turn recorded before them.
+             */
+            step_instructions?: string | null;
             /** Subject */
             subject: string | null;
             /** Workflow */
@@ -32330,7 +32526,9 @@ export interface operations {
     validate_definition_api_projects__project_id__content_definitions_validate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };

@@ -30,7 +30,8 @@ export type WorkflowDraftAction =
   | { readonly type: "bind"; readonly key: string; readonly slot: string; readonly from: Binding }
   | { readonly type: "unbind"; readonly key: string; readonly slot: string }
   /** Pin another version of the same step or Workflow, such as one the step form just made. */
-  | { readonly type: "repin"; readonly key: string; readonly reference: string }
+  /** Every placement that pins `from` pins `to` instead: a step saved from the editor's drawer is one copy for all its placements in this Workflow, as module B's cascade makes it (ADR-0037 as built, WD-1+3 D-8). */
+  | { readonly type: "repin"; readonly from: string; readonly to: string }
   | { readonly type: "setExport"; readonly name: string; readonly from: Binding }
   | { readonly type: "removeExport"; readonly name: string };
 
@@ -51,7 +52,12 @@ export function workflowDraft(definition: WorkflowContent, action: WorkflowDraft
     case "unbind":
       return withStepUse(definition, action.key, (step) => ({ ...step, input_bindings: without(step.input_bindings, action.slot) }));
     case "repin":
-      return withStep(definition, action.key, (step) => (isStepUse(step) ? { ...step, step: action.reference } : { ...step, workflow: action.reference }));
+      return {
+        ...definition,
+        steps: definition.steps.map((step) =>
+          isStepUse(step) ? (step.step === action.from ? { ...step, step: action.to } : step) : step.workflow === action.from ? { ...step, workflow: action.to } : step,
+        ),
+      };
     case "setExport":
       return { ...definition, exports: { ...definition.exports, [action.name]: action.from } };
     case "removeExport":

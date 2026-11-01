@@ -228,8 +228,10 @@ def build_api_world(
     *,
     annotation_destination: str = "knowledge_data",
     model: tuple[OntologyModuleContent | ShapesContent, ...] | None = None,
+    entry: str = ENTRY,
 ) -> ApiWorld:
-    """`model` (ontology modules and shapes) makes the step an instance-data extraction."""
+    """`model` (ontology modules and shapes) makes the step an instance-data extraction;
+    `entry` is the text of the one document, `1/1`."""
     _ok(
         client.post(
             "/api/accounts/first-administrator",
@@ -275,7 +277,7 @@ def build_api_world(
                 "mode": "upsert",
                 "expected_version": None,
                 "segmentation": None,
-                "documents": [{"key": "1/1", "text": ENTRY, "metadata": {}}],
+                "documents": [{"key": "1/1", "text": entry, "metadata": {}}],
             },
             headers=headers,
         )

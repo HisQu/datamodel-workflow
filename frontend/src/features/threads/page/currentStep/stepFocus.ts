@@ -1,25 +1,21 @@
-import type { StepProgressState } from "../../../../api/threads/threadDecoders";
+import type { ProjectedStep, StepDisplayState } from "../../../../api/threads/liveMessages";
 
 /**
- * What the current step shows (F33, R-4). These are presentation states read from the
- * runner's progress (T-7); they are no second Workflow state machine. "Due" only means the
- * sequence reached a step, so it is never shown: a due step is Ready, or Needs input when a
- * required input has nothing to fill it.
+ * What the current step offers (F33, R-4): Run when Ready, a question when it needs input, the
+ * person's answer, the approval it waits for, Try again when it failed, nothing while it runs.
+ * Module C decides which step is current and its state (W-22, `current_step`); this only
+ * chooses what the step offers for it, and module B's plan may still hold a Ready step at
+ * Needs input when a value does not fit.
  */
 export type CurrentStepState = "needsInput" | "ready" | "waitingForYou" | "waitingForApproval" | "running" | "failed";
-
-/**
- * The states the current step names in a chip (F56). Ready says itself by Run, and Needs
- * input by its question, so neither competes with the Thread's "Input" (F54).
- */
-export const LABELLED_STEP_STATES = ["waitingForYou", "waitingForApproval", "running", "failed"] as const satisfies readonly CurrentStepState[];
-export type LabelledStepState = (typeof LABELLED_STEP_STATES)[number];
 
 export interface CurrentStep {
   readonly stepKey: string;
   /** 1-based, in the Workflow's order. */
   readonly position: number;
   readonly state: CurrentStepState;
+  /** Its state as module C shows it: the word its chip says, the same as on the graph. */
+  readonly shown: StepDisplayState;
 }
 
 export interface StepFocus {
@@ -28,39 +24,37 @@ export interface StepFocus {
 }
 
 export interface StepFocusFacts {
-  /** The runner's progress, in the Workflow's order. */
-  readonly progress: Readonly<Record<string, StepProgressState>>;
-  /** The step of the open turn, if a step runs now. */
-  readonly runningStep: string | null;
-  /**
-   * The open turn waits for its tool's approval on the host's PC (TR-B1-01): it runs once
-   * approved, so its step neither runs nor failed.
-   */
-  readonly awaitsApproval: boolean;
-  /** The step of the person step that waits for an answer, if one does. */
-  readonly waitingStep: string | null;
-  /** Whether a step lacks a required input; read from its declarations. */
-  readonly lacksInput: (stepKey: string) => boolean;
+  /** The Workflow's step keys, in order. */
+  readonly order: readonly string[];
+  /** The step the Run is at, as module C publishes it (`projection.current_step`). */
+  readonly current: ProjectedStep | null;
+  /** Module B's plan names a reason the step's values don't fit (ADR-0032 D7). */
+  readonly planLacksInput: (stepKey: string) => boolean;
 }
 
-/**
- * The step the Thread is at: the one running or waiting for its tool's approval, else the one waiting for a person, else the
- * first failed one, else the first due one. Pure, so each state is tested in one place.
- */
-export function stepFocus(facts: StepFocusFacts): StepFocus {
-  const order = Object.keys(facts.progress);
-  const stateOf = (stepKey: string) => facts.progress[stepKey];
-  const pick = (stepKey: string | null, state: CurrentStepState): CurrentStep | null =>
-    stepKey === null || !order.includes(stepKey) ? null : { stepKey, position: order.indexOf(stepKey) + 1, state };
-  const firstWith = (wanted: StepProgressState) => order.find((stepKey) => stateOf(stepKey) === wanted) ?? null;
-  const due = firstWith("due");
+/** What a current step offers in each state C shows; a settled or upcoming step is never current. */
+const OFFERED: Readonly<Record<StepDisplayState, CurrentStepState | null>> = {
+  ready: "ready",
+  needs_input: "needsInput",
+  input: "waitingForYou",
+  approval: "waitingForApproval",
+  offline: "running",
+  slot: "running",
+  queued: "running",
+  running: "running",
+  failed: "failed",
+  upcoming: null,
+  done: null,
+  skipped: null,
+};
 
-  const current =
-    pick(facts.runningStep, facts.awaitsApproval ? "waitingForApproval" : "running") ??
-    pick(facts.waitingStep, "waitingForYou") ??
-    pick(firstWith("failed"), "failed") ??
-    pick(due, due !== null && facts.lacksInput(due) ? "needsInput" : "ready");
-  return { current };
+/** The current step C names, with what it offers. Pure, so each state is tested in one place. */
+export function stepFocus({ order, current, planLacksInput }: StepFocusFacts): StepFocus {
+  const offered = current === null ? null : OFFERED[current.display_state];
+  const position = current === null ? -1 : order.indexOf(current.step_key);
+  if (current === null || offered === null || position < 0) return { current: null };
+  const state = offered === "ready" && planLacksInput(current.step_key) ? "needsInput" : offered;
+  return { current: { stepKey: current.step_key, position: position + 1, state, shown: current.display_state } };
 }
 
 /**

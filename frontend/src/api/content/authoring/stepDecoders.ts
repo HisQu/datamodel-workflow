@@ -82,6 +82,8 @@ function decodeAgentStep(step: JsonObject): AgentStepDefinition {
     name: readString(step, "name"),
     description: readString(step, "description"),
     prompt: readString(step, "prompt"),
+    // The step's own agent instructions (WD-1+3 D-2): left out when it has none.
+    ...keptMembers(step, { agent_instructions: (instructions) => readString({ agent_instructions: instructions }, "agent_instructions") }),
     placeholders: decodeRecord(step["placeholders"], "placeholders", decodePlaceholderSource),
     inputs: decodeRecord(step["inputs"], "inputs", decodeInputSlot),
     skills: readArray(step["skills"], "skills", (use) => {

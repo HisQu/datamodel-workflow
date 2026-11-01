@@ -11,12 +11,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from dmw.content.public.process import BaseType, GivenType, WiringFacts, as_destinations
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.preparation.rendering import structured_output_text
+from dmw.threads.domain.status_projection import projected_value
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -24,12 +24,10 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.public.process import WorkflowPlanner
-    from dmw.threads.domain.path_types import PartOutput, PathView, PersonInputs
+    from dmw.threads.domain.path_types import PathView, PersonInputs
     from dmw.threads.domain.settings import ThreadBindings
 
 _SETTLED = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
-PREVIEW_CHARACTERS: Final = 1200
-"""How much of an earlier step's output a wired input shows; the log holds all of it."""
 
 
 def available_types(bindings: ThreadBindings) -> tuple[GivenType, ...]:
@@ -64,8 +62,8 @@ def entry_types(bindings: ThreadBindings) -> tuple[GivenType, ...]:
 
 
 def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
-    """`previews`: with a preview of each output, for the plans a person reads; a step run
-    needs none."""
+    """`previews`: with each output as a person reads it at a glance (C's `ProjectedValue`,
+    WD-4), for the plans a person reads; a step run needs none. Module B carries it as it is."""
     return WiringFacts(
         produced=frozenset(view.outputs),
         settled=frozenset(
@@ -74,27 +72,22 @@ def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
         available=available_types(view.bindings),
         values=view.start_values,
         outputs=MappingProxyType(
-            {wire: output_preview(output) for wire, output in view.outputs.items()}
+            {
+                wire: projected_value(wire[1], output).model_dump(mode="json")
+                for wire, output in view.outputs.items()
+            }
             if previews
             else {}
         ),
         carried=MappingProxyType(
             {
-                destination: output_preview(carried.output) if previews else None
+                destination: projected_value(carried.part, carried.output).model_dump(mode="json")
+                if previews
+                else None
                 for destination, carried in view.carried.items()
             }
         ),
     )
-
-
-def output_preview(output: PartOutput) -> str:
-    """What an output gave, as far as a person reads it before opening its entry."""
-    text = (
-        structured_output_text(output.structured)
-        if output.structured is not None
-        else output.text or ""
-    )
-    return text if len(text) <= PREVIEW_CHARACTERS else f"{text[:PREVIEW_CHARACTERS]}…"
 
 
 def person_inputs(planner: WorkflowPlanner, view: PathView) -> PersonInputs:

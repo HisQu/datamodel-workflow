@@ -198,13 +198,12 @@ def _lose_one_assembly_write(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
     return raced
 
 
-@pytest.mark.parametrize("legacy", [False, True])
 async def test_units_dependencies_context_assemblies_and_resume(
-    processes_world: World, monkeypatch: pytest.MonkeyPatch, *, legacy: bool
+    processes_world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     raced = _lose_one_assembly_write(monkeypatch)
     world = processes_world
-    batch = await planned(world, legacy=legacy)
+    batch = await planned(world)
     async with connected(world) as socket:
         await world.threads.batches.controls.start(batch.batch_id, world.host)
         await socket.wait_for("turn.start", count=2)
@@ -420,6 +419,15 @@ async def test_plan_refuses_a_different_corpus_version(processes_world: World) -
 async def test_legacy_plan_accepts_request_corpus_version(processes_world: World) -> None:
     world = processes_world
     batch = await planned(world, legacy=True)
+    expected_corpus = world.bindings.corpus_version
+    batch = await world.threads.batches.reads.batch(batch.batch_id)
     assert batch.plan is not None
     assert batch.plan.corpus_version is None
-    assert batch.corpus_version == world.bindings.corpus_version
+    assert batch.corpus_version == expected_corpus
+    async with connected(world) as socket:
+        await world.threads.batches.controls.start(batch.batch_id, world.host)
+        await socket.wait_for("turn.start", count=2)
+        items = await world.threads.batches.storage.items.all_of(batch.batch_id)
+        assert items[0].thread_id is not None
+        child = await world.threads.runner.load(items[0].thread_id)
+        assert child.view.bindings.corpus_version == expected_corpus

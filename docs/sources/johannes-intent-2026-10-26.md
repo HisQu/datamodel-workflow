@@ -2216,3 +2216,37 @@ To the orchestrator, 31 Oct, about 03:05, with a screenshot of overseer (a DMW f
 To the orchestrator, 31 Oct, about 03:30, after it paused the streams until 07:35 and kept only the gate work running:
 
 > well one package you can at least keep moving forward untill then
+
+To the orchestrator, 31 Oct, about 11:15:
+
+> How are you doing ? Ehats being dome, give me a bigger picture update of the progress
+
+To the orchestrator, 31 Oct, 12:26, answering Q-1 (how the private HisQu/Embedding package reaches historians'
+PCs: (a) ship it with the connector, (b) only to signed-in, paired PCs, (c) HisQu publishes it):
+
+> As long as hugging phase and the publishers are fine with me shipping their model then sure
+> We will have to check the eval on the embedding model test too i would like to get an overview which eval model actually works for me
+
+To the orchestrator, 31 Oct, 12:26, quoting three of its recommendations: the step-type words "With LLM / Without
+LLM"; a step's own agent instructions reaching the agent as a separate block in that step's turn; agent-written
+stored texts in the language of whoever starts the run:
+
+> Yes do that
+
+To the orchestrator, 1 Nov, about 02:09, after the Claude API rate limit had stopped DMW's agents since 31 Oct about
+15:25:
+
+> I set up the Process Improver, check with her before starting up full blast again, because the process has become very inefficient with all the routine back and forths between agents and micromanagement, rather than focusing more on introspection, giving more general alignment and general direction goals an doing verification rounds before reporting back all the time.
+>
+> Let her fix your process up to be more effective for token usage and then continue on the DMW lanes and work with your opus subagents, making sure not to heavy micromanage and also be more taking care of the bigger picture and alignment to the spec.
+
+To the orchestrator, 1 Nov, about 02:19, after looking at F133's 30 permissions-page screenshots (walk 4,
+`dmw-sandbox-walk-taste-cca57331-ad9f`):
+
+> the permissions screenshots show me a dschungle of text, and obfuscated option,s its neither neat nor toidy nor properly grouped and made to industry standard. Make sure the design and useability patterns follow the best industry standard ux and ui for permission systems for the compaction, and have no redundancy (i mean like non repeated or options that are all the same basically, and aren#t possible to properly combined check, it needs to be easier and more intuitive to use!)
+
+To the orchestrator, 1 Nov, about 02:40, answering who takes the T3 delivery gap (a routine child turn end starts a
+parent model turn) upstream to pingdotgg/t3code:
+
+> a Sol Subagent that has to respect the contribution rules
+> -> and you can try to lend a helpign hand to the process improver thread to come up with a robust design

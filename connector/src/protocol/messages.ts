@@ -38,6 +38,8 @@ export const toolApprovalsFeature = "tool_approvals/1";
 export const agentSessionEvictionFeature = "agent_session_eviction/1";
 /** A local model a tool names is fetched by its first run and reported as `model_download` progress (vector-search.md V-4). */
 export const toolModelProvisioningFeature = "tool_model_provisioning/1";
+/** A step's own agent instructions arrive as a `step_instructions` input block; both routes pass it on as turn content, never as a system message (WD-1+3 D-2). */
+export const stepInstructionsFeature = "step_instructions/1";
 
 /** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
 export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {

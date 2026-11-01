@@ -39,8 +39,8 @@ from dmw.threads.domain.path_rules import (
     apply_thread,
     session_was_gone,
 )
+from dmw.threads.domain.path_tool_calls import PathToolCalls
 from dmw.threads.domain.path_types import (
-    CalledRun,
     Departure,
     NoticedOutcome,
     OpenHumanStep,
@@ -93,8 +93,8 @@ class _Fold:
     """Change set ID → its latest outcome notice (ADR-0026-D4)."""
     sent_back: dict[str, UncoveredMessage] = field(default_factory=dict)
     """Step key → the curator's comment of the latest send-back to it, until it runs again."""
-    called_runs: dict[str, CalledRun] = field(default_factory=dict)
-    """Turn ID → each agent `run_tool` run not finished yet (W2-6)."""
+    calls: PathToolCalls = field(default_factory=PathToolCalls)
+    """The agents' `run_tool` runs, open and finished (W2-6, WD-4 L-2a)."""
     departures: list[Departure] = field(default_factory=list)
     """Each switch away from a Workflow, as recorded (F126)."""
 
@@ -124,15 +124,9 @@ class _Fold:
                         author_user_id=entry.author.user_id,
                         text=payload.text,
                     )
-            case ToolTurnRequestedPayload(called_in=str() as agent_turn):
+            case ToolTurnRequestedPayload(called_in=str()):
                 # Runs inside its agent turn: it opens no turn and moves no step.
-                asking = self.header.open_turn
-                self.called_runs[payload.turn_id] = CalledRun(
-                    request_entry=entry.number,
-                    step_key=asking.step_key
-                    if asking is not None and asking.turn_id == agent_turn
-                    else None,
-                )
+                self.calls.requested(entry.number, payload, self.header.open_turn)
             case TurnRequestedPayload() | ToolTurnRequestedPayload():
                 self._turn_opened(entry, payload)
             case StepOutputPayload():
@@ -142,7 +136,7 @@ class _Fold:
             case TurnFinishedPayload():
                 self._turn_finished(entry.number, payload, own=own)
             case ToolTurnFinishedPayload():
-                self._tool_turn_finished(payload, own=own)
+                self._tool_turn_finished(entry.number, payload, own=own)
             case HumanStepRequestedPayload():
                 self._human_step_requested(entry, payload)
             case HumanInputPayload():
@@ -209,7 +203,7 @@ class _Fold:
             ),
         )
         self.uncovered.clear()
-        self.called_runs.clear()  # the parent's runs finish on the parent's path
+        self.calls.forked()  # the parent's runs finish on the parent's path
         self.kept_notes = {}
         for change in payload.kept_input_changes:
             self.kept_notes[change.step_key] = (*self.kept_notes.get(change.step_key, ()), change)
@@ -233,6 +227,7 @@ class _Fold:
             # Only on the same Workflow without a recorded continuation does a waiting human
             # request stay answerable on this branch.
             header.open_human_step = None
+        self.made.forked(payload, same_workflow=same_workflow)
         self.progress.forked(
             payload,
             same_workflow=same_workflow,
@@ -312,8 +307,10 @@ class _Fold:
             talk = payload.request_entry if payload.request_entry in self.talks else None
             self.progress.retry_fresh(key, talk=talk)
 
-    def _tool_turn_finished(self, payload: ToolTurnFinishedPayload, *, own: bool) -> None:
-        if self.called_runs.pop(payload.turn_id, None) is not None:
+    def _tool_turn_finished(
+        self, number: int, payload: ToolTurnFinishedPayload, *, own: bool
+    ) -> None:
+        if self.calls.finished(number, payload):
             return  # an agent's `run_tool` run: its turn stays open, no step moves
         key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
         self.made.tool_finished(
@@ -488,7 +485,8 @@ class _Fold:
             ),
             latest_outcome=latest.notice if latest is not None else None,
             sent_back_comments=MappingProxyType(dict(self.sent_back)),
-            open_called_runs=MappingProxyType(dict(self.called_runs)),
+            open_called_runs=MappingProxyType(dict(self.calls.open)),
+            tool_calls=tuple(self.calls.history.values()),
             step_requests=MappingProxyType(dict(self.made.step_requests)),
             change_set_outcomes=MappingProxyType(dict(self.outcomes)),
             run_to=header.run_to,

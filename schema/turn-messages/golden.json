@@ -1,0 +1,54 @@
+{
+  "about": "The messages an API route makes of a turn's input blocks (connector.md CN-6): in a new session, the run's agent instructions (agent_instructions) are the system message; every other block, a step's own agent instructions (step_instructions, WD-1+3 D-2) included, is one user message, the blocks in order and joined by a blank line. A continued session sends no system message. Module C owns the rule; the server's server-key adapter (threads/server_keys/turns.py) and the connector (routes/apiKey/apiTurnRoute.ts) both reproduce these cases. Fictional texts only.",
+  "cases": [
+    {
+      "input": [
+        {"purpose": "agent_instructions", "text": "Answer in short sentences."},
+        {"purpose": "history_preamble", "text": "No earlier messages."},
+        {"purpose": "step_instructions", "text": "Mark only the place names you are sure of."},
+        {"purpose": "step_prompt", "text": "Annotate the fictional entry."},
+        {"purpose": "turn_note", "text": "DMW tools in this step: submit_annotations."}
+      ],
+      "messages": [
+        {"content": "Answer in short sentences.", "role": "system"},
+        {
+          "content": "No earlier messages.\n\nMark only the place names you are sure of.\n\nAnnotate the fictional entry.\n\nDMW tools in this step: submit_annotations.",
+          "role": "user"
+        }
+      ],
+      "mode": "fresh",
+      "name": "a fresh session with the run's and the step's own instructions"
+    },
+    {
+      "input": [
+        {"purpose": "step_instructions", "text": "Mark only the place names you are sure of."},
+        {"purpose": "step_prompt", "text": "Annotate the next fictional entry."},
+        {"purpose": "turn_note", "text": "DMW tools in this step: submit_annotations."}
+      ],
+      "messages": [
+        {
+          "content": "Mark only the place names you are sure of.\n\nAnnotate the next fictional entry.\n\nDMW tools in this step: submit_annotations.",
+          "role": "user"
+        }
+      ],
+      "mode": "continue",
+      "name": "a continued session with the step's own instructions"
+    },
+    {
+      "input": [
+        {"purpose": "agent_instructions", "text": "Answer in short sentences."},
+        {"purpose": "step_instructions", "text": "Mark only the place names you are sure of."},
+        {"purpose": "step_prompt", "text": "Annotate the fictional entry."}
+      ],
+      "messages": [
+        {"content": "Answer in short sentences.", "role": "system"},
+        {
+          "content": "Mark only the place names you are sure of.\n\nAnnotate the fictional entry.",
+          "role": "user"
+        }
+      ],
+      "mode": "isolated",
+      "name": "an isolated session opened with the run's instructions (F-4), with the step's own"
+    }
+  ]
+}

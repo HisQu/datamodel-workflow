@@ -1,22 +1,24 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import { STEP_PROGRESS_STATES } from "../../../api/threads/threadDecoders";
-import { LABELLED_STEP_STATES } from "../page/currentStep/stepFocus";
-import { currentStepStateText, stepProgressText } from "./stepStateWords";
+import type { StepDisplayState } from "../../../api/threads/liveMessages";
+import { stepStateText } from "./stepStateWords";
 
 const t = ((key: string) => key) as TFunction;
 
-describe("one map of step-state words (W-05, DR-C-03)", () => {
-  it("names a state the graph and the current step share with the same word", () => {
-    expect(stepProgressText("in_progress", t)).toBe(currentStepStateText("running", t));
-    expect(stepProgressText("failed", t)).toBe(currentStepStateText("failed", t));
+const DISPLAY_STATES: readonly StepDisplayState[] = ["upcoming", "ready", "needs_input", "input", "approval", "slot", "queued", "running", "done", "failed", "skipped"];
+
+describe("one map of step-state words (W-05, DR-C-03, W-22 P7)", () => {
+  it("says what module C shows: a person's wait reads Input, never Running (X06)", () => {
+    expect(stepStateText("input", t)).toBe("threads.stepStates.input");
+    expect(stepStateText("needs_input", t)).toBe("threads.stepStates.input");
+    expect(stepStateText("approval", t)).toBe("threads.stepStates.waitingForApproval");
+    // A turn waiting for a free slot reads Waiting, as the Run's own status does.
+    expect(stepStateText("slot", t)).toBe("threads.stepStates.waiting");
   });
 
   it("says Upcoming and Ready, never Due (F33)", () => {
-    expect(stepProgressText("not_due", t)).toBe("threads.stepStates.upcoming");
-    expect(stepProgressText("due", t)).toBe("threads.stepStates.ready");
-    expect(currentStepStateText("waitingForYou", t)).toBe("threads.stepStates.input");
-    const words = [...STEP_PROGRESS_STATES.map((state) => stepProgressText(state, t)), ...LABELLED_STEP_STATES.map((state) => currentStepStateText(state, t))];
-    expect(words.every((word) => word.startsWith("threads.stepStates.") && !word.includes("due"))).toBe(true);
+    expect(stepStateText("upcoming", t)).toBe("threads.stepStates.upcoming");
+    expect(stepStateText("ready", t)).toBe("threads.stepStates.ready");
+    expect(DISPLAY_STATES.map((state) => stepStateText(state, t)).every((word) => word.startsWith("threads.stepStates.") && !word.includes("due"))).toBe(true);
   });
 });

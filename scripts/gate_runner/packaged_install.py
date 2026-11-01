@@ -27,8 +27,7 @@ def check(snapshot: Path, phases: PhaseLog, gate_run: GateRun) -> None:
     failure: BaseException | None = None
     try:
         with phases.phase(RECIPE) as phase:
-            command = [tool("just"), f"stack_labels={gate_run.stack_labels}", RECIPE]
-            run(command, snapshot, phase=phase)
+            run([tool("just"), RECIPE], snapshot, phase=phase)
     except BaseException as error:
         failure = error
         raise
