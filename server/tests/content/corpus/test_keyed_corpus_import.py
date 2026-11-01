@@ -13,7 +13,7 @@ import pytest
 
 from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
-from dmw.content.services.corpus import corpus_change_sets
+from dmw.content.services.change_sets import proposal_retries
 from dmw.kernel.ids import ProjectId
 from tests.content.corpus.test_corpus_segment_changes import ACTOR, PROVENANCE
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
@@ -66,7 +66,7 @@ async def test_a_repeated_keyed_import_resumes_its_change_set(
 
     with monkeypatch.context() as patch:
         # The process stops after opening the change set, before the import's commit.
-        patch.setattr(corpus_change_sets, "commit_on_branch", Mock(side_effect=OSError("stop")))
+        patch.setattr(proposal_retries, "commit_on_branch", Mock(side_effect=OSError("stop")))
         with pytest.raises(OSError, match="stop"):
             await propose()
 
