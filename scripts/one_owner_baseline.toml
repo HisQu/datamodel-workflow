@@ -464,7 +464,7 @@ path = "server/src/dmw/api/routes/data/releases.py"
 count = 2
 reason = "Create release and publish to ResearchSpace call knowledge release/publication services directly; ADR-0026-D6 needs the Release knowledge data Workflow."
 
-# Round 1: prefix-free setting names, refreshed against origin/v2 e0c04903c.
+# Round 1: prefix-free setting names; refreshed at the merged tip before handover.
 [[sites]]
 rule = "config-default-copy"
 path = "frontend/src/features/workflows/context/stepContext.ts"
@@ -494,3 +494,9 @@ rule = "config-default-copy"
 path = "tools/rg/dmw_rg/upload.py"
 count = 1
 reason = "REQUEST_TIMEOUT_SECONDS bounds Repertorium Germanicum upload requests in a standalone client. The server's identically named email, GitHub, hosting, LLM route, spend and export settings bound different requests; this client timeout stays."
+
+[[sites]]
+rule = "check-admission"
+path = "server/src/dmw/content/services/change_sets/check_runs.py"
+count = 1
+reason = "B's base_check_run cache refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5). This reads CannotRunReason.is_transient for cache freshness, not Thread output admission; distinct job, stays."

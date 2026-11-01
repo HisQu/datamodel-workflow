@@ -112,8 +112,7 @@ def sidecar_write_sites(path: Path) -> Iterator[int]:
         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
             continue
         replace = node.func.attr == "replace" and (
-            len(node.args) + len(node.keywords) == 1
-            or getattr(node.func.value, "id", None) == "os"
+            len(node.args) + len(node.keywords) == 1 or getattr(node.func.value, "id", None) == "os"
         )
         if node.func.attr == "write_bytes" or replace:
             yield node.lineno
