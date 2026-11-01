@@ -88,7 +88,8 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
 async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecord) -> None:
     """Make a pending proposal's branch at its base unless it exists or was closed: scrap
     and merge close it in Git, leaving an archive ref, before they write the record."""
-    if not await _admitted(context, record):
+    current = await _open_for_commits(context, record)
+    if current is None or current.proposal_ready:
         return
 
     def create_branch() -> None:
@@ -116,8 +117,8 @@ async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecor
 
 @dataclass(frozen=True, slots=True)
 class FirstCommit:
-    """What a proposal's first commit writes: the one commit its change set takes before
-    the proposal is ready (`ChangeSetRecord.require_takes_commits`)."""
+    """What a proposal's first commit writes; a keyed proposal's change set takes no other
+    commit before it is ready (`ChangeSetRecord.require_takes_commits`)."""
 
     changes: Sequence[TreeChange]
     description: CommitDescription
@@ -134,7 +135,8 @@ async def commit_initial(
     branch = change_set_branch_reference(record.change_set_id)
 
     async def commit_or_find() -> GitObjectId | None:
-        first = commit if commit is not None and await _admitted(context, record) else None
+        admitted = commit is not None and await _open_for_commits(context, record) is not None
+        first = commit if admitted else None
 
         def write() -> GitObjectId | None:
             head = store.read_reference(branch)
@@ -153,11 +155,13 @@ async def commit_initial(
     return await _tried_while_locked(commit_or_find)
 
 
-async def _admitted(context: ContentContext, record: ChangeSetRecord) -> bool:
-    """Whether the proposal, read again now, is still pending and open for commits: only
-    then may its branch be made or its first commit written."""
+async def _open_for_commits(
+    context: ContentContext, record: ChangeSetRecord
+) -> ChangeSetRecord | None:
+    """The change set read again now, if it is still open for commits: only then may its
+    branch be made or its first commit written; a caller's record may predate a close."""
     current = await context.records.change_sets.find(record.change_set_id)
-    return current is not None and not current.proposal_ready and current.open_for_commits
+    return current if current is not None and current.open_for_commits else None
 
 
 async def _tried_while_locked[ResultT](work: Callable[[], Awaitable[ResultT]]) -> ResultT:
