@@ -6,8 +6,8 @@ reflogs keep add nothing to origin/v2 (merged by content), its index and its tre
 repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
 files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
 It lets pass the commits the owner file records as proofs, and refuses while a link in another
-worktree leads into the tree (WT-L). Lords Command's copies still refuse: only Lords knows
-which are its own, so they go with its `uninstall --place`, asked of its owner (PI-13).
+worktree leads into the tree (WT-L). Lords Command takes back its own copies before these guards
+run (worktree_lords.py, PI-13); what looks like one of them but stays still refuses.
 A purge that stopped part way is finished under the same guards, with only removed tracked files
 let pass; once its tree is gone, `purge_remains` guards what is left.
 """
@@ -288,12 +288,13 @@ def scratch_hint(package: str) -> str:
 
 
 def lords_hint(paths: list[str]) -> str:
-    """Where Lords Command's copies go, when some of `paths` look like them: only Lords knows
-    which are its own (WT-L, two Sol rounds), so this names its command and moves nothing."""
+    """Why what looks like Lords Command's copies among `paths` stays: only Lords knows which are
+    its own (WT-L, two Sol rounds), and it takes back only those, before the guards."""
     if not any(path.startswith(LORDS_PATHS) or path in LORDS_FILES for path in paths):
         return ""
     return (
-        "\n(Lords' copies go with `lords uninstall --place <tree>`, asked of Lords' owner as PI-13)"
+        "\n(`lords uninstall --place` takes back only Lords' own copies, as it wrote them, and"
+        " retire runs it first: a person decides on these)"
     )
 
 
@@ -305,12 +306,15 @@ def ignored(tree: Path) -> list[str]:
     return [entry[3:].rstrip("/") for entry in status.split("\0") if entry.startswith("!! ")]
 
 
-def outside_build_folders(tree: Path) -> list[str]:
-    """What git ignores in the tree that no install, build or DMW check makes again; `.local` is
-    read entry by entry, so DMW's own caches there pass and anything else in it is named."""
+def outside_build_folders(tree: Path, set_aside: frozenset[str] = frozenset()) -> list[str]:
+    """What git ignores in the tree that no install, build or DMW check makes again, but what is
+    in or under a path `set_aside`; `.local` is read entry by entry, so DMW's own caches there
+    pass and anything else in it is named."""
     outside: list[str] = []
     for path in ignored(tree):
         local = tree / path
+        if any(Path(path).is_relative_to(aside) for aside in set_aside):
+            continue
         if Path(path) == LOCAL and local.is_dir() and not is_link(local):
             with os.scandir(local) as entries:
                 outside += [
@@ -357,11 +361,17 @@ def purge_remains(repository: Path, root: Path, package: str) -> None:
 
 
 def retirement(
-    repository: Path, root: Path, package: str, *, purge_stopped: bool = False
+    repository: Path,
+    root: Path,
+    package: str,
+    *,
+    purge_stopped: bool = False,
+    set_aside: frozenset[str] = frozenset(),
 ) -> tuple[Path, list[Path], int]:
     """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
     before a retire moves it, and again before a purge removes it. A purge that stopped part way
-    removed tracked files, so then those may be missing, and nothing else may differ."""
+    removed tracked files, so then those may be missing, and nothing else may differ. A retire's
+    dry run sets aside the ignored paths Lords would take back first (worktree_lords.py)."""
     tree, branch = root / package, f"wt/{package}"
     if purge_stopped and not os.path.lexists(tree):
         purge_remains(repository, root, package)
@@ -408,7 +418,7 @@ def retirement(
                 unexpected
             )
             raise Refused(message + scratch_hint(package))
-    if outside := outside_build_folders(tree):
+    if outside := outside_build_folders(tree, set_aside):
         message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
         raise Refused(message + lords_hint(outside) + scratch_hint(package))
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
