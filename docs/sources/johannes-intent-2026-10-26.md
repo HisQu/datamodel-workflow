@@ -2232,3 +2232,10 @@ LLM"; a step's own agent instructions reaching the agent as a separate block in 
 stored texts in the language of whoever starts the run:
 
 > Yes do that
+
+To the orchestrator, 1 Nov, about 02:09, after the Claude API rate limit had stopped DMW's agents since 31 Oct about
+15:25:
+
+> I set up the Process Improver, check with her before starting up full blast again, because the process has become very inefficient with all the routine back and forths between agents and micromanagement, rather than focusing more on introspection, giving more general alignment and general direction goals an doing verification rounds before reporting back all the time.
+>
+> Let her fix your process up to be more effective for token usage and then continue on the DMW lanes and work with your opus subagents, making sure not to heavy micromanage and also be more taking care of the bigger picture and alignment to the spec.
