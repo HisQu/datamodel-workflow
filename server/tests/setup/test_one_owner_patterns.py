@@ -1,0 +1,137 @@
+"""Spec: F102 §7 B-E (W-01), CP-12/13/17, C-09 and ADR-0026-D6 require jobs to
+stay at their owner. Each pair below reproduces a real past site and a clean look-alike.
+The brief orders tests after registration; the fleet red proof removes registration.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+
+@pytest.fixture(scope="module")
+def check() -> ModuleType:
+    script = Path(__file__).resolve().parents[3] / "scripts/check_one_owner.py"
+    spec = importlib.util.spec_from_file_location("check_one_owner", script)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("check_one_owner", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _write(root: Path, relative: str, text: str) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("rule", "relative", "site", "look_alike", "line"),
+    [
+        (
+            "check-admission",
+            "server/src/dmw/threads/services/mcp_calls/mcp_tool_calls.py",
+            "problems.extend(model_problems(checked))\n",
+            "cannot_run_reason: CannotRunReason | None\n",
+            1,
+        ),
+        (
+            "merged-history",
+            "server/src/dmw/content/services/process/process_repository.py",
+            "commits = store.first_parent_history(main_head, LIMIT)\n",
+            "history = versions.list_versions(collection_id, limit=LIMIT)\n",
+            1,
+        ),
+        (
+            "scope-grammar",
+            "server/src/dmw/threads/frozen_scopes/resolution.py",
+            "from dmw.content.corpus import UnionScope\n",
+            "scope: SourceScope = bindings.scope\n",
+            1,
+        ),
+        (
+            "corpus-paging",
+            "server/src/dmw/api/mcp/tools/corpus.py",
+            "pages = [corpora.list_documents(version) for version in versions]\n",
+            "document = corpora.find_document_by_key(version, key)\n",
+            1,
+        ),
+        (
+            "config-default-copy",
+            "tools/text-corpus/dmw_text_corpus/conversion.py",
+            "MAXIMUM_DOCUMENT_CHARACTERS: Final = 1_000_000\n",
+            "TIMEOUT_SECONDS: Final = 300\n",
+            1,
+        ),
+        (
+            "sidecar-write",
+            "server/src/dmw/content/git_host/connection_records.py",
+            "temporary.write_bytes(content)\n",
+            "content = sidecar.read_bytes()\n",
+            1,
+        ),
+        (
+            "seed-dynamic-import",
+            "server/seed/fictional/repin.py",
+            "spec = importlib.util.spec_from_file_location(name, path)\n",
+            "spec = importlib.util.find_spec(name)\n",
+            1,
+        ),
+        (
+            "write-route",
+            "server/src/dmw/api/routes/data/fictional.py",
+            '@router.post("/a")\nasync def write() -> None: ...\n',
+            '@router.get("/a")\nasync def read() -> None: ...\n',
+            2,
+        ),
+    ],
+)
+def test_a_past_site_is_refused_and_its_look_alike_is_allowed(
+    check: ModuleType,
+    tmp_path: Path,
+    *,
+    rule: str,
+    relative: str,
+    site: str,
+    look_alike: str,
+    line: int,
+) -> None:
+    _write(
+        tmp_path,
+        "server/src/dmw/kernel/configuration_defaults.toml",
+        "[content.corpus]\nmaximum_document_characters = 1000000\ntimeout_seconds = 30\n",
+    )
+    _write(tmp_path, relative, look_alike)
+    assert not {key for key in check.find(tmp_path) if key[0] == rule}
+    _write(tmp_path, relative, site)
+    found = {key: lines for key, lines in check.find(tmp_path).items() if key[0] == rule}
+    assert found == {(rule, relative): [line]}
+    assert len(check.problems(found, Counter())) == 1
+
+
+@pytest.mark.parametrize(
+    ("relative", "text"),
+    [
+        ("server/src/dmw/threads/services/output_checks/admission.py", "model_problems(value)\n"),
+        ("server/src/dmw/content/versioning/store.py", "store.first_parent_history(head)\n"),
+        ("server/src/dmw/content/corpus/scopes.py", "from scopes import UnionScope\n"),
+    ],
+)
+def test_the_declared_owners_can_do_their_job(
+    check: ModuleType,
+    tmp_path: Path,
+    relative: str,
+    text: str,
+) -> None:
+    _write(tmp_path, relative, text)
+    assert check.find(tmp_path) == {}

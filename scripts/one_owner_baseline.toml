@@ -463,4 +463,3 @@ rule = "write-route"
 path = "server/src/dmw/api/routes/data/releases.py"
 count = 2
 reason = "Create release and publish to ResearchSpace call knowledge release/publication services directly; ADR-0026-D6 needs the Release knowledge data Workflow."
-
