@@ -6,8 +6,10 @@ import { expect, it, vi } from "vitest";
 import AddToChangeSet from "../../../processAuthoring/draft/AddToChangeSet";
 import UnsavedDraftGuard from "../../../processAuthoring/draft/UnsavedDraftGuard";
 import { useUnsavedDraft } from "../../../processAuthoring/draft/useUnsavedDraft";
+import { requireProcessTerms } from "../../../../api/content/processTermWords";
 import { processTerm } from "../../../../api/content/processTerms";
 import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
+import { UiErrorException } from "../../../../errors/uiError";
 import { listedWorkflow } from "../../../workflows/list/workflowListFixtures";
 import AuthorPreparation from "./AuthorPreparation";
 
@@ -26,7 +28,7 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
 // The served class of a prompt (`GET /content/process-terms`); other kinds wait for none here.
 vi.mock("../../../../api/content/processTermWords", async (original) => {
   const prompt = (await import("../../../../api/content/processTerms")).processTerm("Prompt");
-  return { ...await original(), loadProcessTerms: () => Promise.resolve(), itemKindClass: (kind: string) => (kind === "prompt" ? prompt : null) };
+  return { ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: (kind: string) => (kind === "prompt" ? prompt : null) };
 });
 vi.mock("../../../../api/threads/threadsApi", async () => ({
   newClientKey: () => "fresh-key",
@@ -147,9 +149,12 @@ it("offers only the message to the agent for an edit asked for in a Thread", asy
 
 // Spec: F37 and the intent map, "New …" offers the Workflows that make that kind of item: those module B would start
 // that give a prompt, not every Workflow without a purpose, such as one that releases knowledge data.
-it("offers for a new prompt the Workflows module B would start that make one (SOT-03b)", async () => {
+// A failed read of the kinds' classes is a failed load to retry, never "no Workflows" (SOT-03b, Sol round 4).
+it("offers for a new prompt the Workflows module B would start that make one, after a retry of a failed read (SOT-03b)", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.mocked(listWorkflows).mockResolvedValueOnce({ version: "project@model", workflows: [listedWorkflow("Release the knowledge data"), listedWorkflow("Draft a prompt")] });
+  const listing = { version: "project@model", workflows: [listedWorkflow("Release the knowledge data"), listedWorkflow("Draft a prompt")] };
+  vi.mocked(listWorkflows).mockResolvedValueOnce(listing).mockResolvedValueOnce(listing);
+  vi.mocked(requireProcessTerms).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
   vi.mocked(listWorkflowsGiving).mockResolvedValueOnce(new Set(["Draft a prompt@1"]));
   const intent = { kind: "author", projectId: "fictional-project", returnTo: null, itemKind: "prompt", draft: null, name: "" } as const;
   const router = createMemoryRouter([
@@ -159,6 +164,8 @@ it("offers for a new prompt the Workflows module B would start that make one (SO
   const root = createRoot(container);
   try {
     await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.textContent).not.toContain("threads.prepare.author.how");
+    await act(async () => { button(container, "errors.retry").click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(container.textContent).toContain("Draft a prompt");
     expect(container.textContent).not.toContain("Release the knowledge data");
     expect(listWorkflowsGiving).toHaveBeenCalledWith("fictional-project", "project@model", processTerm("Prompt"), expect.anything());

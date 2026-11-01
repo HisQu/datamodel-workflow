@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { itemKindClass, loadProcessTerms } from "../../../../api/content/processTermWords";
+import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
 import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
@@ -29,10 +29,13 @@ import { useStepBeforeThread } from "./editStep";
 const BY_HAND = "by-hand";
 const WITH_THE_AGENT = "";
 
-/** The latest listing, with the Workflows module B would start from nothing at hand that make an item of the kind (F37). */
+/**
+ * The latest listing, with the Workflows module B would start from nothing at hand that make an item of the kind (F37).
+ * A failed read of the kinds' classes fails the load, to retry; a kind with no class has no such Workflow.
+ */
 async function makingWorkflows(projectId: string, itemKind: ItemIntent["itemKind"], signal: AbortSignal) {
   const listing = await listWorkflows(projectId, null, signal);
-  await loadProcessTerms();
+  await requireProcessTerms();
   const made = itemKindClass(itemKind);
   return { ...listing, making: made === null ? new Set<string>() : await listWorkflowsGiving(projectId, listing.version, made, signal) };
 }
