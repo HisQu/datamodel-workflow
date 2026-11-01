@@ -89,7 +89,9 @@ const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
   faulty: true,
 };
 
-const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
+// The outlook with module C's reason is worded by its key, the reason by `threads.hosting.unavailable`.
+const AGENT_OUTLOOKS: Record<Extract<AgentOutlook, string> | keyof Extract<AgentOutlook, object>, true> = {
+  cannotRun: true,
   runsWhenYouHost: true,
   joinsNextTurn: true,
   joinsAfterApproval: true,

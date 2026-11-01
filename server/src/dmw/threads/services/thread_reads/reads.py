@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.threads.capabilities.route_status import turn_route_unavailability
 from dmw.threads.domain.answering import waiting_for_sender
 from dmw.threads.domain.entries import UserAuthor
 from dmw.threads.domain.message_entries import MessagePayload
@@ -32,7 +33,9 @@ if TYPE_CHECKING:
 
     from dmw.content.public.process import StepPlan
     from dmw.kernel.ids import ItemId, ProjectId
+    from dmw.threads.domain.capability_basis import RouteUnavailability
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.recordings import ImportedExample
     from dmw.threads.domain.settings import StepRoute
     from dmw.threads.domain.turn_record import TurnRecord
@@ -58,6 +61,8 @@ class ThreadOverview:
     runs only its host's (FR-THREAD-4 as amended by R2)."""
     waiting_for_sender: tuple[int, ...]
     """Messages that wait until their sender holds the Thread, by entry number (T-6)."""
+    route_unavailable_because: RouteUnavailability | None
+    """Why the attached connector can't run the Thread's replies now (`ThreadFacts`)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread was imported as a saved example run, not run here."""
     open_records: Mapping[str, TurnRecord] = field(default_factory=dict)
@@ -174,9 +179,22 @@ class ThreadReads:
             waiting_for_sender=waiting_for_sender(
                 view.uncovered_messages, host=view.host, serves_participants=serves_participants
             ),
+            route_unavailable_because=await self._reply_route_unavailability(view),
             imported_example=await self._context.storage.imports.find(thread_id),
             open_records={str(record.turn_id): record for record in records},
         )
+
+    async def _reply_route_unavailability(self, view: PathView) -> RouteUnavailability | None:
+        """Why the attached connector's latest report can't run the Thread's replies now."""
+        routes = view.settings.routes_for(None)
+        if view.attached_connector is None or not routes:
+            return None
+        stored = await self._context.storage.reports.find(
+            ConnectorId.parse(view.attached_connector)
+        )
+        if stored is None:
+            return None
+        return turn_route_unavailability(routes, stored.capability_report())
 
     async def step_plans(
         self,

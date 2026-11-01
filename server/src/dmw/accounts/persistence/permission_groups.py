@@ -1,6 +1,6 @@
 """Groups as permission sets (permissions revision 3): each group's grants and system role,
-the installation groups projects include, each scope's order, and the record of the migration
-that made them (R3-6). The groups themselves and their members stay in `groups.py`."""
+the installation groups projects include, each scope's order, and the record that the
+installation holds them (R3-6). The groups themselves and their members stay in `groups.py`."""
 
 from __future__ import annotations
 
@@ -10,9 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.accounts.domain.identifiers import GroupId
-from dmw.accounts.domain.permission_mapping import derived_id
-from dmw.accounts.domain.permission_migration import MigrationReport
+from dmw.accounts.domain.identifiers import GroupId, derived_id
 from dmw.accounts.domain.permission_sets import Grant, Override, SystemGroup
 from dmw.accounts.domain.permission_state import GroupInclusion, GroupOrder, GroupPermissions
 from dmw.kernel.ids import ProjectId, UserId
@@ -22,6 +20,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from dmw.accounts.domain.installation_groups import MigrationReport
     from dmw.accounts.domain.permission_sets import GrantSet
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
@@ -258,17 +257,6 @@ class PermissionMigrationRecords:
 
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
-
-    async def applied(self, name: str) -> MigrationReport | None:
-        document = await self._collection.find_one({"_id": name})
-        if document is None:
-            return None
-        stored = _PermissionMigrationDocument.from_document(document)
-        return MigrationReport(
-            projects=stored.projects,
-            release_snapshots=tuple(ProjectId(value) for value in stored.release_snapshots),
-            renamed_groups=tuple(GroupId(value) for value in stored.renamed_groups),
-        )
 
     async def applied_at(self, name: str) -> datetime | None:
         """When the migration ran to its end; None if it hasn't."""

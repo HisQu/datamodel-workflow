@@ -38,7 +38,6 @@ from dmw.threads.protocol.connector_messages import (
     TurnStatusMessage,
 )
 from dmw.threads.protocol.envelope import ErrorMessage
-from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -104,6 +103,8 @@ class MessageHandlers:
                 await connection.send(
                     outbound.capabilities_ack(self._parts.now(), message.message_id)
                 )
+                # Its live Threads' facts say whether their route runs now.
+                await self._live_threads_changed(connection.connector_id)
             case TurnAcceptedMessage():
                 accepted = message.payload
                 await self._turns.accepted(
@@ -210,7 +211,7 @@ class MessageHandlers:
             if str(key) in live_sessions:
                 await connection.send(
                     outbound.session_close(
-                        parts.now(), str(key), _close_reason(session.close_reason)
+                        parts.now(), str(key), outbound.close_reason_of(session.close_reason)
                     )
                 )
             else:
@@ -256,6 +257,10 @@ class MessageHandlers:
     # ------------------------------------------------------------ connector-wide
 
     async def connector_left(self, connector_id: ConnectorId) -> None:
+        await self._live_threads_changed(connector_id)
+
+    async def _live_threads_changed(self, connector_id: ConnectorId) -> None:
+        """The connector's live Threads say something new of it: its presence or its report."""
         threads = self._parts.storage.threads
         for thread in await threads.list_attached_to(connector_id, [ThreadState.LIVE]):
             await publish_state_changed(self._parts.events, threads, thread.thread_id)
@@ -283,10 +288,3 @@ class MessageHandlers:
                 turn, DmwError(ErrorCode.CONNECTOR_REVOKED, "The host's connector was revoked.")
             )
             await parts.runner.advance(turn.thread_id)
-
-
-def _close_reason(stored: str | None) -> AgentSessionCloseReason:
-    try:
-        return AgentSessionCloseReason(stored or AgentSessionCloseReason.RESET.value)
-    except ValueError:
-        return AgentSessionCloseReason.RESET

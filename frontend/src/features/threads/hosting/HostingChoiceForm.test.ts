@@ -73,9 +73,11 @@ it("goes live without the Thread's LLM where the PC's newest report no longer li
     ({ ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: modelIds.map((modelId) => ({ modelId, displayName: modelId })), reasoningEfforts: [] }] } }) as unknown as ListedConnector;
   // The dialog opened on a report listing model A; the picker's read (and its Refresh) finds only model B.
   vi.mocked(listConnectors).mockResolvedValueOnce([withModels(["model-a"])]).mockResolvedValue([withModels(["model-b"])]);
-  vi.mocked(listRouteOptions).mockResolvedValue(listing);
   const submitted: HostingChoice[] = [];
   const current = { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
+  // The server answers the Thread's own LLM too (CP-11): that PC doesn't run it now.
+  const notRun = { route: current.route, available: false, unavailableReason: "model_unavailable", routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: false, dropsDefaultReplyTools: false };
+  vi.mocked(listRouteOptions).mockResolvedValue({ ...listing, options: [notRun] });
   await act(async () => {
     root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
     await Promise.resolve();

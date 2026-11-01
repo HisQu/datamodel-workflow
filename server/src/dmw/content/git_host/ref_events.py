@@ -88,7 +88,7 @@ class RefEventLog:
         moves = [
             (str(update.name), update.expected, update.new)
             for update in updates
-            if not str(update.name).startswith(_IGNORED_PREFIXES) and update.expected != update.new
+            if not str(update.name).startswith(_IGNORED_PREFIXES) and update.moves
         ]
         return self._append(moves, context, generate_uuid7().hex)
 

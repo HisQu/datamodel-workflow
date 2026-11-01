@@ -71,7 +71,8 @@ export function StartStepRoute({ plan }: { plan: StepPlan }) {
 function StartStep({ value, draft, stepKey, picks }: { value: StartRoutesValue; draft: StartRouteDraft; stepKey: string; picks: boolean }) {
   const { t } = useTranslation();
   const own = draft.stepRoutes[stepKey];
-  const question = useQuestion(value, null);
+  // With the draft's routes, so the server answers this step's own route too (CP-11), as the default's question does.
+  const question = useQuestion(value, draft);
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listStartRouteOptions(question, id, signal, stepKey), [question, stepKey]);
   const { state, refresh } = useLlmChoices([draft.connectorId], optionsOf);
 

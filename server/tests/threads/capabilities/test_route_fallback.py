@@ -9,8 +9,12 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport
-from dmw.threads.capabilities.route_status import blocking_state, choose_route
+from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport, RouteUnavailability
+from dmw.threads.capabilities.route_status import (
+    blocking_state,
+    choose_route,
+    turn_route_unavailability,
+)
 from dmw.threads.protocol.values import Problem
 from dmw.threads.services.turns.turn_results import recorded_problem
 from tests.threads.fictional_threads import AGENT_ID, capability_report
@@ -31,7 +35,10 @@ def _report(**states: str | None) -> CapabilityReport:
             "problem": None,
             "base_url_host": f"{route_id}.example.invalid",
             "key_present": True,
-            "models": [],
+            "models": [
+                {"model_id": route.model_id, "display_name": route.model_id}
+                for route in (OPENAI, KISSKI)
+            ],
             "models_source": "provider_list",
             "models_observed_at": None,
             "api": "openai",
@@ -75,6 +82,31 @@ def test_every_allowed_route_blocked_or_none_chosen_is_a_capability_mismatch() -
     ]
     with pytest.raises(DmwError):
         choose_route((), report)
+
+
+def _with_agent(**changes: JsonValue) -> CapabilityReport:
+    report = capability_report()
+    agents = report["agents"]
+    assert isinstance(agents, list)
+    assert isinstance(agents[0], dict)
+    return CapabilityReport.model_validate({**report, "agents": [{**agents[0], **changes}]})
+
+
+def test_a_threads_replies_cannot_run_for_the_reason_preparation_and_dispatch_give() -> None:
+    """CP-11, Q-93, SOT-06a: what a Thread's facts say of its replies' route. A refused key
+    or spent credit blocks a route unless a fallback runs; an agent that lists no models is
+    not refused an explicit one, and one that lists models is refused one it doesn't list."""
+    refused = _report(openai="invalid_key", kisski="ok")
+    for blocked in (refused, _report(openai="insufficient_credits")):
+        assert turn_route_unavailability((OPENAI,), blocked) is RouteUnavailability.BLOCKED
+    assert turn_route_unavailability((OPENAI, KISSKI), refused) is None, "its fallback runs"
+    signed_out = _with_agent(status="not_logged_in")
+    assert turn_route_unavailability((AGENT,), signed_out) is RouteUnavailability.NOT_LOGGED_IN
+    explicit = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id="fictional-unlisted")
+    assert turn_route_unavailability((explicit,), _with_agent(models=[])) is None
+    unlisted = turn_route_unavailability((explicit,), _with_agent())
+    assert unlisted is RouteUnavailability.MODEL_UNAVAILABLE
+    assert turn_route_unavailability((), refused) is None, "no route: the composer asks for one"
 
 
 def _credits_problem() -> Problem:

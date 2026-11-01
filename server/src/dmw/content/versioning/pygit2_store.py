@@ -201,7 +201,8 @@ class Pygit2VersionStore:
             for update in ordered_updates:
                 if self.read_reference(update.name) != update.expected:
                     raise _reference_conflict(update.name, "moved since it was read")
-            for update in ordered_updates:
+            moves = [update for update in ordered_updates if update.moves]
+            for update in moves:  # Each other ref stays as it is, locked until the end.
                 if update.new is None:
                     transaction.remove(str(update.name))
                 else:

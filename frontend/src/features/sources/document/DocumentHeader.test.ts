@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { ALLOWED } from "../../../api/access/decisionFixtures";
 import i18n from "../../../i18n";
 import DocumentHeader from "./DocumentHeader";
 
@@ -23,6 +24,7 @@ const header = (corpusCommit: string | null) =>
     corpusVersion: corpusCommit === null ? null : { collectionId: "letters", commit: corpusCommit },
     segmentFocused: false,
     onStartThread: null,
+    starting: ALLOWED,
   });
 
 /** What a reader sees: the copy control's exact reference is meant for citing (F102 CP-02), as the visible-ids check reads it. */

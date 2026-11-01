@@ -3,14 +3,22 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { allowing } from "../../api/access/decisionFixtures";
+import { allowing, refused } from "../../api/access/decisionFixtures";
+import type { AccessRefusal, Decision } from "../../api/access/decisions";
 import type { PermittedAction } from "../../api/permittedActions";
 import i18n from "../../i18n";
 import AdministrationLayout from "./AdministrationLayout";
 
 const fixture = vi.hoisted(() => ({ permitted: new Set<string>() }));
+/** As module A serves them: every installation action, the ones not permitted refused with what would open them. */
+function decisions() {
+  const refusedHere: [PermittedAction, Decision<AccessRefusal>][] = [
+    ["manage_installation", refused({ needs: "change_installation", holders: [], deciders: [], canRequest: false })],
+  ];
+  return new Map([...refusedHere.filter(([action]) => !fixture.permitted.has(action)), ...allowing([...fixture.permitted] as PermittedAction[])]);
+}
 vi.mock("../../session/sessionContext", () => ({
-  useSession: () => ({ session: { status: "signedIn", session: { account: { displayName: "Ada Fictional" }, decisions: allowing([...fixture.permitted] as PermittedAction[]) } } }),
+  useSession: () => ({ session: { status: "signedIn", session: { account: { displayName: "Ada Fictional" }, decisions: decisions() } } }),
 }));
 
 let container: HTMLDivElement;
@@ -46,9 +54,13 @@ it("lets someone who manages accounts use Accounts and Groups, and nothing that 
   expect(tabs()).toEqual(["Accounts", "Groups"]);
   expect(container.textContent).toContain("The page itself");
 
+  // Opened by its address, a page whose permission one lacks says what is missing (GS-8), not that
+  // only administrators come in: this person does come in.
   await open("/administration/installation");
   expect(container.textContent).not.toContain("The page itself");
-  expect(container.textContent).toContain(i18n.t("administration.onlyAdministrators"));
+  expect(container.textContent).not.toContain(i18n.t("administration.onlyAdministrators"));
+  expect(container.textContent).toContain("You need “Change installation settings”");
+  expect(tabs()).toEqual(["Accounts", "Groups"]);
 });
 
 it("keeps Administration closed without an installation permission", async () => {

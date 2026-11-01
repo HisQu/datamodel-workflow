@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.capabilities.resolution import route_unavailability
+from dmw.threads.domain.capability_basis import RouteUnavailability
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -41,6 +43,10 @@ def blocking_state(route: TurnRoute, report: CapabilityReport | None) -> Provide
     return status.state
 
 
+def _usable(candidates: Sequence[TurnRoute], report: CapabilityReport | None) -> list[TurnRoute]:
+    return [route for route in candidates if blocking_state(route, report) is None]
+
+
 def choose_route(candidates: Sequence[TurnRoute], report: CapabilityReport | None) -> RouteChoice:
     """The first allowed route that is not blocked, and the next one after it."""
     if not candidates:
@@ -49,9 +55,9 @@ def choose_route(candidates: Sequence[TurnRoute], report: CapabilityReport | Non
             "The host has not chosen a route for this Thread yet.",
             details={"missing": ["route"]},
         )
-    states = [(route, blocking_state(route, report)) for route in candidates]
-    usable = [route for route, state in states if state is None]
+    usable = _usable(candidates, report)
     if not usable:
+        states = [(route, blocking_state(route, report)) for route in candidates]
         raise DmwError(
             ErrorCode.CAPABILITY_MISMATCH,
             "Every route this Thread allows has a refused key or no credit left.",
@@ -63,6 +69,18 @@ def choose_route(candidates: Sequence[TurnRoute], report: CapabilityReport | Non
             },
         )
     return RouteChoice(route=usable[0], next_route=usable[1] if len(usable) > 1 else None)
+
+
+def turn_route_unavailability(
+    candidates: Sequence[TurnRoute], report: CapabilityReport
+) -> RouteUnavailability | None:
+    """Why a turn allowed `candidates` can't run on `report`'s connector now: every one is
+    blocked, or the route `choose_route` takes is unavailable as dispatch decides it (CP-11).
+    `None` when it can run, or when no route is chosen yet."""
+    if not candidates:
+        return None
+    usable = _usable(candidates, report)
+    return route_unavailability(usable[0], report) if usable else RouteUnavailability.BLOCKED
 
 
 def route_label(route: TurnRoute) -> str:

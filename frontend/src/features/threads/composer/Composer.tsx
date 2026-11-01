@@ -1,4 +1,5 @@
 import { PaperAirplaneIcon } from "@heroicons/react/24/solid";
+import type { TFunction } from "i18next";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { newClientKey, postMessage } from "../../../api/threads/threadsApi";
@@ -11,7 +12,7 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
 import { asDecision } from "../page/viewerActions";
-import { describeComposer, type ComposerFacts } from "./answeringState";
+import { describeComposer, type AgentOutlook, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
 import { mentionsOf, toolsStillIn, type PickedTool } from "./mentions";
 import TurnControls from "./TurnControls";
@@ -26,6 +27,12 @@ import { messageWithReferences, ReferenceChips, removeFromChat, takeFromChat, us
 
 /** What Add… finds: library items `@` also inserts, by the same reference. */
 const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
+
+/** The outlook in words; why a route can't run is worded once, as the LLM choice words it. */
+function outlookWords(outlook: Exclude<AgentOutlook, "needsRoute">, t: TFunction): string {
+  if (typeof outlook === "string") return t(`threads.composer.outlook.${outlook}`);
+  return t("threads.composer.outlook.cannotRun", { reason: t(`threads.hosting.unavailable.${outlook.cannotRun}`) });
+}
 
 /** What `@` or Add… picked: an `@` suggestion or a library item. */
 interface PickedItem {
@@ -180,7 +187,7 @@ export default function Composer({ facts, onFork }: ComposerProps) {
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
-          {outlook.agentOutlook === null ? null : outlook.agentOutlook === "needsRoute" ? <ChooseAgent /> : t(`threads.composer.outlook.${outlook.agentOutlook}`)}
+          {outlook.agentOutlook === null ? null : outlook.agentOutlook === "needsRoute" ? <ChooseAgent /> : outlookWords(outlook.agentOutlook, t)}
         </p>
         <LibraryPicker
           projectId={projectId}

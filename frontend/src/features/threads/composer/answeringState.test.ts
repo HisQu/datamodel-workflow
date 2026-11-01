@@ -12,6 +12,7 @@ const LIVE_AND_IDLE: ComposerFacts = {
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
+  routeUnavailableBecause: null,
   turnOpen: false,
   openTurnAwaitsApproval: false,
   openTurnWaitsForSlot: false,
@@ -38,6 +39,16 @@ describe("composer answering state", () => {
     expect(outlook({ connectorOnline: false }).agentOutlook).toBe("waitsForHost");
     expect(outlook({ connectorAttached: false, connectorOnline: false }).agentOutlook).toBe("waitsForHost");
     expect(outlook({ threadState: "saved" }).agentOutlook).toBe("waitsForHost");
+  });
+
+  // Spec: CP-11, Q-93, SOT-06a: module C's answer for the Run's route, so the composer says what dispatch would do.
+  it("says the host's connector can't run the Run's route, for module C's reason", () => {
+    for (const reason of ["no_key", "blocked", "not_logged_in", "model_unavailable"] as const) {
+      expect(outlook({ routeUnavailableBecause: reason }).agentOutlook).toEqual({ cannotRun: reason });
+      expect(outlook({ routeUnavailableBecause: reason, turnOpen: true }).agentOutlook).toEqual({ cannotRun: reason });
+    }
+    // Offline, the connector's report may be old: it waits for the host first.
+    expect(outlook({ routeUnavailableBecause: "blocked", connectorOnline: false }).agentOutlook).toBe("waitsForHost");
   });
 
   it("asks for a route before anything else the agent needs", () => {

@@ -224,11 +224,16 @@ class FileChange:
 @dataclass(frozen=True, slots=True)
 class ReferenceUpdate:
     """Move `name` from `expected` to `new`. `None` as expected: the ref must not exist;
-    `None` as new: delete it."""
+    `None` as new: delete it. `new` equal to `expected` writes nothing: the ref is only
+    locked and checked, so the update is ordered against every writer of that ref."""
 
     name: ReferenceName
     expected: GitObjectId | None
     new: GitObjectId | None
+
+    @property
+    def moves(self) -> bool:
+        return self.new != self.expected
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,8 +274,8 @@ class VersionStore(Protocol):
 
     def update_references(self, updates: Sequence[ReferenceUpdate]) -> None:
         """Apply all updates atomically if every ref holds its expected value; otherwise
-        apply none and raise `CONTENT_VERSION_CONFLICT`. A ref locked by another writer is
-        the same conflict."""
+        apply none and raise `CONTENT_VERSION_CONFLICT`. Every named ref is locked for the
+        whole call, also one only checked; a ref another writer locked is the same conflict."""
         ...
 
     def read_reference(self, name: ReferenceName) -> GitObjectId | None: ...

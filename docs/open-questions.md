@@ -656,7 +656,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   - Rough sizes: largest corpus, number of concurrent users, and the memory available
     on the server.
   - Which end-to-end scenarios must pass for v2, and who signs them off?
-- **Status:** partly answered 2026-10-20: at most 50 users, 10 working at once for now; corpora up to a million entries (RG: about 160,000 regests in about 80,000 petitioner entries). The MVP is signed off by Johannes and Patrick together on 2026-10-21. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Status:** closed 2026-10-29 (J-03); remainders in Q-34, Q-141, Q-142 and A-5. Earlier scope and sign-off answers remain recorded below.
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 - **Decided 2026-10-29** (J-03, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1422`–`:1423`): "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too". NFR-1, NFR-8, NFR-9, NFR-10 and C-2 carry measured, reported targets that never gate a deployment, with looser first-deployment values where a row says so ([requirements §7](requirements.md#7-quality-requirements)). Its remainders went to their own owners: v2's acceptance scenarios to Q-141, public resolution of IRIs (the FAIR details) to Q-34, and the provenance ontology's version to A-5, which points to the RG seed's pin; NFR-2's FAIR details to Q-142. **Closed.**
 
@@ -748,7 +748,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** Decided on its own: Q-27 closed on 2026-10-29 with the quality targets only.
 - **Proposal (M6):** HTTP IRIs under one configured base, one path form per kind, resolved by the server: [ADR-0012](adr/0012-iris-under-one-configured-base.md), [knowledge-data.md K-4](components/knowledge-data.md#k-4--identifiers-proposal-for-q-34). A w3id.org redirect can sit in front later.
 - **Since 2026-10-20:** ADR-0012 is accepted and the hosted base sits behind w3id.org ([identifiers.md](components/identifiers.md), Q-77). What stays open is public resolution, this question's own.
-- **Status:** open
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2331)): released and exported things resolve for everyone; work in progress requires sign-in and project access (Q-142).
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-35 · Where the web app is served, and the API's path
@@ -1635,7 +1635,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (1) a real, explicit review by the importing curator, never automatic; (2) show who merged the imported change, without counting it as a review; (3) carry the source project's authors, reviewers and decisions through export and import as external history.
 - **Proposal:** keep the truthful display; (3) if historical reviews must be kept. Whether an external review can satisfy local policy is Johannes's decision.
 - **As built, provisionally, awaiting Johannes (2026-10-26, package `seed-format`, [seed-format.md](demo/mvp3/seed-format.md), ADR-0027 §7):** (3). Seed exports carry authors, transitions, decisions, original reviewed heads, comments and coverage as external evidence; only an administrator exports or restores it, since it carries emails. The review page shows it apart from local decisions, and it never counts as a local approval. A sent-back recording is replayed with a local `request_changes` decision under the operator's name, carrying the historical reason. Unknown actors become passwordless invited placeholders without memberships; signing up with their email mails a password-reset link, never the account. Matching needs verified email on both sides. Readers other than administrators see actor names only. Still Johannes's: whether external evidence may ever satisfy local policy (recommendation: never; explicit local review).
-- **Status:** open
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2332)): seeded items never count as reviewed or approved. His [25 Oct question](sources/johannes-intent-2026-10-25.md#L158) (lines 158–160) had gone unanswered.
 
 ### Q-139 · Binding an existing import to its source commit
 
@@ -1643,7 +1643,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (1) import the source normally at the baseline commit; (2) a verified binding: the server converts the named commit and selection and binds only if the result equals the existing import exactly; (3) future seeds carry verified source provenance.
 - **Proposal:** (2), with an explicit sample scope; (1) is the route until then. Who may bind, and how a sample counts against a source scope, are Johannes's decisions.
 - **As built, provisionally, awaiting Johannes (2026-10-26, package `seed-format`, [seed-format.md](demo/mvp3/seed-format.md), ADR-0027 §7):** (3) for new seeds. A seed's corpus evidence names the repository, exact commit, converter pin, selection (`all` or keys) and payload and segmentation digests. The server checks the digests, keys, metadata, segmentation and the merged converter version, then records the evidence with a normal merge. It does not rerun the converter, so the derivation stays a claim. A later connection takes the commit as its baseline only if the repository matches, the mirror has the commit, the preparer checked it and the evidence belongs to the corpus's current import. A sample keeps its scope: it stays `update_available`, and its next full import starts without an old commit. Existing seeds are not repaired; (2) stays a separate path and (1) stays available. Still Johannes's: who may bind, and how a sample counts against a source scope.
-- **Status:** open
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2333)): whoever may import into a corpus may bind it to its source commit; a sample never counts as the whole source. This follows his [25 Oct choice of (3)](sources/johannes-intent-2026-10-25.md#L162) (lines 162–165).
 
 ### Q-140 · Who may own a continuing grant to a private repository
 
@@ -1652,7 +1652,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) is the safe default and needs no new role. (b) and (c) need an accepted management action, a service actor for update Threads (today the caller hosts them, D-18, Q-124 (a)) and a rule for who may disconnect. For RG_data and Ontology-Development the report recommends (c) only when the HisQu organisation approves the project's audience.
 - **Proposal:** (a) now; (c) once Johannes names who approves a project grant and who hosts its update Threads.
 - **As built, provisionally, awaiting Johannes (2026-10-27, package `github-connection`):** (a). `ConnectionOwnerKind.PROJECT` exists and every path refuses it. Binding a repository is the importing person's consent to copying it for the project's members, and the Cloud form asks for it explicitly.
-- **Status:** open
+- **Status:** decided for now, 2026-10-27 ([his words](sources/johannes-intent-2026-10-26.md#L684), lines 684–687: “Agree”): (a); (c) waits for the HisQu repository owners' agreement, then who approves a project grant and hosts its update Threads.
 
 ### Q-141 · Which end-to-end scenarios v2 must pass
 
@@ -1663,7 +1663,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** the consolidation's W-42 ("live acceptance at one commit") runs one scripted round per
   wave; NFR-1's live rounds already script connect a PC, start a Workflow on an entry, review and
   accept.
-- **Status:** open
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2329): “yes we already agreed on 3”): three end-to-end runs, one per 20 Oct acceptance criterion, walked by Lotta or Patrick; UC-1 to UC-10 run alongside as a non-blocking regression list.
 
 ### Q-142 · The FAIR details of NFR-2
 
@@ -1673,4 +1673,52 @@ Format: context · options · input (evidence from v1 or practice) · status.
   FAIR details were not part of them. Public resolution of IRIs is Q-34's own question.
 - **Open:** which metadata each kind carries, under which licence by default, and how a
   version stays retrievable once its project is archived.
-- **Status:** open
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2331): “yes”): CC BY 4.0 by default, changeable by the project before first export; released and exported things open to everyone and remain retrievable after archival. Metadata follows Dublin Core and DCAT; work in progress requires project access (Q-34).
+
+### Q-143 · Recorded-history replays (D-13)
+
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2330)): keep the built replay behaviour; only installation administrators may mark recorded-history replays, SHACL violations do not block those replays, and an inconsistency still blocks.
+
+### Q-144 · NRESE November goal
+
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2334)): confirm the reversible NRESE-backed RDF profile for data model checks and ResearchSpace publication, with text/vector search qualified separately; start the 2-day probe once Q-141's MVP runs pass.
+
+### Q-145 · Turn-status design
+
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2308), lines 2308–2313): the turn record alone writes status through one allowed-moves table; the first result is kept and blocks later starts. All three defaults accepted: rehearse then upgrade stored records once at startup; add direct failed edges for server-ended unsent turns; report and leave old finished records without results alone.
+
+### Q-146 · HisQu/Embedding licence (E-1)
+
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2315), lines 2315–2320): Apache-2.0.
+
+### Q-147 · Step condition ownership (D-10)
+
+- **Status:** decided 2026-11-01 ([his words](sources/johannes-intent-2026-10-26.md#L2315), lines 2315–2320): (b), the condition belongs on the review step itself.
+
+### Q-148 · Who decides contested items in the ontology slicer's gold set
+
+- **Context:** the ontology slicer (ontology compaction, haiu's method in DMW) is measured against a gold set. Some
+  items are contested, for example `Weihe Aufschub` against `Weihe Beschleunigung`, `Entsendung`, and entries with no
+  event (`.local/ux-review/ontology-compaction/report.md`, Q-OS-4).
+- **Options:** (a) Johannes; (b) Daniel; (c) the historians.
+- **Input:** Johannes, 27 Oct: "This will be discussed if we get a good overview over what our tool does and understand
+  and own it, then we ll discuss these cases with the historians. So first finish that." (`:835`). The builder prepares
+  `questions-for-historians.md`.
+- **Proposal:** (c), with the prepared questions, once the slicer is finished and its before-and-after measurement
+  stands.
+- **Status:** deferred by Johannes until the tool is finished
+
+### Q-149 · When the process ontology's 2.0.0 ships
+
+- **Context:** F29 says "adding: minor; removing or changing meaning: major". On 29 Oct Johannes chose "(b) collect the
+  breaking changes into one 2.0.0 that ships together with the SHACL change" and asked "Collect some more, what are the
+  changes right now?" (`:1722`–`:1724`). The candidates so far are selector kinds and `dmwp:modelUse` as terms instead
+  of strings, plus the P-9 and ADR-0026 gaps (relay, 29 Oct about 15:50). `dmw-process.ttl` is at `1.2.0-dev`.
+- **Options:**
+  - (a) Ship 2.0.0 once the listed candidates are built.
+  - (b) Ship at a fixed date with what is ready.
+  - (c) Keep collecting until a named feature needs a breaking change.
+- **Input:** a major release is his. Stored data that uses the changed terms needs a migration, proven on a
+  disposable copy, because the server database is permanent.
+- **Proposal:** (a). The orchestrator brings him the list with each change's migration when it is complete.
+- **Status:** open (collecting)

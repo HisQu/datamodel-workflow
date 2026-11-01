@@ -15,8 +15,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import GroupMember
+from dmw.accounts.domain.installation_groups import MIGRATION_NAME
 from dmw.accounts.domain.permission_history import GroupChangeRecord, PermissionChange
-from dmw.accounts.domain.permission_mapping import MIGRATION_NAME
 from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, account_wait
 from dmw.kernel.config import SignUpApproval
 

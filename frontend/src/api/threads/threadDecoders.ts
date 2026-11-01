@@ -1,5 +1,6 @@
 import { REFUSAL_CONCERNS, readRemedy } from "../access/decisions";
 import { enumMembers, type ApiSchema } from "../apiSchema";
+import type { RouteUnavailability } from "../connectorStatus";
 import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 import {
   readThreadEntry,
@@ -126,6 +127,8 @@ export interface ThreadOverview {
   readonly host: string;
   readonly attachedConnector: string | null;
   readonly connectorOnline: boolean;
+  /** Why the attached connector can't run its replies now, as module C decides it for dispatch (CP-11); `null` when it can. */
+  readonly routeUnavailableBecause: RouteUnavailability | null;
   /** The Workflow version it follows (`projection.workflow`), or `null` for a free Thread. */
   readonly workflow: string | null;
   /** Each switch away from a Workflow, in order, as its entry recorded it (F126): what the Thread followed before. */
@@ -300,7 +303,8 @@ export function withFacts(identity: ThreadIdentity, facts: ThreadFacts, viewer: 
     host: facts.host,
     attachedConnector: facts.attached_connector,
     connectorOnline: facts.connector_online,
-    workflow: facts.projection.workflow?.reference ?? null,
+    routeUnavailableBecause: facts.route_unavailable_because,
+    workflow:facts.projection.workflow?.reference ?? null,
     departures: (facts.departures ?? []).map((departure) => ({ workflow: departure.workflow, afterStep: departure.after_step })),
     settings: facts.settings,
     bindings: facts.bindings,

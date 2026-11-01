@@ -19,6 +19,8 @@ from tests.content.corpus.test_corpus_segment_changes import ACTOR, PROVENANCE
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from dmw.content import ContentModule
     from dmw.content.public.services import CorpusChangeSetView
     from tests.content.in_memory_records import InMemoryContentRecords
@@ -28,11 +30,10 @@ pytestmark = pytest.mark.asyncio
 _KEY = "tool-turn:fictional-turn:documents"
 
 
-async def test_a_repeated_keyed_import_resumes_its_change_set(
+async def keyed_corpus_import(
     content_module: ContentModule,
-    content_records: InMemoryContentRecords,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+) -> Callable[[], Awaitable[CorpusChangeSetView | None]]:
+    """The same keyed import into a new corpus that holds documents, each call."""
     corpus = await content_module.corpora.create_corpus(
         project_id=ProjectId.generate(),
         name="Invented register",
@@ -64,6 +65,15 @@ async def test_a_repeated_keyed_import_resumes_its_change_set(
             client_key=_KEY,
         )
 
+    return propose
+
+
+async def test_a_repeated_keyed_import_resumes_its_change_set(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    propose = await keyed_corpus_import(content_module)
     with monkeypatch.context() as patch:
         # The process stops after opening the change set, before the import's commit.
         patch.setattr(proposal_retries, "commit_on_branch", Mock(side_effect=OSError("stop")))
@@ -76,5 +86,6 @@ async def test_a_repeated_keyed_import_resumes_its_change_set(
     assert again is not None
     assert again.record.change_set_id == resumed.record.change_set_id
     assert resumed.head != resumed.record.base_commit, "the import is committed"
+    corpus_id = resumed.record.collection_id
     opened = await content_records.change_sets.list_for_collection(corpus_id, None, 10)
     assert [record.change_set_id for record in opened] == [resumed.record.change_set_id]

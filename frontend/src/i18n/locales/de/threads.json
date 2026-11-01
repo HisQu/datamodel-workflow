@@ -12,6 +12,7 @@
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
+      "cannotRun": "Der Agent kann auf dem PC des Hosts nicht antworten: {{reason}}.",
       "joinsAfterApproval": "Ein Werkzeug wartet auf seine Freigabe auf dem PC des Hosts. Ihre Nachricht wartet und geht mit, sobald dieser Schritt gelaufen ist.",
       "joinsAfterSlot": "Der Zug wartet auf einen freien Platz auf dem PC des Hosts und startet von selbst. Ihre Nachricht wartet und geht mit dem Zug danach mit.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
@@ -542,8 +543,6 @@
       "intro": "Wählen Sie Ergebnisse, Ziel und Lizenz und prüfen Sie dann die Veröffentlichung.",
       "noWorkflowBody": "Keiner der Workflows dieses Projekts erstellt eine Veröffentlichung. Seine Bibliotheksversion ist vielleicht älter als der Veröffentlichungs-Workflow; ein Bibliotheks-Update bringt ihn.",
       "noWorkflowTitle": "Kein Veröffentlichungs-Workflow",
-      "notPermittedBody": "Nur Personen, deren Rolle veröffentlichen darf, starten eine Veröffentlichung. Eine Projektadministration legt das in den Projekteinstellungen fest.",
-      "notPermittedTitle": "Du darfst hier nicht veröffentlichen",
       "threadTitle": "Wissensdaten veröffentlichen"
     },
     "run": {

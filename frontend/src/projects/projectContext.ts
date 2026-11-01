@@ -42,3 +42,9 @@ export function chosenProjectDecision(context: ProjectContextValue, action: Perm
   const chosen = context.selectedProject;
   return chosen?.status === "loaded" ? decisionOn(chosen.value.decisions, action, chosen.value.project.projectId) : unlisted(context.selectedProjectId);
 }
+
+/** The user's decision on `action` in `projectId`, which a view beside the chosen project may show: known for the
+ * chosen project only, so in any other it isn't offered. */
+export function projectDecision(context: ProjectContextValue, projectId: string, action: PermittedAction): Decision<AccessRefusal> {
+  return context.selectedProjectId === projectId ? chosenProjectDecision(context, action) : unlisted(projectId);
+}

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { Decision } from "../../../api/access/decisions";
 import type { DatasetVersionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { publishToResearchSpace } from "../../../api/knowledgeData/releasesApi";
 import type { ReleaseSummary, ResearchSpaceProject } from "../../../api/knowledgeData/releaseDecoders";
@@ -9,21 +10,22 @@ import ResearchSpaceState from "./ResearchSpaceState";
 
 /**
  * A version's state in ResearchSpace (K-13), and "Publish to ResearchSpace" for a checked
- * version that is not live there: when the project publishes and the installation has one.
+ * version that is not live there: when the project publishes and the installation has one. It
+ * takes the decision on releasing, which publishing needs too (`releaseDecision`, GS-8).
  */
 export default function PublishToResearchSpace({
   datasetId,
   version,
   researchSpace,
   release,
-  canPublish,
+  publishing,
   onPublished,
 }: {
   datasetId: string;
   version: DatasetVersionSummary;
   researchSpace: ResearchSpaceProject;
   release: ReleaseSummary | null;
-  canPublish: boolean;
+  publishing: Decision;
   onPublished: () => void;
 }) {
   const { t } = useTranslation();
@@ -31,7 +33,7 @@ export default function PublishToResearchSpace({
   if (!researchSpace.available) return null;
   const live = release?.liveInResearchSpace ?? false;
   const publication = release?.researchSpace ?? null;
-  const offered = canPublish && researchSpace.publishes && version.checksStatus === "pass" && !live;
+  const offered = researchSpace.publishes && version.checksStatus === "pass" && !live;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="app-text-muted text-xs">{t("data.researchSpace.label")}</span>
@@ -40,6 +42,7 @@ export default function PublishToResearchSpace({
       {offered ? (
         <AppButton
           size="sm"
+          requires={publishing}
           disabled={submission.state.status === "submitting"}
           onClick={() => {
             submission.submit(async () => {

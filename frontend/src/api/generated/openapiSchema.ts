@@ -15333,7 +15333,7 @@ export interface components {
         /**
          * RouteUnavailability
          * @description Why a connector can't run a route now (CP-11): the one answer route options, dispatch,
-         *     the connector listing, setup and the provider cards give.
+         *     the connector listing, setup, the provider cards and a Thread's facts give.
          * @enum {string}
          */
         RouteUnavailability: "not_installed" | "not_logged_in" | "failed" | "no_key" | "blocked" | "model_unavailable";
@@ -17424,6 +17424,12 @@ export interface components {
             /** @description What became of the latest change set the Thread proposed or reviews (ADR-0026-D4). */
             latest_outcome?: components["schemas"]["OutcomeNoticePayload"] | null;
             projection: components["schemas"]["ThreadProjection"];
+            /**
+             * @description Why the attached connector can't run the Thread's replies now, by its latest report,
+             *     as preparation and dispatch decide it (CP-11, Q-93); `None` when it can, or when no
+             *     connector is attached or no route is chosen.
+             */
+            route_unavailable_because: components["schemas"]["RouteUnavailability"] | null;
             /**
              * Serves Participants
              * @description The attached connector also runs other participants' turns (a server host,

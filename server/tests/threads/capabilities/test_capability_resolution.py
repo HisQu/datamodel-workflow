@@ -21,14 +21,11 @@ from dmw.threads import (
     CapabilityReport,
     CapabilitySource,
     RequirementOutcome,
+    RouteUnavailability,
 )
 from dmw.threads.capabilities.matching import RequirementEvaluation, evaluate_requirements
 from dmw.threads.capabilities.overrides import load_installation_rules, project_rules
-from dmw.threads.capabilities.resolution import (
-    RouteUnavailability,
-    api_route_unavailability,
-    route_capabilities,
-)
+from dmw.threads.capabilities.resolution import api_route_unavailability, route_capabilities
 from dmw.threads.protocol.capabilities import (
     FactProvenance,
     ProviderRouteState,

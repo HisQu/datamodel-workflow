@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { Decision } from "../../../api/access/decisions";
 import { changeProjectRules, type ProjectSettings } from "../../../api/settingsApi";
 import ReasonedChangeForm from "../../../ui/forms/ReasonedChangeForm";
 import Section from "../../../ui/forms/Section";
@@ -10,7 +11,7 @@ interface RulesSectionsProps {
   projectId: string;
   settings: ProjectSettings;
   /** The project's decision on changing its rules. */
-  mayChange: boolean;
+  changing: Decision;
   onChanged: () => void;
 }
 
@@ -21,7 +22,7 @@ interface RulesSectionsProps {
  * may list the projects that pin it from those the user can see (JD-2). What the installation
  * sets is the administrators' page, not repeated here.
  */
-export default function RulesSections({ projectId, settings, mayChange, onChanged }: RulesSectionsProps) {
+export default function RulesSections({ projectId, settings, changing, onChanged }: RulesSectionsProps) {
   const { t } = useTranslation();
   const { projects } = useProjects();
   const pinningChoices = projects.status === "loaded" ? projects.value.filter((project) => project.projectId !== projectId) : [];
@@ -30,7 +31,7 @@ export default function RulesSections({ projectId, settings, mayChange, onChange
       <Section title={t("projects.settings.rules.title")}>
         <ReasonedChangeForm
           value={settings.rules}
-          mayChange={mayChange}
+          requires={changing}
           onSave={async (rules, reason) => { await changeProjectRules(projectId, rules, reason); onChanged(); }}
         >
           {(rules, onChange) => <ProjectRulesFields rules={rules} pinningChoices={pinningChoices} onChange={onChange} />}

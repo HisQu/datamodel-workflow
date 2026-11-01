@@ -235,6 +235,13 @@ files are rewritten in place today (`content/git_host/mirror.py`, F102 S-04, fix
 **Upgrade:** take a backup, put the new commit's code in place (D-3), then `just deploy-check`
 and `just deploy-up`. The data volumes stay.
 
+**Upgrade stops.** A database from before groups as permission sets (any commit before
+7957a4150) moves only at the start of 7957a4150: deploy that commit once, see it start, then
+the commit you want. A later release refuses to start on such a database and names the stop
+([accounts.md GS-10](components/accounts.md#gs-10--the-move-and-the-upgrade-stop)). This holds
+after a restore too: a backup taken before its database moved (the live server's: before the
+switch to 7957a4150 on 1 Nov 2026) goes through 7957a4150 again.
+
 **Roll back:** put the previous commit's code back and `just deploy-up`. If the new version
 changed stored data, also `just deploy-restore` the backup taken before the upgrade.
 

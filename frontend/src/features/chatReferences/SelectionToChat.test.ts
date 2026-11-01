@@ -2,7 +2,9 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { allowing, refused } from "../../api/access/decisionFixtures";
 import i18n from "../../i18n";
+import type * as ProjectContext from "../../projects/projectContext";
 import { useChatDestination, type ChatDestination } from "./referenceTray";
 import SelectionToChat, { AskInChatButton } from "./SelectionToChat";
 import { removeFromChat } from "./referenceTray";
@@ -10,9 +12,15 @@ import { removeFromChat } from "./referenceTray";
 const prepare = vi.hoisted(() => vi.fn());
 const open = vi.hoisted(() => vi.fn());
 vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ open }) }));
-// Whether the viewer may start Threads in the project, as the project context answers it.
+// Whether the viewer may start Threads in the chosen project, as its overview serves the decision.
 const permits = vi.hoisted(() => ({ start: true, selected: "fictional" }));
-vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: permits.selected }), chosenProjectDecision: () => ({ refusal: permits.start ? null : "missing_permission", concern: permits.start ? null : "viewer", remedy: null, projectId: null }) }));
+vi.mock("../../projects/projectContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof ProjectContext>()),
+  useProjects: () => ({
+    selectedProjectId: permits.selected,
+    selectedProject: { status: "loaded", value: { project: { projectId: permits.selected }, decisions: permits.start ? allowing(["propose_change"]) : new Map([["propose_change", refused()]]) } },
+  }),
+}));
 vi.mock("../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }), useHerePath: () => "/documents/fictional@1" }));
 
 /** A Thread's composer open in this window, as the Thread view mounts it. */
@@ -130,12 +138,18 @@ describe("selected text sent to the chat (F96)", () => {
     expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
   });
 
-  it("waits without offering a new Thread to a reader who may not start one (Sol F1)", async () => {
+  // Spec (permissions slice 4): Sol F1 kept a reader from starting one; since GS-8 and redesign R3-5 the
+  // offer takes the decision, so a reader sees it unavailable, with why (P-B), and it starts nothing.
+  it("waits, and shows a reader who may not start a new Thread why, starting nothing (Sol F1, GS-8)", async () => {
     permits.start = false;
     await select("Abbot Wido");
     await ask();
     expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.waiting"));
-    expect(button(i18n.t("chatReferences.newThread"))).toBeUndefined();
+    const offer = button(i18n.t("chatReferences.newThread"));
+    expect(offer?.getAttribute("aria-disabled")).toBe("true");
+    expect(host.ownerDocument.body.textContent).toContain(i18n.t("refusals.missing_permission"));
+    await act(async () => { offer?.click(); await Promise.resolve(); });
+    expect(prepare).not.toHaveBeenCalled();
   });
 
   it("waits without offering a new Thread when the reference's project is not the one whose permissions are known (Sol G1)", async () => {

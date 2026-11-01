@@ -33,7 +33,6 @@ from dmw.threads.capabilities.resolution import (
     CapabilityClaim,
     ResolvedCapability,
     RouteCapabilities,
-    RouteUnavailability,
     agent_unavailability,
     api_route_unavailability,
 )
@@ -57,6 +56,7 @@ from dmw.threads.domain.capability_basis import (
     CapabilitySource,
     RequirementBasis,
     RequirementOutcome,
+    RouteUnavailability,
     TurnCapabilityBasis,
 )
 from dmw.threads.domain.entries import (

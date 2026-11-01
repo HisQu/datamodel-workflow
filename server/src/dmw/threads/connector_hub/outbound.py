@@ -211,6 +211,14 @@ def session_close(now: datetime, session_key: str, reason: AgentSessionCloseReas
     )
 
 
+def close_reason_of(stored: str | None) -> AgentSessionCloseReason:
+    """The reason a session's record keeps, as `session_close` sends it again."""
+    try:
+        return AgentSessionCloseReason(stored or AgentSessionCloseReason.RESET.value)
+    except ValueError:
+        return AgentSessionCloseReason.RESET
+
+
 def capabilities_refresh(now: datetime, agent_id: str | None) -> str:
     return encode_server_message(
         CapabilitiesRefreshMessage.model_validate(
