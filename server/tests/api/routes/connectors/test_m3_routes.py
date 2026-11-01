@@ -70,7 +70,7 @@ def _outsider(client: TestClient, administrator: dict[str, str]) -> dict[str, st
     invitation = client.post(
         "/api/accounts/invitations",
         headers=administrator,
-        json={"email": OUTSIDER_EMAIL, "account_role": "member", "membership": None},
+        json={"email": OUTSIDER_EMAIL, "account_role": "member"},
     )
     assert invitation.status_code == 201, invitation.text
     accepted = client.post(

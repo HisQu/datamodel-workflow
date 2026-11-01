@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from fastapi.testclient import TestClient
 
-from dmw.accounts import CompanionAppId, Principal
+from dmw.accounts import CompanionAppId, Principal, SystemGroup
 from dmw.api.application import create_app
 from dmw.api.companion_proposals import CompanionProposals
 from dmw.api.resources import ApplicationResources
@@ -380,12 +380,7 @@ def release(api: ApiWorld, library_project_id: str) -> Released:
         _, user_id = _member(
             api,
             f"{name}@example.invalid",
-            None
-            if name == "outsider"
-            else {
-                "project_id": api.project_id,
-                "role": "contributor",
-            },
+            None if name == "outsider" else SystemGroup.CONTRIBUTORS,
         )
         assert api.client.portal is not None
         people.append(Historian(user_id, api.client.portal.call(link, user_id)))

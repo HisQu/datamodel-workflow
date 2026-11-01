@@ -85,7 +85,7 @@ def test_publishing_is_a_project_rule_module_d_reads(api_world: ApiWorld) -> Non
     contributor, _ = member(
         world,
         "cy.contributor@example.invalid",
-        {"project_id": world.project_id, "role": "contributor"},
+        SystemGroup.CONTRIBUTORS,
     )
     read = ok(client.get(researchspace, headers=contributor))
     assert (read["available"], read["publishes"], read["live"]) == (False, False, None)
@@ -110,7 +110,7 @@ def test_only_groups_that_hold_releases_make_them(api_world: ApiWorld) -> None:
     contributor, _ = member(
         world,
         "cy.releaser@example.invalid",
-        {"project_id": world.project_id, "role": "contributor"},
+        SystemGroup.CONTRIBUTORS,
     )
     releases = f"/api/projects/{world.project_id}/releases"
     request = {"metadata": METADATA, "members": [source], "expected_latest_version": 0}
