@@ -44,15 +44,8 @@ def _tree(path: Path) -> ast.Module | None:
 def corpus_paging_sites(path: Path) -> Iterator[int]:
     """A list_documents call in a loop or comprehension, counted once per source line."""
     tree = _tree(path)
-    loops = (
-        ast.For,
-        ast.AsyncFor,
-        ast.While,
-        ast.ListComp,
-        ast.SetComp,
-        ast.DictComp,
-        ast.GeneratorExp,
-    )
+    loops = (ast.For, ast.AsyncFor, ast.While)
+    loops += (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
     lines = (
         {
             node.lineno
