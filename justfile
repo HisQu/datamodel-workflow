@@ -48,8 +48,6 @@ nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1"
 workers := env("CHECK_WORKERS", "")
 # The connector data folder whose dedicated agent logins `just verify`'s live turns use; empty: the shared checkout's (.claude/skills/verify/live_acp_turn.mjs).
 connector_data := env("DMW_CONNECTOR_DATA_DIRECTORY", "")
-# More Docker labels for the disposable stack `check-visible-ids` starts, space-separated KEY=VALUE: `just gate` sets its run's, so its cleanup finds the stack after an interrupt.
-stack_labels := ""
 
 # List the recipes.
 default:
@@ -153,7 +151,7 @@ deploy-backup:
 deploy-restore folder:
     {{deploy}} restore {{quote(folder)}}
 
-# Rehearse a deploy of a commit (default HEAD) on this PC under a fleet hold (FLEET_OWNER = your thread): the production stack with Caddy's own CA on https://localhost:18443, labelled, memory sampled, taken down at the end (`--hours 2`; `--keep` keeps its volumes and images; `--decides "<the deploy that waits on it>"` ranks it with merge gates). .local/rehearsals/<name>/ready.json appears once it runs.
+# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (FLEET_OWNER = your thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad and fictional Runs), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list and every sign-in; `--decides "<the deploy that waits on it>"` ranks it with merge gates.
 [windows]
 [positional-arguments]
 deploy-rehearse *options:
@@ -167,10 +165,6 @@ deploy-rehearse *options:
 [positional-arguments]
 deploy-rehearse *options:
     python scripts/deploy_rehearse.py submit "$@"
-
-# End a rehearsal early: its hold takes the stack down within half a minute.
-deploy-rehearse-stop name:
-    {{script}} scripts/deploy_rehearse.py stop {{quote(name)}}
 
 # ---------------------------------------------------------------- use it
 
@@ -343,7 +337,7 @@ _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
     node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
-# The gate before a push, on clean snapshots of HEAD (a gate whose HEAD lacks origin/v2 checks HEAD merged onto it; `--purpose merge` refuses such a HEAD): one fleet job for each lane, waited for together; it fails if any lane fails (scripts/gate.py; lanes in scripts/gate_runner/plan.py, jobs in fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER). Without `--purpose`, a builder's gate: the static lane (every static check, the database-free server tests included, none reused), the server tests the change mirrors against a disposable in-memory MongoDB, and the stages its paths select at the tip (the exchange test, the packaged install, the tray). `--tests PATH ...` runs only those server tests. `--purpose build` (a builder's L3 proof) or `--purpose merge --decides "<batch> at <tip>"` (the integrator's and orchestrator's batch, merge and deploy gates) runs a full gate: the static checks; the server suite as its declared shards (`SHARDS` in plan.py), each its own job against its own disposable databases in parallel workers, and the exchange test against the exchange stack (a host without the pinned NRESE image builds it once, `just nrese-build`), failing if a database or exchange test is skipped (`--workers N`); `just check-visible-ids` (P-I); and `just test-connector-install-linux` and `just check-tray` when the change touches them. A merge gate's jobs carry the fleet's merge-gate priority class.
+# The gate before a push, on clean snapshots of HEAD (a gate whose HEAD lacks origin/v2 checks HEAD merged onto it; `--purpose merge` refuses such a HEAD): one fleet job for each lane, waited for together; it fails if any lane fails (scripts/gate.py; lanes in scripts/gate_runner/plan.py, jobs in fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER). Without `--purpose`, a builder's gate: the static lane (every static check, the database-free server tests included, none reused), the server tests the change mirrors against a disposable in-memory MongoDB, and the stages its paths select at the tip (the exchange test, the packaged install, the tray). `--tests PATH ...` runs only those server tests and `--stages LANE ...` only those stage lanes (`STAGE_LANES` in plan.py), each its own fleet job after the quick checks, so a builder can measure one. `--purpose build` (a builder's L3 proof) or `--purpose merge --decides "<batch> at <tip>"` (the integrator's and orchestrator's batch, merge and deploy gates) runs a full gate: the static checks; the server suite as its declared shards (`SHARDS` in plan.py), each its own job against its own disposable databases in parallel workers, and the exchange test against the exchange stack (a host without the pinned NRESE image builds it once, `just nrese-build`), failing if a database or exchange test is skipped (`--workers N`); `just check-visible-ids` (P-I); and `just test-connector-install-linux` and `just check-tray` when the change touches them. A merge gate's jobs carry the fleet's merge-gate priority class.
 # `--dry-run` prints the jobs. `just gate --plan` starts nothing: it prints HEAD's change level against origin/v2 (L0-L3, `--raise L3 --reason TEXT` raises it), its L3 triggers and what the level asks (scripts/gate_runner/levels.py; path risks in scripts/code_map.toml `[risks]`), then the lanes each gate runs. Each option arrives intact, so a `--decides` text may hold spaces. It waits (`--deadline MINUTES`) and prints each job's summary. `--local` runs the lanes here, one after another (never `--purpose merge`); so does a gate whose coordinator can't be reached, never one the fleet holds back.
 # Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
@@ -435,7 +429,7 @@ check-scripts-types:
     uv run --directory server mypy --platform win32 --exclude /demo/ ../scripts
     uv run --directory server mypy --platform linux --exclude /demo/ ../scripts
 
-# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
+# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a Docker container, volume or network labelled outside docker_labels.py (batch 19), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 [group('quick')]
 check-one-owner:
     python scripts/check_one_owner.py
@@ -489,7 +483,7 @@ check-browser:
 
 # P-I (F94), also a phase of `just gate`: the main pages, headless on a fictional world (a disposable MongoDB, the web dev server on free ports), show no raw IDs, hashes or URNs beyond frontend/scripts/visible-ids-baseline.json; `--list` prints each, `--shots <folder>` saves screenshots in English and German.
 check-visible-ids *flags: check-browser
-    python scripts/mongo_search.py run --owner visible-ids {{ replace_regex(stack_labels, '(\S+)', '--label $1') }} dmw-visible-ids-{{uuid()}} uv run --directory server python -m tests.e2e.visible_text_world {{flags}}
+    python scripts/mongo_search.py run --owner visible-ids dmw-visible-ids-{{uuid()}} uv run --directory server python -m tests.e2e.visible_text_world {{flags}}
 
 # Type check, lint, tests, provider boundary and build of the connector.
 check-connector:
@@ -507,7 +501,7 @@ test-tray-update-signing:
 
 # The Linux packaged connector end to end (RE-7): build HEAD's release in a limited container (or use `folder`), install and pair on a clean PC, run a real library Python tool through its own runtime, upgrade and remove it. Needs Docker; owned resources go on exit; time and cgroup memory peaks are printed.
 test-connector-install-linux folder="":
-    bash connector/packaging/unix/test-install-linux.sh {{ replace_regex(stack_labels, '(\S+)', '--label $1') }} {{ if folder == "" { "" } else { quote(folder) } }}
+    bash connector/packaging/unix/test-install-linux.sh {{ if folder == "" { "" } else { quote(folder) } }}
 
 # Build the connector as one executable (connector/dist-sea/); the release job builds the tray and installer around it (docs/connector-release.md).
 package-connector:

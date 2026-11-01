@@ -31,14 +31,14 @@ const approval: ToolApproval = {
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.viewerIsHost = true;
-  context.openTurn = { turnId: "tool-turn", executor: "tool", state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, awaitingApproval: true, waitingForSlotSince: null };
+  context.openTurn = { turnId: "tool-turn", executor: "tool", state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "approval", waitingForSlotSince: null };
   context.runApprovals = new Map([["tool-turn", approval]]);
 });
 
 // Spec: RL-1 and TA-6: the activity indicator offers the host an answer, also for a tool called by an agent.
 it.each(["tool", "agent"] as const)("offers one inline approval beside Cancel while the open turn is %s", (executor) => {
   if (context.openTurn === null) throw new Error("The fixture needs an open turn");
-  if (executor === "agent") context.openTurn = { ...context.openTurn, turnId: "agent-turn", executor, state: "running", awaitingApproval: false, waitingForSlotSince: null };
+  if (executor === "agent") context.openTurn = { ...context.openTurn, turnId: "agent-turn", executor, state: "running", displayState: "approval", waitingForSlotSince: null };
   const markup = renderToStaticMarkup(createElement(TurnControls));
   // VF0-J1-01: the heading names the step by its reviewed name; the protocol name waits behind Details.
   expect(markup).toContain("Prepare the entry wants to run on Desk PC");
@@ -58,7 +58,7 @@ it("leaves the answer to the host when another participant sees the activity", (
 // Spec: X-2. A turn the host's PC has no free slot for waits, says where, and can be cancelled.
 it("says a turn waiting for a free slot waits on the host's PC, never that the agent works", () => {
   context.runApprovals = new Map();
-  context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, awaitingApproval: false, waitingForSlotSince: "2026-10-29T00:00:05Z" };
+  context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "slot", waitingForSlotSince: "2026-10-29T00:00:05Z" };
   const markup = renderToStaticMarkup(createElement(TurnControls));
   expect(markup).toContain("Waiting for a free slot on Desk PC");
   expect(markup).not.toContain("Agent working");
@@ -67,4 +67,22 @@ it("says a turn waiting for a free slot waits on the host's PC, never that the a
 
   context.viewerIsHost = false;
   expect(renderToStaticMarkup(createElement(TurnControls))).toContain("Waiting for a free slot on the host&#x27;s PC");
+});
+
+// Spec: Sol code review c1 C1-03 / c2 I1 (WD-4 L-2a): a turn whose record ended before its result entry, as a cancel
+// publishes, isn't working: no spinner beside it.
+it("shows no spinner for a turn C says ended, as a cancelled one before its result arrives", () => {
+  context.runApprovals = new Map();
+  context.openTurn = { turnId: "tool-turn", executor: "tool", state: "cancelled", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "failed", waitingForSlotSince: null };
+  expect(renderToStaticMarkup(createElement(TurnControls))).not.toContain("animate-spin");
+});
+
+// Spec: taste r1 T1-2 (WD-4 L-2a): with the host's PC offline, the turn waits for it to reconnect, as module C says, before any slot.
+it("says a turn of a Run whose host's PC is offline waits for it to reconnect, without a spinner", () => {
+  context.runApprovals = new Map();
+  context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "offline", waitingForSlotSince: "2026-10-29T00:00:05Z" };
+  const markup = renderToStaticMarkup(createElement(TurnControls));
+  expect(markup).toContain("Waiting for the host’s PC to reconnect");
+  expect(markup).not.toContain("Waiting for a free slot");
+  expect(markup).not.toContain("animate-spin");
 });

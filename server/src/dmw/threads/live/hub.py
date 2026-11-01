@@ -360,7 +360,9 @@ class LiveHub:
 
     async def _thread_state(self, thread_id: ThreadId) -> ThreadOverview | None:
         """Fold the Thread once for all its followers, and retire the snapshots of its turns
-        no longer open; only those from before the read, which shows no turn started since."""
+        no longer open: its open turn and the tool runs its agent asked for (`run_tool`) keep
+        theirs (WD-4 L-2a, R3-2). Only those from before the read retire, which shows no turn
+        started since."""
         snapshot_turns = [
             turn_id
             for turn_id, snapshot in self._snapshots.items()
@@ -375,9 +377,11 @@ class LiveHub:
         except DmwError:
             return None
         view = overview.loaded.view
-        open_turn = view.open_turn
+        still_open = set(view.open_called_runs)
+        if view.open_turn is not None:
+            still_open.add(view.open_turn.turn_id)
         for turn_id in snapshot_turns:
-            if open_turn is None or open_turn.turn_id != turn_id:
+            if turn_id not in still_open:
                 self._snapshots.pop(turn_id, None)
         return overview
 

@@ -1,4 +1,4 @@
-import { enumMembers } from "../apiSchema";
+import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, requestWithoutContent, withQuery } from "../http/httpClient";
 import {
   readArray,
@@ -17,9 +17,9 @@ import {
  * `server/src/dmw/api/routes/threads/memories.py`. Built provisionally, awaiting acceptance.
  */
 
-export type MemoryState = "proposed" | "active" | "stale" | "retired" | "discarded";
+export type MemoryState = ApiSchema<"MemoryState">;
 /** What a person does to a memory by hand. */
-export type MemoryAction = "confirm" | "discard" | "keep" | "retire" | "restore";
+export type MemoryAction = ApiSchema<"MemoryAction">;
 
 export const MEMORY_STATES = enumMembers<MemoryState>({ proposed: true, active: true, stale: true, retired: true, discarded: true });
 const ORIGIN_KINDS = ["person", "agent"] as const;

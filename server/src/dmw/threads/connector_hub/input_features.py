@@ -5,26 +5,21 @@ doesn't know, so the turn is refused here before anything is sent or any provide
 
 from __future__ import annotations
 
-from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.protocol.turns import STEP_INSTRUCTIONS_FEATURE, InputPurpose
+from dmw.threads.protocol.turns import INPUT_PURPOSE_FEATURES
 
 if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
-
-_PURPOSE_FEATURES: Final = MappingProxyType(
-    {InputPurpose.STEP_INSTRUCTIONS: STEP_INSTRUCTIONS_FEATURE}
-)
 
 
 def unagreed_input(request: TurnRequestedPayload, features: frozenset[str]) -> DmwError | None:
     """Why the connector with `features` can't take this turn's input; `None` if it can."""
     needed = {
-        _PURPOSE_FEATURES[block.purpose]
+        INPUT_PURPOSE_FEATURES[block.purpose]
         for block in request.input
-        if block.purpose in _PURPOSE_FEATURES
+        if block.purpose in INPUT_PURPOSE_FEATURES
     }
     missing = sorted(needed - features)
     if not missing:

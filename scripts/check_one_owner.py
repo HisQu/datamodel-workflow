@@ -42,8 +42,15 @@ One rule of the kernel's references (C1-01), over the server's code (`server/src
   (the field types built on them) read a version reference, `<id>@<object id>`. What counts as
   a site is in `scripts/one_owner_python.py`.
 
+One rule of the gate's Docker resources (batch 19, F61), over the scripts, the server and its
+tests, the connector's packaging and the tools:
+
+- `docker-labels`: only `scripts/docker_labels.py` decides the labels of a container, volume or
+  network DMW creates. What counts as a site is in `scripts/one_owner_docker.py`.
+
 Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed
-file may not gain sites, and the list only shrinks. Test files are not checked. Run from the
+file may not gain sites, and the list only shrinks. Test files are not checked, except by
+`docker-labels`, whose root names them: a test's containers share the gate's host. Run from the
 repository root (`just check-one-owner`); `--root` checks another folder, which the check's own
 test uses. Standard library only.
 """
@@ -62,6 +69,7 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from one_owner_docker import docker_label_sites
 from one_owner_python import PYTHON_REGEX_CALLS, version_reference_sites
 
 if TYPE_CHECKING:
@@ -402,6 +410,18 @@ RULES: Final = (
             "parts (C1-01): a local split or pattern guesses the shape again"
         ),
         sites=version_reference_sites,
+    ),
+    Rule(
+        name="docker-labels",
+        roots=("scripts", "server/src", "server/tests", "connector/packaging", "tools"),
+        owners=("scripts/docker_labels.py",),
+        fix=(
+            "label it in the function that builds the command, with docker_labels.label_arguments "
+            "(owned(<owner>), or the gate run's labels in the gate): inside a gate run a "
+            "resource without the run's labels stops a declared step (F61) and escapes the "
+            "gate's cleanup"
+        ),
+        sites=docker_label_sites,
     ),
 )
 
