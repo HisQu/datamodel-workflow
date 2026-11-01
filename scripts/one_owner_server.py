@@ -111,6 +111,9 @@ def config_default_copy_sites(path: Path) -> Iterator[int]:
                 yield text.count("\n", 0, match.start(1)) + 1
 
 
+_WRITE_METHODS: Final = {"post", "put", "patch", "delete"}
+
+
 def write_route_sites(path: Path) -> Iterator[int]:
     tree = _tree(path)
     if tree is not None:
@@ -118,7 +121,18 @@ def write_route_sites(path: Path) -> Iterator[int]:
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and any(
                 isinstance(decorator, ast.Call)
                 and isinstance(decorator.func, ast.Attribute)
-                and decorator.func.attr in {"post", "put", "patch", "delete"}
+                and (
+                    decorator.func.attr in _WRITE_METHODS
+                    or decorator.func.attr == "api_route"
+                    and any(
+                        isinstance(value, ast.Constant)
+                        and isinstance(value.value, str)
+                        and value.value.lower() in _WRITE_METHODS
+                        for keyword in decorator.keywords
+                        if keyword.arg == "methods"
+                        for value in ast.walk(keyword.value)
+                    )
+                )
                 for decorator in node.decorator_list
             ):
                 yield node.lineno
