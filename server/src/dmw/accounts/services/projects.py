@@ -99,11 +99,14 @@ class ProjectService:
     async def _require_project_creation(self, principal: Principal, limit: int | None) -> None:
         """Raise unless the principal may create one more project. The limit is checked,
         then written: two creations at once can pass it by one (no transactions)."""
-        if not await self._access.can(principal, Action.CREATE_PROJECT, InstallationResource()):
+        refused = await self._access.refusal_details(
+            principal, Action.CREATE_PROJECT, InstallationResource()
+        )
+        if refused is not None:
             raise DmwError(
                 ErrorCode.PROJECT_CREATION_NOT_ALLOWED,
-                "This installation does not let members create projects.",
-                details={"setting": InstallationSettingName.MEMBERS_CREATE_PROJECTS.value},
+                "You may not create projects here.",
+                details=refused,
             )
         if limit is None or principal.account_role is AccountRole.ADMINISTRATOR:
             return

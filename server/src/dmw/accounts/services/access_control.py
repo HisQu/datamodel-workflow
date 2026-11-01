@@ -31,6 +31,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from pydantic import JsonValue
+
     from dmw.accounts.domain.access_remedies import AccessAction
     from dmw.accounts.domain.assessment import AccessDecision
     from dmw.accounts.domain.groups import CoveringGrant
@@ -90,21 +92,31 @@ class AccessControl:
             project = await self._projects.find_by_id(project_id)
             if project is not None and project.state is not ProjectState.ACTIVE:
                 raise not_found(ResourceKindName.PROJECT, "This project was deleted.")
+        details = await self.refusal_details(principal, action, resource)
+        if details is not None:
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                f"You may not {action.value.replace('_', ' ')} here.",
+                details=details,
+            )
+
+    async def refusal_details(
+        self, principal: Principal, action: Action, resource: Resource
+    ) -> dict[str, JsonValue] | None:
+        """None if permitted; otherwise what every refusal carries: the action, the refusal,
+        its concern and what would open it (GS-8). A use case with its own error code raises
+        these with it."""
         decision = await self.decide(principal, action, resource)
         if decision.allowed:
-            return
+            return None
         (refused,) = await self._served(principal, (decision,), resource)
-        raise DmwError(
-            ErrorCode.PERMISSION_DENIED,
-            f"You may not {action.value.replace('_', ' ')} here.",
-            details={
-                "action": action.value,
-                "resource_kind": resource_kind_of(resource).value,
-                "refusal": str(refused.refusal),
-                "concern": str(refused.concern),
-                "remedy": None if refused.remedy is None else refused.remedy.model_dump(),
-            },
-        )
+        return {
+            "action": action.value,
+            "resource_kind": resource_kind_of(resource).value,
+            "refusal": str(refused.refusal),
+            "concern": str(refused.concern),
+            "remedy": None if refused.remedy is None else refused.remedy.model_dump(),
+        }
 
     async def served_decisions(
         self,
