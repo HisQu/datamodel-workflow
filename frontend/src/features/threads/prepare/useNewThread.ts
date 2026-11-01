@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import { isAllowed } from "../../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import type { RunIntent } from "./threadIntent";
 import { useThreadPreparation } from "./useThreadPreparation";
 
@@ -35,7 +36,7 @@ export function useNewThread(projectId: string | null): NewThread {
         ? "failed"
         : chosen.value.project.installationOwned
         ? "coreReadOnly"
-        : chosenProjectPermits(projects, "propose_change")
+        : isAllowed(chosenProjectDecision(projects, "propose_change"))
           ? "may"
           : "notPermitted";
   return useMemo(() => {

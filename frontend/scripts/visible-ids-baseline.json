@@ -1,6 +1,1 @@
-{
-  "document short-hash": {
-    "count": 1,
-    "reason": "Documents' header names the document version by its short blob hash (DocumentHeader.tsx, sources.document.version). Not allowed by F77 or a decision: a version is named by its label (F102 CP-02, DocumentVersionName); owner: Documents."
-  }
-}
+{}

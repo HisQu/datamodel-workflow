@@ -1,0 +1,78 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readAccessList, readStarterGroups } from "../../api/access/accessApi";
+import { changeInstallationSettings, readInstallationSettings, type InstallationSettingsRecord } from "../../api/settingsApi";
+import i18n from "../../i18n";
+import InstallationSettingsPage from "./InstallationSettingsPage";
+
+vi.mock("../../api/settingsApi", async (original) => ({ ...await original(), readInstallationSettings: vi.fn(), changeInstallationSettings: vi.fn() }));
+vi.mock("../../api/access/accessApi", () => ({ readAccessList: vi.fn(), readStarterGroups: vi.fn() }));
+vi.mock("../../api/projectsApi", async (original) => ({ ...await original(), listProjects: vi.fn(() => Promise.resolve([])) }));
+
+const RECORD: InstallationSettingsRecord = {
+  at: "2026-11-01T08:00:00Z", actor: null, reason: "", changed: [],
+  settings: {
+    memberProjectLimit: null, creatorCurates: true, deletedProjectRestoreDays: 30, newAccountGroups: [], accessRequests: true,
+    newProjects: { mergeRules: {}, personalSkillsInSharedThreads: false, publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true },
+  },
+};
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  vi.mocked(readInstallationSettings).mockResolvedValue([RECORD]);
+  vi.mocked(changeInstallationSettings).mockResolvedValue([RECORD]);
+  vi.mocked(readAccessList).mockResolvedValue({
+    projectId: null, revision: 1, groups: [], people: [], includableGroupIds: [], givable: new Set(), itemKinds: ["artifact"], namedGroups: new Map(), namedPeople: new Map(),
+  });
+  vi.mocked(readStarterGroups).mockResolvedValue([
+    { system: "project_administrators", grants: [{ permission: "view", itemKind: null }, { permission: "manage_people", itemKind: null }] },
+    { system: "curators", grants: [{ permission: "curate", itemKind: "artifact" }] },
+    { system: "contributors", grants: [{ permission: "view", itemKind: null }, { permission: "propose", itemKind: null }] },
+    { system: "readers", grants: [{ permission: "view", itemKind: null }] },
+  ]);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(InstallationSettingsPage)));
+    for (let tick = 0; tick < 4; tick += 1) await Promise.resolve();
+  });
+});
+afterEach(async () => {
+  await act(async () => { await Promise.resolve(); root.unmount(); });
+  container.remove();
+  vi.clearAllMocks();
+});
+
+const labelled = (text: string) => [...container.querySelectorAll("label")].find((label) => label.textContent === text)?.querySelector("input");
+
+// Spec: GS-5 and Sol critique C8 narrowed: what new projects start with is the server's four
+// starter groups and what each allows, read-only, with no copy in the web.
+it("shows the groups new projects start with and what each allows, as the server says them", () => {
+  const starter = [...container.querySelectorAll("ul > li")].map((item) => item.textContent);
+  expect(starter).toEqual(["AdministratorsViewManage", "CuratorsCurate every kind", "ContributorsViewPropose", "ReadersView"]);
+});
+
+// Spec: GS-8 (one installation setting, on by default) and ST-1: switching asking for access off
+// is a change with its reason.
+it("switches asking for access off as a change with its reason", async () => {
+  const asking = labelled(i18n.t("administration.installation.accessRequests"));
+  expect(asking?.checked).toBe(true);
+  await act(async () => { asking?.click(); await Promise.resolve(); });
+  const reason = container.querySelector("textarea");
+  await act(async () => {
+    if (reason === null) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(reason, "Fictional trial without requests");
+    reason.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  await act(async () => { container.querySelector("form")?.requestSubmit(); await Promise.resolve(); await Promise.resolve(); });
+
+  expect(changeInstallationSettings).toHaveBeenCalledWith(expect.objectContaining({ accessRequests: false }), "Fictional trial without requests");
+});

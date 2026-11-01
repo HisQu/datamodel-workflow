@@ -8,6 +8,7 @@ import Field from "../../../ui/forms/Field";
 import ListCard from "../../../ui/layout/ListCard";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { GroupNamer } from "../model/groupNames";
+import { innerGroupOf } from "../model/groupOrder";
 
 interface PeopleListProps {
   list: AccessList;
@@ -59,8 +60,17 @@ export default function PeopleList({ list, namer, onOpen, action, children }: Pe
                       {known !== undefined && !known.active ? `${known.email} · ${t("access.panel.inactive")}` : known?.email}
                     </span>
                   </span>
-                  <span className="flex flex-wrap justify-end gap-1">
-                    {person.groupIds.map((groupId) => <Chip key={groupId}>{namer.name(groupId)}</Chip>)}
+                  <span className="flex flex-wrap items-center justify-end gap-1">
+                    {person.groupIds.map((groupId) => {
+                      // A group that reaches them through a group inside it says which, as its members' list does (Sol critique C11).
+                      const inner = innerGroupOf(list.groups, groupId)(person.userId);
+                      return (
+                        <span key={groupId} className="inline-flex items-center gap-1">
+                          <Chip>{namer.name(groupId)}</Chip>
+                          {inner === null ? null : <span className="app-text-muted text-xs">{t("access.via", { group: namer.name(inner) })}</span>}
+                        </span>
+                      );
+                    })}
                     {person.itemCurations.length > 0 ? <Chip>{t("access.itemCurator", { count: person.itemCurations.length })}</Chip> : null}
                   </span>
                 </button>

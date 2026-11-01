@@ -25,6 +25,10 @@ To invite people who have no account yet, open a group and choose **Invite**: ty
 several email addresses, then send. They join the group when they accept; nobody needs to
 approve them. DMW sends no email yet: each invitation's link shows once, for you to send on.
 
+Where something needs a permission you lack, it says which, who has it and who can add you,
+and **Ask for it** sends them your request. Requests you can grant show on top of **Access**:
+add the person to the group offered first, which adds least, or to another, or decline.
+
 > [!NOTE/The last administrator]
 > A project's Administrators always keep one active member. To leave, add someone else first.
 
@@ -55,8 +59,7 @@ The rules say:
   process ontology. Off, the change waits for the project's curators, and no Run starts
   in the project until they merge it.
 
-Each rule shows who changed it last, when and why. **Edit…** makes them editable; saving
-needs a reason.
+Each rule shows who changed it last, when and why. Change one, give a reason, and save.
 
 ## What the installation sets {#installation}
 

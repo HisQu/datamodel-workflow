@@ -1,4 +1,5 @@
 import i18n, { type TFunction } from "i18next";
+import { iriLocalName } from "../../shared/references/shortReferences";
 import { requestJson } from "../http/httpClient";
 import { readArray, readBoolean, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
 
@@ -148,6 +149,33 @@ export function stepKindClass(kind: string): string | null {
 /** What a step kind alone implies on the two step axes; `null` before the words arrive. */
 export function stepKindAxes(kind: string): KindAxes | null {
   return kindClasses.stepKindAxes[kind] ?? null;
+}
+
+/** An item kind by its class's label; a kind the ontology has no class for, such as a corpus, by its own word. */
+export function itemKindText(kind: string, t: TFunction): string {
+  const iri = itemKindClass(kind);
+  return iri === null ? t(`reviews.kinds.${kind}`, { defaultValue: sentenceCase(spaced(kind)) }) : classText(iri, t);
+}
+
+/** A class or property of the ontology by its label; without one, by its local name in words. */
+export function classText(iri: string, t: TFunction): string {
+  return sentenceCase(termLabel(iri, t) ?? className(iriLocalName(iri)));
+}
+
+export function sentenceCase(words: string): string {
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
+}
+
+/** A project's class by its local name: `AnnualReport` → "Annual report", `review_comment` → "Review comment". */
+function className(name: string): string {
+  const words = spaced(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  const [first = "", ...rest] = words.split(" ");
+  return [first, ...rest.map((word) => (/^[A-Z][a-z]/.test(word) ? word.toLowerCase() : word))].join(" ");
+}
+
+/** `review_comment` → "review comment". */
+export function spaced(name: string): string {
+  return name.replaceAll("_", " ");
 }
 
 function lookup(iri: string, namespace: string, t: TFunction): string | null {

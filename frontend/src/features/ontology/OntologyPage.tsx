@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useParams } from "react-router";
 import { readModelVersionChecks, type ModelVersionChecks } from "../../api/content/ontologyApi";
 import type { ContentVersion } from "../../api/content/workflowsApi";
-import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import type { Decision } from "../../api/access/decisions";
+import { useProjects } from "../../projects/projectContext";
 import { useLoad, type LoadState } from "../../shared/loading/useLoad";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import ReleaseButton from "../knowledgeData/releases/ReleaseButton";
-import { RELEASE_ACTION } from "../knowledgeData/releases/releasePermission";
+import { releaseDecision } from "../knowledgeData/releases/releasePermission";
 import ReleasesMenu from "../knowledgeData/releases/ReleasesMenu";
 import { labelOf, useVersionLabels } from "../versions/labels/useVersionLabels";
 import { modelVersionName } from "../versions/labels/versionChoiceText";
@@ -45,13 +46,13 @@ export default function OntologyPage() {
           )}
         </>
       ) : (
-        <ProjectDataModel key={projectId} projectId={projectId} canRelease={chosenProjectPermits(projects, RELEASE_ACTION)} />
+        <ProjectDataModel key={projectId} projectId={projectId} releasing={releaseDecision(projects, projectId)} />
       )}
     </div>
   );
 }
 
-function ProjectDataModel({ projectId, canRelease }: { projectId: string; canRelease: boolean }) {
+function ProjectDataModel({ projectId, releasing }: { projectId: string; releasing: Decision }) {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { ontologyVersion } = useParams();
@@ -101,7 +102,7 @@ function ProjectDataModel({ projectId, canRelease }: { projectId: string; canRel
         ) : null}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <ReleasesMenu projectId={projectId} />
-          <ReleaseButton projectId={projectId} canRelease={canRelease} />
+          <ReleaseButton projectId={projectId} decision={releasing} />
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">

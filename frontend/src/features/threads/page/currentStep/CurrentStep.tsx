@@ -6,6 +6,7 @@ import { THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
 import { usePaneQuery } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
+import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { classNames } from "../../../../ui/styles/classNames";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import WorkflowEditButtons from "../../../versions/workflowEdit/WorkflowEditButtons";
@@ -78,7 +79,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const mayRun = running !== null && running.refusal === null;
   // A saved Run's step is run by whoever takes the Run over, so Run names that way. The shared saved-Run reason can't:
   // it also refuses Cancel, whose open turn keeps the Run from changing hands (taste round 3, R3-1).
-  const runUnavailable = running?.refusal == null ? undefined : t(running.refusal === "saved_not_host" ? "threads.current.runSavedNotHost" : `threads.refusals.${running.refusal}`);
+  const runUnavailable = running?.refusal == null ? undefined : running.refusal === "saved_not_host" ? t("threads.current.runSavedNotHost") : refusalText(t, running.refusal);
   // Skip refused for who the viewer is stays under Change step and says why; edit and swap stay the host's.
   const skipping = actionOffer(overview.viewer, "skip_step", current.stepKey);
   // Ready says itself by Run, and Needs input by its question; the other states name C's word, as the graph does.
@@ -172,7 +173,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               <ChangeStepMenu
                 failed={current.state === "failed"}
                 busy={busy}
-                skip={skipping === null ? null : { unavailable: skipping.refusal === null ? undefined : t(`threads.refusals.${skipping.refusal}`) }}
+                skip={skipping === null ? null : { unavailable: skipping.refusal === null ? undefined : refusalText(t, skipping.refusal) }}
                 hostChanges={viewerIsHost}
                 earlier={earlier}
                 stepName={stepName}

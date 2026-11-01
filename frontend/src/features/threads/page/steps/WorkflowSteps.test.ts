@@ -130,7 +130,7 @@ it("keeps Run all, Run to here, Stop and Switch Workflow in view for a participa
   const offered = [...button("threads.steps.runAll"), ...button("threads.steps.runToHere"), ...button("threads.switch.open")];
   expect(offered).toHaveLength(4);
   expect(offered.map((element) => element.getAttribute("aria-disabled"))).toEqual(["true", "true", "true", "true"]);
-  expect(container.textContent).toContain("threads.refusals.not_host");
+  expect(container.textContent).toContain("refusals.not_host");
   await click(offered[0]);
   expect(runner.act).not.toHaveBeenCalled();
 

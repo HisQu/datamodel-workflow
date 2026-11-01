@@ -6,7 +6,8 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listAcceptedStatements, listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
 import { THREAD_LIST_LIMIT } from "../../../../api/threads/threadsApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
-import { chosenProjectPermits, useProjects } from "../../../../projects/projectContext";
+import { isAllowed } from "../../../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../../../projects/projectContext";
 import { formatTimeAgo } from "../../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
@@ -75,7 +76,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const [chosenSet, setChosenSet] = useState<string | null>(null);
   const [opened, setOpened] = useState<OpenedSet | null>(null);
   const projects = useProjects();
-  const mayPropose = chosenProjectPermits(projects, "propose_change");
+  const mayPropose = isAllowed(chosenProjectDecision(projects, "propose_change"));
 
   const loaded = state.status === "loaded" ? state.value : null;
   const annotations = loaded?.annotations ?? NO_ANNOTATIONS;

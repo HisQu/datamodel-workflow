@@ -27,6 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
+import { abortedByNetworkChange, NETWORK_CHANGED } from "../networkChange.mjs";
 
 type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" | "radio";
 const ARIA_ROLES: readonly AriaRole[] = ["button", "link", "tab", "option", "menuitem", "checkbox", "radio"];
@@ -48,13 +49,8 @@ const SHOT_TIMEOUT = 60000;
 const BROWSER_ARGS = ["--disable-gpu", "--disable-software-rasterizer", "--in-process-gpu"];
 // How long the browser's report on its rendering may take before the walk goes on without it.
 const REPORT_TIMEOUT = 10000;
-// Chromium flushes every connection, loopback included, when any interface on the host gains or
-// loses an address: another job's Docker network created or removed (D3, proven by a probe:
-// 112 and 120 aborted loads in 20 ms). A page whose render loads (its modules, styles, fonts,
-// images) were aborted is left half loaded, so its walk fails by name instead of shooting it. A
-// background fetch the app shrugs off (its build check) doesn't count.
-const NETWORK_CHANGED = "net::ERR_NETWORK_CHANGED";
-const RENDER_LOADS: ReadonlySet<string> = new Set(["document", "script", "stylesheet", "font", "image"]);
+// A page whose render loads a host network change aborted (D3, ../networkChange.mjs) is left half
+// loaded, so its walk fails by name instead of shooting it.
 // Each open page's first render load aborted by a network change since its last goto, by its time.
 const networkChanged = new Map<Page, string>();
 
@@ -378,8 +374,7 @@ async function openedPage(browser: Browser, origin: string, account: Account | u
   }
   const page = await context.newPage();
   page.on("requestfailed", (request) => {
-    const aborted = request.failure()?.errorText === NETWORK_CHANGED && RENDER_LOADS.has(request.resourceType());
-    if (aborted && !networkChanged.has(page)) networkChanged.set(page, new Date().toISOString());
+    if (abortedByNetworkChange(request) && !networkChanged.has(page)) networkChanged.set(page, new Date().toISOString());
   });
   page.on("pageerror", (error) => { say(`PAGE ERROR: ${error.message.slice(0, 300)}`); });
   page.on("console", (message) => { if (message.type() === "error") say(`CONSOLE ERROR: ${message.text().slice(0, 300)}`); });

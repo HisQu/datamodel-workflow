@@ -10,7 +10,6 @@
   },
   "loading": "Wird geladen …",
   "settings": {
-    "edit": "Bearbeiten…",
     "reason": "Begründung",
     "reasonHint": "Warum sich das ändert. Alle, die den Verlauf lesen, sehen sie.",
     "save": "Speichern"

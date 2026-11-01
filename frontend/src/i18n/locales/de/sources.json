@@ -59,12 +59,12 @@
     "loading": "Dokument wird geladen …",
     "metadata": "Metadaten",
     "noFullText": "Dieses Dokument hat keinen Volltext.",
+    "olderVersion": "Ältere Version",
     "regest": {"unnamed": "Nicht benannt"},
     "startThread": "Durchlauf mit diesem Dokument starten",
     "startThreadOnSegment": "Durchlauf mit diesem Segment starten",
     "title": "{{documentKey}}",
-    "unnamed": "Dokument",
-    "version": "Version {{version}}"
+    "unnamed": "Dokument"
   },
   "import": {
     "advanced": "Erweitert",
@@ -116,7 +116,6 @@
       "submit": "Verbinden und Import ausführen",
       "working": "Verbinden und abrufen … Ein großes Repository kann einige Minuten dauern."
     },
-    "cloudNotPermitted": "Ein Repository verbinden darf, wer in diesem Projekt Kuratierende verwaltet.",
     "corpus": "Korpus",
     "corpusName": "Name des Korpus",
     "files": "Datei oder Ordner",
@@ -136,7 +135,6 @@
     },
     "newCorpus": "Neues Korpus…",
     "newCorpusName": "Name des neuen Korpus",
-    "notPermitted": "Wählen Sie ein Projekt, in dem Sie Änderungen vorschlagen dürfen, um Dokumente zu importieren.",
     "openTool": "Werkzeug öffnen",
     "openToolHint": "Sehen Sie nach, wie es arbeitet; „Den Agenten fragen“ auf seiner Seite macht eine neue Version.",
     "openWorkflow": "Workflow öffnen",

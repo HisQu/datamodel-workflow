@@ -6,7 +6,9 @@ it; they open it from the account menu.
 ## Accounts {#accounts}
 
 **Invite people** by email into the installation's groups, or as administrators; they join
-when they accept, with no approval. Approve or reject registrations that wait. Inviting
+when they accept, with no approval. One table lists every account and open invitation,
+filtered by status: approve or reject a registration that waits, revoke an invitation, or put
+someone into a group. Requests for an installation permission show above it. Inviting
 someone into a project's group is done from that group in the project's
 [settings](/help/project-settings#members).
 
@@ -28,8 +30,10 @@ what the providers count as spent. Who may use them is a group permission. How t
 
 - How many projects each person may create.
 - Whether a project's creator curates it at first.
+- Whether people can ask for permissions they lack.
 - The groups new accounts join.
-- The rules new projects start with.
+- What new projects start with: Administrators, Curators, Contributors and Readers, and the
+  rules.
 
 Each change needs a reason, and the list of changes shows who made each, when and why.
 

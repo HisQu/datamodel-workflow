@@ -27,7 +27,7 @@ interface PersonPanelProps {
  * server's `assess`; nothing is worked out here.
  */
 export default function PersonPanel({ projectId, userId, list, onClose }: PersonPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readPersonPanel(projectId, userId, signal), [projectId, userId]);
   const { state, reload } = useLoad(load);
   const listed = list.people.find((person) => person.userId === userId);
@@ -64,9 +64,13 @@ export default function PersonPanel({ projectId, userId, list, onClose }: Person
               </ul>
             </div>
             <p className="app-divider-top app-text-muted pt-3 text-sm">
-              {state.value.managerGroupIds.length === 0
+              {state.value.managers.length === 0
                 ? t("access.panel.managedByAdministrators")
-                : t("access.panel.managedBy", { groups: state.value.managerGroupIds.map(namer.name).join(", ") })}
+                : t("access.panel.managedBy", {
+                  count: state.value.managers.length,
+                  names: new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" })
+                    .format(state.value.managers.map((name) => name ?? t("permissionHistory.removedAccount"))),
+                })}
             </p>
           </>
         );

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { listProjects, readProject, type ProjectOverview, type ProjectSummary } from "../api/projectsApi";
 import { useSession } from "../session/sessionContext";
-import { sessionPermits } from "../session/sessionMachine";
+import { isAllowed } from "../api/access/decisions";
+import { sessionDecision } from "../session/sessionMachine";
 import { useLoad } from "../shared/loading/useLoad";
 import { readStoredString, writeStoredString } from "../shared/storage/storedString";
 import { ProjectContext, SELECTED_PROJECT_STORAGE_KEY, type ProjectContextValue } from "./projectContext";
@@ -14,7 +15,7 @@ const noProject = (): Promise<null> => Promise.resolve(null);
 export default function ProjectProvider({ children }: { children: ReactNode }) {
   const { state: projects, reload: reloadProjects } = useLoad(listProjects);
   const [storedProjectId, setStoredProjectId] = useState(() => readStoredString(SELECTED_PROJECT_STORAGE_KEY));
-  const administrator = sessionPermits(useSession().session, "manage_installation");
+  const administrator = isAllowed(sessionDecision(useSession().session, "manage_installation"));
   const mayChoose = useCallback((project: ProjectSummary) => !project.installationOwned || administrator, [administrator]);
 
   // A remembered project the user cannot see or choose any more counts as no choice.

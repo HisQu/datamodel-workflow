@@ -1,7 +1,8 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
 import { readArray, readBoolean, readNullableString, readObject, readString, type JsonObject } from "./http/jsonDecoding";
-import { readPermittedActions, type PermittedAction } from "./permittedActions";
+import { decisionOn, readAccessDecisions, type AccessDecisions, type AccessRefusal, type Decision } from "./access/decisions";
+import type { PermittedAction } from "./permittedActions";
 
 /**
  * Projects (module A): the ones the user can see, one project with what the user may do in
@@ -31,8 +32,13 @@ export interface ProjectBasis {
 
 export interface ProjectOverview {
   readonly project: ProjectSummary;
-  /** The project actions the user may take, for showing or hiding controls (UX-12). */
-  readonly permittedActions: ReadonlySet<PermittedAction>;
+  /** Each project action: allowed, or refused with why and what would open it (SOT-02). */
+  readonly decisions: AccessDecisions;
+}
+
+/** The overview's decision on `action`, asked for in its project. */
+export function overviewDecision(overview: ProjectOverview, action: PermittedAction): Decision<AccessRefusal> {
+  return decisionOn(overview.decisions, action, overview.project.projectId);
 }
 
 export function listProjects(signal?: AbortSignal): Promise<readonly ProjectSummary[]> {
@@ -51,10 +57,8 @@ export function readProject(projectId: string, signal?: AbortSignal): Promise<Pr
     signal,
     decodeResponse: (body) => {
       const overview = readObject(body, "project overview");
-      return {
-        project: decodeProject(readObject(overview["project"], "project")),
-        permittedActions: readPermittedActions(overview["permitted_actions"]),
-      };
+      const project = decodeProject(readObject(overview["project"], "project"));
+      return { project, decisions: readAccessDecisions(overview["decisions"], project.projectId) };
     },
   });
 }

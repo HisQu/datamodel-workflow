@@ -53,11 +53,8 @@ describe("an invitation (F-11)", () => {
       expiresAt: "2026-10-28T10:00:00Z",
       invitedBy: "Lena Leitung",
       projectName: "Fictional register",
-      projectRole: "contributor",
       groupNames: ["Reviewers"],
     });
-    // Only an invitation made before groups carried them names a role (GS-7).
-    expect(decodeInvitationOffer({ ...OFFER, membership: { project_id: "01a15d00-0000-7000-8000-000000000002", role: null } }).projectRole).toBeNull();
   });
 
   it("reads what a pending link gets, its permissions with Curate apart, and nothing for a finished one", () => {

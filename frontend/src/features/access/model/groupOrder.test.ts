@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListedGroup, SystemGroup } from "../../../api/access/accessModel";
-import { moveAbove, moveTargets, restoredPosition } from "./groupOrder";
+import { innerGroupOf, moveAbove, moveTargets, restoredPosition } from "./groupOrder";
 
 /** Fictional groups of the installation's list, first on top. */
 function group(groupId: string, options: { parentId?: string; system?: SystemGroup; manageable?: boolean } = {}): ListedGroup {
@@ -61,5 +61,19 @@ describe("moving a group in its list", () => {
     expect(moveAbove(list, "historians", "readers")).toBeNull();
     expect(moveAbove(list, "readers", "historians")).toBeNull();
     expect(moveAbove(list, "readers", "editors")).toEqual(["administrators", "historians", "students", "readers", "editors", "everyone"]);
+  });
+});
+
+// Spec: GR-2 and Sol critique C11: a group reaches the people of the groups inside it, and the
+// lists say through which one ("Historians via Student assistants").
+describe("whom a group reaches through a group inside it", () => {
+  const list = LIST.map((listed) =>
+    listed.groupId === "historians" ? { ...listed, memberIds: ["fictional-ada"] } : listed.groupId === "students" ? { ...listed, memberIds: ["fictional-hanna", "fictional-ada"] } : listed);
+
+  it("names the innermost listed group holding the person, and nothing for the group's own member", () => {
+    const via = innerGroupOf(list, "historians");
+    expect(via("fictional-hanna")).toBe("students");
+    expect(via("fictional-ada")).toBeNull();
+    expect(via("fictional-nobody")).toBeNull();
   });
 });

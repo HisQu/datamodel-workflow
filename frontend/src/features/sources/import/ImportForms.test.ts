@@ -17,7 +17,10 @@ const corpus = { corpusId: "corpus", name: "Fictional plays", latestVersion: { c
 const fixture = vi.hoisted(() => ({ permissions: new Set<string>(), repository: "public" }));
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
-  chosenProjectPermits: (_projects: unknown, action: string) => fixture.permissions.has(action),
+  // Module A's decision as the project overview serves it: refused for a missing permission, with its remedy.
+  chosenProjectDecision: (_projects: unknown, action: string) => (fixture.permissions.has(action)
+    ? { refusal: null, concern: null, remedy: null, projectId: "project" }
+    : { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: ["Contributors"], deciders: [], canRequest: false }, projectId: "project" }),
 }));
 // The field's help link opens help as Personal preferences say; their defaults will do.
 vi.mock("../../profile/preferences/userPreferences", async () => {
@@ -275,7 +278,8 @@ describe("Cloud, private repository (ADR-0035)", () => {
 });
 
 describe("the import's input view", () => {
-  it("offers Cloud only to those who may connect a source, and nothing to a reader", async () => {
+  // Spec: P-B and GS-8: a reader is told what is missing and who has it, from the served decision.
+  it("offers Cloud only to those who may connect a source, and tells a reader what importing needs", async () => {
     fixture.permissions = new Set(["propose_change"]);
     await render(createElement(ImportForms, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     const cloud = [...document.body.querySelectorAll("button")].find((button) => button.textContent === "Cloud");
@@ -283,7 +287,8 @@ describe("the import's input view", () => {
 
     fixture.permissions = new Set();
     await render(createElement(ImportForms, { key: "reader", projectId: "project", corpusId: null, onStarted: vi.fn() }));
-    expect(document.body.textContent).toContain("Choose a project in which you may propose changes to import documents.");
+    expect(document.body.textContent).toContain("You need “Propose changes”");
+    expect(document.body.textContent).toContain("Contributors have it.");
     expect(document.body.querySelectorAll("input[type=file]")).toHaveLength(0);
   });
 });

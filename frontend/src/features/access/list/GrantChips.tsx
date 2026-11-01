@@ -65,6 +65,12 @@ function Chips({ grants, itemKinds, t }: { grants: readonly Grant[]; itemKinds: 
   ));
 }
 
+/** A set of grants in short, as a group's row shows them: "View", "Propose", "Curate every kind". */
+export function PermissionChips({ grants, itemKinds }: { grants: readonly Grant[]; itemKinds: readonly string[] }) {
+  const { t } = useTranslation();
+  return <Chips grants={grants} itemKinds={itemKinds} t={t} />;
+}
+
 /** "Curate every kind", "Curate competency questions" or "Curate 2 kinds". */
 function curateText(t: TFunction, kinds: readonly string[], itemKinds: readonly string[]): string {
   if (kinds.length === itemKinds.length) return t("access.chips.curateEvery");

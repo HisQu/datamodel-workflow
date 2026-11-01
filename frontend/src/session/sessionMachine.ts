@@ -1,4 +1,5 @@
 import type { BrowserSession } from "../api/accountsApi";
+import { decisionOn, unlisted, type AccessRefusal, type Decision } from "../api/access/decisions";
 import type { PermittedAction } from "../api/permittedActions";
 import type { UiError } from "../errors/uiError";
 import { defineStateMachine, type TransitionTable } from "../shared/state/stateMachine";
@@ -75,7 +76,7 @@ export function csrfTokenOf(state: SessionState): string | null {
   return state.status === "signedIn" ? state.session.csrfToken : null;
 }
 
-/** Whether the signed-in account may take the installation action `action`. */
-export function sessionPermits(state: SessionState, action: PermittedAction): boolean {
-  return state.status === "signedIn" && state.session.permittedActions.has(action);
+/** The signed-in account's decision on the installation action `action` (SOT-02); signed out, nothing is offered. */
+export function sessionDecision(state: SessionState, action: PermittedAction): Decision<AccessRefusal> {
+  return state.status === "signedIn" ? decisionOn(state.session.decisions, action, null) : unlisted(null);
 }

@@ -4,6 +4,8 @@
 // history authors must not appear able to sign in. 30 Oct (F133): administrators set people's
 // groups there, see what each pending account waits for and who invited it, and approve only
 // where the approval is theirs; open invitations say what they give and can be revoked.
+// Sol critique C9 (slice 2): all of it is one table, with status filters and each row's actions;
+// accounts waiting for approval come first.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -39,7 +41,8 @@ const installationGroups: ApiSchema<"AccessListBody"> = {
 const offer = (overrides: Partial<Offer> = {}): Offer => ({
   id: "fictional-i", email: "gus@example.org", account_role: "member", membership: { project_id: "fictional-p", role: "reader" }, state: "pending",
   invited_by: "fictional-l", invited_at: at, expires_at: "2026-11-05T08:00:00Z", finished_at: null, group_ids: [],
-  invited_by_name: "Lena Leitung", project_name: "Fictional register", group_names: ["Reviewers"], ...overrides,
+  // One made before groups carried them: the server names its role's starter group first (54e48bc01).
+  invited_by_name: "Lena Leitung", project_name: "Fictional register", group_names: ["Readers", "Reviewers"], ...overrides,
 });
 
 let container: HTMLDivElement;
@@ -79,6 +82,7 @@ beforeEach(async () => {
       invitations = [];
       return Response.json(offer({ state: "revoked" }));
     }
+    if (path.endsWith("/accounts/access-requests/to-decide")) return Response.json([]);
     if (path.endsWith("/accounts/invitations/groups")) return Response.json([{ group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null }]);
     if (path.endsWith("/accounts/invitations") && init?.method === "POST") {
       const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as { email: string };
@@ -104,23 +108,22 @@ afterEach(async () => {
 });
 
 const render = async () => { await act(async () => { root.render(createElement(AccountsPage)); await Promise.resolve(); }); };
-const sectionTitled = (title: string) => [...container.querySelectorAll("section")].find((section) => section.querySelector("h3")?.textContent === title);
-const accountSection = () => {
-  const section = sectionTitled(i18n.t("administration.accounts.title"));
-  if (!section) throw new Error("All accounts section missing");
-  return section;
-};
-const accountRows = () => [...accountSection().querySelectorAll("tbody tr")];
+/** The table's rows: an account's first cell names it in a paragraph; an invitation's is its address. */
+const tableRows = () => [...container.querySelectorAll("tbody tr")];
+const accountRows = () => tableRows().filter((row) => row.querySelector("td p") !== null);
+const invitationRows = () => tableRows().filter((row) => row.querySelector("td p") === null);
+const button = (name: string, within: ParentNode = container) => [...within.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
+const showOnly = (filter: string) => act(async () => { button(filter)?.click(); await Promise.resolve(); });
 
 it.each([
-  { language: "en", states: ["History only", "Disabled", "Rejected", "Pending approval", "Email not confirmed", "Active"], administrator: "Administrator" },
-  { language: "de", states: ["Nur Historie", "Deaktiviert", "Abgelehnt", "Ausstehende Freigabe", "E-Mail nicht bestätigt", "Aktiv"], administrator: "Administration" },
-])("shows all accounts in name order, with $language statuses, and no raw IDs", async ({ language, states, administrator }) => {
+  { language: "en", states: ["Pending approval", "History only", "Disabled", "Rejected", "Email not confirmed", "Active"], administrator: "Administrator" },
+  { language: "de", states: ["Ausstehende Freigabe", "Nur Historie", "Deaktiviert", "Abgelehnt", "E-Mail nicht bestätigt", "Aktiv"], administrator: "Administration" },
+])("shows all accounts, waiting ones first, then by name, with $language statuses, and no raw IDs", async ({ language, states, administrator }) => {
   await i18n.changeLanguage(language);
   await render();
   const rows = accountRows();
-  expect(rows.map((row) => row.querySelector("p")?.textContent)).toEqual(["Ada", "Ben", "Clara", "Dan", "Eva", "Zoe"]);
-  for (const [index, name] of ["ada", "ben", "clara", "dan", "eva", "zoe"].entries()) {
+  expect(rows.map((row) => row.querySelector("p")?.textContent)).toEqual(["Dan", "Ada", "Ben", "Clara", "Eva", "Zoe"]);
+  for (const [index, name] of ["dan", "ada", "ben", "clara", "eva", "zoe"].entries()) {
     expect(rows[index]?.textContent).toContain(`${name}@example.org`);
     expect(rows[index]?.textContent).toContain(states[index]);
   }
@@ -128,10 +131,24 @@ it.each([
   expect(container.textContent).not.toContain("fictional-");
 });
 
+it("filters by status, each filter with its count", async () => {
+  invitations = [offer()];
+  await render();
+  expect(button("All 7")).toBeDefined();
+  await showOnly("Waiting for approval 1");
+  expect(accountRows().map((row) => row.querySelector("p")?.textContent)).toEqual(["Dan"]);
+  expect(invitationRows()).toHaveLength(0);
+  await showOnly("Invited 1");
+  expect(accountRows()).toHaveLength(0);
+  expect(invitationRows().map((row) => row.querySelector("td")?.textContent)).toEqual(["gus@example.org"]);
+  await showOnly("Disabled 1");
+  expect(accountRows().map((row) => row.querySelector("p")?.textContent)).toEqual(["Ben"]);
+});
+
 it("shows each account's groups, and only active accounts can be put into one", async () => {
   listed = listed.map((account) => account.id === "fictional-e" ? { ...account, state: "active" } : account);
   await render();
-  const [ada, ben, , , eva, zoe] = accountRows();
+  const [, ada, ben, , eva, zoe] = accountRows();
   expect(zoe?.textContent).toContain("Historians");
   expect(zoe?.querySelector("select")).toBeNull();
   expect(ada?.querySelector("select, button")).toBeNull();
@@ -162,7 +179,7 @@ it("shows the account as the server has it after a group change", async () => {
 
 it("filters the accounts by name or email", async () => {
   await render();
-  const filter = accountSection().querySelector("input[type=search]");
+  const filter = container.querySelector("input[type=search]");
   await act(async () => {
     if (filter instanceof HTMLInputElement) {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(filter, "zoe@");
@@ -173,37 +190,37 @@ it("filters the accounts by name or email", async () => {
   expect(accountRows().map((row) => row.querySelector("p")?.textContent)).toEqual(["Zoe"]);
 });
 
-it("offers retry after a failed load without hiding the invite button or pending accounts", async () => {
+it("offers retry after a failed load without hiding the invite button", async () => {
   failed = true;
-  pending = [{ ...registration, waits_for: "approval", invitation: null }];
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   await render();
   expect(container.textContent).toContain("Invite people");
-  expect(container.textContent).toContain("Pending accounts");
-  const retry = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
+  const retry = button(i18n.t("errors.retry"));
   expect(retry).toBeDefined();
   failed = false;
   await act(async () => { retry?.click(); await Promise.resolve(); });
   expect(accountRows()).toHaveLength(6);
 });
 
-it("approves where the approval is the administrator's, then the pending list goes", async () => {
+it("approves in the account's row where the approval is the administrator's", async () => {
   pending = [{ ...registration, waits_for: "approval", invitation: null }];
   await render();
-  expect(sectionTitled("Pending accounts")?.textContent).toContain("Waits for your approval.");
-  const approve = [...container.querySelectorAll("button")].find((button) => button.textContent === "Approve");
-  await act(async () => { approve?.click(); await Promise.resolve(); });
-  expect(accountRows().find((row) => row.textContent.includes("dan@example.org"))?.textContent).toContain("Active");
-  expect(sectionTitled("Pending accounts")).toBeUndefined();
+  const dan = () => accountRows().find((row) => row.textContent.includes("dan@example.org"));
+  expect(dan()?.textContent).toContain("Pending approval");
+  await act(async () => { button("Approve", dan())?.click(); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(dan()?.textContent).toContain("Active");
+  expect(button("Approve")).toBeUndefined();
 });
 
-it("says what a pending account waits for and who invited it, without an approval that isn't due", async () => {
-  pending = [{ ...registration, state: "pending_verification", waits_for: "confirm_email", invitation: offer({ email: "dan@example.org", group_names: [] }) }];
+it("says in a waiting account's row who invited it, without an approval that isn't due", async () => {
+  listed = listed.map((candidate) => candidate.id === "fictional-d" ? { ...candidate, state: "pending_verification", waits_for: "confirm_email" } : candidate);
+  pending = [{ ...registration, state: "pending_verification", waits_for: "confirm_email", invitation: offer({ email: "dan@example.org", group_names: ["Readers"] }) }];
   await render();
-  const row = sectionTitled("Pending accounts")?.querySelector("li");
-  expect(row?.textContent).toContain("Waits to confirm their email; then the account is active.");
+  const row = accountRows().find((candidate) => candidate.textContent.includes("dan@example.org"));
+  expect(row?.textContent).toContain("Email not confirmed");
   expect(row?.textContent).toContain("Invited by Lena Leitung · to Fictional register · joins Readers");
-  expect([...row?.querySelectorAll("button") ?? []].map((button) => button.textContent)).toEqual(["Reject"]);
+  expect([...row?.querySelectorAll("button") ?? []].map((candidate) => candidate.textContent)).toEqual(["Reject"]);
 });
 
 it("says in all accounts what a pending account waits for, as its row comes from the server, the pending list aside", async () => {
@@ -221,21 +238,22 @@ it("lists open invitations with what they give, and revokes one", async () => {
     offer({ id: "fictional-used", email: "used@example.org", state: "accepted" }),
   ];
   await render();
-  const section = sectionTitled("Open invitations");
-  expect(section?.textContent).toContain("gus@example.org");
+  const rows = () => invitationRows().map((row) => row.textContent).join("\n");
+  expect(rows()).toContain("gus@example.org");
   // Spec: an invitation is described by the groups it puts the person into; one made before
   // groups carried them names its role's starter group first (Sol critique, C10).
-  expect(section?.textContent).toContain("Invited by Lena Leitung · to Fictional register · joins Readers, Reviewers");
+  expect(rows()).toContain("Invited by Lena Leitung · to Fictional register · joins Readers, Reviewers");
   // Nobody approves an invited account (GS-7).
-  expect(section?.textContent).not.toContain("approval");
+  expect(rows()).not.toContain("approval");
   // An administrator's invitation is named by the group too: the installation's Administrators (Sol critique round 2, C10).
-  expect(section?.textContent).toContain("Invited by Lena Leitung · joins Administrators");
-  expect(section?.textContent).not.toContain("administrator rights");
-  expect(section?.textContent).not.toContain("used@example.org");
-  const revoke = [...(section?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "Revoke");
-  await act(async () => { revoke?.click(); await Promise.resolve(); });
+  expect(rows()).toContain("Invited by Lena Leitung · joins Administrators");
+  expect(rows()).not.toContain("administrator rights");
+  expect(rows()).not.toContain("used@example.org");
+  const gus = invitationRows().find((row) => row.textContent.includes("gus@example.org"));
+  await act(async () => { button("Revoke", gus)?.click(); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
   expect(requests).toContain("POST /api/accounts/invitations/fictional-i/revoke");
-  expect(sectionTitled("Open invitations")).toBeUndefined();
+  expect(rows()).not.toContain("gus@example.org");
 });
 
 // Spec: R3-4: Administration › Accounts › Invite people is the group screen's dialog, choosing what

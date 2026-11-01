@@ -1,11 +1,11 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTabTitle } from "../../../shell/workspace";
-import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, formatDocumentVersionRef, type CollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import ActionBar from "../../../ui/layout/ActionBar";
-import { shortReference } from "../../../shared/references/shortReferences";
-import Chip from "../../../ui/feedback/Chip";
+import DocumentVersionLabel from "./DocumentVersionLabel";
 
 interface DocumentHeaderProps {
   reference: DocumentVersionRef;
@@ -13,14 +13,21 @@ interface DocumentHeaderProps {
   documentKey: string | null;
   /** A segment is in focus: the start action works on it (F27). */
   segmentFocused: boolean;
+  /** The latest version of the corpus that holds the document; `null` while unknown. A new one asks the version label again (Sol r1 and r2). */
+  corpusVersion: CollectionVersionRef | null;
   /** `null` when the user may not start Threads in the chosen project. */
   onStartThread: (() => void) | null;
 }
 
 /** Title and actions of a document page; shown whether or not the document has loaded. */
-export default function DocumentHeader({ reference, documentKey, segmentFocused, onStartThread }: DocumentHeaderProps) {
+export default function DocumentHeader({ reference, documentKey, corpusVersion, segmentFocused, onStartThread }: DocumentHeaderProps) {
   const { t } = useTranslation();
   useTabTitle(documentKey === null ? null : { kind: "document", name: documentKey });
+  // The corpus's latest version last known: the version label asks again when it changes, not
+  // while the corpora list reloads and the version is briefly unknown (Sol r2).
+  const [corpusKey, setCorpusKey] = useState("");
+  const known = corpusVersion === null ? null : formatCollectionVersionRef(corpusVersion);
+  if (known !== null && known !== corpusKey) setCorpusKey(known);
 
   return (
     <header className="px-4 pt-4 sm:px-0">
@@ -29,9 +36,7 @@ export default function DocumentHeader({ reference, documentKey, segmentFocused,
           <h2 className="app-text text-xl font-bold">
             {t("sources.document.title", { documentKey: documentKey ?? reference.documentId })}
           </h2>
-          <Chip size="regular" title={reference.version}>
-            {t("sources.document.version", { version: shortReference("gitObject", reference.version) })}
-          </Chip>
+          <DocumentVersionLabel key={corpusKey} reference={reference} />
           <CopyReference value={formatDocumentVersionRef(reference)} />
         </div>
         <ActionBar>

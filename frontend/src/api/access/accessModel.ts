@@ -160,8 +160,8 @@ export interface PanelLine {
 export interface PersonPanel {
   readonly person: AccessPerson;
   readonly lines: readonly PanelLine[];
-  /** The groups whose people may change this person's access here. */
-  readonly managerGroupIds: readonly string[];
+  /** Who may change this person's access here, by name (Sol critique C12); `null` for an account gone since. */
+  readonly managers: readonly (string | null)[];
   readonly namedGroups: ReadonlyMap<string, NamedGroup>;
 }
 
@@ -188,7 +188,7 @@ export function decodePersonPanel(body: unknown): PersonPanel {
   return {
     person: decodeAccessPerson(readObject(panel["person"], "person")),
     lines: readArray(panel["lines"], "lines", (item) => decodeLine(readObject(item, "line"))),
-    managerGroupIds: readStringList(panel, "manager_group_ids"),
+    managers: readArray(panel["managers"], "managers", (item) => readNullableString(readObject(item, "manager"), "display_name")),
     namedGroups: decodeNamedGroups(panel),
   };
 }
@@ -275,6 +275,19 @@ function decodeNamedGroup(group: JsonObject): NamedGroup {
     parentId: readNullableString(group, "parent_id"),
     projectId: readNullableString(group, "project_id"),
   };
+}
+
+/** A group every new project starts with, and what it allows (GS-5, `StarterGroupBody`). */
+export interface StarterGroup {
+  readonly system: SystemGroup;
+  readonly grants: readonly Grant[];
+}
+
+export function decodeStarterGroups(body: unknown): readonly StarterGroup[] {
+  return readArray(body, "starter groups", (item) => {
+    const group = readObject(item, "starter group");
+    return { system: readOneOf(group, "system", SYSTEM_GROUPS), grants: decodeGrants(group, "grants") };
+  });
 }
 
 /** A person as the access routes name them (`AccessPersonBody`). */

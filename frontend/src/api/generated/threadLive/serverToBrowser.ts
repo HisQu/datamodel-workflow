@@ -1247,6 +1247,10 @@ export type Allowed = boolean;
  */
 export type RefusalConcern = "viewer" | "prerequisite" | "state";
 /**
+ * Why it is not open to this person now; `None` when it is.
+ */
+export type Refusal = ActionRefusal | PermissionRefusal | null;
+/**
  * Why an action is not open to a person now; the web says it, and where it can be done.
  */
 export type ActionRefusal =
@@ -1256,12 +1260,16 @@ export type ActionRefusal =
   | "not_own_route"
   | "turn_open"
   | "request_waiting"
-  | "no_comment_permission"
-  | "no_propose_permission"
   | "already_host"
   | "no_active_workflow"
   | "step_not_skippable"
   | "step_already_ran";
+/**
+ * Module A's refusal, served by every module that asks A (decided by A's access owner,
+ * 1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here
+ * until A serves its own decisions (SOT-02 slice 3).
+ */
+export type PermissionRefusal = "missing_permission";
 /**
  * Whether the viewer may ask for it here.
  */
@@ -2759,10 +2767,7 @@ export interface ViewerAction {
    * What the refusal is about: set from `refusal`, never on its own.
    */
   concern?: RefusalConcern | null;
-  /**
-   * Why it is not open to this person now; `None` when it is.
-   */
-  refusal?: ActionRefusal | null;
+  refusal?: Refusal;
   /**
    * What would open it, on a viewer refusal about a missing permission (module A only).
    */

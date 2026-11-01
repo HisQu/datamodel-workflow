@@ -26,7 +26,7 @@ const offer = (email: string, overrides: Partial<InvitationPreview> = {}): Invit
   state: "pending",
   preview: {
     invitationId: `fictional-${email}`, email, accountRole: "member", state: "pending", expiresAt: "2026-11-07T10:00:00Z",
-    invitedBy: "Ada Fiktiva", projectName: null, projectRole: null, groupNames: [], holding: null, joins: [],
+    invitedBy: "Ada Fiktiva", projectName: null, groupNames: [], holding: null, joins: [],
     kindWords: { core: "dmw-process 1.0.0", terms: [], itemKinds: {}, stepKinds: {}, stepKindAxes: {} }, ...overrides,
   },
 });
@@ -64,7 +64,7 @@ const renderAt = async (path: string) => {
 // curate, each on its own line (design `invitation`: "You join Contributors"; Sol critique C14).
 it("says which groups an invitation puts the person into, then what they may do there", async () => {
   vi.mocked(previewInvitation).mockResolvedValue(offer("gus@example.org", {
-    projectName: "Fictional register", projectRole: "contributor", joins: ["Contributors", "Historians"],
+    projectName: "Fictional register", joins: ["Contributors", "Historians"],
     holding: { permissions: ["view", "propose"], curatedKinds: ["tool"], groups: ["Contributors", "Historians"] },
   }));
   await renderAt("/invitation#token=first");

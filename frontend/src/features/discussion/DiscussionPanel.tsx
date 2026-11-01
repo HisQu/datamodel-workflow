@@ -10,7 +10,8 @@ import {
   type Issue,
 } from "../../api/content/discussionsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import { isAllowed } from "../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
 import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
@@ -57,7 +58,7 @@ export default function DiscussionPanel({ projectId, subject, changeSetId = null
   };
 
   const shown = state.status === "loaded" ? filtered(state.value, subject) : null;
-  if (shown !== null && shown.comments.length === 0 && shown.issues.length === 0 && !chosenProjectPermits(projects, "comment")) return null;
+  if (shown !== null && shown.comments.length === 0 && shown.issues.length === 0 && !isAllowed(chosenProjectDecision(projects, "comment"))) return null;
   return frame(
     <section className="space-y-2" aria-label={t("discussion.title")}>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact />
@@ -157,7 +158,7 @@ function IssueBlock({
       <p className="flex items-center gap-2 text-sm">
         <Chip>{t(`discussion.issueStates.${issue.state}`)}</Chip>
         <span className="app-title flex-1 font-semibold">{issue.title}</span>
-        {chosenProjectPermits(projects, "comment") ? (
+        {isAllowed(chosenProjectDecision(projects, "comment")) ? (
           <AppButton
             size="xs"
             variant="ghost"
@@ -203,7 +204,7 @@ function CommentForm({
   const submission = useSubmission();
   const [text, setText] = useState("");
   const [asIssue, setAsIssue] = useState(false);
-  if (!chosenProjectPermits(projects, "comment")) {
+  if (!isAllowed(chosenProjectDecision(projects, "comment"))) {
     return null;
   }
   const send = () => {

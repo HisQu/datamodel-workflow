@@ -7,7 +7,9 @@ import GroupChoiceField from "../../projects/settings/groups/GroupChoiceField";
 import { personName } from "../../projects/settings/settingsTexts";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
+import { StarterGroups } from "../access";
 import EmptyState from "../../ui/feedback/EmptyState";
+import HoverHint from "../../ui/feedback/HoverHint";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import Field, { type FieldControlProps } from "../../ui/forms/Field";
 import OptionLabel from "../../ui/forms/OptionLabel";
@@ -17,8 +19,9 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 
 /**
  * `/administration/installation` (accounts.md ST-1): how many projects one person may
- * create, whether a creator curates, the groups new accounts join, how long a deleted project
- * can be restored, and the rules a new project starts with. Who may create projects and use
+ * create, whether a creator curates, whether people may ask for access (GS-8), the groups new
+ * accounts join, how long a deleted project can be restored, and what a new project starts
+ * with: its starter groups, as the server says them, and its rules. Who may create projects and use
  * the server's keys are group permissions now (Administration › Groups, GS-2). Every change
  * needs a reason; the list below says who changed what, when and why.
  */
@@ -76,6 +79,14 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
           onChange={(event) => { onChange?.({ ...settings, creatorCurates: event.target.checked }); }} />
         {t("administration.installation.creatorCurates")}
       </OptionLabel>
+      <div className="flex items-center gap-1">
+        <OptionLabel>
+          <input type="checkbox" checked={settings.accessRequests} disabled={readOnly}
+            onChange={(event) => { onChange?.({ ...settings, accessRequests: event.target.checked }); }} />
+          {t("administration.installation.accessRequests")}
+        </OptionLabel>
+        <HoverHint name={t("administration.installation.accessRequests")}>{t("administration.installation.accessRequestsHint")}</HoverHint>
+      </div>
       <GroupChoiceField legend={t("administration.installation.newAccountGroups")} hint={t("administration.installation.newAccountGroupsHint")}
         none={t("administration.installation.noGroups")} groupIds={settings.newAccountGroups}
         groups={installationGroups}
@@ -89,6 +100,7 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
       <div className="space-y-2">
         <p className="app-title font-semibold">{t("administration.installation.newProjects")}</p>
         <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
+        <StarterGroups itemKinds={groups.status === "loaded" ? groups.value.itemKinds : []} />
         <ProjectRulesFields rules={settings.newProjects} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
       </div>
     </div>

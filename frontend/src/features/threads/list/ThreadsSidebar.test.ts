@@ -21,10 +21,12 @@ vi.mock("../../../projects/projectContext", () => ({
     selectedProjectId: "project",
     selectedProject: chosen.failed
       ? { status: "failed", error: { kind: "serverUnreachable" } }
-      : { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, permittedActions: new Set(chosen.mayPropose ? ["propose_change"] : []) } },
+      : { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, decisions: new Map() } },
     refreshSelectedProject: retry,
   }),
-  chosenProjectPermits: (_projects: unknown, action: string) => action === "propose_change" && chosen.mayPropose,
+  chosenProjectDecision: (_projects: unknown, action: string) => (action === "propose_change" && chosen.mayPropose
+    ? { refusal: null, concern: null, remedy: null, projectId: "project" }
+    : { refusal: "missing_permission", concern: "viewer", remedy: null, projectId: "project" }),
 }));
 vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
 vi.mock("../data/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: "u", nameOf: (id: string) => id }) }));
