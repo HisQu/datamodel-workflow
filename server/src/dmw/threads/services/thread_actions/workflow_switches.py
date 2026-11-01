@@ -12,7 +12,8 @@ T-7; F126; ADR-0040, built provisionally, awaiting acceptance).
   runs by itself (T-7). Refused while a turn is open (`thread_busy`), in a batch item's
   Thread, which follows its batch's Workflow (D3; a follow-up), and while the first step of
   the Workflow switched to lacks a required input (ADR-0040 D5); a later step's are asked
-  when it is due (W-7 B).
+  when it is due (W-7 B). Switching is new work, as a fork is: a Workflow that runs anything
+  retired or withdrawn is refused (PG-6; provisional, SOT-03b).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import DESTINATION_SEPARATOR, DisabledCode, ValueSource
-from dmw.content.public.services import MadeOutput, PrepareIntent
+from dmw.content.public.services import MadeOutput, PrepareIntent, RunScope
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import user_author
@@ -167,6 +168,9 @@ class WorkflowSwitches:
             )
         require_no_open_turn(view)
         await self._starts.check_references(loaded.thread.project_id, workflow)
+        await self._starts.check_workflow_lifecycle(
+            workflow, view.bindings.content_version, scope=RunScope.NEW_WORK
+        )
         await self._context.outlines.outline(str(workflow), view.bindings.content_version)
         version = CollectionVersionRef.parse(view.bindings.content_version)
         start_values = await self._context.content.process_contracts.start_values(
