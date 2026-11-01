@@ -38,7 +38,6 @@ export default function InstallationSettingsPage() {
       <Section title={t("administration.installation.title")} hint={t("administration.installation.hint")}>
         <ReasonedChangeForm
           value={current.settings}
-          mayChange={true}
           onSave={async (settings, reason) => { await changeInstallationSettings(settings, reason); refresh(); }}
         >
           {(settings, onChange) => <InstallationFields settings={settings} onChange={onChange} />}

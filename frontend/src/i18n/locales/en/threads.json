@@ -537,8 +537,6 @@
       "intro": "Choose the results, destination and licence, then review the release.",
       "noWorkflowBody": "None of this project's Workflows makes a release. Its library version may predate the release Workflow; a library update brings it.",
       "noWorkflowTitle": "No release Workflow",
-      "notPermittedBody": "Only people whose role may make releases start one. A project administrator sets this in the project's settings.",
-      "notPermittedTitle": "You may not make releases here",
       "threadTitle": "Release the knowledge data"
     },
     "run": {

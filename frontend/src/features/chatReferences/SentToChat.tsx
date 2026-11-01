@@ -1,7 +1,6 @@
 import { CheckIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { isAllowed } from "../../api/access/decisions";
-import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
+import { projectDecision, useProjects } from "../../projects/projectContext";
 import { useWorkspace } from "../../shell/workspace";
 import { appPaths } from "../../shared/routing/appPaths";
 import AppButton from "../../ui/buttons/AppButton";
@@ -13,7 +12,7 @@ import { useChatDestinations } from "./referenceTray";
  * shows it, by title, and "Show" to bring the first of them into view beside, since its tab
  * may be open but hidden behind another one (the workspace owner focuses it or opens it
  * beside). When no open Thread takes messages, it waits, and "New Thread beside" starts one
- * through the Thread view's preparation, for whoever may start Threads in the project (as the
+ * through the Thread view's preparation, as the project's decision on proposing says (as the
  * Threads list offers New Thread, Sol F1); the reference goes with its first message. A saved
  * Thread's composer shows it too, beside its own Fork (TR-B3-01).
  */
@@ -22,8 +21,7 @@ export default function SentToChat({ projectId }: { projectId: string }) {
   const workspace = useWorkspace();
   const preparation = useThreadPreparation();
   // The permissions known are the selected project's: the reference's project may be another, open beside (Sol G1).
-  const projects = useProjects();
-  const mayStart = projects.selectedProjectId === projectId && isAllowed(chosenProjectDecision(projects, "propose_change"));
+  const starting = projectDecision(useProjects(), projectId, "propose_change");
   const here = useHerePath();
   const takingMessages = useChatDestinations(projectId).filter((destination) => destination.takesMessages);
   const [first] = takingMessages;
@@ -45,10 +43,10 @@ export default function SentToChat({ projectId }: { projectId: string }) {
       <span className="app-text-muted px-2 text-xs" role="status">
         {t("chatReferences.waiting")}
       </span>
-      {mayStart ? (
       <AppButton
         variant="ghost"
         size="xs"
+        requires={starting}
         onClick={() => {
           preparation.prepare({ kind: "run", projectId, returnTo: here, workflow: null, entries: [], corpusVersion: null });
         }}
@@ -56,7 +54,6 @@ export default function SentToChat({ projectId }: { projectId: string }) {
         <PlusIcon className="h-4 w-4" aria-hidden="true" />
         {t("chatReferences.newThread")}
       </AppButton>
-      ) : null}
     </>
   );
 }
