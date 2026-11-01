@@ -2311,3 +2311,10 @@ About 23:15, his answers in the orchestrator's two-question dialog:
   records get a new format, upgraded once at start-up and rehearsed first. (b) The spec's diagram gets direct
   'failed' edges for a turn the server ends before sending. (c) An old finished record without a result is reported
   and left alone, never filled in.": **"Yes, with all three defaults (Recommended)"**.
+
+About 23:20, quoting the orchestrator's item "**Older open items.** E-1 (the Embedding licence; I recommended
+Apache-2.0) and D-10 (where a step's condition lives; I recommended (b), on the review step itself) date from 31
+Oct. They sit in my working log, not in `docs/open-questions.md` where they belong. I'll move them there and bring
+them as one short batch after tonight's two, rather than mixing them in now.":
+
+> Yes take rec ommendedc here
