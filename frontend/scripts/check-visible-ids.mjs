@@ -33,13 +33,19 @@ const chromiumPath = process.env.CHECK_CHROMIUM;
 const browser = await chromium.launch({ headless: true, ...(chromiumPath ? { executablePath: chromiumPath } : {}) });
 const found = new Map();
 const broken = [];
+// What each English page showed, said when a check fails: a page read before it showed its route
+// (an error boundary's notice, a sign-in) has no raw IDs either (batch 24, 1 Nov 2026).
+const shown = new Map();
+let consoleErrors = [];
 try {
   for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
     await context.addCookies([{ name: cookieName, value: cookieValue, url: origin }]);
     const page = await context.newPage();
     page.on("pageerror", (error) => { broken.push(`${language}: ${error.message}`); });
+    page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
     for (const [name, address] of plan.pages) {
+      consoleErrors = [];
       await page.goto(origin + address);
       await page.waitForLoadState("networkidle");
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
@@ -59,7 +65,10 @@ try {
           ...[...document.querySelectorAll("input, textarea")].filter((field) => field.checkVisibility()).map((field) => field.value),
         ].join("\n");
       });
-      if (language === "en") found.set(name, rawIdentifiers(text));
+      if (language === "en") {
+        found.set(name, rawIdentifiers(text));
+        shown.set(name, { address: page.url().slice(origin.length), text, errors: consoleErrors });
+      }
     }
     await context.close();
   }
@@ -76,5 +85,11 @@ if (options.includes("--list")) {
 }
 const failures = [...broken.map((error) => `page error ${error}`), ...compareWithBaseline(byKey, baseline)];
 for (const failure of failures) console.error(failure);
+if (failures.length > 0) {
+  for (const [name, { address, text, errors }] of shown) {
+    const excerpt = text.replace(/\s+/g, " ").trim().slice(0, 300);
+    console.error(`${name} showed ${address}: "${excerpt}"${errors.map((error) => `\n  console error: ${error.slice(0, 300)}`).join("")}`);
+  }
+}
 console.log(`${String(found.size)} pages read, ${String([...byKey.values()].flat().length)} raw IDs, ${String(failures.length)} failures.`);
 process.exit(failures.length === 0 ? 0 : 1);
