@@ -18,11 +18,14 @@ from dmw.accounts import (
     InvitationTerms,
     InvitedMembership,
     MergeRule,
+    Permission,
     PermissionChange,
     ProjectRole,
     ProjectRuleName,
     ProjectSettings,
+    SystemGroup,
 )
+from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import executable_items_need_second_reviewer
 from dmw.kernel.config import ChangeKind, SelfMerge
@@ -40,7 +43,6 @@ from tests.support import settings_with_local_configuration
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, InstallationSettings, Principal
     from tests.accounts.support import ControlledClock
 
 
@@ -143,28 +145,29 @@ async def test_installation_and_project_settings_change_with_a_reason(
             if event.change is PermissionChange.PROJECT_SETTINGS_CHANGED
             and event.settings is not None
         ] == [frozenset(ProjectRuleName), frozenset({ProjectRuleName.MERGE_RULES})]
-        # Rule records leave the roles of the fold alone.
+        # Rule records leave what the fold says people hold alone.
         now = await accounts.permission_history.permissions_at(admin, early.id, clock.now())
-        assert now.roles[cleo.id] is ProjectRole.CONTRIBUTOR
+        assert now.held[cleo.id] == grants_of(Permission.VIEW, Permission.PROPOSE)
 
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_members_may_create_projects_only_as_the_installation_now_allows(
+async def test_members_may_create_projects_only_while_everyone_may(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
+    """J-1: "members create projects" is Everyone's "Create projects" (GS-10); switched off,
+    the next project a member starts is refused at once."""
     async with signup_accounts(tmp_path, clock) as accounts:
         administrator = await set_up_administrator(accounts)
         admin = principal_of(administrator)
-        [first_start] = await accounts.installation_settings.history(admin, limit=1)
         cleo = await invite_and_accept(accounts, administrator, "cleo.member")
         await create_project(accounts, cleo, "Fictional Ledger")
-
-        await accounts.installation_settings.change(
-            admin,
-            replace(first_start.settings, members_create_projects=False),
-            reason="Projects are set up by the office.",
+        view = await accounts.access_lists.installation_list(admin)
+        (everyone,) = (
+            group.group.id for group in view.access.groups if group.system is SystemGroup.EVERYONE
         )
+
+        await accounts.groups.set_grants(admin, everyone, frozenset(), reason=None)
         with pytest.raises(DmwError) as refused:
             await create_project(accounts, cleo, "Fictional Second Ledger")
         assert refused.value.code is ErrorCode.PROJECT_CREATION_NOT_ALLOWED
@@ -222,14 +225,13 @@ async def test_whoever_reads_a_library_pins_it_into_the_projects_it_admits(
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_only_members_of_a_named_approved_group_use_the_server_keys(
+async def test_only_people_a_group_lets_use_the_server_keys_use_them(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
-    """MA-C4 (Johannes, 2026-10-28): a project's rule names the groups whose members may run
-    agent turns on the server's paid API keys; everyone else runs on their own connector.
-    Q-SK-1 ("Just follow industry leading standards"): account administrators approve which
-    groups may; a project administrator names only those, and a withdrawn approval counts at
-    once."""
+    """MA-C4 (Johannes, 2026-10-28): "only users that were added in the project settings to a
+    group of people who are allowed to use paid server tokens … can use the Server"; everyone
+    else runs on their own connector. GS-4: only holders of "Manage server keys and budgets"
+    switch that on for a group, with a reason (Q-SK-1); switched off, it counts at once."""
     async with signup_accounts(tmp_path, clock) as accounts:
         administrator = await set_up_administrator(accounts)
         admin = principal_of(administrator)
@@ -251,59 +253,36 @@ async def test_only_members_of_a_named_approved_group_use_the_server_keys(
             await invite_and_accept(accounts, administrator, "udo.unpaid", project=letters)
         )
         group = await accounts.groups.create(
-            admin, GroupName("Fictional key users"), project_id=None, parent_id=None
+            lead,
+            GroupName("Fictional key users"),
+            project_id=letters.id,
+            parent_id=None,
+            grants=frozenset(),
         )
-        own = await accounts.groups.create(
-            admin, GroupName("Fictional letters group"), project_id=letters.id, parent_id=None
-        )
-        await accounts.groups.add_member(admin, group.id, paid.user_id)
+        await accounts.group_members.add_member(lead, group.id, paid.user_id)
         users = accounts.server_key_users
-        rules = accounts.project_settings
-        installation = accounts.installation_settings
-        in_force = await rules.in_force(letters.id)
-        naming = replace(in_force, server_key_groups=frozenset({group.id}))
-        assert in_force.server_key_groups == frozenset()
+        keys = grants_of(Permission.SERVER_KEYS)
 
-        with pytest.raises(DmwError) as unapproved:
-            await rules.change(lead, letters.id, naming, reason="Fictional: the key users.")
-        with pytest.raises(DmwError) as project_group:
-            await installation.change(
-                admin,
-                replace(await _installed(accounts, admin), server_key_groups=frozenset({own.id})),
-                reason="Fictional: a project's group.",
+        with pytest.raises(DmwError) as not_a_key_manager:
+            await accounts.groups.set_grants(
+                lead, group.id, keys, reason="Fictional: the key users."
             )
-        await installation.change(
-            admin,
-            replace(await _installed(accounts, admin), server_key_groups=frozenset({group.id})),
-            reason="Fictional: the research group's key users.",
+        assert not await users.may_use(paid.user_id, letters.id)
+        await accounts.groups.set_grants(
+            admin, group.id, keys, reason="Fictional: the research group's key users."
         )
-        changed = await rules.change(lead, letters.id, naming, reason="Fictional: the key users.")
 
-        assert unapproved.value.code is ErrorCode.INVALID_VALUE
-        assert unapproved.value.details["rule"] == "approved_group"
-        assert project_group.value.code is ErrorCode.INVALID_VALUE
-        assert changed.last_changes[ProjectRuleName.SERVER_KEY_GROUPS].reason == (
-            "Fictional: the key users."
-        )
+        assert not_a_key_manager.value.code is ErrorCode.PERMISSION_DENIED
         assert await users.may_use(paid.user_id, letters.id)
         assert not await users.may_use(unpaid.user_id, letters.id)
         assert not await users.may_use(paid.user_id, charters.id)
         assert not await users.may_use(admin.user_id, letters.id)
         assert await users.everyone() == frozenset({paid.user_id})
 
-        await installation.change(
-            admin,
-            replace(await _installed(accounts, admin), server_key_groups=frozenset()),
-            reason="Fictional: approval withdrawn.",
-        )
+        await accounts.groups.set_grants(admin, group.id, frozenset(), reason=None)
 
         assert not await users.may_use(paid.user_id, letters.id)
         assert await users.everyone() == frozenset()
-
-
-async def _installed(accounts: AccountsModule, administrator: Principal) -> InstallationSettings:
-    records = await accounts.installation_settings.history(administrator, limit=1)
-    return records[-1].settings
 
 
 @pytest.mark.mongo_integration

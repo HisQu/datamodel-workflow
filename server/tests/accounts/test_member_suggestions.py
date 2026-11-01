@@ -1,4 +1,5 @@
-"""Account suggestions for adding members (F15): who sees them, and what they reveal."""
+"""Account suggestions for putting people into a project's groups (F15): who sees them, and
+what they reveal."""
 
 from __future__ import annotations
 
@@ -6,13 +7,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.accounts import ClientAddress, ProjectRole
+from dmw.accounts import ClientAddress, SystemGroup
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.support import (
     create_project,
     invite_and_accept,
     open_test_accounts,
     principal_of,
+    project_group,
     set_up_administrator,
 )
 
@@ -53,16 +55,20 @@ async def test_suggestions_match_a_name_word_or_a_whole_email_and_mask_the_addre
         assert await suggested("lea.reader@example.org") == [("Lea Reader", "l…@example.org")]
         assert await suggested("lea.reader@") == [], "part of an address matches nothing"
         assert await suggested("ead") == [], "a name matches from the start of a word"
-        assert await suggested("max") == [], "members are not suggested"
+        assert await suggested("max") == [("Max Member", "m…@example.org")], (
+            "someone in one of the project's groups may be put into another"
+        )
         assert await suggested("le") == [], "too short to suggest anyone"
 
-        member = await accounts.members.add(
-            acting, project.id, user_id=lea.id, role=ProjectRole.READER
-        )
-        assert (member.user.id, member.role) == (lea.id, ProjectRole.READER)
+        (suggestion,) = await accounts.members.suggest(acting, project.id, "rea", ADDRESS)
+        readers = await project_group(accounts, administrator, project.id, SystemGroup.READERS)
+        await accounts.group_members.add_member(acting, readers, suggestion.user_id)
+        view = await accounts.access_lists.project_list(acting, project.id)
+        (listed,) = (group for group in view.access.groups if group.group.id == readers)
+        assert listed.members == frozenset({lea.id})
 
 
-async def test_only_who_may_manage_members_is_suggested_anyone(
+async def test_only_who_may_manage_people_is_suggested_anyone(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
     async with open_test_accounts(tmp_path, clock) as accounts:

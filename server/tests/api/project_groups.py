@@ -1,0 +1,113 @@
+"""Putting people into a project's groups over HTTP, for tests (permissions revision 3, GS-5):
+people join a project through its groups, found in `GET /api/projects/{p}/access`, whose
+`system` field names the starter groups; a whole item kind is curated through a group's Curate
+grant. Fictional people only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.accounts import SystemGroup
+from tests.support import at, each
+
+if TYPE_CHECKING:
+    import httpx2
+
+
+def project_group_id(
+    client: httpx2.Client, headers: dict[str, str], project_id: str, system: SystemGroup
+) -> str:
+    """The ID of the project's starter group `system`, as the access list names it."""
+    access = client.get(f"/api/projects/{project_id}/access", headers=headers)
+    assert access.status_code == 200, access.text
+    (group_id,) = (
+        at(group, "group_id")
+        for group in each(access.json(), "groups")
+        if at(group, "system") == system.value and at(group, "project_id") == project_id
+    )
+    return str(group_id)
+
+
+def join_project_group(
+    client: httpx2.Client,
+    headers: dict[str, str],
+    project_id: str,
+    system: SystemGroup,
+    user_id: str,
+) -> None:
+    """Put `user_id` into the project's starter group `system`, as `headers` signs in."""
+    group_id = project_group_id(client, headers, project_id, system)
+    added = client.post(
+        f"/api/accounts/groups/{group_id}/members", headers=headers, json={"user_id": user_id}
+    )
+    assert added.status_code == 204, added.text
+
+
+def leave_project_group(
+    client: httpx2.Client,
+    headers: dict[str, str],
+    project_id: str,
+    system: SystemGroup,
+    user_id: str,
+) -> None:
+    """Take `user_id` out of the project's starter group `system`."""
+    group_id = project_group_id(client, headers, project_id, system)
+    removed = client.delete(f"/api/accounts/groups/{group_id}/members/{user_id}", headers=headers)
+    assert removed.status_code == 204, removed.text
+
+
+def curate_kind(
+    client: httpx2.Client, headers: dict[str, str], project_id: str, user_id: str, kind: str
+) -> str:
+    """Let `user_id` curate the item kind `kind` in the project: through a project group that
+    curates that kind only, made the first time it is needed; its ID. Curate counts only for
+    someone who may view the project (GS-2)."""
+    name = f"Curators of {kind}"
+    access = client.get(f"/api/projects/{project_id}/access", headers=headers)
+    assert access.status_code == 200, access.text
+    found = [
+        str(at(group, "group_id"))
+        for group in each(access.json(), "groups")
+        if at(group, "name") == name and at(group, "project_id") == project_id
+    ]
+    if found:
+        (group_id,) = found
+    else:
+        made = client.post(
+            f"/api/projects/{project_id}/groups",
+            headers=headers,
+            json={"name": name, "grants": [{"permission": "curate", "item_kind": kind}]},
+        )
+        assert made.status_code == 201, made.text
+        group_id = str(at(made.json(), "group_id"))
+    added = client.post(
+        f"/api/accounts/groups/{group_id}/members", headers=headers, json={"user_id": user_id}
+    )
+    assert added.status_code == 204, added.text
+    return group_id
+
+
+def stop_curating_kind(
+    client: httpx2.Client, headers: dict[str, str], project_id: str, kind: str
+) -> None:
+    """Switch Curate for `kind` off on the project's Curators, keeping its other kinds: their
+    members no longer curate that kind through it."""
+    access = client.get(f"/api/projects/{project_id}/access", headers=headers)
+    assert access.status_code == 200, access.text
+    (curators,) = (
+        group
+        for group in each(access.json(), "groups")
+        if at(group, "system") == SystemGroup.CURATORS.value
+        and at(group, "project_id") == project_id
+    )
+    kept = [
+        {"permission": at(grant, "permission"), "item_kind": at(grant, "item_kind")}
+        for grant in each(curators, "grants")
+        if at(grant, "item_kind") != kind
+    ]
+    changed = client.put(
+        f"/api/accounts/groups/{at(curators, 'group_id')}/grants",
+        headers=headers,
+        json={"grants": kept, "reason": None},
+    )
+    assert changed.status_code == 204, changed.text

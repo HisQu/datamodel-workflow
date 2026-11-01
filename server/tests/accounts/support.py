@@ -59,8 +59,17 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from dmw.accounts import AccountsModule, EmailSender, Project, RenderedEmail, User
+    from dmw.accounts import (
+        AccountsModule,
+        EmailSender,
+        GroupId,
+        Project,
+        RenderedEmail,
+        SystemGroup,
+        User,
+    )
     from dmw.kernel.config import DmwSettings
+    from dmw.kernel.ids import ProjectId
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 SETUP_TOKEN: Final = "fictional-setup-token-0123456789abcdef"  # noqa: S105 - fictional
@@ -234,6 +243,24 @@ async def invite_and_accept(
 
 async def create_project(accounts: AccountsModule, administrator: User, name: str) -> Project:
     return await accounts.projects.create(principal_of(administrator), ProjectName(name))
+
+
+async def project_group(
+    accounts: AccountsModule, viewer: User, project_id: ProjectId, system: SystemGroup
+) -> GroupId:
+    """The project's starter group `system` (GS-5), as its access list names it to `viewer`."""
+    view = await accounts.access_lists.project_list(principal_of(viewer), project_id)
+    (group_id,) = (listed.group.id for listed in view.access.groups if listed.system is system)
+    return group_id
+
+
+async def join_project_group(
+    accounts: AccountsModule, actor: User, project_id: ProjectId, system: SystemGroup, person: User
+) -> None:
+    """Put `person` into the project's starter group `system`, as `actor` (people join a project
+    through its groups, permissions revision 3)."""
+    group_id = await project_group(accounts, actor, project_id, system)
+    await accounts.group_members.add_member(principal_of(actor), group_id, person.id)
 
 
 async def log_in(

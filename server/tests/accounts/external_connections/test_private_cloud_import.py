@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 import pygit2
 import pytest
 
+from dmw.accounts import SystemGroup
 from dmw.kernel.ids import CollectionId
 from tests.accounts.external_connections.support import (
     PRIVATE_REPOSITORY,
@@ -21,6 +22,7 @@ from tests.accounts.external_connections.support import (
     fake_github,
     github_configuration,
 )
+from tests.api.project_groups import join_project_group, leave_project_group
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.source_control.live_git import (
     commit_file,
@@ -285,13 +287,8 @@ def test_a_member_who_may_no_longer_manage_curators_stops_their_source(
     with live_server(tmp_path, _configuration(tmp_path, fake, app_key)) as live:
         member = second_user(live)
         member_id = own_user_id(live, member)
-        members = f"/api/projects/{live.project_id}/members"
-        added = live.api.post(
-            members,
-            headers=live.administrator,
-            json={"user_id": member_id, "role": "project_administrator"},
-        )
-        assert added.status_code == 201, added.text
+        groups = (live.api, live.administrator, live.project_id)
+        join_project_group(*groups, SystemGroup.PROJECT_ADMINISTRATORS, member_id)
         _connect(live, fake, "/", member)
         remote = fake.remote(PRIVATE_REPOSITORY)
         ready = _check(live, remote, member)
@@ -323,10 +320,9 @@ def test_a_member_who_may_no_longer_manage_curators_stops_their_source(
         fetch = f"/api/sources/{source}/mirror/fetch"
         assert live.api.post(fetch, headers=live.administrator).status_code == 200
 
-        demoted = live.api.put(
-            f"{members}/{member_id}", headers=live.administrator, json={"role": "reader"}
-        )
-        assert demoted.status_code == 200, demoted.text
+        # From the project's Administrators into its Readers: no longer manages curators.
+        join_project_group(*groups, SystemGroup.READERS, member_id)
+        leave_project_group(*groups, SystemGroup.PROJECT_ADMINISTRATORS, member_id)
         denied = live.api.post(fetch, headers=live.administrator)
         assert denied.status_code == 403, denied.text
         assert denied.json()["code"] == "permission_denied"

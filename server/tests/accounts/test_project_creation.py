@@ -1,6 +1,7 @@
 """Who may create projects (J-1): members by default, without a limit, unless the
-installation's `[accounts.member_permissions]` says otherwise. The creator administers the
-project and, by default, curates every item kind in it (`creator_curates`)."""
+installation's `[accounts.member_permissions]` says otherwise. The creator joins the project's
+Administrators and, by default, its Curators, which curate every item kind (`creator_curates`,
+GS-5)."""
 
 from __future__ import annotations
 
@@ -10,21 +11,18 @@ import pytest
 
 from dmw.accounts import (
     Action,
-    CurationScope,
     InstallationResource,
     ItemKindName,
     ItemResource,
-    MembershipGrant,
     PermissionChange,
     ProjectName,
-    ProjectRole,
+    SystemGroup,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from tests.accounts.support import (
     CREATOR_CURATES_NOTHING,
     PROJECT_CREATION_OFF,
-    TEST_CURATABLE_ITEM_KINDS,
     ControlledClock,
     invite_and_accept,
     open_test_accounts,
@@ -35,7 +33,8 @@ from tests.accounts.support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, Project, User
+    from dmw.accounts import AccessListView, AccountsModule, Project, User
+    from dmw.kernel.ids import UserId
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -47,6 +46,11 @@ project_limit = 2
 
 async def create_as(accounts: AccountsModule, user: User, name: str) -> Project:
     return await accounts.projects.create(principal_of(user), ProjectName(name))
+
+
+def members_of(view: AccessListView, system: SystemGroup) -> frozenset[UserId]:
+    (group,) = (group for group in view.access.groups if group.system is system)
+    return group.members
 
 
 async def refusal_of(accounts: AccountsModule, user: User, name: str) -> ErrorCode:
@@ -73,10 +77,11 @@ async def test_a_member_creates_several_projects_and_administers_them(
     assert [project.name.text for project in projects] == names
     for project in projects:
         assert project.created_by == member.id
-        members = await accounts.members.list_members(member_principal, project.id)
-        assert [(entry.user.id, entry.role) for entry in members] == [
-            (member.id, ProjectRole.PROJECT_ADMINISTRATOR)
-        ], "the creator is the project's only member and its project administrator"
+        view = await accounts.access_lists.project_list(member_principal, project.id)
+        assert [person.user_id for person in view.access.people] == [member.id], (
+            "the creator is the project's only person"
+        )
+        assert members_of(view, SystemGroup.PROJECT_ADMINISTRATORS) == {member.id}
 
 
 async def test_the_creator_curates_every_item_kind_and_approves_own_changes(
@@ -90,21 +95,15 @@ async def test_the_creator_curates_every_item_kind_and_approves_own_changes(
         project = await create_as(accounts, creator, f"Fictional notebook of {creator.id}")
         acting = principal_of(creator)
 
-        assignments = await accounts.curators.list_assignments(acting, project.id)
-        assert {
-            (assignment.user_id, assignment.scope, assignment.assigned_by)
-            for assignment in assignments
-        } == {
-            (creator.id, CurationScope(kind, None), creator.id)
-            for kind in TEST_CURATABLE_ITEM_KINDS
-        }
+        view = await accounts.access_lists.project_list(acting, project.id)
+        assert members_of(view, SystemGroup.CURATORS) == {creator.id}
         history = await accounts.permission_history.history(acting, project.id, limit=100)
         assert [(event.change, event.user_id) for event in history] == [
-            (PermissionChange.MEMBERSHIP_GRANTED, creator.id),
+            *[(PermissionChange.GROUP_MADE, None)] * 4,  # the starter groups
+            (PermissionChange.GROUP_MEMBER_ADDED, creator.id),  # into Administrators
+            (PermissionChange.GROUP_MEMBER_ADDED, creator.id),  # into Curators
             (PermissionChange.PROJECT_SETTINGS_CHANGED, None),  # first rules, from defaults
-            *[(PermissionChange.CURATION_GRANTED, creator.id)] * len(TEST_CURATABLE_ITEM_KINDS),
-        ], "each grant and the first rules are in the permission history (Q-67, ST-1)"
-        assert history[0].membership == MembershipGrant(role=ProjectRole.PROJECT_ADMINISTRATOR)
+        ], "each group, each person put in and the first rules are in the history (Q-67, ST-1)"
         own_workflow = ItemResource(project.id, ItemKindName("workflow"), ItemId.generate())
         assert await accounts.access.can(acting, Action.REVIEW_CHANGE, own_workflow)
 
@@ -119,7 +118,10 @@ async def test_without_creator_curates_the_creator_curates_nothing(
         project = await create_as(accounts, administrator, "Fictional archive")
 
         acting = principal_of(administrator)
-        assert await accounts.curators.list_assignments(acting, project.id) == []
+        view = await accounts.access_lists.project_list(acting, project.id)
+        assert members_of(view, SystemGroup.CURATORS) == frozenset()
+        own_workflow = ItemResource(project.id, ItemKindName("workflow"), ItemId.generate())
+        assert not await accounts.access.can(acting, Action.REVIEW_CHANGE, own_workflow)
 
 
 async def test_an_installation_can_switch_member_project_creation_off(
