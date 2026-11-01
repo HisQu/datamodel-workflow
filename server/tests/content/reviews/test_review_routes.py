@@ -84,8 +84,8 @@ PROBLEM_OF: Final = {
 
 def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: TestClient) -> None:
     """Spec: SOT-02 slice 1: who the caller is comes before the change set's state, as in the
-    commands. A reader resubmits, edits and asks for a review of an open change set, then
-    approves it sent back."""
+    commands. A reader resubmits and edits an open change set (refused), asks for a review of
+    it (allowed: VIEW grants COMMENT), then approves it sent back."""
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
     view = client.post(
@@ -99,7 +99,8 @@ def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: T
     def agrees(action: str, response: httpx.Response) -> None:
         served = client.get(f"{change_set}/review", headers=reader).json()["actions"]
         refusal = next(item["refusal"] for item in served if item["action"] == action)
-        assert response.json()["code"] == PROBLEM_OF[refusal], (action, refusal, response.text)
+        code = response.json().get("code")  # none where the command accepts
+        assert code == PROBLEM_OF.get(refusal), (action, refusal, response.text)
 
     agrees("resubmit", client.post(f"{change_set}/resubmit", headers=reader, json={"reason": "X"}))
     edit = {"expected_head": view["head"], "edits": [_create(EXAMPLE)]}
