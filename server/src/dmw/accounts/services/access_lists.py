@@ -56,6 +56,9 @@ class PersonPanelView:
     panel: PersonPanel
     user: User
     groups: Mapping[GroupId, Group]
+    managers: tuple[User, ...]
+    """The active people in the panel's manager groups, the person aside: who may change
+    their access here (C12)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -123,10 +126,17 @@ class AccessListService:
         )
         decisions: dict[Grant, AccessDecision] = dict(zip(grants, answers, strict=True))
         state = await self._reader.whole(item_curations_in=project_id)
+        panel = person_panel(state, project_id, user.id, decisions)
+        reached = {person for group in panel.managers for person in state.people_in(group)}
         return PersonPanelView(
-            panel=person_panel(state, project_id, user.id, decisions),
+            panel=panel,
             user=user,
             groups=state.groups,
+            managers=tuple(
+                account
+                for account in await self._storage.users.list_joinable()
+                if account.id in reached and account.id != user.id
+            ),
         )
 
     async def reviewers(

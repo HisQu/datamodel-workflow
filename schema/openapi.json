@@ -12583,6 +12583,12 @@
             "title": "Manager Group Ids",
             "type": "array"
           },
+          "managers": {
+            "description": "The people in those groups, the person aside: who may change their access here.",
+            "items": {"$ref": "#/components/schemas/PersonBody"},
+            "title": "Managers",
+            "type": "array"
+          },
           "named_groups": {
             "items": {"$ref": "#/components/schemas/GroupNameBody"},
             "title": "Named Groups",
@@ -12590,7 +12596,7 @@
           },
           "person": {"$ref": "#/components/schemas/AccessPersonBody"}
         },
-        "required": ["person", "lines", "manager_group_ids", "named_groups"],
+        "required": ["person", "lines", "manager_group_ids", "managers", "named_groups"],
         "title": "PersonPanelBody",
         "type": "object"
       },

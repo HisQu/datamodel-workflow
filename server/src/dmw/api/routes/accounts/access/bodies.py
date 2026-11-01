@@ -32,6 +32,11 @@ from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
 
 
+class PersonBody(ResponseBody):
+    user_id: str
+    display_name: str | None = Field(description="None if the account no longer exists.")
+
+
 class GrantBody(ResponseBody):
     permission: Permission
     item_kind: str | None = Field(
@@ -242,6 +247,10 @@ class PersonPanelBody(ResponseBody):
     manager_group_ids: list[str] = Field(
         description="The groups whose people may change this person's access here."
     )
+    managers: list[PersonBody] = Field(
+        description="The people in those groups, the person aside: who may change their "
+        "access here."
+    )
     named_groups: list[GroupNameBody]
 
     @classmethod
@@ -273,6 +282,10 @@ class PersonPanelBody(ResponseBody):
                 for line in panel.lines
             ],
             manager_group_ids=[str(group_id) for group_id in panel.managers],
+            managers=[
+                PersonBody(user_id=str(manager.id), display_name=manager.display_name.text)
+                for manager in sorted(view.managers, key=lambda manager: manager.display_name.text)
+            ],
             named_groups=[
                 GroupNameBody.of(group)
                 for group_id in sorted(named, key=str)
