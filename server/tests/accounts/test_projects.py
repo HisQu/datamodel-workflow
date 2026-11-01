@@ -9,6 +9,7 @@ import pytest
 from dmw.accounts import (
     Action,
     CurationScope,
+    GroupName,
     ItemKindName,
     ItemResource,
     ProjectResource,
@@ -118,6 +119,47 @@ async def test_non_members_see_neither_the_project_nor_its_members(
     assert not await accounts.access.can(
         principal_of(outsider), Action.READ_PROJECT, ProjectResource(project.id)
     )
+
+
+async def test_the_readable_projects_are_exactly_those_the_read_rule_admits(
+    accounts: AccountsModule,
+) -> None:
+    """SOT-01: Thread search, auto-settle and the connector's workspaces get the projects
+    `can(READ_PROJECT)` admits. A member of an adopted DMW core lists it (F62) but reads none
+    of it."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    mia = await invite_and_accept(accounts, administrator, "mia.member")
+    gus = await invite_and_accept(accounts, administrator, "gus.grouped")
+    own = await create_project(accounts, administrator, "Fictional herbals")
+    grouped = await create_project(accounts, administrator, "Fictional charters")
+    adopted = await create_project(accounts, administrator, "Fictional basis")
+    deleted = await create_project(accounts, administrator, "Fictional drafts")
+    for project in (own, adopted, deleted):
+        await accounts.members.add(admin, project.id, user_id=mia.id, role=ProjectRole.CONTRIBUTOR)
+    readers = await accounts.groups.create(
+        admin, GroupName("Fictional readers"), project_id=None, parent_id=None
+    )
+    await accounts.groups.add_member(admin, readers.id, gus.id)
+    await accounts.groups.give_role(admin, grouped.id, readers.id, ProjectRole.READER)
+    assert await accounts.installation.own_dmw_project(adopted.id) == adopted.id
+    await accounts.project_lifecycle.delete(admin, deleted.id, typed_name="Fictional drafts")
+    every_project = {own.id, grouped.id, adopted.id, deleted.id}
+
+    for principal in (admin, principal_of(mia), principal_of(gus)):
+        readable = {project.id for project in await accounts.projects.list_readable(principal)}
+        assert readable == {
+            project_id
+            for project_id in every_project
+            if await accounts.access.can(
+                principal, Action.READ_PROJECT, ProjectResource(project_id)
+            )
+        }
+    listed = {project.id for project in await accounts.projects.list_visible(principal_of(mia))}
+    assert listed == {own.id, adopted.id}
+    assert {project.id for project in await accounts.projects.list_readable(principal_of(mia))} == {
+        own.id
+    }
 
 
 async def test_an_inactive_account_cannot_be_added(accounts: AccountsModule) -> None:

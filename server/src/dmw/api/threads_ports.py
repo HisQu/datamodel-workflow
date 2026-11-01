@@ -226,7 +226,7 @@ class AccountsAutoSettlePolicies:
             inactive_for = after.inactive_for
             if principal is None or inactive_for is None:
                 continue
-            projects = await self._accounts.projects.list_visible(principal)
+            projects = await self._accounts.projects.list_readable(principal)
             policies.append(
                 AutoSettlePolicy(
                     user_id=user_id,

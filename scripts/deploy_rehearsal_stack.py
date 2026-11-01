@@ -1,0 +1,211 @@
+"""A deploy rehearsal's stack on its fleet host (scripts/deploy_rehearse.py, docs/deploy.md D-12).
+
+One installation, and on it one commit's production stack at a time, from that commit's own
+files: its compose files and images, and its own `deploy_setup.py` writing and checking the
+installation, as a deploy of that commit would. Every container and built image is labelled
+with the fleet job, every container capped as the job declares (REHEARSAL_CAPS, the fleet's
+F61); Caddy is published on the host's loopback alone. Standard library only, as the deploy
+scripts.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import ssl
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+from gate_runner.common import capture, tool
+from sandbox_runner import SandboxError
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    import deploy_installation
+
+REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
+OWNER_LABEL: Final = "deploy-rehearse"
+CADDY_ROOT: Final = "/data/caddy/pki/authorities/local/root.crt"
+CERTIFICATE_FILE: Final = "caddy-root.crt"
+_MEMORY: Final = re.compile(r"^\s*([0-9.]+)\s*([KMG]i?B)")
+_UNITS: Final = {"KiB": 1 / 1024, "KB": 1 / 1024, "MiB": 1, "MB": 1, "GiB": 1024, "GB": 1024}
+
+
+@dataclass(frozen=True, slots=True)
+class Caps:
+    """A container's limits: compose's mem_limit and cpus, and the job's declaration of them."""
+
+    memory_mib: int
+    cpus: float
+
+
+# Each service's caps, which the job declares and its overrides set. The memory is the
+# production files' mem_limit (mongot's is compose.yaml's), checked against the rehearsed
+# commit's (_overrides), as are mongot's CPUs. The other CPUs and mongo-setup's memory are the
+# rehearsal's own: the fleet's watch matches every container it sees, a one-shot too, by both
+# (the fleet owner, 31 Oct), and the declared CPUs must fit within the job's cores.
+REHEARSAL_CAPS: Final[Mapping[str, Caps]] = {
+    "web": Caps(256, 0.5),
+    "server": Caps(2048, 1),
+    "mongo": Caps(3072, 1),
+    "mongo-setup": Caps(256, 0.25),
+    "mongot": Caps(1024, 2),
+    "caddy": Caps(256, 0.25),
+}
+
+
+def declared() -> list[dict[str, str | float]]:
+    """The containers a rehearsal declares to the fleet (its F61)."""
+    return [
+        {"name": name, "memory_gb": caps.memory_mib / 1024, "cpus": caps.cpus}
+        for name, caps in REHEARSAL_CAPS.items()
+    ]
+
+
+@dataclass(slots=True)
+class RehearsalStack:
+    """The rehearsal's one installation, and the compose command line of the stack on it."""
+
+    installation: deploy_installation.Installation
+    logs: Path
+    ports: tuple[int, int]
+    compose: list[str] = field(default_factory=list)
+
+    def setup(self, tree: Path, command: str, *options: str) -> None:
+        """The tree's own `deploy_setup.py COMMAND` on the installation."""
+        script = tree / "scripts" / "deploy_setup.py"
+        argv = [sys.executable, str(script), "--directory", str(self.installation.directory)]
+        log = f"{tree.name}-{command}"
+        if logged([*argv, command, *options], self.logs, log) != 0:
+            message = f"{tree.name}'s deploy_setup.py {command} failed; see logs/{log}.log"
+            raise SandboxError(message)
+
+    def up(self, tree: Path) -> dict[str, object]:
+        """`tree`'s production stack on the installation's volumes, built, healthy, and every
+        container labelled with the job and capped as it declares."""
+        compose = self.installation.compose(tree)
+        self.compose = [*compose, "--file", str(_overrides(compose, tree, self.ports))]
+        started = time.monotonic()
+        command = [*self.compose, "up", "--build", "--detach", "--wait"]
+        if (up := logged(command, self.logs, f"{tree.name}-up")) != 0:
+            message = f"{tree.name}'s stack didn't start (exit {up}); see logs/{tree.name}-up.log"
+            raise SandboxError(message)
+        return {"up_seconds": round(time.monotonic() - started)}
+
+    def down(self, log: str, *, volumes: bool) -> int:
+        """The stack's containers and built images gone, and its volumes too with `volumes`;
+        compose's exit code. The command line stays, so the last down removes the volumes an
+        earlier one kept, whether or not the next stack started."""
+        if not self.compose:
+            return 0
+        removed = ["--rmi", "local", *(["--volumes"] if volumes else [])]
+        return logged([*self.compose, "down", "--remove-orphans", *removed], self.logs, log)
+
+    def trust_caddy(self, results: Path) -> Path:
+        """Caddy's root certificate in the results, and trusted by this step's requests."""
+        certificate = results / CERTIFICATE_FILE
+        copy = [*self.compose, "cp", f"caddy:{CADDY_ROOT}", str(certificate)]
+        if logged(copy, self.logs, "certificate") != 0:
+            message = "Caddy's root certificate couldn't be copied; see logs/certificate.log"
+            raise SandboxError(message)
+        context = ssl.create_default_context(cafile=str(certificate))
+        urllib.request.install_opener(
+            urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
+        )
+        return certificate
+
+
+def tree(commit: str, folder: Path) -> Path:
+    """`commit`'s files, as git archives them (the gate's snapshot does the same), from the job's
+    checkout, whose repository the fleet staged every git input into."""
+    folder.mkdir(parents=True)
+    git_archive = [tool("git"), "archive", "--format=tar", commit]
+    with subprocess.Popen(git_archive, cwd=REPOSITORY_ROOT, stdout=subprocess.PIPE) as archive:
+        assert archive.stdout is not None
+        with tarfile.open(fileobj=archive.stdout, mode="r|") as files:
+            files.extractall(folder, filter="data")
+    if archive.returncode != 0:
+        message = f"git archive {commit[:12]} failed ({archive.returncode})"
+        raise SandboxError(message)
+    return folder
+
+
+def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
+    """A compose file over the tree's own that labels every service with the job, so the fleet
+    can prove they're its; caps each as the job declares (REHEARSAL_CAPS), refusing a commit whose
+    own limits differ, so the rehearsal never runs other limits than the deploy; and publishes
+    Caddy on the host's loopback alone: a rehearsal is no server."""
+    configured = capture([*compose, "config", "--format", "json"])
+    if configured.returncode != 0:
+        message = f"compose can't read {tree.name}'s files: {configured.stderr.strip()[:600]}"
+        raise SandboxError(message)
+    services: dict[str, dict[str, object]] = json.loads(configured.stdout)["services"]
+    problems = [
+        problem for name, service in services.items() for problem in _differs(name, service)
+    ]
+    if problems:
+        message = f"{tree.name}'s compose files and REHEARSAL_CAPS differ: {'; '.join(problems)}"
+        raise SandboxError(message)
+    job = os.environ.get("FLEET_JOB", "")
+    http_port, https_port = ports
+    labels = [f'fleet.job: "{job}"', f"dmw.owner: {OWNER_LABEL}"]
+    lines = ["services:"]
+    for name, service in services.items():
+        caps = REHEARSAL_CAPS[name]
+        lines += [f"  {name}:", "    labels:", *(f"      {label}" for label in labels)]
+        lines += [f"    mem_limit: {caps.memory_mib}m", f"    cpus: {caps.cpus}"]
+        # The images it builds carry the job too: the fleet's sweep removes containers only.
+        if "build" in service:
+            lines += ["    build:", "      labels:", *(f"        {label}" for label in labels)]
+        if name == "caddy":
+            lines += [
+                "    ports: !override",
+                f'      - "127.0.0.1:{http_port}:80"',
+                f'      - "127.0.0.1:{https_port}:443"',
+                f'      - "127.0.0.1:{https_port}:443/udp"',
+            ]
+    path = tree.parent / f"{tree.name}-overrides.yml"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def _differs(name: str, service: Mapping[str, object]) -> list[str]:
+    """How a service's own limits differ from its REHEARSAL_CAPS."""
+    caps = REHEARSAL_CAPS.get(name)
+    if caps is None:
+        return [f"{name} has no caps"]
+    problems = []
+    memory = service.get("mem_limit")
+    if memory is not None and float(str(memory)) != caps.memory_mib * 2**20:
+        problems.append(f"{name}'s mem_limit is {memory} bytes, not {caps.memory_mib} MiB")
+    cpus = service.get("cpus")
+    if cpus is not None and float(str(cpus)) != caps.cpus:
+        problems.append(f"{name}'s cpus is {cpus}, not {caps.cpus}")
+    return problems
+
+
+def logged(command: list[str], logs: Path, name: str) -> int:
+    """The command's exit code, its output in logs/NAME.log."""
+    with (logs / f"{name}.log").open("w", encoding="utf-8") as output:
+        return subprocess.run(  # noqa: S603 - compose and the deploy scripts, no shell
+            command, stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, check=False
+        ).returncode
+
+
+def sample(job: str, peaks: dict[str, float]) -> None:
+    """Each of the job's containers' memory now, into its peak (MiB)."""
+    listed = ["docker", "ps", "--filter", f"label=fleet.job={job}", "--format", "{{.Names}}"]
+    names = capture(listed).stdout.split()
+    usage = ["docker", "stats", "--no-stream", "--format", "{{.Name}} {{.MemUsage}}", *names]
+    for line in capture(usage).stdout.splitlines() if names else []:
+        name, _, used = line.partition(" ")
+        if match := _MEMORY.match(used):
+            peaks[name] = max(peaks.get(name, 0.0), float(match[1]) * _UNITS[match[2]])

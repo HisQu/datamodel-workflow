@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
 
 import type { CarriedWheel } from "../../packaged/bundledFiles.js";
 
-const firstPartyNames = ["embedding", "dmw-annual-reports", "dmw-text-corpus"];
+/** The packages of scripts/tool_wheels.toml, asserted equal to it by server/tests/setup/test_pins.py. */
+const firstPartyNames = ["embedding", "dmw-text-corpus", "dmw-annual-reports", "dmw-rg"];
 const normalize = (name: string): string => name.toLowerCase().replaceAll(/[-_.]+/g, "-");
 
 interface LocalWheel {

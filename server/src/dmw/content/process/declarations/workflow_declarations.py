@@ -24,6 +24,7 @@ applies. Pure.
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -109,14 +110,62 @@ def derived_workflow_inputs(
     unfilled.extend(() if read is None else _sub_workflow_inputs(flat, read))
     exposed = list(bindings.values())
     names = set(bindings)
-    for declaration in unfilled:
-        name = declaration.name
-        if name in names:
-            prefix = declaration.destination_step.replace(DESTINATION_SEPARATOR, "_")
-            name = f"{prefix}_{name}"[:_MAXIMUM_NAME_LENGTH]
-        names.add(name)
-        exposed.append(declaration.model_copy(update={"name": name}))
+    exposed.extend(_named_apart(declaration, names) for declaration in unfilled)
     return tuple(exposed)
+
+
+def draft_declared_inputs(
+    workflow: WorkflowContent,
+    flat: FlatWorkflow,
+    steps: Mapping[str, StepDeclarations],
+    read: DefinitionReader | None,
+) -> tuple[WorkflowInputDeclaration, ...]:
+    """The inputs a Workflow draft stores once an editor gives one of them a default
+    (WD-1+3 S4-G1): each stored entry whose destination the draft still has, as stored,
+    its default and label kept; then each input the draft would expose that none of them
+    fills, as derived. An editor writes this list and changes only an entry's default, so
+    storing a first default exposes what reading the draft would have derived."""
+    derived = derived_workflow_inputs(flat, steps, read)
+    present = {declaration.destination for declaration in derived} | {
+        f"{step.key}{DESTINATION_SEPARATOR}{declaration.name}"
+        for step in flat.steps
+        for declaration in (steps[step.key].inputs if step.key in steps else ())
+    }
+    kept = [
+        declaration
+        for declaration in workflow.declared_inputs or ()
+        if declaration.destination in present
+    ]
+    filled = {declaration.destination for declaration in kept}
+    names = {declaration.name for declaration in kept}
+    added = [
+        _named_apart(declaration, names)
+        for declaration in derived
+        if declaration.destination not in filled
+    ]
+    return (*kept, *added)
+
+
+def _named_apart(
+    declaration: WorkflowInputDeclaration, names: set[str]
+) -> WorkflowInputDeclaration:
+    """`declaration` under a name none in `names` has: its own, else its step's key before
+    it, else that with the first free number after it, each within the name's length; the
+    name it gets joins `names`. Stored names are any the author chose, so a prefixed name
+    may be taken too (WD-1+3 S4-G1, Sol r1)."""
+    prefixed = (
+        f"{declaration.destination_step.replace(DESTINATION_SEPARATOR, '_')}_{declaration.name}"
+    )
+    candidates = itertools.chain(
+        (declaration.name, prefixed[:_MAXIMUM_NAME_LENGTH]),
+        (
+            f"{prefixed[: _MAXIMUM_NAME_LENGTH - len(suffix)]}{suffix}"
+            for suffix in (f"_{number}" for number in itertools.count(2))
+        ),
+    )
+    name = next(candidate for candidate in candidates if candidate not in names)
+    names.add(name)
+    return declaration.model_copy(update={"name": name})
 
 
 def _sub_workflow_inputs(

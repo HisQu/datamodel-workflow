@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
@@ -146,6 +147,44 @@ def test_named_tests_are_one_focused_docker_job_without_the_exchange_stack(
     assert plan.LANES[unit.lane].profile == "focused"
     with pytest.raises(plan.GateError, match="--tests"):
         plan.Request(tests=("tests/api/a.py",), purpose=plan.Purpose.BUILD)
+
+
+# Spec: the orchestrator, 1 Nov 2026 (QL-R9b-3 (a)): a builder's gate can run a named stage, the
+# visible-ids check above all, as its own fleet lane, the same unit a full gate runs; with
+# named tests too, only those; never a full gate's option, and only a stage lane's name.
+@pytest.mark.parametrize(
+    ("tests", "stages", "expected"),
+    [
+        ((), ("visible-ids",), [("visible-ids", {"check-visible-ids"}, ())]),
+        (
+            ("tests/api/a.py",),
+            ("exchange", "packaged"),
+            [
+                ("focused", {"server-tests"}, ("tests/api/a.py",)),
+                ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
+                ("packaged", {"packaged-install"}, ()),
+            ],
+        ),
+    ],
+)
+def test_named_stages_run_only_their_lanes(
+    tests: tuple[str, ...],
+    stages: tuple[str, ...],
+    expected: list[tuple[str, set[str], tuple[str, ...]]],
+) -> None:
+    named = plan.units_for(plan.Request(tests=tests, stages=stages), FICTIONAL_COMMIT, found())
+    full = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, None)
+    in_full_gate = {unit.label: replace(unit, purpose=None) for unit in full}
+
+    assert lanes(named) == expected
+    # What a builder measures is what a merge gate runs.
+    assert [unit for unit in named if unit.label in stages] == [
+        in_full_gate[name] for name in stages
+    ]
+    with pytest.raises(plan.GateError, match="--stages"):
+        plan.Request(stages=stages, purpose=plan.Purpose.MERGE, decides="batch C at e8fc21ae7")
+    with pytest.raises(plan.GateError, match="--stages names static"):
+        plan.Request(stages=("static",))
 
 
 # Spec: S8 slices 1 and 2 (31 Oct 2026): a lane's needs pick one kind each (the fleet owner: one
