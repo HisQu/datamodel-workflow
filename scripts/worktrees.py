@@ -1,7 +1,8 @@
 """`just wt`: one owner for a package worktree's life (BV-11), replacing cleanup-worktrees.ps1.
 
 A package worktree is `.local/wt/<package>` beside the shared checkout (the worktree on branch v2),
-on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` moves one to
+on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` has Lords Command take
+back its own copies (worktree_lords.py) once the guards pass without them, and moves the tree to
 `.local/wt-retired`, keeping its branch, only when nothing in it can be lost and no link in another
 worktree leads into it (worktree_guards.py; a link inside a nested install,
 `node_modules/a/node_modules/x`, isn't searched: `npm link` writes no deeper). A commit only a
@@ -36,6 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import worktree_lords
 from gate_runner.levels import INTEGRATION_REF
 from worktree_guards import (
     BESIDE,
@@ -149,6 +151,42 @@ def remove(path: Path) -> None:
             long.unlink()
 
 
+def refuse_occupied(retired: Path, moving: list[Path]) -> None:
+    """Refuse while something sits in .local/wt-retired where what moves would go."""
+    if taken := [
+        str(retired / path.name) for path in moving if os.path.lexists(retired / path.name)
+    ]:
+        message = "already in .local/wt-retired:\n  " + "\n  ".join(taken)
+        raise Refused(message)
+
+
+def guarded(
+    repository: Path, root: Path, package: str, *, act: bool
+) -> tuple[Path, list[Path], int]:
+    """The tree in `root`, what beside it goes too, and their size, once every guard has passed
+    on the tree as Lords would leave it and, to act, once Lords took back its own copies and the
+    guards passed again right before the move. It runs while the tree is in .local/wt, the only
+    place Lords takes it from (worktree_lords.py). Lords acts only after the first guards, so a
+    refused retire changes nothing, also on its way through another agent's tree (`on_the_way`)."""
+    tree = root / package
+    refuse_links([tree])  # Lords is never pointed through a link
+    taken = worktree_lords.take_back(tree, apply=False)
+    if taken and not act:
+        print(f"Lords would take back {', '.join(sorted(taken))} first.")  # noqa: T201
+    checked = retirement(repository, root, package, set_aside=taken)
+    if not act:
+        return checked
+    refuse_occupied(root.parent / RETIRED_FOLDER, [checked[0], *checked[1]])  # Sol r1 S1
+    worktree_lords.take_back(tree, apply=True)
+    # Lords' exit 0 is its ledger at that moment (its Q3 T9): the guards see what it left.
+    try:
+        return retirement(repository, root, package)
+    except Refused as refusal:  # something came into the tree while Lords took its copies back
+        again = f"lords sync --repo {worktree_lords.REPOSITORY} --place {tree} --apply"
+        message = f"{refusal}\n(Lords took back its copies just before: `{again}` puts them back)"
+        raise Refused(message) from refusal
+
+
 def retire(repository: Path, package: str, *, act: bool) -> None:
     """Move a guarded worktree and what sits beside it to .local/wt-retired, keeping its branch:
     whatever the guards can't see (an object store another repository borrows, an NTFS stream)
@@ -164,7 +202,7 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
         raise Refused(message)
     tree, destination = root / package, retired / package
     if stage is None or os.path.lexists(tree):
-        tree, beside, size = retirement(repository, root, package)
+        tree, beside, size = guarded(repository, root, package, act=act)
         moving = [tree, *beside]
     else:  # the tree moved before the retire stopped: what was beside it follows
         refuse_links([destination])
@@ -173,11 +211,7 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
             raise Refused(message)
         moving, size = beside_of(root, package), 0
         refuse_links(moving)
-    if taken := [
-        str(retired / path.name) for path in moving if os.path.lexists(retired / path.name)
-    ]:
-        message = "already in .local/wt-retired:\n  " + "\n  ".join(taken)
-        raise Refused(message)
+    refuse_occupied(retired, moving)
     names = ", ".join(map(str, moving))
     if not act:
         print(  # noqa: T201

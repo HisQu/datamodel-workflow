@@ -1,21 +1,62 @@
 """Shared by the `just wt` tests (BV-11): git on fictional repositories, a package made
-through `new`, a commit, a link, and a retire stopped part way. The `worktrees` and `shared`
-fixtures are in this folder's conftest.py."""
+through `new`, a commit, a link, a retire stopped part way, and a fake Lords. The `worktrees` and
+`shared` fixtures are in this folder's conftest.py."""
 
 from __future__ import annotations
 
 import datetime
+import json
+import shutil
 import subprocess
 import sys
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from types import ModuleType
 
 EXPIRES = datetime.date(2026, 11, 4)
+
+
+@dataclass
+class FakeLords:
+    """`lords uninstall --place <tree> --json` (worktree_lords.py): it answers `code` with its
+    `planned` (path in the tree, action), `remaining` and `error`, as Lords' JSON has them, and with
+    --apply takes the planned `remove` paths away; `meanwhile` is a file someone else writes into
+    the tree while it does. It keeps each call's arguments, the place as a path, and whether the
+    tree was there when Lords was asked."""
+
+    code: int = 0
+    planned: tuple[tuple[str, str], ...] = ()
+    remaining: tuple[str, ...] = ()
+    error: str | None = None
+    meanwhile: str | None = None
+    calls: list[list[str | Path]] = field(default_factory=list)
+    tree_there: list[bool] = field(default_factory=list)
+
+    def __call__(self, command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        tree = Path(command[command.index("--place") + 1])
+        self.calls.append([Path(part) if part == str(tree) else part for part in command[1:]])
+        self.tree_there.append(tree.is_dir())
+        for path, action in self.planned if "--apply" in command else ():
+            if action == "remove" and (tree / path).is_dir():
+                shutil.rmtree(tree / path)
+            elif action == "remove":
+                (tree / path).unlink()
+        if self.meanwhile is not None and "--apply" in command:
+            (tree / self.meanwhile).write_text("written meanwhile\n", encoding="utf-8")
+        answer = {
+            "format": 1,
+            "exit": self.code,
+            "error": self.error,
+            "planned": [{"path": str(tree / p), "action": a, "note": "-"} for p, a in self.planned],
+            "remaining": [{"path": str(tree / p), "note": "changed"} for p in self.remaining],
+        }
+        text = json.dumps(answer)  # noqa: TID251 - Lords' wire form
+        return subprocess.CompletedProcess(command, self.code, text, "")
 
 
 def git(folder: Path, *arguments: str) -> str:

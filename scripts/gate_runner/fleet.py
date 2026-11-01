@@ -162,9 +162,12 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
 
 
 def job_text(spec: dict[str, object]) -> str:
-    """The job as the fleet CLI reads it. The gate runs on bare Python, without the server's
+    """The job as the fleet CLI reads it, and as a dry run prints it. It declares that its end
+    tells no webhook (`notify = false`, fleet's F99 result contract): whoever submits a DMW job
+    waits on it (`fleet wait`) or reads its results (`fleet results`), while an undeclared job
+    still tells its owner's webhook. The gate runs on bare Python, without the server's
     dmw.kernel.json_forms (Q-133)."""
-    return json.dumps(spec, indent=2)  # noqa: TID251
+    return json.dumps({**spec, "notify": False}, indent=2)  # noqa: TID251
 
 
 def run_set(
