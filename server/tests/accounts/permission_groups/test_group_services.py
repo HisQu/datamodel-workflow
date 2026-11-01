@@ -218,7 +218,10 @@ async def test_disabling_needs_the_rank_and_keeps_the_active_administrators(
     await create_project(accounts, ada, "Fictional letters")
 
     by_keeper = await _code(accounts.users.disable(principal_of(kim), ada.id))
-    sole_project_administrator = await _code(accounts.users.disable(principal_of(ben), ada.id))
+    # Sessions read the account's role anew; ben's record from before still says member.
+    as_administrator = await accounts.users.active_principal(ben.id)
+    assert as_administrator is not None
+    sole_project_administrator = await _code(accounts.users.disable(as_administrator, ada.id))
 
     assert by_keeper is ErrorCode.PERMISSION_DENIED
     assert sole_project_administrator is ErrorCode.LAST_PROJECT_ADMINISTRATOR
