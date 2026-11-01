@@ -21,6 +21,7 @@
 //    "nth"?: 0, "exact"?: false, "optional"?: false}, or {"click": true, "selector": "css", ...}
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
 //   {"fill": "value", "label" | "selector", "nth"?}
+//   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
 // Only what walks use is here; README.md says how to add an action.
 import fs from "node:fs";
 import path from "node:path";
@@ -79,7 +80,8 @@ type Step =
   | { readonly kind: "wait"; readonly ms: number }
   | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean }
   | { readonly kind: "hover"; readonly aim: Aim }
-  | { readonly kind: "fill"; readonly value: string; readonly field: Field };
+  | { readonly kind: "fill"; readonly value: string; readonly field: Field }
+  | { readonly kind: "select"; readonly option: string; readonly field: Field };
 interface Action {
   readonly step: Step;
   // Milliseconds to wait after the step, before its dump and shot.
@@ -166,7 +168,7 @@ function aim(fields: Fields, key: string): Aim {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "fill"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -177,6 +179,7 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "click": return { kind, aim: aim(fields, kind), optional: flag(fields, "optional") };
     case "hover": return { kind, aim: aim(fields, kind) };
     case "fill": return { kind, value: text(fields, kind), field: field(fields) };
+    case "select": return { kind, option: text(fields, kind), field: field(fields) };
   }
 }
 
@@ -360,6 +363,7 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       return;
     case "hover": await aimed(page, todo.aim).hover(); return;
     case "fill": await located(page, todo.field).fill(todo.value); return;
+    case "select": await located(page, todo.field).selectOption({ label: todo.option }); return;
   }
 }
 

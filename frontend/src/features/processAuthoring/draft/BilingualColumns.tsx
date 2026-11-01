@@ -8,15 +8,17 @@ interface BilingualColumnsProps {
   children: (language: FormLanguage, languageName: string) => ReactNode;
 }
 
-/** A text in both languages side by side, the reader's first (VF-D-03); stacked in a narrow pane. */
+/** A text in both languages side by side, the reader's first (VF-D-03); stacked where its own pane is narrow (`pane-layouts.css`). */
 export default function BilingualColumns({ languages, children }: BilingualColumnsProps) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {languages.map((language) => (
-        <div key={language} className="min-w-0">
-          {children(language, LANGUAGE_NAMES[language])}
-        </div>
-      ))}
+    <div className="app-bilingual">
+      <div className="app-bilingual-columns">
+        {languages.map((language) => (
+          <div key={language} className="min-w-0">
+            {children(language, LANGUAGE_NAMES[language])}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

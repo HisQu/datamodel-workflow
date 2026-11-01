@@ -5,7 +5,7 @@ import { readShapeViolations, type ShapeViolations } from "../mergeBlockDecoders
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
 import { readStepPlan, type StepPlan } from "../stepPlans";
 import { toUiError } from "../../../errors/uiError";
-import { decodeProcessItemContent, type ProcessItemContent } from "./processContentDecoders";
+import { decodeProcessItemContent, decodeWorkflowInputDeclaration, type ProcessItemContent, type WorkflowInputDeclaration } from "./processContentDecoders";
 
 /**
  * The reads and checks the authoring forms need from module B (authoring-ui.md AU-3,
@@ -147,8 +147,10 @@ export interface DefinitionValidation {
   readonly problems: readonly DefinitionProblem[];
   /** With `checkShapes`, for a process item without problems; `null` otherwise (reviews.md R-3). */
   readonly shapes: ShapeViolations | null;
-  /** For a Workflow draft without problems: module B's plan of each flat step before anything ran, by step key; `null` when nothing is known (WD-1+3 D-6). */
+  /** For a Workflow draft that parses and flattens, problems or not: module B's plan of each flat step before anything ran, by step key; `null` when nothing is known (WD-1+3 D-6). */
   readonly plans: ReadonlyMap<string, StepPlan> | null;
+  /** For the same draft: the inputs it stores once one of them has a default, as module B merges them; an editor writes this list and changes only an entry's default (WD-1+3 S4-G1). */
+  readonly declaredInputs: readonly WorkflowInputDeclaration[] | null;
 }
 
 /**
@@ -171,6 +173,7 @@ export function validateDefinition(
       const result = readObject(body, "validation result");
       const shapes = result["shapes"];
       const plans = result["plans"];
+      const declared = result["declared_inputs"];
       return {
         problems: readArray(result["problems"], "problems", (value) => {
           const problem = readObject(value, "problem");
@@ -178,6 +181,7 @@ export function validateDefinition(
         }),
         shapes: shapes === undefined || shapes === null ? null : readShapeViolations(shapes),
         plans: plans === undefined || plans === null ? null : new Map(readArray(plans, "step plans", readStepPlan).map((plan) => [plan.stepKey, plan])),
+        declaredInputs: declared === undefined || declared === null ? null : readArray(declared, "declared inputs", decodeWorkflowInputDeclaration),
       };
     },
   });

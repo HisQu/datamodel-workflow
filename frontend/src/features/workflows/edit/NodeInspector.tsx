@@ -1,8 +1,9 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { kindsText } from "../inputCards/typeWords";
 import { Link } from "react-router";
-import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
+import type { WorkflowContent, WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
+import type { StepPlan } from "../../../api/content/stepPlans";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -13,10 +14,17 @@ import { bindableSources, type PortCatalogue } from "../model/workflowPorts";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import Field from "../../../ui/forms/Field";
+import PlannedValueField from "../../threads/stepPlans/PlannedValueField";
 
 interface NodeInspectorProps {
+  /** The project whose recorded results a default picks from, as at a Run's start. */
+  projectId: string;
   draft: WorkflowContent;
   stepKey: string;
+  /** Module B's plan of this placement in the draft, the last one known; `null` when none is. */
+  plan: StepPlan | null;
+  /** Module B's inputs for the draft, the last ones known: a first default stores them (WD-1+3 S4-G1). */
+  declaredInputs: readonly WorkflowInputDeclaration[] | null;
   catalogue: ProcessCatalogue;
   ports: PortCatalogue;
   /** Problems the server or the editor found on this step. */
@@ -27,14 +35,20 @@ interface NodeInspectorProps {
 }
 
 const SOURCE_SEPARATOR = ".";
+/** The select's value for "Default value": a source always holds the separator, this never does. */
+const DEFAULT_CHOICE = "default";
 
 /**
  * The selected step's settings (AU-6 node menu), and the keyboard path for everything the
- * graph does by dragging: role, start, each input's binding, order, edit, ask, remove.
+ * graph does by dragging: role, start, each input's binding or Workflow default, order, edit,
+ * ask, remove. A default is given with the field a Run's start gives that input's value with
+ * (WD-1+3 S4-G1), where module B plans the input as taking a value.
  */
-export default function NodeInspector({ draft, stepKey, catalogue, ports, problems, dispatch, onEditStep, onAskAgent }: NodeInspectorProps) {
+export default function NodeInspector({ projectId, draft, stepKey, plan, declaredInputs, catalogue, ports, problems, dispatch, onEditStep, onAskAgent }: NodeInspectorProps) {
   const { t } = useTranslation();
   const headingId = useId();
+  /** The input whose "Default value" the person chose and has given no value yet. */
+  const [choosingDefault, setChoosingDefault] = useState<string | null>(null);
   const index = draft.steps.findIndex((step) => step.key === stepKey);
   const step = draft.steps[index];
   if (step === undefined) {
@@ -82,17 +96,24 @@ export default function NodeInspector({ draft, stepKey, catalogue, ports, proble
           {inputs.map(([slot, input]) => {
             const bound = step.input_bindings[slot];
             const offered = bindableSources(draft, ports, stepKey, slot);
-            const value = bound === undefined ? "" : `${bound.from_step}${SOURCE_SEPARATOR}${bound.part}`;
+            const destination = `${stepKey}${SOURCE_SEPARATOR}${slot}`;
+            const stored = draft.declared_inputs?.find((declaration) => declaration.destination === destination);
+            const hasDefault = stored?.default !== undefined && stored.default !== null;
+            const planned = plan?.inputs.find((candidate) => candidate.name === slot) ?? null;
+            // B plans it as taking a value, and stores it or would with a first default.
+            const defaultable = planned !== null && planned.takesValue && (stored !== undefined || declaredInputs?.some((declaration) => declaration.destination === destination) === true);
+            const showsDefault = bound === undefined && (hasDefault || choosingDefault === destination);
+            const value = bound !== undefined ? `${bound.from_step}${SOURCE_SEPARATOR}${bound.part}` : showsDefault ? DEFAULT_CHOICE : "";
             const valid = bound === undefined || offered.some((source) => source.from_step === bound.from_step && source.part === bound.part);
             return (
+              <div key={slot} className="space-y-1">
               <Field
-                key={slot}
                 label={
                   <>
                     <span className="font-mono font-semibold">{slot}</span> · {kindsText(input.accepts, t)} · {t(input.required ? "workflows.node.port.needs.required" : "workflows.node.port.needs.optional")}
                   </>
                 }
-                hint={offered.length === 0 && bound === undefined ? t("workflows.edit.noSources") : undefined}
+                hint={offered.length === 0 && bound === undefined && !showsDefault ? t("workflows.edit.noSources") : undefined}
                 className="text-xs"
               >
                 {(control) => (
@@ -102,11 +123,19 @@ export default function NodeInspector({ draft, stepKey, catalogue, ports, proble
                     aria-invalid={!valid}
                     value={value}
                     onChange={(event) => {
-                      const [fromStep = "", part = ""] = event.target.value.split(SOURCE_SEPARATOR);
-                      dispatch(event.target.value === "" ? { type: "unbind", key: stepKey, slot } : { type: "bind", key: stepKey, slot, from: { from_step: fromStep, part } });
+                      const chosen = event.target.value;
+                      setChoosingDefault(chosen === DEFAULT_CHOICE ? destination : null);
+                      if (hasDefault && chosen !== DEFAULT_CHOICE) dispatch({ type: "setDefault", destination, value: null, declared: declaredInputs });
+                      if (chosen === DEFAULT_CHOICE || chosen === "") {
+                        if (bound !== undefined) dispatch({ type: "unbind", key: stepKey, slot });
+                        return;
+                      }
+                      const [fromStep = "", part = ""] = chosen.split(SOURCE_SEPARATOR);
+                      dispatch({ type: "bind", key: stepKey, slot, from: { from_step: fromStep, part } });
                     }}
                   >
                     <option value="">{t("workflows.edit.unbound")}</option>
+                    {defaultable || hasDefault ? <option value={DEFAULT_CHOICE}>{t("workflows.edit.defaultValue")}</option> : null}
                     {valid ? null : <option value={value}>{t("workflows.edit.invalidBinding", { source: value })}</option>}
                     {offered.map((source) => (
                       <option key={`${source.from_step}.${source.part}`} value={`${source.from_step}${SOURCE_SEPARATOR}${source.part}`}>
@@ -116,6 +145,17 @@ export default function NodeInspector({ draft, stepKey, catalogue, ports, proble
                   </select>
                 )}
               </Field>
+              {showsDefault && planned !== null ? (
+                <PlannedValueField
+                  input={planned}
+                  value={stored?.default ?? null}
+                  // An emptied field gives no default: the input is open again.
+                  onChange={(given) => { dispatch({ type: "setDefault", destination, value: given === "" ? null : given, declared: declaredInputs }); }}
+                  pickedIn={{ results: projectId }}
+                  itemName={null}
+                />
+              ) : null}
+              </div>
             );
           })}
         </FieldGroup>

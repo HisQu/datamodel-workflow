@@ -39,6 +39,7 @@ from dmw.content.services.corpus.impact import (
 from dmw.content.services.process.model_closure import ClosureView
 from dmw.content.services.process.process_contracts import (
     CompatibleProcesses,
+    DraftWorkflow,
     ProcessContractService,
 )
 from dmw.content.services.process.process_items import (
@@ -146,6 +147,7 @@ __all__ = [
     "DocumentAnnotationSet",
     "DocumentAnnotationSets",
     "DocumentChangeKind",
+    "DraftWorkflow",
     "HistoricalAccount",
     "HistoricalActorAccounts",
     "ImpactFinding",
