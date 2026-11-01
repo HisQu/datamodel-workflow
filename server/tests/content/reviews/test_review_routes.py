@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
+    import httpx2 as httpx
+
 pytestmark = pytest.mark.mongo_integration
 
 EXAMPLE: Final[dict[str, object]] = {
@@ -71,6 +73,38 @@ def test_review_names_its_proposer_from_the_account_owner(client: TestClient) ->
     review = client.get(f"/api/content/change-sets/{change_set}/review", headers=reader)
     assert review.status_code == 200, review.text
     assert review.json()["proposer_name"] == "Ada Fictional"
+
+
+PROBLEM_OF: Final = {
+    "curates_none": "permission_denied",
+    "missing_permission": "permission_denied",
+    "change_set_state": "illegal_state_transition",
+}
+
+
+def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: TestClient) -> None:
+    """Spec: SOT-02 slice 1: who the caller is comes before the change set's state, as in the
+    commands. A reader resubmits an open change set, then approves it sent back."""
+    project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
+    view = client.post(
+        f"/api/projects/{project_id}/content/change-sets",
+        headers=administrator,
+        json={"title": "Monk", "edits": [_create(EXAMPLE)]},
+    ).json()
+    change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
+    decide = f"{change_set}/decisions"
+
+    def agrees(action: str, response: httpx.Response) -> None:
+        served = client.get(f"{change_set}/review", headers=reader).json()["actions"]
+        refusal = next(item["refusal"] for item in served if item["action"] == action)
+        assert response.json()["code"] == PROBLEM_OF[refusal], (action, refusal, response.text)
+
+    agrees("resubmit", client.post(f"{change_set}/resubmit", headers=reader, json={"reason": "X"}))
+    back = {"kind": "request_changes", "reviewed_head": view["head"], "comment": "Name the abbey."}
+    assert client.post(decide, headers=administrator, json=back).status_code == 200
+    approve = {"kind": "approve", "reviewed_head": view["head"]}
+    agrees("approve", client.post(decide, headers=reader, json=approve))
 
 
 def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(

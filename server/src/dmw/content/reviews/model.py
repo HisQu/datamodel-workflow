@@ -186,9 +186,14 @@ class ReviewSummary:
     uncovered: tuple[ItemLocation, ...]
     latest_by_reviewer: tuple[ReviewDecision, ...]
     """Each reviewer's newest decision, newest first."""
+    caller_curates: frozenset[ItemLocation]
+    """The touched items the caller curates: what they may decide on and mark (R-1)."""
     caller_covered: frozenset[ItemLocation]
+    """What the caller's approval counts for (R-2): without their own executable items where
+    four eyes apply."""
     caller_can_merge: bool
-    """The caller curates a touched item, and with their coverage every item is covered."""
+    """The caller curates a touched item, and with what their coverage counts for every item
+    is covered."""
 
 
 @dataclass(frozen=True, slots=True)

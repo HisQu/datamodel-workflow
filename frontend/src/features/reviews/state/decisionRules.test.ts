@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { NO_CHANGED_BUMPS } from "../../versions/merge/versionConfirmation";
-import { actionAvailable, actionReady, offeredActions, primaryAction } from "./decisionRules";
-import { fictionalBlockedReview, fictionalReview } from "./reviewFixtures";
+import { actionAvailable, actionReady, curatesNone, offeredActions, primaryAction } from "./decisionRules";
+import { fictionalBlockedReview, fictionalReview, servedActions } from "./reviewFixtures";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "./reviewPageState";
 
 const loaded = reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" });
 const acknowledged = reviewPageReducer(loaded, { type: "acknowledgementChanged", acknowledged: true });
 const typed = (comment: string, note = "") => ({ comment, note, changeLine: "", bumps: NO_CHANGED_BUMPS });
+const STATE = "change_set_state" as const;
 
-function inState(state: Review["changeSet"]["state"], overrides: Partial<Review> = {}): Review {
-  const review = fictionalReview(overrides);
-  return { ...review, changeSet: { ...review.changeSet, state } };
+function sentBack(mayPropose: boolean): Review {
+  const review = fictionalReview({
+    actions: servedActions({ approve: STATE, request_changes: STATE, merge: STATE, resubmit: mayPropose ? null : "missing_permission" }),
+  });
+  return { ...review, changeSet: { ...review.changeSet, state: "sent_back" } };
 }
 
 describe("decision rules", () => {
@@ -20,49 +23,56 @@ describe("decision rules", () => {
     const ready = fictionalReview();
     const review = fictionalReview({ summary: { ...ready.summary, uncovered: [{ kind: "ontology_module", itemId: "core" }] } });
     expect(actionAvailable("merge", review, loaded)).toBe(true);
-    expect(primaryAction(offeredActions(review, true), review, loaded)).toBe("approve");
+    expect(primaryAction(offeredActions(review), review, loaded)).toBe("approve");
     // The approval settles coverage; merge becomes the next action without changing its rule.
-    expect(primaryAction(offeredActions(ready, true), ready, loaded)).toBe("merge");
+    expect(primaryAction(offeredActions(ready), ready, loaded)).toBe("merge");
   });
   // Spec: reviews.md R-3: a blocked head cannot merge even acknowledged; send-back leads.
   it("leads with send-back and refuses a blocked merge despite acknowledgement", () => {
     const review = fictionalBlockedReview();
+    expect(offeredActions(review)).toContain("merge");
     expect(actionAvailable("merge", review, loaded)).toBe(false);
     expect(actionReady("merge", review, acknowledged, typed("Merge", "Acknowledged"))).toBe(false);
-    expect(primaryAction(offeredActions(review, true), review, loaded)).toBe("request_changes");
+    expect(primaryAction(offeredActions(review), review, loaded)).toBe("request_changes");
     expect(actionReady("request_changes", review, loaded, typed("Revise the shapes"))).toBe(true);
   });
 
   // Spec: R-3: the server owns the block, irrespective of displayed findings or their count.
-  it("obeys the server's blocked flag rather than inferring it from violations", () => {
+  it("obeys the server's decision rather than inferring it from violations", () => {
     const blocks = fictionalBlockedReview().mergeBlocks;
     const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false } });
     expect(actionAvailable("merge", review, loaded)).toBe(true);
-    expect(primaryAction(offeredActions(review, true), review, loaded)).toBe("merge");
+    expect(primaryAction(offeredActions(review), review, loaded)).toBe("merge");
     const nonCurator = fictionalBlockedReview();
     expect(primaryAction([], nonCurator, loaded)).toBeNull();
   });
   it("offers a covering curator every decision and the merge on an open change set", () => {
-    expect(offeredActions(fictionalReview(), true)).toEqual(["request_changes", "approve", "merge", "scrap"]);
+    expect(offeredActions(fictionalReview())).toEqual(["request_changes", "approve", "merge", "scrap"]);
   });
 
-  it("offers nothing to a caller who curates none of the changed items", () => {
-    const review = fictionalReview({ summary: { coverage: [], uncovered: [], callerCovered: [], callerCanMerge: false } });
-    expect(offeredActions(review, true)).toEqual([]);
+  // Spec: SOT-02 slice 1, the orchestrator's rule of 1 Nov: four eyes limits what an approval counts for, not who decides.
+  it("offers an author-curator every decision on their own tool, the merge waiting for another curator", () => {
+    const tool = { kind: "tool", itemId: "tool" } as const;
+    const review = fictionalReview({
+      summary: { coverage: [], uncovered: [tool], callerCurates: [tool], callerCovered: [] },
+      actions: servedActions({ merge: "approvals_missing" }),
+    });
+    expect(offeredActions(review)).toEqual(["request_changes", "approve", "merge", "scrap"]);
+    expect(actionAvailable("merge", review, loaded)).toBe(false);
+    expect(curatesNone(review)).toBe(false);
   });
 
-  it("offers resubmit to a contributor when sent back, and only scrap stays available to the curator", () => {
-    const review = inState("sent_back");
-    expect(offeredActions(review, true)).toEqual(["resubmit", "request_changes", "approve", "scrap"]);
-    expect(offeredActions(review, false)).toEqual(["request_changes", "approve", "scrap"]);
-    expect(actionAvailable("approve", review, loaded)).toBe(false);
-    expect(actionAvailable("request_changes", review, loaded)).toBe(false);
-    expect(actionReady("scrap", review, loaded, typed("Out of scope"))).toBe(true);
+  it("offers nothing to a caller who curates none of the changed items, and says so", () => {
+    const review = fictionalReview({ actions: servedActions({ approve: "curates_none", request_changes: "curates_none", scrap: "curates_none", merge: "curates_none" }) });
+    expect(offeredActions(review)).toEqual([]);
+    expect(curatesNone(review)).toBe(true);
+    expect(curatesNone(fictionalReview())).toBe(false);
   });
 
-  it("offers nothing on a merged or scrapped change set", () => {
-    expect(offeredActions(inState("merged"), true)).toEqual([]);
-    expect(offeredActions(inState("scrapped"), true)).toEqual([]);
+  it("when sent back, offers resubmit to whoever may propose and scrap to the curator, and hides what waits", () => {
+    expect(offeredActions(sentBack(true))).toEqual(["resubmit", "scrap"]);
+    expect(offeredActions(sentBack(false))).toEqual(["scrap"]);
+    expect(actionReady("scrap", sentBack(true), loaded, typed("Out of scope"))).toBe(true);
   });
 
   it("needs a reason to request changes, to scrap or to merge, not to approve (FR-VERSION-3)", () => {
@@ -82,17 +92,16 @@ describe("decision rules", () => {
     expect(actionReady("merge", review, acknowledged, typed("Renamed on purpose", ""))).toBe(false);
     expect(actionReady("merge", review, acknowledged, typed("Renamed on purpose", "Checked by hand"))).toBe(true);
 
-    const waiting = fictionalReview({ summary: { ...review.summary, callerCanMerge: false } });
+    const waiting = fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) });
     expect(actionAvailable("merge", waiting, acknowledged)).toBe(false);
     expect(actionAvailable("merge", fictionalReview({ head: "h2" }), acknowledged)).toBe(false);
   });
 
   it("weights merge once possible, else approve, and resubmit when sent back", () => {
     const review = fictionalReview();
-    expect(primaryAction(offeredActions(review, true), review, loaded)).toBe("merge");
-    const waiting = fictionalReview({ summary: { ...review.summary, callerCanMerge: false } });
-    expect(primaryAction(offeredActions(waiting, true), waiting, loaded)).toBe("approve");
-    const sentBack = inState("sent_back");
-    expect(primaryAction(offeredActions(sentBack, true), sentBack, loaded)).toBe("resubmit");
+    expect(primaryAction(offeredActions(review), review, loaded)).toBe("merge");
+    const waiting = fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) });
+    expect(primaryAction(offeredActions(waiting), waiting, loaded)).toBe("approve");
+    expect(primaryAction(offeredActions(sentBack(true)), sentBack(true), loaded)).toBe("resubmit");
   });
 });

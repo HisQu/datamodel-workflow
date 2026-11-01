@@ -10,6 +10,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
+import { readReviewAction, type ReviewAction } from "./reviewActions";
 import { readFindingMessage, readMergeBlocks, type MergeBlocks } from "./mergeBlockDecoders";
 import { readTermLabel, type TermLabel } from "./ontologyApi";
 import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
@@ -198,8 +199,10 @@ export interface Decision {
 export interface ReviewSummary {
   readonly coverage: readonly { readonly item: ItemLocation; readonly approvedBy: readonly string[] }[];
   readonly uncovered: readonly ItemLocation[];
+  /** The changed items the caller curates: what they may decide on and mark. */
+  readonly callerCurates: readonly ItemLocation[];
+  /** What the caller's approval counts for: four eyes takes out their own executable items (R-2). */
   readonly callerCovered: readonly ItemLocation[];
-  readonly callerCanMerge: boolean;
 }
 
 /** The Thread step that decides a change set (ADR-0031 D4); `null` for one made outside any Workflow. */
@@ -233,6 +236,8 @@ export interface Review {
   /** The longest comment or reason a decision takes: the server's `content.maximum_comment_characters`. */
   readonly maximumCommentCharacters: number;
   readonly mergeBlocks: MergeBlocks;
+  /** What the caller may do now, and why not, as module B decides it. */
+  readonly actions: readonly ReviewAction[];
 }
 
 export function readItemLocation(value: unknown): ItemLocation {
@@ -431,13 +436,14 @@ export function readReview(value: unknown): Review {
         return { item: readItemLocation(coverage["item"]), approvedBy: readStringList(coverage, "approved_by") };
       }),
       uncovered: readArray(summary["uncovered"], "uncovered items", readItemLocation),
-      callerCovered: readArray(summary["caller_covered"], "caller's items", readItemLocation),
-      callerCanMerge: readBoolean(summary, "caller_can_merge"),
+      callerCurates: readArray(summary["caller_curates"], "caller's items", readItemLocation),
+      callerCovered: readArray(summary["caller_covered"], "caller's counted items", readItemLocation),
     },
     openFindings: readOpenFindings(body["open_findings"]),
     maximumCommentCharacters: readInteger(body, "maximum_comment_characters"),
     proposerName: body["proposer_name"] === undefined ? null : readNullableString(body, "proposer_name"),
     mergeBlocks: readMergeBlocks(body["merge_blocks"]),
+    actions: readArray(body["actions"], "review actions", readReviewAction),
   };
 }
 

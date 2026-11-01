@@ -45,12 +45,10 @@ export function blockingCount(review: Review): number {
   );
 }
 
-/** Whether the merge button may be pressed: the caller can merge, and acknowledged if needed. */
+/** Whether the merge button may be pressed: module B allows the caller's merge of the head shown, acknowledged if needed. */
 export function mergeReady(review: Review, state: ReviewPageState): boolean {
   return (
-    review.changeSet.state === "open" &&
-    !review.mergeBlocks.blocked &&
-    review.summary.callerCanMerge &&
+    review.actions.some((served) => served.action === "merge" && served.refusal === null) &&
     state.head === review.head &&
     (!review.openFindings.needsAcknowledgement || state.acknowledged)
   );
