@@ -123,7 +123,7 @@ SERVER_RULES: Final = (
         ("server/src",),
         ("server/src/dmw/threads/services/output_checks/",),
         "admit an output through services/output_checks/ (S-03)",
-        _lines(r"\b(?:model_problems|cannot_run_reason)\("),
+        _lines(r"\b(?:model_problems|cannot_run_reason)\(|\bcannot_run_reason\s*\.\s*is_transient\b"),
     ),
     (
         "merged-history",
