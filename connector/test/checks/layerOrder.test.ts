@@ -19,6 +19,7 @@ interface LayerOrderOptions {
 }
 interface LayerOrderModule {
   readonly layerOrderRule: Rule.RuleModule;
+  readonly publicSurfaceRule: Rule.RuleModule;
   readonly assertBaselineFilesExist: (packageDirectory: string, options: LayerOrderOptions) => void;
 }
 
@@ -26,6 +27,7 @@ const ruleModule = (await import(new URL("../../../scripts/eslint-layer-order.mj
 
 const cwd = path.resolve("/layer-fixture");
 const layers = [["routes"], ["gta", "hub"], ["protocol"]];
+const vitestLoaders = ["mock", "doMock", "importActual", "importMock"];
 
 function messagesOf(file: string, code: string, baseline: readonly BaselineEntry[] = [], siblings = "independent", declaredLayers = layers): string[] {
   const linter = new Linter({ cwd });
@@ -53,6 +55,22 @@ describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () 
     expect(messages[0]).toContain("src/gta/ (layer 2) may not import src/routes/ (layer 3)");
     expect(messages[1]).toContain("src/gta/ and src/hub/ share layer 2 and stay independent");
     expect(messages[2]).toContain("may not import src/routes/");
+  });
+
+  // Spec: QL-R9b-2 R2 applies layer boundaries to constant-template dynamic imports.
+  it("refuses an upward constant-template dynamic import", () => {
+    expect(messagesOf("protocol/a.ts", 'export const later = import(`../routes/a.js`);')).toEqual([
+      expect.stringContaining("may not import src/routes/"),
+    ]);
+  });
+
+  // Spec: QL-R9b-2 fix round 2 makes Vitest's literal and constant-template loaders obey layers.
+  it.each(vitestLoaders)("refuses an upward vi.%s load", (loader) => {
+    for (const source of ['"../routes/a.js"', '`../routes/a.js`']) {
+      expect(messagesOf("protocol/a.ts", `vi.${loader}(${source});`)).toEqual([
+        expect.stringContaining("may not import src/routes/"),
+      ]);
+    }
   });
 
   it("lets folders in one layer import each other when the declaration says so", () => {
@@ -106,5 +124,61 @@ describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () 
     expect(() => {
       ruleModule.assertBaselineFilesExist(root, gone);
     }).toThrow("gta/removed.ts");
+  });
+});
+
+function surfaceMessagesOf(file: string, code: string, baseline: readonly BaselineEntry[] = []): string[] {
+  const linter = new Linter({ cwd });
+  const surfaces = { folders: ["features"], entry: "index.ts", baseline };
+  const config: Linter.Config[] = [
+    {
+      files: ["**/*.{ts,tsx}"],
+      languageOptions: { parser: tseslint.parser },
+      plugins: { dmw: { rules: { "public-surface": ruleModule.publicSurfaceRule } } },
+      rules: { "dmw/public-surface": ["error", { sourceRoot: "src", layers: [["features", "shared"]], baseline: [], surfaces }] },
+    },
+  ];
+  return linter.verify(code, config, { filename: path.join(cwd, "src", file) }).map((message) => message.message);
+}
+
+// Spec: DR-A-08. Code outside features/X/ imports only features/X/index.ts.
+describe("the public surface of a feature folder (ESLint dmw/public-surface)", () => {
+  it("refuses a reach into another feature's internals, as reviews once read the Thread member names", () => {
+    const code = 'import { useMemberNames } from "../../threads/data/useMemberNames";\nexport const all = [useMemberNames];\n';
+    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", code)).toEqual([
+      expect.stringContaining("src/features/threads/ shows only its index.ts to code outside it"),
+    ]);
+    expect(surfaceMessagesOf("shared/routing/appPaths.ts", 'export { LIBRARY_TAB_PARAMETER } from "../../features/workflows/library/libraryTabs";\n')).toHaveLength(1);
+  });
+
+  // Spec: DR-A-08 applies to constant-template dynamic imports (QL-R9b-2 R2).
+  it("refuses a constant-template dynamic import of another feature's internals", () => {
+    expect(surfaceMessagesOf("shared/routing/appPaths.ts", 'export const later = import(`../../features/threads/status/threadStatus`);')).toEqual([
+      expect.stringContaining("src/features/threads/ shows only its index.ts to code outside it"),
+    ]);
+  });
+
+  // Spec: DR-A-08 covers the Vitest loader bypass in QL-R9b-2 fix round 2, GraphLegend.test.ts:13.
+  it.each(vitestLoaders)("refuses a vi.%s load of another feature's internals", (loader) => {
+    for (const source of ['"../../help/content/en/glossary.md?raw"', '`../../help/content/en/glossary.md?raw`']) {
+      expect(surfaceMessagesOf("features/workflows/graph/GraphLegend.test.ts", `vi.${loader}(${source});`)).toEqual([
+        expect.stringContaining("src/features/help/ shows only its index.ts to code outside it"),
+      ]);
+    }
+  });
+
+  it("allows the feature's own files and its index.ts", () => {
+    const code = 'import { a } from "../../threads";\nimport { b } from "../../threads/index";\nimport { c } from "./c";\nexport const all = [a, b, c];\n';
+    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", code)).toEqual([]);
+    expect(surfaceMessagesOf("features/threads/page/ThreadPage.tsx", 'import { d } from "../data/useMemberNames";\nexport const all = [d];\n')).toEqual([]);
+  });
+
+  it("lets the baseline allow a listed reach, and reports an entry the file no longer needs", () => {
+    const baseline = [{ file: "features/reviews/page/ReviewPage.tsx", imports: "features/threads", reason: "known debt" }];
+    const code = 'import { useMemberNames } from "../../threads/data/useMemberNames";\nexport const all = [useMemberNames];\n';
+    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", code, baseline)).toEqual([]);
+    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", "export const x = 1;\n", baseline)).toEqual([
+      expect.stringContaining("allows features/reviews/page/ReviewPage.tsx to reach into src/features/threads/, but it no longer does"),
+    ]);
   });
 });
