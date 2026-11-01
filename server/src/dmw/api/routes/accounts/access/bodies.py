@@ -248,8 +248,8 @@ class PersonPanelBody(ResponseBody):
         description="The groups whose people may change this person's access here."
     )
     managers: list[PersonBody] = Field(
-        description="The people in those groups, the person aside: who may change their "
-        "access here."
+        description="The people in those groups, which rank above the person's: who may "
+        "change their access here."
     )
     named_groups: list[GroupNameBody]
 

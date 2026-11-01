@@ -1448,7 +1448,7 @@
         "additionalProperties": false,
         "properties": {
           "needs": {
-            "description": "The permission, as a refusal's remedy names it: `comment`, or `curate:<item kind>`.",
+            "description": "The permission, as a refusal's remedy names it: `view`, `propose`, or `curate:<item kind>`.",
             "title": "Needs",
             "type": "string"
           },
@@ -12584,7 +12584,7 @@
             "type": "array"
           },
           "managers": {
-            "description": "The people in those groups, the person aside: who may change their access here.",
+            "description": "The people in those groups, which rank above the person's: who may change their access here.",
             "items": {"$ref": "#/components/schemas/PersonBody"},
             "title": "Managers",
             "type": "array"

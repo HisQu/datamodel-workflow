@@ -57,7 +57,7 @@ class AskBody(RequestBody):
         description="The project the permission is asked in; null for an installation one."
     )
     needs: str = Field(
-        description="The permission, as a refusal's remedy names it: `comment`, or "
+        description="The permission, as a refusal's remedy names it: `view`, `propose`, or "
         "`curate:<item kind>`."
     )
     reason: str = Field(
