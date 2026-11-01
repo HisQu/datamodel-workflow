@@ -29,6 +29,376 @@
       "check": "source-view",
       "file": "features/importProposals/SegmentChangeList.tsx",
       "reason": "Server-paged character slices of one segment, not whole texts: a full comparison needs a bounded API that returns both complete texts (audit G1), so these stay two plain blocks until then."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/items/changes/FieldChangeList.tsx",
+      "reason": "The field diff returns its own no-changes paragraph before the change rows. EmptyState in ui/feedback replaces that paragraph, preserving the caller's className and authoring.diff.noChanges message."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/knowledgeData/releases/AcceptedResultsPicker.tsx",
+      "reason": "The release form says no accepted extraction is available in a plain paragraph. EmptyState in ui/feedback owns that empty choice list, with the existing data.dataset.noAccepted message."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/knowledgeData/releases/ReleasePage.tsx",
+      "reason": "The release version list returns a private no-versions paragraph. EmptyState in ui/feedback replaces it while the release page keeps the version list and release actions."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/knowledgeData/results/ResultPicker.tsx",
+      "reason": "A loaded but empty decidable-result list returns an extra-small paragraph. EmptyState size=small in ui/feedback replaces it and keeps the current input-picker message."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/ontology/term/TermRestrictionList.tsx",
+      "reason": "The term's empty restriction list has a private paragraph before the axiom groups. EmptyState in ui/feedback replaces this restrictions.none branch; grouping nonempty restrictions stays here."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/ontology/viewer/OntologyEntityDetails.tsx",
+      "reason": "LocalizedList renders its supplied emptyText as a paragraph when an entity has no labels or comments. EmptyState in ui/feedback takes that text and replaces only the empty list presentation."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/ontology/viewer/OntologyHierarchyTree.tsx",
+      "reason": "The hierarchy renders noEntities in a padded paragraph when it has no top-level entities. EmptyState in ui/feedback takes that padding and message; the recursive tree remains here."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/ontology/viewer/OntologyRelationDetails.tsx",
+      "reason": "The incoming/outgoing relation detail list returns its supplied emptyText in a plain paragraph. EmptyState in ui/feedback replaces this empty relation-list branch without changing relation direction or lookup."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/ontology/viewer/OntologyRelationTree.tsx",
+      "reason": "The relation tree renders a padded noEntities paragraph when rootEntities is empty. EmptyState in ui/feedback replaces that root-empty presentation; relation traversal stays in the tree."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/ontology/viewer/detailParts.tsx",
+      "reason": "EntityChipList substitutes a private emptyText paragraph for an empty set of entity IRIs. EmptyState in ui/feedback owns that branch; EntityChip continues to render each nonempty reference."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/threads/list/ThreadSearchResults.tsx",
+      "reason": "Thread search returns a padded extra-small paragraph for no hits, including the query in its message. EmptyState size=small in ui/feedback replaces it with the same query-specific text and spacing."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/threads/list/ThreadsSidebar.tsx",
+      "reason": "The sidebar's loaded Thread list returns its own padded empty paragraph before building placement sections. EmptyState size=small in ui/feedback replaces that paragraph and keeps threads.list.empty."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/workflows/edit/WorkflowChangeList.tsx",
+      "reason": "The Workflow diff returns an extra-small changes.none paragraph when no changes exist. EmptyState size=small in ui/feedback replaces it; the domain change-to-row mapping stays here."
+    },
+    {
+      "check": "empty-state",
+      "file": "projects/settings/history/PermissionHistoryPanel.tsx",
+      "reason": "The expanded permission history returns a private empty paragraph after a successful empty read. EmptyState in ui/feedback replaces it inside ExpandableSection, retaining permissionHistory.empty."
+    },
+    {
+      "check": "http-client",
+      "file": "features/importProposals/segmentChangesApi.ts",
+      "reason": "This feature module sends and decodes paged segment-change and text-diff requests with requestJson and withQuery. Move those typed functions and decoders under api/content/ beside importProposalsApi; the proposal UI then calls that API owner."
+    },
+    {
+      "check": "http-client",
+      "file": "features/knowledgeData/abox/ABoxTechnicalDetails.tsx",
+      "reason": "The extraction details component calls requestBlob on the resolver with application/n-quads for its download. A typed download function under api/knowledgeData/ owns that request; the component keeps the browser download and feedback."
+    },
+    {
+      "check": "http-client",
+      "file": "features/processAuthoring/similar/processSearchApi.ts",
+      "reason": "Process-item search builds its query and decodes search hits directly with requestJson inside the feature. Move searchProcessItems and its wire decoder under api/content/authoring/; the similar-items UI consumes its typed result."
+    },
+    {
+      "check": "http-client",
+      "file": "features/serverKeys/serverKeysApi.ts",
+      "reason": "Server-key management, provider-spend reads and host pairing still send requestJson from a feature-local API module. Move this typed client and its decoding under src/api/ for server-key transport ownership; the administration views stay in the feature."
+    },
+    {
+      "check": "http-client",
+      "file": "features/sources/connections/sourceConnectionsApi.ts",
+      "reason": "The connection client issues source/connection reads and update requests, then combines them with member and Thread reads. Move HTTP calls and wire decoding under api/content/ beside sourcesApi; the feature keeps its connection-status composition."
+    },
+    {
+      "check": "listbox",
+      "file": "features/help/view/HelpSearch.tsx",
+      "reason": "Help search owns a raw result listbox, option roles, active index and pointer choice. SuggestionList and suggestionNavigation in ui/forms replace that choice/navigation machinery while help-specific result labels and page navigation remain here."
+    },
+    {
+      "check": "listbox",
+      "file": "ui/controls/VersionSelector.tsx",
+      "reason": "The version selector's actions branch renders a raw listbox and option buttons above a separate actions footer. Move its choice portion to ui/forms/SuggestionList and suggestionNavigation; retain version labels and footer actions in the selector."
+    },
+    {
+      "check": "page-width",
+      "file": "app/NotFoundPage.tsx",
+      "reason": "The invalid-address page sets max-w-2xl and padding around its error and home link. CP-09's PageFrame in ui/layout replaces this local page width and spacing."
+    },
+    {
+      "check": "page-width",
+      "file": "features/administration/AccountsPage.tsx",
+      "reason": "Account administration caps its invitation form and account list at max-w-4xl. CP-09's PageFrame in ui/layout owns that page's content category and replaces this root width."
+    },
+    {
+      "check": "page-width",
+      "file": "features/administration/DeletedProjectsPage.tsx",
+      "reason": "The deleted-project restore list has a max-w-4xl root wrapper. CP-09's PageFrame in ui/layout replaces the local list-page width and spacing."
+    },
+    {
+      "check": "page-width",
+      "file": "features/administration/GroupsPage.tsx",
+      "reason": "The group tree and its administration forms share a private max-w-4xl page root. CP-09's PageFrame in ui/layout takes that framing while the group hierarchy stays here."
+    },
+    {
+      "check": "page-width",
+      "file": "features/administration/InstallationSettingsPage.tsx",
+      "reason": "The loaded installation-settings form chooses max-w-4xl at its root. CP-09's PageFrame in ui/layout replaces that form-page width and spacing."
+    },
+    {
+      "check": "page-width",
+      "file": "features/batches/BatchPage.tsx",
+      "reason": "The batch overview centres its navigation and BatchView inside max-w-5xl with local vertical padding. CP-09's PageFrame in ui/layout replaces this batch-page framing."
+    },
+    {
+      "check": "page-width",
+      "file": "features/batches/BatchVitaPage.tsx",
+      "reason": "The batch's assembled vita results and ABox view are wrapped in a centred max-w-5xl root. CP-09's PageFrame in ui/layout owns the content-driven width and replaces this wrapper."
+    },
+    {
+      "check": "page-width",
+      "file": "features/connectors/management/ConnectorsPage.tsx",
+      "reason": "The PC management list and connection guidance choose max-w-3xl at the page root. CP-09's PageFrame in ui/layout replaces this local list-page width."
+    },
+    {
+      "check": "page-width",
+      "file": "features/connectors/pairing/ConnectorPairingPage.tsx",
+      "reason": "The pairing explanation and code-decision card sit in a max-w-2xl page wrapper. CP-09's PageFrame in ui/layout replaces that form-page width and padding."
+    },
+    {
+      "check": "page-width",
+      "file": "features/connectors/setup/ConnectorSetupPage.tsx",
+      "reason": "The connector setup guide gives its loaded steps a max-w-4xl page root. CP-09's PageFrame in ui/layout replaces this guide's independently selected width."
+    },
+    {
+      "check": "page-width",
+      "file": "features/discussion/ProjectIssuesPage.tsx",
+      "reason": "Project issues centres its title and issue list in max-w-3xl with private padding. CP-09's PageFrame in ui/layout takes this list-page framing, including the project-needed branch."
+    },
+    {
+      "check": "page-width",
+      "file": "features/importProposals/ImportProposalPage.tsx",
+      "reason": "The loaded proposal header, provenance, document table and impact review use a centred max-w-5xl root. CP-09's PageFrame in ui/layout replaces this review-page width and padding."
+    },
+    {
+      "check": "page-width",
+      "file": "features/items/ItemPage.tsx",
+      "reason": "The loaded item header and details choose a centred max-w-5xl wrapper. CP-09's PageFrame in ui/layout owns their page width and removes this local container."
+    },
+    {
+      "check": "page-width",
+      "file": "features/knowledgeData/extractions/ExtractionPage.tsx",
+      "reason": "Extraction results choose max-w-6xl around their header, lineage and ResultView. CP-09's PageFrame in ui/layout replaces this root with the shared category for that content."
+    },
+    {
+      "check": "page-width",
+      "file": "features/knowledgeData/releases/ReleasePage.tsx",
+      "reason": "The dataset release page centres its header and versions inside max-w-5xl. CP-09's PageFrame in ui/layout replaces this independently chosen release-page width."
+    },
+    {
+      "check": "page-width",
+      "file": "features/memories/MyMemoriesPage.tsx",
+      "reason": "The personal-memory heading and memory settings use a max-w-3xl root. CP-09's PageFrame in ui/layout takes the page width; the explanatory paragraph's max-w-prose remains a text measure."
+    },
+    {
+      "check": "page-width",
+      "file": "features/processAuthoring/AuthoringPage.tsx",
+      "reason": "The authoring form centres a max-w-7xl root around its title and editor. CP-09's PageFrame in ui/layout owns the editor's content category and replaces this private page wrapper."
+    },
+    {
+      "check": "page-width",
+      "file": "features/profile/ProfilePage.tsx",
+      "reason": "The account details and external connections share a max-w-2xl card at the page root. CP-09's PageFrame in ui/layout replaces the page-width decision while profile cards retain their own appearance."
+    },
+    {
+      "check": "page-width",
+      "file": "features/profile/connections/ConnectionCallbackPage.tsx",
+      "reason": "The provider callback status is a max-w-xl card that also acts as its page container. CP-09's PageFrame in ui/layout takes that page framing; callback status remains in the card."
+    },
+    {
+      "check": "page-width",
+      "file": "features/profile/preferences/PreferencesPage.tsx",
+      "reason": "Personal preferences puts its title and form in a max-w-2xl root card. CP-09's PageFrame in ui/layout replaces the private settings-page width and separates it from card styling."
+    },
+    {
+      "check": "page-width",
+      "file": "features/serverKeys/ServerKeysPage.tsx",
+      "reason": "Server-key administration uses a max-w-3xl root card for keys, budgets and hosts. CP-09's PageFrame in ui/layout owns the administration-page width and removes this local cap."
+    },
+    {
+      "check": "page-width",
+      "file": "features/sources/SourcesIndexPage.tsx",
+      "reason": "The Sources landing page sets max-w-2xl around next steps, connector setup and source connections. CP-09's PageFrame in ui/layout replaces this index-page width and padding."
+    },
+    {
+      "check": "page-width",
+      "file": "features/threads/page/ThreadPage.tsx",
+      "reason": "The Thread view sits in a centred max-w-4xl wrapper with local padding. CP-09's PageFrame in ui/layout owns the Thread content category and replaces this page-level width."
+    },
+    {
+      "check": "page-width",
+      "file": "features/threads/prepare/ThreadPreparationPage.tsx",
+      "reason": "Thread preparation centres its heading, cancel action and preparation form inside max-w-3xl. CP-09's PageFrame in ui/layout replaces this form-page width and outer padding."
+    },
+    {
+      "check": "page-width",
+      "file": "features/workflows/library/WorkflowsIndexPage.tsx",
+      "reason": "The Workflows landing page chooses max-w-3xl around its New-item choices and project prerequisite. CP-09's PageFrame in ui/layout replaces this index-page container."
+    },
+    {
+      "check": "page-width",
+      "file": "projects/list/AllProjectsPage.tsx",
+      "reason": "All projects uses max-w-2xl and local padding for the project list and create action. CP-09's PageFrame in ui/layout replaces that root's independently selected list-page width."
+    },
+    {
+      "check": "page-width",
+      "file": "projects/settings/ProjectSettingsPage.tsx",
+      "reason": "The project's settings, members, rules and danger zone share a max-w-4xl root with private spacing. CP-09's PageFrame in ui/layout takes this settings-page width and outer padding."
+    },
+    {
+      "check": "page-width",
+      "file": "shell/workspace/NewTabPage.tsx",
+      "reason": "The new-tab launcher caps and centres its two-column choice grid at max-w-lg. CP-09's PageFrame in ui/layout owns the page width; the launcher keeps the grid's columns and gaps inside it."
+    },
+    {
+      "check": "reference-format",
+      "file": "api/content/processDefinitions.ts",
+      "reason": "itemIdOf slices a reference before @ to extract an item ID, preserving unversioned input. It is structural parsing rather than display shortening; shared/references/contentReferences.ts parseDocumentAddress should replace this duplicate when its invalid-input handling is reconciled."
+    },
+    {
+      "check": "reference-format",
+      "file": "features/threads/hosting/forkVersions.ts",
+      "reason": "Fork version matching has its own itemIdOf that slices before @ and keeps an unversioned reference whole. shared/references/contentReferences.ts parseDocumentAddress owns that structural extraction; migrate this copy while preserving the fork's item-matching behaviour."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/auth/AuthCubeShell.tsx",
+      "reason": "The timeout clears the outgoing face after PAGE_TRANSITION_DURATION_MS plus a rendering margin. This animation clock belongs to AuthCubeShell and the auth/pageTransition owner; request reads continue to use shared/loading/useLoad."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/auth/AuthPageSwitcher.tsx",
+      "reason": "The switch button resets its animating state after the page transition completes. AuthPageSwitcher and auth/pageTransition own that UI cooldown; shared/loading/useLoad owns any data request added to this control."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/auth/LoginForm.tsx",
+      "reason": "After sign-in, a private AbortController cancels the connector-setup read that selects the landing page. shared/loading/useLoad should own that read and cancellation while LoginForm keeps the sign-in destination decision."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/auth/ResetPasswordPage.tsx",
+      "reason": "After useSubmission succeeds, the timer leaves the success message visible briefly before navigating to sign-in. ResetPasswordPage owns that navigation delay; shared/state/useSubmission already owns the password-reset submission state."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/connectors/GetTheConnector.tsx",
+      "reason": "The app-link timer checks whether opening the connector protocol caused blur or hid the page, then offers fallback feedback. GetTheConnector owns this browser handoff deadline; ordinary connector API reads belong in shared/loading/useLoad."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/connectors/pairing/usePairingFlow.ts",
+      "reason": "The hook privately cancels code lookups and separately schedules the authorization's expiresAt event. Move lookup cancellation to shared/loading/useLoad; the pairing state machine keeps its code-expiry clock and shared/state/useSubmission can own decision submissions."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/connectors/thisPc/usePairedHere.ts",
+      "reason": "An effect reads the browser's pairing ticket with a private AbortController whenever the PC list changes. shared/loading/useLoad should own cancellation of that ticket read; thisPc keeps the user-scoped pairing mark and onPaired decision."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/ontology/browse/TermSearch.tsx",
+      "reason": "Term search delays copying typed text into the query with a local 250 ms timer before useLoad runs. shared/loading/afterTypingPause.ts useQueryAfterTypingPause replaces that debounce; useLoad continues to own the term request."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/processAuthoring/draft/useDefinitionCheck.ts",
+      "reason": "Draft validation owns an AbortController and two delays for the definition check and its later shapes check. shared/loading/afterTypingPause.ts and useLoad should own those request lifetimes; the authoring hook retains the staged validation result and draft key."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/processAuthoring/steps/ToolStepFields.tsx",
+      "reason": "Choosing a tool creates an AbortController solely to read its interface before applying input defaults. shared/loading/useLoad should own the selected tool's interface read and cancellation; ToolStepFields keeps withTool and the form change."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/reviews/inbox/useReviewInbox.ts",
+      "reason": "The shared project inbox cancels the previous read and polls every two minutes while subscribed, preserving loaded data on refresh failure. useReviewInbox owns polling and subscriber state; shared/loading/ should own its reusable request cancellation, retaining that refresh contract in CP-07."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/reviews/state/useReviewPresence.ts",
+      "reason": "Presence debounces focus changes for 400 ms, sends a 15-second heartbeat and cancels it on departure. useReviewPresence owns this visibility-aware heartbeat; shared/loading/ should own reusable request cancellation without turning a missed courtesy heartbeat into a pane failure."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/data/useThreadPlacements.ts",
+      "reason": "The timeout advances the placement clock at the next snooze expiry so a Thread wakes without a reload. useThreadPlacements owns this domain deadline and already uses shared/loading/useLoad for the placement read; the expiry timer stays here."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/hosting/TakeOver.tsx",
+      "reason": "The host-offer expiry timer ends the displayed request at its server-provided expiresAt, alongside answer polling. TakeOver owns this offer clock; its listing already uses shared/loading/useLoad, which remains the owner for ordinary offer reads."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/hosting/incomingHostOffers.ts",
+      "reason": "The subscriber-shared offer inbox cancels its last read, polls every minute and checks expiry on focus. incomingHostOffers owns the inbox/poll clock; CP-07 should move reusable request cancellation to shared/loading/ while preserving one read for all subscribers."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/list/ThreadsSidebar.tsx",
+      "reason": "The sidebar delays its trimmed search query by 300 ms with a local timer. shared/loading/afterTypingPause.ts useQueryAfterTypingPause replaces that debounce; ThreadSearchResults keeps its shared/loading/useLoad request."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/live/threadLiveClient.ts",
+      "reason": "The timer dispatches retryDue after the live connection state machine's retryInMilliseconds. threadLiveClient owns socket reconnection and cancels this timer on state changes; shared/loading/useLoad remains for HTTP reads, so this live-transport timer stays."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/page/currentStep/useStepPlans.ts",
+      "reason": "The hook cancels step-plan reads when the Thread or log revision changes and keeps prior plans while reloading. shared/loading/useLoad should own that request lifecycle with its refresh contract; useStepPlans keeps the plan-to-step map and free-Thread branch."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/page/switch/useWorkflowSwitch.ts",
+      "reason": "useSwitchOptions privately cancels revision-keyed switch-option reads while retaining the previous options. shared/loading/useLoad should own this read/refresh lifecycle; usePreparedSwitch in the same file already uses shared/loading/afterTypingPause.ts for typed input changes."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/workflows/edit/useCarriedItem.ts",
+      "reason": "Opening an editor with a carried reference creates a private controller for the pinned item read and ignores cancelled results. shared/loading/useLoad should own that read; useCarriedItem keeps its consume-once reference and graph insertion decision."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/workflows/edit/useEditorCatalogue.ts",
+      "reason": "The editor creates one controller for a batch of missing pinned versions and cancels it after draft or language changes. shared/loading/ should own that cancellable batch read via useLoad; the editor retains its requested-version set and port/catalogue assembly."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "serverStatus/useServerConnection.ts",
+      "reason": "Readiness checks run on a 30-second interval, focus and online events, cancelling the previous read. useServerConnection owns this server-status poll clock; CP-07 should share cancellation through shared/loading/ while keeping connection-specific failure classification."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "session/SessionProvider.tsx",
+      "reason": "Session bootstrap creates a private controller while the session machine is checking, then dispatches found, missing or failed. shared/loading/useLoad should own that read and cancellation; SessionProvider keeps the session state machine and CSRF synchronization."
     }
   ],
   "checks": [
@@ -50,13 +420,13 @@
     },
     {
       "id": "reference-format",
-      "owners": ["shared/references/shortReferences.ts"],
+      "owners": ["shared/references/shortReferences.ts", "shared/references/contentReferences.ts"],
       "selectors": [
         "FunctionDeclaration[id.name=/^(short(Version|Commit|Hash|Name|Id)|localName|formatVersionForDisplay)$/]",
         "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]",
         "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.property.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]"
       ],
-      "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), or ReferenceDisplay"
+      "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), ReferenceDisplay, or parseDocumentAddress (src/shared/references/contentReferences.ts) for structural reference slicing"
     },
     {
       "id": "chip",
@@ -178,7 +548,7 @@
         "CallExpression[callee.name='setTimeout']",
         "CallExpression[callee.object.name=/^(window|globalThis)$/][callee.property.name='setTimeout']"
       ],
-      "use": "useLoad or useSubmission (src/shared/loading/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce and page-transition scheduling belong to their named owners; other live or polling timers need a site-specific baseline reason"
+      "use": "useLoad (src/shared/loading/) or useSubmission (src/shared/state/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce and page-transition scheduling belong to their named owners; other live or polling timers need a site-specific baseline reason"
     },
     {
       "id": "listbox",
