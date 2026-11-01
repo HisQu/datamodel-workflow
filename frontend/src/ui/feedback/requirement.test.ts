@@ -8,6 +8,7 @@ import type { Decision } from "../../api/access/decisions";
 import i18n from "../../i18n";
 import AppButton from "../buttons/AppButton";
 import PageNav from "../navigation/PageNav";
+import SegmentedControl from "../navigation/SegmentedControl";
 
 vi.mock("../../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() => Promise.resolve([])) }));
 
@@ -78,5 +79,23 @@ describe("requires", () => {
     expect(history?.textContent).toBe("History");
     expect(container.textContent).toContain("You need “Manage people and groups below your highest group”");
     expect(container.textContent).not.toContain("Hidden");
+  });
+
+  it("keeps an option one may not choose in view, disabled with why, and leaves out one refused for where things are", async () => {
+    const onSelect = vi.fn();
+    await render(createElement(SegmentedControl<string>, {
+      label: "Import from",
+      selected: "local",
+      onSelect,
+      options: [
+        { key: "local", label: "This PC" },
+        { key: "cloud", label: "A cloud folder", title: "From a shared folder", requires: refused({ ...REMEDY, needs: "manage_people" }) },
+        { key: "hidden", label: "Hidden", requires: NOT_HERE },
+      ],
+    }));
+    const options = [...container.querySelectorAll("button")];
+    expect(options.map((option) => option.textContent)).toEqual(["This PC", "A cloud folder"]);
+    expect(options[1]?.disabled).toBe(true);
+    expect(options[1]?.title).toBe("You need “Manage people and groups below your highest group”");
   });
 });

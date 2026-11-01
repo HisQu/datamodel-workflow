@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { askForAccess, listOwnRequests, withdrawRequest, type AccessRequest } from "../../api/access/accessRequestsApi";
-import { refused } from "../../api/access/decisionFixtures";
+import { ALLOWED, refused } from "../../api/access/decisionFixtures";
 import i18n from "../../i18n";
 import BlockedState from "./BlockedState";
 
@@ -37,6 +37,19 @@ const show = (remedy: typeof PROPOSE) =>
     await Promise.resolve();
   });
 const button = (name: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
+
+// Spec: accounts.md GS-8 and redesign R3-5 (one component for a refusal): what a decision opens, such
+// as a form or a page, shows in BlockedState's place once it is allowed; refused, the refusal stands
+// in for it (permissions slice 4).
+it("shows what the decision opens once it is allowed, and the refusal in its place", async () => {
+  const opened = createElement("p", null, "The fictional import forms");
+  await act(async () => { root.render(createElement(BlockedState, { decision: ALLOWED }, opened)); await Promise.resolve(); });
+  expect(container.textContent).toBe("The fictional import forms");
+
+  await act(async () => { root.render(createElement(BlockedState, { decision: refused(PROPOSE, "fictional-project") }, opened)); await Promise.resolve(); });
+  expect(container.textContent).not.toContain("The fictional import forms");
+  expect(container.textContent).toContain("You need “Propose changes”");
+});
 
 // Spec: accounts.md GS-8 and redesign R3-5 `blocked`: what is missing, the groups that have it and
 // who can add one, as the remedy names them; "an administrator" where it names nobody; Ask with an
