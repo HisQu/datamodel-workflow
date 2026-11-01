@@ -20,7 +20,7 @@ export function servedActions(refusals: Partial<Record<ReviewActionName, ReviewR
   const refused: Partial<Record<ReviewActionName, ReviewRefusal | null>> = { resubmit: "change_set_state", ...refusals };
   return (["approve", "request_changes", "scrap", "merge", "resubmit", "edit", "request_review", "propose_candidate", "rerun_conflict_check"] as const).map((action) => {
     const refusal = refused[action] ?? null;
-    return { action, refusal, concern: refusal === null ? null : CONCERNS[refusal] };
+    return { action, refusal, concern: refusal === null ? null : CONCERNS[refusal], remedy: null };
   });
 }
 

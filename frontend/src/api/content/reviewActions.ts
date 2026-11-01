@@ -1,7 +1,6 @@
+import { REFUSAL_CONCERNS, readRemedy, type AccessRemedy, type RefusalConcern } from "../access/decisions";
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readObject, readOneOf } from "../http/jsonDecoding";
-import type { RefusalConcern } from "../threads/liveMessages";
-import { REFUSAL_CONCERNS } from "../threads/threadDecoders";
 
 /**
  * What the caller may do on a review now, as module B decides it for them (SOT-02): each action by the rule its
@@ -17,6 +16,8 @@ export interface ReviewAction {
   /** `null` when the caller may take it now. */
   readonly refusal: ReviewRefusal | null;
   readonly concern: RefusalConcern | null;
+  /** What would open it, for a permission the caller lacks (module A's remedy). */
+  readonly remedy: AccessRemedy | null;
 }
 
 const REVIEW_ACTIONS = enumMembers<ReviewActionName>({
@@ -46,5 +47,6 @@ export function readReviewAction(value: unknown): ReviewAction {
     action: readOneOf(action, "action", REVIEW_ACTIONS),
     refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", REVIEW_REFUSALS),
     concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
+    remedy: readRemedy(action["remedy"]),
   };
 }

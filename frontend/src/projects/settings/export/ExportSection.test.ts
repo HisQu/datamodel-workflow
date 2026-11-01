@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ALLOWED, refused } from "../../../api/access/decisionFixtures";
 import { listReleases } from "../../../api/knowledgeData/releasesApi";
 import { UiErrorException } from "../../../errors/uiError";
 import ExportSection from "./ExportSection";
@@ -31,7 +32,7 @@ afterEach(() => {
 
 async function show(canRelease: boolean) {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ExportSection, { projectId: "project", canRelease })));
+    root.render(createElement(MemoryRouter, null, createElement(ExportSection, { projectId: "project", releasing: canRelease ? ALLOWED : refused() })));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });

@@ -13,7 +13,7 @@ const prepare = vi.hoisted(() => vi.fn());
 const corpus = (corpusId: string) => ({ corpusId, name: corpusId, latestVersion: { collectionId: corpusId, commit: "c1" }, segmentation: {} });
 const PLAY = { documentId: "plays-1", version: "d1" };
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectPermits: () => true }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectDecision: () => ({ refusal: null, concern: null, remedy: null, projectId: "project" }) }));
 vi.mock("../../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }) }));
 vi.mock("../corpus/corpusSelectionContext", () => ({
   // The corpus worked in is "letters"; the open document is held by "plays".

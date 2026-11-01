@@ -3,12 +3,14 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { allowing } from "../../api/access/decisionFixtures";
+import type { PermittedAction } from "../../api/permittedActions";
 import i18n from "../../i18n";
 import AdministrationLayout from "./AdministrationLayout";
 
 const fixture = vi.hoisted(() => ({ permitted: new Set<string>() }));
 vi.mock("../../session/sessionContext", () => ({
-  useSession: () => ({ session: { status: "signedIn", session: { account: { displayName: "Ada Fictional" }, permittedActions: fixture.permitted } } }),
+  useSession: () => ({ session: { status: "signedIn", session: { account: { displayName: "Ada Fictional" }, decisions: allowing([...fixture.permitted] as PermittedAction[]) } } }),
 }));
 
 let container: HTMLDivElement;

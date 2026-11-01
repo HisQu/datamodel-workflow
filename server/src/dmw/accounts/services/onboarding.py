@@ -53,18 +53,13 @@ class AccountOnboarding:
         self._approval = approval
         self._outbox = outbox
 
-    def invitation_needs_approval(self, invitation: Invitation) -> bool:
-        """Whether the account an invitation makes waits for an administrator: the
-        installation approves sign-ups, and no account administrator issued it (PP-D1)."""
-        return self._approval is SignUpApproval.REQUIRED and not invitation.approves_account
-
     async def needs_approval(self, user: User) -> bool:
-        """`invitation_needs_approval` for the invitation that made the account; without one,
-        the installation's policy for sign-ups."""
-        invitation = await self._storage.invitations.find_accepted_by(user.id)
-        if invitation is None:
-            return self._approval is SignUpApproval.REQUIRED
-        return self.invitation_needs_approval(invitation)
+        """An account an invitation made needs no administrator (GS-7; Johannes, 1 Nov:
+        "they won't need approval obviously, if they were invited"); a sign-up follows the
+        installation's policy (`sign_up.approval`)."""
+        if await self._storage.invitations.find_accepted_by(user.id) is not None:
+            return False
+        return self._approval is SignUpApproval.REQUIRED
 
     async def waits_for(self, user: User) -> AccountWait:
         """What the pending account waits for now (`account_wait`)."""

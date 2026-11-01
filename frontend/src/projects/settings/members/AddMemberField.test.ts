@@ -5,11 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invite } from "../../../api/invitationsApi";
 import type * as InvitationsApi from "../../../api/invitationsApi";
 import { suggestGroupMembers } from "../../../api/access/accessApi";
-import type { ProjectRole } from "../../../api/projectsApi";
-import type { Group } from "../../../api/groupsApi";
 import i18n from "../../../i18n";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
-import type { LoadHandle, LoadState } from "../../../shared/loading/useLoad";
 import AddMemberField from "./AddMemberField";
 
 vi.mock("../../../api/invitationsApi", async (importOriginal) => ({
@@ -23,17 +20,13 @@ const GROUPS = [
   { groupId: "fictional-contributors", name: "Contributors" },
   { groupId: "fictional-reviewers", name: "Reviewers" },
 ];
-// The groups the server lets this invitation name: the project's own (F133).
-const REVIEWERS: Group = { groupId: "fictional-reviewers", name: "Reviewers", projectId: "project", parentId: null };
-const offerOf = (state: LoadState<readonly Group[]>): LoadHandle<readonly Group[]> => ({ state, reload: vi.fn(), refresh: vi.fn() });
-const OFFERED = offerOf({ status: "loaded", value: [REVIEWERS] });
 let container: HTMLDivElement;
 let root: Root;
 const onAddToGroup = vi.fn();
-const render = (role: ProjectRole, offeredGroups = OFFERED) =>
+const render = () =>
   act(async () => {
     await Promise.resolve();
-    root.render(createElement(AddMemberField, { projectId: "project", groups: GROUPS, defaultGroupId: "fictional-contributors", onAddToGroup, initialRole: role, offeredGroups }));
+    root.render(createElement(AddMemberField, { groups: GROUPS, defaultGroupId: "fictional-contributors", onAddToGroup }));
   });
 const field = () => container.querySelector<HTMLInputElement>('input[role="combobox"]');
 const typeAndPause = (text: string) =>
@@ -68,12 +61,12 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-// Spec: F15 (one field with suggestions) and redesign R3-3 (putting a person in a group);
-// inviting keeps its role until invitations name groups (GS-7).
+// Spec: F15 (one field with suggestions), redesign R3-3 (putting a person in a group) and
+// R3-4 / GS-7 (an invitation carries a group, with no role and no approval).
 describe("AddMemberField", () => {
   it("suggests accounts not in the chosen group once typing pauses, and puts the chosen one into it", async () => {
     vi.mocked(suggestGroupMembers).mockResolvedValue([LEA]);
-    await render("contributor");
+    await render();
 
     await typeAndPause("lea");
     expect(suggestGroupMembers).toHaveBeenLastCalledWith("fictional-contributors", "lea", expect.any(AbortSignal));
@@ -91,7 +84,7 @@ describe("AddMemberField", () => {
 
   it("never invites an address that matches an account; it offers that account instead", async () => {
     vi.mocked(suggestGroupMembers).mockResolvedValue([LEA]);
-    await render("contributor");
+    await render();
 
     await typeAndPause("lea.reader@example.org");
     const button = container.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -103,53 +96,18 @@ describe("AddMemberField", () => {
     expect(onAddToGroup).not.toHaveBeenCalled();
   });
 
-  it("invites the typed email when no account matches, and keeps the link when the default role changes", async () => {
+  it("invites the typed email into the chosen group when no account matches, with no role to choose, and shows its link", async () => {
     vi.mocked(suggestGroupMembers).mockResolvedValue([]);
-    await render("contributor");
+    await render();
 
+    await choose(container.querySelector("select"), "fictional-reviewers");
     await typeAndPause("bo@example.org");
     expect(container.querySelector('[role="listbox"]')).toBeNull();
+    expect(container.querySelectorAll("select")).toHaveLength(1);
     await submit();
 
-    expect(invite).toHaveBeenCalledWith({ email: "bo@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" }, groups: [] });
+    expect(invite).toHaveBeenCalledExactlyOnceWith({ email: "bo@example.org", accountRole: "member", groups: ["fictional-reviewers"] });
     expect(onAddToGroup).not.toHaveBeenCalled();
-    const link = () => container.querySelector<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)?.value;
-    expect(link()).toContain("fictional-token");
-
-    await render("reader");
-    await typeAndPause("pia@example.org");
-
-    expect(link()).toContain("fictional-token");
-    expect(container.querySelectorAll("select")[1]?.value).toBe("reader");
-  });
-
-  it("offers the groups the server allows only while it would invite, and the invitation carries those chosen", async () => {
-    vi.mocked(suggestGroupMembers).mockResolvedValue([]);
-    await render("contributor");
-    expect([...container.querySelectorAll("label")].some((label) => label.textContent.includes("Reviewers"))).toBe(false);
-
-    await typeAndPause("pia@example.org");
-    const reviewers = [...container.querySelectorAll("label")].find((label) => label.textContent.includes("Reviewers"));
-    await act(async () => { reviewers?.querySelector("input")?.click(); await Promise.resolve(); });
-    await submit();
-
-    expect(invite).toHaveBeenCalledWith({ email: "pia@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" }, groups: ["fictional-reviewers"] });
-  });
-
-  it("keeps the groups chosen while the offer is read again, and sends nothing until it is in", async () => {
-    vi.mocked(suggestGroupMembers).mockResolvedValue([]);
-    await render("contributor");
-    await typeAndPause("pia@example.org");
-    const reviewers = [...container.querySelectorAll("label")].find((label) => label.textContent.includes("Reviewers"));
-    await act(async () => { reviewers?.querySelector("input")?.click(); await Promise.resolve(); });
-
-    await render("contributor", offerOf({ status: "loading" }));
-    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
-    await submit();
-    expect(invite).not.toHaveBeenCalled();
-
-    await render("contributor");
-    await submit();
-    expect(invite).toHaveBeenCalledWith({ email: "pia@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" }, groups: ["fictional-reviewers"] });
+    expect(container.querySelector<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)?.value).toContain("fictional-token");
   });
 });

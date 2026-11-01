@@ -203,7 +203,7 @@ def second_user(live: LiveServer) -> dict[str, str]:
     invitation = api.post(
         "/api/accounts/invitations",
         headers=administrator,
-        json={"email": OUTSIDER_EMAIL, "account_role": "member", "membership": None},
+        json={"email": OUTSIDER_EMAIL, "account_role": "member"},
     )
     assert invitation.status_code == 201, invitation.text
     accepted = api.post(

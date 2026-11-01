@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import { isAllowed } from "../../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { useThreadPreparation } from "../../threads/prepare";
@@ -54,7 +55,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
         documentKey={documentKey}
         corpusVersion={holdingCorpus?.latestVersion ?? null}
         segmentFocused={segmentPath !== null}
-        onStartThread={projectId === null || holdingCorpus === null || !chosenProjectPermits(projects, "propose_change") ? null : () => {
+        onStartThread={projectId === null || holdingCorpus === null || !isAllowed(chosenProjectDecision(projects, "propose_change")) ? null : () => {
           preparation.prepare({
             kind: "run",
             projectId,

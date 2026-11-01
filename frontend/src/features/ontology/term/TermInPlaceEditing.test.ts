@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commitItemEdits, proposeItemEdits } from "../../../api/content/changeSetsApi";
 import { answerHumanStep } from "../../../api/threads/threadsApi";
 import { startEdit } from "../../threads/prepare/startCommands";
+import { allowing } from "../../../api/access/decisionFixtures";
 import type { OntologyModule, TermDetails } from "../../../api/content/ontologyApi";
 import i18n from "../../../i18n";
 import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
@@ -44,7 +45,7 @@ const PROJECTS = {
   selectedProjectId: "fictional",
   selectedProject: {
     status: "loaded",
-    value: { project: { projectId: "fictional", name: "Fictional", installationOwned: false, basis: null }, permittedActions: new Set(["propose_change"]) },
+    value: { project: { projectId: "fictional", name: "Fictional", installationOwned: false, basis: null }, decisions: allowing(["propose_change"], "fictional") },
   },
   selectProject: () => undefined,
   mayChoose: () => true,

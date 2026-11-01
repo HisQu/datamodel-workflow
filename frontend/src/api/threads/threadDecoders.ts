@@ -1,3 +1,4 @@
+import { REFUSAL_CONCERNS, readRemedy } from "../access/decisions";
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 import {
@@ -14,8 +15,6 @@ import {
   type ThreadSettings,
   type ThreadViewer,
   type ViewerAction,
-  type ActionRefusal,
-  type RefusalConcern,
   type ViewerActionName,
 } from "./liveMessages";
 
@@ -76,21 +75,21 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   fork: true,
   save_as_workflow: true,
 });
-const ACTION_REFUSALS = enumMembers<ActionRefusal>({
+/** Module C's refusals of a Run action, and module A's for a permission the viewer lacks. */
+type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
+const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({
   closed: true,
   saved_not_host: true,
   not_host: true,
   not_own_route: true,
   turn_open: true,
   request_waiting: true,
-  no_comment_permission: true,
-  no_propose_permission: true,
   already_host: true,
   no_active_workflow: true,
   step_not_skippable: true,
   step_already_ran: true,
+  missing_permission: true,
 });
-export const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, prerequisite: true, state: true });
 const HOST_OFFER_STATES = enumMembers<HostOfferState>({
   pending: true,
   requested: true,
@@ -276,11 +275,13 @@ function readThreadViewer(value: unknown): ThreadViewer {
   return {
     actions: readArray(viewer["actions"] ?? [], "viewer actions", (item): ViewerAction => {
       const action = readObject(item, "viewer action");
+      const remedy = readRemedy(action["remedy"]);
       return {
         action: readOneOf(action, "action", VIEWER_ACTIONS),
         target: action["target"] === undefined ? null : readNullableString(action, "target"),
-        refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", ACTION_REFUSALS),
+        refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", VIEWER_REFUSALS),
         concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
+        remedy: remedy === null ? null : { needs: remedy.needs, holders: [...remedy.holders], deciders: [...remedy.deciders], can_request: remedy.canRequest },
       };
     }),
   };

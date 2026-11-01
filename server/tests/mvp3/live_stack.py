@@ -21,12 +21,12 @@ import httpx2
 import pytest
 import uvicorn
 
-from dmw.accounts import EmailTemplate, RecordingEmailSender
+from dmw.accounts import EmailTemplate, RecordingEmailSender, SystemGroup
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.seeding import DmwApiClient, UrllibTransport
 from tests.api.companion_live import DMW_PORT
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, project_group_id
 from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.content.corpus.test_corpus_lookup_routes import (
     ADMINISTRATOR_EMAIL,
@@ -187,7 +187,14 @@ def _invite(state: RoundTrip, email: str) -> tuple[dict[str, str], str]:
         {
             "email": email,
             "account_role": "member",
-            "membership": {"project_id": state.project_id, "role": "contributor"},
+            "groups": [
+                project_group_id(
+                    state.client,
+                    state.administrator_headers,
+                    state.project_id,
+                    SystemGroup.CONTRIBUTORS,
+                )
+            ],
         },
         status=201,
     )

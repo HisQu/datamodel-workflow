@@ -16,7 +16,6 @@ from dmw.accounts import (
     EmailAddress,
     EmailTemplate,
     InvitationTerms,
-    InvitedMembership,
     ItemKindName,
     Password,
     PasswordCredentials,
@@ -28,6 +27,7 @@ from dmw.accounts import (
     SessionTransport,
     build_accounts_module,
 )
+from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
 from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -207,13 +207,18 @@ async def invite_and_accept(
     project: Project | None = None,
     role: ProjectRole = ProjectRole.CONTRIBUTOR,
 ) -> User:
+    """A member invited by `inviter`, accepted and active; in `project`, through the invitation
+    carrying the project's starter group of `role` (GS-5, GS-7)."""
+    groups = (
+        frozenset()
+        if project is None
+        else frozenset(
+            {await project_group(accounts, inviter, project.id, STARTER_GROUP_OF_ROLE[role])}
+        )
+    )
     issued = await accounts.invitations.invite(
         principal_of(inviter),
-        InvitationTerms(
-            email=email(local_part),
-            account_role=AccountRole.MEMBER,
-            membership=InvitedMembership(project.id, role) if project is not None else None,
-        ),
+        InvitationTerms(email=email(local_part), account_role=AccountRole.MEMBER, groups=groups),
     )
     accepted = await accounts.invitations.accept(
         issued.acceptance_token,
@@ -221,7 +226,7 @@ async def invite_and_accept(
         display_name=DisplayName(local_part.replace(".", " ").title()),
     )
     if accepted.user.state is AccountState.ACTIVE:
-        # An administrator's invitation where no mail is sent: active at once (F133, PP-D2).
+        # Where no mail is sent, the inviter vouches for the address: active at once (PP-D2).
         return accepted.user
     await accounts.email_outbox.wait_until_sent()
     sender = accounts.email_sender
@@ -235,10 +240,9 @@ async def invite_and_accept(
     verified = await accounts.registration.confirm_verification(
         SecretToken(parse_qs(urlsplit(mail.link).query)["token"][0])
     )
-    if verified.state is AccountState.ACTIVE:
-        # An administrator's invitation where mail is sent: confirming was all (PP-D1).
-        return verified
-    return await accounts.users.approve(principal_of(inviter), verified.id)
+    # Where mail is sent, confirming is all: an invited account waits for nobody (GS-7, PD-1).
+    assert verified.state is AccountState.ACTIVE, verified.state
+    return verified
 
 
 async def create_project(accounts: AccountsModule, administrator: User, name: str) -> Project:

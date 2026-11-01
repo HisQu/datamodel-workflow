@@ -32,6 +32,7 @@ export default function InstallationGroupPage() {
       <GroupScreen
         list={list}
         groupId={groupId}
+        projectName={null}
         namer={namer}
         changes={changes}
         back={{ path: back, label: t("administration.pages.groups") }}

@@ -221,6 +221,7 @@ class ProjectLifecycle:
         await storage.group_inclusions.delete_all_in(project_id)
         await storage.group_orders.delete(project_id)
         await storage.invitations.delete_all_in(project_id)
+        await storage.access_requests.delete_all_in(project_id)
         await storage.scoped_tokens.delete_all_in(project_id)
         await storage.external_connections.delete_bindings_in(project_id)
 

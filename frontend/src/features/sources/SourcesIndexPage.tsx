@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import { isAllowed } from "../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
 import ProjectNeeded from "../../projects/ProjectNeeded";
 import { usePaneSidebar } from "../../shell/workspace";
 import StatusMessage from "../../ui/feedback/StatusMessage";
@@ -22,7 +23,7 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
   const { t } = useTranslation();
   const projects = useProjects();
   const { corpora, selectedCorpus } = useCorpusSelection();
-  const mayImport = chosenProjectPermits(projects, "propose_change");
+  const mayImport = isAllowed(chosenProjectDecision(projects, "propose_change"));
   const sidebar = usePaneSidebar();
   const startImport = useImportPreparation();
   // Once per visit of the address, as soon as the project allows it.

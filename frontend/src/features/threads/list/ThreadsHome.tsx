@@ -16,7 +16,7 @@ export default function ThreadsHome() {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
   const newThread = useNewThread(projectId);
-  const { status, startInPlace } = newThread;
+  const { status, decision, startInPlace } = newThread;
   useEffect(() => {
     if (status === "may") startInPlace();
   }, [status, startInPlace]);
@@ -26,7 +26,7 @@ export default function ThreadsHome() {
   return (
     <div className="mx-auto max-w-3xl space-y-2 p-4">
       <h2 className="app-title text-lg font-semibold">{t("sections.threads")}</h2>
-      <NewThreadBlocked status={status} />
+      <NewThreadBlocked status={status} decision={decision} />
     </div>
   );
 }

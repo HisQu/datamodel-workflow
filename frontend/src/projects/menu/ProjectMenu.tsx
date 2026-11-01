@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useSession } from "../../session/sessionContext";
-import { sessionPermits } from "../../session/sessionMachine";
+import { isAllowed } from "../../api/access/decisions";
+import { sessionDecision } from "../../session/sessionMachine";
 import { appPaths } from "../../shared/routing/appPaths";
 import TopbarControl from "../../ui/buttons/TopbarControl";
 import DropdownChevron from "../../ui/overlays/DropdownChevron";
@@ -65,7 +66,7 @@ export default function ProjectMenu({ className }: { className?: string }) {
       id: "all",
       items: [
         { id: "all-projects", label: t("projects.menu.allProjects"), icon: <Squares2X2Icon className="h-4 w-4" />, action: { kind: "select", onSelect: () => { void navigate(appPaths.projects()); } } },
-        ...(sessionPermits(session, "create_project")
+        ...(isAllowed(sessionDecision(session, "create_project"))
           ? [{ id: "new-project", label: t("projects.menu.newProject"), icon: <PlusIcon className="h-4 w-4" />, action: { kind: "select", onSelect: () => { setCreating(true); } } } as const]
           : []),
       ],

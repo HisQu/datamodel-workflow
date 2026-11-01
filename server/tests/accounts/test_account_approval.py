@@ -1,4 +1,5 @@
-"""Installation approval cannot be bypassed by a project invitation. Fictional data only."""
+"""Sign-ups wait for the installation's approval; an invited account waits for nobody (GS-7,
+PD-1). Fictional data only."""
 
 from __future__ import annotations
 
@@ -13,11 +14,11 @@ from dmw.accounts import (
     DisplayName,
     EmailTemplate,
     InvitationTerms,
-    InvitedMembership,
     PasswordCredentials,
     ProjectRole,
     SecretToken,
     SessionTransport,
+    SystemGroup,
 )
 from dmw.accounts.domain.users import ACCOUNT_STATE_MACHINE, AccountEvent
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -31,13 +32,15 @@ from tests.accounts.support import (
     invite_and_accept,
     open_test_accounts,
     principal_of,
+    project_group,
     set_up_administrator,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, User
+    from dmw.accounts import AccountsModule, IssuedInvitation, User
+    from dmw.kernel.ids import ProjectId
     from tests.accounts.support import ControlledClock
 
 
@@ -138,11 +141,29 @@ async def test_sign_up_notifies_only_opted_in_active_administrators_and_records_
         assert len(await sent_emails(accounts)) == count + 1
 
 
+async def _invite_into_contributors(
+    accounts: AccountsModule, lead: User, project_id: ProjectId, local_part: str
+) -> IssuedInvitation:
+    """`lead`, a project administrator, invites carrying the project's Contributors (GS-7)."""
+    contributors = await project_group(accounts, lead, project_id, SystemGroup.CONTRIBUTORS)
+    return await accounts.invitations.invite(
+        principal_of(lead),
+        InvitationTerms(
+            email=email(local_part),
+            account_role=AccountRole.MEMBER,
+            groups=frozenset({contributors}),
+        ),
+    )
+
+
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_invitation_requires_own_signup_verification_and_installation_approval(
+async def test_a_project_administrators_invitation_is_active_at_acceptance_where_no_mail_is_sent(
     accounts: AccountsModule,
 ) -> None:
+    """GS-7 (Johannes, 1 Nov: "they won't need approval obviously, if they were invited"): an
+    invited account waits for no administrator. Where the server sends no mail, the inviter
+    vouches for the address and accepting activates it (PP-D2)."""
     administrator = await set_up_administrator(accounts)
     project = await create_project(accounts, administrator, "Fictional approval")
     lead = await invite_and_accept(
@@ -152,92 +173,68 @@ async def test_invitation_requires_own_signup_verification_and_installation_appr
         project=project,
         role=ProjectRole.PROJECT_ADMINISTRATOR,
     )
-    issued = await accounts.invitations.invite(
-        principal_of(lead),
-        InvitationTerms(
-            email=email("invited.person"),
-            account_role=AccountRole.MEMBER,
-            membership=InvitedMembership(project.id, ProjectRole.CONTRIBUTOR),
-        ),
-    )
+    issued = await _invite_into_contributors(accounts, lead, project.id, "invited.person")
     assert not any(
         user.email == email("invited.person")
         for user in await accounts.users.list_users(principal_of(administrator))
-    )
+    ), "no account before the invitation is accepted"
+
     accepted = await accounts.invitations.accept(
         issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Invited Person")
     )
-    assert accepted.user.state is AccountState.PENDING_VERIFICATION
-    verified = await accounts.registration.confirm_verification(
-        token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
-    )
-    assert verified.state is AccountState.PENDING_APPROVAL
-    for transport in SessionTransport:
-        with pytest.raises(DmwError) as pending:
-            await accounts.sessions.log_in_with_password(
-                PasswordCredentials(email=verified.email, password=PASSWORD),
-                transport,
-                client_address=CLIENT_ADDRESS,
-            )
-        assert pending.value.code is ErrorCode.ACCOUNT_PENDING
-    for operation in [accounts.users.approve, accounts.users.reject]:
-        with pytest.raises(DmwError) as denied:
-            await operation(principal_of(lead), verified.id)
-        assert denied.value.code is ErrorCode.PERMISSION_DENIED
-    with pytest.raises(DmwError):
-        await accounts.users.set_notification_preference(principal_of(lead), enabled=True)
-    approved = await accounts.users.approve(principal_of(administrator), verified.id)
+
+    assert accepted.user.state is AccountState.ACTIVE
+    assert await accounts.users.list_pending(principal_of(administrator)) == []
     await accounts.sessions.log_in_with_password(
-        PasswordCredentials(email=approved.email, password=PASSWORD),
+        PasswordCredentials(email=accepted.user.email, password=PASSWORD),
         SessionTransport.BEARER,
         client_address=CLIENT_ADDRESS,
     )
-    assert accepted.membership is not None
+    # Approving and rejecting sign-ups stay the installation's administrators' (FR-ACCESS-1).
+    signed_up = await _registered_unverified(accounts, administrator)
+    for operation in [accounts.users.approve, accounts.users.reject]:
+        with pytest.raises(DmwError) as denied:
+            await operation(principal_of(lead), signed_up.id)
+        assert denied.value.code is ErrorCode.PERMISSION_DENIED
 
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_approval_none_also_applies_to_verified_invitations_without_review_mail(
+async def test_with_mail_a_project_administrators_invitation_is_active_at_email_confirmation(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
+    """GS-7: where the server sends mail, confirming the email is all an invited account waits
+    for, even where sign-ups need an administrator's approval; nobody is asked to review it."""
     async with open_test_accounts(
         tmp_path,
         clock,
-        extra_configuration='[accounts.sign_up]\napproval = "none"\nnotify_administrators = true',
+        email_sender=DeliveringEmailSender(),
+        extra_configuration=(
+            '[accounts.sign_up]\napproval = "required"\nnotify_administrators = true'
+        ),
     ) as accounts:
         administrator = await set_up_administrator(accounts)
         await accounts.users.set_notification_preference(principal_of(administrator), enabled=True)
-        project = await create_project(accounts, administrator, "Fictional open project")
-        # A project administrator's invitation: an administrator's would need no approval
-        # anyway (F133, PP-D1).
+        project = await create_project(accounts, administrator, "Fictional reviewed project")
         lead = await invite_and_accept(
             accounts,
             administrator,
-            "open.lead",
+            "mailed.lead",
             project=project,
             role=ProjectRole.PROJECT_ADMINISTRATOR,
         )
-        issued = await accounts.invitations.invite(
-            principal_of(lead),
-            InvitationTerms(
-                email=email("open.invitee"),
-                account_role=AccountRole.MEMBER,
-                membership=InvitedMembership(project.id, ProjectRole.CONTRIBUTOR),
-            ),
-        )
+        issued = await _invite_into_contributors(accounts, lead, project.id, "mailed.invitee")
+
         accepted = await accounts.invitations.accept(
-            issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Open Invitee")
+            issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Mailed Invitee")
         )
         assert accepted.user.state is AccountState.PENDING_VERIFICATION
-        # Where nobody needs approval, the listing doesn't say this one does (F133, M-7).
-        offers = await accounts.invitations.offers_accepted_by(
-            principal_of(administrator), [accepted.user.id]
-        )
-        assert not offers[accepted.user.id].needs_approval
         verified = await accounts.registration.confirm_verification(
             token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
         )
+
         assert verified.state is AccountState.ACTIVE
+        assert await accounts.users.list_pending(principal_of(administrator)) == []
         assert not [
             mail
             for mail in await sent_emails(accounts)
@@ -267,7 +264,6 @@ async def test_review_mail_reaches_every_opted_in_active_administrator(
                 InvitationTerms(
                     email=email(local_part),
                     account_role=AccountRole.ADMINISTRATOR,
-                    membership=None,
                 ),
             )
             accepted = await accounts.invitations.accept(

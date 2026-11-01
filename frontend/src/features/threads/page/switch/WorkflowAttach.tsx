@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import AppButton from "../../../../ui/buttons/AppButton";
+import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
 import { actionOffer } from "../viewerActions";
 import { useSwitchOptions } from "./useWorkflowSwitch";
@@ -29,7 +30,7 @@ export default function WorkflowAttach({ listing, lastEntryNumber }: WorkflowAtt
   if (!open) {
     return (
       <div className="flex justify-end">
-        <AppButton variant="secondary" size="xs" unavailable={offer.refusal === null ? undefined : t(`threads.refusals.${offer.refusal}`)} onClick={() => { setOpen(true); }}>
+        <AppButton variant="secondary" size="xs" unavailable={offer.refusal === null ? undefined : refusalText(t, offer.refusal)} onClick={() => { setOpen(true); }}>
           {t("threads.switch.attach")}
         </AppButton>
       </div>

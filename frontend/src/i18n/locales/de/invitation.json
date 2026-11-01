@@ -9,7 +9,6 @@
     "revoked": "Diese Einladung wurde zurückgezogen. Bitten Sie die einladende Person um eine neue."
   },
   "offer": "{{name}} hat Sie zu DMW eingeladen.",
-  "offerAdministrator": "Sie erhalten Administrationsrechte für DMW.",
   "offerProject": "{{name}} hat Sie zu {{project}} eingeladen.",
   "ready": "Ihr Konto ist bereit. Melden Sie sich an.",
   "submit": "Konto anlegen",

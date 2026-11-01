@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
+import { refusalText } from "../../../ui/feedback/refusalWords";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { useThreadContext } from "../page/threadPageContext";
 import { applyHostingChoice } from "./automaticHosting";
@@ -61,7 +62,7 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
           threadId={threadId}
           current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector }}
           submitLabel={t("threads.hosting.attach")}
-          moveRefused={moving?.refusal == null ? undefined : t(`threads.refusals.${moving.refusal}`)}
+          moveRefused={moving?.refusal == null ? undefined : refusalText(t, moving.refusal)}
           submitting={state.status === "submitting"}
           onSubmit={apply}
           onCancel={onClose}

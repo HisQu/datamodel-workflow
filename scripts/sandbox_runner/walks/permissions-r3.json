@@ -80,7 +80,8 @@
           "goto": "@project-settings",
           "shot": "en-reader-access",
           "wait": 2500
-        }
+        },
+        {"dump": true, "full": true, "goto": "@runs", "shot": "en-reader-blocked", "wait": 2500}
       ],
       "as": "reader",
       "locale": "en-GB",

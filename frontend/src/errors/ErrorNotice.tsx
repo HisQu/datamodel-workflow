@@ -1,12 +1,14 @@
 import { useContext } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { refusalOfProblem } from "../api/access/decisions";
 import { listConnectors } from "../api/connectorsApi";
 import { useIssueReport } from "../features/issueReports/issueReportContext";
 import { ProjectContext } from "../projects/projectContext";
 import { useLoad } from "../shared/loading/useLoad";
 import { appPaths } from "../shared/routing/appPaths";
 import AppButton from "../ui/buttons/AppButton";
+import BlockedState from "../ui/feedback/BlockedState";
 import StatusMessage from "../ui/feedback/StatusMessage";
 import { describeUiError, type UiErrorDescription } from "./errorDescriptions";
 import type { UiError } from "./uiError";
@@ -31,6 +33,15 @@ interface ErrorNoticeProps {
  */
 export default function ErrorNotice({ error, onRetry, compact = false, className, title: failedWhat, message: remedy }: ErrorNoticeProps) {
   const { t } = useTranslation();
+  // A call refused for a permission one lacks says what would open it, as every refusal does (GS-8).
+  const refused = error.kind === "problem" ? refusalOfProblem(error.problem.details) : null;
+  if (refused?.remedy != null) {
+    return (
+      <div role="alert" className={className ?? (compact ? "px-2 py-3" : undefined)}>
+        <BlockedState decision={refused} />
+      </div>
+    );
+  }
 
   const description = describeUiError(error);
   const values = description.messageValues;

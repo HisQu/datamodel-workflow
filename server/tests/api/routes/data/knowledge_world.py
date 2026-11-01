@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.accounts import SystemGroup
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, project_group_id
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
@@ -36,12 +37,19 @@ def ok(response: Response, status: int = 200) -> dict[str, JsonValue]:
     return body
 
 
-def member(world: ApiWorld, email: str, membership: JsonValue) -> tuple[dict[str, str], str]:
+def member(world: ApiWorld, email: str, joins: SystemGroup | None) -> tuple[dict[str, str], str]:
+    """Someone invited by the world's administrator, carrying the world project's starter group
+    `joins` (GS-7) or into no project, signed in: their headers and account ID."""
+    groups = (
+        []
+        if joins is None
+        else [project_group_id(world.client, world.headers, world.project_id, joins)]
+    )
     invitation = ok(
         world.client.post(
             "/api/accounts/invitations",
             headers=world.headers,
-            json={"email": email, "account_role": "member", "membership": membership},
+            json={"email": email, "account_role": "member", "groups": groups},
         ),
         201,
     )
@@ -109,7 +117,5 @@ def curated(world: ApiWorld) -> tuple[str, str, dict[str, str]]:
     curate_kind(client, world.headers, world.project_id, administrator, "label_list")
     add_acceptance_workflow(client, world.headers, world.project_id, administrator)
     decide_in_review(client, world.headers, source)
-    reader, _ = member(
-        world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}
-    )
+    reader, _ = member(world, "bo.reader@example.invalid", SystemGroup.READERS)
     return source, path, reader

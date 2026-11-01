@@ -14,11 +14,11 @@ from fastapi.testclient import TestClient
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
-from dmw.api.threads_ports import AccountsPeoplePermissions
+from dmw.api.threads_people import AccountsPeoplePermissions
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import join_project_group, leave_project_group
+from tests.api.project_groups import join_project_group, leave_project_group, project_group_id
 from tests.api.threads_setup import (
     PASSWORD,
     SERVER_ORIGIN,
@@ -83,7 +83,11 @@ def _recipient(world: ApiWorld) -> tuple[str, dict[str, str]]:
         json={
             "email": RECIPIENT_EMAIL,
             "account_role": "member",
-            "membership": {"project_id": world.project_id, "role": "contributor"},
+            "groups": [
+                project_group_id(
+                    world.client, world.headers, world.project_id, SystemGroup.CONTRIBUTORS
+                )
+            ],
         },
     )
     world.client.post(

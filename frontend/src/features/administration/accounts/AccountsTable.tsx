@@ -1,84 +1,155 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ListedAccount } from "../../../api/accountAdministrationApi";
+import { approveAccount, rejectAccount, type Account, type ListedAccount, type PendingAccount } from "../../../api/accountAdministrationApi";
 import { addGroupMember, removeGroupMember } from "../../../api/access/accessApi";
 import type { ListedGroup } from "../../../api/access/accessModel";
+import { revokeInvitation, type InvitationOffer } from "../../../api/invitationsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import type { GroupNamer } from "../../access";
+import { systemGroupName, type GroupNamer } from "../../access";
+import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { accountStatus } from "./accountStatus";
 import Chip from "../../../ui/feedback/Chip";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import Field from "../../../ui/forms/Field";
-import Section from "../../../ui/forms/Section";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import { accountStatus } from "./accountStatus";
+import { offerLine } from "./offerWords";
+
+type Shown = "all" | "approval" | "invited" | "disabled";
 
 interface AccountsTableProps {
   accounts: readonly ListedAccount[];
+  /** The accounts that wait, with what for and the invitation each came from. */
+  pending: readonly PendingAccount[];
+  /** The invitations nobody accepted yet. */
+  invitations: readonly InvitationOffer[];
   /** The installation's groups people are put into: every one but Everyone. */
   groups: readonly ListedGroup[];
   namer: GroupNamer;
+  /** An account was approved, rejected or put into or out of a group. */
   onChanged: () => void;
+  onRevoked: () => void;
 }
 
 /**
- * Every account of the installation in one table, sorted by name: its state (what a pending
- * one waits for) and account role, and the installation groups it is in, which an
- * administrator changes in place (F133, as GitHub's organisation people list). Passwordless
- * historical actors show as history only.
+ * Every account of the installation and every open invitation in one table (Sol critique C9,
+ * redesign R3-3 `admin-accounts`), as GitHub's organisation people list: status filters with
+ * their counts, and each row's own actions: approving or rejecting an account that waits for
+ * that, revoking an invitation, putting an active account into a group or taking it out
+ * (F133). Waiting accounts come first; the rest by name. History-only actors show as such.
  */
-export default function AccountsTable({ accounts, groups, namer, onChanged }: AccountsTableProps) {
+export default function AccountsTable({ accounts, pending, invitations, groups, namer, onChanged, onRevoked }: AccountsTableProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState("");
+  const [shown, setShown] = useState<Shown>("all");
   const wanted = filter.trim().toLocaleLowerCase();
-  const shown = [...accounts]
-    .filter((account) => wanted === "" || account.displayName.toLocaleLowerCase().includes(wanted) || account.email.toLocaleLowerCase().includes(wanted))
-    .sort((left, right) => left.displayName.localeCompare(right.displayName, i18n.language));
+  const found = (...texts: readonly string[]) => wanted === "" || texts.some((text) => text.toLocaleLowerCase().includes(wanted));
+  const waiting = new Map(pending.map((account) => [account.userId, account]));
+  const ofStatus: Readonly<Record<Shown, (account: ListedAccount) => boolean>> = {
+    all: () => true,
+    approval: (account) => account.waitsFor === "approval",
+    invited: () => false,
+    disabled: (account) => account.state === "disabled",
+  };
+  const count = (status: Shown) => accounts.filter(ofStatus[status]).length + (status === "all" || status === "invited" ? invitations.length : 0);
+  const rows = [...accounts]
+    .filter((account) => ofStatus[shown](account) && found(account.displayName, account.email))
+    .sort((left, right) => Number(right.waitsFor === "approval") - Number(left.waitsFor === "approval") || left.displayName.localeCompare(right.displayName, i18n.language));
+  const invited = shown === "all" || shown === "invited" ? invitations.filter((invitation) => found(invitation.email)) : [];
   return (
-    <Section title={t("administration.accounts.title")}>
-      <Field label={t("administration.accounts.filter")} labelHidden={true}>
-        {(control) => (
-          <input {...control} type="search" className={FORM_CONTROL_CLASS} placeholder={t("administration.accounts.filter")} value={filter} onChange={(event) => { setFilter(event.target.value); }} />
-        )}
-      </Field>
-      {shown.length === 0 ? <EmptyState>{t("administration.accounts.empty")}</EmptyState> : (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Field label={t("administration.accounts.filter")} labelHidden={true} className="min-w-48 flex-1">
+          {(control) => (
+            <input {...control} type="search" className={FORM_CONTROL_CLASS} placeholder={t("administration.accounts.filter")} value={filter} onChange={(event) => { setFilter(event.target.value); }} />
+          )}
+        </Field>
+        <SegmentedControl<Shown> label={t("administration.accounts.shown")} selected={shown} onSelect={setShown}
+          options={(["all", "approval", "invited", "disabled"] as const).map((status) => ({ key: status, label: t(`administration.accounts.filters.${status}`, { n: count(status) }) }))} />
+      </div>
+      {rows.length + invited.length === 0 ? <EmptyState>{t("administration.accounts.empty")}</EmptyState> : (
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="app-text-muted text-xs">
               <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.members.person")}</th>
               <th scope="col" className="py-1 pr-3 font-semibold">{t("administration.accounts.state")}</th>
-              <th scope="col" className="py-1 font-semibold">{t("administration.groups.title")}</th>
+              <th scope="col" className="py-1 pr-3 font-semibold">{t("administration.groups.title")}</th>
+              <th scope="col" className="py-1"><span className="sr-only">{t("administration.accounts.actions")}</span></th>
             </tr>
           </thead>
           <tbody className="app-divide-y">
-            {shown.map((account) => <AccountRow key={account.userId} account={account} groups={groups} namer={namer} onChanged={onChanged} />)}
+            {rows.filter((account) => account.waitsFor === "approval").map((account) => (
+              <AccountRow key={account.userId} account={account} waiting={waiting.get(account.userId)} groups={groups} namer={namer} onChanged={onChanged} />
+            ))}
+            {invited.map((invitation) => <InvitationRow key={invitation.invitationId} invitation={invitation} onRevoked={onRevoked} />)}
+            {rows.filter((account) => account.waitsFor !== "approval").map((account) => (
+              <AccountRow key={account.userId} account={account} waiting={waiting.get(account.userId)} groups={groups} namer={namer} onChanged={onChanged} />
+            ))}
           </tbody>
         </table>
       )}
-    </Section>
+    </section>
+  );
+}
+
+/** An open invitation: its state in State, the groups it carries in Groups, as an account's row has them (Sol critique C4). */
+function InvitationRow({ invitation, onRevoked }: { invitation: InvitationOffer; onRevoked: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { state, submit } = useSubmission();
+  const carried = [...(invitation.accountRole === "administrator" ? [systemGroupName(t, "administrators")] : []), ...invitation.groupNames];
+  const sent = [
+    invitation.invitedBy === "" ? null : t("administration.invitations.by", { name: invitation.invitedBy }),
+    t("administration.invitations.until", { time: formatDateTime(invitation.expiresAt, i18n.language) }),
+  ].filter((part) => part !== null);
+  return (
+    <tr className="align-top">
+      <td className="py-2 pr-3 font-semibold break-all">{invitation.email}</td>
+      <td className="py-2 pr-3">
+        <Chip>{t("administration.invitations.invited")}</Chip>
+        <p className="app-text-muted mt-1 text-xs">{sent.join(" · ")}</p>
+      </td>
+      <td className="py-2 pr-3">
+        <div className="flex flex-wrap items-center gap-1">
+          {carried.map((name) => <Chip key={name}>{name}</Chip>)}
+          {invitation.projectName === null ? null : <span className="app-text-muted text-xs">{t("administration.invitations.into", { project: invitation.projectName })}</span>}
+        </div>
+        {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
+      </td>
+      <td className="py-2 text-right">
+        <AppButton size="sm" variant="secondary" disabled={state.status === "submitting"}
+          onClick={() => { submit(async () => { await revokeInvitation(invitation.invitationId); onRevoked(); }); }}>
+          {t("administration.invitations.revoke")}
+        </AppButton>
+      </td>
+    </tr>
   );
 }
 
 interface AccountRowProps {
   account: ListedAccount;
+  /** What it waits for and where it came from, while it waits. */
+  waiting: PendingAccount | undefined;
   groups: readonly ListedGroup[];
   namer: GroupNamer;
   onChanged: () => void;
 }
 
-function AccountRow({ account, groups, namer, onChanged }: AccountRowProps) {
-  const { t } = useTranslation();
+function AccountRow({ account, waiting, groups, namer, onChanged }: AccountRowProps) {
+  const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const [adding, setAdding] = useState("");
   const isIn = (group: ListedGroup) => group.memberIds.includes(account.userId);
   const pathName = (group: ListedGroup) => namer.path(pathOf(group, groups));
   const joined = groups.filter(isIn);
   const others = groups.filter((group) => !isIn(group));
-  const change = (work: () => Promise<void>) => {
+  const change = (work: () => Promise<unknown>) => {
     submit(async () => { await work(); setAdding(""); onChanged(); });
   };
+  const decide = (decision: (userId: string) => Promise<Account>) => { change(() => decision(account.userId)); };
   const active = account.state === "active" && !account.invited;
+  const pendingWork = state.status === "submitting";
   return (
     <tr className="align-top">
       <td className="py-2 pr-3">
@@ -87,17 +158,24 @@ function AccountRow({ account, groups, namer, onChanged }: AccountRowProps) {
       </td>
       <td className="py-2 pr-3">
         <div className="flex flex-wrap gap-1">
-          <Chip>{account.invited ? t("administration.accounts.historyOnly") : accountStatus(t, account.state, account.waitsFor)}</Chip>
+          <Chip tone={account.waitsFor === "approval" ? "warning" : "neutral"}>{account.invited ? t("administration.accounts.historyOnly") : accountStatus(t, account.state, account.waitsFor)}</Chip>
           {account.accountRole === "administrator" ? <Chip>{t("profile.accountRoles.administrator")}</Chip> : null}
         </div>
+        {waiting === undefined ? null : (
+          <p className="app-text-muted mt-1 text-xs">
+            {waiting.invitation === null
+              ? t("accountApprovals.registeredAt", { time: formatDateTime(waiting.registeredAt, i18n.language) })
+              : offerLine(t, waiting.invitation)}
+          </p>
+        )}
       </td>
-      <td className="py-2">
+      <td className="py-2 pr-3">
         <div className="flex flex-wrap items-center gap-1">
           {joined.map((group) => (
             <span key={group.groupId} className="inline-flex items-center gap-0.5">
               <Chip>{pathName(group)}</Chip>
               {active ? (
-                <AppButton variant="ghost" size="sm" disabled={state.status === "submitting"} aria-label={t("administration.accounts.takeOut", { group: namer.name(group.groupId) })}
+                <AppButton variant="ghost" size="sm" disabled={pendingWork} aria-label={t("administration.accounts.takeOut", { group: namer.name(group.groupId) })}
                   onClick={() => { change(() => removeGroupMember(group.groupId, account.userId)); }}>×</AppButton>
               ) : null}
             </span>
@@ -105,7 +183,7 @@ function AccountRow({ account, groups, namer, onChanged }: AccountRowProps) {
           {active && others.length > 0 ? (
             <Field label={t("administration.accounts.putIn", { name: account.displayName })} labelHidden={true}>
               {(control) => (
-                <select {...control} className={FORM_COMPACT_CONTROL_CLASS} value={adding} disabled={state.status === "submitting"}
+                <select {...control} className={FORM_COMPACT_CONTROL_CLASS} value={adding} disabled={pendingWork}
                   onChange={(event) => {
                     const groupId = event.target.value;
                     setAdding(groupId);
@@ -118,7 +196,17 @@ function AccountRow({ account, groups, namer, onChanged }: AccountRowProps) {
             </Field>
           ) : null}
         </div>
-        {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+        {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
+      </td>
+      <td className="py-2 text-right">
+        {waiting === undefined ? null : (
+          <div className="flex justify-end gap-2">
+            {waiting.waitsFor === "approval" ? (
+              <AppButton size="sm" variant="primary" disabled={pendingWork} onClick={() => { decide(approveAccount); }}>{t("accountApprovals.approve")}</AppButton>
+            ) : null}
+            <AppButton size="sm" variant="danger" disabled={pendingWork} onClick={() => { decide(rejectAccount); }}>{t("accountApprovals.reject")}</AppButton>
+          </div>
+        )}
       </td>
     </tr>
   );

@@ -48,23 +48,22 @@ INVITATION_STATE_MACHINE: Final = StateMachine[InvitationState, InvitationEvent]
 
 @dataclass(frozen=True, slots=True)
 class InvitedMembership:
-    """The project and role an invitee joins on acceptance."""
+    """The project an invitation carries, through its groups. `role`: only on invitations made
+    before groups carried them (permissions revision 3); accepting joins the project's starter
+    group of that role."""
 
     project_id: ProjectId
-    role: ProjectRole
+    role: ProjectRole | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class InvitationTerms:
-    """What an invitation offers: an account with a role, optionally in a project, and the
-    groups the person joins once the account is active."""
+    """What an invitation offers (GS-7): an account, an administrator's or not, and the groups
+    it carries, which the person joins on accepting. A project's group carries its project."""
 
     email: EmailAddress
     account_role: AccountRole
-    membership: InvitedMembership | None
     groups: frozenset[GroupId] = frozenset()
-    """Installation groups from an account administrator; the named project's own groups
-    from whoever manages its members."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -75,8 +74,9 @@ class Invitation:
     membership: InvitedMembership | None
     group_ids: frozenset[GroupId]
     approves_account: bool
-    """Issued by an account administrator: accepting it needs no approval, only the email
-    confirmed where the server sends mail (PP-D1, PP-D2, built provisionally)."""
+    """Kept as stored. No invited account waits for an administrator since invitations carry
+    groups (GS-7; Johannes, 1 Nov: "they won't need approval obviously, if they were
+    invited")."""
     stored_state: InvitationState
     invited_by: UserId
     invited_at: datetime
@@ -103,9 +103,6 @@ class InvitationOffer:
     project_name: str | None
     group_names: tuple[str, ...]
     """The groups that still exist, by name."""
-    needs_approval: bool
-    """The account it makes waits for an administrator, by the installation's policy and who
-    issued it (`AccountOnboarding.invitation_needs_approval`)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

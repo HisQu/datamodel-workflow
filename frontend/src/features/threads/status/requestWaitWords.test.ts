@@ -22,8 +22,8 @@ describe("whom a waiting person step waits for (W-22 slice 1)", () => {
   });
 
   it("says why instead when the Run is closed or the viewer may not write in it", () => {
-    expect(requestWaitText(waiting("participants"), "closed", "Hanna", en)).toBe(en("threads.refusals.closed"));
-    expect(requestWaitText(waiting("host"), "no_comment_permission", "Hanna", en)).toBe(en("threads.refusals.no_comment_permission"));
+    expect(requestWaitText(waiting("participants"), "closed", "Hanna", en)).toBe(en("refusals.closed"));
+    expect(requestWaitText(waiting("host"), "missing_permission", "Hanna", en)).toBe(en("refusals.missing_permission"));
   });
 
   it("after the Workflow was left, says the step still waits and who brings it back", () => {

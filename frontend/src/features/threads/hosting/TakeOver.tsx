@@ -6,6 +6,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import { refusalText } from "../../../ui/feedback/refusalWords";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionOffer } from "../page/viewerActions";
@@ -46,7 +47,7 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
     <AppButton
       variant={request.ended ? "secondary" : "primary"}
       size="xs"
-      unavailable={asking?.refusal == null ? undefined : t(`threads.refusals.${asking.refusal}`)}
+      unavailable={asking?.refusal == null ? undefined : refusalText(t, asking.refusal)}
       onClick={() => { setConfirming(true); }}
     >
       {t(request.ended ? "threads.header.askAgain" : "threads.header.takeOver")}

@@ -4,6 +4,7 @@ import { useLocation } from "react-router";
 import { acceptInvitation, type AccountWait } from "../../api/accountsApi";
 import { previewInvitation, type InvitationPreview } from "../../api/invitationsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { systemGroupName } from "../access";
 import { itemKindText } from "../workflows/inputCards/typeWords";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
@@ -26,8 +27,8 @@ function tokenFromFragment(hash: string): string {
 /**
  * `/invitation`: accept an invitation. With the link's token it first says who invited the
  * person and what they get (F133); a token typed in is checked on accepting. Accepting creates
- * the account, its project membership and, once active, its groups; the page then says what the
- * account still waits for, as the server says. The inviter passes the link on.
+ * the account and puts it into the invitation's groups at once, with no approval (GS-7); the page
+ * then says what the account still waits for, as the server says. The inviter passes the link on.
  */
 export default function InvitationAcceptancePage() {
   const location = useLocation();
@@ -70,10 +71,12 @@ function InvitationAcceptance({ linkToken }: { linkToken: string }) {
 function OfferSummary({ offer }: { offer: InvitationPreview }) {
   const { t } = useTranslation();
   const { holding } = offer;
-  // What they get, as the server works it out, a line each: the groups they join, then what
-  // those let them do there and what they curate.
+  // What they get, as the server works it out, a line each: the groups they join, an
+  // administrator's the installation's Administrators first (GS-7), then what those let them do
+  // there and what they curate.
+  const joins = offer.accountRole === "administrator" ? [systemGroupName(t, "administrators"), ...offer.joins] : offer.joins;
   const gets = [
-    offer.joins.length === 0 ? null : t("invitation.join", { groups: offer.joins.join(", ") }),
+    joins.length === 0 ? null : t("invitation.join", { groups: joins.join(", ") }),
     holding === null || holding.permissions.length === 0 ? null : t("invitation.may", { permissions: holding.permissions.map((permission) => t(`access.permissions.${permission}`)).join(", ") }),
     holding === null || holding.curatedKinds.length === 0 ? null : t("invitation.curates", { kinds: holding.curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") }),
   ].filter((part) => part !== null);
@@ -84,7 +87,6 @@ function OfferSummary({ offer }: { offer: InvitationPreview }) {
           ? t("invitation.offer", { name: offer.invitedBy })
           : t("invitation.offerProject", { name: offer.invitedBy, project: offer.projectName })}
       </p>
-      {offer.accountRole === "administrator" ? <p>{t("invitation.offerAdministrator")}</p> : null}
       {gets.map((line) => <p key={line}>{line}</p>)}
       <p className="app-text-muted">{t("invitation.forEmail", { email: offer.email })}</p>
     </div>

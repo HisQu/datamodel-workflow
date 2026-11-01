@@ -22,8 +22,8 @@ const LIST: AccessList = {
   groups: [CONTRIBUTORS],
   // Bruno's highest group is Administrators, above the viewer's: the viewer may not take him out.
   people: [
-    { userId: "dora", groupIds: ["fictional-contributors"], itemCurations: [], manageable: true },
-    { userId: "bruno", groupIds: ["fictional-administrators", "fictional-contributors"], itemCurations: [], manageable: false },
+    { userId: "dora", groupIds: ["fictional-contributors"], itemCurations: [], manageable: true, paths: [] },
+    { userId: "bruno", groupIds: ["fictional-administrators", "fictional-contributors"], itemCurations: [], manageable: false, paths: [] },
   ],
   includableGroupIds: [],
   givable: new Set(["view"]),

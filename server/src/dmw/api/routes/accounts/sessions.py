@@ -87,10 +87,8 @@ async def log_in(
     )
     if started.session.transport is SessionTransport.COOKIE:
         _set_session_cookie(response, accounts, started)
-    installation_actions = await accounts.access.permitted_actions(
-        started.principal, InstallationResource()
-    )
-    return StartedSessionBody.of(started, installation_actions)
+    decisions = await accounts.access.served_decisions(started.principal, InstallationResource())
+    return StartedSessionBody.of(started, decisions)
 
 
 @sessions_router.get(
@@ -104,7 +102,7 @@ async def report_current_session(session: CurrentSession, accounts: Accounts) ->
         authenticated.session,
         authenticated.user,
         session.token,
-        await accounts.access.permitted_actions(authenticated.principal, InstallationResource()),
+        await accounts.access.served_decisions(authenticated.principal, InstallationResource()),
     )
 
 
