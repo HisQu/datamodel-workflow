@@ -788,6 +788,14 @@ Slice 2, the switch:
   `GET /api/projects/{p}/access`, `GET …/access/people/{u}`, `PUT …/access/order`, `PUT`/`DELETE
   …/access/included/{g}`, `POST /api/projects/{p}/groups` and `/api/accounts/groups`, and per
   group `PUT`/`DELETE /api/accounts/groups/{g}`, `PUT …/grants`, `POST`/`DELETE …/members`.
+- **Access changes are told** (SOT-01c, the orchestrator's decision of 1 Nov): after every
+  write that can change what someone may do in a project, module A publishes the kernel event
+  `ProjectAccessChanged` with who (`user_ids`, None for everyone), where (`project_ids`, None
+  for every project) and when. Module C asks the permission check again and ends the
+  in-flight turns of whoever may no longer work there. The writes that publish it are a group's
+  grants, members, nesting or removal, an inclusion or its overrides, an administrator's
+  role, a disabled or rejected account, and a project adopted as DMW's own. Its shape is built
+  provisionally and agreed with the quality lead, who builds C's side.
 - **Choices made in the build** (provisional, reversible):
   - The installation's Administrators are the accounts whose role is administrator. That role
     stays the one owner, which sessions carry. Putting someone into or out of the group

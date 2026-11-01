@@ -248,9 +248,14 @@
             "type": "boolean"
           },
           "display_name": {"title": "Display Name", "type": "string"},
+          "email": {
+            "description": "Shown to those who may read the project, as people lists do.",
+            "title": "Email",
+            "type": "string"
+          },
           "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["user_id", "display_name", "active"],
+        "required": ["user_id", "display_name", "email", "active"],
         "title": "AccessPersonBody",
         "type": "object"
       },
@@ -24719,6 +24724,107 @@
         "tags": ["projects"]
       }
     },
+    "/api/accounts/groups/{group_id}/member-suggestions": {
+      "post": {
+        "description": "Active accounts not in the group yet, whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.",
+        "operationId": "suggest_group_members_api_accounts_groups__group_id__member_suggestions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/MemberSuggestionQueryBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/AccountSuggestionBody"},
+                  "title": "Response Suggest Group Members Api Accounts Groups  Group Id  Member Suggestions Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`rate_limited`: wait and try again."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Accounts to put into a group, matching what was typed (for its managers)",
+        "tags": ["projects"]
+      }
+    },
     "/api/accounts/groups/{group_id}/members": {
       "post": {
         "operationId": "add_group_member_api_accounts_groups__group_id__members_post",
@@ -41678,97 +41784,6 @@
         },
         "summary": "The instance-data results that use a term: individuals of a class, statements with a property, in every state, newest first",
         "tags": ["knowledge data"]
-      }
-    },
-    "/api/projects/{project_id}/member-suggestions": {
-      "post": {
-        "description": "Active accounts whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.",
-        "operationId": "suggest_members_api_projects__project_id__member_suggestions_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/MemberSuggestionQueryBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {"$ref": "#/components/schemas/AccountSuggestionBody"},
-                  "title": "Response Suggest Members Api Projects  Project Id  Member Suggestions Post",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: project, account or member."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`rate_limited`: wait and try again."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Accounts to add, matching what was typed (for those who may manage members)",
-        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/memories": {

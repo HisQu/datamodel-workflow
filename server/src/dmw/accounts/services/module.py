@@ -9,8 +9,6 @@ from typing import TYPE_CHECKING
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.adapters.ed25519_signatures import Ed25519SignatureVerifier
 from dmw.accounts.adapters.hydra_engine import HydraEngine
-from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
-from dmw.accounts.adapters.resend_email_sender import ResendEmailSender
 from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.installation_settings import InstallationSettings
@@ -22,6 +20,11 @@ from dmw.accounts.services.access_lists import AccessListService
 from dmw.accounts.services.avatars import AvatarService
 from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
 from dmw.accounts.services.companion_login import CompanionLoginService
+from dmw.accounts.services.configured import (
+    configured_sender,
+    login_throttle,
+    suggestion_throttle,
+)
 from dmw.accounts.services.connector_authentication import ConnectorAuthenticationService
 from dmw.accounts.services.connector_pairing import ConnectorPairingService, ConnectorPolicy
 from dmw.accounts.services.connector_setup_guide import ConnectorSetupGuideService
@@ -36,8 +39,6 @@ from dmw.accounts.services.installation_settings import (
 from dmw.accounts.services.invitations import InvitationService
 from dmw.accounts.services.legacy.access_control import LegacyAccessControl
 from dmw.accounts.services.legacy.group_access import GroupAccess
-from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
-from dmw.accounts.services.members import MemberService
 from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_groups.groups import PermissionGroupService
@@ -61,19 +62,16 @@ from dmw.accounts.services.start_up import OneTimePreparation
 from dmw.accounts.services.user_preferences import UserPreferencesService
 from dmw.accounts.services.users import UserAdministrationService
 from dmw.accounts.services.v1_accounts_import import V1AccountsImport
-from dmw.kernel.config import EmailSenderKind
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.ports import Clock, EmailSender, OidcEngine
+    from dmw.accounts.services.login_throttle import LoginThrottle
     from dmw.kernel.config import (
         AccountsSettings,
         ConnectorHubSettings,
-        EmailSettings,
-        LoginThrottlingSettings,
-        MemberSuggestionSettings,
     )
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -111,7 +109,6 @@ class AccountsModule:
     """Deleting, restoring and purging projects (F121, built provisionally)."""
     installation: InstallationService
     """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
-    members: MemberService
     curators: CuratorService
     access_lists: AccessListService
     """What the access screens read: each scope's list and a person's panel (revision 3)."""
@@ -222,7 +219,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         curatable_kinds=curatable_item_kinds,
         events=events,
     )
-    sender = email_sender if email_sender is not None else _configured_sender(settings.email)
+    sender = email_sender if email_sender is not None else configured_sender(settings.email)
     outbox = EmailOutbox(
         sender,
         installation_name=settings.email.installation_name,
@@ -253,7 +250,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         sessions=storage.sessions,
         users=storage.users,
         password_provider=PasswordIdentityProvider(storage.users, hasher, onboarding),
-        login_throttle=_login_throttle(settings.login_throttling, clock),
+        login_throttle=login_throttle(settings.login_throttling, clock),
         clock=clock,
         lifetime=timedelta(minutes=settings.session_lifetime_minutes),
     )
@@ -312,7 +309,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         reader=reader,
     )
     installation = InstallationService(
-        storage=storage, sessions=sessions, projects=projects, starter=starter, clock=clock
+        storage=storage,
+        sessions=sessions,
+        projects=projects,
+        starter=starter,
+        clock=clock,
+        events=events,
     )
     permission_migration = PermissionMigration(
         storage=storage,
@@ -377,6 +379,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             outbox=outbox,
             links=links,
             history=history,
+            events=events,
+            clock=clock,
             companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
         preferences=UserPreferencesService(users=storage.users),
@@ -392,23 +396,34 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             events=events,
         ),
         installation=installation,
-        members=MemberService(
-            storage=storage,
-            access=access,
-            suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
-        ),
         curators=curators,
         access_lists=AccessListService(
             storage=storage, reader=reader, access=access, curatable_kinds=curatable_item_kinds
         ),
         groups=PermissionGroupService(
-            storage=storage, reader=reader, access=access, clock=clock, history=history
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            history=history,
+            events=events,
         ),
         group_members=GroupMemberService(
-            storage=storage, reader=reader, access=access, clock=clock, history=history
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            history=history,
+            events=events,
+            suggestion_throttle=suggestion_throttle(settings.member_suggestions, clock),
         ),
         group_lists=GroupListService(
-            storage=storage, reader=reader, access=access, clock=clock, history=history
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            history=history,
+            events=events,
         ),
         permission_history=history,
         project_settings=project_settings,
@@ -436,7 +451,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         ),
         email_sender=sender,
         email_outbox=outbox,
-        pairing_throttle=_login_throttle(settings.login_throttling, clock),
+        pairing_throttle=login_throttle(settings.login_throttling, clock),
         connector_pairing=connector_pairing,
         connector_authentication=ConnectorAuthenticationService(
             storage=storage, signatures=signatures, clock=clock, policy=connector_policy
@@ -455,34 +470,3 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             clock=clock,
         ),
     )
-
-
-def _login_throttle(settings: LoginThrottlingSettings, clock: Clock) -> LoginThrottle:
-    def backoff(free_failures: int) -> LoginBackoff:
-        return LoginBackoff(
-            free_failures=free_failures,
-            initial=timedelta(seconds=settings.initial_backoff_seconds),
-            maximum=timedelta(seconds=settings.maximum_backoff_seconds),
-        )
-
-    return LoginThrottle(
-        clock=clock,
-        window=timedelta(minutes=settings.window_minutes),
-        per_email=backoff(settings.free_failures_per_email),
-        per_address=backoff(settings.free_failures_per_client_address),
-    )
-
-
-def _suggestion_throttle(settings: MemberSuggestionSettings, clock: Clock) -> RequestThrottle:
-    return RequestThrottle(
-        clock=clock,
-        window=timedelta(minutes=settings.window_minutes),
-        per_subject=settings.requests_per_account,
-        per_address=settings.requests_per_client_address,
-    )
-
-
-def _configured_sender(settings: EmailSettings) -> EmailSender:
-    if settings.sender is EmailSenderKind.RESEND:
-        return ResendEmailSender(settings)
-    return RecordingEmailSender()

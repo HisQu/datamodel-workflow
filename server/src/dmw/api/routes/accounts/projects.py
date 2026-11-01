@@ -1,5 +1,5 @@
-"""Projects, account suggestions for putting people into their groups, and their item
-curators (people join projects through groups: permissions revision 3).
+"""Projects and their item curators (people join projects through groups: permissions
+revision 3).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -21,22 +21,19 @@ from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
-    client_address,
 )
 from dmw.api.routes.accounts.requests import (
     CuratorAssignmentBody,
-    MemberSuggestionQueryBody,
     ProjectCreationBody,
 )
 from dmw.api.routes.accounts.responses import (
-    AccountSuggestionBody,
+    CuratorAssignmentBody as CuratorAssignmentResponseBody,
+)
+from dmw.api.routes.accounts.responses import (
     DmwLibraryBody,
     ProjectBody,
     ProjectOverviewBody,
     ProjectStartBody,
-)
-from dmw.api.routes.accounts.responses import (
-    CuratorAssignmentBody as CuratorAssignmentResponseBody,
 )
 from dmw.kernel.ids import ProjectId, UserId
 
@@ -157,32 +154,6 @@ async def read_dmw_library(request: Request, _principal: CurrentPrincipal) -> Dm
         state="loading" if published is None else published.state,
         reason=None if published is None else published.reason,
     )
-
-
-@projects_router.post(
-    "/{project_id}/member-suggestions",
-    summary="Accounts to add, matching what was typed (for those who may manage members)",
-    description=(
-        "Active accounts whose name has a word starting with the query or whose email is "
-        "the whole query. Each carries only its name and a masked "
-        "email. A query under three characters suggests nobody."
-    ),
-    responses={
-        **_PROJECT_RESPONSES,
-        429: problem_response_documentation("`rate_limited`: wait and try again."),
-    },
-)
-async def suggest_members(
-    project_id: str,
-    body: MemberSuggestionQueryBody,
-    request: Request,
-    principal: CurrentPrincipal,
-    accounts: Accounts,
-) -> list[AccountSuggestionBody]:
-    suggestions = await accounts.members.suggest(
-        principal, ProjectId.parse(project_id), body.query, client_address(request)
-    )
-    return [AccountSuggestionBody.of(suggestion) for suggestion in suggestions]
 
 
 @projects_router.get(

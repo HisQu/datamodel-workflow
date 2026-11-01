@@ -74,6 +74,7 @@ class OverrideChoiceBody(RequestBody):
 class AccessPersonBody(ResponseBody):
     user_id: str
     display_name: str
+    email: str = Field(description="Shown to those who may read the project, as people lists do.")
     active: bool = Field(description="False: the account can't sign in, so it may do nothing.")
 
     @classmethod
@@ -81,6 +82,7 @@ class AccessPersonBody(ResponseBody):
         return cls(
             user_id=str(user.id),
             display_name=str(user.display_name),
+            email=str(user.email),
             active=user.state is AccountState.ACTIVE,
         )
 
