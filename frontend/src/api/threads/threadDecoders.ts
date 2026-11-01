@@ -73,6 +73,8 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   resume_workflow: true,
   switch_workflow: true,
   run_on_many: true,
+  fork: true,
+  save_as_workflow: true,
 });
 const ACTION_REFUSALS = enumMembers<ActionRefusal>({
   closed: true,
