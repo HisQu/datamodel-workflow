@@ -2268,3 +2268,8 @@ setting, with no approval by default.":
 Quoting "ask to contribute":
 
 > what do you mena by that?
+
+About 03:16, after the orchestrator explained "Ask for access" (a blocked person sees why, and asks with one click;
+the project's administrators grant it by picking a group):
+
+> II that is built, than only if there is a single source of truth and not like spread all over the palce for every single location where that could occur and single fixes. If built right it should be one unified way of getting this oin so it can be turned on/off as a feature by just switching a single boolean somewhere and not have custom code all over the place
