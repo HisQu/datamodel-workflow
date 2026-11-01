@@ -45,9 +45,10 @@ def older_lords(command: list[str], **_options: object) -> subprocess.CompletedP
     return subprocess.CompletedProcess(command, 2, "lords: one home\n\nusage:\n", "")
 
 
-# Spec: the orchestrator's brief (1 Nov 2026) and Lords' Q10: retire runs `lords uninstall --repo
-# v2 --place <tree> --apply --json` while the tree is still at .local/wt/<pkg>; on exit 0 it goes
-# on to the guards, which then don't meet Lords' copies, and moves the tree.
+# Spec: the orchestrator's brief (1 Nov 2026), its choice B on the size proposal (2 Nov) and Lords'
+# Q10: while the tree is still at .local/wt/<pkg>, retire asks Lords' dry run, passes the guards
+# with what Lords would take back set aside, runs `lords uninstall --repo v2 --place <tree>
+# --apply --json`, and on exit 0 passes the guards again and moves the tree.
 def test_retire_moves_the_tree_only_after_lords_took_back_its_copies(
     worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -58,8 +59,9 @@ def test_retire_moves_the_tree_only_after_lords_took_back_its_copies(
 
     worktrees.retire(shared, "pkg", act=True)
 
-    assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--apply", "--json"]]
-    assert lords.tree_there == [True]
+    asked = ["uninstall", "--repo", "v2", "--place", tree]
+    assert lords.calls == [[*asked, "--json"], [*asked, "--apply", "--json"]]
+    assert lords.tree_there == [True, True]
     assert not tree.exists()
     assert (shared.parent / ".local" / "wt-retired" / "pkg" / "notes.txt").is_file()
 
@@ -132,17 +134,39 @@ def test_a_dry_run_asks_lords_without_apply_and_sets_aside_what_it_would_take_ba
     assert (tree / name).exists()
 
 
-# Spec: the brief's order, Lords before the guards: a guard that refuses after Lords took its
-# copies back keeps the tree, and says how to put them back.
-def test_a_refusal_after_lords_took_its_copies_back_says_how_to_restore_them(
+# Spec: the orchestrator's choice B (2 Nov 2026): a refused retire changes nothing, above all the
+# one `wt new` runs on its way through another agent's merged, expired tree (retire_expired):
+# Lords is asked only its dry run, and its copies stay with the draft that kept the tree.
+def test_a_refused_retire_leaves_lords_copies_also_on_its_way_through_another_tree(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    (tree.parent / "pkg.owner.toml").write_text('expires = "2026-10-01"\n', encoding="utf-8")
+    lords_copy(tree, shared, ".lords")
+    (tree / "draft.txt").write_text("another agent's draft\n", encoding="utf-8")
+    lords = FakeLords(planned=((".lords", "remove"),))
+    monkeypatch.setattr(LORDS, "capture", lords)
+
+    worktrees.retire_expired(shared)
+
+    assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
+    assert (tree / ".lords" / "role-coder.md").is_file()
+    assert (tree / "draft.txt").is_file()
+
+
+# Spec: Lords' Q10 (its exit 0 is the ledger at that moment; DMW's guards, right before the move,
+# check whatever is in the tree): a file written into it while Lords took its copies back keeps
+# the tree, and the refusal says how to put Lords' copies back.
+def test_what_comes_in_while_lords_takes_its_copies_back_keeps_the_tree(
     worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tree = made(worktrees, shared)
     lords_copy(tree, shared, ".lords")
-    (tree / "draft.txt").write_text("a draft\n", encoding="utf-8")
-    monkeypatch.setattr(LORDS, "capture", FakeLords(planned=((".lords", "remove"),)))
+    lords = FakeLords(planned=((".lords", "remove"),), meanwhile="draft.txt")
+    monkeypatch.setattr(LORDS, "capture", lords)
 
     with pytest.raises(worktrees.Refused, match=r"untracked(.|\n)*lords sync --repo v2 --place"):
         worktrees.retire(shared, "pkg", act=True)
 
     assert (tree / "draft.txt").is_file()
+    assert not (shared.parent / ".local" / "wt-retired" / "pkg").exists()
