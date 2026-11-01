@@ -36,26 +36,16 @@ export interface ProjectRules {
   readonly publishToResearchSpace: boolean;
   /** JD-2: if the project is a library, the IDs of the projects that may pin it; `null`: every project. */
   readonly pinningProjects: readonly string[] | null;
-  /** F17: the project roles that may make releases (built provisionally). */
-  readonly releaseRoles: readonly ProjectRole[];
-  /** MA-C4: the IDs of the groups whose members run agent turns on the server's paid API keys (built provisionally). */
-  readonly serverKeyGroups: readonly string[];
   /** MA-C1: the installation merges its own system change; off, it waits for the curators (built provisionally). */
   readonly installationMergesSystemChanges: boolean;
 }
 
-/** The rules that name the project roles allowed an action, F17's kind (F10's split). */
-export type RoleRuleField = "releaseRoles";
-
 export interface InstallationSettings {
-  readonly membersCreateProjects: boolean;
   /** `null`: no limit. */
   readonly memberProjectLimit: number | null;
   readonly creatorCurates: boolean;
   /** The rules a new project starts with. */
   readonly newProjects: ProjectRules;
-  /** Q-SK-1: the installation groups approved for the server's paid API keys; projects name only these. */
-  readonly serverKeyGroups: readonly string[];
   /** F121: how many days administrators can restore a deleted project before it may be purged. */
   readonly deletedProjectRestoreDays: number;
   /** F133: the installation groups every new account joins once active. */
@@ -145,11 +135,9 @@ function decodeChange(change: JsonObject): SettingsChange {
 
 function decodeInstallation(settings: JsonObject): InstallationSettings {
   return {
-    membersCreateProjects: readBoolean(settings, "members_create_projects"),
     memberProjectLimit: readNullableInteger(settings, "member_project_limit"),
     creatorCurates: readBoolean(settings, "creator_curates"),
     newProjects: decodeRules(readObject(settings["new_projects"], "new project rules")),
-    serverKeyGroups: readArray(settings["server_key_groups"], "approved server key groups", (group) => readString({ group }, "group")),
     deletedProjectRestoreDays: readInteger(settings, "deleted_project_restore_days"),
     newAccountGroups: readArray(settings["new_account_groups"], "groups new accounts join", (group) => readString({ group }, "group")),
   };
@@ -168,14 +156,8 @@ function decodeRules(rules: JsonObject): ProjectRules {
     personalSkillsInSharedThreads: readBoolean(rules, "personal_skills_in_shared_threads"),
     publishToResearchSpace: readBoolean(rules, "publish_to_researchspace"),
     pinningProjects: rules["pinning_projects"] === null ? null : readArray(rules["pinning_projects"], "pinning projects", (project) => readString({ project }, "project")),
-    releaseRoles: readRoles(rules, "release_roles"),
-    serverKeyGroups: readArray(rules["server_key_groups"], "server key groups", (group) => readString({ group }, "group")),
     installationMergesSystemChanges: readBoolean(rules, "installation_merges_system_changes"),
   };
-}
-
-function readRoles(rules: Readonly<Record<string, unknown>>, name: ProjectRuleName): readonly ProjectRole[] {
-  return readArray(rules[name], name, (role) => readOneOf({ role }, "role", PROJECT_ROLES));
 }
 
 function encodeRules(rules: ProjectRules): ApiSchema<"ProjectRulesBody"> {
@@ -187,19 +169,15 @@ function encodeRules(rules: ProjectRules): ApiSchema<"ProjectRulesBody"> {
     personal_skills_in_shared_threads: rules.personalSkillsInSharedThreads,
     publish_to_researchspace: rules.publishToResearchSpace,
     pinning_projects: rules.pinningProjects === null ? null : [...rules.pinningProjects],
-    release_roles: [...rules.releaseRoles],
-    server_key_groups: [...rules.serverKeyGroups],
     installation_merges_system_changes: rules.installationMergesSystemChanges,
   };
 }
 
 function encodeInstallation(settings: InstallationSettings): ApiSchema<"InstallationSettingsValuesBody"> {
   return {
-    members_create_projects: settings.membersCreateProjects,
     member_project_limit: settings.memberProjectLimit,
     creator_curates: settings.creatorCurates,
     new_projects: encodeRules(settings.newProjects),
-    server_key_groups: [...settings.serverKeyGroups],
     deleted_project_restore_days: settings.deletedProjectRestoreDays,
     new_account_groups: [...settings.newAccountGroups],
   };

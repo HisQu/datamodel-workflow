@@ -23,13 +23,13 @@ from tests.accounts.support import (
     SETUP_TOKEN,
     accounts_test_settings,
 )
+from tests.api.project_groups import curate_kind
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
-    _assign_curator,
     _project_with_reader,
 )
 from tests.fictional_ontologies import CORE_TURTLE
@@ -181,8 +181,8 @@ def test_request_routes_answer_alike_and_a_reset_ends_every_session(app: _App) -
     _bearer(client, ADMINISTRATOR_EMAIL, NEW_PASSWORD)
 
 
-def test_a_past_approval_counts_after_its_curator_assignment_is_removed(tmp_path: Path) -> None:
-    # Curators are assigned explicitly here: the review rules are the subject.
+def test_a_past_approval_counts_after_its_curator_leaves_the_group(tmp_path: Path) -> None:
+    # Curators are chosen explicitly here: the review rules are the subject.
     settings = mongo_test_settings(
         tmp_path,
         extra_configuration=CREATOR_CURATES_NOTHING,
@@ -196,15 +196,9 @@ def test_a_past_approval_counts_after_its_curator_assignment_is_removed(tmp_path
 
 def _past_approval_counts(client: TestClient) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
-    members = client.get(f"/api/projects/{project_id}/members", headers=administrator).json()
-    reader_id = next(member["user"]["id"] for member in members if member["role"] == "reader")
-    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
-    assigned = client.post(
-        f"/api/projects/{project_id}/curators",
-        headers=administrator,
-        json={"user_id": reader_id, "item_kind": "competency_question", "item_id": None},
-    )
-    assert assigned.status_code == 201, assigned.text
+    reader_id = _user_id(client, reader)
+    curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
+    questions = curate_kind(client, administrator, project_id, reader_id, "competency_question")
     proposed = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,
@@ -240,10 +234,10 @@ def _past_approval_counts(client: TestClient) -> None:
     )
     assert approved.status_code == 200, approved.text
     decision = approved.json()["decisions"][0]
-    assert decision["reviewer_grants"] == [assigned.json()["id"]]
+    assert decision["reviewer_grants"] == [f"group:{questions}:competency_question"]
 
     removed = client.delete(
-        f"/api/projects/{project_id}/curators/{assigned.json()['id']}", headers=administrator
+        f"/api/accounts/groups/{questions}/members/{reader_id}", headers=administrator
     )
     assert removed.status_code == 204, removed.text
 
@@ -262,8 +256,8 @@ def _past_approval_counts(client: TestClient) -> None:
         for event in history.json()
         if event["user"] is not None  # rule records concern no one person
     ]
-    assert ("curation_granted", reader_id) in changes
-    assert changes[-1] == ("curation_revoked", reader_id)
+    assert ("group_member_added", reader_id) in changes
+    assert changes[-1] == ("group_member_removed", reader_id)
     then = client.get(
         f"/api/projects/{project_id}/permissions",
         headers=administrator,
@@ -279,6 +273,13 @@ def _past_approval_counts(client: TestClient) -> None:
         403,
         "permission_denied",
     )
+
+
+def _user_id(client: TestClient, headers: dict[str, str]) -> str:
+    current = client.get("/api/accounts/sessions/current", headers=headers)
+    assert current.status_code == 200, current.text
+    user_id: str = current.json()["user"]["id"]
+    return user_id
 
 
 def _question_item(proposed: dict[str, object]) -> str:

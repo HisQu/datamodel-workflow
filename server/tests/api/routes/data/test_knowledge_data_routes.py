@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.api.project_groups import curate_kind
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.data.knowledge_world import IRI_BASE, annotated, member, ok
 from tests.support import at, each
@@ -55,14 +56,7 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
     administrator = str(
         at(ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
     )
-    ok(
-        client.post(
-            f"/api/projects/{world.project_id}/curators",
-            headers=world.headers,
-            json={"user_id": administrator, "item_kind": "label_list", "item_id": None},
-        ),
-        201,
-    )
+    curate_kind(client, world.headers, world.project_id, administrator, "label_list")
     # ADR-0026 slice 3a, Q8: no route decides beside the acceptance step.
     gone = client.post(f"{path}/decisions", headers=world.headers, json={"kind": "accept"})
     assert gone.status_code in {404, 405}, gone.text

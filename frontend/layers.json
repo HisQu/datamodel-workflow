@@ -2107,11 +2107,6 @@
         "reason": "import { PROCESS_DISPLAYS } from \"../features/workflows/view/processDisplay\"; import { LIBRARY_TABS } from \"../features/workflows/library/libraryTabs\"; import { NEW_ITEMS } from \"../features/workflows/library/newItems\"; import { BIND_REFUSALS } from \"../features/workflows/model/workflowPorts\"; export these bindings from features/workflows/index.ts."
       },
       {
-        "file": "projects/settings/ProjectSettingsPage.tsx",
-        "imports": "features/knowledgeData",
-        "reason": "import { RELEASE_ACTION } from \"../../features/knowledgeData/releases/releasePermission\"; export these bindings from features/knowledgeData/index.ts."
-      },
-      {
         "file": "projects/settings/export/ExportSection.test.ts",
         "imports": "features/knowledgeData",
         "reason": "vi.mock(\"../../../features/knowledgeData/releases/ReleaseButton\") mocks ReleaseButton; vi.mock(\"../../../features/knowledgeData/releases/ReleaseDownloads\") mocks ReleaseDownloads; export ReleaseButton, ReleaseDownloads from features/knowledgeData/index.ts and mock that public entry."
@@ -2125,21 +2120,6 @@
         "file": "projects/settings/history/PermissionHistoryPanel.tsx",
         "imports": "features/workflows",
         "reason": "import { itemKindText } from \"../../../features/workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
-      },
-      {
-        "file": "projects/settings/members/CurationCell.tsx",
-        "imports": "features/workflows",
-        "reason": "import { itemKindText } from \"../../../features/workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
-      },
-      {
-        "file": "projects/settings/members/CurationEditor.tsx",
-        "imports": "features/workflows",
-        "reason": "import { itemKindText } from \"../../../features/workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
-      },
-      {
-        "file": "projects/settings/members/MembersSection.tsx",
-        "imports": "features/administration",
-        "reason": "import { accountStatus } from \"../../../features/administration/accounts/accountStatus\"; export these bindings from features/administration/index.ts."
       },
       {
         "file": "shared/routing/appPaths.ts",

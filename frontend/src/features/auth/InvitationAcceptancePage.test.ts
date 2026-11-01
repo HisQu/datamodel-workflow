@@ -60,18 +60,20 @@ const renderAt = async (path: string) => {
   return router;
 };
 
-it.each([
-  { invited: "reader" as const, line: "Role: contributor through Historians · Curates: " },
-  { invited: "contributor" as const, line: "Role: contributor · Curates: " },
-])("says in one line what an invitation as $invited gets: the role and the group raising it, curation, groups", async ({ invited, line }) => {
+// Spec: the acceptance page says which groups the person joins, then what they may do there and
+// curate, each on its own line (design `invitation`: "You join Contributors"; Sol critique C14).
+it("says which groups an invitation puts the person into, then what they may do there", async () => {
   vi.mocked(previewInvitation).mockResolvedValue(offer("gus@example.org", {
-    projectName: "Fictional register", projectRole: invited, joins: ["Everyone", "Historians"],
-    holding: { role: "contributor", roleThrough: ["Historians"], curatedKinds: ["tool"] },
+    projectName: "Fictional register", projectRole: "contributor", joins: ["Contributors", "Historians"],
+    holding: { permissions: ["view", "propose"], curatedKinds: ["tool"], groups: ["Contributors", "Historians"] },
   }));
   await renderAt("/invitation#token=first");
-  expect(container.textContent).toContain("Ada Fiktiva invited you to Fictional register.");
-  expect(container.textContent).toContain(line);
-  expect(container.textContent).toContain(" · Groups: Everyone, Historians");
+  const lines = [...container.querySelectorAll("p")].map((line) => line.textContent);
+  expect(lines).toContain("Ada Fiktiva invited you to Fictional register.");
+  const join = lines.indexOf("You join Contributors, Historians");
+  expect(join).toBeGreaterThan(-1);
+  expect(lines[join + 1]).toBe("You may: View, comment and clone, Propose changes");
+  expect(lines[join + 2]).toMatch(/^Curates: /);
 });
 
 it("says a withdrawn invitation is withdrawn, and offers no way to accept it", async () => {

@@ -22,6 +22,7 @@ from dmw.accounts import (
     ProjectRuleName,
 )
 from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.routes.accounts.access.bodies import GrantBody, OverrideBody
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
@@ -75,11 +76,21 @@ class PermissionEventBody(ResponseBody):
     curated_kinds: list[str] | None = Field(
         default=None, description="For a group's curation: the kinds it curates from then on."
     )
+    grants: list[GrantBody] | None = Field(
+        default=None, description="For a group made or its set changed: its set from then on."
+    )
+    overrides: list[OverrideBody] | None = Field(
+        default=None,
+        description="For an installation group the project included: what it switched on or off.",
+    )
+    group_order: list[str] | None = Field(
+        default=None, description="For a reorder: the list from then on, first on top."
+    )
 
 
-class HeldRoleBody(ResponseBody):
+class HeldGrantsBody(ResponseBody):
     user: PersonBody
-    role: ProjectRole
+    grants: list[GrantBody] = Field(description="What they held in the project then.")
 
 
 class HeldCurationBody(ResponseBody):
@@ -91,10 +102,11 @@ class HeldCurationBody(ResponseBody):
 
 class ProjectPermissionsBody(ResponseBody):
     at: datetime
-    roles: list[HeldRoleBody]
-    curations: list[HeldCurationBody]
+    held: list[HeldGrantsBody] = Field(description="Person by person, through their groups.")
+    everyone: list[GrantBody] = Field(description="What every account held there then.")
+    curations: list[HeldCurationBody] = Field(description="Curators of single items then.")
     item_curators: list[PersonBody] | None = Field(
-        description="With item_kind and item_id: the members who curated that item then."
+        description="With item_kind and item_id: who could review that item then."
     )
 
 
@@ -122,7 +134,7 @@ async def list_permission_history(
 
 @permission_history_router.get(
     "/{project_id}/permissions",
-    summary="Who held which role and curation in the project at a time",
+    summary="What each person held in the project at a time, and who curated single items",
     responses=_RESPONSES,
 )
 async def read_permissions_at(  # noqa: PLR0913 - path, query and dependencies
@@ -153,14 +165,18 @@ async def _permissions_body(
     )
     names = await display_names(
         accounts,
-        [*permissions.roles, *(held.user_id for held in permissions.curations)],
+        [*permissions.held, *(held.user_id for held in permissions.curations)],
     )
     return ProjectPermissionsBody(
         at=permissions.at,
-        roles=[
-            HeldRoleBody(user=person_body(user_id, names), role=role)
-            for user_id, role in permissions.roles.items()
+        held=[
+            HeldGrantsBody(
+                user=person_body(user_id, names),
+                grants=[GrantBody.of(grant) for grant in sorted(grants, key=str)],
+            )
+            for user_id, grants in sorted(permissions.held.items(), key=lambda item: str(item[0]))
         ],
+        everyone=[GrantBody.of(grant) for grant in sorted(permissions.everyone, key=str)],
         curations=[
             HeldCurationBody(
                 assignment_id=str(held.assignment_id),
@@ -190,7 +206,8 @@ def person_body(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
 def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionEventBody:
     curation = event.curation
     settings = event.settings
-    group = event.group or event.group_curation
+    group = event.group or event.group_curation or event.group_change
+    change = event.group_change
     return PermissionEventBody(
         id=str(event.id),
         change=event.change,
@@ -209,11 +226,25 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
         at=event.at,
         reconstructed=event.reconstructed,
         changed_rules=sorted(settings.changed) if settings is not None else None,
-        reason=settings.reason if settings is not None else None,
+        reason=settings.reason if settings is not None else (change.reason if change else None),
         group=HistoryGroupBody(group_id=str(group.group_id), name=group.group_name)
         if group is not None
         else None,
         curated_kinds=sorted(kind.name for kind in event.group_curation.kinds)
         if event.group_curation is not None
         else None,
+        grants=[GrantBody.of(grant) for grant in sorted(change.grants, key=str)]
+        if change is not None and change.grants is not None
+        else None,
+        overrides=[
+            OverrideBody(
+                permission=grant.permission,
+                item_kind=None if grant.kind is None else grant.kind.name,
+                override=value,
+            )
+            for grant, value in sorted(change.overrides.items(), key=lambda item: str(item[0]))
+        ]
+        if change is not None and change.overrides is not None
+        else None,
+        group_order=[str(group_id) for group_id in event.order] if event.order else None,
     )

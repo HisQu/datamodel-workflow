@@ -93,8 +93,8 @@ export default function InvitationForm({ onInvited }: { onInvited: () => void })
       </div>
       <LoadStatus state={offer} loadingLabel={t("common.loading")} onRetry={reloadOffer} compact={true} />
       {offer.status === "loaded" ? (
-        <GroupChoiceField legend={t("projects.invitation.groups")} none={t("administration.installation.serverKeyGroupsNone")}
-          groupIds={chosenGroups} groups={offer.value} offered={null}
+        <GroupChoiceField legend={t("projects.invitation.groups")} none={t("administration.installation.noGroups")}
+          groupIds={chosenGroups} groups={offer.value}
           onChange={setGroups} />
       ) : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

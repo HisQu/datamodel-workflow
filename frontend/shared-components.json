@@ -152,11 +152,6 @@
     },
     {
       "check": "page-width",
-      "file": "features/administration/GroupsPage.tsx",
-      "reason": "The group tree and its administration forms share a private max-w-4xl page root. CP-09's PageFrame in ui/layout takes that framing while the group hierarchy stays here."
-    },
-    {
-      "check": "page-width",
       "file": "features/administration/InstallationSettingsPage.tsx",
       "reason": "The loaded installation-settings form chooses max-w-4xl at its root. CP-09's PageFrame in ui/layout replaces that form-page width and spacing."
     },
@@ -264,11 +259,6 @@
       "check": "page-width",
       "file": "projects/list/AllProjectsPage.tsx",
       "reason": "All projects uses max-w-2xl and local padding for the project list and create action. CP-09's PageFrame in ui/layout replaces that root's independently selected list-page width."
-    },
-    {
-      "check": "page-width",
-      "file": "projects/settings/ProjectSettingsPage.tsx",
-      "reason": "The project's settings, members, rules and danger zone share a max-w-4xl root with private spacing. CP-09's PageFrame in ui/layout takes this settings-page width and outer padding."
     },
     {
       "check": "page-width",
@@ -654,14 +644,15 @@
         "ui/content/useCopyToClipboard.ts",
         "shell/detour/DetourBack.tsx",
         "shell/workspace/workspaceController.ts",
-        "features/auth/pageTransition.ts"
+        "features/auth/pageTransition.ts",
+        "ui/feedback/UndoNotice.tsx"
       ],
       "selectors": [
         "NewExpression[callee.name='AbortController']",
         "CallExpression[callee.name=/^set(Timeout|Interval)$/]",
         "CallExpression[callee.object.name=/^(window|globalThis)$/][callee.property.name=/^set(Timeout|Interval)$/]"
       ],
-      "use": "useLoad (src/shared/loading/) or useSubmission (src/shared/state/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce and page-transition scheduling belong to their named owners; other live or polling timers need a site-specific baseline reason"
+      "use": "useLoad (src/shared/loading/) or useSubmission (src/shared/state/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce, page-transition scheduling and the undo notice's dismissal belong to their named owners; other live or polling timers need a site-specific baseline reason"
     },
     {
       "id": "listbox",

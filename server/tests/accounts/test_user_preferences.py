@@ -178,6 +178,17 @@ async def test_the_reset_changes_only_old_keep_once_and_preserves_a_new_choice(
     policies = ("keep", "keep", "confirm", "off", None, None)
     async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
         users = connection.document_collection(USERS_COLLECTION_NAME)
+        # The installation's own account is stored too; the counts are these people's.
+        theirs = {"_id": {"$in": [person.id.value for person in people]}}
+
+        async def counts() -> tuple[int, ...]:
+            return tuple(
+                [
+                    await users.count({**theirs, "preferences.personal_memory_policy": policy})
+                    for policy in ("keep", "confirm", "off", None)
+                ]
+            )
+
         for number, (person, policy) in enumerate(zip(people, policies, strict=True)):
             # Fictional documents in the pre-PK-10 shape, including two older shapes.
             unset = {"personal_memory_policy_reset": ""}
@@ -188,22 +199,12 @@ async def test_the_reset_changes_only_old_keep_once_and_preserves_a_new_choice(
                 update["$set"] = {"preferences.personal_memory_policy": policy}
             assert await users.update_one({"_id": person.id.value}, update)
         before = await users.find_many({}, sort=(), limit=None)
-        before_counts = tuple(
-            [
-                await users.count({"preferences.personal_memory_policy": policy})
-                for policy in ("keep", "confirm", "off", None)
-            ]
-        )
+        before_counts = await counts()
         assert before_counts == (2, 1, 1, 2)
 
         await MongoAccountRecords(connection).ensure_ready()
 
-        after_counts = tuple(
-            [
-                await users.count({"preferences.personal_memory_policy": policy})
-                for policy in ("keep", "confirm", "off", None)
-            ]
-        )
+        after_counts = await counts()
         logging.getLogger(__name__).info(
             "PK10-R run 1 counts (keep, confirm, off, absent): %s -> %s",
             before_counts,
@@ -224,12 +225,7 @@ async def test_the_reset_changes_only_old_keep_once_and_preserves_a_new_choice(
             document["_id"]: document for document in await users.find_many({}, sort=(), limit=None)
         }
         await MongoAccountRecords(connection).ensure_ready()
-        repeated_counts = tuple(
-            [
-                await users.count({"preferences.personal_memory_policy": policy})
-                for policy in ("keep", "confirm", "off", None)
-            ]
-        )
+        repeated_counts = await counts()
         logging.getLogger(__name__).info(
             "PK10-R run 2 counts (keep, confirm, off, absent): %s -> %s",
             after_counts,

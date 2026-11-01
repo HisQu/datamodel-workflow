@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from dmw.content.public.project import OntologyModuleContent, ShapesContent
 from dmw.kernel.checks import InferenceMode
+from tests.api.project_groups import stop_curating_kind
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
@@ -184,16 +185,8 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     assert any(str(line).startswith(ortwin) for line in each(first, "triples"))
     assert str(at(first, "evidence", 0, "quote")) == "Ortwin Fabelmann"
     assert str(at(second, "evidence", 0, "segment")).endswith("#subentry.1")
-    assignments = _ok_list(
-        client.get(f"/api/projects/{world.project_id}/curators", headers=world.headers)
-    )
-    for assignment in assignments:
-        if at(assignment, "item_kind") == "knowledge_data":
-            response = client.delete(
-                f"/api/projects/{world.project_id}/curators/{at(assignment, 'id')}",
-                headers=world.headers,
-            )
-            assert response.status_code == 204
+    # The creator curates every kind through Curators (creator_curates); not this one now.
+    stop_curating_kind(client, world.headers, world.project_id, "knowledge_data")
     # Producing-step curators do not decide on project knowledge data.
     assert at(_ok(client.get(path, headers=world.headers)), "can_decide") is False
     assert client.post(f"{path}/review", headers=world.headers).status_code == 403
@@ -235,10 +228,3 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     assert at(accepted, "source") == at(summary, "source")
     assert at(accepted, "model") == at(extraction, "facts", "instance_data", "model")
     assert each(accepted, "statements") == each(extraction, "instance_statements")
-
-
-def _ok_list(response: Response) -> list[JsonValue]:
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert isinstance(body, list)
-    return body

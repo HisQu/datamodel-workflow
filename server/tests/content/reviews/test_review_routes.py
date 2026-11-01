@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
+from tests.api.project_groups import curate_kind
 from tests.content.conflicts.test_conflict_check import CORE, EX, MONK_QUERY
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -18,7 +19,6 @@ from tests.content.mongo_support import (
 )
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
-    _assign_curator,
     _project_with_reader,
 )
 from tests.fictional_ontologies import PREFIXES
@@ -104,7 +104,7 @@ def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: T
     commands. A reader resubmits and edits an open change set (refused), asks for a review of
     it (allowed: VIEW grants COMMENT), then approves it sent back."""
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
-    _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
+    curate_kind(client, administrator, project_id, administrator_id, "few_shot_example")
     view = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,
@@ -133,7 +133,7 @@ def test_a_reader_proposes_duplicates_and_a_scrapped_change_set_takes_no_more(
     """Spec: SOT-02 slice 1b: proposing a possible duplicate needs COMMENT, which a reader
     has; once its change set is scrapped, proposals take no more decisions, as served."""
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
-    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
+    curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
     core: dict[str, object] = {"kind": "ontology_module", "name": "Fictional core", "turtle": CORE}
     proposals = f"/api/projects/{project_id}/content/change-sets"
     base = client.post(
@@ -174,8 +174,8 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
     client: TestClient,
 ) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
-    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
-    _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
+    curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
+    curate_kind(client, administrator, project_id, administrator_id, "few_shot_example")
     base = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,
@@ -249,7 +249,7 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
         409,
         "review_approvals_missing",
     )
-    _assign_curator(client, administrator, project_id, administrator_id, "competency_question")
+    curate_kind(client, administrator, project_id, administrator_id, "competency_question")
     _assert_problem(
         client.post(f"{change_set}/merge", headers=administrator, json=merge),
         409,
@@ -287,7 +287,7 @@ def test_the_merge_record_names_who_approved_the_merged_head_and_keeps_the_curat
     and the reason is the curator's own: required and not blank (FR-VERSION-3).
     `merge_approvers` lists only approvals that happened."""
     project_id, administrator, administrator_id, _ = _project_with_reader(client)
-    _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
+    curate_kind(client, administrator, project_id, administrator_id, "few_shot_example")
 
     def proposed(name: str) -> tuple[str, str]:
         view = client.post(

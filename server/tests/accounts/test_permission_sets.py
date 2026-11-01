@@ -8,8 +8,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from dmw.accounts.domain.assessment import AllowedBy, Block, ProjectFacts, Subject, assess
+from dmw.accounts.domain.assessment import ProjectFacts, Subject, assess
 from dmw.accounts.domain.identifiers import GroupId
+from dmw.accounts.domain.legacy_permissions import PROJECT_ROLE_ACTIONS
 from dmw.accounts.domain.permission_mapping import derived_id, upward_closed
 from dmw.accounts.domain.permission_sets import (
     PERMISSION_ACTIONS,
@@ -22,9 +23,7 @@ from dmw.accounts.domain.permission_sets import (
 )
 from dmw.accounts.domain.permission_state import Holding, ProjectHoldings
 from dmw.accounts.domain.permissions import (
-    PROJECT_ROLE_ACTIONS,
     Action,
-    InstallationResource,
     ItemResource,
     ProjectResource,
 )
@@ -144,85 +143,6 @@ def test_a_project_grant_counts_only_for_someone_who_may_view_the_project() -> N
     )
     assert refused.refusal is not None
     assert refused.refusal.missing == Grant(Permission.VIEW)
-
-
-def test_an_item_curator_reviews_that_item_only() -> None:
-    item = ItemId.generate()
-    viewer = Holding(READERS, grants_of(Permission.VIEW))
-    holdings = _holding(viewer, items=frozenset({CurationScope(item_kind=STEP, item_id=item)}))
-
-    def review(item_id: ItemId) -> bool:
-        resource = ItemResource(project_id=PROJECT, item_kind=STEP, item_id=item_id)
-        return assess(
-            _subject(),
-            Action.REVIEW_CHANGE,
-            resource,
-            project=_facts(),
-            project_holdings=holdings,
-            installation_holdings=(),
-        ).allowed
-
-    assert review(item)
-    assert not review(ItemId.generate())
-
-
-def test_a_project_that_is_not_active_allows_nobody_anything() -> None:
-    everything = Holding(READERS, ROLE_PRESETS[ProjectRole.PROJECT_ADMINISTRATOR])
-    deleted = _facts(state=ProjectState.DELETED)
-    decision = assess(
-        _subject(administrator=True),
-        Action.READ_PROJECT,
-        ProjectResource(PROJECT),
-        project=deleted,
-        project_holdings=_holding(everything),
-        installation_holdings=(),
-    )
-    assert not decision.allowed
-    assert decision.refusal is not None
-    assert decision.refusal.block is Block.PROJECT_NOT_ACTIVE
-
-
-def test_dmw_s_own_project_changes_only_with_dmw_s_updates() -> None:
-    core = _facts(installation_owned=True)
-    everything = _holding(Holding(READERS, ROLE_PRESETS[ProjectRole.PROJECT_ADMINISTRATOR]))
-    administrator = _subject(administrator=True)
-    assert _allowed(administrator, Action.READ_PROJECT, everything, core)
-    assert not _allowed(administrator, Action.PROPOSE_CHANGE, everything, core)
-    assert not _allowed(_subject(), Action.READ_PROJECT, everything, core)
-    installation = _subject(administrator=True, installation=True)
-    assert _allowed(installation, Action.PROPOSE_CHANGE, everything, core)
-    assert not _allowed(installation, Action.DELETE_PROJECT, everything, core)
-
-
-def test_the_installation_s_administrators_manage_every_project_but_do_no_content_work() -> None:
-    administrator = _subject(administrator=True)
-    nothing = _holding()
-    assert _allowed(administrator, Action.MANAGE_MEMBERS, nothing)
-    assert _allowed(administrator, Action.READ_PROJECT, nothing)
-    assert not _allowed(administrator, Action.COMMENT, nothing)
-    assert not _allowed(administrator, Action.PROPOSE_CHANGE, nothing)
-    decision = assess(
-        administrator,
-        Action.MANAGE_ACCOUNTS,
-        InstallationResource(),
-        project=None,
-        project_holdings=None,
-        installation_holdings=(),
-    )
-    assert decision.allowed
-    assert decision.allowed_by is AllowedBy.ADMINISTRATORS
-
-
-def test_a_wrong_question_is_a_defect() -> None:
-    with pytest.raises(DmwError):
-        assess(
-            _subject(),
-            Action.MANAGE_ACCOUNTS,
-            ProjectResource(PROJECT),
-            project=_facts(),
-            project_holdings=_holding(),
-            installation_holdings=(),
-        )
 
 
 @pytest.mark.parametrize(

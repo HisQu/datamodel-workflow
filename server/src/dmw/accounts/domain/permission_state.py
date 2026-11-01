@@ -135,7 +135,7 @@ class PermissionState:
             for group_id in sorted(self.groups_reaching(user_id), key=str)
             if (group := self.groups.get(group_id)) is not None
             and group.project_id is None
-            and (grants := installation_grants(self._grants(group_id)))
+            and (grants := installation_grants(self.own_grants(group_id)))
         )
 
     def project_holdings(self, user_id: UserId, project_id: ProjectId) -> ProjectHoldings:
@@ -157,10 +157,10 @@ class PermissionState:
         if group is None:
             return frozenset()
         if group.project_id == project_id:
-            return project_grants(self._grants(group_id))
+            return project_grants(self.own_grants(group_id))
         inclusion = self.inclusions.get((project_id, group_id))
         if group.project_id is None and inclusion is not None:
-            return project_grants(granted_here(self._grants(group_id), inclusion.overrides))
+            return project_grants(granted_here(self.own_grants(group_id), inclusion.overrides))
         return frozenset()
 
     def people_in(self, group_id: GroupId) -> frozenset[UserId]:
@@ -177,7 +177,8 @@ class PermissionState:
             person for member_group in inside for person in self.members.get(member_group, ())
         )
 
-    def _grants(self, group_id: GroupId) -> GrantSet:
+    def own_grants(self, group_id: GroupId) -> GrantSet:
+        """The group's own set, before any project's overrides."""
         permissions = self.permissions.get(group_id)
         return permissions.grants if permissions is not None else frozenset()
 

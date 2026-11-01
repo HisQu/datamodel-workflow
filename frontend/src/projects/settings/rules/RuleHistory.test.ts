@@ -37,5 +37,5 @@ it("lists a reasoned change on its own and the rules still at the installation's
   expect(lines).toHaveLength(2);
   expect(lines[0]).toContain("Who may make releases: changed by Ada Fiktiva");
   expect(lines[0]).toContain("Contributors release too.");
-  expect(lines[1]).toMatch(/^The installation's defaults when the project was created \(.+\): New members join as, Who may merge their own change$/);
+  expect(lines[1]).toMatch(/^The installation's defaults when the project was created \(.+\): Default group when adding people, Who may merge their own change$/);
 });

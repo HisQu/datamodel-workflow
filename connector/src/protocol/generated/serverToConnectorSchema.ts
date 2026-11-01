@@ -801,6 +801,8 @@ export const serverToConnectorSchema: object = {
             "permission_denied",
             "csrf_token_invalid",
             "last_project_administrator",
+            "last_administrator",
+            "group_order_conflict",
             "first_administrator_setup_closed",
             "account_pending",
             "self_registration_closed",

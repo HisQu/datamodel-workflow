@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReviewUnit } from "../../../api/content/curationApi";
 import type { ReviewRequest } from "../../../api/content/reviewCollaborationApi";
-import { curatedItemIds, orderedRequests, requestsForUnit } from "./requestScope";
+import { orderedRequests, requestsForUnit, reviewableItemIds } from "./requestScope";
 
 const ABBEY: ReviewUnit = {
   key: "term:https://example.org/fictional#Abbey",
@@ -32,16 +32,18 @@ describe("review requests", () => {
     expect(requestsForUnit(requests, { ...ABBEY, key: "conversation", kind: "conversation" })).toHaveLength(3);
   });
 
-  it("names the unit's items a person curates, by kind or by item", () => {
-    const assignments = [
-      { assignmentId: "a1", userId: "cy", itemKind: "ontology_module", itemId: null },
-      { assignmentId: "a2", userId: "cy", itemKind: "shapes", itemId: "other-shapes" },
-      { assignmentId: "a3", userId: "bo", itemKind: "shapes", itemId: "shapes" },
-    ];
+  // Spec: who may review an item is the server's answer per item (accounts.md GS-6); the page
+  // only names, for each person, the unit's items that answer includes them for.
+  it("names the unit's items a person may review, as the server answered for each item", () => {
+    const reviewers = new Map([
+      ["core", ["cy"]],
+      ["shapes", ["bo", "cy"]],
+    ]);
 
-    expect(curatedItemIds(assignments, "cy", ABBEY.items)).toEqual(["core"]);
-    expect(curatedItemIds(assignments, "bo", ABBEY.items)).toEqual(["shapes"]);
-    expect(curatedItemIds(assignments, "ada", ABBEY.items)).toEqual([]);
+    expect(reviewableItemIds(reviewers, "cy", ABBEY.items)).toEqual(["core", "shapes"]);
+    expect(reviewableItemIds(reviewers, "bo", ABBEY.items)).toEqual(["shapes"]);
+    expect(reviewableItemIds(reviewers, "ada", ABBEY.items)).toEqual([]);
+    expect(reviewableItemIds(new Map(), "cy", ABBEY.items)).toEqual([]);
   });
 
   it("puts open requests first, newest first", () => {

@@ -16,10 +16,12 @@ from collections import Counter
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.accounts.domain.group_history import group_permissions_at
 from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.permission_history import (
     AccountStateChange,
     CurationGrant,
+    GroupChangeRecord,
     GroupCurationRecord,
     GroupRoleRecord,
     MembershipGrant,
@@ -28,6 +30,8 @@ from dmw.accounts.domain.permission_history import (
     ProjectPermissions,
     permissions_at,
 )
+from dmw.accounts.domain.permission_mapping import MIGRATION_NAME
+from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import ProjectEvent
 from dmw.accounts.services.shared_lookups import existing_project
@@ -36,6 +40,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.project_lifecycle import ProjectTransition
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
@@ -82,10 +87,25 @@ class PermissionHistoryService:
     async def permissions_at(
         self, principal: Principal, project_id: ProjectId, at: datetime
     ) -> ProjectPermissions:
-        """Who held which role and curation in the project at `at`."""
+        """What each person held in the project at `at`, and who curated single items: from
+        the group events once the move to groups as permission sets ran, from the role events
+        before it."""
         await self._require_may_read(principal, project_id)
-        events = await self._storage.permission_events.list_for(project_id, limit=None)
-        return permissions_at(project_id, events, at)
+        storage = self._storage
+        events = await storage.permission_events.list_for(project_id, limit=None)
+        moved = await storage.permission_migrations.applied_at(MIGRATION_NAME)
+        if moved is None or at < moved:
+            return permissions_at(project_id, events, at)
+        installation = await storage.permission_events.installation_group_events()
+        everyone = next(
+            (
+                record.group_id
+                for record in await storage.group_permissions.list_all()
+                if record.system is SystemGroup.EVERYONE
+            ),
+            None,
+        )
+        return group_permissions_at(project_id, [*events, *installation], at, everyone=everyone)
 
     async def _require_may_read(self, principal: Principal, project_id: ProjectId) -> None:
         await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))
@@ -167,6 +187,26 @@ class PermissionHistoryService:
             None,
             group_curation=curation,
             actor=actor,
+        )
+
+    async def group_recorded(
+        self,
+        project_id: ProjectId | None,
+        change: PermissionChange,
+        record: GroupChangeRecord,
+        *,
+        actor: UserId,
+        user_id: UserId | None = None,
+    ) -> None:
+        """A change of groups as permission sets: in a project, or (`project_id` None) of an
+        installation group itself, which every project including it sees."""
+        await self._record(project_id, change, user_id, group_change=record, actor=actor)
+
+    async def order_recorded(
+        self, project_id: ProjectId | None, group_ids: tuple[GroupId, ...], *, actor: UserId
+    ) -> None:
+        await self._record(
+            project_id, PermissionChange.GROUP_ORDER_CHANGED, None, order=group_ids, actor=actor
         )
 
     async def project_lifecycle_recorded(
@@ -269,7 +309,7 @@ class PermissionHistoryService:
 
     async def _record(  # noqa: PLR0913 - one event, by keyword
         self,
-        project_id: ProjectId,
+        project_id: ProjectId | None,
         change: PermissionChange,
         user_id: UserId | None,
         *,
@@ -279,6 +319,8 @@ class PermissionHistoryService:
         settings: ProjectSettingsChange | None = None,
         group: GroupRoleRecord | None = None,
         group_curation: GroupCurationRecord | None = None,
+        group_change: GroupChangeRecord | None = None,
+        order: tuple[GroupId, ...] | None = None,
         at: datetime | None = None,
     ) -> None:
         event = PermissionEvent(
@@ -294,6 +336,8 @@ class PermissionHistoryService:
             reconstructed=actor is None,
             group=group,
             group_curation=group_curation,
+            group_change=group_change,
+            order=order,
         )
         try:
             await self._storage.permission_events.insert(event)

@@ -1,7 +1,8 @@
 {
   "curates": "Curates: {{kinds}}",
   "forEmail": "For {{email}}",
-  "groups": "Groups: {{groups}}",
+  "join": "You join {{groups}}",
+  "may": "You may: {{permissions}}",
   "notPending": {
     "accepted": "This invitation was used already. Sign in instead.",
     "expired": "This invitation has expired. Ask whoever invited you for a new one.",
@@ -11,7 +12,6 @@
   "offerAdministrator": "You get administrator rights for DMW.",
   "offerProject": "{{name}} invited you to {{project}}.",
   "ready": "Your account is ready. Sign in.",
-  "role": "Role: {{role}}",
   "submit": "Create account",
   "title": "Accept an invitation",
   "token": "Invitation token"

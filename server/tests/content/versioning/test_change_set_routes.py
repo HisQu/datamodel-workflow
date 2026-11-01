@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.account_signup import verify_and_approve
+from tests.api.project_groups import curate_kind
 from tests.content.mongo_support import (
     SETUP_TOKEN,
     mongo_test_settings,
@@ -138,17 +139,6 @@ def _assert_problem(response: httpx.Response, status: int, code: str) -> None:
     assert response.json()["code"] == code
 
 
-def _assign_curator(
-    client: TestClient, headers: dict[str, str], project_id: str, user_id: str, kind: str
-) -> None:
-    assigned = client.post(
-        f"/api/projects/{project_id}/curators",
-        headers=headers,
-        json={"user_id": user_id, "item_kind": kind, "item_id": None},
-    )
-    assert assigned.status_code == 201, assigned.text
-
-
 def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     client: TestClient,
 ) -> None:
@@ -191,14 +181,14 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
         403,
         "permission_denied",
     )
-    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
-    _assign_curator(client, administrator, project_id, administrator_id, "shapes")
+    curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
+    curate_kind(client, administrator, project_id, administrator_id, "shapes")
     _assert_problem(
         client.post(f"{change_set}/merge", json=merge, headers=administrator),
         409,
         "review_approvals_missing",
     )
-    _assign_curator(client, administrator, project_id, administrator_id, "competency_question")
+    curate_kind(client, administrator, project_id, administrator_id, "competency_question")
     _assert_problem(
         client.post(f"{change_set}/merge", json=merge, headers=administrator),
         409,
@@ -254,7 +244,7 @@ def test_send_back_commit_resubmit_scrap_and_reopen_follow_the_state_machine(
 ) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     for kind in ("ontology_module", "shapes", "competency_question"):
-        _assign_curator(client, administrator, project_id, administrator_id, kind)
+        curate_kind(client, administrator, project_id, administrator_id, kind)
     described = {**_proposal(), "description": "Adds the fictional core (RGC-18)."}
     view = client.post(
         f"/api/projects/{project_id}/content/change-sets", json=described, headers=administrator

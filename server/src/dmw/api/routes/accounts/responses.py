@@ -27,16 +27,13 @@ from dmw.api.dmw_library import DmwLibraryState
 if TYPE_CHECKING:
     from dmw.accounts import (
         AcceptedInvitation,
-        AccessSource,
         AccountStateChange,
         AccountSuggestion,
         CuratorAssignment,
         Invitation,
         InvitationOffer,
         IssuedInvitation,
-        PersonAccess,
         Project,
-        ProjectMember,
         ProjectOverview,
         SecretToken,
         Session,
@@ -337,80 +334,6 @@ class MemberUserBody(ResponseBody):
     id: str
     email: str
     display_name: str
-
-
-class ProjectMemberBody(ResponseBody):
-    user: MemberUserBody
-    role: ProjectRole
-    last_project_administrator: bool
-
-    @classmethod
-    def of(cls, member: ProjectMember) -> ProjectMemberBody:
-        return cls(
-            user=MemberUserBody(
-                id=str(member.user.id),
-                email=str(member.user.email),
-                display_name=str(member.user.display_name),
-            ),
-            role=member.role,
-            last_project_administrator=member.last_project_administrator,
-        )
-
-
-class AccessSourceBody(ResponseBody):
-    group_id: str
-    name: str
-    role: ProjectRole | None = Field(description="None: the group only curates here.")
-    curated_kinds: list[str]
-
-    @classmethod
-    def of(cls, source: AccessSource) -> AccessSourceBody:
-        return cls(
-            group_id=str(source.group.id),
-            name=source.group.name.text,
-            role=source.role,
-            curated_kinds=sorted(kind.name for kind in source.curated_kinds),
-        )
-
-
-class PersonAccessBody(ResponseBody):
-    """A person with access to the project: what they hold, from where, and what they may do
-    there now (F133). The web app shows these as they come."""
-
-    user: MemberUserBody
-    role: ProjectRole = Field(description="The strongest of their own role and their groups'.")
-    own_role: ProjectRole | None = Field(description="None: only groups give them access.")
-    sources: list[AccessSourceBody] = Field(
-        description="The groups reaching them that give a role or curation here."
-    )
-    curated_kinds: list[str] = Field(description="The kinds they curate, their own and groups'.")
-    single_item_curations: int
-    last_project_administrator: bool
-    account_state: AccountState = Field(
-        description="Anything but active: they hold their access and may do nothing until active."
-    )
-    waits_for: AccountWait | None = Field(description="What a pending account waits for.")
-    actions: list[Action] = Field(description="What they may do in the project now.")
-
-    @classmethod
-    def of(cls, person: PersonAccess) -> PersonAccessBody:
-        holding = person.holding
-        return cls(
-            user=MemberUserBody(
-                id=str(person.user.id),
-                email=str(person.user.email),
-                display_name=str(person.user.display_name),
-            ),
-            role=holding.role,
-            own_role=holding.own_role,
-            sources=[AccessSourceBody.of(source) for source in holding.sources],
-            curated_kinds=sorted(kind.name for kind in holding.curated_kinds),
-            single_item_curations=holding.single_item_curations,
-            last_project_administrator=holding.last_project_administrator,
-            account_state=person.user.state,
-            waits_for=person.waits_for,
-            actions=sorted(person.actions),
-        )
 
 
 class AccountSuggestionBody(ResponseBody):

@@ -2,7 +2,7 @@ import { useId, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReviewUnit } from "../../../api/content/curationApi";
 import { askForReview, declineReviewRequest, withdrawReviewRequest, type ReviewRequest } from "../../../api/content/reviewCollaborationApi";
-import { listCuratorAssignments } from "../../../api/curatorsApi";
+import { listItemReviewers } from "../../../api/access/accessApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -10,7 +10,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { MemberNames } from "../../threads/data/useMemberNames";
-import { curatedItemIds, orderedRequests, requestsForUnit } from "./requestScope";
+import { orderedRequests, requestsForUnit, reviewableItemIds, type ItemReviewers } from "./requestScope";
 import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 import Field from "../../../ui/forms/Field";
@@ -196,15 +196,20 @@ function AskForm({
   onDone: (sent: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const loadAssignments = useCallback((signal: AbortSignal) => listCuratorAssignments(projectId, signal), [projectId]);
-  const assignments = useLoad(loadAssignments);
+  // Who may review each of the unit's items, as the server's permission check answers it (one call per item).
+  const loadReviewers = useCallback(
+    async (signal: AbortSignal): Promise<ItemReviewers> =>
+      new Map(await Promise.all(unit.items.map(async (item) => [item.itemId, (await listItemReviewers(projectId, item, signal)).map((person) => person.userId)] as const))),
+    [projectId, unit.items],
+  );
+  const reviewers = useLoad(loadReviewers);
   const candidates = people.members.filter((member) => member.userId !== people.currentUserId);
   const [asked, setAsked] = useState("");
   const [wholeChangeSet, setWholeChangeSet] = useState(unit.kind === "conversation");
   const [note, setNote] = useState("");
   const sending = useSubmission();
   const curated = (userId: string) =>
-    assignments.state.status === "loaded" ? curatedItemIds(assignments.state.value, userId, unit.items).map(itemName) : [];
+    reviewers.state.status === "loaded" ? reviewableItemIds(reviewers.state.value, userId, unit.items).map(itemName) : [];
   return (
     <form
       className="app-card space-y-2 p-2 text-sm"
