@@ -8,9 +8,9 @@ gets them as values.
 
 from __future__ import annotations
 
-from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, override
 
+from dmw.kernel.action_decisions import DecisionRefusal, RefusalConcern
 from dmw.threads.domain.answering import request_audience, runs_for
 from dmw.threads.domain.lifecycles import (
     STEP_PROGRESS_STATE_MACHINE,
@@ -23,17 +23,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import OutlineStep, PathView
 
 
-class RefusalConcern(StrEnum):
-    """What a refusal is about, so the web knows whether to offer the action at all."""
-
-    VIEWER = "viewer"
-    """Who the person is: the action stays in view where it belongs, unavailable, with its
-    reason, and where it can be done."""
-    RUN = "run"
-    """Where the Run is now: the action isn't offered."""
-
-
-class ActionRefusal(StrEnum):
+class ActionRefusal(DecisionRefusal):
     """Why an action is not open to a person now; the web says it, and where it can be done."""
 
     CLOSED = "closed"
@@ -64,8 +54,9 @@ class ActionRefusal(StrEnum):
     """The Workflow runs only to a step that has not run yet."""
 
     @property
+    @override
     def concern(self) -> RefusalConcern:
-        return RefusalConcern.VIEWER if self in _ABOUT_THE_VIEWER else RefusalConcern.RUN
+        return RefusalConcern.VIEWER if self in _ABOUT_THE_VIEWER else RefusalConcern.STATE
 
 
 _ABOUT_THE_VIEWER: Final = frozenset(

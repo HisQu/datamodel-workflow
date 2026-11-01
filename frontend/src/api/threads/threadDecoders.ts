@@ -73,6 +73,8 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   resume_workflow: true,
   switch_workflow: true,
   run_on_many: true,
+  fork: true,
+  save_as_workflow: true,
 });
 const ACTION_REFUSALS = enumMembers<ActionRefusal>({
   closed: true,
@@ -88,7 +90,7 @@ const ACTION_REFUSALS = enumMembers<ActionRefusal>({
   step_not_skippable: true,
   step_already_ran: true,
 });
-const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, run: true });
+const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, state: true });
 const HOST_OFFER_STATES = enumMembers<HostOfferState>({
   pending: true,
   requested: true,
