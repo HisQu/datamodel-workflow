@@ -42,6 +42,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.preparation.instruction_blocks import reviewed_instructions
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.review_changes import review_changes, span_of
 from dmw.threads.preparation.turn_bodies import TurnBody
@@ -60,6 +61,7 @@ if TYPE_CHECKING:
     from dmw.content.public.corpus import CorpusDocument
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.preparation.instruction_blocks import StepInstructions
     from dmw.threads.preparation.review_changes import Span
     from dmw.threads.protocol.turns import TurnRoute
 
@@ -215,6 +217,7 @@ async def talk_body(
         history=history,
         session=session,
         agent_setup=request.agent_setup,
+        instructions=_step_instructions(path, request),
         talk=TalkUse(
             talk_step=str(talk.talk_step),
             review_entry=talk.review_entry,
@@ -224,6 +227,19 @@ async def talk_body(
             continuation=continuation,
         ),
     )
+
+
+def _step_instructions(
+    path: Sequence[ThreadEntry], request: TurnRequestedPayload
+) -> StepInstructions | None:
+    """The reviewed step's own instructions as a turn of it sent them. A talk sends them again
+    only where its session opened fresh, so a talk that continued one is followed back, through
+    the turn it reviewed, to the step's own turn."""
+    found = reviewed_instructions(request)
+    while found is None and request.talk is not None:
+        request = earlier_turn(path, request.talk.earlier_request).request
+        found = reviewed_instructions(request)
+    return found
 
 
 def earlier_turn(path: Sequence[ThreadEntry], request_entry: int) -> EarlierTurn:
@@ -271,8 +287,11 @@ def earlier_exchange(path: Sequence[ThreadEntry], earlier: EarlierTurn) -> str:
 
 
 def _exchange(turn: EarlierTurn) -> str:
+    # The run's instructions opened that session; the rebuilt one opens with them itself (F-4).
     given = "\n\n".join(
-        block.text for block in turn.request.input if block.purpose is not InputPurpose.TURN_NOTE
+        block.text
+        for block in turn.request.input
+        if block.purpose not in {InputPurpose.TURN_NOTE, InputPurpose.AGENT_INSTRUCTIONS}
     )
     messages = turn.finished.agent_messages if turn.finished is not None else ()
     answer = messages[-1] if messages else "(no answer)"

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+from unittest.mock import Mock
 
 import pytest
 
@@ -16,6 +17,7 @@ from dmw.threads.services.thread_actions.human_responses import check_response
 from tests.threads.services.turns.test_fork_point_binding import STEP, _instance_data
 
 if TYPE_CHECKING:
+    from dmw.content import ContentModule
     from dmw.threads.domain.turn_entries import InstanceDataSet
     from tests.threads.support import World
 
@@ -107,14 +109,14 @@ async def test_human_annotations_use_the_shared_label_and_span_checks(world: Wor
         assert finding in str(problems)
 
 
-@pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_human_answers_are_bounded_like_agent_submissions(world: World) -> None:
+async def test_human_answers_are_bounded_like_agent_submissions() -> None:
     """Spec: human-checks: an answer holds no more statements or annotations than an
     agent's submission may (threads.mcp_endpoint.maximum_annotations_per_submission)."""
     data = _instance_data("Ada")
+    content = cast("ContentModule", Mock(spec_set=()))  # Any content access raises AttributeError.
     mark = Annotation(
-        segment=f"{world.document}#head", start=0, end=3, quote="Ada", label="person", note=""
+        segment=f"{data.document}#head", start=0, end=3, quote="Ada", label="person", note=""
     )
     for output, finding in (
         (data.model_copy(update={"statements": data.statements * 2}), "Between 1 and 1"),
@@ -122,7 +124,7 @@ async def test_human_answers_are_bounded_like_agent_submissions(world: World) ->
         (
             AnnotationSet(
                 output_kind="annotations",
-                document=str(world.document),
+                document=data.document,
                 label_list=data.model,
                 annotations=(mark, mark),
             ),
@@ -130,6 +132,6 @@ async def test_human_answers_are_bounded_like_agent_submissions(world: World) ->
         ),
     ):
         with pytest.raises(DmwError) as refused:
-            await check_human_output(world.content, output, maximum_items=1)
+            await check_human_output(content, output, maximum_items=1)
         assert refused.value.code is ErrorCode.OUTPUT_INVALID
         assert finding in str(refused.value.details["problems"])

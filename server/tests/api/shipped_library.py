@@ -1,7 +1,7 @@
 """The shipped DMW library's two starts, run once per session (ADR-0037 D1): the first installs
 it and replays its history, the second loads it again over its own state. Each start is
-recorded and its server stopped, so the tests that only read what a start left share one
-install. A test that changes the library's server installs its own. tests/conftest.py loads
+recorded; the second server stays live for tests using separate projects. A test that
+changes the library itself installs its own. tests/conftest.py loads
 this as a plugin; its tests join `SHIPPED_LIBRARY_GROUP`, so under `--dist=loadgroup` one
 worker installs it once. They keep `library_install`: xdist hands out a group where its first
 test sits, so the install starts in the first wave beside the others (tests/conftest.py).
@@ -30,6 +30,8 @@ from tests.content.versioning.test_change_set_routes import _project_with_reader
 from tests.support import at, clear_dmw_environment, each
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from fastapi.testclient import TestClient
 
     from dmw.content.services.process.project_starts import ProjectStartService
@@ -63,8 +65,20 @@ class ShippedLibraryStarts:
     second: LibraryStart
 
 
+@dataclass(frozen=True, slots=True)
+class ShippedLibraryWorld:
+    """One installed library; consumers create separate projects and leave it unchanged."""
+
+    client: TestClient
+    reader_project: str
+    reader: dict[str, str]
+    starts: ShippedLibraryStarts
+
+
 @pytest.fixture(scope="session")
-def shipped_library_starts(tmp_path_factory: pytest.TempPathFactory) -> ShippedLibraryStarts:
+def shipped_library_world(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> Iterator[ShippedLibraryWorld]:
     directory = tmp_path_factory.mktemp("shipped-library")
     with pytest.MonkeyPatch.context() as patch:
         # Session fixtures start before the autouse `isolated_environment`.
@@ -72,13 +86,20 @@ def shipped_library_starts(tmp_path_factory: pytest.TempPathFactory) -> ShippedL
         settings = mongo_test_settings(directory)
         try:
             with _installing(settings, directory, LIBRARY) as client:
-                _, administrator, _, _ = _project_with_reader(client)
+                project, administrator, _, reader = _project_with_reader(client)
                 first = _recorded(client, administrator)
             with _installing(settings, directory, LIBRARY) as client:
                 second = _recorded(client, _log_in_headers(client))
+                yield ShippedLibraryWorld(
+                    client, project, reader, ShippedLibraryStarts(first, second)
+                )
         finally:
             release_test_database(settings)
-    return ShippedLibraryStarts(first, second)
+
+
+@pytest.fixture(scope="session")
+def shipped_library_starts(shipped_library_world: ShippedLibraryWorld) -> ShippedLibraryStarts:
+    return shipped_library_world.starts
 
 
 def published_library(client: TestClient, headers: dict[str, str]) -> str | None:

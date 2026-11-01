@@ -2,6 +2,7 @@ import type { ApiSchema } from "../../../api/apiSchema";
 import type { ToolInterface, ToolParameter } from "../../../api/content/authoring/processContentDecoders";
 import type { InputSlot, PlaceholderSource } from "../../../api/content/authoring/selectorDecoders";
 import type { AgentStepDefinition, HumanStepDefinition, StepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
+import { namesOnly, storedTranslations, withChoiceKey } from "../draft/bilingualTexts";
 
 /**
  * The step form's model (authoring-ui.md AU-4): pure functions from a step definition
@@ -81,7 +82,26 @@ export function newStepDefinition(kind: StepKind, name = "", description = ""): 
 
 /** Another kind keeps the name and the description; the rest starts empty. */
 export function withKind(step: StepDefinition, kind: StepKind): StepDefinition {
-  return step.kind === kind ? step : newStepDefinition(kind, step.name, step.description);
+  if (step.kind === kind) return step;
+  // The name and description carry over in every language; what belongs to one kind doesn't.
+  const translations = namesOnly(step.translations);
+  const next = newStepDefinition(kind, step.name, step.description);
+  return translations === undefined ? next : { ...next, translations };
+}
+
+/** Whether a person step's choice at `index` may take `key`: a valid key no other choice has. */
+export function choiceKeyFree(step: HumanStepDefinition, index: number, key: string): boolean {
+  const response = step.response;
+  return KEY_NAME_PATTERN.test(key) && response.kind === "choice" && response.options.every((option, position) => position === index || option.key !== key);
+}
+
+/** The step with its choice at `index` under `key`, its labels in every language moving with it; the caller checks `choiceKeyFree` first. */
+export function withChoiceRenamed(step: HumanStepDefinition, index: number, key: string): HumanStepDefinition {
+  const response = step.response;
+  const option = response.kind === "choice" ? response.options[index] : undefined;
+  if (response.kind !== "choice" || option === undefined) return step;
+  const options = response.options.map((other, position) => (position === index ? { ...other, key } : other));
+  return { ...step, response: { ...response, options }, translations: storedTranslations(step.translations, withChoiceKey(step.translations, option.key, key)) };
 }
 
 /** The item content a step is saved and checked as. */
@@ -180,6 +200,13 @@ export function parameterProblem(parameter: ToolParameter, value: unknown): Para
  * their sources, a new name is wired to an input slot of that name accepting text, and
  * slots no placeholder reads any more are dropped.
  */
+/** The step pinning its own agent instructions where they are a chosen prompt version; without the
+ * field for none or a new prompt, which the save pins once it is written (WD-1+3 D-2). */
+export function withAgentInstructions(step: AgentStepDefinition, instructions: string | null): AgentStepDefinition {
+  const { agent_instructions: _replaced, ...rest } = step;
+  return instructions === null || instructions === "" ? rest : { ...rest, agent_instructions: instructions };
+}
+
 export function withPlaceholdersOf(step: AgentStepDefinition, text: string): AgentStepDefinition {
   const names = placeholderNames(text);
   const placeholders: Record<string, PlaceholderSource> = {};

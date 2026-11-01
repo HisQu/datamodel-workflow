@@ -143,17 +143,6 @@ export function forwardBindings(definition: WorkflowContent): readonly { readonl
   );
 }
 
-/** Required inputs no binding fills: the server reports them too; the graph marks them. */
-export function unboundRequiredInputs(definition: WorkflowContent, ports: PortCatalogue): readonly { readonly key: string; readonly slot: string }[] {
-  return definition.steps.flatMap((step) =>
-    isStepUse(step)
-      ? Object.entries(ports.get(step.step)?.inputs ?? {})
-          .filter(([slot, input]) => input.required && !(slot in step.input_bindings))
-          .map(([slot]) => ({ key: step.key, slot }))
-      : [],
-  );
-}
-
 /** Every part a step of the Workflow gives, for the exports panel. */
 export function workflowParts(definition: WorkflowContent, ports: PortCatalogue): readonly { readonly from: Binding; readonly kinds: readonly ValueKind[] }[] {
   return definition.steps.flatMap((step) => Object.entries(ports.get(referenceOf(step))?.outputs ?? {}).map(([part, kinds]) => ({ from: { from_step: step.key, part }, kinds })));

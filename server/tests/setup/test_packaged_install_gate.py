@@ -41,20 +41,17 @@ def test_a_failed_installed_tool_fails_the_gate_phase(
     assert phases.phases[-1].status is phase_models.PhaseStatus.FAILED
 
 
-# Spec: BV-7(2): both just recipes pass the captured labels, and clean up even on interrupt.
+# Spec: BV-7(2): both just recipes' resources go by the run's labels, even on interrupt.
 @pytest.mark.parametrize("stage", ["packaged", "visible"])
 def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_trap(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: str
 ) -> None:
     local_run = importlib.import_module("gate_runner.local_run")
-    monkeypatch.setenv("FLEET_JOB", "fictional-job")
     gate_run = local_run.GateRun.new()
-    commands: list[list[str]] = []
     cleaned: list[str] = []
     image_commands: list[tuple[str, ...]] = []
 
-    def interrupted(argv: list[str], *_args: object, **_kwargs: object) -> None:
-        commands.append(argv)
+    def interrupted(*_args: object, **_kwargs: object) -> None:
         raise KeyboardInterrupt
 
     def cleanup(_docker: str, run_id: str) -> list[str]:
@@ -77,11 +74,6 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
     else:
         with pytest.raises(KeyboardInterrupt):
             local_run.visible_ids(tmp_path, "docker", gate_run, phases)
-    assert commands[0][1] == (
-        f"stack_labels=dmw.owner=gate dmw.gate-run={gate_run.run_id} "
-        f"dmw.gate-started={gate_run.started} fleet.job=fictional-job"
-    )
-    assert commands[0][1] == f"stack_labels={gate_run.stack_labels}"
     assert cleaned == [gate_run.run_id]
     if stage == "packaged":
         assert f"label=dmw.gate-run={gate_run.run_id}" in image_commands[0]

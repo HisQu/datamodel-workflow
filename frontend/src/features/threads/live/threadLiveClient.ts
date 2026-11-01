@@ -21,15 +21,17 @@ import {
   subscribingProjectList,
   type ProjectThreadList,
 } from "../list/projectThreads";
+import { EarlierReads } from "./earlierEntries";
 import { appendEntries, emptyThreadLog, lastNumberOf, prependEntries, type LogUpdate, type ThreadLog } from "./threadLog";
-import { applyTurnProgress, applyTurnSnapshot, type TurnProgressView } from "./turnProgress";
+import { finishedTurns, NO_PROGRESS, retiredTurns, withTurnProgress, withTurnSnapshot, type TurnProgressMap } from "./turnProgress";
 
 /** What the app knows live about one watched Thread. Replaced, never changed, on update. */
 export interface LiveThreadSnapshot {
   readonly log: ThreadLog;
   /** The latest `thread_state`, or `null` before the first one. */
   readonly state: ThreadStateMessage | null;
-  readonly progress: TurnProgressView | null;
+  /** Each open turn's progress, by turn ID: the open turn's and its agent's tool runs' (R3-2). */
+  readonly progress: TurnProgressMap;
   /** `refilling`: reading missed entries over HTTP before following again. */
   readonly delivery: "subscribing" | "following" | "refilling" | "failed";
   readonly error: UiError | null;
@@ -45,7 +47,6 @@ export interface ThreadLiveClientOptions {
 }
 
 const REFILL_PAGE = 200;
-const EARLIER_PAGE = 100;
 
 interface WatchedThread {
   watchers: number;
@@ -76,18 +77,35 @@ export class ThreadLiveClient {
   private connection: LiveConnectionState = INITIAL_LIVE_CONNECTION_STATE;
   private socket: WebSocket | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Earlier entries a watcher wants, read into its Thread's log (WD-4). */
+  private readonly earlier = new EarlierReads({
+    baseOf: (threadId) => this.threads.get(threadId)?.snapshot.log.base ?? null,
+    read: (threadId, after, limit) => this.options.readEntries(threadId, after, limit),
+    prepend: (threadId, block) => {
+      const log = this.threads.get(threadId)?.snapshot.log;
+      if (log === undefined) return null;
+      this.applyLogUpdate(threadId, prependEntries(log, block), {});
+      return this.threads.get(threadId)?.snapshot.log.base ?? null;
+    },
+    loading: (threadId, loading, error) => { this.update(threadId, error === null ? { loadingEarlier: loading } : { loadingEarlier: loading, error }); },
+  });
 
   constructor(private readonly options: ThreadLiveClientOptions) {}
 
-  /** Follow a Thread. A new one starts after `startAfter`; returns the matching unwatch. */
+  /**
+   * Follow a Thread. A new one starts after `startAfter`; a watcher that wants earlier entries
+   * than the log held, such as the Run view opened beside its graph (WD-4), has them read in.
+   * Returns the matching unwatch.
+   */
   watch(threadId: string, startAfter: number): () => void {
     const existing = this.threads.get(threadId);
     if (existing !== undefined) {
       existing.watchers += 1;
+      if (startAfter < existing.snapshot.log.base) void this.loadEarlier(threadId, startAfter);
     } else {
       this.threads.set(threadId, {
         watchers: 1,
-        snapshot: { log: emptyThreadLog(threadId, startAfter), state: null, progress: null, delivery: "subscribing", error: null, loadingEarlier: false },
+        snapshot: { log: emptyThreadLog(threadId, startAfter), state: null, progress: NO_PROGRESS, delivery: "subscribing", error: null, loadingEarlier: false },
       });
       this.sendSubscribe(threadId);
       this.notify();
@@ -139,26 +157,9 @@ export class ThreadLiveClient {
     return () => this.listeners.delete(listener);
   }
 
-  /** Read the page of entries before the first one held. */
-  async loadEarlier(threadId: string): Promise<void> {
-    const watched = this.threads.get(threadId);
-    if (watched === undefined || watched.snapshot.loadingEarlier || watched.snapshot.log.base === 0) {
-      return;
-    }
-    const base = watched.snapshot.log.base;
-    const after = Math.max(0, base - EARLIER_PAGE);
-    this.update(threadId, { loadingEarlier: true });
-    try {
-      const page = await this.options.readEntries(threadId, after, base - after);
-      const current = this.threads.get(threadId)?.snapshot;
-      if (current !== undefined) {
-        this.applyLogUpdate(threadId, prependEntries(current.log, page.entries), { loadingEarlier: false });
-      }
-    } catch (caught) {
-      const error = toUiError(caught);
-      reportUiError(error);
-      this.update(threadId, { loadingEarlier: false, error });
-    }
+  /** Read the page of entries before the first one held, or with `from`, every entry after it (`EarlierReads`). */
+  loadEarlier(threadId: string, from: number | null = null): Promise<void> {
+    return this.earlier.load(threadId, from);
   }
 
   /** Try to connect at once, for example after signing in again. */
@@ -264,33 +265,27 @@ export class ThreadLiveClient {
     switch (message.type) {
       case "entries": {
         const update = appendEntries(watched.snapshot.log, message.entries);
-        const finished = new Set(
-          message.entries.flatMap((entry) =>
-            entry.payload.kind === "turn_finished" || entry.payload.kind === "tool_turn_finished" ? [entry.payload.turn_id] : [],
-          ),
-        );
-        const progress = watched.snapshot.progress;
         this.applyLogUpdate(threadId, update, {
           delivery: "following",
-          progress: progress !== null && finished.has(progress.turnId) ? null : progress,
+          progress: retiredTurns(watched.snapshot.progress, finishedTurns(message.entries)),
         });
         return;
       }
       case "resync_required":
         void this.refill(threadId, false);
         return;
-      case "thread_state":
-        this.update(threadId, {
-          state: message,
-          delivery: "following",
-          progress: message.facts.detail.open_turn == null ? null : watched.snapshot.progress,
-        });
+      case "thread_state": {
+        // Module C names the turns open now: the open turn and its agent's tool runs (R3-2).
+        const { detail } = message.facts;
+        const open = new Set([...(detail.open_turn == null ? [] : [detail.open_turn.turn_id]), ...(detail.open_runs ?? []).map((run) => run.turn_id)]);
+        this.update(threadId, { state: message, delivery: "following", progress: retiredTurns(watched.snapshot.progress, new Set(), open) });
         return;
+      }
       case "turn_progress":
-        this.update(threadId, { progress: applyTurnProgress(watched.snapshot.progress, message) });
+        this.update(threadId, { progress: withTurnProgress(watched.snapshot.progress, message) });
         return;
       case "turn_snapshot":
-        this.update(threadId, { progress: applyTurnSnapshot(watched.snapshot.progress, message) });
+        this.update(threadId, { progress: withTurnSnapshot(watched.snapshot.progress, message) });
         return;
       case "error": {
         const error: UiError = { kind: "problem", problem: problemOf(message.problem) };
@@ -356,7 +351,8 @@ export class ThreadLiveClient {
           return;
         }
         const update = appendEntries(latest.log, page.entries);
-        this.applyLogUpdate(threadId, { ...update, needsRefill: false }, {});
+        // A turn that finished while the socket was away ends its progress here too (Sol design review r0, F6).
+        this.applyLogUpdate(threadId, { ...update, needsRefill: false }, { progress: retiredTurns(latest.progress, finishedTurns(page.entries)) });
         const reached = lastNumberOf(update.log);
         if (reached >= page.lastEntryNumber || reached === after) {
           break;

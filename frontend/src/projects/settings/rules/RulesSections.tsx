@@ -2,16 +2,15 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listGrantableGroups, listProjectGroups, type Group } from "../../../api/groupsApi";
 import type { PermittedAction } from "../../../api/permittedActions";
-import { changeProjectRules, PROJECT_RULE_NAMES, type InstallationSettings, type ProjectSettings } from "../../../api/settingsApi";
-import { formatDateTime } from "../../../shared/formatting/dateTimes";
+import { changeProjectRules, type InstallationSettings, type ProjectSettings } from "../../../api/settingsApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import Chip from "../../../ui/feedback/Chip";
 import ReasonedChangeForm from "../../../ui/forms/ReasonedChangeForm";
 import Section from "../../../ui/forms/Section";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { useProjects } from "../../projectContext";
-import { personName, ruleName } from "../settingsTexts";
 import ProjectRulesFields from "./ProjectRulesFields";
+import RuleHistory from "./RuleHistory";
 
 /** Project rules that are decided but not available yet: listed, greyed out, with why. */
 const PLANNED_RULES = ["writeBack"] as const;
@@ -32,7 +31,7 @@ interface RulesSectionsProps {
  * keys among those account administrators approved (MA-C4, Q-SK-1).
  */
 export default function RulesSections({ projectId, settings, permitted, onChanged }: RulesSectionsProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { projects } = useProjects();
   const pinningChoices = projects.status === "loaded" ? projects.value.filter((project) => project.projectId !== projectId) : [];
   const mayChange = permitted.has("manage_project_settings");
@@ -45,7 +44,7 @@ export default function RulesSections({ projectId, settings, permitted, onChange
   const serverKeyGroups = { groups: groups.status === "loaded" ? groups.value : [], approved: new Set(settings.installation.serverKeyGroups) };
   return (
     <>
-      <Section title={t("projects.settings.rules.title")} hint={t("projects.settings.rules.hint")}>
+      <Section title={t("projects.settings.rules.title")}>
         <ReasonedChangeForm
           value={settings.rules}
           mayChange={mayChange}
@@ -53,18 +52,8 @@ export default function RulesSections({ projectId, settings, permitted, onChange
         >
           {(rules, onChange) => <ProjectRulesFields rules={rules} pinningChoices={pinningChoices} serverKeyGroups={serverKeyGroups} onChange={onChange} />}
         </ReasonedChangeForm>
-        <ul className="app-text-muted space-y-0.5 text-xs">
-          {PROJECT_RULE_NAMES.map((name) => {
-            const change = settings.lastChanges[name];
-            return change === undefined ? null : (
-              <li key={name}>
-                {change.reason === ""
-                  ? t("projects.settings.rules.fromDefaults", { rule: ruleName(t, name), at: formatDateTime(change.at, i18n.language) })
-                  : t("projects.settings.rules.lastChange", { rule: ruleName(t, name), name: personName(t, change.actor), at: formatDateTime(change.at, i18n.language), reason: change.reason })}
-              </li>
-            );
-          })}
-        </ul>
+        <RuleHistory lastChanges={settings.lastChanges} />
+
         <ul className="app-divide-y">
           {PLANNED_RULES.map((planned) => (
             <li key={planned} className="py-3 opacity-60" aria-disabled="true">

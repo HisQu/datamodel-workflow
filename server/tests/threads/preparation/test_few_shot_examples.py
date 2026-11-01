@@ -6,7 +6,6 @@ examples from the end. Fictional data only."""
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -29,6 +28,7 @@ from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -178,7 +178,11 @@ async def test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt(
         assert [at(unit, "unit") for unit in units.value] == [first, second]  # type: ignore[union-attr]
         ranking: JsonValue = [{"ref": second, "score": 0.91}, {"ref": first, "score": 0.42}]
         await _finish(socket, start, {"ranking": _value("item_refs", ranking)})
-        await asyncio.sleep(0.5)
+        await wait_for_item(
+            lambda: world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200),
+            lambda entry: isinstance(entry.payload, TurnRequestedPayload),
+            "the following agent turn's prompt",
+        )
 
     loaded = await world.threads.runner.load(loaded.thread.thread_id)
     tool_request = next(
@@ -228,10 +232,15 @@ async def test_a_ranking_naming_no_few_shot_example_is_refused(processes_world: 
         start = at(socket.of_type("turn.start")[0], "payload")
         ranking: JsonValue = [{"ref": tool, "score": 0.9}]
         await _finish(socket, start, {"ranking": _value("item_refs", ranking)})
-        await asyncio.sleep(0.5)
+        await wait_for_item(
+            lambda: world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200),
+            lambda entry: isinstance(entry.payload, ProblemPayload),
+            "the refused few-shot ranking's problem",
+        )
 
     loaded = await world.threads.runner.load(loaded.thread.thread_id)
     problems = [e.payload for e in loaded.path if isinstance(e.payload, ProblemPayload)]
     assert [problem.problem.code for problem in problems] == ["resource_not_found"]
     assert problems[0].concerns.step_key == "model"
+    # Runner._or_problem returns a preparation problem instead of a dispatchable draft.
     assert not any(isinstance(e.payload, TurnRequestedPayload) for e in loaded.path)

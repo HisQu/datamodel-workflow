@@ -2,16 +2,15 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { WorkflowListing } from "../../../../api/content/workflowsApi";
-import type { StepProgressState } from "../../../../api/threads/threadDecoders";
+import { stepDisplayStatesOf, type StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { appPaths } from "../../../../shared/routing/appPaths";
-import { WorkspaceLink } from "../../../../shell/workspace";
+import { useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
-import type { ProducerProgress } from "../../stepPlans/StepReadiness";
 import { RunAgainMenu } from "../currentStep/ChangeStepMenu";
 import CurrentStep from "../currentStep/CurrentStep";
 import { actionOffer, allows, type ActionOffer } from "../viewerActions";
@@ -40,8 +39,8 @@ interface WorkflowStepsProps {
  * The Thread's Workflow as its steps, like a notebook (Johannes, 28 Oct, F100): the current
  * step open, the steps before it folded into one line, the steps after it one line each; one
  * of those opens at a time, and closes when the current step moves on (TR-B1-04).
- * The Workflow's name opens this run beside the Thread, with every step's state and what it
- * reads (F103). The host runs one step at a time, all of them ("Run all"), or up to a step
+ * "Graph" opens the run graph beside the Run (WD-4, D-1): every step's state and what its
+ * latest attempt made (F103). Each row names its state as module C shows it (W-22). The host runs one step at a time, all of them ("Run all"), or up to a step
  * ("Run to here"); the server runs the steps up to it (`run_to`), and this shows how far it
  * runs, with Stop. At any step the host may switch to another Workflow fed by the outputs so
  * far, which show folded at the foot; the Workflows left fold into a line each (F126).
@@ -52,6 +51,7 @@ const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermine
 export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
   const { t } = useTranslation();
   const { threadId, overview, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
+  const workspace = useWorkspace();
   const [switching, setSwitching] = useState(false);
   const switchOptions = useSwitchOptions(threadId, `${overview.workflow ?? ""} ${JSON.stringify(progress)}`);
   const order = Object.keys(progress);
@@ -67,6 +67,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   }
   const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
   const skips = overview.detail.run_skips ?? NO_SKIPS;
+  const shown = stepDisplayStatesOf(overview.detail);
   const followed = overview.projection.workflow ?? null;
   const outcome = followed === null ? null : outcomeView(followed);
   const reach = useMemo(
@@ -87,7 +88,6 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
     [progress, current, steps, plans, skips, draft.pending, draft.plan],
   );
   if (overview.workflow === null) return null;
-  const workflow = overview.workflow;
   const submitting = runner.state.status === "submitting";
   // Module C's decisions for this viewer (W-22 slice 2): run, run to and stop; reach and readiness are the plans'. One
   // refused to this viewer stays in view and says why.
@@ -103,11 +103,8 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   const mayRunThis = (stepKey: string) => allows(overview.viewer, "run_step", stepKey);
   // A step a run skipped runs again like a done one (PC-4).
   const earlier = order.filter((stepKey) => (progress[stepKey] === "done" || progress[stepKey] === "skipped") && mayRunThis(stepKey));
-  /** What a step a row waits for is doing in this run, when its plan alone would mislead (TR-B1-02). */
-  const progressOf = (stepKey: string): ProducerProgress | null => {
-    if (stepKey === current?.stepKey && (current.state === "running" || current.state === "waitingForApproval")) return current.state;
-    return progress[stepKey] === "failed" ? "failed" : null;
-  };
+  /** What a step a row waits for is doing in this Run, as module C shows it (TR-B1-02, W-22). */
+  const stateOf = (stepKey: string) => shown[stepKey] ?? null;
   const runToStep = (target: string) => {
     runner.act("run_to", target, draft.values);
   };
@@ -125,7 +122,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
       stepKey={stepKey}
       number={numberOf(stepKey)}
       step={steps.get(stepKey)}
-      state={progress[stepKey]}
+      state={shown[stepKey]}
       plan={plans.get(stepKey)}
       plans={plans}
       bindings={focus.bindings}
@@ -138,16 +135,18 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
       busy={submitting}
       open={openRow === stepKey}
       onToggle={(open) => { setOpenRow(open ? stepKey : openRow === stepKey ? null : openRow); }}
-      progressOf={progressOf}
+      stateOf={stateOf}
     />
   );
 
   return (
     <section aria-label={t("threads.steps.label")} className="app-card space-y-2 p-3">
       <header className="flex flex-wrap items-center gap-2 text-xs">
-        <WorkspaceLink route={appPaths.workflowRun(workflow, threadId)} placement="beside" className="app-link font-semibold" title={t("threads.steps.openRun")}>
-          {workflowName ?? t("threads.workflow.unnamed")}
-        </WorkspaceLink>
+        <span className="app-text font-semibold">{workflowName ?? t("threads.workflow.unnamed")}</span>
+        {/* The run graph beside the Run (WD-4, D-1); the header's link opens the Workflow itself. */}
+        <AppButton variant="secondary" size="xs" title={t("threads.steps.openRun")} onClick={() => { workspace.open(appPaths.runGraph(threadId), { placement: "beside" }); }}>
+          {t("threads.steps.graph")}
+        </AppButton>
         {followed === null || (followed.active && !followed.completed)
           ? null
           : evidence(followed.completed ? followed.completed_entry : null, <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>)}
