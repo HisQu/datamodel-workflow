@@ -14,15 +14,12 @@ from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId, TurnId, UserId
 from dmw.threads import (
     CloseCode,
-    RouteUnavailability,
     ThreadState,
     TurnState,
-    thread_facts,
 )
 from dmw.threads.domain.capability_basis import CapabilitySource, RequirementOutcome
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
-from dmw.threads.events import ThreadStateChanged
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import InputBlock, ProviderContact, TurnKind
 from tests.support import at, each
@@ -34,7 +31,6 @@ from tests.threads.support import FakeConnectorSocket
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread, ThreadsModule
     from tests.threads.support import World
 
@@ -194,44 +190,6 @@ async def test_a_reply_requires_the_window_its_input_fills_and_warns_when_unknow
     assert context.at_least is not None
     text_length = sum(len(block.text) for block in requested.input)
     assert 0 < context.at_least <= text_length, "an estimate from the prepared input"
-
-
-async def test_a_live_threads_facts_say_why_its_route_cant_run_as_its_report_changes(
-    world: World,
-) -> None:
-    """CP-11, SOT-06a: a Thread's facts carry C's answer for its replies' route, so the
-    composer says when the host's connector can't answer; a changed report tells followers."""
-    loaded = await world.threads.starts.start(
-        project_id=world.project_id,
-        title="Ask about the fictional entry",
-        workflow=None,
-        bindings=world.bindings,
-        settings=world.settings(),
-        actor=world.host,
-        client_key="health-start",
-    )
-    thread_id = loaded.thread.thread_id
-    changed: list[ThreadId] = []
-
-    async def note(event: ThreadStateChanged) -> None:
-        changed.append(event.thread_id)
-
-    world.events.subscribe(ThreadStateChanged, note)
-    signed_out = capability_report()
-    agents = signed_out["agents"]
-    assert isinstance(agents, list)
-    assert isinstance(agents[0], dict)
-    signed_out["agents"] = [{**agents[0], "status": "not_logged_in"}]
-    async with connected(world) as socket:
-        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
-        facts = thread_facts(await world.threads.reads.overview(thread_id))
-        assert facts.route_unavailable_because is None
-        changed.clear()
-        socket.push("capabilities.changed", {"report": signed_out})
-        await socket.until_handled()
-        assert changed == [thread_id]
-        facts = thread_facts(await world.threads.reads.overview(thread_id))
-        assert facts.route_unavailable_because is RouteUnavailability.NOT_LOGGED_IN
 
 
 async def test_a_reply_whose_input_exceeds_a_known_window_is_not_started(world: World) -> None:

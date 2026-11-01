@@ -40,7 +40,6 @@ from dmw.threads.protocol.connector_messages import (
     TurnStatusMessage,
 )
 from dmw.threads.protocol.envelope import ErrorMessage
-from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.protocol.tool_turns import ToolTurnFinished
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 
@@ -218,7 +217,7 @@ class MessageHandlers:
             if str(key) in live_sessions:
                 await connection.send(
                     outbound.session_close(
-                        parts.now(), str(key), _close_reason(session.close_reason)
+                        parts.now(), str(key), outbound.close_reason_of(session.close_reason)
                     )
                 )
             else:
@@ -497,10 +496,3 @@ class MessageHandlers:
 def _shown(pending: PendingToolApproval | None) -> object:
     """What the Thread shows of a waiting request: each attempt renews only its expiry."""
     return None if pending is None else pending.model_dump(exclude={"expires_at"})
-
-
-def _close_reason(stored: str | None) -> AgentSessionCloseReason:
-    try:
-        return AgentSessionCloseReason(stored or AgentSessionCloseReason.RESET.value)
-    except ValueError:
-        return AgentSessionCloseReason.RESET
