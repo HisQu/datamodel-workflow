@@ -1,5 +1,5 @@
-"""What the group services' tests share: a project's starter group, a check's answer, the
-code of a refusal, and a lower manager's group."""
+"""What the group services' tests share: a check's answer, the code of a refusal, and a lower
+manager's group. A project's starter group is `tests.accounts.support.project_group`."""
 
 from __future__ import annotations
 
@@ -17,16 +17,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts import AccountsModule, Action, Principal, Project, User
     from dmw.accounts.domain.identifiers import GroupId
-    from dmw.accounts.domain.permission_sets import SystemGroup
     from dmw.kernel.errors import ErrorCode
-    from dmw.kernel.ids import ProjectId
-
-
-async def starter(
-    accounts: AccountsModule, viewer: Principal, project_id: ProjectId, system: SystemGroup
-) -> GroupId:
-    view = await accounts.access_lists.project_list(viewer, project_id)
-    return next(group.group.id for group in view.access.groups if group.system is system)
 
 
 async def may(accounts: AccountsModule, user: User, action: Action, project: Project) -> bool:

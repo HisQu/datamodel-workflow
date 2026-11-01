@@ -390,7 +390,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             clock=clock,
             reader=reader,
             guard=GroupGuard(
-                storage=storage, reader=reader, access=access, clock=clock, events=events
+                storage=storage,
+                reader=reader,
+                access=access,
+                clock=clock,
+                events=events,
+                history=history,
             ),
             companion_revoker=companion_login.user_disabled if companion_login else None,
         ),

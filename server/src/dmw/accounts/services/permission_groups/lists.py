@@ -75,7 +75,12 @@ class GroupListService:
         self._clock = clock
         self._history = history
         self._guard = GroupGuard(
-            storage=storage, reader=reader, access=access, clock=clock, events=events
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            events=events,
+            history=history,
         )
 
     # ------------------------------------------------------- order and inclusion
@@ -161,7 +166,9 @@ class GroupListService:
             group_record(group, overrides=overrides, reason=reason),
             actor=principal.user_id,
         )
-        await self._guard.access_changed(state, group_id, in_project=project_id)
+        await self._guard.access_changed(
+            state, group_id, actor=principal.user_id, in_project=project_id
+        )
 
     async def exclude(self, principal: Principal, project_id: ProjectId, group_id: GroupId) -> None:
         """Stop including an installation group in the project."""
@@ -178,4 +185,6 @@ class GroupListService:
             group_record(group),
             actor=principal.user_id,
         )
-        await self._guard.access_changed(state, group_id, in_project=project_id)
+        await self._guard.access_changed(
+            state, group_id, actor=principal.user_id, in_project=project_id
+        )

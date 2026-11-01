@@ -19,13 +19,14 @@ from dmw.accounts import (
 from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
 from dmw.accounts.domain.permission_sets import Permission, SystemGroup, grants_of
 from dmw.kernel.errors import DmwError, ErrorCode
-from tests.accounts.permission_groups.support import leads, may, refusal_code, starter
+from tests.accounts.permission_groups.support import leads, may, refusal_code
 from tests.accounts.support import (
     PASSWORD,
     create_project,
     email,
     invite_and_accept,
     principal_of,
+    project_group,
     set_up_administrator,
 )
 
@@ -108,7 +109,7 @@ async def test_accepting_rechecks_what_the_inviter_may_give(accounts: AccountsMo
             membership=InvitedMembership(project.id, ProjectRole.CONTRIBUTOR),
         ),
     )
-    contributors = await starter(accounts, admin, project.id, SystemGroup.CONTRIBUTORS)
+    contributors = await project_group(accounts, ada, project.id, SystemGroup.CONTRIBUTORS)
     await accounts.groups.set_grants(
         admin,
         contributors,

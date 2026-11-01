@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.group_management import (
+    held_everywhere,
     may_manage_group,
     scope_list,
     ungivable,
@@ -16,6 +17,7 @@ from dmw.accounts.domain.group_management import (
 from dmw.accounts.domain.permission_history import GroupChangeRecord
 from dmw.accounts.domain.permission_sets import (
     Grant,
+    Permission,
     SystemGroup,
 )
 from dmw.accounts.domain.permission_state import (
@@ -42,6 +44,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, UserId
@@ -52,9 +55,9 @@ _KEPT_ACTIVE = frozenset({SystemGroup.ADMINISTRATORS, SystemGroup.PROJECT_ADMINI
 
 @final
 class GroupGuard:
-    __slots__ = ("_access", "_clock", "_events", "_reader", "_storage")
+    __slots__ = ("_access", "_clock", "_events", "_history", "_reader", "_storage")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the module's services, by keyword
         self,
         *,
         storage: AccountRecords,
@@ -62,7 +65,9 @@ class GroupGuard:
         access: AccessControl,
         clock: Clock,
         events: EventBus,
+        history: PermissionHistoryService,
     ) -> None:
+        self._history = history
         self._events = events
         self._storage = storage
         self._reader = reader
@@ -74,12 +79,18 @@ class GroupGuard:
         state: PermissionState,
         group_id: GroupId,
         *,
+        actor: UserId,
         in_project: ProjectId | None = None,
         people: frozenset[UserId] | None = None,
     ) -> None:
-        """Tell other modules whose access through the group may have changed, and where
-        (SOT-01c): `people` given, or everyone the group reaches; `in_project`, or the
-        group's own project, or every project for an installation group."""
+        """After a write through the group, `state` being the one before it. Whoever may no
+        longer view a project stops curating its items there, so a curation doesn't come back
+        when they return, as leaving a project ended it (FR-ACCESS-3). Then tell other
+        modules whose access may have changed, and where (SOT-01c): `people` given, or
+        everyone the group reaches; `in_project`, or the group's own project, or every
+        project for an installation group."""
+        affected = people if people is not None else await self.people_of(state, group_id)
+        await self._end_item_curations_lost(state, affected, actor=actor)
         if people is None and system_of(state, group_id) is not SystemGroup.EVERYONE:
             people = state.people_in(group_id)
         group = state.groups.get(group_id)
@@ -91,6 +102,26 @@ class GroupGuard:
                 at=self._clock.now(),
             )
         )
+
+    async def _end_item_curations_lost(
+        self, before: PermissionState, people: Iterable[UserId], *, actor: UserId
+    ) -> None:
+        after = await self._reader.whole()
+        view = Grant(Permission.VIEW)
+        for user_id in people:
+            lost = {
+                scoped.project_id
+                for scoped in held_everywhere(before, user_id) - held_everywhere(after, user_id)
+                if scoped.grant == view and scoped.project_id is not None
+            }
+            for project_id in lost:
+                for assignment in await self._storage.curator_assignments.list_for(
+                    project_id, user_id=user_id
+                ):
+                    if assignment.scope.item_id is not None and (
+                        await self._storage.curator_assignments.delete(project_id, assignment.id)
+                    ):
+                        await self._history.curation_revoked(assignment, actor=actor)
 
     async def keep_on_leaving_everywhere(self, state: PermissionState, user_id: UserId) -> None:
         """Before an account stops being active: the installation keeps an active

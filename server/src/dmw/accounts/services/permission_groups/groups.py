@@ -77,7 +77,12 @@ class PermissionGroupService:
         self._clock = clock
         self._history = history
         self._guard = GroupGuard(
-            storage=storage, reader=reader, access=access, clock=clock, events=events
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            events=events,
+            history=history,
         )
 
     # ------------------------------------------------------------- the groups
@@ -173,7 +178,7 @@ class PermissionGroupService:
         if not await self._storage.groups.replace(changed):
             raise group_not_found()
         if parent_id != current.parent_id:
-            await self._guard.access_changed(state, group_id)
+            await self._guard.access_changed(state, group_id, actor=principal.user_id)
         await self._history.group_recorded(
             current.project_id,
             PermissionChange.GROUP_CHANGED,
@@ -203,7 +208,7 @@ class PermissionGroupService:
         await self._storage.group_members.delete_all_in(group_id)
         await self._storage.group_permissions.delete(group_id)
         await self._storage.groups.delete(group_id)
-        await self._guard.access_changed(state, group_id)
+        await self._guard.access_changed(state, group_id, actor=principal.user_id)
         await self._history.group_recorded(
             group.project_id,
             PermissionChange.GROUP_REMOVED,
@@ -234,7 +239,7 @@ class PermissionGroupService:
         await self._storage.group_permissions.set_grants(
             group_id, grants, changed_by=principal.user_id, changed_at=self._clock.now()
         )
-        await self._guard.access_changed(state, group_id)
+        await self._guard.access_changed(state, group_id, actor=principal.user_id)
         await self._history.group_recorded(
             group.project_id,
             PermissionChange.GROUP_GRANTS_CHANGED,

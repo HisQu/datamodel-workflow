@@ -19,13 +19,14 @@ from dmw.accounts import (
 from dmw.accounts.domain.permission_sets import Grant, Override, Permission, SystemGroup, grants_of
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
-from tests.accounts.permission_groups.support import leads, may, refusal_code, starter
+from tests.accounts.permission_groups.support import leads, may, refusal_code
 from tests.accounts.support import (
     CLIENT_ADDRESS,
     TEST_CURATABLE_ITEM_KINDS,
     create_project,
     invite_and_accept,
     principal_of,
+    project_group,
     set_up_administrator,
 )
 
@@ -64,7 +65,7 @@ async def test_putting_someone_into_contributors_lets_them_propose_and_taking_th
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
     pia = await invite_and_accept(accounts, ada, "pia.person")
-    contributors = await starter(accounts, admin, project.id, SystemGroup.CONTRIBUTORS)
+    contributors = await project_group(accounts, ada, project.id, SystemGroup.CONTRIBUTORS)
 
     before = await may(accounts, pia, Action.PROPOSE_CHANGE, project)
     await accounts.group_members.add_member(admin, contributors, pia.id)
@@ -82,7 +83,7 @@ async def test_a_manager_cannot_give_what_they_dont_hold(accounts: AccountsModul
     lea = await invite_and_accept(accounts, ada, "lea.lead")
     pia = await invite_and_accept(accounts, ada, "pia.person")
     await leads(accounts, admin, project, lea)
-    readers = await starter(accounts, admin, project.id, SystemGroup.READERS)
+    readers = await project_group(accounts, ada, project.id, SystemGroup.READERS)
     await accounts.groups.set_grants(
         admin, readers, grants_of(Permission.VIEW, Permission.RELEASE), reason=None
     )
@@ -126,7 +127,7 @@ async def test_switching_on_the_servers_keys_needs_a_reason(accounts: AccountsMo
     ada = await set_up_administrator(accounts)
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
-    contributors = await starter(accounts, admin, project.id, SystemGroup.CONTRIBUTORS)
+    contributors = await project_group(accounts, ada, project.id, SystemGroup.CONTRIBUTORS)
     keys = grants_of(Permission.VIEW, Permission.PROPOSE, Permission.SERVER_KEYS)
 
     without = await refusal_code(accounts.groups.set_grants(admin, contributors, keys, reason=None))
@@ -150,7 +151,9 @@ async def test_a_projects_administrators_keep_a_direct_active_member(
     ada = await set_up_administrator(accounts)
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
-    administrators = await starter(accounts, admin, project.id, SystemGroup.PROJECT_ADMINISTRATORS)
+    administrators = await project_group(
+        accounts, ada, project.id, SystemGroup.PROJECT_ADMINISTRATORS
+    )
 
     code = await refusal_code(accounts.group_members.remove_member(admin, administrators, ada.id))
 
@@ -209,8 +212,10 @@ async def test_the_access_panel_names_the_group_that_gives_a_permission_and_thos
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
     dora = await invite_and_accept(accounts, ada, "dora.contributor", project=project)
-    contributors = await starter(accounts, admin, project.id, SystemGroup.CONTRIBUTORS)
-    administrators = await starter(accounts, admin, project.id, SystemGroup.PROJECT_ADMINISTRATORS)
+    contributors = await project_group(accounts, ada, project.id, SystemGroup.CONTRIBUTORS)
+    administrators = await project_group(
+        accounts, ada, project.id, SystemGroup.PROJECT_ADMINISTRATORS
+    )
 
     view = await accounts.access_lists.person_panel(admin, project.id, dora.id)
 
@@ -228,8 +233,8 @@ async def test_reviewing_needs_curate_for_the_kind_and_view(accounts: AccountsMo
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
     rob = await invite_and_accept(accounts, ada, "rob.reviewer")
-    curators = await starter(accounts, admin, project.id, SystemGroup.CURATORS)
-    readers = await starter(accounts, admin, project.id, SystemGroup.READERS)
+    curators = await project_group(accounts, ada, project.id, SystemGroup.CURATORS)
+    readers = await project_group(accounts, ada, project.id, SystemGroup.READERS)
     kind = min(TEST_CURATABLE_ITEM_KINDS, key=str)
     item = ItemResource(project_id=project.id, item_kind=kind, item_id=ItemId.generate())
 
@@ -248,7 +253,7 @@ async def test_the_history_says_what_someone_held_at_a_time(
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
     pia = await invite_and_accept(accounts, ada, "pia.person")
-    contributors = await starter(accounts, admin, project.id, SystemGroup.CONTRIBUTORS)
+    contributors = await project_group(accounts, ada, project.id, SystemGroup.CONTRIBUTORS)
 
     clock.advance(timedelta(minutes=1))
     await accounts.group_members.add_member(admin, contributors, pia.id)
@@ -272,8 +277,8 @@ async def test_suggestions_for_a_group_leave_out_its_members_and_need_managing_i
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
     dora = await invite_and_accept(accounts, ada, "dora.contributor", project=project)
-    contributors = await starter(accounts, admin, project.id, SystemGroup.CONTRIBUTORS)
-    readers = await starter(accounts, admin, project.id, SystemGroup.READERS)
+    contributors = await project_group(accounts, ada, project.id, SystemGroup.CONTRIBUTORS)
+    readers = await project_group(accounts, ada, project.id, SystemGroup.READERS)
 
     for_readers = await accounts.group_members.suggest(admin, readers, "dora", CLIENT_ADDRESS)
     for_contributors = await accounts.group_members.suggest(
@@ -296,7 +301,7 @@ async def test_the_reviewers_of_an_item_are_who_may_review_it_now(
     project = await create_project(accounts, ada, "Fictional letters")
     dora = await invite_and_accept(accounts, ada, "dora.contributor", project=project)
     rob = await invite_and_accept(accounts, ada, "rob.reviewer", project=project)
-    curators = await starter(accounts, admin, project.id, SystemGroup.CURATORS)
+    curators = await project_group(accounts, ada, project.id, SystemGroup.CURATORS)
     await accounts.group_members.add_member(admin, curators, rob.id)
     kind = min(TEST_CURATABLE_ITEM_KINDS, key=str)
 
@@ -311,7 +316,7 @@ async def test_dmws_own_groups_keep_their_names(accounts: AccountsModule) -> Non
     ada = await set_up_administrator(accounts)
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
-    readers = await starter(accounts, admin, project.id, SystemGroup.READERS)
+    readers = await project_group(accounts, ada, project.id, SystemGroup.READERS)
 
     code = await refusal_code(
         accounts.groups.change(admin, readers, name=GroupName("Fictional guests"), parent_id=None)

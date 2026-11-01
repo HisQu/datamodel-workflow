@@ -92,7 +92,12 @@ class GroupMemberService:
         self._clock = clock
         self._history = history
         self._guard = GroupGuard(
-            storage=storage, reader=reader, access=access, clock=clock, events=events
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            events=events,
+            history=history,
         )
         self._suggestion_throttle = suggestion_throttle
 
@@ -144,6 +149,11 @@ class GroupMemberService:
             if group.project_id is None
             else await self._storage.users.find_joinable(user_id)
         )
+        if user is None and user_id == principal.user_id:
+            # Only the installation is in no list of joinable accounts and acts itself: it
+            # puts itself into its own project's groups, as loading the DMW library does.
+            user = await self._storage.users.find_installation()
+            user = user if user is not None and user.id == user_id else None
         if user is None:
             raise not_found(
                 ResourceKindName.ACCOUNT, "No active account has this ID. Invite them instead."
@@ -175,7 +185,9 @@ class GroupMemberService:
             actor=principal.user_id,
             user_id=user_id,
         )
-        await self._guard.access_changed(state, group_id, people=frozenset({user_id}))
+        await self._guard.access_changed(
+            state, group_id, actor=principal.user_id, people=frozenset({user_id})
+        )
 
     async def remove_member(self, principal: Principal, group_id: GroupId, user_id: UserId) -> None:
         """Take a person out of a group. Their highest group in the list must be below the
@@ -219,4 +231,6 @@ class GroupMemberService:
             actor=principal.user_id,
             user_id=user_id,
         )
-        await self._guard.access_changed(state, group_id, people=frozenset({user_id}))
+        await self._guard.access_changed(
+            state, group_id, actor=principal.user_id, people=frozenset({user_id})
+        )

@@ -37,7 +37,7 @@ from dmw.accounts.domain.invitations import (
     InvitationPreview,
     InvitationState,
 )
-from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
+from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE, SystemGroup
 from dmw.accounts.domain.permissions import (
     Action,
     InstallationResource,
@@ -143,19 +143,20 @@ class InvitationService:
         await self._authority.require_may_manage(principal, terms.account_role, terms.membership)
         if terms.membership is not None:
             await existing_project(self._storage.projects, terms.membership.project_id)
-        await self._authority.require_may_give(
-            principal, terms.account_role, terms.membership, terms.groups
-        )
         by_account_administrator = await self._access.can(
             principal, Action.MANAGE_ACCOUNTS, InstallationResource()
         )
         if terms.groups:
+            # Which groups an invitation may name at all says why more plainly than the rank.
             check_invitation_groups(
                 terms.groups,
                 {group.id: group for group in await self._storage.groups.list_by_ids(terms.groups)},
                 project_id=terms.membership.project_id if terms.membership is not None else None,
                 by_account_administrator=by_account_administrator,
             )
+        await self._authority.require_may_give(
+            principal, terms.account_role, terms.membership, terms.groups
+        )
         existing = await self._storage.users.find_by_email(terms.email)
         # Only an unverified pending placeholder can be claimed by accepting (`claim_invited`).
         if existing is not None and (
@@ -223,10 +224,17 @@ class InvitationService:
         )
         if project_id is not None:
             candidates += await self._storage.groups.list_project_groups(project_id)
+        # Everyone is every account, and the Administrators are the account role's to choose.
+        implicit = {
+            record.group_id
+            for record in await self._storage.group_permissions.list_for(g.id for g in candidates)
+            if record.system in {SystemGroup.ADMINISTRATORS, SystemGroup.EVERYONE}
+        }
         return [
             group
             for group in candidates
-            if may_name_in_invitation(
+            if group.id not in implicit
+            and may_name_in_invitation(
                 group, project_id=project_id, by_account_administrator=by_account_administrator
             )
         ]
