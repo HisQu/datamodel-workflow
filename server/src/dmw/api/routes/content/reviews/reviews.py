@@ -15,7 +15,7 @@ from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Request
 
-from dmw.accounts import Action, InstallationResource
+from dmw.accounts import Action, InstallationResource, ProjectResource
 from dmw.api.content_ports import AccountsHistoricalActors
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
@@ -25,16 +25,21 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
+from dmw.api.routes.content.reviews.imported_review_bodies import ImportedReviewBody
 from dmw.api.routes.content.reviews.review_bodies import (
     ConflictCheckBody,
     DecisionRequestBody,
-    ImportedReviewBody,
     MergeRequestBody,
     ReviewListEntryBody,
     ReviewViewBody,
 )
 from dmw.content.public.project import ItemLocation
-from dmw.content.public.reviews import ReviewDecisionKind, ReviewListView, ReviewView
+from dmw.content.public.reviews import (
+    ReviewDecisionKind,
+    ReviewListView,
+    ReviewView,
+    review_actions,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -63,6 +68,7 @@ reviews_router = APIRouter(tags=["reviews"])
 async def read_review(
     change_set_id: str,
     caller: Caller,
+    request: Request,
     *,
     merge_blocks: Annotated[
         bool,
@@ -77,7 +83,7 @@ async def read_review(
     await caller.require(Action.READ_PROJECT, project_id)
     view = await _review_view(caller, change_set, project_id, touched, merge_blocks=merge_blocks)
     return await _review_body(
-        caller, view, historical_review=await _imported_review(change_set, caller)
+        request, caller, view, historical_review=await _imported_review(change_set, caller)
     )
 
 
@@ -96,7 +102,7 @@ async def decide(
     )
     if await _answered_in_review_step(request, caller, change_set, answer):
         return await _review_body(
-            caller, await _review_view(caller, change_set, project_id, touched)
+            request, caller, await _review_view(caller, change_set, project_id, touched)
         )
     # No Thread step decides this change set yet (made outside a Workflow): module B
     # decides directly until ensured review Threads exist (one_owner_baseline.toml).
@@ -111,7 +117,7 @@ async def decide(
         reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
         second_reviewer_required=await caller.second_reviewer_required(project_id),
     )
-    return await _review_body(caller, view)
+    return await _review_body(request, caller, view)
 
 
 @reviews_router.post(
@@ -154,7 +160,7 @@ async def merge(
     if await _answered_in_review_step(request, caller, change_set, answer):
         # The Workflow's merge step has merged by now, as the curator who asked.
         return await _review_body(
-            caller, await _review_view(caller, change_set, project_id, touched)
+            request, caller, await _review_view(caller, change_set, project_id, touched)
         )
     # No Thread step decides this change set yet: as in `decide`.
     covered = await caller.covered_for_decision(project_id, touched, ReviewDecisionKind.MERGE)
@@ -171,7 +177,7 @@ async def merge(
         second_reviewer_required=await caller.second_reviewer_required(project_id),
         release=body.release(),
     )
-    return await _review_body(caller, view)
+    return await _review_body(request, caller, view)
 
 
 @reviews_router.post(
@@ -252,13 +258,27 @@ async def _review_context(
 
 
 async def _review_body(
-    caller: ContentCaller, view: ReviewView, *, historical_review: ImportedReviewBody | None = None
+    request: Request,
+    caller: ContentCaller,
+    view: ReviewView,
+    *,
+    historical_review: ImportedReviewBody | None = None,
 ) -> ReviewViewBody:
-    """Accounts owns names; membership cannot name an installation or a former member."""
+    """Accounts owns names; membership cannot name an installation or a former member. B
+    decides the caller's actions, with A's permission in the change set's own project and C's
+    answer whether the Run's review step that decides it takes an answer."""
     proposer = view.change_set.record.opened_by
     names = await caller.accounts.users.display_names([proposer])
+    may_propose = await caller.accounts.access.can(
+        caller.principal, Action.PROPOSE_CHANGE, ProjectResource(view.change_set.project_id)
+    )
+    step = application_resources(request).threads.change_set_reviews
+    answering = await step.subject_refusal(view.change_set.record.change_set_id)
     return ReviewViewBody.of(
-        view, proposer_name=names.get(proposer), historical_review=historical_review
+        view,
+        actions=review_actions(view, may_propose=may_propose, answering=answering),
+        proposer_name=names.get(proposer),
+        historical_review=historical_review,
     )
 
 

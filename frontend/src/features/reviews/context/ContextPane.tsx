@@ -56,7 +56,7 @@ export default function ContextPane({
   const discussionHeadingId = useId();
   const people = useMemberNames(review.changeSet.projectId);
   const name = (userId: string) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId));
-  const covered = new Set(review.summary.callerCovered.map((item) => item.itemId));
+  const covered = new Set(review.summary.callerCurates.map((item) => item.itemId));
   const unitItems = unit.kind === "item" ? [{ itemId: unit.key.slice(5) }] : unit.items;
   const items = unitItems.flatMap((entry) => review.items.filter((item) => item.itemId === entry.itemId));
   const others = marks.filter((mark) => mark.unitKey === unit.key);
