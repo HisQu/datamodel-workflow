@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from dmw.accounts.domain.groups import with_enclosing_groups
+from dmw.accounts.domain.groups import with_enclosing_groups, with_inner_groups
 from dmw.accounts.domain.permission_sets import (
     SystemGroup,
     granted_here,
@@ -165,16 +165,10 @@ class PermissionState:
 
     def people_in(self, group_id: GroupId) -> frozenset[UserId]:
         """Its members and the members of every group inside it."""
-        inside = {group_id}
-        changed = True
-        while changed:
-            changed = False
-            for candidate, group in self.groups.items():
-                if group.parent_id in inside and candidate not in inside:
-                    inside.add(candidate)
-                    changed = True
         return frozenset(
-            person for member_group in inside for person in self.members.get(member_group, ())
+            person
+            for member_group in with_inner_groups((group_id,), self.groups)
+            for person in self.members.get(member_group, ())
         )
 
     def own_grants(self, group_id: GroupId) -> GrantSet:
