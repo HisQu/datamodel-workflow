@@ -87,7 +87,8 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
 
 async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecord) -> None:
     """Make a pending proposal's branch at its base unless it exists or was closed: scrap
-    and merge close it in Git, leaving an archive ref, before they write the record."""
+    and merge close it in Git, leaving an archive ref, before they write the record. The
+    ref transaction that makes it holds both archive refs absent, so no close comes between."""
     current = await _open_for_commits(context, record)
     if current is None or current.proposal_ready:
         return
@@ -95,20 +96,20 @@ async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecor
     def create_branch() -> None:
         store = context.open_store(record.collection_id)
         branch = change_set_branch_reference(record.change_set_id)
-        archives = (
+        archives = [
             change_set_archive_reference(record.change_set_id, outcome)
             for outcome in ChangeSetArchiveOutcome
-        )
-        if any(store.read_reference(name) is not None for name in (branch, *archives)):
+        ]
+        if store.read_reference(branch) is not None:
             return
+        absent = [ReferenceUpdate(name=archive, expected=None, new=None) for archive in archives]
         try:
             store.update_references(
-                [ReferenceUpdate(name=branch, expected=None, new=record.base_commit)]
+                [ReferenceUpdate(name=branch, expected=None, new=record.base_commit), *absent]
             )
         except DmwError as error:
-            if (
-                error.code is not ErrorCode.CONTENT_VERSION_CONFLICT
-                or store.read_reference(branch) is None
+            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT or all(
+                store.read_reference(name) is None for name in (branch, *archives)
             ):
                 raise
 
