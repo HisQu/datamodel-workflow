@@ -1,0 +1,49 @@
+# The MVP's three acceptance runs (Q-141)
+
+Johannes decided on 1 Nov (Q-141, "yes we already agreed on 3") that three end-to-end runs prove
+the MVP, one for each acceptance criterion he set on 20 Oct. UC-1 to UC-10 run beside them as a
+non-blocking regression list. Each run has two halves:
+
+- **The WP8b test**, `server/tests/e2e/test_acceptance_script.py`. It runs the build plan's
+  acceptance script (`docs/components/processes-build-plan.md#acceptance-script`) over the API,
+  with the fake connector standing in for the PC and the LLM. Every merge gate runs it in the
+  server suite's rest shard. A builder's gate runs it when `server/seed/processes/` changes.
+- **A walk.** The walk does the people's part in the browser, on the staged world
+  `tests.e2e.acceptance_world`. That world holds what the fake connector did through the
+  script's own steps.
+
+| Run | Criterion | Walk | What a person does in it |
+|---|---|---|---|
+| A | The whole v1 development workflow is modelled as processes | `run-a-v1-workflow.json` | Sees the Workflows and the modelling Workflow's steps, tool and skill. Merges the guideline the tool proposed. Starts a Run. Hands the host role to Konrad, who takes it over. |
+| B | The SHACL and consistency layers work | `run-b-checks.json` | Sees the first model change blocked by its consistency and shapes checks, with its triple diff. Merges the corrected one. Sees the new class in the data model. |
+| C | You can talk with the LLM about the processes, and the processes are data that can be changed | `run-c-change-process.json` | Sees the request and the agent's process change. Merges it. Forks the Run onto the new version, where annotate runs again. Saves the Run as a Workflow. |
+
+## Run them
+
+All three walks share one seed, so they run as one fleet job, in this order:
+
+```sh
+just sandbox walk scripts/sandbox_runner/walks/acceptance/run-a-v1-workflow.json scripts/sandbox_runner/walks/acceptance/run-b-checks.json scripts/sandbox_runner/walks/acceptance/run-c-change-process.json
+just gate --tests tests/e2e/test_acceptance_script.py   # the WP8b test alone
+```
+
+A walk that stops at an action is a finding. Never mark the action `optional` to get past it.
+
+## The real-agent variants (not run)
+
+`real-agent-run-a.json` and `real-agent-run-c.json` are Runs A and C with a real agent on Ada's PC.
+They wait for Johannes's word on when they run and with which connections. They run on a held
+stack, driven from this PC:
+
+```sh
+just sandbox up --run acceptance-real --seed staged:tests.e2e.acceptance_world --for 120
+node frontend/scripts/sandbox/drive.ts scripts/sandbox_runner/walks/acceptance/real-agent-run-a.json --origin <READY origin> --accounts .local/sandbox.runs/acceptance-real/accounts.json --out .local/sandbox.runs/acceptance-real/run-a
+just sandbox down --run acceptance-real
+```
+
+Both have never run. Three things are unverified:
+- the LLM choice in the start form (`Choose`, `Search LLMs`, the first option): pick the
+  connection Johannes names;
+- how long the agent's turns take (the `wait`s);
+- in Run C, the Run titles it looks for, starting the on-request "Talk to the process
+  assistant" step, and the link to the agent's change set (its title should name offices).

@@ -1,0 +1,135 @@
+{
+  "seed": "staged:tests.e2e.acceptance_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/threads", "wait": 2000},
+        {"click": "/^Project/", "role": "button", "wait": 800},
+        {"click": "Fictional demo", "exact": true, "role": "menuitem", "wait": 2500},
+        {"dump": true, "full": true, "goto": "/workflows", "shot": "a-01-workflows", "wait": 4000},
+        {"hover": "Modelling mode: annotate and model"},
+        {"hover": "Build the annotation guideline"},
+        {"hover": "Improve this process"},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@modelling-workflow",
+          "shot": "a-02-modelling-workflow",
+          "wait": 6000
+        },
+        {"hover": "Annotate the entry for modelling"},
+        {"hover": "Review the annotations"},
+        {"hover": "Propose the model change"},
+        {"hover": "Run the checks"},
+        {
+          "click": "/Prepare the entry/",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "shot": "a-03-preparation-expanded",
+          "wait": 3000
+        },
+        {"hover": "Expand abbreviations"},
+        {
+          "click": "Propose the model change",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "shot": "a-04-step-skills",
+          "wait": 3000
+        },
+        {"hover": "ontology-lookup"},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@guideline",
+          "shot": "a-05-guideline-run",
+          "wait": 5000
+        },
+        {"hover": "Render the annotation guideline"},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@guideline-review",
+          "shot": "a-06-guideline-review",
+          "wait": 6000
+        },
+        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {"fill": "The guideline reads right.", "label": "Why merge this version?"},
+        {
+          "click": "Merge this version",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 1,
+          "role": "button",
+          "shot": "a-07-guideline-merged",
+          "wait": 6000
+        },
+        {"hover": "Findings below are as they were at the merge."},
+        {"goto": "/workflows", "wait": 4000},
+        {"click": "Build the annotation guideline", "nth": 0, "role": "link", "wait": 5000},
+        {
+          "click": "Run this Workflow…",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "shot": "a-08-start-form",
+          "wait": 4000
+        },
+        {
+          "click": "Start",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "a-09-run-started",
+          "wait": 6000
+        },
+        {"hover": "Render the annotation guideline"},
+        {"goto": "@guideline", "wait": 4000},
+        {"click": "Hand off…", "nth": 0, "role": "button", "wait": 2000},
+        {"label": "To", "select": "Konrad Quellenfeld"},
+        {"click": "Pass the host role", "nth": 0, "wait": 500},
+        {
+          "click": "Offer",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "a-10-host-role-offered",
+          "wait": 3000
+        },
+        {"hover": "Offer sent"}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@guideline",
+          "shot": "a-11-offer-for-konrad",
+          "wait": 5000
+        },
+        {
+          "click": "Take over",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "a-12-konrad-hosts",
+          "wait": 5000
+        },
+        {"hover": "Host role passed from Ada Fictional to Konrad Quellenfeld."}
+      ],
+      "as": "contributor",
+      "locale": "en-GB"
+    }
+  ]
+}

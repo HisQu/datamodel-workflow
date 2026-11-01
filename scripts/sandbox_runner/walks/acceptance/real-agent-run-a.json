@@ -1,0 +1,64 @@
+{
+  "seed": "staged:tests.e2e.acceptance_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/threads", "wait": 2000},
+        {"click": "/^Project/", "role": "button", "wait": 800},
+        {"click": "Fictional demo", "exact": true, "role": "menuitem", "wait": 2500},
+        {"goto": "/workflows", "wait": 4000},
+        {"click": "Build the annotation guideline", "nth": 0, "role": "link", "wait": 5000},
+        {"click": "Run this Workflow…", "nth": 0, "wait": 4000},
+        {
+          "click": "Start",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "ra-01-guideline-ran",
+          "wait": 90000
+        },
+        {"hover": "Annotation guideline from the current label list and ontology"},
+        {"goto": "/workflows", "wait": 4000},
+        {"click": "Modelling mode: annotate and model", "nth": 0, "role": "link", "wait": 5000},
+        {"click": "Run this Workflow…", "nth": 0, "wait": 4000},
+        {"click": "V12/0002", "nth": 0, "wait": 1500},
+        {"click": "Choose", "exact": true, "nth": 0, "role": "button", "wait": 2000},
+        {"fill": "claude", "label": "Search LLMs"},
+        {
+          "click": true,
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "selector": "[role='option']",
+          "shot": "ra-02-start-form",
+          "wait": 1500
+        },
+        {
+          "click": "Start",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "ra-03-annotated",
+          "wait": 240000
+        },
+        {
+          "click": "Confirm",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "ra-04-modelled-and-checked",
+          "wait": 300000
+        },
+        {"hover": "Run the checks"}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

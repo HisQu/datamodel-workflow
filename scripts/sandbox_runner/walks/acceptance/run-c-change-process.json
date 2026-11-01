@@ -1,0 +1,77 @@
+{
+  "seed": "staged:tests.e2e.acceptance_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@modelling",
+          "shot": "c-01-run-with-the-ask",
+          "wait": 5000
+        },
+        {"hover": "The annotate step should also mark offices; change the process."},
+        {"hover": "Proposed the prompt, step and Workflow edits."},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@process-review",
+          "shot": "c-02-process-review",
+          "wait": 6000
+        },
+        {"hover": "Mark offices when annotating"},
+        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {"fill": "Offices are worth marking.", "label": "Why merge this version?"},
+        {
+          "click": "Merge this version",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 1,
+          "role": "button",
+          "shot": "c-03-process-merged",
+          "wait": 6000
+        },
+        {"hover": "Findings below are as they were at the merge."},
+        {"goto": "@modelling", "wait": 5000},
+        {"click": "/^Fork/", "nth": 0, "role": "button", "wait": 3000},
+        {
+          "click": "Run the fork on the newest content version and the newest version of this Workflow",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "shot": "c-04-fork-onto-newest",
+          "wait": 3000
+        },
+        {"hover": "runs from here"},
+        {
+          "click": "Fork",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 1,
+          "role": "button",
+          "shot": "c-05-forked",
+          "wait": 6000
+        },
+        {"hover": "Forked by"},
+        {"goto": "@modelling", "wait": 5000},
+        {"click": "Save as Workflow", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {"fill": "Model an entry, with offices", "label": "Name of the Workflow"},
+        {
+          "click": "Propose Workflow",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "c-06-saved-as-workflow",
+          "wait": 6000
+        },
+        {"hover": "Saved from Run"}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

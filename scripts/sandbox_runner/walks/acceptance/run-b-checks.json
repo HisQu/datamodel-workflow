@@ -1,0 +1,69 @@
+{
+  "seed": "staged:tests.e2e.acceptance_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@blocked",
+          "shot": "b-01-blocked-run-checks",
+          "wait": 5000
+        },
+        {"hover": "Run the checks"},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@blocked-review",
+          "shot": "b-02-blocked-review",
+          "wait": 6000
+        },
+        {"hover": "This version cannot be merged"},
+        {"hover": "Inconsistent checks:"},
+        {"hover": "New shapes violations, and test data the change breaks:"},
+        {
+          "click": "Fictional petitions core",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "shot": "b-03-triple-diff",
+          "wait": 3000
+        },
+        {"hover": "ParishChurch"},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@model-review",
+          "shot": "b-04-clean-review",
+          "wait": 6000
+        },
+        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {
+          "fill": "Clean now: Ortwin is a person and the church has its diocese.",
+          "label": "Why merge this version?"
+        },
+        {
+          "click": "Merge this version",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 1,
+          "role": "button",
+          "shot": "b-05-model-merged",
+          "wait": 6000
+        },
+        {"hover": "Findings below are as they were at the merge."},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "/data-model",
+          "shot": "b-06-data-model",
+          "wait": 6000
+        },
+        {"hover": "Parish church"}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}
