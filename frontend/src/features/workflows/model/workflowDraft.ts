@@ -19,6 +19,9 @@ export type Binding = ApiSchema<"InputBinding">;
 export type WorkflowRole = ApiSchema<"WorkflowRole">;
 export type StepStart = ApiSchema<"StepStart">;
 
+/** Between a destination's flat step key and its input (`<flat key>.<input>`). */
+const DESTINATION_SEPARATOR = ".";
+
 export type WorkflowDraftAction =
   /** A pinned step or Workflow version; `name` suggests its key. */
   | { readonly type: "add"; readonly use: { readonly kind: "step" | "workflow"; readonly reference: string }; readonly role: WorkflowRole; readonly name: string }
@@ -55,7 +58,11 @@ export function workflowDraft(definition: WorkflowContent, action: WorkflowDraft
     case "setStart":
       return withStepUse(definition, action.key, (step) => ({ ...step, start: action.start }));
     case "bind":
-      return withStepUse(definition, action.key, (step) => ({ ...step, input_bindings: { ...step.input_bindings, [action.slot]: action.from } }));
+      // A wire fills the input: it is no Workflow input any more, and a run isn't asked for it (S4-G1, Sol r1).
+      return withoutInput(
+        withStepUse(definition, action.key, (step) => ({ ...step, input_bindings: { ...step.input_bindings, [action.slot]: action.from } })),
+        `${action.key}${DESTINATION_SEPARATOR}${action.slot}`,
+      );
     case "unbind":
       return withStepUse(definition, action.key, (step) => ({ ...step, input_bindings: without(step.input_bindings, action.slot) }));
     case "repin":
@@ -75,11 +82,45 @@ export function workflowDraft(definition: WorkflowContent, action: WorkflowDraft
 }
 
 function withDefault(definition: WorkflowContent, destination: string, value: WorkflowInputDeclaration["default"], declared: readonly WorkflowInputDeclaration[] | null): WorkflowContent {
-  const holds = (inputs: readonly WorkflowInputDeclaration[] | null | undefined): inputs is readonly WorkflowInputDeclaration[] => inputs?.some((input) => input.destination === destination) === true;
-  // No default where the draft stores none is no change: nothing is stored for it.
-  const inputs = holds(definition.declared_inputs) ? definition.declared_inputs : holds(declared) && value !== null ? declared : null;
-  if (inputs === null) return definition;
+  const stored = definition.declared_inputs ?? [];
+  const holds = (inputs: readonly WorkflowInputDeclaration[]) => inputs.some((input) => input.destination === destination);
+  let inputs: readonly WorkflowInputDeclaration[];
+  if (holds(stored)) {
+    inputs = stored;
+  } else if (value !== null && declared !== null && holds(declared)) {
+    // B's list may be a check behind the draft (Sol r1): the stored inputs keep their edits, and B's join them only for steps the draft still has.
+    const keys = new Set(definition.steps.map((step) => step.key));
+    const kept = new Set(stored.map((input) => input.destination));
+    inputs = [...stored, ...declared.filter((input) => !kept.has(input.destination) && keys.has(stepKeyOf(input.destination)))];
+  } else {
+    // No default where the draft stores none is no change: nothing is stored for it.
+    return definition;
+  }
   return { ...definition, declared_inputs: inputs.map((input) => (input.destination === destination ? { ...input, default: value } : input)) };
+}
+
+function withoutInput(definition: WorkflowContent, destination: string): WorkflowContent {
+  const stored = definition.declared_inputs;
+  if (stored === undefined || stored === null || !stored.some((input) => input.destination === destination)) return definition;
+  return { ...definition, declared_inputs: stored.filter((input) => input.destination !== destination) };
+}
+
+/** The Workflow's own step a destination (`<flat key>.<input>`) names: its first key; a sub-workflow's step is below it. */
+function stepKeyOf(destination: string): string {
+  return destination.split(DESTINATION_SEPARATOR, 1)[0] ?? destination;
+}
+
+/**
+ * The draft as it is saved: a Workflow opened without stored inputs, whose inputs reading it
+ * derives, stores none while it gives no default, so taking a default back leaves no change
+ * behind (WD-1+3 S4-G1, Sol r1). One that was opened with them keeps them.
+ */
+export function settledInputs(draft: WorkflowContent, opened: WorkflowContent): WorkflowContent {
+  const stored = draft.declared_inputs;
+  if ((opened.declared_inputs !== undefined && opened.declared_inputs !== null) || stored === undefined || stored === null) return draft;
+  if (stored.some((input) => input.default !== null && input.default !== undefined)) return draft;
+  const { declared_inputs: _derivedOnRead, ...withoutInputs } = draft;
+  return withoutInputs;
 }
 
 export function isStepUse(step: WorkflowStepEntry): step is StepUseEntry {

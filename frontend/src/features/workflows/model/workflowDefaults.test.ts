@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowContent, WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
 import { workflowChanges } from "./workflowChanges";
-import { workflowDraft } from "./workflowDraft";
+import { settledInputs, workflowDraft, type WorkflowDraftAction } from "./workflowDraft";
 
 /**
  * Spec (WD-1+3 S4-G1, orchestrator 31 Oct 15:21): an open required input gets a Workflow
@@ -52,6 +52,39 @@ describe("a Workflow default given in the editor", () => {
   it("stores nothing for an input B doesn't list, or for no default", () => {
     expect(workflowDraft(OPENED, { type: "setDefault", destination: "first.other", value: "A value.", declared: DECLARED })).toBe(OPENED);
     expect(workflowDraft(OPENED, { type: "setDefault", destination: "first.draft", value: null, declared: DECLARED })).toBe(OPENED);
+  });
+
+  it("leaves no change behind when the input is wired again (Sol r1)", () => {
+    const wired: WorkflowContent = { ...OPENED, steps: [{ key: "first", role: "main", step: CHECK, start: "automatic", input_bindings: {} }, { key: "second", role: "main", step: CHECK, start: "automatic", input_bindings: { draft: { from_step: "first", part: "result" } } }] };
+    const edits: readonly WorkflowDraftAction[] = [
+      { type: "unbind", key: "second", slot: "draft" },
+      { type: "setDefault", destination: "second.draft", value: "A fictional draft.", declared: DECLARED },
+      { type: "setDefault", destination: "second.draft", value: null, declared: DECLARED },
+      { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } },
+    ];
+    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), wired), wired);
+    expect(edited).toEqual(wired);
+    expect(workflowChanges(wired, edited)).toEqual([]);
+  });
+
+  it("drops a stored input a wire now fills", () => {
+    const stored: WorkflowContent = { ...OPENED, declared_inputs: [input("first.draft", "A."), input("second.draft")] };
+    const bound = workflowDraft(stored, { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } });
+    expect(bound.declared_inputs).toEqual([input("first.draft", "A.")]);
+  });
+
+  it("keeps newer edits when B's list is a check behind the draft (Sol r1)", () => {
+    const stored: WorkflowContent = { ...OPENED, declared_inputs: [input("first.draft", "A.")] };
+    // B's list from a check before the first default changed and before `second` was removed.
+    const behind = [input("first.draft", "A."), input("second.draft"), input("third.draft")];
+    const withThird: WorkflowContent = { ...stored, steps: [...stored.steps, { key: "third", role: "main", step: CHECK, start: "automatic", input_bindings: {} }] };
+    const edits: readonly WorkflowDraftAction[] = [
+      { type: "setDefault", destination: "first.draft", value: "New.", declared: behind },
+      { type: "remove", key: "second" },
+      { type: "setDefault", destination: "third.draft", value: "Third.", declared: behind },
+    ];
+    const edited = edits.reduce((draft, action) => workflowDraft(draft, action), withThird);
+    expect(edited.declared_inputs).toEqual([input("first.draft", "New."), input("third.draft", "Third.")]);
   });
 
   it("goes with its step when the step is removed", () => {

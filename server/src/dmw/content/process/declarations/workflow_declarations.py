@@ -24,6 +24,7 @@ applies. Pure.
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -148,12 +149,21 @@ def draft_declared_inputs(
 def _named_apart(
     declaration: WorkflowInputDeclaration, names: set[str]
 ) -> WorkflowInputDeclaration:
-    """`declaration` under a name none in `names` has, its step's key before a taken one;
-    the name it gets joins `names`."""
-    name = declaration.name
-    if name in names:
-        prefix = declaration.destination_step.replace(DESTINATION_SEPARATOR, "_")
-        name = f"{prefix}_{name}"[:_MAXIMUM_NAME_LENGTH]
+    """`declaration` under a name none in `names` has: its own, else its step's key before
+    it, else that with the first free number after it, each within the name's length; the
+    name it gets joins `names`. Stored names are any the author chose, so a prefixed name
+    may be taken too (WD-1+3 S4-G1, Sol r1)."""
+    prefixed = (
+        f"{declaration.destination_step.replace(DESTINATION_SEPARATOR, '_')}_{declaration.name}"
+    )
+    candidates = itertools.chain(
+        (declaration.name, prefixed[:_MAXIMUM_NAME_LENGTH]),
+        (
+            f"{prefixed[: _MAXIMUM_NAME_LENGTH - len(suffix)]}{suffix}"
+            for suffix in (f"_{number}" for number in itertools.count(2))
+        ),
+    )
+    name = next(candidate for candidate in candidates if candidate not in names)
     names.add(name)
     return declaration.model_copy(update={"name": name})
 

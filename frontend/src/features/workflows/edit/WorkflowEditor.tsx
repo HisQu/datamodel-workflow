@@ -24,7 +24,7 @@ import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
 import { workflowChanges } from "../model/workflowChanges";
-import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { isStepUse, settledInputs, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
 import ExportsPanel from "./ExportsPanel";
@@ -103,8 +103,8 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
 
   const dispatch = useCallback((action: WorkflowDraftAction) => {
-    setDraft((current) => workflowDraft(current, action));
-  }, []);
+    setDraft((current) => settledInputs(workflowDraft(current, action), base.content));
+  }, [base.content]);
 
   const bind = useCallback(
     (key: string, slot: string, from: Binding) => {

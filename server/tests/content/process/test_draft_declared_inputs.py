@@ -61,9 +61,9 @@ def _flat(*keys: str) -> FlatWorkflow:
     )
 
 
-def _stored(destination: str, default: JsonValue) -> dict[str, JsonValue]:
+def _stored(destination: str, default: JsonValue, name: str | None = None) -> dict[str, JsonValue]:
     return {
-        "name": destination.replace(".", "_"),
+        "name": destination.replace(".", "_") if name is None else name,
         "accepts": [TEXT],
         "required": True,
         "default": default,
@@ -120,3 +120,18 @@ def test_a_stored_input_keeps_its_default_and_label_and_an_input_it_misses_is_ad
 def test_a_stored_input_of_a_step_the_draft_no_longer_has_goes() -> None:
     inputs = _inputs(_flat("second"), [_stored("first.note", "A fictional note.")])
     assert [item.destination for item in inputs] == ["second.note"]
+
+
+def test_an_added_input_gets_a_name_no_stored_one_has() -> None:
+    """Sol r1: stored names are any the author chose, so the step-prefixed name of an added
+    input may be taken as well; the list a save stores keeps every name distinct."""
+    stored = [
+        _stored("first.note", "A fictional note.", name="second_note"),
+        _stored("third.note", "Another fictional note.", name="second_second_note"),
+    ]
+    inputs = _inputs(_flat("first", "second", "third"), stored)
+    assert [(item.destination, item.name) for item in inputs] == [
+        ("first.note", "second_note"),
+        ("third.note", "second_second_note"),
+        ("second.note", "second_second_note_2"),
+    ]
