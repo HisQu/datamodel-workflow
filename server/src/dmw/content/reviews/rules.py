@@ -133,10 +133,14 @@ _NO_RESTRICTIONS: Final = ReviewRestrictions()
 
 
 def counted_coverage(
-    covered: frozenset[ItemLocation], reviewer: UserId, *, restrictions: ReviewRestrictions
+    covered: frozenset[ItemLocation],
+    reviewer: UserId | None,
+    *,
+    restrictions: ReviewRestrictions,
 ) -> frozenset[ItemLocation]:
     """What a reviewer's coverage counts for: never the executable items of a change set
-    they wrote, where four eyes apply. `restrictions.authors` is empty where they do not."""
+    they wrote, where four eyes apply. `restrictions.authors` is empty where they do not;
+    `reviewer` is `None` for a reader no one named."""
     if reviewer not in restrictions.authors:
         return covered
     return frozenset(item for item in covered if not restrictions.is_executable(item))
@@ -181,15 +185,18 @@ def merge_approvers(
     return tuple(dict.fromkeys(decision.reviewer for decision in approvals))
 
 
-def review_summary(
+def review_summary(  # noqa: PLR0913 - the review, and the caller with what they curate
     touched: Sequence[ItemLocation],
     decisions: Sequence[ReviewDecision],
     head: GitObjectId,
+    caller: UserId | None,
     *,
-    caller_covered: frozenset[ItemLocation],
+    curates: frozenset[ItemLocation],
     restrictions: ReviewRestrictions = _NO_RESTRICTIONS,
 ) -> ReviewSummary:
-    """`caller_covered` is counted already (`counted_coverage`)."""
+    """`curates`: the touched items `caller` curates, module A's answer. Four eyes limits
+    what their approval counts for, not what they may decide on (R-2)."""
+    counted = counted_coverage(curates, caller, restrictions=restrictions)
     coverage = tuple(
         ItemCoverage(
             item=item,
@@ -219,13 +226,14 @@ def review_summary(
         coverage=coverage,
         uncovered=uncovered,
         latest_by_reviewer=tuple(latest.values()),
-        caller_covered=caller_covered,
-        caller_can_merge=bool(caller_covered)
+        caller_curates=curates,
+        caller_covered=counted,
+        caller_can_merge=bool(curates)
         and not uncovered_items(
             touched,
             decisions,
             head,
-            merger_covered=caller_covered,
+            merger_covered=counted,
             restrictions=restrictions,
         ),
     )

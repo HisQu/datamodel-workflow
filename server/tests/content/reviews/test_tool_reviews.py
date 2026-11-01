@@ -13,7 +13,7 @@ from dmw.content.process.definition_values import FloatingItemSelector
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.project import CreateItem, ItemLocation, ProjectItemKind
-from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.content.public.reviews import ReviewDecisionKind, review_actions
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.process.test_process_item_formats import TOOL_FILE
@@ -100,6 +100,13 @@ async def test_another_curators_approval_lets_the_author_merge_the_tool(
         second_reviewer_required=True,
     )
     assert approved.summary.uncovered == ()
+    as_author = await content_module.reviews.review_view(
+        view.record.change_set_id, caller_covered=frozenset({tool}), caller=AUTHOR
+    )
+    allowed = {
+        action.action for action in review_actions(as_author, may_propose=True) if action.allowed
+    }
+    assert "merge" in allowed, "offered to the author, as the merge below accepts it"
 
     await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=True)
 

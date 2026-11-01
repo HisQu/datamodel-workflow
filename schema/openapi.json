@@ -11974,6 +11974,12 @@
         "title": "PermissionEventBody",
         "type": "object"
       },
+      "PermissionRefusal": {
+        "description": "Module A's refusal, served by every module that asks A (decided by A's access owner,\n1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here\nuntil A serves its own decisions (SOT-02 slice 3).",
+        "enum": ["missing_permission"],
+        "title": "PermissionRefusal",
+        "type": "string"
+      },
       "PersonAccessBody": {
         "additionalProperties": false,
         "description": "A person with access to the project: what they hold, from where, and what they may do\nthere now (F133). The web app shows these as they come.",
@@ -15553,6 +15559,58 @@
         "title": "RetainedStep",
         "type": "object"
       },
+      "ReviewAction": {
+        "additionalProperties": false,
+        "description": "One review action and whether the caller may take it now; a permission module A\nrefuses carries A's code.",
+        "properties": {
+          "action": {"$ref": "#/components/schemas/ReviewActionName"},
+          "allowed": {
+            "default": true,
+            "description": "Set from `refusal`, never on its own.",
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "concern": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RefusalConcern"},
+              {"type": "null"}
+            ],
+            "description": "What the refusal is about: set from `refusal`, never on its own."
+          },
+          "refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewRefusal"},
+              {"$ref": "#/components/schemas/PermissionRefusal"},
+              {"type": "null"}
+            ],
+            "description": "Why it is not open to this person now; `None` when it is.",
+            "title": "Refusal"
+          },
+          "remedy": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AccessRemedy"},
+              {"type": "null"}
+            ],
+            "description": "What would open it, on a viewer refusal about a missing permission (module A only)."
+          },
+          "target": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What the action is for, where a view offers it more than once.",
+            "title": "Target"
+          }
+        },
+        "required": ["action"],
+        "title": "ReviewAction",
+        "type": "object"
+      },
+      "ReviewActionName": {
+        "enum": ["approve", "request_changes", "scrap", "merge", "resubmit"],
+        "title": "ReviewActionName",
+        "type": "string"
+      },
       "ReviewAnswerBody": {
         "additionalProperties": false,
         "description": "A curator's answer to a `review_change_set` step (ADR-0026-D2).",
@@ -15741,6 +15799,18 @@
         "title": "ReviewOutputResponse",
         "type": "object"
       },
+      "ReviewRefusal": {
+        "description": "Why a review action is not open to the caller now.",
+        "enum": [
+          "nothing_to_review",
+          "change_set_state",
+          "curates_none",
+          "approvals_missing",
+          "merge_blocked"
+        ],
+        "title": "ReviewRefusal",
+        "type": "string"
+      },
       "ReviewRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -15798,9 +15868,15 @@
         "properties": {
           "caller_can_merge": {"title": "Caller Can Merge", "type": "boolean"},
           "caller_covered": {
-            "description": "The touched items the caller curates; empty: the caller cannot decide.",
+            "description": "What the caller's approval counts for: without their own executable items where four eyes apply (R-2).",
             "items": {"$ref": "#/components/schemas/ItemLocationBody"},
             "title": "Caller Covered",
+            "type": "array"
+          },
+          "caller_curates": {
+            "description": "The touched items the caller curates: what they may decide on and mark.",
+            "items": {"$ref": "#/components/schemas/ItemLocationBody"},
+            "title": "Caller Curates",
             "type": "array"
           },
           "coverage": {
@@ -15814,7 +15890,13 @@
             "type": "array"
           }
         },
-        "required": ["coverage", "uncovered", "caller_covered", "caller_can_merge"],
+        "required": [
+          "coverage",
+          "uncovered",
+          "caller_curates",
+          "caller_covered",
+          "caller_can_merge"
+        ],
         "title": "ReviewSummaryBody",
         "type": "object"
       },
@@ -15873,6 +15955,12 @@
       "ReviewViewBody": {
         "additionalProperties": false,
         "properties": {
+          "actions": {
+            "description": "What the caller may do now, and why not.",
+            "items": {"$ref": "#/components/schemas/ReviewAction"},
+            "title": "Actions",
+            "type": "array"
+          },
           "conflict_check": {
             "anyOf": [
               {"$ref": "#/components/schemas/ConflictCheckBody"},
@@ -15928,7 +16016,8 @@
           "summary",
           "open_findings",
           "maximum_comment_characters",
-          "merge_blocks"
+          "merge_blocks",
+          "actions"
         ],
         "title": "ReviewViewBody",
         "type": "object"

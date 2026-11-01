@@ -47,6 +47,7 @@ from dmw.content.impact.model import (
     ImpactDecisionKind,
     ImpactDecisionRequest,
 )
+from dmw.content.reviews.actions import ReviewAction, review_actions
 from dmw.content.reviews.bulk import BulkRefusal
 from dmw.content.reviews.history import (
     ActorMapping,
@@ -149,6 +150,7 @@ __all__ = [
     "ResolutionKind",
     "ResolutionReport",
     "ResolutionRequest",
+    "ReviewAction",
     "ReviewDecision",
     "ReviewDecisionId",
     "ReviewDecisionKind",
@@ -178,4 +180,5 @@ __all__ = [
     "UnitKind",
     "VersionBump",
     "merge_approvers",
+    "review_actions",
 ]

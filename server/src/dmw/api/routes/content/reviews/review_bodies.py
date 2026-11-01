@@ -20,6 +20,7 @@ from dmw.content.public.reviews import (
     ConflictLevel,
     FindingKind,
     ReleaseNote,
+    ReviewAction,
     ReviewDecisionKind,
     TermChangeKind,
     VersionBump,
@@ -341,8 +342,12 @@ class ItemCoverageBody(_Body):
 class ReviewSummaryBody(_Body):
     coverage: list[ItemCoverageBody]
     uncovered: list[ItemLocationBody]
+    caller_curates: list[ItemLocationBody] = Field(
+        description="The touched items the caller curates: what they may decide on and mark."
+    )
     caller_covered: list[ItemLocationBody] = Field(
-        description="The touched items the caller curates; empty: the caller cannot decide."
+        description="What the caller's approval counts for: without their own executable "
+        "items where four eyes apply (R-2)."
     )
     caller_can_merge: bool
 
@@ -366,18 +371,21 @@ class ReviewViewBody(_Body):
     merge_blocks: MergeBlocksBody | None = Field(
         description="What blocks a merge of the head; null when the reader asked without."
     )
+    actions: list[ReviewAction] = Field(description="What the caller may do now, and why not.")
 
     @classmethod
     def of(
         cls,
         view: ReviewView,
         *,
+        actions: list[ReviewAction],
         historical_review: ImportedReviewBody | None = None,
         proposer_name: str | None = None,
     ) -> Self:
         head = str(view.change_set.diff.head)
         summary = view.summary
         return cls(
+            actions=actions,
             proposer_name=proposer_name,
             historical_review=historical_review,
             review=ChangeSetViewBody.of(view.change_set),
@@ -398,6 +406,7 @@ class ReviewViewBody(_Body):
                     for coverage in summary.coverage
                 ],
                 uncovered=[ItemLocationBody.of(item) for item in summary.uncovered],
+                caller_curates=_locations(summary.caller_curates),
                 caller_covered=_locations(summary.caller_covered),
                 caller_can_merge=summary.caller_can_merge,
             ),

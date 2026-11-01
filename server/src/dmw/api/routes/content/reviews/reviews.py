@@ -15,7 +15,7 @@ from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Request
 
-from dmw.accounts import Action, InstallationResource
+from dmw.accounts import Action, InstallationResource, ProjectResource
 from dmw.api.content_ports import AccountsHistoricalActors
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
@@ -34,7 +34,12 @@ from dmw.api.routes.content.reviews.review_bodies import (
     ReviewViewBody,
 )
 from dmw.content.public.project import ItemLocation
-from dmw.content.public.reviews import ReviewDecisionKind, ReviewListView, ReviewView
+from dmw.content.public.reviews import (
+    ReviewDecisionKind,
+    ReviewListView,
+    ReviewView,
+    review_actions,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -254,11 +259,18 @@ async def _review_context(
 async def _review_body(
     caller: ContentCaller, view: ReviewView, *, historical_review: ImportedReviewBody | None = None
 ) -> ReviewViewBody:
-    """Accounts owns names; membership cannot name an installation or a former member."""
+    """Accounts owns names; membership cannot name an installation or a former member. B
+    decides the caller's actions, with A's permission in the change set's own project."""
     proposer = view.change_set.record.opened_by
     names = await caller.accounts.users.display_names([proposer])
+    may_propose = await caller.accounts.access.can(
+        caller.principal, Action.PROPOSE_CHANGE, ProjectResource(view.change_set.project_id)
+    )
     return ReviewViewBody.of(
-        view, proposer_name=names.get(proposer), historical_review=historical_review
+        view,
+        actions=review_actions(view, may_propose=may_propose),
+        proposer_name=names.get(proposer),
+        historical_review=historical_review,
     )
 
 
