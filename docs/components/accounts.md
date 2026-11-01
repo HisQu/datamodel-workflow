@@ -131,6 +131,7 @@ tag `accounts`.
 | Accept invitation | token, password, name → user, in the starter group of the invited role | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
 | List / disable / enable users | administrator only | `permission_denied`, `illegal_state_transition` | no |
 | Create, list, read projects | name → project with its starter groups (creator in Administrators and, by default, Curators) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
+| `projects.list_readable` | principal → the listed projects the permission check lets them read: work across projects (Thread search, auto-settle) reads only those (SOT-01); the DMW core is listed but readable only by administrators (F62) | — | yes |
 | `groups` · `group_members` · `group_lists` | make, change, remove a group and set its grants · put a person in or out · reorder a list, include a group with overrides (GS-1 to GS-4) | `permission_denied`, `invalid_value`, `resource_already_exists`, `last_project_administrator`, `last_administrator`, `group_order_conflict` | no |
 | `access_lists` | a project's or the installation's list, one person's access panel | `permission_denied`, `resource_not_found` | yes |
 | `members.suggest` | principal, project, typed text → accounts to add: ID, name and masked email (F15) | `permission_denied`, `rate_limited` | yes; needs `manage_members` |
