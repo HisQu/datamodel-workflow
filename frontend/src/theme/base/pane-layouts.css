@@ -10,10 +10,13 @@
   container: workflow-editor / inline-size;
 }
 
+/* Stacked, one column as wide as the pane: a wide child, such as the stored file's preview,
+   scrolls inside its own card instead of pushing the column past the pane's edge. */
 .app-workflow-editor-columns,
 .app-workflow-editor-pair {
   display: grid;
   gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @container workflow-editor (min-width: 44rem) {
