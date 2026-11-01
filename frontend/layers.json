@@ -1652,6 +1652,11 @@
         "reason": "import AddToChangeSet from \"../../../processAuthoring/draft/AddToChangeSet\"; import UnsavedDraftGuard from \"../../../processAuthoring/draft/UnsavedDraftGuard\"; import { useUnsavedDraft } from \"../../../processAuthoring/draft/useUnsavedDraft\"; export these bindings from features/processAuthoring/index.ts."
       },
       {
+        "file": "features/threads/prepare/author/AuthorPreparation.test.ts",
+        "imports": "features/workflows",
+        "reason": "import { listedWorkflow } from \"../../../workflows/list/workflowListFixtures\" (SOT-03b, on origin/v2 before this rule landed); export the fixture from features/workflows/index.ts or a shared test fixture module."
+      },
+      {
         "file": "features/threads/prepare/author/AuthorPreparation.tsx",
         "imports": "features/processAuthoring",
         "reason": "import { ChangeSetStepContext, type ChangeSetStep } from \"../../../processAuthoring/draft/changeSetStep\"; import { DraftGuardContext } from \"../../../processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
@@ -1685,6 +1690,11 @@
         "file": "features/threads/prepare/memory/MemoryPreparation.tsx",
         "imports": "features/memories",
         "reason": "import PassageList from \"../../../memories/keep/PassageList\"; import { suggestedMemoryTitle } from \"../../../memories/keep/memoryTitle\"; export these bindings from features/memories/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/release/ReleasePreparation.test.ts",
+        "imports": "features/knowledgeData",
+        "reason": "vi.mock(\"../../../knowledgeData/releases/releasePermission\") mocks mayRelease (SOT-03b, on origin/v2 before this rule landed); export mayRelease from features/knowledgeData/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/prepare/release/ReleasePreparation.tsx",
