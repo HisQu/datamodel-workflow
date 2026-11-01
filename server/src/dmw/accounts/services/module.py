@@ -310,7 +310,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         reader=reader,
     )
     installation = InstallationService(
-        storage=storage, sessions=sessions, projects=projects, starter=starter, clock=clock
+        storage=storage,
+        sessions=sessions,
+        projects=projects,
+        starter=starter,
+        clock=clock,
+        events=events,
     )
     permission_migration = PermissionMigration(
         storage=storage,
@@ -375,6 +380,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             outbox=outbox,
             links=links,
             history=history,
+            events=events,
+            clock=clock,
             companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
         preferences=UserPreferencesService(users=storage.users),
@@ -395,7 +402,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             storage=storage, reader=reader, access=access, curatable_kinds=curatable_item_kinds
         ),
         groups=PermissionGroupService(
-            storage=storage, reader=reader, access=access, clock=clock, history=history
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            history=history,
+            events=events,
         ),
         group_members=GroupMemberService(
             storage=storage,
@@ -403,10 +415,16 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             access=access,
             clock=clock,
             history=history,
+            events=events,
             suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
         ),
         group_lists=GroupListService(
-            storage=storage, reader=reader, access=access, clock=clock, history=history
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            history=history,
+            events=events,
         ),
         permission_history=history,
         project_settings=project_settings,

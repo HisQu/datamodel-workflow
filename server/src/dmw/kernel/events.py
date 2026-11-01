@@ -23,6 +23,7 @@ from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
+    from datetime import datetime
 
     from dmw.kernel.ids import ChangeSetId, ConnectorId, ProjectId, UserId
 
@@ -50,6 +51,21 @@ class ProjectRulesChanged(DomainEvent):
 
     project_id: ProjectId
     rules: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectAccessChanged(DomainEvent):
+    """Module A changed what someone may do in a project: a group's grants, members or nesting,
+    a project's inclusion of a group, an administrator's role, a disabled account, a project
+    adopted as DMW's own (SOT-01c). It says who, where and when, not what: listeners ask the
+    permission check again. Module C ends the in-flight turns of whoever may no longer work
+    there. Published after A's write."""
+
+    user_ids: frozenset[UserId] | None
+    """None: every account (a change to Everyone)."""
+    project_ids: frozenset[ProjectId] | None
+    """None: every project (an installation group's or an account's change)."""
+    at: datetime
 
 
 @dataclass(frozen=True, slots=True)

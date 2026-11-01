@@ -55,6 +55,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.request_throttle import ClientAddress, RequestThrottle
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import UserId
 
 
@@ -82,6 +83,7 @@ class GroupMemberService:
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
+        events: EventBus,
         suggestion_throttle: RequestThrottle,
     ) -> None:
         self._storage = storage
@@ -89,7 +91,9 @@ class GroupMemberService:
         self._access = access
         self._clock = clock
         self._history = history
-        self._guard = GroupGuard(storage=storage, reader=reader, access=access, clock=clock)
+        self._guard = GroupGuard(
+            storage=storage, reader=reader, access=access, clock=clock, events=events
+        )
         self._suggestion_throttle = suggestion_throttle
 
     async def suggest(
@@ -169,6 +173,7 @@ class GroupMemberService:
             actor=principal.user_id,
             user_id=user_id,
         )
+        await self._guard.access_changed(state, group_id, people=frozenset({user_id}))
 
     async def remove_member(self, principal: Principal, group_id: GroupId, user_id: UserId) -> None:
         """Take a person out of a group. Their highest group in the list must be below the
@@ -212,3 +217,4 @@ class GroupMemberService:
             actor=principal.user_id,
             user_id=user_id,
         )
+        await self._guard.access_changed(state, group_id, people=frozenset({user_id}))

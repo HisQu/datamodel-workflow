@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId
 
 
@@ -58,7 +59,7 @@ if TYPE_CHECKING:
 class GroupListService:
     __slots__ = ("_access", "_clock", "_guard", "_history", "_reader", "_storage")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the module's services, by keyword
         self,
         *,
         storage: AccountRecords,
@@ -66,13 +67,16 @@ class GroupListService:
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
+        events: EventBus,
     ) -> None:
         self._storage = storage
         self._reader = reader
         self._access = access
         self._clock = clock
         self._history = history
-        self._guard = GroupGuard(storage=storage, reader=reader, access=access, clock=clock)
+        self._guard = GroupGuard(
+            storage=storage, reader=reader, access=access, clock=clock, events=events
+        )
 
     # ------------------------------------------------------- order and inclusion
 
@@ -157,6 +161,7 @@ class GroupListService:
             group_record(group, overrides=overrides, reason=reason),
             actor=principal.user_id,
         )
+        await self._guard.access_changed(state, group_id, in_project=project_id)
 
     async def exclude(self, principal: Principal, project_id: ProjectId, group_id: GroupId) -> None:
         """Stop including an installation group in the project."""
@@ -173,3 +178,4 @@ class GroupListService:
             group_record(group),
             actor=principal.user_id,
         )
+        await self._guard.access_changed(state, group_id, in_project=project_id)
