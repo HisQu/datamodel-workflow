@@ -14,7 +14,7 @@ import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import { ChangeSetStepContext, COMMIT_ONLY } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
-import { incompleteLanguages } from "../../processAuthoring/draft/bilingualTexts";
+import { formLanguages, incompleteLanguages, translatedText } from "../../processAuthoring/draft/bilingualTexts";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import ItemTextFields from "../../processAuthoring/draft/ItemTextFields";
 import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot } from "../../processAuthoring/draft/itemEdits";
@@ -67,7 +67,7 @@ type CheckedDraft = Extract<DefinitionCheck, { readonly status: "checked" }>;
  * server as it changes, and added to a change set like every other draft.
  */
 export default function WorkflowEditor({ projectId, base, process, options, density, onClose, carry = null }: WorkflowEditorProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
   const aboutId = useId();
   const [draft, setDraft] = useState<WorkflowContent>(base.content);
@@ -195,13 +195,13 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   return (
     <div className="app-workflow-editor space-y-3">
       <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-[12rem] flex-1">
           {[
             t("workflows.edit.status", { version: shortReference("version", base.reference) }),
             t("authoring.definition.changes", { count: changes.length }),
             t("workflows.edit.problems", { count: problems.count }),
           ].join(" · ")}
-          {!dirty ? ` · ${t("workflows.edit.saved")}` : ` · ${t("workflows.edit.notSaved")}`}
+          {dirty ? ` · ${t("workflows.edit.notSaved")}` : sessionChangeSetId === null ? null : ` · ${t("workflows.edit.saved")}`}
         </span>
         {pending > 0 ? <LoadingIndicator label={t("workflows.edit.reading")} /> : null}
         <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); dispatchCarry({ type: "discarded", opened: base.content }); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
@@ -277,7 +277,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
         />
       </div>
       {drawer === null ? null : (
-        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
+        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: translatedText(drawer.base.definition.translations, formLanguages(i18n.resolvedLanguage)[0], { field: "name" }) ?? drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
           {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2), and copies the Workflows on the way. */}
           <ChangeSetStepContext.Provider value={COMMIT_ONLY}>
             <DerivationRootContext.Provider value={null}>
