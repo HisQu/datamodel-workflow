@@ -76,10 +76,27 @@ def test_review_names_its_proposer_from_the_account_owner(client: TestClient) ->
 
 
 PROBLEM_OF: Final = {
-    "curates_none": "permission_denied",
-    "missing_permission": "permission_denied",
-    "change_set_state": "illegal_state_transition",
+    "curates_none": (403, "permission_denied"),
+    "missing_permission": (403, "permission_denied"),
+    "change_set_state": (409, "illegal_state_transition"),
 }
+
+
+def _agrees(
+    client: TestClient,
+    change_set: str,
+    headers: dict[str, str],
+    action: str,
+    response: httpx.Response,
+) -> None:
+    """The review serves `action` as its command answered: allowed where it was accepted,
+    else refused for the reason of the problem it answered with."""
+    served = client.get(f"{change_set}/review", headers=headers).json()["actions"]
+    refusal = next(item["refusal"] for item in served if item["action"] == action)
+    if refusal is None:
+        assert response.is_success, (action, response.text)
+    else:
+        _assert_problem(response, *PROBLEM_OF[refusal])
 
 
 def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: TestClient) -> None:
@@ -97,10 +114,7 @@ def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: T
     decide = f"{change_set}/decisions"
 
     def agrees(action: str, response: httpx.Response) -> None:
-        served = client.get(f"{change_set}/review", headers=reader).json()["actions"]
-        refusal = next(item["refusal"] for item in served if item["action"] == action)
-        code = response.json().get("code")  # none where the command accepts
-        assert code == PROBLEM_OF.get(refusal), (action, refusal, response.text)
+        _agrees(client, change_set, reader, action, response)
 
     agrees("resubmit", client.post(f"{change_set}/resubmit", headers=reader, json={"reason": "X"}))
     edit = {"expected_head": view["head"], "edits": [_create(EXAMPLE)]}
@@ -111,6 +125,49 @@ def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: T
     assert client.post(decide, headers=administrator, json=back).status_code == 200
     approve = {"kind": "approve", "reviewed_head": view["head"]}
     agrees("approve", client.post(decide, headers=reader, json=approve))
+
+
+def test_a_reader_proposes_duplicates_and_a_scrapped_change_set_takes_no_more(
+    client: TestClient,
+) -> None:
+    """Spec: SOT-02 slice 1b: proposing a possible duplicate needs COMMENT, which a reader
+    has; once its change set is scrapped, proposals take no more decisions, as served."""
+    project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
+    core: dict[str, object] = {"kind": "ontology_module", "name": "Fictional core", "turtle": CORE}
+    proposals = f"/api/projects/{project_id}/content/change-sets"
+    base = client.post(
+        proposals, headers=administrator, json={"title": "Base", "edits": [_create(core)]}
+    ).json()
+    merge = {"reviewed_head": base["head"], "reason": "Base."}
+    merged = client.post(
+        f"/api/content/change-sets/{base['change_set']['change_set_id']}/merge",
+        headers=administrator,
+        json=merge,
+    )
+    assert merged.status_code == 200, merged.text
+    added = {**core, "turtle": CORE + "ex:Monachus a owl:Class .\n"}
+    edit = {"operation": "replace", "item_id": base["items"][0]["item_id"], "content": added}
+    view = client.post(
+        proposals, headers=administrator, json={"title": "Monachus", "edits": [edit]}
+    ).json()
+    change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
+    proposal = {"head": view["head"], "term": f"{EX}Monachus", "target": f"{EX}Monk"}
+    proposed = client.post(f"{change_set}/candidates", headers=reader, json=proposal)
+    _agrees(client, change_set, reader, "propose_candidate", proposed)
+    candidate = f"{change_set}/candidates/{proposed.json()['candidate_id']}"
+    scrap = {"kind": "scrap", "reviewed_head": view["head"], "comment": "Out of scope."}
+    assert (
+        client.post(f"{change_set}/decisions", headers=administrator, json=scrap).status_code == 200
+    )
+
+    keep = {"expected_head": view["head"], "kind": "keep_new"}
+    resolved = client.post(f"{candidate}/resolve", headers=administrator, json=keep)
+    _agrees(client, change_set, administrator, "edit", resolved)
+    dismissed = client.post(f"{candidate}/dismiss", headers=administrator, json={"reason": "No."})
+    _agrees(client, change_set, administrator, "edit", dismissed)
+    again = client.post(f"{change_set}/candidates", headers=reader, json=proposal)
+    _agrees(client, change_set, reader, "propose_candidate", again)
 
 
 def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
