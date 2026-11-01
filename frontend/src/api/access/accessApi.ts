@@ -1,7 +1,18 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "../http/httpClient";
 import { readInteger, readObject, readString } from "../http/jsonDecoding";
-import { decodeAccessList, decodePersonPanel, grantBody, type AccessList, type Grant, type GrantOverride, type PersonPanel } from "./accessModel";
+import {
+  decodeAccessList,
+  decodePersonPanel,
+  decodeSuggestions,
+  grantBody,
+  type AccessList,
+  type AccessPerson,
+  type AccountSuggestion,
+  type Grant,
+  type GrantOverride,
+  type PersonPanel,
+} from "./accessModel";
 
 /**
  * The routes of groups as permission sets (accounts.md GS-1 to GS-6). A scope is the
@@ -14,6 +25,27 @@ const GROUPS_PATH = "/accounts/groups";
 /** The scope's groups, first on top, with what each gives and whom it reaches. */
 export function readAccessList(projectId: string | null, signal?: AbortSignal): Promise<AccessList> {
   return requestJson({ method: "GET", path: projectId === null ? GROUPS_PATH : `${projectPath(projectId)}/access`, signal, decodeResponse: decodeAccessList });
+}
+
+/**
+ * Everyone the project's groups reach, and its item curators, with their names: whom a
+ * Run's authors, hosts and mentions are. Anyone who reads the project reads them.
+ */
+export async function listProjectPeople(projectId: string, signal?: AbortSignal): Promise<readonly AccessPerson[]> {
+  const list = await readAccessList(projectId, signal);
+  return list.people.flatMap((person) => {
+    const known = list.namedPeople.get(person.userId);
+    return known === undefined ? [] : [known];
+  });
+}
+
+/**
+ * Accounts not in the group yet that match what was typed, for those who manage it (F15).
+ * The server decides how much typing is enough; until then it suggests nobody.
+ */
+export function suggestGroupMembers(groupId: string, query: string, signal?: AbortSignal): Promise<readonly AccountSuggestion[]> {
+  const body = { query } satisfies ApiSchema<"MemberSuggestionQueryBody">;
+  return requestJson({ method: "POST", path: `${groupPath(groupId)}/member-suggestions`, body: jsonBody(body), signal, decodeResponse: decodeSuggestions });
 }
 
 /** One person's access in a project: each permission, and what gives it or would. */

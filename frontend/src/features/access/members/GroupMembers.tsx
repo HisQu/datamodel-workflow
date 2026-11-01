@@ -1,6 +1,7 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { suggestGroupMembers } from "../../../api/access/accessApi";
 import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import AppButton from "../../../ui/buttons/AppButton";
 import IconButton from "../../../ui/buttons/IconButton";
@@ -11,7 +12,6 @@ import { memberAdded, memberRemoved } from "../changes/accessChanges";
 import type { AccessChanges } from "../changes/useAccessChanges";
 import type { GroupNamer } from "../model/groupNames";
 import PersonSuggestField from "./PersonSuggestField";
-import { suggestPeople } from "./suggestPeople";
 
 interface GroupMembersProps {
   group: ListedGroup;
@@ -31,7 +31,7 @@ export default function GroupMembers({ group, list, namer, changes, editable }: 
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const mayChange = editable && group.manageable;
-  const suggest = useMemo(() => suggestPeople(list.projectId), [list.projectId]);
+  const suggest = useMemo(() => (query: string, signal: AbortSignal) => suggestGroupMembers(group.groupId, query, signal), [group.groupId]);
   const named = { groupId: group.groupId, name: namer.name(group.groupId) };
   const personName = (userId: string) => list.namedPeople.get(userId)?.displayName ?? "";
   const via = innerGroupOf(list.groups, group.groupId);

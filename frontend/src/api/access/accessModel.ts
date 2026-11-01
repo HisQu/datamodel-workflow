@@ -101,8 +101,16 @@ export interface ListedPerson {
 export interface AccessPerson {
   readonly userId: string;
   readonly displayName: string;
+  readonly email: string;
   /** False: the account can't sign in, so it may do nothing. */
   readonly active: boolean;
+}
+
+/** An account to put into a group (F15): its name and a masked email, never the address itself. */
+export interface AccountSuggestion {
+  readonly userId: string;
+  readonly displayName: string;
+  readonly emailHint: string;
 }
 
 /** One scope's list: the installation's (`projectId` null) or a project's. */
@@ -270,5 +278,17 @@ function decodeNamedGroup(group: JsonObject): NamedGroup {
 }
 
 function decodePerson(person: JsonObject): AccessPerson {
-  return { userId: readString(person, "user_id"), displayName: readString(person, "display_name"), active: readBoolean(person, "active") };
+  return {
+    userId: readString(person, "user_id"),
+    displayName: readString(person, "display_name"),
+    email: readString(person, "email"),
+    active: readBoolean(person, "active"),
+  };
+}
+
+export function decodeSuggestions(body: unknown): readonly AccountSuggestion[] {
+  return readArray(body, "suggestions", (item) => {
+    const suggestion = readObject(item, "suggestion");
+    return { userId: readString(suggestion, "user_id"), displayName: readString(suggestion, "display_name"), emailHint: readString(suggestion, "email_hint") };
+  });
 }

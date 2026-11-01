@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { AccountSuggestion } from "../../../api/projectsApi";
+import type { AccountSuggestion } from "../../../api/access/accessModel";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { loadAfterTypingPause, type PausedLoadState } from "../../../shared/loading/afterTypingPause";
 import Field from "../../../ui/forms/Field";

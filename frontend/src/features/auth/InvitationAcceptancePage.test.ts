@@ -60,17 +60,16 @@ const renderAt = async (path: string) => {
   return router;
 };
 
-it.each([
-  { invited: "reader" as const, line: "Role: contributor through Historians · Curates: " },
-  { invited: "contributor" as const, line: "Role: contributor · Curates: " },
-])("says in one line what an invitation as $invited gets: the role and the group raising it, curation, groups", async ({ invited, line }) => {
+// Spec: the acceptance page says what the account will hold there (F133), as permissions now
+// that groups are permission sets (accounts.md GS-2).
+it("says in one line what an invitation gets: its permissions, curation, groups", async () => {
   vi.mocked(previewInvitation).mockResolvedValue(offer("gus@example.org", {
-    projectName: "Fictional register", projectRole: invited, joins: ["Everyone", "Historians"],
-    holding: { role: "contributor", roleThrough: ["Historians"], curatedKinds: ["tool"] },
+    projectName: "Fictional register", projectRole: "contributor", joins: ["Everyone", "Historians"],
+    holding: { permissions: ["view", "propose"], curatedKinds: ["tool"], groups: ["Contributors", "Historians"] },
   }));
   await renderAt("/invitation#token=first");
   expect(container.textContent).toContain("Ada Fiktiva invited you to Fictional register.");
-  expect(container.textContent).toContain(line);
+  expect(container.textContent).toContain("You may: View, comment and clone, Propose changes · Curates: ");
   expect(container.textContent).toContain(" · Groups: Everyone, Historians");
 });
 

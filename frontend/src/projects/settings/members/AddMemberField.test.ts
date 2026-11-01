@@ -4,8 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invite } from "../../../api/invitationsApi";
 import type * as InvitationsApi from "../../../api/invitationsApi";
-import { suggestMembers, type ProjectRole } from "../../../api/projectsApi";
-import type * as ProjectsApi from "../../../api/projectsApi";
+import { suggestGroupMembers } from "../../../api/access/accessApi";
+import type { ProjectRole } from "../../../api/projectsApi";
 import type { Group } from "../../../api/groupsApi";
 import i18n from "../../../i18n";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
@@ -16,10 +16,7 @@ vi.mock("../../../api/invitationsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof InvitationsApi>()),
   invite: vi.fn(() => Promise.resolve({ invitationId: "invitation", email: "bo@example.org", expiresAt: "2026-11-02T09:00:00Z", acceptanceToken: "fictional-token" })),
 }));
-vi.mock("../../../api/projectsApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof ProjectsApi>()),
-  suggestMembers: vi.fn(),
-}));
+vi.mock("../../../api/access/accessApi", () => ({ suggestGroupMembers: vi.fn() }));
 const LEA = { userId: "fictional-lea", displayName: "Lea Reader", emailHint: "l…@example.org" };
 // The groups the viewer may put people into here, first on top.
 const GROUPS = [
@@ -74,11 +71,12 @@ afterEach(async () => {
 // Spec: F15 (one field with suggestions) and redesign R3-3 (putting a person in a group);
 // inviting keeps its role until invitations name groups (GS-7).
 describe("AddMemberField", () => {
-  it("suggests a matching account once typing pauses, and puts the chosen one into the chosen group", async () => {
-    vi.mocked(suggestMembers).mockResolvedValue([LEA]);
+  it("suggests accounts not in the chosen group once typing pauses, and puts the chosen one into it", async () => {
+    vi.mocked(suggestGroupMembers).mockResolvedValue([LEA]);
     await render("contributor");
 
     await typeAndPause("lea");
+    expect(suggestGroupMembers).toHaveBeenLastCalledWith("fictional-contributors", "lea", expect.any(AbortSignal));
     const options = container.querySelectorAll('[role="option"]');
     expect([...options].map((option) => option.textContent)).toEqual(["Lea Readerl…@example.org"]);
     await act(async () => { field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
@@ -92,7 +90,7 @@ describe("AddMemberField", () => {
   });
 
   it("never invites an address that matches an account; it offers that account instead", async () => {
-    vi.mocked(suggestMembers).mockResolvedValue([LEA]);
+    vi.mocked(suggestGroupMembers).mockResolvedValue([LEA]);
     await render("contributor");
 
     await typeAndPause("lea.reader@example.org");
@@ -106,7 +104,7 @@ describe("AddMemberField", () => {
   });
 
   it("invites the typed email when no account matches, and keeps the link when the default role changes", async () => {
-    vi.mocked(suggestMembers).mockResolvedValue([]);
+    vi.mocked(suggestGroupMembers).mockResolvedValue([]);
     await render("contributor");
 
     await typeAndPause("bo@example.org");
@@ -122,11 +120,11 @@ describe("AddMemberField", () => {
     await typeAndPause("pia@example.org");
 
     expect(link()).toContain("fictional-token");
-    expect(container.querySelector("select")?.value).toBe("reader");
+    expect(container.querySelectorAll("select")[1]?.value).toBe("reader");
   });
 
   it("offers the groups the server allows only while it would invite, and the invitation carries those chosen", async () => {
-    vi.mocked(suggestMembers).mockResolvedValue([]);
+    vi.mocked(suggestGroupMembers).mockResolvedValue([]);
     await render("contributor");
     expect([...container.querySelectorAll("label")].some((label) => label.textContent.includes("Reviewers"))).toBe(false);
 
@@ -139,7 +137,7 @@ describe("AddMemberField", () => {
   });
 
   it("keeps the groups chosen while the offer is read again, and sends nothing until it is in", async () => {
-    vi.mocked(suggestMembers).mockResolvedValue([]);
+    vi.mocked(suggestGroupMembers).mockResolvedValue([]);
     await render("contributor");
     await typeAndPause("pia@example.org");
     const reviewers = [...container.querySelectorAll("label")].find((label) => label.textContent.includes("Reviewers"));

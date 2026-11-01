@@ -41,6 +41,7 @@ export default function PersonPanel({ projectId, userId, list, onClose }: Person
           <h3 id="access-person-title" className="app-title truncate text-base font-semibold">
             {state.status === "loaded" ? state.value.person.displayName : known?.displayName}
           </h3>
+          <p className="app-text-muted truncate text-xs">{state.status === "loaded" ? state.value.person.email : known?.email}</p>
           {state.status === "loaded" && !state.value.person.active ? <Chip tone="warning">{t("access.panel.inactive")}</Chip> : null}
         </div>
         <IconButton label={t("access.panel.close")} onClick={onClose}><XMarkIcon className="h-4 w-4" aria-hidden="true" /></IconButton>

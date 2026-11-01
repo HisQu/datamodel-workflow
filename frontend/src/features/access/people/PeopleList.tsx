@@ -26,8 +26,12 @@ export default function PeopleList({ list, namer, onOpen, action, children }: Pe
   const [filter, setFilter] = useState("");
   const wanted = filter.trim().toLocaleLowerCase();
   const name = (userId: string) => list.namedPeople.get(userId)?.displayName ?? "";
+  const matches = (userId: string) => {
+    const known = list.namedPeople.get(userId);
+    return known !== undefined && (known.displayName.toLocaleLowerCase().includes(wanted) || known.email.toLocaleLowerCase().includes(wanted));
+  };
   const shown = list.people
-    .filter((person) => wanted === "" || name(person.userId).toLocaleLowerCase().includes(wanted))
+    .filter((person) => wanted === "" || matches(person.userId))
     .sort((left, right) => name(left.userId).localeCompare(name(right.userId), i18n.language));
 
   return (
@@ -51,7 +55,9 @@ export default function PeopleList({ list, namer, onOpen, action, children }: Pe
                   <PersonAvatar userId={person.userId} name={known?.displayName ?? ""} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{known?.displayName}</span>
-                    {known !== undefined && !known.active ? <span className="app-text-muted text-xs">{t("access.panel.inactive")}</span> : null}
+                    <span className="app-text-muted block truncate text-xs">
+                      {known !== undefined && !known.active ? `${known.email} · ${t("access.panel.inactive")}` : known?.email}
+                    </span>
                   </span>
                   <span className="flex flex-wrap justify-end gap-1">
                     {person.groupIds.map((groupId) => <Chip key={groupId}>{namer.name(groupId)}</Chip>)}

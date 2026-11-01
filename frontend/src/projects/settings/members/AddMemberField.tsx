@@ -1,8 +1,10 @@
 import { useCallback, useId, useMemo, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { suggestGroupMembers } from "../../../api/access/accessApi";
+import type { AccountSuggestion } from "../../../api/access/accessModel";
 import type { Group } from "../../../api/groupsApi";
 import { invite, type IssuedInvitation } from "../../../api/invitationsApi";
-import { PROJECT_ROLE_CHOICES, suggestMembers, type AccountSuggestion, type ProjectRole } from "../../../api/projectsApi";
+import { PROJECT_ROLE_CHOICES, type ProjectRole } from "../../../api/projectsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import PersonSuggestField from "../../../features/access/members/PersonSuggestField";
 import type { LoadHandle } from "../../../shared/loading/useLoad";
@@ -30,8 +32,8 @@ interface AddMemberFieldProps {
 
 /**
  * Adds someone to the project in one field (F15), as GitHub, GitLab, Linear and Notion do.
- * Typing a name, or a whole email, suggests accounts of this installation; choosing one puts
- * it into the chosen group. Only when the lookup finds no account does the field invite the
+ * Typing a name, or a whole email, suggests accounts not in the chosen group yet; choosing one
+ * puts it into that group. Only when the lookup finds no account does the field invite the
  * typed email, as before (an invitation still names a role until it names groups, GS-7), and
  * the acceptance link shows once for the inviter to send on (DMW sends no mail yet).
  */
@@ -56,13 +58,14 @@ export default function AddMemberField({ projectId, groups, defaultGroupId, onAd
   const [invitationGroups, setInvitationGroups] = useState<readonly string[]>([]);
   const offer = offeredGroups.state;
   const chosenGroups = offer.status === "loaded" ? invitationGroups.filter((id) => offer.value.some((group) => group.groupId === id)) : invitationGroups;
-  const suggest = useMemo(() => (query: string, signal: AbortSignal) => suggestMembers(projectId, query, signal), [projectId]);
+  const target = groups.some((group) => group.groupId === groupId) ? groupId : (groups[0]?.groupId ?? "");
+  // The chosen group's managers' suggestions: accounts not in it yet (F15).
+  const suggest = useMemo(() => (query: string, signal: AbortSignal) => suggestGroupMembers(target, query, signal), [target]);
   const onTyped = useCallback((text: string, nothingMatches: boolean) => {
     setTyped((previous) => (previous.text === text && previous.nothingMatches === nothingMatches ? previous : { text, nothingMatches }));
     setChosen((previous) => (previous !== null && previous.displayName !== text ? null : previous));
   }, []);
   const mayInvite = chosen === null && typed.nothingMatches && offer.status === "loaded";
-  const target = groups.some((group) => group.groupId === groupId) ? groupId : (groups[0]?.groupId ?? "");
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -84,6 +87,13 @@ export default function AddMemberField({ projectId, groups, defaultGroupId, onAd
   return (
     <form onSubmit={handleSubmit} className={FORM_CARD_TIGHT_CLASS}>
       <div className="flex flex-wrap items-end gap-2">
+        <Field id={`${fieldId}-group`} label={t("access.group")}>
+          {(control) => (
+            <select {...control} className={FORM_SELECT_CLASS} value={target} onChange={(event) => { setGroupId(event.target.value); }}>
+              {groups.map((group) => <option key={group.groupId} value={group.groupId}>{group.name}</option>)}
+            </select>
+          )}
+        </Field>
         <PersonSuggestField key={resets} label={t("projects.members.add.field")} suggest={suggest} describedBy={`${fieldId}-help`}
           onChoose={setChosen} onTyped={onTyped} />
         {typed.nothingMatches && chosen === null ? (
@@ -96,15 +106,7 @@ export default function AddMemberField({ projectId, groups, defaultGroupId, onAd
               </select>
             )}
           </Field>
-        ) : (
-          <Field id={`${fieldId}-group`} label={t("access.group")}>
-            {(control) => (
-              <select {...control} className={FORM_SELECT_CLASS} value={target} onChange={(event) => { setGroupId(event.target.value); }}>
-                {groups.map((group) => <option key={group.groupId} value={group.groupId}>{group.name}</option>)}
-              </select>
-            )}
-          </Field>
-        )}
+        ) : null}
         <AppButton type="submit" variant={typed.nothingMatches ? "secondary" : "primary"} size="sm"
           disabled={state.status === "submitting" || (chosen === null ? !mayInvite : target === "")}>
           {state.status === "submitting" ? t("login.pleaseWait") : t(typed.nothingMatches && chosen === null ? "projects.members.add.invite" : "projects.members.add.submit")}

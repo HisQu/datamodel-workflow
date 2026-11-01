@@ -2,6 +2,7 @@
   "curates": "Kuratiert: {{kinds}}",
   "forEmail": "Für {{email}}",
   "groups": "Gruppen: {{groups}}",
+  "may": "Sie dürfen: {{permissions}}",
   "notPending": {
     "accepted": "Diese Einladung wurde schon angenommen. Melden Sie sich stattdessen an.",
     "expired": "Diese Einladung ist abgelaufen. Bitten Sie die einladende Person um eine neue.",
@@ -11,7 +12,6 @@
   "offerAdministrator": "Sie erhalten Administrationsrechte für DMW.",
   "offerProject": "{{name}} hat Sie zu {{project}} eingeladen.",
   "ready": "Ihr Konto ist bereit. Melden Sie sich an.",
-  "role": "Rolle: {{role}}",
   "submit": "Konto anlegen",
   "title": "Einladung annehmen",
   "token": "Einladungs-Token"
