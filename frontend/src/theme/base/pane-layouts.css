@@ -1,0 +1,57 @@
+/*
+ * Layouts that follow their pane's width, not the window's: a view beside others is narrow at any
+ * window size (as the graph view since T1-5). Below its breakpoint each one stacks.
+ */
+
+/* The Workflow editor: the step picker, the selected step and the Workflow's own panels side by side
+   where its pane has room; the selected step beside the picker, the Workflow's panels below them, in
+   a middle-sized pane. */
+.app-workflow-editor {
+  container: workflow-editor / inline-size;
+}
+
+.app-workflow-editor-columns,
+.app-workflow-editor-pair {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@container workflow-editor (min-width: 44rem) {
+  .app-workflow-editor-columns {
+    grid-template-columns: 18rem minmax(0, 1fr);
+  }
+
+  .app-workflow-editor-columns > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .app-workflow-editor-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container workflow-editor (min-width: 72rem) {
+  .app-workflow-editor-columns {
+    grid-template-columns: 20rem repeat(2, minmax(0, 1fr));
+  }
+
+  .app-workflow-editor-columns > :nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+/* A text in both languages: side by side where the field has room for two, else stacked (VF-D-03). */
+.app-bilingual {
+  container: bilingual / inline-size;
+}
+
+.app-bilingual-columns {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@container bilingual (min-width: 30rem) {
+  .app-bilingual-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

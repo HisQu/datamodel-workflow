@@ -193,7 +193,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   };
 
   return (
-    <div className="space-y-3">
+    <div className="app-workflow-editor space-y-3">
       <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
         <span className="min-w-0 flex-1">
           {[
@@ -229,7 +229,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           onDropItem={add}
         />
       </Suspense>
-      <div className="grid gap-3 lg:grid-cols-[20rem_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="app-workflow-editor-columns">
         <StepPicker projectId={projectId} selfItemId={base.itemId} onAdd={add} onNewStep={() => { openStepForm(null, null); }} />
         {selectedKey === null ? (
           <p className="app-card app-text-muted p-3 text-xs">{t("workflows.edit.selectHint")}</p>
@@ -261,7 +261,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           </section>
         </div>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="app-workflow-editor-pair">
         <DefinitionPanel content={draft} base={base.content} check={check} />
         <AddToChangeSet
           ref={connectSaver}
