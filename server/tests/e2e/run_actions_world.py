@@ -241,7 +241,8 @@ def _stage(client: TestClient) -> Seed:
             f"/api/threads/{left}/workflow-actions",
             json={"event": "left", "expected_last_entry_number": _last_entry(client, world, left)},
             headers=world.headers,
-        )
+        ),
+        201,
     )
     with connected_connector(world) as connector:
         annotated = _annotated(world, connector)
