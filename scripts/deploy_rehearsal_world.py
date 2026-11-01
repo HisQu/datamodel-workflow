@@ -6,9 +6,9 @@ rehearsal with `--from` proves the Runs list on the data the deployed commit wro
 On the old stack: Ada and Konrad (sandbox_runner.accounts), and Ada's project of fictional Runs,
 one of each kind the Runs list shows: a saved Run with notes, a closed one, a Workflow Run that
 waits on its person step, and one whose Workflow completed. On the new stack: each Run's list
-line equals its overview. On either: the stored Thread records by shape, counted inside the
-stack's own server container with its own settings, and on the new one what its `recover` wrote
-(its log). Fictional data only; standard library only, as the deploy scripts.
+line equals its overview. On either: the stored Thread and turn records by shape, counted
+inside the stack's own server container with its own settings, and on the new one what its
+`recover` wrote (its log). Fictional data only; standard library only, as the deploy scripts.
 """
 
 from __future__ import annotations
@@ -50,31 +50,49 @@ PERSON_STEP: Final = {
         "response": {"kind": "text"},
     },
 }
-# What the server's `recover` logs at its start (dmw.threads.module.facade).
-_RECOVERED: Final = re.compile(r"(\d+) Threads written in shape (\d+)")
-# Run inside the server's container: the Thread records by stored shape (`projection_version`,
-# dmw.threads.persistence.thread_projection), 0 for a record from before the field. Prints
+# Run inside the server's container: one collection's records by stored shape, its arguments
+# the collection, the shape's field and the shape of a record from before the field. Prints
 # counts only, never a setting's value.
 _STORED_SHAPES: Final = """
-import json, os
+import json, os, sys
 from pathlib import Path
 from pymongo import MongoClient
 from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, load_settings
+collection, field, unversioned = sys.argv[1:4]
 configured = os.environ.get(LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE)
 mongo = load_settings(local_configuration_file=Path(configured) if configured else None).mongo
 client = MongoClient(mongo.connection_url.get_secret_value(), serverSelectionTimeoutMS=10000)
-threads = client[mongo.database_name]["threads_threads"]
+records = client[mongo.database_name][collection]
 shapes = {}
-for group in threads.aggregate([{"$group": {"_id": "$projection_version", "n": {"$sum": 1}}}]):
-    shape = str(group["_id"] or 0)
+for group in records.aggregate([{"$group": {"_id": "$" + field, "n": {"$sum": 1}}}]):
+    shape = str(group["_id"] or unversioned)
     shapes[shape] = shapes.get(shape, 0) + group["n"]
 print(json.dumps(shapes))
 """
 
 
 @dataclass(frozen=True, slots=True)
+class StoredKind:
+    """Stored records a deploy writes in their current shape at startup: `recover` logs
+    "N <label> written in shape K" (dmw.threads.module.facade)."""
+
+    label: str
+    collection: str
+    field: str
+    unversioned: int
+    """The shape of a record stored before the field."""
+
+
+THREADS: Final = StoredKind("Threads", "threads_threads", "projection_version", 0)
+"""dmw.threads.persistence.thread_projection"""
+TURNS: Final = StoredKind("turn records", "threads_turns", "turn_record_version", 1)
+"""dmw.threads.persistence.turns"""
+STORED_KINDS: Final = (THREADS, TURNS)
+
+
+@dataclass(frozen=True, slots=True)
 class Recovered:
-    """What the server's `recover` wrote at its start: how many Threads, in which shape."""
+    """What the server's `recover` wrote at its start: how many records, in which shape."""
 
     written: int
     shape: int
@@ -247,18 +265,21 @@ def _overview(session: _Session, thread_id: str) -> object:
     return _at(session.call("GET", f"/threads/{thread_id}"), "facts", "projection")
 
 
-def recovered(compose: list[str]) -> Recovered:
-    """What the stack's server logged its `recover` wrote; the server may log it after the
-    stack is healthy, so this waits for it."""
+def recovered(compose: list[str], kind: StoredKind) -> Recovered:
+    """What the stack's server logged its `recover` wrote of `kind`; the server may log it
+    after the stack is healthy, so this waits for it."""
+    pattern = re.compile(rf"(\d+) {re.escape(kind.label)} written in shape (\d+)")
     until = time.monotonic() + WAIT_SECONDS
     logs_command = [*compose, "logs", "--no-color", "--no-log-prefix", "server"]
     while True:
         logs = capture(logs_command, timeout=COMMAND_SECONDS)
         for line in logs.stdout.splitlines():
-            if match := _RECOVERED.fullmatch(_message(line)):
+            if match := pattern.fullmatch(_message(line)):
                 return Recovered(written=int(match[1]), shape=int(match[2]))
         if time.monotonic() > until:
-            message = f"the server logged no `N Threads written in shape K` within {WAIT_SECONDS} s"
+            message = (
+                f"the server logged no `N {kind.label} written in shape K` within {WAIT_SECONDS} s"
+            )
             raise SandboxError(message)
         time.sleep(POLL_SECONDS)
 
@@ -273,13 +294,15 @@ def _message(line: str) -> str:
     return message if isinstance(message, str) else ""
 
 
-def stored_shapes(compose: list[str]) -> dict[int, int]:
-    """The stack's stored Thread records, by shape."""
+def stored_shapes(compose: list[str], kind: StoredKind) -> dict[int, int]:
+    """The stack's stored records of `kind`, by shape."""
+    count = [kind.collection, kind.field, str(kind.unversioned)]
     counted = capture(
-        [*compose, "exec", "-T", "server", "python", "-c", _STORED_SHAPES], timeout=COMMAND_SECONDS
+        [*compose, "exec", "-T", "server", "python", "-c", _STORED_SHAPES, *count],
+        timeout=COMMAND_SECONDS,
     )
     if counted.returncode != 0:
-        message = f"the server couldn't count its Thread records: {counted.stderr.strip()[-600:]}"
+        message = f"the server couldn't count its {kind.label}: {counted.stderr.strip()[-600:]}"
         raise SandboxError(message)
     shapes = json.loads(counted.stdout.strip().splitlines()[-1])
     return dict(sorted((int(shape), int(records)) for shape, records in shapes.items()))
