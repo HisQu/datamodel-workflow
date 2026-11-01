@@ -111,6 +111,21 @@ def config_default_copy_sites(path: Path) -> Iterator[int]:
                 yield text.count("\n", 0, match.start(1)) + 1
 
 
+def sidecar_write_sites(path: Path) -> Iterator[int]:
+    tree = _tree(path)
+    if tree is None:
+        return
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            continue
+        replace = node.func.attr == "replace" and (
+            len(node.args) + len(node.keywords) == 1
+            or getattr(node.func.value, "id", None) == "os"
+        )
+        if node.func.attr == "write_bytes" or replace:
+            yield node.lineno
+
+
 _WRITE_METHODS: Final = {"post", "put", "patch", "delete"}
 
 
@@ -190,7 +205,7 @@ SERVER_RULES: Final = (
         ("server/src/dmw/content/git_host",),
         (),
         "write a git host sidecar through one persistence helper (CP-17)",
-        _lines(r"\.write_bytes\(|\b(?:os|temporary)\.replace\("),
+        sidecar_write_sites,
     ),
     (
         "seed-dynamic-import",
