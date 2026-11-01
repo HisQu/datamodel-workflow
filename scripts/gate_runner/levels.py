@@ -353,6 +353,12 @@ def plan_text(found: Classification) -> str:
         lines.append("  An editorial-only ontology change is not told apart yet.")
     if found.floor:
         lines.append(f"  At least L2, a dependency change: {_listed(found.floor)}")
+    # Why a seeded test is in the focused lane, which no path of the change names (Sol r3).
+    lines += [
+        f"  Focused {test}: it loads the changed {seed}"
+        for seed, test in SEED_TESTS
+        if test in found.focused_tests and any(file.path.startswith(seed) for file in change.files)
+    ]
     lines += [
         f"What {found.level.name} asks:",
         *(f"  {aspect}: {phrases[found.level]}." for aspect, phrases in DEPTHS.items()),
