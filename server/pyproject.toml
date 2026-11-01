@@ -268,6 +268,20 @@ protected_modules = ["dmw.data.**"]
 allowed_importers = ["dmw.data"]
 broken_contract_guidance = "Export what you need from dmw.data (its __init__) and import it from there."
 
+[[tool.importlinter.contracts]]
+id = "transfer-adapters-skip-thread-storage"
+name = "Threads' transfer adapters (source reads, tool uploads) take an admitted tool turn; they don't read Thread turns or entries from storage"
+type = "forbidden"
+source_modules = ["dmw.threads.frozen_scopes.service", "dmw.threads.services.tool_turns.tool_uploads"]
+forbidden_modules = ["dmw.threads.persistence"]
+allow_indirect_imports = true
+ignore_imports = [
+    # Each admits its own tool turn from storage (F102 S-06); CP-10's one tool-turn service
+    # returns the admitted turn to both.
+    "dmw.threads.frozen_scopes.service -> dmw.threads.persistence.storage",
+    "dmw.threads.services.tool_turns.tool_uploads -> dmw.threads.persistence.storage",
+]
+
 # Layers inside a module (code-structure-2026-10-25 section 7.1): a sub-package imports only the
 # layers below it. ignore_imports is a ratchet of today's upward imports, each with the fix it
 # waits for; the list only shrinks.
@@ -318,6 +332,7 @@ name = "Route packages never import one another; shared dependencies and bodies 
 broken_contract_guidance = "Move what both route packages need to a module under dmw.api outside dmw.api.routes, as cca573312 did for the process term words."
 type = "independence"
 modules = [
+    "dmw.api.mcp",
     "dmw.api.routes.accounts", "dmw.api.routes.companion_apps",
     "dmw.api.routes.connectors", "dmw.api.routes.content", "dmw.api.routes.data",
     "dmw.api.routes.git", "dmw.api.routes.process_authoring",
@@ -325,6 +340,10 @@ modules = [
 ]
 ignore_imports = [
     # Accounts owner: extract shared authentication dependencies under dmw.api.
+    # API owner: move the MCP catalogue and output types to shared API modules outside request surfaces.
+    "dmw.api.routes.threads.imports -> dmw.api.mcp.tools.registry",
+    "dmw.api.routes.process_authoring.definitions -> dmw.api.mcp.tools.process_discovery",
+    "dmw.api.routes.process_authoring.definitions -> dmw.api.mcp.tools.registry",
     "dmw.api.routes.companion_apps -> dmw.api.routes.accounts.dependencies",
     "dmw.api.routes.connectors.pairing -> dmw.api.routes.accounts.dependencies",
     "dmw.api.routes.content.dependencies -> dmw.api.routes.accounts.dependencies",
@@ -350,6 +369,36 @@ ignore_imports = [
     "dmw.api.routes.content.reviews.review_collaboration -> dmw.api.routes.data.knowledge_inbox",
     "dmw.api.routes.content.reviews.review_collaboration_bodies -> dmw.api.routes.data.knowledge_inbox",
     # Shared API wiring (threads_ports, mcp tools) imports route packages; these types move under dmw.api with the groups above.
+    "dmw.api.threads_ports -> dmw.api.routes.content.dependencies",
+    "dmw.api.threads_ports -> dmw.api.routes.data.dependencies",
+    "dmw.api.mcp.tool_framework -> dmw.api.routes.content.dependencies",
+    "dmw.api.mcp.tools.outputs -> dmw.api.routes.content.change_sets.change_set_bodies",
+    "dmw.api.mcp.tools.change_sets -> dmw.api.routes.content.change_sets.change_set_bodies",
+    "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.change_sets.change_set_bodies",
+    "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.dependencies",
+    "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.project_content.project_bodies",
+]
+
+[[tool.importlinter.contracts]]
+id = "api-initializer-route-boundary"
+name = "The API package initializer never imports routes"
+type = "forbidden"
+source_modules = ["dmw.api"]
+forbidden_modules = ["dmw.api.routes", "dmw.api.routes.**"]
+as_packages = false
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+id = "api-support-route-boundary"
+name = "API support modules never import routes; application composes routers"
+type = "forbidden"
+source_modules = ["dmw.api.*"]
+forbidden_modules = ["dmw.api.routes"]
+allow_indirect_imports = true
+ignore_imports = [
+    # Composition root owns router assembly; this is the permanent exception.
+    "dmw.api.application -> dmw.api.routes.**",
+    # API owner: extract shared dependencies and bodies outside request surfaces; this baseline only shrinks.
     "dmw.api.threads_ports -> dmw.api.routes.content.dependencies",
     "dmw.api.threads_ports -> dmw.api.routes.data.dependencies",
     "dmw.api.mcp.tool_framework -> dmw.api.routes.content.dependencies",

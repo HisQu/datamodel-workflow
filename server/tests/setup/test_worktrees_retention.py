@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime
 import os
 import stat
+import tempfile
 from typing import TYPE_CHECKING
 
 import pytest
@@ -420,7 +421,7 @@ def test_a_mark_that_cant_be_written_stops_the_purge_before_it_removes_anything(
         message = "no space left on the device"
         raise OSError(message)
 
-    monkeypatch.setattr(worktrees.tempfile, "mkstemp", no_space)
+    monkeypatch.setattr(tempfile, "mkstemp", no_space)
     worktrees.purge(shared, 0, act=True)
 
     assert "nothing was removed, so purge again" in capsys.readouterr().out

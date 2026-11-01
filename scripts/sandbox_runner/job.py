@@ -106,10 +106,22 @@ def step(argv: list[str]) -> list[str]:
     return ["sh", "-c", fleet.LINUX_STEP, "sandbox", *argv]
 
 
+def ranked(decides: str | None, reason: str) -> dict[str, object]:
+    """A sandbox-host job's kind and rank: KIND with `reason`, or, when it `decides` a deploy, a
+    deploy check (DEPLOY_KIND, fleet.DEPLOY_CHECK_CLASS) that says what it decides. A deploy
+    rehearsal ranks so too (scripts/deploy_rehearse.py)."""
+    if decides is None:
+        return {"kind": KIND, "priority_reason": reason}
+    return {
+        "kind": DEPLOY_KIND,
+        "priority_class": fleet.DEPLOY_CHECK_CLASS,
+        "priority_reason": decides,
+    }
+
+
 def common(sources: Sources, decides: str | None, *, declare: bool) -> dict[str, object]:
-    """What every sandbox job declares: its kind, priority, asks and git inputs. A job that
-    `decides` a deploy is a deploy check (DEPLOY_KIND, fleet.DEPLOY_CHECK_CLASS), and says what it
-    decides as its priority reason. With `declare`, it declares its stack's containers too."""
+    """What every sandbox job declares: its kind and rank (ranked), priority, asks and git
+    inputs. With `declare`, it declares its stack's containers too."""
     inputs: list[dict[str, object]] = [
         {
             "name": "checkout",
@@ -123,15 +135,6 @@ def common(sources: Sources, decides: str | None, *, declare: bool) -> dict[str,
         repository, rg_commit = sources.rg_data
         source = {"git": repository.as_posix(), "rev": rg_commit}
         inputs.append({"name": RG_DATA_INPUT, "source": source})
-    priority: dict[str, object] = (
-        {"kind": KIND, "priority_reason": PRIORITY_REASON}
-        if decides is None
-        else {
-            "kind": DEPLOY_KIND,
-            "priority_class": fleet.DEPLOY_CHECK_CLASS,
-            "priority_reason": decides,
-        }
-    )
     # The containers the stack starts, declared to the fleet (its F61) with their caps.
     containers = STACK_PROFILE.declared() if declare else []
     declared = (
@@ -140,7 +143,7 @@ def common(sources: Sources, decides: str | None, *, declare: bool) -> dict[str,
     return {
         **declared,
         "group": fleet.GROUP,
-        **priority,
+        **ranked(decides, PRIORITY_REASON),
         "priority": fleet.PRIORITY,
         "requires": {
             "os": "linux",
