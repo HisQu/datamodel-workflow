@@ -80,6 +80,20 @@ from dmw.accounts.persistence.permission_events import (
     PERMISSION_EVENTS_COLLECTION_NAME,
     PermissionEventRepository,
 )
+from dmw.accounts.persistence.permission_groups import (
+    GROUP_INCLUSION_INDEXES,
+    GROUP_INCLUSIONS_COLLECTION_NAME,
+    GROUP_ORDER_INDEXES,
+    GROUP_ORDERS_COLLECTION_NAME,
+    GROUP_PERMISSIONS_COLLECTION_NAME,
+    GROUP_PERMISSIONS_INDEXES,
+    PERMISSION_MIGRATION_INDEXES,
+    PERMISSION_MIGRATIONS_COLLECTION_NAME,
+    GroupInclusionRepository,
+    GroupOrderRepository,
+    GroupPermissionsRepository,
+    PermissionMigrationRecords,
+)
 from dmw.accounts.persistence.projects import (
     MEMBERSHIP_INDEXES,
     MEMBERSHIPS_COLLECTION_NAME,
@@ -124,6 +138,10 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (GROUP_MEMBERS_COLLECTION_NAME, GROUP_MEMBER_INDEXES),
     (GROUP_GRANTS_COLLECTION_NAME, GROUP_GRANT_INDEXES),
     (GROUP_CURATIONS_COLLECTION_NAME, GROUP_CURATION_INDEXES),
+    (GROUP_PERMISSIONS_COLLECTION_NAME, GROUP_PERMISSIONS_INDEXES),
+    (GROUP_INCLUSIONS_COLLECTION_NAME, GROUP_INCLUSION_INDEXES),
+    (GROUP_ORDERS_COLLECTION_NAME, GROUP_ORDER_INDEXES),
+    (PERMISSION_MIGRATIONS_COLLECTION_NAME, PERMISSION_MIGRATION_INDEXES),
     (EXTERNAL_CONNECTIONS_COLLECTION_NAME, EXTERNAL_CONNECTION_INDEXES),
     (EXTERNAL_BINDINGS_COLLECTION_NAME, EXTERNAL_BINDING_INDEXES),
     (EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME, EXTERNAL_CONNECT_ATTEMPT_INDEXES),
@@ -151,12 +169,16 @@ class MongoAccountRecords:
         "external_connections",
         "group_curations",
         "group_grants",
+        "group_inclusions",
         "group_members",
+        "group_orders",
+        "group_permissions",
         "groups",
         "invitations",
         "memberships",
         "pairing_tickets",
         "permission_events",
+        "permission_migrations",
         "projects",
         "scoped_tokens",
         "sessions",
@@ -213,6 +235,18 @@ class MongoAccountRecords:
         )
         self.group_curations: Final = GroupCurationRepository(
             self._collections[GROUP_CURATIONS_COLLECTION_NAME]
+        )
+        self.group_permissions: Final = GroupPermissionsRepository(
+            self._collections[GROUP_PERMISSIONS_COLLECTION_NAME]
+        )
+        self.group_inclusions: Final = GroupInclusionRepository(
+            self._collections[GROUP_INCLUSIONS_COLLECTION_NAME]
+        )
+        self.group_orders: Final = GroupOrderRepository(
+            self._collections[GROUP_ORDERS_COLLECTION_NAME]
+        )
+        self.permission_migrations: Final = PermissionMigrationRecords(
+            self._collections[PERMISSION_MIGRATIONS_COLLECTION_NAME]
         )
         self.external_connections: Final = MongoExternalConnectionRecords(
             self._collections[EXTERNAL_CONNECTIONS_COLLECTION_NAME],

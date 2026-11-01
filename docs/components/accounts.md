@@ -24,20 +24,32 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Permission event | `accounts_permission_events` | One grant or revocation of a membership, project role or curator assignment: project, user, role or scope, actor, time. Insert only (Q-67). |
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
 | Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, optional project and project role, the groups the person joins, whether it approves the account (F133), expiry, state. |
-| Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). |
+| Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). History after the switch ([GS-10](#gs-10--the-migration-and-its-proof)). |
+| Group permissions | `accounts_group_permissions` | One per group: its grants (`view`, `curate:<kind>`, …), and which of DMW's own groups it is (`system`; (project, system) unique where set). Permissions revision 3 ([GS-1](#gs-1--groups-scopes-and-inclusion)). |
+| Group inclusion | `accounts_group_inclusions` | (project, installation group) unique: the project includes the group, with its grants switched on or off there (PD-3 (b)). |
+| Group order | `accounts_group_orders` | One per scope (`installation` or a project): the ordered group IDs and a revision. |
+| Permission migration | `accounts_permission_migrations` | One per migration that ran to its end: when, and its report ([GS-10](#gs-10--the-migration-and-its-proof)). |
 | Project | `accounts_projects` | Name, creator, creation time. |
-| Membership | `accounts_memberships` | (project, user) unique, project role. |
-| Curator assignment | `accounts_curator_assignments` | (project, user, item kind, optional item) unique. |
+| Membership | `accounts_memberships` | (project, user) unique, project role. History after the switch: the project's starter groups hold its people. |
+| Curator assignment | `accounts_curator_assignments` | (project, user, item kind, optional item) unique. After the switch only an assignment of one item decides; kind-wide ones are history. |
 | Device authorization | `accounts_device_authorizations` | SHA-256 of the device code and of the user code (each unique), the device's public key and description, state, expiry, last poll, decision and the connector it created (M3). |
 | Pairing ticket | `accounts_pairing_tickets` | SHA-256 of the ticket (unique), the user (at most one pending), state (`pending`, `used`, `superseded`; `expired` observed), when it was made and ends, the session that made it, and the connector it paired (F122, built provisionally). |
 | Connector device | `accounts_connector_devices` | Connector ID, user, Ed25519 public key, description, state, paired and revoked times (M3). Never a private key. |
 | Scoped token | `accounts_scoped_tokens` | SHA-256 of the token (unique), user, project, scope (kind and attributes), state, expiry (M3). |
 
-Decisions only A makes: account and project roles, the permission table, who curates what,
-which connector belongs to whom, and whether a connector or scoped token authenticates.
+Decisions only A makes: groups, their permissions and their order (account and project roles
+until the switch), the permission table, who curates what, which connector belongs to whom,
+and whether a connector or scoped token authenticates.
 
 ## Concepts
 
+- **Groups as permission sets** (permissions revision 3, accepted by Johannes on 1 Nov 2026,
+  [his words](../sources/johannes-intent-2026-10-26.md)): a group is a permission set, and
+  groups stand in one ordered list per scope. A person may do whatever any of their groups
+  allows; the order decides only who manages whom. The roles below become starter groups
+  and the account role becomes the installation's Administrators group, once module A
+  switches to the new check ([Groups as permission sets](#groups-as-permission-sets-permissions-revision-3)).
+  Until then the role bullets and the table below are what `can()` decides.
 - **Account role:** `administrator` or `member`. Administrators manage accounts and create
   projects. They manage every project's members and curators, and read every project.
   They review only where they are curators. Content work needs a membership. Members
@@ -50,12 +62,14 @@ which connector belongs to whom, and whether a connector or scoped token authent
   curator curates only that item. Scopes add up; none overrides another (Q-29). Item kinds
   are names owned by B; A stores them as validated slugs and never interprets them.
 - **Principal:** an authenticated user: user ID and account role.
-- **Permission check:** `can(principal, action, resource, project_access) -> bool` is one
-  pure function over typed values. `Action` is an enum; `resource` is the installation, a
-  project, or an item (project, kind, item ID). `project_access` is the principal's
-  project role and curation scopes in that project, read from the repositories by
-  `AccessControl`. Each action applies to exactly one resource kind; a mismatch is a
-  defect and raises.
+- **Permission check:** `can(principal, action, resource, project_access, member_permissions)
+  -> bool` is one pure function over typed values. `Action` is an enum; `resource` is the
+  installation, a project, or an item (project, kind, item ID). `project_access` is the
+  principal's project role and curation scopes in that project, read from the repositories by
+  `AccessControl`; `member_permissions` are the installation's, given exactly for an
+  installation question. Each action applies to exactly one resource kind; a mismatch is a
+  defect and raises. Its successor `assess` ([GS-6](#gs-6--one-decision-with-its-reason))
+  answers the same questions over groups and says why; the migration proves both agree.
 
 | Action | Resource | Allowed for |
 |---|---|---|
@@ -67,7 +81,6 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `comment` | project | members |
 | `propose_change` | project | contributors, project administrators |
 | `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. A ruled action (`RULED_ACTIONS`): `ProjectAccess.rule_roles` carries its rule's roles to `can()`. |
-| `keep_project_memory` · `approve_project_memory` · `edit_project_memory` | project | the roles the project's rules `memory_keep_roles` (default: every member), `memory_approve_roles` (contributors, project administrators) and `memory_edit_roles` (project administrators) name: keep a project memory, confirm or discard a proposed one, and edit, retire, restore or delete any project memory (a memory's owner always may). ADR-0031 D5, built provisionally, awaiting acceptance; module C's memories service asks for them through its `MemoryPermissions` port ([memory.md MEM-2](memory.md#mem-2--who-creates-a-memory-people-and-agents-in-workflows-adr-0031-d5)). |
 | `use_server_keys` | project | members of a group the project's rule `server_key_groups` names and the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1), or of a group inside one, whatever their role; not account administrators as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Run one's agent turns in the project on the server's paid API keys; everyone else runs on their own connector. A group-ruled action (`GROUP_RULED_ACTIONS`): `ProjectAccess.group_ids` (the person's groups and those around them) and `rule_groups` carry the rule to `can()`. Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) ([provider-routes.md PR-4](provider-routes.md#pr-4--who-may-use-the-keys-a-project-group)). |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
@@ -76,7 +89,12 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `review_change` | item | members whose curation scopes cover the item |
 
 A project role is the strongest that a person's own membership or any of their groups
-holds there ([Groups](#groups-f18-built-provisionally-awaiting-acceptance)).
+holds there ([Groups](#groups-f18-built-provisionally-awaiting-acceptance)). Memories are no
+project's to rule (J-01 (a)): each is its owner's alone, so no project action covers them.
+
+After the switch every action needs the one permission `PERMISSION_ACTIONS` names
+([GS-2](#gs-2--permissions)), from any of the person's groups; the installation's
+Administrators keep what account administrators may do here.
 
 Other modules never import A (architecture §4.3). The API authenticates the request,
 asks A `require(principal, action, resource)`, then calls B, C or D.
@@ -184,9 +202,12 @@ The verification page is `<public origin>/connectors/pair`, in the web app.
 5. The first administrator is set up at most once per database: one insert, guarded by a
    partial unique index on the first-administrator flag.
 6. Every project has at least one project administrator after any A operation that
-   changes members (checked, then written; see Quality).
+   changes members (checked, then written; see Quality). After the switch: each project's
+   Administrators group keeps a direct active member, and the installation keeps an active
+   Administrator ([GS-3](#gs-3--the-order-and-who-manages-whom)).
 7. A curator is a member of the project; removing a member removes their assignments.
-   Reviewing also needs a membership, so a stale assignment grants nothing.
+   Reviewing also needs a membership, so a stale assignment grants nothing. After the switch:
+   every project grant, Curate included, counts only for someone who may view the project.
 8. A disabled user has no active session; their connectors and scoped tokens do not
    authenticate.
 9. Indexes exist before the first read or write of A.
@@ -498,6 +519,15 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
 
 ### ST-1 · Settings are records with a reason
 
+At the switch to groups as permission sets (accepted 1 Nov 2026): `release_roles` and
+`server_key_groups` (project) become group permissions, `members_create_projects` becomes
+Everyone's "Create projects", the installation's `server_key_groups` approvals give way to GS-4
+(only key managers give the server's keys, with a reason), and `new_member_role` becomes the
+default group when adding people. Giving a group a permission is a grant, recorded with actor
+and time as role and curator grants are; the other rules below keep their reason.
+`merge_rules` stays as stored: its columns then read "the author is in the project's
+Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
+
 - A owns both levels. Each change is an immutable record in the permission history (Q-67)
   holding the **whole set afterwards**, the names that changed, the actor, the time and a
   **required reason** (1 to 500 characters, `checked_reason`). The newest record up to a
@@ -589,7 +619,163 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   as one line, "became curator of every item of 14 kinds", with the kinds beneath, for old
   records as well as new ones.
 
+## Groups as permission sets (permissions revision 3)
+
+Accepted by Johannes on 1 Nov 2026 ("signing off the recommendationd on perm changes";
+[his words](../sources/johannes-intent-2026-10-26.md)), with PD-3 (b). His asks: "where do i
+set permissions for what all members in a certai ngroup get and priority of groupos who is over
+who … at least as gooed as discords permission ssstem, but preferably better than teamspeaks";
+"as simple and intuitive as possible, The less actions it needs to get what you want the
+better". The design, with its research and screens, is in the redesign record (permissions
+revision 3, R3-0 to R3-10). It replaces the roles, the role grants of groups (GR-3), group
+curation (GP-1), the release rule (F17) and the server-key rule (MA-C4) once module A switches
+to `assess`; until then the sections below them say what applies.
+
+**The rule** (on screen once per list): people may do whatever any of their groups allows;
+the order only decides who manages whom: managers manage the groups below their highest one.
+Discord's own documentation says a role's position does not decide permissions either; here
+nothing denies, so nothing needs resolving.
+
+### GS-1 · Groups, scopes and inclusion
+
+- An **installation group** holds installation permissions, and project permissions that
+  apply in every project that includes it. It may sit inside another installation group;
+  its members are members of the one around it (GR-2).
+- A **project group** holds project permissions in its project.
+- A project **includes** an installation group by placing it in its list. It may switch each
+  of the group's grants on or off there (PD-3 (b): "as in the installation", "on here",
+  "off here"). An override changes only that group's part; a person's other groups still add
+  theirs.
+- **System groups:** the installation's **Administrators** (pinned on top; every installation
+  permission, and in every project what account administrators may today: read and clone
+  without comment, manage people and groups, rules, delete; no content work, Q-29) and
+  **Everyone** (pinned last; every active account, without membership records); and each
+  project's **Administrators** (pinned on top; View, Propose, Manage people and groups,
+  Change rules and Delete fixed, so nobody locks a project; Releases switchable).
+
+### GS-2 · Permissions
+
+Thirteen, each covering actions of the one check (`PERMISSION_ACTIONS`); every `Action`
+needs exactly one, except `report_problem`, which every signed-in person may take.
+
+| Permission | Actions |
+|---|---|
+| View, comment and clone | `read_project`, `comment`, `read_repository` |
+| Propose changes | `propose_change`, `push_repository` |
+| Curate, per item kind | `review_change` |
+| Make and publish releases | `make_release` |
+| Run agents on the server's API keys | `use_server_keys` |
+| Manage people and groups below one's highest group | `manage_members`, `manage_curators` |
+| Change the project's rules | `manage_project_settings` |
+| Delete the project | `delete_project` |
+| Create projects | `create_project` |
+| Manage accounts and groups below one's highest group | `manage_accounts` |
+| Manage server keys and budgets | `manage_server_keys` |
+| Change installation settings | `manage_installation` |
+| Restore and purge deleted projects | `manage_deleted_projects` |
+
+Every project permission counts only for someone who may view the project, as reviewing
+needed a role before. Item curators (one person, one item) stay as they are (FR-ACCESS-3).
+
+### GS-3 · The order and who manages whom
+
+- One list per scope; a drag rewrites the whole list against its revision.
+- Managing a group needs the scope's manage permission and the group strictly below one's
+  highest group in that list; the installation's Administrators stand above every list.
+  Nobody manages their own highest group, except that Administrators manage Administrators.
+- A child group sits right below its parent and moves with it. Disabling an account, or
+  taking someone out of a group, needs their highest group below one's own.
+- Kept before every write that could break them: an active installation Administrator, and a
+  direct active member of each project's Administrators.
+
+### GS-4 · Grant authority
+
+Every change that could give anyone a permission (a group's grants, a member, nesting, an
+inclusion, an invitation sent or accepted, a request granted) passes one check over its
+effective delta, nesting included. Curate is given by whoever may manage the group; the
+server's keys only by holders of "Manage server keys and budgets", with a reason (spending,
+Q-SK-1), after which the group's managers choose its members (Johannes, 28 Oct: "users that
+were added in the project settings to a group of people who are allowed to use paid server
+tokens"); every other permission only by someone who holds it in that scope.
+
+### GS-5 · Starter groups
+
+Every project starts with Administrators, Curators (Curate every kind, nothing else),
+Contributors (View, Propose) and Readers (View); the former roles map onto them
+(`ROLE_PRESETS`). The creator joins Administrators, and Curators where `creator_curates` is
+set. "Default group when adding people" replaces `new_member_role`.
+
+### GS-6 · One decision, with its reason
+
+`assess(subject, action, resource, …)` (`domain/assessment.py`) is the one pure decision:
+allowed, with the groups or the source that allow it; or refused, by a block (a project that
+isn't active, DMW's own project, one that can't be deleted) or for the grant that is missing.
+It checks in `can()`'s order. Module A serves it as the shared decision shape
+`{action, allowed, refusal}` (SOT-02, D-1), so the access panel, every refusal and "Ask for
+access" read one answer.
+
+### GS-7 · Invitations from a group
+
+Johannes, 1 Nov: "you need to be ble to invite people from a permission setting context so
+they get autoassigned that permission group so they won't need approval obviously, if they
+were invited". An invitation is made from a group or names groups; accepting puts the person
+in them at once, and the account is active when the email is confirmed where mail is
+delivered, or at acceptance where it isn't. Who may invite into a group: whoever may manage
+it, checked when sent and again when accepted.
+
+### GS-8 · Asking for access
+
+Johannes, 1 Nov: "one unified way … turned on/off as a feature by just switching a single
+boolean". One decision (`assess`), one refusal shape, one shared screen component, one place
+for requests (granting adds the person to a group), one installation setting. A refusal shows
+group and people names only to someone who may already read the project.
+
+### GS-9 · Stored records
+
+`accounts_group_permissions`, `accounts_group_inclusions`, `accounts_group_orders` and
+`accounts_permission_migrations` ([Owns](#owns)). Groups and their members stay in
+`accounts_groups` and `accounts_group_members`; the groups the migration makes are ordinary
+records there.
+
+### GS-10 · The migration and its proof
+
+`PermissionMigration` (`services/permission_migration.py`) maps every grant of today exactly
+(`domain/permission_migration.py`, `domain/permission_mapping.py`):
+
+- a membership puts its person in the project's starter group of that role; the roles nest,
+  so the union of presets equals the strongest role;
+- own curation of every kind puts its person in Curators, of some kinds in a group curating
+  exactly those; curation of one item stays an item curator;
+- a group's role and curation become a project group's grants, or the "on here" overrides of
+  an installation group the project now includes;
+- release roles closed upwards become Releases on the groups holding those roles; any other
+  set keeps today's releasers in a group of their own, and the report names the project;
+- a project's server-key groups, as far as the installation approved them, get the server's
+  keys switched on there;
+- account administrators join Administrators; "members create projects" becomes Everyone's
+  "Create projects".
+
+It only adds: every record of today stays, and each record it makes has an identifier derived
+from what it stands for, so a run stopped part way is finished by the next. The proof asks
+today's `can()` and the new `assess()` every question, for every account (the installation's
+and inactive ones included): each installation action, each project action in each project
+(deleted ones and DMW's own included), reviewing each kind and each item that has its own
+curator, and the four-eyes fact for tools (`tests/accounts/test_permission_migration.py`). A
+transition test makes the same grant changes the old way and through the mapping and keeps
+both answers equal. `dmw-permission-groups-dry-run` runs the comparison on an installation's
+own database and writes nothing.
+
+### GS-11 · The state of the build
+
+Built in slices on `wt/permissions-r3`. Slice 1: the stored model, `assess`, the migration, its
+proof and the dry run; `can()` still decides and nothing applies the migration on a server.
+Next: the switch (start-up migration, `can()` answered by `assess`, group writes), the
+screens, invitations and asking for access.
+
 ## Groups (F18, built provisionally, awaiting acceptance)
+
+Superseded by [Groups as permission sets](#groups-as-permission-sets-permissions-revision-3)
+at the switch: roles given to groups become inclusions and project groups' grants.
 
 Johannes, 27 Oct: groups that users fall into, set up once, so permissions are not given
 person by person; administrators create groups for the installation and a project gives a
@@ -638,6 +824,10 @@ may act, so it is built provisionally (`rule:provisional-builds`).
   Administration › Groups, and Groups in the project's settings below its people.
 
 ## As built: groups as the permission setup (F133, built provisionally, awaiting acceptance)
+
+Superseded at the switch by [Groups as permission sets](#groups-as-permission-sets-permissions-revision-3):
+group curation becomes the Curate permission (GS-2), default groups become Everyone and each
+group's "new accounts join" flag, and invitations follow GS-7.
 
 Johannes, 30 Oct (W22-D2): "get people to be able to be curator", "new users to be put in a
 default group", "invite people from a specific permissions setup … then you don't need to
@@ -739,10 +929,10 @@ Accepted by Johannes on 27 Oct (ADR-0037 D1 and D5).
   before ADR-0037 adopts the project that holds the library seed's bindings artifact: it
   marks it, names it "DMW" and adds the installation as a project administrator; who created
   it, its members and its history stay. Otherwise the installation creates it.
-- **Read-only for people** (decided by Johannes 2026-10-27, ADR-0037 D5). Access control
-  marks a person's access to the DMW project `release_only`: they may read the project and
-  clone its repository (`RELEASE_ONLY_ACTIONS`), nothing else, account administrators and
-  its adopted members included. Only the installation writes it.
+- **Read-only for people** (decided by Johannes 2026-10-27, ADR-0037 D5; F62). Access control
+  marks a person's access to the DMW project `release_only`: account administrators may read
+  the project and clone its repository (`RELEASE_ONLY_ACTIONS`), nothing else; everyone else,
+  its adopted members included, may do nothing there. Only the installation writes it.
 - **Four eyes** (`executable_items_need_second_reviewer`, decided by Johannes 2026-10-27):
   the installation's account is no member when the executable merge rule counts people. It
   merges without a second reviewer only in the DMW project, where it installs the core a
@@ -832,7 +1022,10 @@ an installation administrator decides whether their account may work.
   own password and name, then email verification and the same installation approval.
   Project administrators can invite, but cannot create an active account or approve one.
   Since F133 an account administrator's invitation is the approval (GP-5).
-  The first administrator's protected setup is the bootstrap exception.
+  The first administrator's protected setup is the bootstrap exception. Changed by Johannes
+  on 1 Nov 2026 and built with the invitation slice: every invitation is made from a group
+  or names groups, and accepting it activates the account and joins them, whoever invited
+  ([GS-7](#gs-7--invitations-from-a-group)). Self sign-up keeps the approval above.
 - Every account creation and transition is appended to `accounts_permission_events`,
   with previous/new state, actor and time. Installation administrators read these at
   `GET /api/accounts/users/permission-history`. Like project permission events, history
