@@ -3,7 +3,6 @@ turn whose host may no longer read the project ends instead (SOT-01b). Fictional
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
@@ -13,7 +12,12 @@ from dmw.threads import TurnState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from tests.support import at
 from tests.threads.connector_hub.test_agent_slot_wait import _ask, _free_thread
-from tests.threads.connector_hub.test_connector_hub import _kinds, _turn_state, _workflow_thread
+from tests.threads.connector_hub.test_connector_hub import (
+    _kinds,
+    _turn_state,
+    _wait_for_running,
+    _workflow_thread,
+)
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 
@@ -32,7 +36,8 @@ async def test_a_deleted_projects_step_waits_for_a_restore(world: World) -> None
     async with connected(world) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await world.threads.runner.advance(thread_id)
-        await asyncio.sleep(0.3)
+        # Await hello's dispatch pass too; runner.advance above has already completed.
+        await socket.until_handled()
         assert socket.of_type("turn.start") == [], "nothing goes to the connector"
 
         removed.clear()
@@ -43,7 +48,8 @@ async def test_a_deleted_projects_step_waits_for_a_restore(world: World) -> None
     # was deleted meanwhile.
     removed.add(world.project_id)
     async with connected(world) as again:
-        await asyncio.sleep(0.3)
+        # Await the hello handler's complete replay pass before checking no resend.
+        await again.until_handled()
         assert again.of_type("turn.start") == [], "no resend for a deleted project"
 
     removed.clear()
@@ -102,17 +108,19 @@ async def test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore(
         await socket.wait_for("turn.start")
         turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
         socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-        await asyncio.sleep(0.2)
+        # Await the persisted acceptance before deleting the project.
+        await _wait_for_running(world.threads, turn_id)
 
         world.removed_projects.removed.add(world.project_id)
         if saved:
             await world.threads.hosting.detach(thread_id, world.host)
         socket.push("turn.finished", finished_payload(turn_id))
         await socket.wait_for("turn.finished.ack")
-        await asyncio.sleep(0.3)
+        # Await turn.finished's runner pass, which finishes after its acknowledgement.
+        await socket.until_handled()
         assert "workflow_event" not in await _kinds(world.threads, loaded), "held while deleted"
 
         world.removed_projects.removed.clear()
         await world.events.publish(ProjectLifecycleChanged(project_id=world.project_id))
-        await asyncio.sleep(0.3)
+        # publish above awaited the restore handler and its runner pass.
         assert "workflow_event" in await _kinds(world.threads, loaded), "goes on after restore"
