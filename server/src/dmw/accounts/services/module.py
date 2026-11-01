@@ -42,6 +42,7 @@ from dmw.accounts.services.legacy.group_access import GroupAccess
 from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_groups.groups import PermissionGroupService
+from dmw.accounts.services.permission_groups.guard import GroupGuard
 from dmw.accounts.services.permission_groups.lists import GroupListService
 from dmw.accounts.services.permission_groups.members import GroupMemberService
 from dmw.accounts.services.permission_groups.starter import StarterGroups
@@ -207,7 +208,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     )
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
     curators = CuratorService(
-        storage=storage, access=access, clock=clock, history=history, reader=reader
+        storage=storage,
+        access=access,
+        clock=clock,
+        history=history,
+        reader=reader,
+        events=events,
     )
     project_settings = ProjectSettingsService(
         storage=storage,
@@ -245,6 +251,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         clock=clock,
         approval=settings.sign_up.approval,
         outbox=outbox,
+        history=history,
     )
     sessions = SessionService(
         sessions=storage.sessions,
@@ -381,6 +388,10 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             history=history,
             events=events,
             clock=clock,
+            reader=reader,
+            guard=GroupGuard(
+                storage=storage, reader=reader, access=access, clock=clock, events=events
+            ),
             companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
         preferences=UserPreferencesService(users=storage.users),

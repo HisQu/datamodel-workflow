@@ -235,21 +235,37 @@ def test_curate_goes_with_managing_the_group() -> None:
     assert not ungivable(scope.state, after, (reader,), actor=people["lea"], administrator=False)
 
 
-def test_only_holders_of_manage_server_keys_give_the_servers_keys() -> None:
+def test_only_holders_of_manage_server_keys_switch_the_servers_keys_on() -> None:
     scope, project, _, people = _project_with_ranks()
-    keys = scope.group("Agents", Permission.VIEW, Permission.SERVER_KEYS, project=project)
+    agents = scope.group("Agents", Permission.VIEW, project=project, people=(people["tim"],))
     scope.group("Budget", Permission.MANAGE_SERVER_KEYS, people=(people["rob"],))
-    reader = people["tim"]
-    after = scope.state.with_member(keys, reader)
+    keys_on = scope.state.with_grants(agents, grants_of(Permission.VIEW, Permission.SERVER_KEYS))
 
-    lead_may = not ungivable(
-        scope.state, after, (reader,), actor=people["lea"], administrator=False
-    )
-    keeper_may = not ungivable(
-        scope.state, after, (reader,), actor=people["rob"], administrator=False
+    def may(actor: str) -> bool:
+        return not ungivable(
+            scope.state, keys_on, (people["tim"],), actor=people[actor], administrator=False
+        )
+
+    assert (may("lea"), may("rob")) == (False, True)
+
+
+def test_a_group_with_the_servers_keys_takes_members_its_managers_choose() -> None:
+    """Johannes, 28 Oct: "users that were added in the project settings to a group of people
+    who are allowed to use paid server tokens"."""
+    scope, project, _, people = _project_with_ranks()
+    agents = scope.group("Agents", Permission.VIEW, Permission.SERVER_KEYS, project=project)
+    joined = scope.state.with_member(agents, people["tim"])
+
+    missing = ungivable(
+        scope.state,
+        joined,
+        (people["tim"],),
+        actor=people["lea"],
+        administrator=False,
+        joining=True,
     )
 
-    assert (lead_may, keeper_may) == (False, True)
+    assert not missing
 
 
 def test_what_someone_holds_already_is_no_new_grant() -> None:
@@ -302,3 +318,50 @@ def test_installation_permissions_are_held_through_installation_groups_only() ->
 
     assert held == grants_of(Permission.CREATE_PROJECTS)
     assert held <= grants_of(*INSTALLATION_PERMISSIONS)
+
+
+def test_a_past_curator_may_view_through_everyone() -> None:
+    from datetime import UTC, datetime  # noqa: PLC0415 - this test's own clock
+
+    from dmw.accounts.domain.permission_history import ProjectPermissions  # noqa: PLC0415
+    from dmw.kernel.ids import ItemId  # noqa: PLC0415
+
+    curator = UserId.generate()
+    then = ProjectPermissions(
+        project_id=ProjectId.generate(),
+        at=datetime(2026, 11, 1, tzinfo=UTC),
+        held={curator: frozenset({Grant(Permission.CURATE, TOOL)})},
+        curations=(),
+        everyone=grants_of(Permission.VIEW),
+    )
+
+    assert then.curators_of(TOOL, ItemId.generate()) == {curator}
+
+
+def test_a_past_item_curator_in_no_group_may_view_through_everyone() -> None:
+    from datetime import UTC, datetime  # noqa: PLC0415 - this test's own clock
+
+    from dmw.accounts.domain.identifiers import CuratorAssignmentId  # noqa: PLC0415
+    from dmw.accounts.domain.permission_history import (  # noqa: PLC0415
+        HeldCuration,
+        ProjectPermissions,
+    )
+    from dmw.accounts.domain.projects import CurationScope  # noqa: PLC0415
+    from dmw.kernel.ids import ItemId  # noqa: PLC0415
+
+    curator, item = UserId.generate(), ItemId.generate()
+    then = ProjectPermissions(
+        project_id=ProjectId.generate(),
+        at=datetime(2026, 11, 1, tzinfo=UTC),
+        held={},
+        curations=(
+            HeldCuration(
+                assignment_id=CuratorAssignmentId.generate(),
+                user_id=curator,
+                scope=CurationScope(TOOL, item),
+            ),
+        ),
+        everyone=grants_of(Permission.VIEW),
+    )
+
+    assert then.curators_of(TOOL, item) == {curator}
