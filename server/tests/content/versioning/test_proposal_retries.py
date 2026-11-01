@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from functools import partial
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, Mock
@@ -13,22 +14,27 @@ from dmw.content.domain.change_sets import KeyedCommit
 from dmw.content.public.process import PromptContent
 from dmw.content.public.project import CreateItem, NothingToChange
 from dmw.content.public.versioning import ChangeSetState
+from dmw.content.services.change_sets import proposal_retries
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.proposal_retries import scrap_unchanged
+from dmw.content.versioning.ports import ReferenceUpdate
 from dmw.content.versioning.pygit2_store import Pygit2VersionStore
-from dmw.content.versioning.repository_layout import repository_directory
+from dmw.content.versioning.repository_layout import (
+    change_set_branch_reference,
+    repository_directory,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
+from tests.content.corpus.test_corpus_segment_changes import ACTOR
+from tests.content.corpus.test_keyed_corpus_import import keyed_corpus_import
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content import ContentModule
-    from dmw.content.domain.change_sets import ChangeSetRecord
-    from dmw.content.versioning.ports import ReferenceUpdate
     from dmw.kernel.config import ContentSettings
-    from dmw.kernel.ids import CollectionId
+    from dmw.kernel.refs import GitObjectId
     from tests.content.in_memory_records import InMemoryContentRecords
 
 pytestmark = pytest.mark.asyncio
@@ -272,52 +278,88 @@ async def test_a_proposal_not_ready_takes_no_one_else_s_commit(
     assert len(completed.diff.items) == 2
 
 
-@pytest.mark.parametrize("scrap", ["done", "in Git only"])
-async def test_a_retry_after_a_scrap_recreates_no_branch_and_writes_no_first_commit(
+@pytest.mark.parametrize("window", ["done", "in Git only"])
+@pytest.mark.parametrize("close", ["scrap", "merge"])
+@pytest.mark.parametrize("caller", ["project", "corpus"])
+async def test_a_retry_never_makes_again_a_branch_closed_while_it_paused(
     content_module: ContentModule,
     content_records: InMemoryContentRecords,
     monkeypatch: pytest.MonkeyPatch,
-    scrap: str,
+    *,
+    caller: str,
+    close: str,
+    window: str,
 ) -> None:
-    """Spec: D-5 and D-11: a scrapped change set takes no commits, and a retry returns the
-    original change set as it is now. A curator scraps a pending proposal after its retry
-    read it, before the retry recreates its branch; or the scrap has closed the branch in
-    Git and not yet written its record. The retry recreates no branch and commits nothing."""
-    actor = UserId.generate()
-    propose = partial(
-        content_module.project_change_sets.propose_change_set,
-        project_id=ProjectId.generate(),
-        actor=actor,
-        title="Keyed",
-        client_key="capture",
-        edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
-        admit_pins=admit_any_pins,
-    )
-    with monkeypatch.context() as patch:  # It stops before its first commit.
-        patch.setattr(content_records.item_locations, "register", Mock(side_effect=OSError("stop")))
+    """Spec: D-5 and D-11: a retry never makes the branch again once scrap or merge closed
+    it, and a closed change set takes no commits (round 6 of the proposal lock race review).
+    Retry R1 of a reserved proposal pauses just before it makes the branch; R2 makes it (for
+    a merge, with its first commit and checks) and stops before readiness; a curator closes
+    it, in Git only or fully. R1 then makes no branch and keys no commit but the archived."""
+    propose: Callable[[], Awaitable[object]]
+    if caller == "corpus":
+        propose = await keyed_corpus_import(content_module)
+    else:
+        propose = partial(
+            content_module.project_change_sets.propose_change_set,
+            project_id=ProjectId.generate(),
+            actor=ACTOR,
+            title="Keyed",
+            client_key="capture",
+            edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
+            admit_pins=admit_any_pins,
+        )
+    stop = Mock(side_effect=OSError("stop"))
+    with monkeypatch.context() as patch:
+        patch.setattr(proposal_retries, "ensure_proposal_branch", stop)
         with pytest.raises(OSError, match="stop"):
             await propose()
     (pending,) = content_records.change_sets.records.values()
-    read = content_records.change_sets.find_by_client_key
+    branch = change_set_branch_reference(pending.change_set_id)
+    loop, r1_paused = asyncio.get_running_loop(), threading.Event()
+    closed: list[GitObjectId] = []
 
-    async def read_then_scrapped(
-        collection_id: CollectionId, author: UserId, client_key: str
-    ) -> ChangeSetRecord | None:
-        found = await read(collection_id, author, client_key)
+    async def made_and_closed() -> GitObjectId:
         with monkeypatch.context() as patch:
-            if scrap == "in Git only":
+            if close == "merge":  # R2 stops before readiness, else before its first commit.
+                patch.setattr(proposal_retries, "first_commit_after", stop)
+            else:
+                patch.setattr(content_records.item_locations, "register", stop)
+            with pytest.raises(OSError, match="stop"):
+                await propose()
+        head = await content_module.change_sets.change_set_head(pending.change_set_id)
+        assert head is not None
+        with monkeypatch.context() as patch:
+            if window == "in Git only":
                 patch.setattr(ChangeSetService, "_record", AsyncMock())
-            await content_module.change_sets.scrap_change_set(
-                pending.change_set_id, actor=actor, reason="Fictional curator"
+            await (
+                content_module.change_sets.scrap_change_set(
+                    pending.change_set_id, actor=ACTOR, reason="Fictional curator"
+                )
+                if close == "scrap"
+                else content_module.change_sets.merge_change_set(
+                    pending.change_set_id, reviewed_head=head, actor=ACTOR, reason="Fictional"
+                )
             )
-        return found
+        return head
 
-    monkeypatch.setattr(content_records.change_sets, "find_by_client_key", read_then_scrapped)
+    update_references = Pygit2VersionStore.update_references
+
+    def paused_before_the_branch(
+        store: Pygit2VersionStore, updates: Sequence[ReferenceUpdate]
+    ) -> None:
+        if ReferenceUpdate(branch, None, pending.base_commit) in updates and not r1_paused.is_set():
+            r1_paused.set()  # R2 makes the branch past this point.
+            meanwhile = asyncio.run_coroutine_threadsafe(made_and_closed(), loop)
+            closed.append(meanwhile.result(timeout=60))
+        update_references(store, updates)
+
+    monkeypatch.setattr(Pygit2VersionStore, "update_references", paused_before_the_branch)
     await propose()
 
+    (closed_head,) = closed
     assert await content_module.change_sets.change_set_head(pending.change_set_id) is None
-    shown = await content_module.project_change_sets.change_set_view(pending.change_set_id)
-    assert shown.diff.head == pending.base_commit
+    keyed = (await content_module.change_sets.change_set(pending.change_set_id)).last_keyed_commit
+    assert keyed is None or keyed.head == closed_head
 
 
 async def test_a_proposal_without_changes_opens_nothing_with_a_key_or_without(
