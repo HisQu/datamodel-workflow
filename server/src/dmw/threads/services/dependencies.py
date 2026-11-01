@@ -10,6 +10,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from contextlib import AbstractAsyncContextManager
     from datetime import datetime
 
     from dmw.content import ContentModule
@@ -40,6 +41,10 @@ class HubControl(Protocol):
 
     async def send_cancel(self, connector_id: ConnectorId, turn_id: TurnId) -> None:
         """Send `turn.cancel` to the connector a turn was sent to."""
+        ...
+
+    def lane(self, turn_id: TurnId) -> AbstractAsyncContextManager[None]:
+        """The turn's delivery lane: hold it from a record write through its frame."""
         ...
 
     async def close_thread_sessions(

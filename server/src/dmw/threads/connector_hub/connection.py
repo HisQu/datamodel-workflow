@@ -33,6 +33,14 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True, slots=True)
+class SentCancel:
+    """A `turn.cancel` frame: its answer names `message_id` (`in_reply_to`)."""
+
+    message_id: str
+    sent_at: datetime
+
+
 @dataclass(slots=True)
 class ConnectorConnection:
     socket: ConnectorSocket
@@ -44,8 +52,8 @@ class ConnectorConnection:
     features: frozenset[str]
     progress_sequences: dict[str, int] = field(default_factory=dict)
     """Turn ID → the newest progress sequence seen; older progress is dropped."""
-    cancels_unacknowledged: dict[str, datetime] = field(default_factory=dict)
-    """Turn ID → when `turn.cancel` was last sent."""
+    cancels_unacknowledged: dict[str, SentCancel] = field(default_factory=dict)
+    """Turn ID → the `turn.cancel` last sent on this connection, until it is answered."""
     page_openings: AnswerWaits[PageOpening] = field(default_factory=AnswerWaits)
     """The web requests waiting for a `page.opened`."""
     sign_in_starts: AnswerWaits[AgentSignInStart] = field(default_factory=AnswerWaits)

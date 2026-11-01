@@ -114,8 +114,8 @@ class HubMaintenance:
             if now - turn.dispatched_at >= timeout:
                 await parts.sender.offer(connection, turn)
         for connection in parts.hub.connections():
-            for turn_text, sent_at in list(connection.cancels_unacknowledged.items()):
-                if now - sent_at >= timeout:
+            for turn_text, sent in list(connection.cancels_unacknowledged.items()):
+                if now - sent.sent_at >= timeout:
                     await parts.hub.send_cancel(connection.connector_id, TurnId.parse(turn_text))
 
     async def _dispatch_queued(self) -> None:

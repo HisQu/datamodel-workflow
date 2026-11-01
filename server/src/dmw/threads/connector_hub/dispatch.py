@@ -203,6 +203,17 @@ class TurnSender:
         turn: TurnRecord,
         request: TurnRequestedPayload | ToolTurnRequestedPayload,
     ) -> None:
+        # In the turn's lane from the access check through the frame, so a cancel the record
+        # decides meanwhile sends its frame after this one.
+        async with self._hub.lane(turn.turn_id):
+            await self._send_in_lane(connection, turn, request)
+
+    async def _send_in_lane(
+        self,
+        connection: ConnectorConnection,
+        turn: TurnRecord,
+        request: TurnRequestedPayload | ToolTurnRequestedPayload,
+    ) -> None:
         # Every send passes here, a retry and a reconnect's too (`TurnAccess`).
         sent_before = turn.state is TurnState.DISPATCHED
         if await self._access.refusal(turn.turn_id, sent_before=sent_before) is not None:

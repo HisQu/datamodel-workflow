@@ -189,7 +189,13 @@ class TurnMessages:
     async def cancel_acknowledged(
         self, connection: ConnectorConnection, message: TurnCancelAckMessage
     ) -> None:
-        connection.cancels_unacknowledged.pop(message.payload.turn_id, None)
+        """An answer to this connection's newest `turn.cancel` for the turn; any other moves
+        nothing. `unknown` then proves the connector never started the turn: the lane sent
+        its `turn.start` first, on this socket, and the connector did not know it."""
+        sent = connection.cancels_unacknowledged.get(message.payload.turn_id)
+        if sent is None or sent.message_id != message.in_reply_to:
+            return
+        del connection.cancels_unacknowledged[message.payload.turn_id]
         if message.payload.state is not CancelAcknowledgement.UNKNOWN:
             return
         turn = await self.turn_of(connection, TurnId.parse(message.payload.turn_id))

@@ -300,9 +300,14 @@ class Conversation:
             DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "Cancelled before it was sent."),
             TurnOutcome.CANCELLED,
         )
-        decision = await context.storage.turns.apply(
-            turn_id, Cancel(_PARTICIPANT, unsent), now=context.now()
-        )
+        hub = context.require_hub()
+        # In the turn's lane: a `turn.start` its record granted before goes out first.
+        async with hub.lane(turn_id):
+            decision = await context.storage.turns.apply(
+                turn_id, Cancel(_PARTICIPANT, unsent), now=context.now()
+            )
+            if decision.cancel_at is not None:
+                await hub.send_cancel(decision.cancel_at, turn_id)
         if decision.verdict is not Verdict.APPLIED:
             if decision.record.state.is_final:
                 raise IllegalStateTransitionError(
@@ -313,9 +318,7 @@ class Conversation:
                 )
             return decision.record
         await publish_state_changed(context.events, context.storage.threads, thread_id)
-        if decision.cancel_at is not None:
-            await context.require_hub().send_cancel(decision.cancel_at, turn_id)
-        elif decision.record.completion is not None:
+        if decision.record.completion is not None:
             await context.results.deliver(decision.record)
             await context.runner.advance(thread_id)
         found = await context.storage.turns.find(turn_id)
