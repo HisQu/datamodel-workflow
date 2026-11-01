@@ -25,10 +25,10 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
+from dmw.api.routes.content.reviews.imported_review_bodies import ImportedReviewBody
 from dmw.api.routes.content.reviews.review_bodies import (
     ConflictCheckBody,
     DecisionRequestBody,
-    ImportedReviewBody,
     MergeRequestBody,
     ReviewListEntryBody,
     ReviewViewBody,
