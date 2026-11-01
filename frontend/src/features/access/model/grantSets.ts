@@ -96,8 +96,15 @@ export function sameOverrides(left: readonly GrantOverride[], right: readonly Gr
   return left.length === right.length && right.every((override) => keys.has(key(override)));
 }
 
-/** Whether new overrides switch on the server's keys here where they weren't before. */
-export function overridesSwitchOnServerKeys(before: readonly GrantOverride[], after: readonly GrantOverride[]): boolean {
-  const on = (overrides: readonly GrantOverride[]) => overrides.some((override) => override.permission === NEEDS_REASON && override.override === "on");
-  return on(after) && !on(before);
+/**
+ * What an included installation group gives in one project: its own set, less what is
+ * switched off here, plus what is switched on here (PD-3 (b), the server's `granted_here`).
+ * Whether a change switches on the server's keys is judged on this, not on one choice alone.
+ */
+export function grantedHere(base: readonly Grant[], overrides: readonly GrantOverride[]): readonly Grant[] {
+  const off = new Set(overrides.filter((override) => override.override === "off").map(grantKey));
+  const kept = base.filter((grant) => !off.has(grantKey(grant)));
+  const keptKeys = new Set(kept.map(grantKey));
+  const added = overrides.filter((override) => override.override === "on" && !keptKeys.has(grantKey(override))).map(({ permission, itemKind }) => ({ permission, itemKind }));
+  return sortedGrants([...kept, ...added]);
 }

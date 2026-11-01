@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Grant } from "../../../api/access/accessModel";
-import { curatedKinds, switchesOnServerKeys, withInclusionChoice, withPermission } from "./grantSets";
+import { curatedKinds, grantedHere, switchesOnServerKeys, withInclusionChoice, withPermission } from "./grantSets";
 
 const KINDS = ["artifact", "capability_overrides", "competency_question"];
 const VIEW: Grant = { permission: "view", itemKind: null };
@@ -19,6 +19,24 @@ describe("changing a group's set", () => {
     expect(switchesOnServerKeys([VIEW], [VIEW, KEYS])).toBe(true);
     expect(switchesOnServerKeys([VIEW, KEYS], [VIEW])).toBe(false);
     expect(switchesOnServerKeys([KEYS], [KEYS, VIEW])).toBe(false);
+  });
+});
+
+// Spec: a reason is needed when the change switches the keys on in what the group gives here
+// (the installation's set with the project's choices), not only when one choice says "on"
+// (Sol round 4, R3).
+describe("what an included installation group gives here", () => {
+  it("is the installation's set less what is off here, plus what is on here", () => {
+    const base: readonly Grant[] = [VIEW, KEYS];
+    expect(grantedHere(base, [])).toEqual([VIEW, KEYS]);
+    expect(grantedHere(base, [{ ...KEYS, override: "off" }])).toEqual([VIEW]);
+    expect(grantedHere([VIEW], [{ ...KEYS, override: "on" }])).toEqual([VIEW, KEYS]);
+  });
+
+  it("switches the keys on when 'off here' goes back to 'as the installation'", () => {
+    const base: readonly Grant[] = [VIEW, KEYS];
+    expect(switchesOnServerKeys(grantedHere(base, [{ ...KEYS, override: "off" }]), grantedHere(base, []))).toBe(true);
+    expect(switchesOnServerKeys(grantedHere([VIEW], [{ ...KEYS, override: "off" }]), grantedHere([VIEW], []))).toBe(false);
   });
 });
 

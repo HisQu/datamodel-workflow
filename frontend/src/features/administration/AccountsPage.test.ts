@@ -136,6 +136,21 @@ it("shows each account's groups, and only active accounts can be put into one", 
   expect(requests).toContain("POST /api/accounts/groups/fictional-g/members");
 });
 
+// Spec: putting someone into Administrators makes them an administrator (GS-1); the server
+// changes the account, so the table reads the accounts again, not only the groups (Sol round 4, R6).
+it("shows the account as the server has it after a group change", async () => {
+  listed = listed.map((account) => account.id === "fictional-e" ? { ...account, state: "active" } : account);
+  await render();
+  const select = accountRows()[4]?.querySelector("select");
+  listed = listed.map((account) => account.id === "fictional-e" ? { ...account, account_role: "administrator" } : account);
+  await act(async () => {
+    if (select) { select.value = "fictional-g"; select.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(accountRows()[4]?.textContent).toContain(i18n.t("profile.accountRoles.administrator"));
+});
+
 it("filters the accounts by name or email", async () => {
   await render();
   const filter = accountSection().querySelector("input[type=search]");

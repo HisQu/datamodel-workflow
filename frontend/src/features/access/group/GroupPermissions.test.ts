@@ -12,35 +12,42 @@ import GroupPermissions from "./GroupPermissions";
 vi.mock("../../../api/access/accessApi", () => ({ setGroupGrants: vi.fn(() => Promise.resolve()) }));
 
 const grant = (permission: Permission): Grant => ({ permission, itemKind: null });
-const CONTRIBUTORS: ListedGroup = {
+const CURATE_ARTIFACTS: Grant = { permission: "curate", itemKind: "artifact" };
+const contributors = (grants: readonly Grant[]): ListedGroup => ({
   groupId: "fictional-contributors",
   name: "Contributors",
   parentId: null,
   projectId: "fictional-project",
   system: "contributors",
-  grants: [grant("view"), grant("propose")],
+  grants,
   overrides: [],
-  effective: [grant("view"), grant("propose")],
+  effective: grants,
   fixed: [],
   memberIds: [],
   peopleIds: [],
   manageable: true,
-};
-const listWith = (givable: readonly Permission[]): AccessList => ({
-  projectId: "fictional-project",
-  revision: 1,
-  groups: [CONTRIBUTORS],
-  people: [],
-  includableGroupIds: [],
-  givable: new Set(givable),
-  itemKinds: ["artifact"],
-  namedGroups: new Map([[CONTRIBUTORS.groupId, CONTRIBUTORS]]),
-  namedPeople: new Map(),
 });
+/** The project's list as the server reads it, a new object each time, as every read gives. */
+const listWith = (givable: readonly Permission[], grants: readonly Grant[] = [grant("view"), grant("propose")]): AccessList => {
+  const group = contributors(grants);
+  return {
+    projectId: "fictional-project",
+    revision: 1,
+    groups: [group],
+    people: [],
+    includableGroupIds: [],
+    givable: new Set(givable),
+    itemKinds: ["artifact"],
+    namedGroups: new Map([[group.groupId, group]]),
+    namedPeople: new Map(),
+  };
+};
 
 function Screen({ list }: { list: AccessList }) {
-  const changes = useAccessChanges(() => undefined);
-  return createElement(Fragment, null, createElement(GroupPermissions, { group: CONTRIBUTORS, list, namer: groupNamer(i18n.t, list), changes }), changes.feedback);
+  const changes = useAccessChanges(() => undefined, list);
+  const group = list.groups[0];
+  if (group === undefined) return null;
+  return createElement(Fragment, null, createElement(GroupPermissions, { group, list, namer: groupNamer(i18n.t, list), changes }), changes.feedback);
 }
 
 let container: HTMLDivElement;
@@ -58,6 +65,7 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
+/** Shows the list, or the list read again after a change. */
 const show = (list: AccessList) => act(async () => { root.render(createElement(Screen, { list })); await Promise.resolve(); });
 const switchFor = (permission: Permission) => {
   const label = [...container.querySelectorAll("span[id]")].find((span) => span.textContent === i18n.t(`access.permissions.${permission}`));
@@ -75,8 +83,24 @@ describe("a group's permission switches", () => {
     await click(switchFor("release"));
     expect(setGroupGrants).toHaveBeenLastCalledWith("fictional-contributors", [grant("view"), grant("propose"), grant("release")], null);
 
+    await show(listWith(["view", "propose", "release"], [grant("view"), grant("propose"), grant("release")]));
     await click(buttonNamed(i18n.t("access.undo")));
     expect(setGroupGrants).toHaveBeenLastCalledWith("fictional-contributors", [grant("view"), grant("propose")], null);
+  });
+
+  // Each change writes the group's whole set as shown, so a second one before the first is read
+  // back would write the old set and take the first away (Sol round 4, R1).
+  it("keeps every switch locked until the change is read back, then builds on it", async () => {
+    await show(listWith(["view", "propose", "curate", "release"]));
+
+    await click(switchFor("release"));
+    expect(switchFor("curate")?.disabled).toBe(true);
+    await click(switchFor("curate"));
+    expect(setGroupGrants).toHaveBeenCalledOnce();
+
+    await show(listWith(["view", "propose", "curate", "release"], [grant("view"), grant("propose"), grant("release")]));
+    await click(switchFor("curate"));
+    expect(setGroupGrants).toHaveBeenLastCalledWith("fictional-contributors", [grant("view"), grant("propose"), CURATE_ARTIFACTS, grant("release")], null);
   });
 
   it("asks why before switching on the server's keys, and sends the reason with it", async () => {

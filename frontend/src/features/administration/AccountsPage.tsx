@@ -46,7 +46,8 @@ export default function AccountsPage() {
       <LoadStatus state={accounts} loadingLabel={t("common.loading")} onRetry={reloadAccounts} />
       <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reloadGroups} />
       {accounts.status === "loaded" && groups.status === "loaded" ? (
-        <AccountsTable accounts={accounts.value} groups={groups.value.groups.filter((group) => group.system !== "everyone")} namer={groupNamer(t, groups.value)} onChanged={refreshGroups} />
+        <AccountsTable accounts={accounts.value} groups={groups.value.groups.filter((group) => group.system !== "everyone")} namer={groupNamer(t, groups.value)}
+          onChanged={() => { refreshGroups(); refreshAccounts(); }} />
       ) : null}
     </div>
   );

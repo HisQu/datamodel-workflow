@@ -29,7 +29,7 @@ interface IncludedPermissionsProps {
 export default function IncludedPermissions({ projectId, group, list, namer, changes }: IncludedPermissionsProps) {
   const { t } = useTranslation();
   const [choosingKinds, setChoosingKinds] = useState(false);
-  const named = { groupId: group.groupId, name: namer.name(group.groupId) };
+  const named = { groupId: group.groupId, name: namer.name(group.groupId), grants: group.grants };
   const kindsHere = curatedKinds(group.overrides.filter((override) => override.override === "on"), list.itemKinds);
   const kindsText = (kinds: readonly string[]) => (kinds.length === list.itemKinds.length ? t("access.kinds.every") : kinds.map((kind) => itemKindText(kind, t)).join(", "));
 
