@@ -1,4 +1,5 @@
 import React from "react";
+import MissingApiKeyHint from "../auth/MissingApiKeyHint";
 import type { ModelCatalogEntry } from "../../types/modelCatalog";
 import DialogSection from "../ui/DialogSection";
 import LoadingIndicator from "../ui/LoadingIndicator";
@@ -139,6 +140,7 @@ export default function OntologyGenerationForm({
         </select>
         {modelsLoading ? <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.loadingModels")}</p> : null}
         {!modelsLoading && modelsError ? <p className={FORM_ERROR_TEXT_CLASS}>{modelsError}</p> : null}
+        <MissingApiKeyHint />
       </div>
 
       <div className="app-card-muted p-3">

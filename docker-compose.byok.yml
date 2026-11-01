@@ -1,0 +1,97 @@
+# Additive production-style BYOK stack. Start together with docker-compose.yml.
+# Vault and MongoDB deliberately publish no host ports.
+services:
+  backend:
+    entrypoint: ["/app/docker/backend-entrypoint.sh"]
+    # Compose replaces the image CMD when an entrypoint is overridden.
+    command: ["python", "-m", "src.datamodel_workflow.app"]
+    environment:
+      MONGO_URI_FILE: /run/secrets/mongo_uri
+      FRONTEND_ORIGIN: http://localhost:3002
+      ALLOWED_ORIGINS: http://localhost:3002,http://127.0.0.1:3002
+      # Local Docker uses HTTP and a host-only cookie.  Production deployments
+      # keep their explicit HTTPS/domain settings in their deployment config.
+      COOKIE_DOMAIN: ""
+      COOKIE_SECURE: "false"
+      COOKIE_SAMESITE: lax
+      SEND_EMAILS: "false"
+      VAULT_ADDR: https://vault:8200
+      VAULT_CACERT: /run/secrets/vault_ca_cert
+      VAULT_TOKEN_FILE: /run/secrets/dmw_vault_token
+      VAULT_TRANSIT_KEY: dmw-user-secrets
+    secrets:
+      - mongo_uri
+      - dmw_vault_token
+      - vault_ca_cert
+    networks:
+      - app_internal
+      - secrets_internal
+    depends_on:
+      mongo:
+        condition: service_started
+      vault:
+        condition: service_started
+
+  frontend:
+    networks:
+      - app_internal
+
+  mongo:
+    image: mongo:8
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME_FILE: /run/secrets/mongo_root_username
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets:
+      - mongo_root_username
+      - mongo_root_password
+    volumes:
+      - dmw_mongo_data:/data/db
+    networks:
+      - app_internal
+
+  vault:
+    image: hashicorp/vault:1.20
+    restart: always
+    cap_add:
+      - IPC_LOCK
+    # Prefixing the command with `vault` bypasses the image entrypoint's
+    # development listener flags, which would otherwise duplicate port 8200.
+    entrypoint: ["docker-entrypoint.sh"]
+    command: ["vault", "server", "-config=/vault/config/vault.hcl"]
+    volumes:
+      - dmw_vault_data:/vault/file
+      - ./docker/vault:/vault/config:ro
+    secrets:
+      - vault_ca_cert
+      - vault_server_cert
+      - vault_server_key
+    networks:
+      - secrets_internal
+
+secrets:
+  mongo_uri:
+    file: ./.secrets/mongo_uri
+  mongo_root_username:
+    file: ./.secrets/mongo_root_username
+  mongo_root_password:
+    file: ./.secrets/mongo_root_password
+  dmw_vault_token:
+    file: ./.secrets/dmw_vault_token
+  vault_ca_cert:
+    file: ./.secrets/vault/ca.crt
+  vault_server_cert:
+    file: ./.secrets/vault/server.crt
+  vault_server_key:
+    file: ./.secrets/vault/server.key
+
+volumes:
+  dmw_mongo_data:
+  dmw_vault_data:
+
+networks:
+  app_internal:
+    # Backend and frontend need host access (and the backend needs access to
+    # the selected provider). Secrets services use the isolated network below.
+  secrets_internal:
+    internal: true

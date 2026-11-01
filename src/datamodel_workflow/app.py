@@ -43,6 +43,7 @@ from .routes.github_annotation import create_github_annotation_router
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 from .routes.api_keys import create_api_keys_router
+from .user_secrets import ensure_user_secret_indexes
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
@@ -65,6 +66,7 @@ async def _app_lifespan(_app: FastAPI):
     await branch_storage.ensure_main_branch()
     await ensure_progress_indexes()
     await ensure_workflow_event_indexes()
+    await ensure_user_secret_indexes()
     try:
         yield
     finally:
@@ -72,7 +74,14 @@ async def _app_lifespan(_app: FastAPI):
 
 
 app = FastAPI(lifespan=_app_lifespan)
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
+_LOCAL_ALLOWED_ORIGINS = (
+    "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3002,http://127.0.0.1:3002"
+)
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", _LOCAL_ALLOWED_ORIGINS).split(",")
+    if origin.strip()
+] or _LOCAL_ALLOWED_ORIGINS.split(",")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,

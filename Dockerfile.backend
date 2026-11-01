@@ -13,8 +13,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN groupadd -g ${GID} appuser && \
     useradd -m -u ${UID} -g ${GID} -s /bin/bash appuser && \
-    mkdir -p /home/appuser/.cache /home/appuser/.config /tmp/torchinductor && \
+    mkdir -p /home/appuser/.cache /home/appuser/.config /home/appuser/.local/share/haiu/default /tmp/torchinductor && \
     chown -R appuser:appuser /home/appuser /tmp/torchinductor /app
+
+# This container has no GPU device passthrough.  Install the CPU wheel before
+# resolving the application dependencies so pip does not pull CUDA runtimes.
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch
 
 COPY pyproject.toml .
 RUN touch README.md
@@ -23,11 +27,15 @@ COPY src ./src
 RUN --mount=type=secret,id=github_token \
     set -eu; \
     GITHUB_TOKEN="$(cat /run/secrets/github_token)"; \
-    git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"; \
-    trap 'git config --global --remove-section url."https://${GITHUB_TOKEN}@github.com/" || true' EXIT; \
+    if [ -n "${GITHUB_TOKEN}" ]; then \
+      git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"; \
+      trap 'git config --global --remove-section url."https://${GITHUB_TOKEN}@github.com/" || true' EXIT; \
+    fi; \
     pip install --no-cache-dir .
 
 COPY . .
+
+RUN chmod 755 /app/docker/backend-entrypoint.sh
 
 # app code + package cache dirs writable for runtime user
 RUN mkdir -p /usr/local/lib/python3.12/site-packages/vectorstore/hf_cache && \

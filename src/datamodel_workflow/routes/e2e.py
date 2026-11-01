@@ -23,6 +23,7 @@ from ..api_models import E2ERunRequest
 from ..auth import get_authorized_user
 from .. import branch_storage
 from ..background_workers import submit_ner_generation, submit_ontology_generation
+from ..user_secrets import get_secret_for_model
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
@@ -538,12 +539,19 @@ def create_e2e_router() -> APIRouter:
                     annotation_session_id=annotation_session_id,
                     ontology_session_id=None,
                 )
+                annotation_provider, annotation_provider_api_key = (
+                    await get_secret_for_model(
+                        user_id=user_id, model_name=request.annotation.model
+                    )
+                )
                 ner_worker_payload = await submit_ner_generation(
                     {
                         "session_id": annotation_session_id,
                         "owner_user_id": user_id,
                         "locale": _request_locale(http_request),
                         "model": request.annotation.model,
+                        "provider": annotation_provider,
+                        "provider_api_key": annotation_provider_api_key,
                         "guideline_version": annotation_version,
                         "guideline_content": guideline_content,
                         "regest_ids": [regest_id],
@@ -768,12 +776,17 @@ def create_e2e_router() -> APIRouter:
                 annotation_session_id=annotation_session_id,
                 ontology_session_id=ontology_session_id,
             )
+            ontology_provider, ontology_provider_api_key = await get_secret_for_model(
+                user_id=user_id, model_name=request.ontology.model_name
+            )
             ontology_worker_payload = await submit_ontology_generation(
                 {
                     "session_id": ontology_session_id,
                     "owner_user_id": user_id,
                     "request_data": generation_request_data,
                     "model_name": request.ontology.model_name,
+                    "provider": ontology_provider,
+                    "provider_api_key": ontology_provider_api_key,
                     "locale": _request_locale(http_request),
                 }
             )

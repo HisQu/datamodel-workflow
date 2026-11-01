@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import src.datamodel_workflow.env as runtime_env
 
 
-def test_load_runtime_env_loads_dmw_env_before_haiu_bootstrap(monkeypatch):
+def test_load_runtime_env_loads_private_env_before_haiu_bootstrap(monkeypatch):
     calls: list[tuple[str, object, bool | None]] = []
 
     def fake_load_dotenv(path: Path, *, override: bool) -> bool:
@@ -25,7 +25,6 @@ def test_load_runtime_env_loads_dmw_env_before_haiu_bootstrap(monkeypatch):
     runtime_env.load_runtime_env()
 
     assert calls == [
-        ("dotenv", "env.shared", False),
         ("dotenv", ".env", True),
         ("haiu", None, None),
     ]

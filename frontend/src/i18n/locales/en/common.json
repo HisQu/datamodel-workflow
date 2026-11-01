@@ -334,7 +334,7 @@
     "issueReportFailed": "Could not create issue.",
     "apiKeys": {
       "title": "API Keys",
-      "hint": "API keys are used only for validation and then discarded. They are not stored in browser storage or in DMW. Configure runtime keys privately through .env.",
+      "hint": "API keys are encrypted per user and used only for the selected provider. The browser receives only the provider and final four characters.",
       "provider": "Provider",
       "apiKey": "API key",
       "apiKeyPlaceholder": "Enter API key",
@@ -343,16 +343,16 @@
       "testStatusValid": "valid",
       "testStatusInvalid": "invalid",
       "validating": "Checking...",
-      "futureStatusHint": "Later, this can show a real provider status, for example exhausted credits.",
-      "noneStored": "No API key stored for this session yet.",
-      "allProvidersStored": "All providers have an API key stored for this session.",
+      "noneStored": "No API key stored yet.",
+      "allProvidersStored": "An API key is stored for every provider.",
       "enterKeyFirst": "Please enter an API key first.",
-      "sessionSaved": "API key is not retained.",
-      "validationValid": "API key is valid and has been discarded after validation.",
+      "validationValid": "API key was validated and stored encrypted.",
       "validationInvalid": "API key could not be validated: {{reason}}",
       "validationUnknownReason": "unknown error",
-      "sessionRemoved": "Legacy browser-stored API key data was removed.",
-      "removeProvider": "Remove API key for {{provider}}"
+      "sessionRemoved": "API key was deleted.",
+      "removeProvider": "Remove API key for {{provider}}",
+      "missingForGeneration": "No personal API key is stored yet.",
+      "openProfile": "Manage API keys in profile"
     }
   },
   "landing": {

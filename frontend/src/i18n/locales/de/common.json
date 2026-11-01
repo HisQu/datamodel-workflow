@@ -329,7 +329,7 @@
     "issueReportFailed": "Issue konnte nicht erstellt werden.",
     "apiKeys": {
       "title": "API Keys",
-      "hint": "API Keys werden nur zur Validierung verwendet und danach verworfen. Sie werden weder im Browser noch in DMW gespeichert. Laufzeit-Keys bitte privat über .env konfigurieren.",
+      "hint": "API Keys werden verschlüsselt pro Nutzer gespeichert und ausschließlich für den gewählten Provider verwendet. Im Browser erscheinen nur Provider und die letzten vier Zeichen.",
       "provider": "Provider",
       "apiKey": "API Key",
       "apiKeyPlaceholder": "API Key eingeben",
@@ -338,15 +338,16 @@
       "testStatusValid": "gültig",
       "testStatusInvalid": "ungültig",
       "validating": "Prüfe...",
-      "noneStored": "Noch kein API Key für diese Sitzung hinterlegt.",
-      "allProvidersStored": "Für alle Provider ist in dieser Sitzung ein API Key hinterlegt.",
+      "noneStored": "Noch kein API Key hinterlegt.",
+      "allProvidersStored": "Für alle Provider ist ein API Key hinterlegt.",
       "enterKeyFirst": "Bitte zuerst einen API Key eingeben.",
-      "sessionSaved": "API Key wird nicht gespeichert.",
-      "validationValid": "API Key ist gültig und wurde nach der Validierung verworfen.",
+      "validationValid": "API Key wurde validiert und verschlüsselt gespeichert.",
       "validationInvalid": "API Key konnte nicht validiert werden: {{reason}}",
       "validationUnknownReason": "unbekannter Fehler",
-      "sessionRemoved": "Alte im Browser gespeicherte API-Key-Daten wurden entfernt.",
-      "removeProvider": "API Key für {{provider}} entfernen"
+      "sessionRemoved": "API Key wurde gelöscht.",
+      "removeProvider": "API Key für {{provider}} entfernen",
+      "missingForGeneration": "Noch kein eigener API Key hinterlegt.",
+      "openProfile": "API Keys im Profil verwalten"
     }
   },
   "landing": {

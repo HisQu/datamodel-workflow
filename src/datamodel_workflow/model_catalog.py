@@ -20,11 +20,14 @@ from .settings import (
     DEFAULT_MODEL_NAME,
     DEFAULT_ONTOLOGY_MODEL_NAME,
 )
+from .user_secrets import ApiProvider, provider_key_scope
+
 logger = logging.getLogger(__name__)
 
 _USE_CASES = {"general", "ontology", "ner"}
 _LEGACY_KISSKI_API_KEY_ENV = "OPENAI_API_KEY_KISSKI"
 _LEGACY_KISSKI_BASE_URL_ENV = "OPENAI_BASE_URL_KISSKI"
+_DEFAULT_KISSKI_BASE_URL = "https://chat-ai.academiccloud.de/v1"
 ONTOLOGY_TEST_MODEL_NAME = "test"
 
 
@@ -48,9 +51,9 @@ def _ensure_kisski_env_aliases() -> None:
         if legacy_key:
             os.environ[KISSKI_API_KEY_ENV] = legacy_key
     if not os.getenv(KISSKI_BASE_URL_ENV):
-        legacy_base_url = os.getenv(_LEGACY_KISSKI_BASE_URL_ENV)
-        if legacy_base_url:
-            os.environ[KISSKI_BASE_URL_ENV] = legacy_base_url
+        os.environ[KISSKI_BASE_URL_ENV] = (
+            os.getenv(_LEGACY_KISSKI_BASE_URL_ENV) or _DEFAULT_KISSKI_BASE_URL
+        )
 
 
 def _candidate_input_names() -> list[str]:
@@ -74,12 +77,15 @@ def _candidate_input_names() -> list[str]:
     return sorted(selected)
 
 
-async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]]:
+async def _load_available_models(
+    provider_keys: dict[ApiProvider, str] | None = None,
+) -> tuple[dict[str, set[str]], dict[str, bool]]:
     _ensure_kisski_env_aliases()
+    provider_keys = provider_keys or {}
     provider_has_key = {
-        "openai": bool(os.getenv(OPENAI_API_KEY_ENV)),
-        "google": bool(os.getenv(GOOGLE_API_KEY_ENV)),
-        "kisski": bool(os.getenv(KISSKI_API_KEY_ENV)),
+        "openai": bool(provider_keys.get("openai") or os.getenv(OPENAI_API_KEY_ENV)),
+        "google": bool(provider_keys.get("google") or os.getenv(GOOGLE_API_KEY_ENV)),
+        "kisski": bool(provider_keys.get("kisski") or os.getenv(KISSKI_API_KEY_ENV)),
     }
     providers = tuple(provider_has_key)
     available_sets: dict[str, set[str]] = {provider: set() for provider in providers}
@@ -87,7 +93,8 @@ async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]
         if not provider_has_key.get(provider, False):
             continue
         try:
-            available_map = await list_available_models(provider=provider)
+            async with provider_key_scope(provider, provider_keys.get(provider)):
+                available_map = await list_available_models(provider=provider)
         except Exception as exc:
             logger.warning(
                 "Failed to load live available %s model IDs from GTA: %s",
@@ -126,13 +133,14 @@ async def build_model_catalog(
     *,
     use_case: str = "general",
     prefer_live_capabilities: bool = False,
+    provider_keys: dict[ApiProvider, str] | None = None,
 ) -> dict[str, Any]:
     _ensure_kisski_env_aliases()
     normalized_use_case = (use_case or "general").strip().lower()
     if normalized_use_case not in _USE_CASES:
         normalized_use_case = "general"
 
-    available_sets, provider_has_key = await _load_available_models()
+    available_sets, provider_has_key = await _load_available_models(provider_keys)
 
     should_exclude_image_models = normalized_use_case in {"ontology", "ner"}
     models: list[dict[str, Any]] = []

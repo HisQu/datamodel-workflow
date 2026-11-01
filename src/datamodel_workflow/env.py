@@ -22,9 +22,8 @@ def bootstrap_haiu_runtime() -> None:
 
 
 def load_runtime_env() -> None:
-    """Load DMW env files, then bootstrap haiu without overriding DMW values."""
+    """Load the optional private .env file, then bootstrap haiu."""
     install_global_log_redaction()
     root = Path(__file__).resolve().parents[2]
-    load_dotenv(root / "env.shared", override=False)
     load_dotenv(root / ".env", override=True)
     bootstrap_haiu_runtime()

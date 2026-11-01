@@ -137,6 +137,7 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
     ensure_stdlib_uuid_preload()
     from ner.scripts.ner_pipeline import run_ner_pipeline
     from .i18n import t as _t
+    from .user_secrets import provider_key_scope
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
@@ -152,17 +153,20 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
             pending_tasks=pending_progress_tasks,
         )
 
-    result = await run_ner_pipeline(
-        model=payload["model"],
-        guideline_version=payload["guideline_version"],
-        guideline_content=payload["guideline_content"],
-        regest_ids=payload["regest_ids"],
-        min_version=payload.get("min_version"),
-        top_n=payload.get("top_n", 5),
-        example_limit=payload.get("example_limit", 10),
-        save_to_mongodb=False,
-        progress_callback=_progress_callback,
-    )
+    provider = payload.get("provider")
+    provider_api_key = payload.pop("provider_api_key", None)
+    async with provider_key_scope(provider, provider_api_key):
+        result = await run_ner_pipeline(
+            model=payload["model"],
+            guideline_version=payload["guideline_version"],
+            guideline_content=payload["guideline_content"],
+            regest_ids=payload["regest_ids"],
+            min_version=payload.get("min_version"),
+            top_n=payload.get("top_n", 5),
+            example_limit=payload.get("example_limit", 10),
+            save_to_mongodb=False,
+            progress_callback=_progress_callback,
+        )
 
     if pending_progress_tasks:
         await asyncio.gather(*list(pending_progress_tasks), return_exceptions=True)
@@ -206,6 +210,7 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
     install_all_upstream_compat_patches()
     from .generation_retry import run_generate_ontology_with_unavailable_retries
     from .i18n import t as _t
+    from .user_secrets import provider_key_scope
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
@@ -221,24 +226,27 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
             pending_tasks=pending_progress_tasks,
         )
 
-    (
-        generated_data,
-        pipeline_error,
-    ) = await run_generate_ontology_with_unavailable_retries(
-        request_data=payload["request_data"],
-        model_name=payload["model_name"],
-        locale=locale,
-        progress_callback=_progress_callback,
-        retry_progress_message_factory=lambda next_attempt, total_attempts: _t(
+    generation_kwargs = {
+        "request_data": payload["request_data"],
+        "model_name": payload["model_name"],
+        "locale": locale,
+        "progress_callback": _progress_callback,
+        "retry_progress_message_factory": lambda next_attempt, total_attempts: _t(
             "ontology.model_temporarily_unavailable_retrying",
             locale=locale,
             next_attempt=next_attempt,
             total_attempts=total_attempts,
         ),
-        final_failure_message=_t(
+        "final_failure_message": _t(
             "ontology.generation_failed_after_retries", locale=locale
         ),
-    )
+    }
+    provider = payload.get("provider")
+    provider_api_key = payload.pop("provider_api_key", None)
+    async with provider_key_scope(provider, provider_api_key):
+        generated_data, pipeline_error = (
+            await run_generate_ontology_with_unavailable_retries(**generation_kwargs)
+        )
 
     if pending_progress_tasks:
         await asyncio.gather(*list(pending_progress_tasks), return_exceptions=True)

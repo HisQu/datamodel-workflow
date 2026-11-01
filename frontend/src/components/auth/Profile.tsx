@@ -1,22 +1,9 @@
 import React, { useEffect, useState } from "react";
-import {
-  CheckCircleIcon,
-  ExclamationCircleIcon,
-} from "@heroicons/react/20/solid";
-import { CheckIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
-import {
-  API_PROVIDERS,
-  ApiKeyValidationStatus,
-  ApiProvider,
-  clearLegacyApiKeyStorage,
-  emptyApiKeyStatuses,
-  emptySessionProviderKeys,
-  notifySessionApiKeysChanged,
-} from "../../utils/sessionApiKeys";
+import ApiKeySettings from "./ApiKeySettings";
 import AppButton from "../ui/AppButton";
 import DefinitionListItem from "../ui/DefinitionListItem";
 import StatusMessage from "../ui/StatusMessage";
@@ -60,22 +47,6 @@ const Profile: React.FC<ProfileProps> = ({
   const [issueBody, setIssueBody] = useState("");
   const [issueState, setIssueState] = useState<IssueReportState>("idle");
   const [issueMessage, setIssueMessage] = useState<string | null>(null);
-  const [selectedProvider, setSelectedProvider] =
-    useState<ApiProvider>("openai");
-  const [apiKeyInput, setApiKeyInput] = useState("");
-  const [sessionProviderKeys, setSessionProviderKeys] = useState<
-    Record<ApiProvider, string>
-  >(() => emptySessionProviderKeys());
-  const [apiKeyStatuses, setApiKeyStatuses] = useState<
-    Record<ApiProvider, ApiKeyValidationStatus>
-  >(() => emptyApiKeyStatuses());
-  const [apiKeyValidationState, setApiKeyValidationState] = useState<
-    "idle" | "validating"
-  >("idle");
-  const [apiKeyMessage, setApiKeyMessage] = useState<string | null>(null);
-  const [apiKeyMessageTone, setApiKeyMessageTone] = useState<
-    "success" | "error"
-  >("success");
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -103,12 +74,6 @@ const Profile: React.FC<ProfileProps> = ({
 
     void run();
   }, [fetchJSON, isAuthenticated, authInitialized]);
-
-  useEffect(() => {
-    // The browser must not retain user-supplied API keys or their status.
-    // This also removes values from earlier releases that used Session Storage.
-    clearLegacyApiKeyStorage();
-  }, []);
 
   const handleResend = async () => {
     if (!me) return;
@@ -177,104 +142,6 @@ const Profile: React.FC<ProfileProps> = ({
         error instanceof Error ? error.message : t("profile.issueReportFailed"),
       );
     }
-  };
-
-  const storedProviderKeys = API_PROVIDERS.filter(
-    (provider) => sessionProviderKeys[provider.value],
-  );
-  const availableProviders = API_PROVIDERS.filter(
-    (provider) => !sessionProviderKeys[provider.value],
-  );
-  const selectedProviderIsAvailable = availableProviders.some(
-    (provider) => provider.value === selectedProvider,
-  );
-  const providerForNewKey =
-    selectedProviderIsAvailable && availableProviders.length > 0
-      ? selectedProvider
-      : availableProviders[0]?.value;
-
-  // The key exists only in this handler and the validation request body. It is
-  // deliberately discarded afterwards; it is neither cached nor persisted.
-  const handleApiKeySave = async () => {
-    if (!providerForNewKey) {
-      return;
-    }
-
-    const trimmedApiKey = apiKeyInput.trim();
-    if (!trimmedApiKey) {
-      setApiKeyMessage(t("profile.apiKeys.enterKeyFirst"));
-      setApiKeyMessageTone("error");
-      return;
-    }
-
-    setApiKeyValidationState("validating");
-    setApiKeyMessage(null);
-
-    try {
-      const response = await fetchJSON<{
-        success?: boolean;
-        provider?: ApiProvider;
-        valid?: boolean;
-        available_model_count?: number;
-        error?: string | null;
-        message?: string | null;
-      }>(apiUrl("/api/api-keys/validate"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: providerForNewKey,
-          api_key: trimmedApiKey,
-        }),
-      });
-      if (!response.valid) {
-        setApiKeyMessage(
-          response.message ||
-            t("profile.apiKeys.validationInvalid", {
-              reason: t("profile.apiKeys.validationUnknownReason"),
-            }),
-        );
-        setApiKeyMessageTone("error");
-        return;
-      }
-    } catch (error) {
-      setApiKeyMessage(
-        t("profile.apiKeys.validationInvalid", {
-          reason:
-            error instanceof Error
-              ? error.message
-              : t("profile.apiKeys.validationUnknownReason"),
-        }),
-      );
-      setApiKeyMessageTone("error");
-      return;
-    } finally {
-      setApiKeyValidationState("idle");
-    }
-
-    clearLegacyApiKeyStorage();
-    notifySessionApiKeysChanged();
-    setApiKeyInput("");
-    setApiKeyMessage(t("profile.apiKeys.validationValid"));
-    setApiKeyMessageTone("success");
-  };
-
-  // Entfernt den Sitzungsstatus fuer einen Provider. Falls der Provider spaeter
-  // erneut genutzt werden soll, erscheint er dadurch wieder im Eingabeformular.
-  const handleApiKeyRemove = (provider: ApiProvider) => {
-    clearLegacyApiKeyStorage();
-    notifySessionApiKeysChanged();
-    setSessionProviderKeys((previous) => ({
-      ...previous,
-      [provider]: "",
-    }));
-    setApiKeyStatuses((previous) => ({
-      ...previous,
-      [provider]: "not_checked",
-    }));
-    setSelectedProvider(provider);
-    setApiKeyInput("");
-    setApiKeyMessage(t("profile.apiKeys.sessionRemoved"));
-    setApiKeyMessageTone("success");
   };
 
   const shellClass = embedded
@@ -500,155 +367,7 @@ const Profile: React.FC<ProfileProps> = ({
             </AppButton>
           </div>
         </div>
-        <div className={cardClass}>
-          <div>
-            <h2 className="app-title text-base font-semibold">
-              {t("profile.apiKeys.title")}
-            </h2>
-            <p className="app-text-muted mt-1 text-sm">
-              {t("profile.apiKeys.hint")}
-            </p>
-          </div>
-
-          <div className="mt-4 space-y-4">
-            {storedProviderKeys.length > 0 ? (
-              <div className="space-y-2">
-                {storedProviderKeys.map((provider) => (
-                  <div
-                    key={provider.value}
-                    className="app-card-muted flex items-center justify-between gap-3 p-3"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <p className="truncate text-sm font-semibold">
-                        {provider.label}
-                      </p>
-                      <span className="app-text-muted inline-flex shrink-0 items-center">
-                        {apiKeyStatuses[provider.value] === "valid" ? (
-                          <CheckCircleIcon
-                            className="h-4 w-4"
-                            style={{ color: "var(--app-success)" }}
-                            aria-label={t("profile.apiKeys.testStatusValid")}
-                            title={t("profile.apiKeys.testStatusValid")}
-                          />
-                        ) : (
-                          <ExclamationCircleIcon
-                            className="h-4 w-4"
-                            style={{ color: "var(--app-danger)" }}
-                            aria-label={
-                              apiKeyStatuses[provider.value] === "invalid"
-                                ? t("profile.apiKeys.testStatusInvalid")
-                                : t("profile.apiKeys.testStatusNotChecked")
-                            }
-                            title={
-                              apiKeyStatuses[provider.value] === "invalid"
-                                ? t("profile.apiKeys.testStatusInvalid")
-                                : t("profile.apiKeys.testStatusNotChecked")
-                            }
-                          />
-                        )}
-                      </span>
-                    </div>
-                    <AppButton
-                      onClick={() => handleApiKeyRemove(provider.value)}
-                      variant="ghost"
-                      size="xs"
-                      aria-label={t("profile.apiKeys.removeProvider", {
-                        provider: provider.label,
-                      })}
-                      title={t("profile.apiKeys.removeProvider", {
-                        provider: provider.label,
-                      })}
-                    >
-                      <TrashIcon className="h-4 w-4" aria-hidden="true" />
-                    </AppButton>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="app-text-muted text-sm">
-                {t("profile.apiKeys.noneStored")}
-              </p>
-            )}
-
-            {availableProviders.length > 0 ? (
-              <div
-                className="space-y-3 border-t pt-4"
-                style={{ borderColor: "var(--app-border)" }}
-              >
-                <div>
-                  <label
-                    htmlFor="profile-api-provider"
-                    className={FORM_LABEL_WITH_SPACING_CLASS}
-                  >
-                    {t("profile.apiKeys.provider")}
-                  </label>
-                  <select
-                    id="profile-api-provider"
-                    value={providerForNewKey}
-                    onChange={(event) => {
-                      setSelectedProvider(event.target.value as ApiProvider);
-                      setApiKeyMessage(null);
-                    }}
-                    className={FORM_CONTROL_CLASS}
-                  >
-                    {availableProviders.map((provider) => (
-                      <option key={provider.value} value={provider.value}>
-                        {provider.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-api-key"
-                    className={FORM_LABEL_WITH_SPACING_CLASS}
-                  >
-                    {t("profile.apiKeys.apiKey")}
-                  </label>
-                  <input
-                    id="profile-api-key"
-                    type="password"
-                    value={apiKeyInput}
-                    onChange={(event) => setApiKeyInput(event.target.value)}
-                    className={FORM_CONTROL_CLASS}
-                    placeholder={t("profile.apiKeys.apiKeyPlaceholder")}
-                  />
-                </div>
-
-                <div className="flex justify-end">
-                  <AppButton
-                    onClick={handleApiKeySave}
-                    variant="primary"
-                    size="sm"
-                    disabled={
-                      !apiKeyInput.trim() ||
-                      apiKeyValidationState === "validating"
-                    }
-                    aria-label={t("profile.apiKeys.save")}
-                    title={t("profile.apiKeys.save")}
-                  >
-                    {apiKeyValidationState === "validating" ? (
-                      t("profile.apiKeys.validating")
-                    ) : (
-                      <CheckIcon className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </AppButton>
-                </div>
-              </div>
-            ) : (
-              <p className={FORM_HELP_TEXT_CLASS}>
-                {t("profile.apiKeys.allProvidersStored")}
-              </p>
-            )}
-
-            {apiKeyMessage ? (
-              <StatusMessage tone={apiKeyMessageTone} className="mt-3">
-                {apiKeyMessage}
-              </StatusMessage>
-            ) : null}
-          </div>
-        </div>
+        <ApiKeySettings className={cardClass} />
       </div>
     </div>
   );

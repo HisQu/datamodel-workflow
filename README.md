@@ -46,12 +46,12 @@ just sync
 
 
 ### 2) Populate local environment files
-Environment configuration is split into two layers:
+There is one optional private configuration file: `.env`. It is ignored by Git
+and used only for server-wide fallback keys and deployment-specific overrides.
+Ordinary users do not create it; they enter their own provider key in the
+profile after the application is running.
 
-- `env.shared`: committed, non-secret defaults shared by the team.
-- `.env`: ignored, private local overrides and secrets.
-
-Create `.env` in the repo root by copying `.env.example`:
+An operator can create `.env` in the repo root by copying `.env.example`:
   ```bash
   cp .env.example .env
   ```
@@ -64,7 +64,10 @@ Open `.env` and fill in the required private values. At a minimum, you will need
   - API keys for the services you intend to use (`KISSKI_API_KEY`, `HAIU_OPENAI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, etc.).
   - `FAISS_INDEX_PATH`: Path to the local FAISS index used by OPA/NER few-shot example retrieval.
 
-The backend and DMW CLI load `env.shared` first and `.env` second, so private `.env` values override shared defaults. `OPA_RAG_ONTO_STORAGE` and `RAGATHA_D_STORAGE` are legacy path knobs and are not needed for the current haiu-managed OPA RAG workflow. `FAISS_INDEX_PATH` is separate and still used by OPA and NER example retrieval.
+The backend and DMW CLI load only `.env`. `OPA_RAG_ONTO_STORAGE` and
+`RAGATHA_D_STORAGE` are legacy path knobs and are not needed for the current
+haiu-managed OPA RAG workflow. `FAISS_INDEX_PATH` is separate and still used
+by OPA and NER example retrieval.
 
 
 ### 3) Run app
@@ -76,12 +79,15 @@ cd frontend
 npm run start
 
 # Or with just
-just run-project
+just run-project  # starts the complete Docker stack
 ```
 
 ### Local URLs
-- Frontend: `http://localhost:3000`
+- Docker frontend: `http://localhost:3002` (opens automatically after `just run-project` on Windows, Linux and macOS)
 - Backend API: `http://localhost:8000`
+
+The manual React development server above remains available at
+`http://localhost:3000`; it is not the normal application start path.
 
 ### Most used `just` commands
 ```bash
@@ -89,9 +95,9 @@ just sync         # install/sync backend + frontend dependencies
 just update       # upgrade backend/frontend dependencies
 just test         # backend contract tests + targeted frontend tests
 just build        # production frontend build
-just run-backend  # only backend
-just run-frontend # only frontend
-just run          # update + test + build, then start backend and frontend
+just run-project  # normal start: frontend, backend, MongoDB and Vault
+just run-backend  # developer-only: only backend
+just run-frontend # developer-only: only frontend
 ```
 
 ## Important Configuration Knobs (Source of Truth)
@@ -103,7 +109,7 @@ just run          # update + test + build, then start backend and frontend
 | `RG_RAW_COLLECTION` | `RG_raw` | Raw regest collection name | `src/datamodel_workflow/app.py` |
 | `ANNOTATION_COLLECTION` | `annotations` | Annotation collection name | `src/datamodel_workflow/app.py` |
 | `ONTOLOGIES_COLLECTION` | `ontologies` | Ontology collection name | `src/datamodel_workflow/app.py` |
-| `ALLOWED_ORIGINS` | `*` | CORS origin allow-list | `src/datamodel_workflow/app.py` |
+| `ALLOWED_ORIGINS` | local ports `3000`/`3002` | CORS origin allow-list | `src/datamodel_workflow/app.py` |
 | `UVICORN_WORKERS` | `1` | API worker count | `src/datamodel_workflow/app.py` |
 | `BACKGROUND_WORKER_PROCESSES` | adaptive (`2..8`) | Process pool for long jobs | `src/datamodel_workflow/background_workers.py` |
 | `ONTOLOGY_WORKER_TIMEOUT_SECONDS` | `1200` | Ontology worker timeout | `src/datamodel_workflow/routes/ontology.py` |
@@ -117,7 +123,7 @@ just run          # update + test + build, then start backend and frontend
 | `COOKIE_DOMAIN` | `datamodel.hisqu.de` | Cookie domain | `src/datamodel_workflow/auth.py` |
 | `COOKIE_SECURE` | `true` | Secure cookies on/off | `src/datamodel_workflow/auth.py` |
 | `COOKIE_SAMESITE` | `lax` | SameSite policy | `src/datamodel_workflow/auth.py` |
-| `FRONTEND_ORIGIN` | `http://localhost:3000` | URL used in auth flows/emails | `src/datamodel_workflow/auth.py` |
+| `FRONTEND_ORIGIN` | `http://localhost:3000` (Docker: `3002`) | URL used in auth flows/emails | `src/datamodel_workflow/auth.py` |
 
 ### Workflow + model knobs
 | Knob | Default | Effect | Owner file |

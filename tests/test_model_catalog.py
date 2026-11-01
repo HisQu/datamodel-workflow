@@ -9,7 +9,7 @@ from src.datamodel_workflow.settings import (
 
 @pytest.mark.asyncio
 async def test_model_catalog_uses_workflow_specific_defaults(monkeypatch):
-    async def fake_load_available_models():
+    async def fake_load_available_models(_provider_keys=None):
         return (
             {"openai": set(), "google": set(), "kisski": {"qwen3.6-27b"}},
             {"openai": False, "google": False, "kisski": True},
@@ -30,7 +30,7 @@ async def test_model_catalog_uses_workflow_specific_defaults(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_ontology_model_catalog_includes_test_mode(monkeypatch):
-    async def fake_load_available_models():
+    async def fake_load_available_models(_provider_keys=None):
         return (
             {"openai": set(), "google": set(), "kisski": set()},
             {"openai": False, "google": False, "kisski": False},
@@ -57,7 +57,7 @@ async def test_ontology_model_catalog_includes_test_mode(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_model_catalog_uses_gta_kisski_models(monkeypatch):
-    async def fake_load_available_models():
+    async def fake_load_available_models(_provider_keys=None):
         return (
             {"openai": set(), "google": set(), "kisski": {"deepseek-v4-flash"}},
             {"openai": False, "google": False, "kisski": True},
@@ -83,7 +83,7 @@ async def test_model_catalog_uses_gta_kisski_models(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_model_catalog_excludes_models_not_reported_by_provider(monkeypatch):
-    async def fake_load_available_models():
+    async def fake_load_available_models(_provider_keys=None):
         return (
             {"openai": set(), "google": set(), "kisski": {"deepseek-v4-flash"}},
             {"openai": False, "google": False, "kisski": True},

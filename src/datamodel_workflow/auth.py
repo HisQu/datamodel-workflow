@@ -54,16 +54,19 @@ JWT_SECRET = os.getenv("JWT_SECRET", "please-change-me")
 JWT_ALG = "HS256"
 ACCESS_TTL_SECONDS = int(os.getenv("ACCESS_TTL_SECONDS", "900"))
 REFRESH_TTL_SECONDS = int(os.getenv("REFRESH_TTL_SECONDS", "1209600"))
-COOKIE_DOMAIN = os.getenv("COOKIE_DOMAIN", "datamodel.hisqu.de")
+# An empty value intentionally creates a host-only cookie.  This is required
+# for the local Docker URL (http://localhost:3002); deployments should provide
+# their real domain explicitly.
+COOKIE_DOMAIN = os.getenv("COOKIE_DOMAIN", "datamodel.hisqu.de").strip() or None
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
-COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").lower()  # 'lax'|'strict'|'none'
+COOKIE_SAMESITE = (os.getenv("COOKIE_SAMESITE", "lax").strip() or "lax").lower()  # 'lax'|'strict'|'none'
 ISSUER = os.getenv("JWT_ISSUER", "datamodel.hisqu.de")
 
 # --- Email
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 SEND_EMAILS = os.getenv("SEND_EMAILS", "false").lower() == "true"
 MAIL_FROM = os.getenv("MAIL_FROM", "noreply@hisqu.de")
-FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
+FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "").strip() or "http://localhost:3000"
 
 ph = PasswordHasher()
 if RESEND_API_KEY:

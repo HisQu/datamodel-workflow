@@ -1,4 +1,5 @@
 import React from "react";
+import MissingApiKeyHint from "../auth/MissingApiKeyHint";
 import LoadingIndicator from "../ui/LoadingIndicator";
 import ProgressBar from "../ui/ProgressBar";
 import StatusMessage from "../ui/StatusMessage";
@@ -103,6 +104,7 @@ export default function NerGenerationForm({
         </div>
         {modelsLoading ? <p className={FORM_HELP_TEXT_CLASS}>{t("ner.loadingModels")}</p> : null}
         {!modelsLoading && modelsError ? <p className={FORM_ERROR_TEXT_CLASS}>{modelsError}</p> : null}
+        <MissingApiKeyHint />
       </div>
 
       <div>

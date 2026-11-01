@@ -1,35 +1,27 @@
 from __future__ import annotations
 
-import asyncio
 import logging
-import os
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 
 from gta.capabilities import list_available_models
-from gta.model_definitions import (
-    GOOGLE_API_KEY_ENV,
-    KISSKI_API_KEY_ENV,
-    OPENAI_API_KEY_ENV,
+
+from ..auth import get_current_user
+from ..model_catalog import _ensure_kisski_env_aliases
+from ..user_secrets import (
+    ApiProvider,
+    delete_secret,
+    list_secret_metadata,
+    provider_key_scope,
+    store_secret,
 )
 
-from ..model_catalog import _ensure_kisski_env_aliases
-
-ApiProvider = Literal["openai", "google", "kisski"]
 logger = logging.getLogger(__name__)
 
-_PROVIDER_ENV = {
-    "openai": OPENAI_API_KEY_ENV,
-    "google": GOOGLE_API_KEY_ENV,
-    "kisski": KISSKI_API_KEY_ENV,
-}
-_VALIDATION_LOCK = asyncio.Lock()
 
-
-class ApiKeyValidationRequest(BaseModel):
-    provider: ApiProvider
+class ApiKeyUpsertRequest(BaseModel):
     api_key: str = Field(min_length=1, max_length=10_000)
 
     @field_validator("api_key")
@@ -41,58 +33,66 @@ class ApiKeyValidationRequest(BaseModel):
         return stripped
 
 
+async def _validate_provider_key(
+    *, provider: ApiProvider, api_key: str
+) -> tuple[bool, int, str | None]:
+    try:
+        async with provider_key_scope(provider, api_key):
+            if provider == "kisski":
+                _ensure_kisski_env_aliases()
+            available_models = await list_available_models(provider=provider)
+    except Exception:
+        # Do not include SDK exception details; they can contain request data.
+        logger.warning("Provider key validation failed for provider '%s'.", provider)
+        return False, 0, "provider_check_failed"
+
+    model_count = len(available_models.get(provider) or [])
+    return model_count > 0, model_count, None if model_count else "no_models_available"
+
+
 def create_api_keys_router() -> APIRouter:
     router = APIRouter()
 
-    @router.post("/api/api-keys/validate")
-    async def validate_api_key(
-        payload: ApiKeyValidationRequest,
+    @router.get("/api/user-secrets")
+    async def get_user_secrets(current_user=Depends(get_current_user)):
+        metadata = await list_secret_metadata(str(current_user["_id"]))
+        return {"success": True, "secrets": metadata}
+
+    @router.put("/api/user-secrets/{provider}")
+    async def put_user_secret(
+        provider: Literal["openai", "google", "kisski"],
+        payload: ApiKeyUpsertRequest,
+        current_user=Depends(get_current_user),
     ):
-        env_name = _PROVIDER_ENV[payload.provider]
+        valid, available_model_count, error = await _validate_provider_key(
+            provider=provider, api_key=payload.api_key
+        )
+        if not valid:
+            return {
+                "success": False,
+                "provider": provider,
+                "available_model_count": available_model_count,
+                "error": error,
+            }
 
-        async with _VALIDATION_LOCK:
-            previous_value = os.environ.get(env_name)
-            os.environ[env_name] = payload.api_key
-            try:
-                if payload.provider == "kisski":
-                    _ensure_kisski_env_aliases()
-                available_models = await list_available_models(provider=payload.provider)
-            except Exception as exc:
-                logger.warning(
-                    "API key validation failed for provider '%s': %s",
-                    payload.provider,
-                    exc,
-                )
-                return {
-                    "success": True,
-                    "provider": payload.provider,
-                    "valid": False,
-                    "available_model_count": 0,
-                    "error": "provider_check_failed",
-                    "message": (
-                        "Der Provider konnte den API Key nicht bestätigen. "
-                        "Bitte prüfe den Key und versuche es erneut."
-                    ),
-                }
-            finally:
-                if previous_value is None:
-                    os.environ.pop(env_name, None)
-                else:
-                    os.environ[env_name] = previous_value
-
-        provider_models = available_models.get(payload.provider) or []
+        metadata = await store_secret(
+            user_id=str(current_user["_id"]), provider=provider, api_key=payload.api_key
+        )
         return {
             "success": True,
-            "provider": payload.provider,
-            "valid": len(provider_models) > 0,
-            "available_model_count": len(provider_models),
-            "error": None if provider_models else "no_models_available",
-            "message": None
-            if provider_models
-            else (
-                "Der API Key wurde akzeptiert, aber der Provider liefert keine "
-                "verwendbaren Modelle zurück."
-            ),
+            "provider": provider,
+            "available_model_count": available_model_count,
+            "secret": metadata,
         }
+
+    @router.delete("/api/user-secrets/{provider}")
+    async def remove_user_secret(
+        provider: Literal["openai", "google", "kisski"],
+        current_user=Depends(get_current_user),
+    ):
+        deleted = await delete_secret(
+            user_id=str(current_user["_id"]), provider=provider
+        )
+        return {"success": True, "provider": provider, "deleted": deleted}
 
     return router
