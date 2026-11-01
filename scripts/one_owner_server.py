@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import re
 import tomllib
+from collections import Counter
 from functools import cache
 from typing import TYPE_CHECKING, Final
 
@@ -66,16 +67,19 @@ def corpus_paging_sites(path: Path) -> Iterator[int]:
 def _setting_names(repository: Path) -> frozenset[str]:
     defaults = repository / "server/src/dmw/kernel/configuration_defaults.toml"
 
-    def keys(table: dict[str, object], prefix: str = "") -> Iterator[str]:
+    def paths(table: dict[str, object], prefix: str = "") -> Iterator[tuple[str, str]]:
         for key, value in table.items():
             if isinstance(value, dict):
-                yield from keys(value, prefix + key.upper() + "_")
+                yield from paths(value, prefix + key.upper() + "_")
             else:
-                yield prefix + key.upper()
-                if "_" in key:  # Generic leaves (PATH, KIND, ENABLED) need their full path.
-                    yield key.upper()
+                yield key.upper(), prefix + key.upper()
 
-    return frozenset(keys(tomllib.loads(defaults.read_text(encoding="utf-8"))))
+    found = list(paths(tomllib.loads(defaults.read_text(encoding="utf-8"))))
+    shared = Counter(leaf for leaf, _ in found)
+    # A leaf alone names its setting only when no other setting shares it and it has three
+    # words or more; generic ones (PATH, ENABLED, CLIENT_ID, TIMEOUT_SECONDS) need the full path.
+    alone = {leaf for leaf, _ in found if shared[leaf] == 1 and leaf.count("_") >= 2}
+    return frozenset(alone | {path for _, path in found})
 
 
 _UPPER_CONSTANT: Final = re.compile(
@@ -111,8 +115,13 @@ def sidecar_write_sites(path: Path) -> Iterator[int]:
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
             continue
+        # `Path.replace(target)` takes one positional argument; `str.replace` two, and
+        # `datetime.replace` keywords.
+        one_target = (
+            len(node.args) == 1 and not node.keywords and not isinstance(node.args[0], ast.Starred)
+        )
         replace = node.func.attr == "replace" and (
-            len(node.args) + len(node.keywords) == 1 or getattr(node.func.value, "id", None) == "os"
+            one_target or getattr(node.func.value, "id", None) == "os"
         )
         if node.func.attr == "write_bytes" or replace:
             yield node.lineno
