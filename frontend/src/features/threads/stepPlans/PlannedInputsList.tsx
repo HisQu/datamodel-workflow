@@ -1,10 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
-import ResultPicker from "../../knowledgeData/results/ResultPicker";
-import { LibraryPicker } from "../../search";
 import InputCard from "../../workflows/inputCards/InputCard";
-import { pickViewsOf } from "../../workflows/presentation/resolvePresentation";
 import { plannedCardFacts } from "../../workflows/inputCards/inputCardFacts";
 import { useItemFacts } from "../../workflows/inputCards/itemFacts";
 import { itemTypeText } from "../../workflows/inputCards/typeWords";
@@ -13,6 +9,8 @@ import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 import { valueText } from "../status/valueText";
 import { shownValue, sourceNote, sourceText, type StepNameOf } from "./planText";
+import PlannedValueField from "./PlannedValueField";
+import { picksItsValue } from "./valuePicking";
 import ValueEditor from "./ValueEditor";
 
 /** Values a person gave here, by the key each is sent under. */
@@ -79,11 +77,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const key = keyOf(input);
         const given = values?.[key];
         const editable = values !== null && input.takesValue && !FILLED_ELSEWHERE.has(input.source);
-        // Where items are picked, an item input takes the picker; one that also takes another type keeps its field.
-        const pickIn = editable && input.takesItem ? pickItemsIn : undefined;
-        const pickResultIn = editable && pickViewsOf(input.accepts, input.lineages).has("result") ? pickResultsIn : undefined;
         // An input its kind's own picker edits states its need there; the list adds no second one.
-        const ownEditor = pickIn !== undefined || pickResultIn !== undefined;
+        const ownEditor = editable && picksItsValue(input, { items: pickItemsIn, results: pickResultsIn });
         const note = given === undefined ? sourceNote(input, t, stepName) : null;
         const prefilled = prefilledOf(input);
         const reference = itemReferenceOf(input);
@@ -97,25 +92,15 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             description={input.description}
             onEdit={onEditItem}
           >
-            {pickIn !== undefined ? (
-              <LibraryPicker
-                projectId={pickIn}
-                // The kinds module B says may fill it; a project subtype is checked on the version when the step runs.
-                kinds={input.itemKinds.length === 0 ? ITEM_KINDS : input.itemKinds}
-                // The item it holds, picked here or prefilled, by name.
-                buttonLabel={reference === null ? t("threads.current.inputs.choose") : (item?.name ?? reference)}
-                buttonAccessibleName={t("threads.current.inputs.chooseFor", { name: input.label })}
-                searchLabel={t("threads.current.inputs.chooseSearch")}
-                onPick={(picked) => {
-                  onChange({ ...values, [key]: picked.reference });
-                }}
+            {editable ? (
+              <PlannedValueField
+                input={input}
+                value={given ?? prefilled}
+                onChange={(value) => { onChange({ ...values, [key]: value }); }}
+                pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
+                itemName={item?.name ?? null}
               />
-            ) : null}
-            {pickResultIn !== undefined ? (
-              <ResultPicker projectId={pickResultIn} label={input.label} value={given ?? prefilled} required={input.required} onPick={(picked) => { onChange({ ...values, [key]: picked }); }} />
-            ) : editable && !(pickIn !== undefined && input.accepts.length === 1) ? (
-              <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={given ?? prefilled} onChange={(value) => { onChange({ ...values, [key]: value }); }} />
-            ) : editable ? null : input.made !== null ? (
+            ) : input.made !== null ? (
               // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value.
               <p className={VALUE_PREVIEW_CLASS}>{valueText(input.made, t)}</p>
             ) : prefilled === null ? null : typeof prefilled === "boolean" ? (

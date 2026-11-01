@@ -152,7 +152,7 @@ class ProjectService:
     async def list_visible(self, principal: Principal) -> list[Project]:
         """Every active project for administrators; for everyone else, the active projects
         they are a member of or one of their groups holds a role in (F18). A deleted project
-        is in no one's list (F121)."""
+        is in no one's list (F121). Work in what they may read takes `list_readable`."""
         active = {ProjectState.ACTIVE}
         if principal.account_role is AccountRole.ADMINISTRATOR:
             return await self._storage.projects.list_in_states(active)
@@ -161,6 +161,15 @@ class ProjectService:
         return await self._storage.projects.list_in_states(
             active, list(dict.fromkeys(own + through_groups))
         )
+
+    async def list_readable(self, principal: Principal) -> list[Project]:
+        """The listed projects the principal may read, as `can` decides (SOT-01). A listed
+        project can be unreadable: the DMW core, for anyone but an administrator (F62)."""
+        return [
+            project
+            for project in await self.list_visible(principal)
+            if await self._access.can(principal, Action.READ_PROJECT, ProjectResource(project.id))
+        ]
 
     async def is_removed(self, project_id: ProjectId) -> bool:
         """Whether the project is deleted, being purged or purged (F121), for work other

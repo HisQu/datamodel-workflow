@@ -461,6 +461,14 @@ class ConnectorHub:
             )
             await connection.close(CloseCode.GOING_AWAY)
 
+    async def cancel_finished(self, connection: ConnectorConnection, running: set[str]) -> None:
+        """Stop each turn the connector still runs whose result the server already recorded,
+        such as one refused after its send (SOT-01b): a later result could no longer count."""
+        for turn_text in running:
+            turn = await self._storage.turns.find(TurnId.parse(turn_text))
+            if turn is not None and turn.finished_entry is not None:
+                await self.send_cancel_again(connection, turn.turn_id)
+
     async def send_cancel_again(self, connection: ConnectorConnection, turn_id: TurnId) -> None:
         connection.cancels_unacknowledged[str(turn_id)] = self._now()
         await connection.send(

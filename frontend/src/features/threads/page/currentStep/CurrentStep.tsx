@@ -76,7 +76,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // viewer is, Run says why; refused by where the Run is (closed, a turn open, another request waiting), it isn't offered.
   const running = actionOffer(overview.viewer, "run_step", current.stepKey);
   const mayRun = running !== null && running.refusal === null;
-  const runUnavailable = running?.refusal == null ? undefined : t(`threads.refusals.${running.refusal}`);
+  // A saved Run's step is run by whoever takes the Run over, so Run names that way. The shared saved-Run reason can't:
+  // it also refuses Cancel, whose open turn keeps the Run from changing hands (taste round 3, R3-1).
+  const runUnavailable = running?.refusal == null ? undefined : t(running.refusal === "saved_not_host" ? "threads.current.runSavedNotHost" : `threads.refusals.${running.refusal}`);
   // Skip refused for who the viewer is stays under Change step and says why; edit and swap stay the host's.
   const skipping = actionOffer(overview.viewer, "skip_step", current.stepKey);
   // Ready says itself by Run, and Needs input by its question; the other states name C's word, as the graph does.

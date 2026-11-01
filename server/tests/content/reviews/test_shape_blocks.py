@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import ArtifactContent, PromptContent
 from dmw.content.public.project import (
     CheckedGraph,
@@ -24,6 +25,7 @@ from dmw.content.public.reviews import AcknowledgementRequest, ReviewDecisionKin
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
+from tests.content.process.test_project_libraries import bindings_artifact
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins
 
@@ -334,3 +336,48 @@ async def test_the_editor_gives_no_shapes_verdict_on_a_change_of_pins(
     assert await check(project, ItemId.generate(), bindings) is None
     assert await check(project, items["Project bindings"], other_schema) is None
     assert await check(project, items["Project bindings"], bindings) is not None
+
+
+ONE_MODULE: Final = (
+    "@prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .\n"
+    "@prefix sh: <http://www.w3.org/ns/shacl#> .\n"
+    f"@prefix ex: <{FICTIONAL_NAMESPACE}> .\n"
+    "ex:OneModule a sh:NodeShape ; sh:targetClass dmwp:Item ;\n"
+    "    sh:property [ sh:path dmwp:inModule ; sh:maxCount 1 ;\n"
+    '        sh:message "A fictional item is in one module." ] .\n'
+)
+
+
+@pytest.mark.asyncio
+async def test_a_library_item_edited_in_a_project_is_checked_as_the_copy_saving_derives(
+    content_module: ContentModule,
+) -> None:
+    # WD-1+3 taste round T-2: a library's item edited in a project is saved as a copy, a new
+    # item (ADR-0037). The editor's check judged it under the library item's ID, so the
+    # unchanged item seemed to sit in two modules and every library Workflow opened in a
+    # project said it could not be merged.
+    library, items = await _merged(
+        content_module,
+        [
+            CreateItem(bindings_artifact(ModuleKind.LIBRARY)),
+            CreateItem(
+                ShapesContent(
+                    kind="shapes", name="One module", turtle=ONE_MODULE, graph=CheckedGraph.PROCESS
+                )
+            ),
+            CreateItem(_prompt("Shared", "A fictional library prompt.")),
+        ],
+    )
+    pins = {str(library): str(await content_module.project_content.latest_version(library))}
+    project, _ = await _merged(
+        content_module, [CreateItem(bindings_artifact(ModuleKind.PROJECT, libraries=pins))]
+    )
+
+    found = await content_module.process_items.draft_shape_violations(
+        project,
+        items["Shared"],
+        _prompt("Shared", "Edited in the project.").model_dump(mode="json"),
+    )
+
+    assert found is not None
+    assert not found.introduced

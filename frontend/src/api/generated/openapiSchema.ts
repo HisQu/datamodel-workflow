@@ -4889,6 +4889,33 @@ export interface components {
             items: components["schemas"]["AcceptedResultBody"][];
         };
         /**
+         * AccessRemedy
+         * @description What would open a refused action, where the refusal is a permission the viewer lacks.
+         *     Only module A fills it, cut to what the viewer may read.
+         */
+        AccessRemedy: {
+            /**
+             * Can Request
+             * @description Whether the viewer may ask for it here.
+             */
+            can_request: boolean;
+            /**
+             * Deciders
+             * @description The people who can grant it.
+             */
+            deciders: string[];
+            /**
+             * Holders
+             * @description The groups that hold it.
+             */
+            holders: string[];
+            /**
+             * Needs
+             * @description The missing grant, as module A names it.
+             */
+            needs: string;
+        };
+        /**
          * AccessSetting
          * @enum {string}
          */
@@ -8087,8 +8114,13 @@ export interface components {
         /** DefinitionValidationResultBody */
         DefinitionValidationResultBody: {
             /**
+             * Declared Inputs
+             * @description For a Workflow draft that parses and flattens: the inputs it stores once an editor gives one of them a default (WD-1+3 S4-G1). Each the draft stores whose step input it still has, as stored; then each input reading the draft would expose that none of them fills. An editor writes this list as it is and changes only an entry's `default`; null otherwise.
+             */
+            declared_inputs?: components["schemas"]["WorkflowInputDeclaration"][] | null;
+            /**
              * Plans
-             * @description For a Workflow draft without problems that flattens: each flat step's plan before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
+             * @description For a Workflow draft that parses and flattens: each flat step's plan before anything ran, as module B plans the saved version, problems or not (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
              */
             plans?: components["schemas"]["StepPlanBody"][] | null;
             /** Problems */
@@ -12195,6 +12227,14 @@ export interface components {
             user: components["schemas"]["PersonBody"] | null;
         };
         /**
+         * PermissionRefusal
+         * @description Module A's refusal, served by every module that asks A (decided by A's access owner,
+         *     1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here
+         *     until A serves its own decisions (SOT-02 slice 3).
+         * @enum {string}
+         */
+        PermissionRefusal: "missing_permission";
+        /**
          * PersonAccessBody
          * @description A person with access to the project: what they hold, from where, and what they may do
          *     there now (F133). The web app shows these as they come.
@@ -13944,7 +13984,7 @@ export interface components {
          * @description What a refusal is about, so the web knows whether to offer the action at all.
          * @enum {string}
          */
-        RefusalConcern: "viewer" | "run";
+        RefusalConcern: "viewer" | "prerequisite" | "state";
         /** RegistrationBody */
         RegistrationBody: {
             /** Display Name */
@@ -14500,6 +14540,39 @@ export interface components {
             step_key: string;
         };
         /**
+         * ReviewAction
+         * @description One review action and whether the caller may take it now; a refusal that is module A's
+         *     permission or module C's review step carries its owner's code.
+         */
+        ReviewAction: {
+            action: components["schemas"]["ReviewActionName"];
+            /**
+             * Allowed
+             * @description Set from `refusal`, never on its own.
+             * @default true
+             */
+            allowed: boolean;
+            /** @description What the refusal is about: set from `refusal`, never on its own. */
+            concern?: components["schemas"]["RefusalConcern"] | null;
+            /**
+             * Refusal
+             * @description Why it is not open to this person now; `None` when it is.
+             */
+            refusal?: components["schemas"]["ReviewRefusal"] | components["schemas"]["PermissionRefusal"] | components["schemas"]["StepRefusal"] | null;
+            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            remedy?: components["schemas"]["AccessRemedy"] | null;
+            /**
+             * Target
+             * @description What the action is for, where a view offers it more than once.
+             */
+            target?: string | null;
+        };
+        /**
+         * ReviewActionName
+         * @enum {string}
+         */
+        ReviewActionName: "approve" | "request_changes" | "scrap" | "merge" | "resubmit";
+        /**
          * ReviewAnswerBody
          * @description A curator's answer to a `review_change_set` step (ADR-0026-D2).
          */
@@ -14629,6 +14702,12 @@ export interface components {
             /** Talk */
             talk?: string | null;
         };
+        /**
+         * ReviewRefusal
+         * @description Why a review action is not open to the caller now.
+         * @enum {string}
+         */
+        ReviewRefusal: "nothing_to_review" | "change_set_state" | "curates_none" | "approvals_missing" | "merge_blocked";
         /** ReviewRequestBody */
         ReviewRequestBody: {
             /** Asked */
@@ -14676,9 +14755,14 @@ export interface components {
             caller_can_merge: boolean;
             /**
              * Caller Covered
-             * @description The touched items the caller curates; empty: the caller cannot decide.
+             * @description What the caller's approval counts for: without their own executable items where four eyes apply (R-2).
              */
             caller_covered: components["schemas"]["ItemLocationBody"][];
+            /**
+             * Caller Curates
+             * @description The touched items the caller curates: what they may decide on and mark.
+             */
+            caller_curates: components["schemas"]["ItemLocationBody"][];
             /** Coverage */
             coverage: components["schemas"]["ItemCoverageBody"][];
             /** Uncovered */
@@ -14707,6 +14791,11 @@ export interface components {
         };
         /** ReviewViewBody */
         ReviewViewBody: {
+            /**
+             * Actions
+             * @description What the caller may do now, and why not.
+             */
+            actions: components["schemas"]["ReviewAction"][];
             conflict_check: components["schemas"]["ConflictCheckBody"] | null;
             /**
              * Decisions
@@ -16080,6 +16169,14 @@ export interface components {
          * @enum {string}
          */
         StepProgressState: "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
+        /**
+         * StepRefusal
+         * @description Module C's refusal, served by B's review decisions, which a Run's step answers
+         *     (ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B
+         *     may not import C; built provisionally, awaiting acceptance.
+         * @enum {string}
+         */
+        StepRefusal: "step_not_answerable";
         /** StepRouteBody */
         StepRouteBody: {
             /**
@@ -18572,16 +18669,28 @@ export interface components {
             /** Workflow */
             workflow: string | null;
         };
-        /** ViewerAction */
+        /**
+         * ViewerAction
+         * @description One action of the Run and whether this person may take it now. `target` is the open
+         *     turn's ID, the waiting request's entry number, or a step key.
+         */
         ViewerAction: {
             action: components["schemas"]["ViewerActionName"];
-            /** @description What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own. */
+            /**
+             * Allowed
+             * @description Set from `refusal`, never on its own.
+             * @default true
+             */
+            allowed: boolean;
+            /** @description What the refusal is about: set from `refusal`, never on its own. */
             concern?: components["schemas"]["RefusalConcern"] | null;
             /** @description Why it is not open to this person now; `None` when it is. */
             refusal?: components["schemas"]["ActionRefusal"] | null;
+            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
              * Target
-             * @description The open turn's ID, the waiting request's entry number, or a step key.
+             * @description What the action is for, where a view offers it more than once.
              */
             target?: string | null;
         };
@@ -18589,7 +18698,7 @@ export interface components {
          * ViewerActionName
          * @enum {string}
          */
-        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many";
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many" | "fork" | "save_as_workflow";
         /**
          * WaitKind
          * @enum {string}

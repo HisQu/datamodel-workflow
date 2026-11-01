@@ -377,7 +377,7 @@
       },
       "existingPrompt": "Existing prompt",
       "instructions": "Agent instructions",
-      "instructionsHint": "Sent as written in this step's turn, beside the run's. No placeholders.",
+      "instructionsHint": "What this step's agent does beyond the Run's instructions. No placeholders.",
       "instructionsName": "{{name}}: agent instructions",
       "itemTools": "Reviewed tools",
       "labelListIn": "Label list in",

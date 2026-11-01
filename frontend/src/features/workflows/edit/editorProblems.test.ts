@@ -36,4 +36,18 @@ describe("editorProblems", () => {
     expect(problems.general).toEqual(["Something about exports."]);
     expect(problems.count).toBe(4);
   });
+
+  it("counts a problem with the Workflow's own name or description once: its field shows it (WD-1+3 taste round)", () => {
+    const problems = editorProblems(
+      DRAFT,
+      [
+        { path: "content.workflow.name", message: "Field required", check: "missing", limit: null },
+        { path: "content.workflow.translations.de.description", message: "Field required", check: "missing", limit: null },
+      ],
+      DESCRIBE,
+    );
+    expect(problems.general).toEqual([]);
+    // The two at the texts, and the fixture's forward binding.
+    expect(problems.count).toBe(3);
+  });
 });

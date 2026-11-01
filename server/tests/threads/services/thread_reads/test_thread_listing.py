@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
@@ -21,12 +22,13 @@ from tests.threads.support import threads_settings_toml
 from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
     from pathlib import Path
 
     from pydantic import JsonValue
 
     from dmw.kernel.config import DmwSettings
-    from dmw.threads import LoadedThread
+    from dmw.threads import LoadedThread, ThreadOverview
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -98,10 +100,22 @@ async def _listed(world: World, thread_id: ThreadId) -> ThreadListing:
     return listed
 
 
-async def _assert_matches_log(world: World, listed: ThreadListing) -> None:
+async def _assert_matches_log(
+    world: World, read_line: Callable[[], Awaitable[ThreadListing]]
+) -> None:
     """The line's status is the overview's, which folds the whole log (W-22): the same
-    projection at the same revision, but for the waiting tools only the overview reads."""
-    overview = await world.threads.reads.overview(ThreadId.parse(listed.thread_id))
+    projection at the same revision, but for the waiting tools only the overview reads.
+    The two are read one after the other, and every append, turn-record change and
+    projection write moves the revision, so they are compared once both read one revision.
+    `read_line` reads the line again: the list's, or the last one a follower got."""
+
+    async def one_revision() -> tuple[ThreadListing, ThreadOverview] | None:
+        listed = await read_line()
+        overview = await world.threads.reads.overview(ThreadId.parse(listed.thread_id))
+        same = listed.projection.revision == overview.loaded.thread.revision
+        return (listed, overview) if same else None
+
+    listed, overview = await wait_until(one_revision, "the line and the overview at one revision")
     view = overview.loaded.view
     assert listed.last_entry_number == view.last_number
     assert listed.state is view.state
@@ -119,7 +133,7 @@ async def test_list_status_matches_the_log_under_concurrent_appends(world: World
     for thread_id, notes in ((first, 12), (second, 7)):
         listed = await _listed(world, thread_id)
         assert listed.last_entry_number == 1 + notes
-        await _assert_matches_log(world, listed)
+        await _assert_matches_log(world, partial(_listed, world, thread_id))
 
     async with connected(world) as socket:
         await world.threads.hosting.attach(first, world.connector_id, world.host)
@@ -139,7 +153,7 @@ async def test_list_status_matches_the_log_under_concurrent_appends(world: World
         assert working.projection.display_status is ThreadDisplayStatus.WORKING
         assert working.projection.current_step is not None
         assert working.projection.current_step.display_state is StepDisplayState.RUNNING
-        await _assert_matches_log(world, working)
+        await _assert_matches_log(world, partial(_listed, world, first))
         written_during_step = tuple(
             message.number
             for message in (
@@ -170,7 +184,10 @@ async def test_list_status_matches_the_log_under_concurrent_appends(world: World
         assert reply is not None
         assert reply.turn_id != turn_id
         assert (reply.turn_kind, reply.covers) == (TurnKind.REPLY, written_during_step)
-        await _assert_matches_log(world, failed)
+        # What the Thread shows can change with no entry while the line is read, as the reply's
+        # delivery does: the line and the overview still agree at one revision.
+        await world.threads.storage.threads.note_runtime_changed(first)
+        await _assert_matches_log(world, partial(_listed, world, first))
 
 
 async def test_project_followers_get_each_change_in_order_and_the_list_on_resubscribe(
@@ -191,7 +208,11 @@ async def test_project_followers_get_each_change_in_order_and_the_list_on_resubs
     revisions = [line.projection.revision for line in lines]
     assert revisions == sorted(set(revisions)), "each later line has a newer revision"
     assert len(lines) == len({line.model_dump_json() for line in lines}), "no line twice"
-    await _assert_matches_log(world, lines[-1])
+
+    async def last_line() -> ThreadListing:
+        return browser.lines_of(thread_id)[-1]
+
+    await _assert_matches_log(world, last_line)
 
     started = (await _start(world, "started-meanwhile")).thread.thread_id
     assert browser.lines_of(started), "a new Thread of the project is announced"

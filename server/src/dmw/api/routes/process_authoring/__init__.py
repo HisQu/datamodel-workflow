@@ -1,6 +1,6 @@
 """Routes of process authoring for the web forms (authoring-ui AU-9): definition validation
-and the step catalogue. A package of its own, beside the content routes, because the
-catalogue names the MCP endpoint's tools, whose package imports content route bodies."""
+and the step catalogue. Its MCP catalogue and content route body coupling is baselined
+debt to remove."""
 
 from __future__ import annotations
 

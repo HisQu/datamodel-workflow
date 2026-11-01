@@ -629,7 +629,8 @@ downloads route and OB-3 (OB-Q1), G-3's profile warning, and the banner (shell, 
 connector, only the server routes a project's group rule allows can run:
 
 - A non-PC host exists only for a person a project's rule `server_key_groups` lets use the
-  keys (`accounts/services/server_key_users.py`, `everyone`; `threads/server_keys/hosts.py`,
+  keys (after the switch to groups as permission sets: a person one of whose groups has "Run
+  agents on the server's API keys" there; accounts.md GS-2) (`accounts/services/server_key_users.py`, `everyone`; `threads/server_keys/hosts.py`,
   `sync_hosts` pairs it); the keys themselves only through `Action.MANAGE_SERVER_KEYS`
   (`api/routes/server_keys/__init__.py`, `_administrator`).
 - It is online only while some project still lets the person use the keys

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import type { ViewerActionName } from "../../../api/threads/liveMessages";
 import { reopenThread } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ForkIcon from "../../../ui/icons/ForkIcon";
@@ -37,7 +36,6 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
   const { threadId, overview, onForkAt } = useThreadContext();
   // Module C's decisions for this viewer (W-22 slice 4).
   const may = (action: ViewerActionName) => allows(overview.viewer, action);
-  const projects = useProjects();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const { state, submit } = useSubmission();
   // A batch runs this Thread's vetted Workflow, route and profile on its connector (UC-8).
@@ -57,7 +55,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
   const layout = threadActionLayout({
     reopen: may("reopen"),
     fork: onForkAt !== null,
-    saveAsWorkflow: chosenProjectPermits(projects, "propose_change"),
+    saveAsWorkflow: may("save_as_workflow"),
     runOnManyDocuments: batchSource !== null,
     handOff: may("offer_hosting"),
     leaveWorkflow: may("leave_workflow"),

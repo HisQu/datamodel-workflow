@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.tools import parse_tool
-from dmw.content.public.process import PromptContent, StepContent
+from dmw.content.public.process import FewShotExamplesSelector, PromptContent, StepContent
 from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import ProblemPayload
@@ -20,25 +20,39 @@ from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.preparation.few_shot_examples import (
     NO_EXAMPLES,
     FewShotExample,
+    FewShotExampleReader,
     example_levels,
 )
 from dmw.threads.protocol.tool_turns import ToolRunRequest
+from tests.content.mongo_support import mongo_test_settings
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.support import threads_settings_toml
 from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pydantic import JsonValue
 
     from dmw.content.public.project import ItemContent
+    from dmw.kernel.config import DmwSettings
     from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads import LoadedThread
     from tests.threads.support import World
 
 TURTLE: Final = "@prefix ex: <http://example.invalid/few-shot#> .\nex:{name} a ex:Petition .\n"
+
+
+@pytest.fixture
+def threads_settings(tmp_path: Path) -> DmwSettings:
+    settings = mongo_test_settings(tmp_path, extra_configuration=threads_settings_toml())
+    return settings.model_copy(
+        update={"content": settings.content.model_copy(update={"maximum_listed_items": 2})}
+    )
 
 
 def _example(name: str, tags: tuple[str, ...], notes: str = "") -> FewShotExampleContent:
@@ -127,6 +141,22 @@ def test_the_ladder_drops_notes_then_examples_from_the_end() -> None:
     assert "EXAMPLE 2" in levels[1]
     assert "EXAMPLE 2" not in levels[2]
     assert levels[3] == NO_EXAMPLES
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_tagged_examples_below_the_listing_limit(world: World) -> None:
+    """Spec: SOT-10a fix 1: small B pages retain tag filtering, order and maximum."""
+    proposal = Proposal(world)
+    await proposal.add(_example("Untagged", ("other",)))
+    first = await proposal.add(_example("First", ("modelling",)))
+    await proposal.add(_example("Second", ("modelling",)))
+    version = await proposal.merge()
+    selector = FewShotExamplesSelector.model_validate(
+        at(_examples_selector({"source": "tags", "tags": ["modelling"]}, 1), "selector")
+    )
+    examples = await FewShotExampleReader(world.content).examples(version, selector, None)
+    assert [str(example.reference) for example in examples] == [first]
 
 
 @pytest.mark.mongo_integration

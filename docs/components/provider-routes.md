@@ -129,6 +129,10 @@ Built provisionally, awaiting acceptance (MA-C4; Johannes, 2026-10-28).
   the project whose groups, with those around them, meet the named groups that are still
   approved, whatever their role; not an account administrator as such. No group is named by
   default. Project administrators set the rule, with a reason, as any rule (ST-1).
+- **At the switch to groups as permission sets** (accepted by Johannes on 1 Nov 2026;
+  ADR-0023's amendment, accounts.md GS-4): key use becomes a group permission that only key
+  managers give, with a reason; the group's managers choose its members. The migration keeps
+  every person's key use as it is.
 - **Admission** asks module A per turn, through the port `ServerKeyUsers.may_use(causer,
   project)`: refused, the turn is `turn.rejected` with `permission_denied` and reason
   `not_a_server_key_user`, before any provider contact. The server host's own report and

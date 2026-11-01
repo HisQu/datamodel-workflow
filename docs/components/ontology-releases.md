@@ -95,7 +95,8 @@ request #23's `scripts/dmw-vocabulary-docs.py` did; that script is superseded by
 
 The publish step acts as the person who confirmed the page, after module A answers afresh that
 they may `make_release` in the project (F17: the project's `release_roles`, project
-administrators by default; a setting in the permission system). In the project "DMW process
+administrators by default; a setting in the permission system; after the switch to groups as
+permission sets, the group permission "Make and publish releases", accounts.md GS-2). In the project "DMW process
 ontology" that is its administrator, today the installation's administrator, which matches R1
 (b) for the installation Johannes runs. ADR-0037 D8's installation setting listing the
 accounts that may authorise core releases is not built.

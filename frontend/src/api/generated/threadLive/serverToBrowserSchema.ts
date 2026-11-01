@@ -2,6 +2,37 @@
 
 export const serverToBrowserSchema: object = {
   "$defs": {
+    "AccessRemedy": {
+      "additionalProperties": false,
+      "description": "What would open a refused action, where the refusal is a permission the viewer lacks.\nOnly module A fills it, cut to what the viewer may read.",
+      "properties": {
+        "can_request": {
+          "description": "Whether the viewer may ask for it here.",
+          "title": "Can Request",
+          "type": "boolean"
+        },
+        "deciders": {
+          "description": "The people who can grant it.",
+          "items": {"type": "string"},
+          "title": "Deciders",
+          "type": "array"
+        },
+        "holders": {
+          "description": "The groups that hold it.",
+          "items": {"type": "string"},
+          "title": "Holders",
+          "type": "array"
+        },
+        "needs": {
+          "description": "The missing grant, as module A names it.",
+          "title": "Needs",
+          "type": "string"
+        }
+      },
+      "required": ["needs", "holders", "deciders", "can_request"],
+      "title": "AccessRemedy",
+      "type": "object"
+    },
     "ActionRefusal": {
       "description": "Why an action is not open to a person now; the web says it, and where it can be done.",
       "enum": [
@@ -1812,7 +1843,7 @@ export const serverToBrowserSchema: object = {
     },
     "RefusalConcern": {
       "description": "What a refusal is about, so the web knows whether to offer the action at all.",
-      "enum": ["viewer", "run"],
+      "enum": ["viewer", "prerequisite", "state"],
       "title": "RefusalConcern",
       "type": "string"
     },
@@ -4379,15 +4410,22 @@ export const serverToBrowserSchema: object = {
     },
     "ViewerAction": {
       "additionalProperties": false,
+      "description": "One action of the Run and whether this person may take it now. `target` is the open\nturn's ID, the waiting request's entry number, or a step key.",
       "properties": {
         "action": {"$ref": "#/$defs/ViewerActionName"},
+        "allowed": {
+          "default": true,
+          "description": "Set from `refusal`, never on its own.",
+          "title": "Allowed",
+          "type": "boolean"
+        },
         "concern": {
           "anyOf": [
             {"$ref": "#/$defs/RefusalConcern"},
             {"type": "null"}
           ],
           "default": null,
-          "description": "What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own."
+          "description": "What the refusal is about: set from `refusal`, never on its own."
         },
         "refusal": {
           "anyOf": [
@@ -4397,13 +4435,21 @@ export const serverToBrowserSchema: object = {
           "default": null,
           "description": "Why it is not open to this person now; `None` when it is."
         },
+        "remedy": {
+          "anyOf": [
+            {"$ref": "#/$defs/AccessRemedy"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What would open it, on a viewer refusal about a missing permission (module A only)."
+        },
         "target": {
           "anyOf": [
             {"type": "string"},
             {"type": "null"}
           ],
           "default": null,
-          "description": "The open turn's ID, the waiting request's entry number, or a step key.",
+          "description": "What the action is for, where a view offers it more than once.",
           "title": "Target"
         }
       },
@@ -4433,7 +4479,9 @@ export const serverToBrowserSchema: object = {
         "leave_workflow",
         "resume_workflow",
         "switch_workflow",
-        "run_on_many"
+        "run_on_many",
+        "fork",
+        "save_as_workflow"
       ],
       "title": "ViewerActionName",
       "type": "string"

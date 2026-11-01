@@ -377,7 +377,7 @@
       },
       "existingPrompt": "Vorhandener Prompt",
       "instructions": "Agentenanweisungen",
-      "instructionsHint": "Wird wörtlich im Zug dieses Schritts gesendet, neben denen des Durchlaufs. Ohne Platzhalter.",
+      "instructionsHint": "Was der Agent in diesem Schritt über die Anweisungen des Durchlaufs hinaus tut. Ohne Platzhalter.",
       "instructionsName": "{{name}}: Agentenanweisungen",
       "itemTools": "Geprüfte Werkzeuge",
       "labelListIn": "Labelliste in",

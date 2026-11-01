@@ -93,7 +93,9 @@ still count; the decision names who approved and what they covered then (Q-67).
 of whoever hosts a Thread, so in a shared project its author must not be its only
 reviewer. Executable changes use the executable row of the same project policy.
 Classification uses both sides of the diff (ADR-0028 D2), including deleted skills.
-`creator_curates` assigns curators; it grants no separate self-merge exception. Skills
+`creator_curates` assigns curators (after the switch to groups as permission sets: puts the
+creator in the project's Curators; ADR-0028's 1 Nov amendment); it grants no separate
+self-merge exception. Skills
 with non-Markdown bundled files (anything but `.md` or `.markdown`, case-insensitive)
 remain executable; text-only skills are `process` changes. Bundled tools are also reviewed
 as tools themselves. Where the policy refuses an author's own coverage,

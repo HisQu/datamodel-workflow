@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { validateDefinition, type DefinitionProblem, type ProcessContentBody } from "../../../api/content/authoring/processAuthoringApi";
+import type { WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
 import type { StepPlan } from "../../../api/content/stepPlans";
 import type { ShapeViolations } from "../../../api/content/mergeBlockDecoders";
 import { isAbortError } from "../../../api/http/httpClient";
@@ -19,8 +20,8 @@ export type ShapesCheck =
 
 /**
  * The server's check of the current draft: the same problems a commit would report, module B's
- * plans of a Workflow draft without problems (`null` when nothing is known, WD-1+3 D-6), then the
- * review's shapes.
+ * plans of a Workflow draft and the inputs it stores once one has a default (`null` when nothing
+ * is known, WD-1+3 D-6, S4-G1), then the review's shapes.
  */
 export type DefinitionCheck =
   | { readonly status: "checking" }
@@ -28,6 +29,7 @@ export type DefinitionCheck =
       readonly status: "checked";
       readonly problems: readonly DefinitionProblem[];
       readonly plans: ReadonlyMap<string, StepPlan> | null;
+      readonly declaredInputs: readonly WorkflowInputDeclaration[] | null;
       readonly shapes: ShapesCheck;
     }
   | { readonly status: "failed"; readonly error: UiError };
@@ -56,22 +58,22 @@ export function useDefinitionCheck(projectId: string, content: ProcessContentBod
     timers.push(
       window.setTimeout(() => {
         validateDefinition(projectId, request.content, request.itemId, { signal: controller.signal }).then(
-          ({ problems, plans }) => {
+          ({ problems, plans, declaredInputs }) => {
             if (problems.length > 0) {
-              setResult({ key: request.key, check: { status: "checked", problems, plans, shapes: { status: "checked", shapes: null } } });
+              setResult({ key: request.key, check: { status: "checked", problems, plans, declaredInputs, shapes: { status: "checked", shapes: null } } });
               return;
             }
-            setResult({ key: request.key, check: { status: "checked", problems, plans, shapes: { status: "checking" } } });
+            setResult({ key: request.key, check: { status: "checked", problems, plans, declaredInputs, shapes: { status: "checking" } } });
             timers.push(
               window.setTimeout(() => {
                 validateDefinition(projectId, request.content, request.itemId, { checkShapes: true, signal: controller.signal }).then(
                   (checked) => {
-                    setResult({ key: request.key, check: { status: "checked", problems: checked.problems, plans: checked.plans, shapes: { status: "checked", shapes: checked.shapes } } });
+                    setResult({ key: request.key, check: { status: "checked", problems: checked.problems, plans: checked.plans, declaredInputs: checked.declaredInputs, shapes: { status: "checked", shapes: checked.shapes } } });
                   },
                   (caught: unknown) => {
                     const error = failed(caught);
                     if (error !== null) {
-                      setResult({ key: request.key, check: { status: "checked", problems, plans, shapes: { status: "failed", error } } });
+                      setResult({ key: request.key, check: { status: "checked", problems, plans, declaredInputs, shapes: { status: "failed", error } } });
                     }
                   },
                 );

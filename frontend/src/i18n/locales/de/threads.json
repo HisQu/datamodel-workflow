@@ -75,6 +75,7 @@
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
+    "runSavedNotHost": "Solange dieser Durchlauf gespeichert ist, kann nur sein Host diesen Schritt ausführen. Übernehmen Sie den Durchlauf, um den Schritt selbst auszuführen.",
     "skip": "Überspringen",
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
@@ -613,13 +614,13 @@
     "no_active_workflow": "Dieser Durchlauf folgt gerade keinem Workflow.",
     "no_comment_permission": "Sie können die Durchläufe dieses Projekts lesen, aber nicht darin schreiben. Seine Administratoren können Ihnen Zugriff geben.",
     "no_propose_permission": "Um ihn auf Ihrem PC auszuführen, brauchen Sie in diesem Projekt die Berechtigung, Änderungen vorzuschlagen. Seine Administratoren können Ihnen Zugriff geben.",
-    "not_host": "Nur der Host des Durchlaufs kann das tun.",
+    "not_host": "Nur der Host des Durchlaufs kann das tun. Übernehmen Sie den Durchlauf, um es selbst zu tun.",
     "not_own_route": "Das läuft auf Ihrem eigenen Agenten: Übernehmen Sie den Durchlauf, um es auszuführen.",
     "request_waiting": "Ein Personenschritt wartet auf seine Antwort. Beantworten Sie ihn zuerst.",
-    "saved_not_host": "Dieser Durchlauf ist gespeichert: Nur sein Host kann das tun, bis er wieder live ist.",
+    "saved_not_host": "Dieser Durchlauf ist gespeichert: Nur sein Host kann das tun, bis er wieder läuft.",
     "step_already_ran": "Der Workflow läuft nur bis zu einem Schritt, der noch nicht gelaufen ist.",
     "step_not_skippable": "Dieser Schritt kann gerade nicht übersprungen werden.",
-    "turn_open": "Der Agent arbeitet. Warten Sie oder brechen Sie den Zug ab."
+    "turn_open": "Warten Sie, bis der Agent fertig ist."
   },
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "routeNotReady": {

@@ -135,24 +135,35 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
           </OptionLabel>
         </div>
         {response.kind === "choice" ? (
-          <ul className="space-y-1 border-l-2 pl-3">
+          <ul className="app-bilingual space-y-1 border-l-2 pl-3">
+            {/* The columns' names once where the rows lay out side by side; each field names its own where they stack (pane-layouts.css). */}
+            <li className="app-choice-row app-choice-head text-xs" aria-hidden="true">
+              <span className="app-label">{t("authoring.step.human.optionKey")}</span>
+              {languages.map((language) => <span key={language} className="app-label">{LANGUAGE_NAMES[language]}</span>)}
+            </li>
             {response.options.map((option, index) => (
-              <li key={index} className="flex items-center gap-2 text-xs">
-                <ChoiceKeyInput step={step} index={index} label={t("authoring.step.human.optionKey")} onChange={onChange} />
+              <li key={index} className="app-choice-row text-xs">
+                <Field label={t("authoring.step.human.optionKey")} className="app-choice-cell min-w-0">
+                  {(control) => <ChoiceKeyInput id={control.id} step={step} index={index} label={t("authoring.step.human.optionKey")} onChange={onChange} />}
+                </Field>
                 {languages.map((language) => (
-                  <input
-                    key={language}
-                    lang={language}
-                    className={`${FORM_COMPACT_CONTROL_CLASS} w-48`}
-                    aria-label={t("authoring.bilingual.field", { field: t("authoring.step.human.optionLabel"), language: LANGUAGE_NAMES[language] })}
-                    value={columnText(step.translations, language, { field: "choice_labels", key: option.key }, option.label)}
-                    placeholder={columnFallback(step.translations, language, { field: "choice_labels", key: option.key }, option.label)}
-                    onChange={(event) => {
-                      const label = event.target.value;
-                      const options = language === "en" ? response.options.map((other, position) => (position === index ? { ...other, label } : other)) : response.options;
-                      onChange({ ...step, response: { ...response, options }, translations: storedTranslations(step.translations, withColumnText(step.translations, language, { field: "choice_labels", key: option.key }, label)) });
-                    }}
-                  />
+                  <Field key={language} label={LANGUAGE_NAMES[language]} className="app-choice-cell min-w-0">
+                    {(control) => (
+                      <input
+                        {...control}
+                        lang={language}
+                        className={`${FORM_COMPACT_CONTROL_CLASS} w-full`}
+                        aria-label={t("authoring.bilingual.field", { field: t("authoring.step.human.optionLabel"), language: LANGUAGE_NAMES[language] })}
+                        value={columnText(step.translations, language, { field: "choice_labels", key: option.key }, option.label)}
+                        placeholder={columnFallback(step.translations, language, { field: "choice_labels", key: option.key }, option.label)}
+                        onChange={(event) => {
+                          const label = event.target.value;
+                          const options = language === "en" ? response.options.map((other, position) => (position === index ? { ...other, label } : other)) : response.options;
+                          onChange({ ...step, response: { ...response, options }, translations: storedTranslations(step.translations, withColumnText(step.translations, language, { field: "choice_labels", key: option.key }, label)) });
+                        }}
+                      />
+                    )}
+                  </Field>
                 ))}
                 <AppButton variant="ghost" size="xs" disabled={response.options.length <= 1} onClick={() => { onChange({ ...step, response: { ...response, options: response.options.filter((_other, position) => position !== index) }, translations: storedTranslations(step.translations, withChoiceKey(step.translations, option.key, null)) }); }}>
                   {t("authoring.step.human.removeOption")}
@@ -196,12 +207,13 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
  * guard) holds every edit that can be saved and a label never lands on another choice's. Text
  * that isn't such a key yet stays in the field, marked, and goes when the field is left.
  */
-function ChoiceKeyInput({ step, index, label, onChange }: { step: HumanStepDefinition; index: number; label: string; onChange: (step: HumanStepDefinition) => void }) {
+function ChoiceKeyInput({ id, step, index, label, onChange }: { id: string; step: HumanStepDefinition; index: number; label: string; onChange: (step: HumanStepDefinition) => void }) {
   const current = step.response.kind === "choice" ? (step.response.options[index]?.key ?? "") : "";
   const [unusable, setUnusable] = useState<string | null>(null);
   return (
     <input
-      className={`${FORM_COMPACT_CONTROL_CLASS} w-32 font-mono`}
+      id={id}
+      className={`${FORM_COMPACT_CONTROL_CLASS} w-full font-mono`}
       aria-label={label}
       aria-invalid={unusable !== null}
       value={unusable ?? current}

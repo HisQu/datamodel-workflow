@@ -3,6 +3,7 @@ import ChangeRow from "../../../ui/content/ChangeRow";
 import type { ChangeKind } from "../../../ui/styles/changeStyles";
 import ItemReferenceName from "../../items/ItemReferenceName";
 import type { WorkflowChange } from "../model/workflowChanges";
+import { shownValue } from "../../threads/stepPlans/planText";
 
 const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   stepAdded: "added",
@@ -18,6 +19,9 @@ const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   exportRemoved: "removed",
   exportChanged: "changed",
   textsChanged: "changed",
+  defaultAdded: "added",
+  defaultChanged: "changed",
+  defaultRemoved: "removed",
 };
 
 /** A Workflow's changes, one line each: "+ binding gather.annotations ← find.annotations" (AU-6). */
@@ -74,5 +78,10 @@ function ChangeText({ change }: { change: WorkflowChange }) {
       return <span className="font-mono">{t("workflows.changes.exportChanged", { name: change.name, before: `${change.before.from_step}.${change.before.part}`, after: `${change.after.from_step}.${change.after.part}` })}</span>;
     case "textsChanged":
       return <>{t("workflows.changes.textsChanged")}</>;
+    case "defaultAdded":
+    case "defaultRemoved":
+      return <span className="font-mono">{t(`workflows.changes.${change.kind}`, { target: change.destination, value: shownValue(change.value) })}</span>;
+    case "defaultChanged":
+      return <span className="font-mono">{t("workflows.changes.defaultChanged", { target: change.destination, before: shownValue(change.before), after: shownValue(change.after) })}</span>;
   }
 }

@@ -1,10 +1,10 @@
-import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
+import type { WorkflowContent, WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
 import { isStepUse, referenceOf, type Binding, type StepStart, type WorkflowRole, type WorkflowStepEntry } from "./workflowDraft";
 
 /**
  * What changed between two versions of a Workflow, in the Workflow's own words (AU-6
  * "Changes in this draft", AU-8 "a small graph diff"): steps added, removed, re-pinned,
- * moved, given another role or start; bindings and exports added, removed or changed. The
+ * moved, given another role or start; bindings, exports and inputs' defaults added, removed or changed. The
  * graph editor lists these for its draft; the review page draws them for a change set.
  */
 
@@ -22,7 +22,11 @@ export type WorkflowChange =
   | { readonly kind: "exportRemoved"; readonly name: string; readonly from: Binding }
   | { readonly kind: "exportChanged"; readonly name: string; readonly before: Binding; readonly after: Binding }
   /** The Workflow's own name or description, in a language (WD-1+3 D-9). */
-  | { readonly kind: "textsChanged" };
+  | { readonly kind: "textsChanged" }
+  /** The Workflow default of a step input, by its destination (`<key>.<input>`, WD-1+3 S4-G1). */
+  | { readonly kind: "defaultAdded"; readonly destination: string; readonly value: unknown }
+  | { readonly kind: "defaultChanged"; readonly destination: string; readonly before: unknown; readonly after: unknown }
+  | { readonly kind: "defaultRemoved"; readonly destination: string; readonly value: unknown };
 
 export function workflowChanges(before: WorkflowContent, after: WorkflowContent): readonly WorkflowChange[] {
   const changes: WorkflowChange[] = [];
@@ -57,6 +61,30 @@ export function workflowChanges(before: WorkflowContent, after: WorkflowContent)
   for (const [name, from] of Object.entries(before.exports)) {
     if (!(name in after.exports)) {
       changes.push({ kind: "exportRemoved", name, from });
+    }
+  }
+  changes.push(...defaultChanges(before.declared_inputs, after.declared_inputs));
+  return changes;
+}
+
+/** Defaults by destination: storing the inputs a first default needs changes no other input (S4-G1). */
+function defaultChanges(before: readonly WorkflowInputDeclaration[] | null | undefined, after: readonly WorkflowInputDeclaration[] | null | undefined): WorkflowChange[] {
+  const defaults = (inputs: readonly WorkflowInputDeclaration[] | null | undefined) =>
+    new Map((inputs ?? []).flatMap((input) => (input.default === null || input.default === undefined ? [] : [[input.destination, input.default] as const])));
+  const old = defaults(before);
+  const now = defaults(after);
+  const changes: WorkflowChange[] = [];
+  for (const [destination, value] of now) {
+    const earlier = old.get(destination);
+    if (earlier === undefined) {
+      changes.push({ kind: "defaultAdded", destination, value });
+    } else if (JSON.stringify(earlier) !== JSON.stringify(value)) {
+      changes.push({ kind: "defaultChanged", destination, before: earlier, after: value });
+    }
+  }
+  for (const [destination, value] of old) {
+    if (!now.has(destination)) {
+      changes.push({ kind: "defaultRemoved", destination, value });
     }
   }
   return changes;
