@@ -30,6 +30,7 @@ from dmw.content.reviews.units import (
     review_units,
     units_by_key,
 )
+from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -127,11 +128,12 @@ class ReviewMarkService:
         return state.head, state.units
 
     async def review_state(self, change_set_id: ChangeSetId) -> ReviewUnitsState:
-        """The units at the head, with the findings and check results they came from."""
+        """The units at the head, with the findings and check results they came from: all
+        read at the base and head captured once, so they belong to the head they name."""
         versions = await self._project_change_sets.compared_versions(change_set_id)
-        view = await self._project_change_sets.change_set_view(change_set_id)
         records = self._context.records
         conflict_check = await records.conflict_checks.latest_for(change_set_id, versions.head)
+        check_run = await records.check_runs.latest_for(change_set_id, versions.head)
         collection_id = versions.collection_id
         base_model = await self._ontology.model_graph(
             CollectionVersionRef(collection_id, versions.base)
@@ -139,13 +141,13 @@ class ReviewMarkService:
         head_model = await self._ontology.model_graph(
             CollectionVersionRef(collection_id, versions.head)
         )
-        touched = set(await self._project_change_sets.touched_items(change_set_id))
         codec = self._context.item_files.rdf
 
         def read() -> tuple[list[ModuleDiff], list[OtherItemChange]]:
             store = self._context.open_store(collection_id)
             base_files = {f.location: f.file.blob for f in list_item_files(store, versions.base)}
             head_files = {f.location: f.file.blob for f in list_item_files(store, versions.head)}
+            touched = set(touched_items(store, versions.base, versions.head))
             modules: list[ModuleDiff] = []
             others: list[OtherItemChange] = []
             for item in touched:
@@ -169,7 +171,6 @@ class ReviewMarkService:
             return modules, others
 
         modules, others = await in_worker_thread(read)
-        check_run = view.check_run
         findings = conflict_check.outcome.findings if conflict_check is not None else ()
         check_results = check_run.results if check_run is not None else ()
         units = review_units(

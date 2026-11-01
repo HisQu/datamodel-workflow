@@ -16,11 +16,17 @@ from dmw.content.public.reviews import (
     CandidateSource,
     CandidateSourceKind,
     CandidateState,
+    ConflictFinding,
+    ConflictLevel,
+    FindingKind,
     MarkVerdict,
     ReviewDecisionKind,
     ReviewRequestState,
 )
+from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.presence import ReviewPresence
+from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.kernel.checks import CheckKind, CheckResult, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
@@ -31,6 +37,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView, ItemLocation
+    from dmw.content.services.change_sets.change_set_heads import ComparedVersions
 
 ADA: Final = UserId.generate()
 """A curator."""
@@ -200,6 +207,19 @@ async def test_bulk_decisions_take_only_the_safe_units_and_low_scored_proposals(
         await bulk.mark_ok(change_set, state=state, head=head, unit_keys=every, actor=ADA)
     expected = {key: refusal.value for key, refusal in served.bulk_refusals.items()}
     assert all_refused.value.details["refused"] == expected
+    # The two kinds the fixture has no witness for, by the same rule: a conflict about Abbey,
+    # and a failing check of the module Priory is in.
+    module = next(unit for unit in state.units if unit.key == PRIORY).items[0].item_id
+    finding = ConflictFinding(
+        ConflictLevel.CONFLICT, FindingKind.TERM_USED, None, f"{EX}Abbey", (), None, None, None
+    )
+    failing = CheckResult(
+        f"{module}@h", CheckKind.SHAPES, CheckStatus.FAILED, "", None, (), 1, None
+    )
+    refusals = bulk_mark_refusals(
+        state.units, findings=[finding], check_results=[failing], open_candidate_terms=set()
+    )
+    assert (refusals[ABBEY], refusals[PRIORY]) == (BulkRefusal.FINDING, BulkRefusal.FAILING_CHECK)
 
     marks = await bulk.mark_ok(change_set, state=state, head=head, unit_keys=[PRIORY], actor=ADA)
     assert [(m.unit_key, m.verdict) for m in marks] == [(PRIORY, MarkVerdict.OK)]
@@ -213,6 +233,42 @@ async def test_bulk_decisions_take_only_the_safe_units_and_low_scored_proposals(
         actor=ADA,
     )
     assert [c.state for c in kept] == [CandidateState.RESOLVED]
+
+
+@pytest.mark.asyncio
+async def test_the_units_read_belongs_to_the_head_it_names(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: SOT-02 slice 1c: a head completed between the units read's reads doesn't leak
+    into the units, checks or findings it serves for the head it captured."""
+    _, view = await _proposal(content_module)
+    original = ProjectChangeSetService.compared_versions
+    later: list[ChangeSetView] = []
+
+    async def then_a_new_head(
+        self: ProjectChangeSetService, change_set_id: ChangeSetId
+    ) -> ComparedVersions:
+        versions = await original(self, change_set_id)
+        if not later:
+            later.append(view)  # once only: the commit below reads the versions too
+            grange = CreateItem(_module(PREFIXES + "ex:Grange a owl:Class .\n"))
+            later[0] = await self.commit_item_edits(
+                change_set_id,
+                expected_head=versions.head,
+                edits=[grange],
+                actor=BO,
+                admit_pins=admit_any_pins,
+            )
+        return versions
+
+    monkeypatch.setattr(ProjectChangeSetService, "compared_versions", then_a_new_head)
+    state = await content_module.review_marks.review_state(view.record.change_set_id)
+
+    added = {item.item_id for item in later[0].diff.items} - {
+        item.item_id for item in view.diff.items
+    }
+    assert (state.head, bool(added)) == (view.diff.head, True)
+    assert not [unit.key for unit in state.units if {item.item_id for item in unit.items} & added]
 
 
 @pytest.mark.asyncio
