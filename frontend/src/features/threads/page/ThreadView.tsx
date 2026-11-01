@@ -1,10 +1,9 @@
-import { actionDecision } from "./viewerActions";
+import { actionDecision, allows } from "./viewerActions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
 import { useTranslation } from "react-i18next";
 import { stepProgressOf, type ThreadOverview } from "../../../api/threads/threadDecoders";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useOpenedProject } from "../../../projects/useOpenedProject";
 import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
@@ -64,7 +63,6 @@ export default function ThreadView(props: ThreadViewProps) {
 }
 
 function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
-  const projects = useProjects();
   // The project menu names the Thread's project, not "Choose a project…".
   useOpenedProject(overview.projectId);
   const client = useThreadLiveClient();
@@ -110,7 +108,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const lastEntryNumber = Math.max(overview.lastEntryNumber, live === undefined ? 0 : lastNumberOf(live.log));
   const viewerIsHost = people.currentUserId === overview.host;
   const runner = useStepRunner(threadId, lastEntryNumber);
-  const mayFork = projects.selectedProjectId !== overview.projectId || chosenProjectPermits(projects, "propose_change");
+  const mayFork = allows(overview.viewer, "fork");
   // A branch is prepared beside this Thread, so its history stays in view (SB-22, WA-11).
   const forkAt = (atEntry: number) => {
     preparation.prepare({ kind: "fork", projectId: overview.projectId, returnTo: appPaths.thread(threadId), threadId, atEntry });

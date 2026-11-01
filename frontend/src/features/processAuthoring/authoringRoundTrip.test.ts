@@ -21,7 +21,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 vi.mock("../threads/prepare", () => ({ useHerePath: () => "/fictional", useThreadPreparation: () => ({ prepare: vi.fn() }) }));
-vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], plans: null, shapes: { status: "checked", shapes: null } }) }));
+vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], plans: null, declaredInputs: null, shapes: { status: "checked", shapes: null } }) }));
 vi.mock("./draft/DefinitionPanel", () => ({ default: () => null }));
 vi.mock("./draft/FieldProblems", () => ({ default: () => null }));
 vi.mock("./similar/SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>) => { observed.similar = props; return null; } }));

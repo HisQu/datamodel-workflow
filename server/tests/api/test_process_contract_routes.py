@@ -319,9 +319,11 @@ def test_only_reviewed_workflow_versions_the_project_may_name_are_planned(
 def test_an_unsaved_workflow_draft_is_planned_as_its_saved_version_would_be(
     tmp_path: Path,
 ) -> None:
-    """WD-1+3 D-6: the editor's draft check returns module B's plans of the unsaved draft,
-    so a Workflow default given in the editor shows the input covered before anything is
-    saved. A draft with problems, or of another kind, has no plans: nothing is known."""
+    """WD-1+3 D-6 and S4-G1: the editor's draft check returns module B's plans of the
+    unsaved draft, and the inputs it stores once one of them has a default, so a Workflow
+    default given in the editor shows the input covered before anything is saved. A draft
+    whose required input nothing fills is planned too, that input open; a draft of another
+    kind has neither: nothing is known."""
     settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(application.create_app(settings)) as client:
@@ -336,10 +338,13 @@ def test_an_unsaved_workflow_draft_is_planned_as_its_saved_version_would_be(
             (step,) = [str(at(item, "new")) for item in each(made, "items")]
             validate = f"/api/projects/{project_id}/content/definitions/validate"
 
+            def checked(draft: dict[str, JsonValue]) -> object:
+                answer = client.post(validate, json={"content": draft}, headers=reader)
+                assert answer.status_code == 200, answer.text
+                return answer.json()
+
             def asked(draft: dict[str, JsonValue]) -> list[object]:
-                checked = client.post(validate, json={"content": draft}, headers=reader)
-                assert checked.status_code == 200, checked.text
-                (check,) = each(checked.json(), "plans")
+                (check,) = each(checked(draft), "plans")
                 assert (at(check, "step_key"), at(check, "needs_person")) == ("check", True)
                 return [at(item, "asks_person") for item in each(check, "inputs")]
 
@@ -347,13 +352,23 @@ def test_an_unsaved_workflow_draft_is_planned_as_its_saved_version_would_be(
             assert asked(open_draft) == [True]
             assert asked(_workflow(step, "Not saved.", default="A fictional draft.")) == [False]
 
-            unbound: dict[str, JsonValue] = {**open_draft, "declared_inputs": []}
-            refused = client.post(validate, json={"content": unbound}, headers=reader)
-            assert refused.status_code == 200, refused.text
-            assert (at(refused.json(), "valid"), at(refused.json(), "plans")) == (False, None)
+            # Stored inputs derived on read, as the library's Workflows have them: nothing
+            # fills `draft`, so the rules refuse the draft, and B still plans it open.
+            derived = {key: value for key, value in open_draft.items() if key != "declared_inputs"}
+            assert at(checked(derived), "valid") is False
+            assert asked(derived) == [True]
+            (entry,) = each(checked(derived), "declared_inputs")
+            assert isinstance(entry, dict)
+            assert (entry["destination"], entry["default"]) == ("check.draft", None)
+            # The editor writes B's list with a default: valid, and the input covered.
+            with_default: dict[str, JsonValue] = {**entry, "default": "A fictional draft."}
+            given: dict[str, JsonValue] = {**derived, "declared_inputs": [with_default]}
+            assert at(checked(given), "valid") is True
+            assert asked(given) == [False]
+
             a_step = at(_human_step("Check another draft", ["text"]), "content")
-            stepped = client.post(validate, json={"content": a_step}, headers=reader)
-            assert stepped.status_code == 200, stepped.text
-            assert at(stepped.json(), "plans") is None
+            assert isinstance(a_step, dict)
+            stepped = checked(a_step)
+            assert (at(stepped, "plans"), at(stepped, "declared_inputs")) == (None, None)
     finally:
         release_test_database(settings)
