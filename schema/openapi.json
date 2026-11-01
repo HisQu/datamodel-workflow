@@ -18296,6 +18296,22 @@
         "title": "StartedSessionBody",
         "type": "object"
       },
+      "StarterGroupBody": {
+        "additionalProperties": false,
+        "description": "One of the groups every new project starts with (GS-5).",
+        "properties": {
+          "grants": {
+            "items": {"$ref": "#/components/schemas/GrantBody"},
+            "title": "Grants",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "system": {"$ref": "#/components/schemas/SystemGroup"}
+        },
+        "required": ["system", "name", "grants"],
+        "title": "StarterGroupBody",
+        "type": "object"
+      },
       "StateChangeBody": {
         "additionalProperties": false,
         "properties": {
@@ -26697,6 +26713,54 @@
         },
         "summary": "The current session and its user",
         "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/starter-groups": {
+      "get": {
+        "operationId": "read_starter_groups_api_accounts_starter_groups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/StarterGroupBody"},
+                  "title": "Response Read Starter Groups Api Accounts Starter Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The groups every new project starts with, and what each allows",
+        "tags": ["projects"]
       }
     },
     "/api/accounts/users": {

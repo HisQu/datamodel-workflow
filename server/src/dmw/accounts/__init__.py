@@ -157,7 +157,11 @@ from dmw.accounts.external_connections.service import (
     provider_display_name,
 )
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine, ProjectDataPurger
-from dmw.accounts.services.access_lists import AccessListView, PersonPanelView
+from dmw.accounts.services.access_lists import (
+    AccessListView,
+    PersonPanelView,
+    StarterGroupView,
+)
 from dmw.accounts.services.access_requests.requests import DecidableRequest
 from dmw.accounts.services.companion_identity import (
     CompanionApp,
@@ -353,6 +357,7 @@ __all__ = [
     "StarredRouteKind",
     "StartedDeviceAuthorization",
     "StartedSession",
+    "StarterGroupView",
     "SystemClock",
     "SystemGroup",
     "TokenScope",

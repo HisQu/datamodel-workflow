@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.access_views import Viewer, access_list, panel_grants, person_panel
-from dmw.accounts.domain.permission_sets import PERMISSION_ACTIONS
+from dmw.accounts.domain.permission_sets import PERMISSION_ACTIONS, STARTER_GROUP_NAMES
 from dmw.accounts.domain.permissions import (
     Action,
     InstallationResource,
@@ -22,6 +22,7 @@ from dmw.accounts.domain.permissions import (
     ProjectResource,
 )
 from dmw.accounts.domain.users import AccountRole, AccountState
+from dmw.accounts.services.permission_groups.starter import STARTER_GROUPS, starter_presets
 from dmw.accounts.services.shared_lookups import existing_project, existing_user
 from dmw.kernel.ids import ItemId
 
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.assessment import AccessDecision
     from dmw.accounts.domain.groups import Group
     from dmw.accounts.domain.identifiers import GroupId
-    from dmw.accounts.domain.permission_sets import Grant
+    from dmw.accounts.domain.permission_sets import Grant, GrantSet, SystemGroup
     from dmw.accounts.domain.users import User
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
@@ -55,6 +56,13 @@ class PersonPanelView:
     panel: PersonPanel
     user: User
     groups: Mapping[GroupId, Group]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StarterGroupView:
+    system: SystemGroup
+    name: str
+    grants: GrantSet
 
 
 @final
@@ -81,6 +89,17 @@ class AccessListService:
         await existing_project(self._storage.projects, project_id)
         may_manage = await self._access.can(principal, Action.MANAGE_MEMBERS, resource)
         return await self._view(principal, project_id, may_manage=may_manage)
+
+    def starter_groups(self) -> tuple[StarterGroupView, ...]:
+        """The groups every new project starts with and what each allows (GS-5), in their
+        order: what "New projects start with" shows. The same for everyone signed in."""
+        presets = starter_presets(self._curatable_kinds)
+        return tuple(
+            StarterGroupView(
+                system=system, name=STARTER_GROUP_NAMES[system], grants=presets[system]
+            )
+            for system in STARTER_GROUPS
+        )
 
     async def installation_list(self, principal: Principal) -> AccessListView:
         """The installation's groups, Administrators on top and Everyone last."""

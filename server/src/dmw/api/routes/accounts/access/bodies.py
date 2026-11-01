@@ -23,6 +23,7 @@ from dmw.accounts import (
     Override,
     Permission,
     PersonPanelView,
+    StarterGroupView,
     SystemGroup,
     User,
 )
@@ -41,6 +42,22 @@ class GrantBody(ResponseBody):
     def of(cls, grant: Grant) -> Self:
         return cls(
             permission=grant.permission, item_kind=None if grant.kind is None else grant.kind.name
+        )
+
+
+class StarterGroupBody(ResponseBody):
+    """One of the groups every new project starts with (GS-5)."""
+
+    system: SystemGroup
+    name: str
+    grants: list[GrantBody]
+
+    @classmethod
+    def of(cls, starter: StarterGroupView) -> Self:
+        return cls(
+            system=starter.system,
+            name=starter.name,
+            grants=[GrantBody.of(grant) for grant in sorted(starter.grants, key=str)],
         )
 
 
