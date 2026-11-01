@@ -60,9 +60,10 @@ export default function DecisionBar({
   const open = openCount;
   const busy = submission.state.status === "submitting";
   const uncovered = review.summary.uncovered.length;
-  const mergeReason = review.mergeBlocks.blocked
-    ? t("reviews.mergeBlocks.explanation")
-    : servedAction(review, "merge")?.refusal === "approvals_missing" ? t("reviews.merge.waiting", { count: uncovered }) : undefined;
+  // Merge says the reason its command refuses with first (module B's order).
+  const mergeRefusal = servedAction(review, "merge")?.refusal;
+  const mergeReason =
+    mergeRefusal === "merge_blocked" ? t("reviews.mergeBlocks.explanation") : mergeRefusal === "approvals_missing" ? t("reviews.merge.waiting", { count: uncovered }) : undefined;
 
   return (
     <section className="app-card sticky top-0 z-10 space-y-2 p-3 shadow-md" aria-label={t("reviews.decisions.barLabel")}>
