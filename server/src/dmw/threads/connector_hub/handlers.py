@@ -118,6 +118,8 @@ class MessageHandlers:
                 await connection.send(
                     outbound.capabilities_ack(self._parts.now(), message.message_id)
                 )
+                # Its live Threads' facts say whether their route runs now.
+                await self._live_threads_changed(connection.connector_id)
             case TurnAcceptedMessage():
                 await self._accepted(connection, TurnId.parse(message.payload.turn_id))
             case TurnRejectedMessage():
@@ -423,6 +425,10 @@ class MessageHandlers:
     # ------------------------------------------------------------ connector-wide
 
     async def connector_left(self, connector_id: ConnectorId) -> None:
+        await self._live_threads_changed(connector_id)
+
+    async def _live_threads_changed(self, connector_id: ConnectorId) -> None:
+        """The connector's live Threads say something new of it: its presence or its report."""
         threads = self._parts.storage.threads
         for thread in await threads.list_attached_to(connector_id, [ThreadState.LIVE]):
             await publish_state_changed(self._parts.events, threads, thread.thread_id)

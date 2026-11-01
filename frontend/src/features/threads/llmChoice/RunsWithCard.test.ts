@@ -48,6 +48,13 @@ vi.mock("../../profile/preferences/userPreferences", () => ({ useUserPreferences
 let container: HTMLDivElement;
 let root: Root;
 
+/** The server's options, which answer the chosen LLM too (CP-11): it runs there, or why not. */
+function served(unavailableReason: string | null): RouteOptionListing {
+  const route = { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const;
+  const option = { route, available: unavailableReason === null, unavailableReason, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: unavailableReason === null, dropsDefaultReplyTools: false };
+  return { reportReceivedAt: null, overridesUsed: [], options: [option], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true };
+}
+
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
@@ -56,9 +63,8 @@ beforeEach(async () => {
   root = createRoot(container);
   const pcB = { connectorId: "pc-b", state: "active", name: "Fictional PC B", device: { label: "Fictional PC B" }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }], reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([pcB]);
-  const listing = { reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true } satisfies RouteOptionListing;
-  vi.mocked(listRouteOptions).mockResolvedValue(listing);
-  vi.mocked(listStartRouteOptions).mockResolvedValue(listing);
+  vi.mocked(listRouteOptions).mockResolvedValue(served(null));
+  vi.mocked(listStartRouteOptions).mockResolvedValue(served(null));
 });
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
@@ -128,6 +134,7 @@ it("tells a viewer who isn't the host nothing about whether the PC offers the LL
 it("judges a saved Thread's LLM on the PC that offers it", async () => {
   const pc = (connectorId: string, models: readonly string[]) => ({ connectorId, state: "active", name: connectorId, device: { label: connectorId }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: models.map((modelId) => ({ modelId, displayName: modelId === "model-a" ? "Model A" : modelId })), reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } }) as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([pc("pc-a", ["model-z"]), pc("pc-b", ["model-a"])]);
+  vi.mocked(listRouteOptions).mockImplementation((_thread, connectorId) => Promise.resolve(served(connectorId === "pc-b" ? null : "model_unavailable")));
   threadAs("saved", null, modelA);
   await render(createElement(ThreadDefaultRunsWith));
 

@@ -1,3 +1,4 @@
+import type { RouteUnavailability } from "../../../api/connectorStatus";
 import type { ThreadState } from "../../../api/threads/threadDecoders";
 import type { ActionDecision } from "../page/viewerActions";
 
@@ -16,6 +17,8 @@ export interface ComposerFacts {
   readonly connectorAttached: boolean;
   readonly connectorOnline: boolean;
   readonly routeChosen: boolean;
+  /** Module C's answer for the Run's route on the host's connector (CP-11): why a reply can't run now, or `null`. */
+  readonly routeUnavailableBecause: RouteUnavailability | null;
   /** Module C lists an open turn (W-22): it ends with its result entry. */
   readonly turnOpen: boolean;
   /** The open turn waits for its tool's approval on the host's PC (TR-B1-01). */
@@ -42,7 +45,9 @@ export type AgentOutlook =
   /** No live connector: the agent answers once the host's connector is back. */
   | "waitsForHost"
   /** The host has not chosen an agent and model yet. */
-  | "needsRoute";
+  | "needsRoute"
+  /** The host's connector can't run the Run's route now, for module C's reason: the agent answers once that is fixed. */
+  | { readonly cannotRun: RouteUnavailability };
 
 export interface ComposerOutlook {
   readonly availability: ComposerAvailability;
@@ -75,6 +80,7 @@ function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook 
   if (facts.threadState !== "live" || !facts.connectorAttached || !facts.connectorOnline) {
     return "waitsForHost";
   }
+  if (facts.routeUnavailableBecause !== null) return { cannotRun: facts.routeUnavailableBecause };
   if (!agentBusy) return null;
   if (facts.openTurnAwaitsApproval) return "joinsAfterApproval";
   return facts.openTurnWaitsForSlot ? "joinsAfterSlot" : "joinsNextTurn";

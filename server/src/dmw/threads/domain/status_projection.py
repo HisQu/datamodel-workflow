@@ -16,6 +16,7 @@ from pydantic import Field
 
 from dmw.content.public.process import KEY_SEPARATOR, ValueKind
 from dmw.threads.domain.answering import RequestAudience, request_audience
+from dmw.threads.domain.capability_basis import RouteUnavailability
 from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.path_types import TurnExecutor
@@ -249,6 +250,10 @@ class ThreadFacts(ThreadsModel):
     host: str
     attached_connector: str | None
     connector_online: bool
+    route_unavailable_because: RouteUnavailability | None
+    """Why the attached connector can't run the Thread's replies now, by its latest report,
+    as preparation and dispatch decide it (CP-11, Q-93); `None` when it can, or when no
+    connector is attached or no route is chosen."""
     title: str
     settings: ThreadSettings
     bindings: ThreadBindings

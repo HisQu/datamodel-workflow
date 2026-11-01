@@ -63,7 +63,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
-  const offered = route === null || !read || connector !== undefined && offeredOn(route, connector);
+  const offered = route === null || !read || offeredOn(route, shown);
   const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route));
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
   const canPick = mayPick && choices.length > 0;

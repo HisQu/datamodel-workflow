@@ -217,6 +217,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               connectorAttached: overview.attachedConnector !== null,
               connectorOnline: overview.connectorOnline,
               routeChosen: overview.settings.route !== null,
+              routeUnavailableBecause: overview.routeUnavailableBecause,
               turnOpen: openTurn !== null,
               openTurnAwaitsApproval: openTurn?.displayState === "approval",
               openTurnWaitsForSlot: openTurn?.displayState === "slot",
