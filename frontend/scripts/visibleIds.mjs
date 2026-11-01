@@ -22,7 +22,8 @@ export const RAW_IDENTIFIER_KINDS = [
   // A rendered RDF value is still an identifier even when its path contains no UUID.
   { kind: "raw-iri", pattern: /\bhttps?:\/\/[^\s<>"')\],;]+/gi },
   { kind: "prefixed-key", pattern: /\b(?:builtin|role):[\w.:/-]+/gi },
-  { kind: "code-key", pattern: new RegExp(`\\b(?:${codeKeys.join("|")})\\b`, "g") },
+  // A whole token only: not inside a name joined by letters, digits, "_", "-", "/", "@" or an inner ".".
+  { kind: "code-key", pattern: new RegExp(`(?<![\\p{L}\\p{N}_./@-])(?:${codeKeys.join("|")})(?![\\p{L}\\p{N}_/@-]|\\.[\\p{L}\\p{N}_])`, "gu") },
   { kind: "uuid", pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi },
   // A version after its item ("…@9f57cd", the Thread output's model version, six characters and up).
   { kind: "at-hash", pattern: /@[0-9a-f]{4,}\b(?!\.[a-z])/gi },
