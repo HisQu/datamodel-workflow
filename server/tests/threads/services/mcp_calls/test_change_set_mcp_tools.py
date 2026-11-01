@@ -5,7 +5,6 @@ core-skills.md CSK-6, CSK-7): `propose_change_set` stores the description,
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
@@ -43,6 +42,7 @@ from tests.content.process.test_project_libraries import (
 from tests.support import FakePins, admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -128,11 +128,12 @@ async def _context(world: World, kinds: tuple[str, ...] = ("ontology_module",)) 
         start = at(socket.of_type("turn.start")[0], "payload")
         socket.push("turn.accepted", {"turn_id": at(start, "turn_id"), "attempt": 1})
         turn_id = TurnId.parse(str(at(start, "turn_id")))
-        for _ in range(100):
+
+        async def running() -> bool | None:
             turn = await world.threads.storage.turns.find(turn_id)
-            if turn is not None and turn.state.value == "running":
-                break
-            await asyncio.sleep(0.02)
+            return True if turn is not None and turn.state.value == "running" else None
+
+        await wait_until(running, f"turn {turn_id} to run", within=2)
         key = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
         active = await world.threads.tool_support.active_turn(thread_id, key)
     return ToolContext(

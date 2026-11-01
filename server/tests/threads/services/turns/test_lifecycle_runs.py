@@ -6,7 +6,6 @@ failures. Fictional data only."""
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -34,6 +33,7 @@ from tests.threads.batch_support import (
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, annotation_step
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from dmw.content.public.project import ItemContent
@@ -109,11 +109,12 @@ async def _mark_and_finish(
     """Submit one mark on the default entry's head, then finish the turn."""
     turn_id = str(start["turn_id"])
     socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-    for _ in range(250):
+
+    async def running() -> bool | None:
         turn = await world.threads.storage.turns.find(TurnId.parse(turn_id))
-        if turn is not None and turn.state is TurnState.RUNNING:
-            break
-        await asyncio.sleep(0.02)
+        return True if turn is not None and turn.state is TurnState.RUNNING else None
+
+    await wait_until(running, f"turn {turn_id} to run", within=5)
     active = await world.threads.tool_support.active_turn(
         ThreadId.parse(str(start["thread_id"])),
         AgentSessionKey.parse(str(at(start, "agent_session", "key"))),
