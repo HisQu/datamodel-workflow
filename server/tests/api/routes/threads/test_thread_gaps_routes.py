@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
-from dmw.api.threads_ports import AccountsPeoplePermissions
+from dmw.api.threads_people import AccountsPeoplePermissions
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from tests.api.account_signup import verify_and_approve

@@ -8,6 +8,7 @@ from __future__ import annotations
 from dmw.accounts.domain.access_remedies import (
     Person,
     giving_groups,
+    lacks,
     offered_groups,
     remedy,
 )
@@ -185,3 +186,24 @@ def test_offers_put_the_group_that_adds_least_first() -> None:
         project.administrators,
     ]
     assert {scoped.grant for scoped in offers[0].adds} == {PROPOSE}
+
+
+def test_what_one_may_ask_for_is_what_the_permission_check_refuses_for_lack_of_it() -> None:
+    """Sol R1 S1: an installation's administrator manages every project, yet the check refuses
+    them Propose where no group gives it, so they may ask for it; they lack no installation
+    permission. In no group of the project, they are refused for View first, as the
+    refusal says. Rob, a reader, lacks Propose; Ada holds it."""
+    project = _Project()
+    reading_administrator = Person(user_id=project.rob, administrator=True)
+    ina = Person(user_id=project.ina, administrator=True)
+
+    assert lacks(project.state, reading_administrator, PROPOSE, project.facts)
+    assert not lacks(project.state, ina, Grant(Permission.MANAGE_ACCOUNTS), None)
+    assert lacks(project.state, ina, VIEW, project.facts)
+    assert not lacks(project.state, ina, PROPOSE, project.facts), "View comes first"
+    assert lacks(
+        project.state, Person(user_id=project.rob, administrator=False), PROPOSE, project.facts
+    )
+    assert not lacks(
+        project.state, Person(user_id=project.ada, administrator=False), PROPOSE, project.facts
+    )
