@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
+import type { ApiSchema } from "../../../../api/apiSchema";
 import { processTerm } from "../../../../api/content/processTerms";
 import ReleasePreparation from "./ReleasePreparation";
 
@@ -26,11 +27,14 @@ it("offers the Workflows module B would start that give a release or a kind of o
     listed("module-release@1", "Release a module", MODULE_RELEASE),
     listed("corpus-release@1", "Release a corpus", processTerm("Release"), [{ label: "Corpus", accepts: [{ type: processTerm("Corpus") }], required: true }]),
   ] };
+  const prepared: ApiSchema<"PreparationBody"> = { version: listing.version, workflows: [
+    { reference: "module-release@1", name: "Release a module", description: "", library: null, ready: true, disabled_reasons: [], inputs: [], steps: [], asked: [], form_schema: {} },
+  ] };
   const asked: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
     if (!url.endsWith("/content/prepare")) return Promise.resolve(Response.json(listing));
     asked.push(typeof init?.body === "string" ? JSON.parse(init.body) as unknown : null);
-    return Promise.resolve(Response.json({ version: listing.version, workflows: [{ reference: "module-release@1" }] }));
+    return Promise.resolve(Response.json(prepared));
   }));
   const container = document.createElement("div");
   const root = createRoot(container);

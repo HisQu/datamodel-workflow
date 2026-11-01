@@ -6,7 +6,6 @@ import { listWorkflows, listWorkflowsGiving, type WorkflowListing } from "../../
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useProjects } from "../../../../projects/projectContext";
 import { useLoad } from "../../../../shared/loading/useLoad";
-import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
@@ -29,7 +28,7 @@ const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
 /** The listed Workflows module B would start from nothing at hand that give a release or a kind of one. */
 async function releasingWorkflows(projectId: string, signal: AbortSignal): Promise<WorkflowListing> {
   const listing = await listWorkflows(projectId, null, signal);
-  const giving = await listWorkflowsGiving(projectId, parseCollectionVersionRef(listing.version)?.commit ?? null, RELEASE_TYPE, signal);
+  const giving = await listWorkflowsGiving(projectId, listing.version, RELEASE_TYPE, signal);
   return { ...listing, workflows: listing.workflows.filter((workflow) => giving.has(workflow.reference)) };
 }
 

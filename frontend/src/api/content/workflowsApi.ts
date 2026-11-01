@@ -1,6 +1,7 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString, type JsonObject } from "../http/jsonDecoding";
+import { parseCollectionVersionRef } from "../../shared/references/contentReferences";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
 
 /**
@@ -144,15 +145,15 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
 }
 
 /**
- * The Workflows module B would start at one model version (its commit; the latest with `null`)
- * from nothing at hand that give the wanted data type or a subclass of it (`prepare`'s
- * `wanted_output`, ADR-0032 D3, D7): their `VersionRef`s. A view offers these; B fits. Writes nothing.
+ * The Workflows module B would start at a listing's model version from nothing at hand that
+ * give the wanted data type or a subclass of it (`prepare`'s `wanted_output`, ADR-0032 D3, D7):
+ * their `VersionRef`s. A view offers these; B fits. Writes nothing.
  */
-export function listWorkflowsGiving(projectId: string, commit: string | null, wanted: string, signal?: AbortSignal): Promise<ReadonlySet<string>> {
+export function listWorkflowsGiving(projectId: string, version: string, wanted: string, signal?: AbortSignal): Promise<ReadonlySet<string>> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/prepare`,
-    body: jsonBody({ version: commit, wanted_output: { type: wanted } }),
+    body: jsonBody({ version: parseCollectionVersionRef(version)?.commit ?? null, wanted_output: { type: wanted } }),
     signal,
     decodeResponse: (body) => new Set(readArray(readObject(body, "preparation")["workflows"], "prepared Workflows", (item) => readString(readObject(item, "prepared Workflow"), "reference"))),
   });
