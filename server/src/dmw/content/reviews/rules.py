@@ -133,10 +133,7 @@ _NO_RESTRICTIONS: Final = ReviewRestrictions()
 
 
 def counted_coverage(
-    covered: frozenset[ItemLocation],
-    reviewer: UserId | None,
-    *,
-    restrictions: ReviewRestrictions,
+    covered: frozenset[ItemLocation], reviewer: UserId | None, *, restrictions: ReviewRestrictions
 ) -> frozenset[ItemLocation]:
     """What a reviewer's coverage counts for: never the executable items of a change set
     they wrote, where four eyes apply. `restrictions.authors` is empty where they do not;
