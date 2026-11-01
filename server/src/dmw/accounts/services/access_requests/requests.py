@@ -17,7 +17,9 @@ from dmw.accounts.domain.access_remedies import (
     Offer,
     Person,
     giving_groups,
+    lacks,
     offered_groups,
+    reads_project,
     remedy,
 )
 from dmw.accounts.domain.access_requests import (
@@ -27,7 +29,6 @@ from dmw.accounts.domain.access_requests import (
     AccessRequestEvent,
     AccessRequestState,
 )
-from dmw.accounts.domain.group_management import ScopedGrant, held_everywhere
 from dmw.accounts.domain.identifiers import AccessRequestId
 from dmw.accounts.domain.permission_sets import PROJECT_PERMISSIONS, Grant, Permission
 from dmw.accounts.domain.permissions import Action
@@ -118,17 +119,20 @@ class AccessRequestService:
         if facts is not None and facts.state is not ProjectState.ACTIVE:
             raise not_found(ResourceKindName.PROJECT, "This project was deleted.")
         state = await self._reader.whole()
-        held = held_everywhere(state, principal.user_id)
+        person = Person(
+            user_id=principal.user_id,
+            administrator=principal.account_role is AccountRole.ADMINISTRATOR,
+        )
         if (
-            principal.account_role is AccountRole.ADMINISTRATOR
-            or ScopedGrant(project_id, grant) in held
+            facts is not None
+            and grant != Grant(Permission.VIEW)
+            and not reads_project(state, person, facts)
         ):
-            raise invalid_value(field="needs", rule="held", message="You hold this already.")
-        view = Grant(Permission.VIEW)
-        if project_id is not None and grant != view and ScopedGrant(project_id, view) not in held:
             raise invalid_value(
                 field="needs", rule="view_first", message="Ask to see the project first."
             )
+        if not lacks(state, person, grant, facts):
+            raise invalid_value(field="needs", rule="held", message="You hold this already.")
         found = remedy(
             state,
             grant,
@@ -205,7 +209,9 @@ class AccessRequestService:
         self, principal: Principal, request_id: AccessRequestId, group_id: GroupId
     ) -> AccessRequest:
         """Grant the request by putting the person into `group_id`, one of the groups
-        offered to this decider."""
+        offered to this decider. The person joins first, while the request still holds its
+        pending place; it is marked granted once they are in. If joining failed after the
+        membership was written, they are in, and the request is granted all the same."""
         request = await self._existing(request_id)
         ACCESS_REQUEST_STATE_MACHINE.apply(
             request.observed_state(self._clock.now()), AccessRequestEvent.GRANT
@@ -215,12 +221,12 @@ class AccessRequestService:
         )
         if group_id not in {offer.group_id for offer in offers}:
             raise _not_offered()
-        await self._transition(request, AccessRequestEvent.GRANT, principal, group_id)
         try:
             await self._members.add_member(principal, group_id, request.requester)
         except DmwError:
-            await self._storage.access_requests.reopen(request.id, decided_by=principal.user_id)
-            raise
+            if group_id not in await self._storage.group_members.groups_of(request.requester):
+                raise
+        await self._transition(request, AccessRequestEvent.GRANT, principal, group_id)
         return await self._existing(request_id)
 
     async def decline(self, principal: Principal, request_id: AccessRequestId) -> AccessRequest:
