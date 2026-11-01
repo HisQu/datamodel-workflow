@@ -266,6 +266,26 @@ class AccountsProjectReaders:
         )
 
 
+async def people_curating(
+    accounts: AccountsModule,
+    content: ContentModule,
+    project_id: ProjectId,
+    people: Collection[UserId],
+    items: Sequence[ItemLocation],
+) -> frozenset[UserId]:
+    """The active ones among `people` who curate one of `items`, by the review routes' own
+    answer (`ContentCaller`); for `AccountsPeoplePermissions.curating`."""
+    found: set[UserId] = set()
+    for user_id in people:
+        principal = await accounts.users.active_principal(user_id)
+        if principal is None:
+            continue
+        caller = ContentCaller(principal=principal, accounts=accounts, content=content)
+        if await caller.coverage_of(project_id, items):
+            found.add(user_id)
+    return frozenset(found)
+
+
 @final
 class AccountsLibraryPinPermission:
     """Module A's `require_pinnable` (JD-2) for an acting user who is still active."""

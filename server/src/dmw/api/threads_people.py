@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts import Action, ProjectResource
-from dmw.api.routes.content.dependencies import ContentCaller
+from dmw.api.threads_ports import people_curating
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
@@ -88,14 +88,4 @@ class AccountsPeoplePermissions:
     async def curating(
         self, project_id: ProjectId, people: Collection[UserId], items: Sequence[ItemLocation]
     ) -> frozenset[UserId]:
-        found: set[UserId] = set()
-        for user_id in people:
-            principal = await self._accounts.users.active_principal(user_id)
-            if principal is None:
-                continue
-            caller = ContentCaller(
-                principal=principal, accounts=self._accounts, content=self._content
-            )
-            if await caller.coverage_of(project_id, items):
-                found.add(user_id)
-        return frozenset(found)
+        return await people_curating(self._accounts, self._content, project_id, people, items)
