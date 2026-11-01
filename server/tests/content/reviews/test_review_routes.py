@@ -86,7 +86,7 @@ def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: T
     """Spec: SOT-02 slice 1: who the caller is comes before the change set's state, as in the
     commands. A reader resubmits an open change set, then approves it sent back."""
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
-    _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
+    curate_kind(client, administrator, project_id, administrator_id, "few_shot_example")
     view = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,

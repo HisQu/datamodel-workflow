@@ -127,7 +127,13 @@ class PermissionReader:
         state = await self.whole()
         view = Grant(Permission.VIEW)
         curators: dict[ItemKindName, set[UserId]] = {}
-        for user in await self._storage.users.list_all():
+        installation = await self._storage.users.find_installation()
+        # The installation curates its own project's kinds too, as the process graph says.
+        accounts = [
+            *await self._storage.users.list_all(),
+            *([installation] if installation else []),
+        ]
+        for user in accounts:
             holdings = state.project_holdings(user.id, project_id)
             if not holdings.holders(view):
                 continue
