@@ -109,6 +109,22 @@ ENTRY: Final = (
     "2. Asks for a dispensation to hold it with a canonry in Irgendwo; granted.\n"
     "3. Pays the annate for Sonstwo through the merchant Gero Ausgedacht."
 )
+# What each page shows once its content is there, in its tab's sidebar and page: a piece of this
+# world's own fictional data, in no tab title and in either language. check-visible-ids.mjs waits
+# for it, so a page that never showed its content fails by name instead of reading as one without
+# raw IDs (the orchestrator, 1 Nov 2026, after batches 24 and 31).
+SHOWS: Final = {
+    "documents": "Fictional register",  # the corpus, build_api_world's
+    "document": "cleric of the diocese of",  # ENTRY's head
+    "result": "Hiltrud Erdacht",  # an accepted individual, STATEMENTS
+    "data-model": "1.0.0",  # its first version
+    "term": "Supplik",  # Petition's German label, MODEL
+    "threads": "Fictional tool pipeline",  # the Workflow a run can start with
+    "thread": "Extract instance data from the entry",  # the Run's step
+    "workflows": "Fictional tool pipeline",
+    "projects": "Fictional project",  # build_api_world's; the top bar is outside the tab
+    "profile-connectors": "Fictional laptop",  # the connector, build_api_world's
+}
 STATEMENTS: Final = (
     ('entity:ortwin a ex:Person ; rdfs:label "Ortwin Fabelmann" .', "head", "Ortwin Fabelmann"),
     ('entity:nirgendwo a ex:Place ; rdfs:label "Nirgendwo" .', "head", "Nirgendwo"),
@@ -260,7 +276,8 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
         "threads": "/threads",
         "thread": f"/threads/{world.thread_id}",
         "workflows": "/workflows",
-        "reviews": "/reviews",
+        # No `/reviews`: that page went, the Threads list is the inbox (ADR-0031 D4), and the
+        # address only redirects to the threads page above.
         "projects": "/projects",
         "profile-connectors": "/profile/connectors",
     }
@@ -356,7 +373,12 @@ def main() -> int:
         _wait_for(web, 120)
         plan = directory / "plan.json"
         plan.write_text(
-            compact_json_text({"cookie": world.cookie, "pages": list(pages.items())}),
+            compact_json_text(
+                {
+                    "cookie": world.cookie,
+                    "pages": [[name, path, SHOWS[name]] for name, path in pages.items()],
+                }
+            ),
             encoding="utf-8",
         )
         return subprocess.run(  # noqa: S603 - the checked-in check

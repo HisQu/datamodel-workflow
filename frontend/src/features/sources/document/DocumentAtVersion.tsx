@@ -52,6 +52,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
       <DocumentHeader
         reference={reference}
         documentKey={documentKey}
+        corpusVersion={holdingCorpus?.latestVersion ?? null}
         segmentFocused={segmentPath !== null}
         onStartThread={projectId === null || holdingCorpus === null || !chosenProjectPermits(projects, "propose_change") ? null : () => {
           preparation.prepare({
