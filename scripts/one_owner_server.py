@@ -44,7 +44,15 @@ def _tree(path: Path) -> ast.Module | None:
 def corpus_paging_sites(path: Path) -> Iterator[int]:
     """A list_documents call in a loop or comprehension, counted once per source line."""
     tree = _tree(path)
-    loops = (ast.For, ast.AsyncFor, ast.While, ast.ListComp, ast.SetComp, ast.GeneratorExp)
+    loops = (
+        ast.For,
+        ast.AsyncFor,
+        ast.While,
+        ast.ListComp,
+        ast.SetComp,
+        ast.DictComp,
+        ast.GeneratorExp,
+    )
     lines = (
         {
             node.lineno
@@ -123,7 +131,9 @@ SERVER_RULES: Final = (
         ("server/src",),
         ("server/src/dmw/threads/services/output_checks/",),
         "admit an output through services/output_checks/ (S-03)",
-        _lines(r"\b(?:model_problems|cannot_run_reason)\(|\bcannot_run_reason\s*\.\s*is_transient\b"),
+        _lines(
+            r"\b(?:model_problems|cannot_run_reason)\(|\bcannot_run_reason\s*\.\s*is_transient\b"
+        ),
     ),
     (
         "merged-history",
