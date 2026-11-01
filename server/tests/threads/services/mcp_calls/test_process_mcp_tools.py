@@ -58,7 +58,7 @@ from dmw.content.public.project import (
     ShapesContent,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ItemId, ProjectId, TurnId
+from dmw.kernel.ids import AgentSessionKey, ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
 from tests.content.fictional_definitions import REVIEW_STEP, new_reference
@@ -161,7 +161,7 @@ async def _started_thread(world: World, start: StepStart) -> tuple[LoadedThread,
 
 
 async def _accepted(world: World, socket: FakeConnectorSocket) -> tuple[AgentSessionKey, TurnId]:
-    """Accept the first turn the connector was sent and wait until it runs."""
+    """Accept the first turn the connector was sent and wait until tools may use it."""
     await socket.wait_for("turn.start")
     start = at(socket.of_type("turn.start")[0], "payload")
     note = str(each(start, "input")[-1])
@@ -169,13 +169,14 @@ async def _accepted(world: World, socket: FakeConnectorSocket) -> tuple[AgentSes
     assert "Use the skill ontology-lookup" in note
     socket.push("turn.accepted", {"turn_id": at(start, "turn_id"), "attempt": 1})
     turn_id = TurnId.parse(str(at(start, "turn_id")))
-
-    async def running() -> bool | None:
-        turn = await world.threads.storage.turns.find(turn_id)
-        return True if turn is not None and turn.state.value == "running" else None
-
-    await wait_until(running, f"turn {turn_id} to run", within=2)
-    return AgentSessionKey.parse(str(at(start, "agent_session", "key"))), turn_id
+    key = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
+    thread_id = ThreadId.parse(str(at(start, "thread_id")))
+    await wait_until(
+        lambda: world.threads.tool_support.active_turn(thread_id, key),
+        f"turn {turn_id} to accept tool calls",
+        within=2,
+    )
+    return key, turn_id
 
 
 async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:

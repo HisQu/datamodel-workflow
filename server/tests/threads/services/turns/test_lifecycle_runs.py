@@ -14,11 +14,10 @@ import pytest
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.public.process import StepContent
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId
+from dmw.kernel.ids import AgentSessionKey, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches import BatchItemState, BatchState, PauseReason
 from dmw.threads.domain.entries import ProblemPayload
-from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
 from tests.support import at
 from tests.threads.batch_support import (
@@ -110,14 +109,13 @@ async def _mark_and_finish(
     turn_id = str(start["turn_id"])
     socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
 
-    async def running() -> bool | None:
-        turn = await world.threads.storage.turns.find(TurnId.parse(turn_id))
-        return True if turn is not None and turn.state is TurnState.RUNNING else None
-
-    await wait_until(running, f"turn {turn_id} to run", within=5)
-    active = await world.threads.tool_support.active_turn(
-        ThreadId.parse(str(start["thread_id"])),
-        AgentSessionKey.parse(str(at(start, "agent_session", "key"))),
+    active = await wait_until(
+        lambda: world.threads.tool_support.active_turn(
+            ThreadId.parse(str(start["thread_id"])),
+            AgentSessionKey.parse(str(at(start, "agent_session", "key"))),
+        ),
+        f"turn {turn_id} to accept tool calls",
+        within=5,
     )
     await world.threads.tool_support.submit_annotations(
         active, [AnnotationDraft("head", "Nirgendwo", 1, "place", "")], document=None

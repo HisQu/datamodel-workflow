@@ -128,14 +128,12 @@ async def _context(world: World, kinds: tuple[str, ...] = ("ontology_module",)) 
         start = at(socket.of_type("turn.start")[0], "payload")
         socket.push("turn.accepted", {"turn_id": at(start, "turn_id"), "attempt": 1})
         turn_id = TurnId.parse(str(at(start, "turn_id")))
-
-        async def running() -> bool | None:
-            turn = await world.threads.storage.turns.find(turn_id)
-            return True if turn is not None and turn.state.value == "running" else None
-
-        await wait_until(running, f"turn {turn_id} to run", within=2)
         key = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
-        active = await world.threads.tool_support.active_turn(thread_id, key)
+        active = await wait_until(
+            lambda: world.threads.tool_support.active_turn(thread_id, key),
+            f"turn {turn_id} to accept tool calls",
+            within=2,
+        )
     return ToolContext(
         content=world.content,
         threads=world.threads,
