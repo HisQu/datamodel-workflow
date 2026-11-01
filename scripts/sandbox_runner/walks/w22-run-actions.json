@@ -238,8 +238,7 @@
           "wait": 800
         },
         {
-          "exact": true,
-          "hover": "Skip",
+          "hover": "/^Skip/",
           "role": "menuitem",
           "shot": "ready-contributor-skip-en-wide",
           "wait": 800
@@ -250,6 +249,13 @@
         {
           "goto": "@busy",
           "wait": 3000
+        },
+        {
+          "exact": true,
+          "hover": "Cancel",
+          "role": "button",
+          "shot": "busy-contributor-cancel-en-wide",
+          "wait": 800
         },
         {
           "click": "Take over",
