@@ -99,11 +99,17 @@ class FakeKeyUsers:
 
 
 class RecordingChannel:
-    def __init__(self) -> None:
+    def __init__(self, start: str) -> None:
+        self.start = start
+        """The `turn.start` frame's message ID."""
         self.sent: list[tuple[str, dict[str, JsonValue]]] = []
+        self.answered: list[str | None] = []
 
-    async def send(self, message_type: str, payload: dict[str, JsonValue]) -> None:
+    async def send(
+        self, message_type: str, payload: dict[str, JsonValue], *, in_reply_to: str | None = None
+    ) -> None:
         self.sent.append((message_type, payload))
+        self.answered.append(in_reply_to)
 
     def types(self) -> list[str]:
         return [message_type for message_type, _ in self.sent]
@@ -134,8 +140,8 @@ class Bench:
         )
 
     async def run(self) -> RecordingChannel:
-        channel = RecordingChannel()
-        await self.runner().run(_turn(), message_id=str(generate_uuid7()), channel=channel)
+        channel = RecordingChannel(str(generate_uuid7()))
+        await self.runner().run(_turn(), message_id=channel.start, channel=channel)
         return channel
 
     async def key(self) -> ServerKey:
@@ -225,6 +231,8 @@ async def test_a_sender_in_no_named_group_is_refused_before_any_provider_contact
     channel = await bench.run()
 
     assert channel.types() == ["turn.rejected"]
+    # Only an answer to the newest `turn.start` moves the turn (connector-protocol, Delivery).
+    assert channel.answered == [channel.start]
     rejected = channel.sent[0][1]
     assert rejected["retriable"] is False
     assert at(rejected, "problem", "code") == "permission_denied"
@@ -241,6 +249,7 @@ async def test_a_members_turn_counts_as_theirs_on_the_keys_budget_and_stops_at_i
     first = await bench.run()
 
     assert first.types() == ["turn.accepted", "turn.finished"]
+    assert first.answered[0] == first.start, "the acceptance answers its start"
     finished = first.sent[-1][1]
     assert finished["outcome"] == "completed"
     assert finished["agent_messages"] == ["A fictional answer."]

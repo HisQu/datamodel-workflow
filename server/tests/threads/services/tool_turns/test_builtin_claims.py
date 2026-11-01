@@ -357,3 +357,24 @@ async def test_a_result_kept_before_a_stop_is_recorded_without_running_again(
     (turn,) = await _merge_turns(world, loaded)
     assert turn.state is TurnState.COMPLETED
     assert turn.completion is None, "cleared once the result entry is recorded"
+
+
+async def test_a_kept_result_a_failed_write_left_is_delivered_by_the_next_sweep(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The turn-status design (1 Nov): the maintenance sweep delivers a kept result, so a
+    live failure needs no restart, and the Thread goes on from it as after any result: here
+    its Workflow, whose last step the merge was, is complete (Sol, turn status, r1 S2)."""
+    loaded, _change_set, claim, runner = await _stalled_merge(world, monkeypatch)
+    with monkeypatch.context() as patch:
+        patch.setattr(ToolTurnResults, "write_entries", AsyncMock(side_effect=RuntimeError("stop")))
+        with pytest.raises(RuntimeError, match="stop"):
+            await BuiltinToolRunner._run(runner, claim)  # noqa: SLF001 - the holder runs, then stops
+
+    await world.threads.maintenance.sweep()
+
+    (turn,) = await _merge_turns(world, loaded)
+    assert (turn.state, turn.completion) == (TurnState.COMPLETED, None)
+    workflow = thread_facts(await world.threads.reads.overview(loaded.thread.thread_id))
+    assert workflow.projection.workflow is not None
+    assert workflow.projection.workflow.completed
