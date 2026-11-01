@@ -36,6 +36,8 @@ export default function GroupMembers({ group, list, namer, changes, editable }: 
   const personName = (userId: string) => list.namedPeople.get(userId)?.displayName ?? "";
   const via = innerGroupOf(list.groups, group.groupId);
   const people = [...group.peopleIds].sort((left, right) => personName(left).localeCompare(personName(right)));
+  // Taking someone out needs their highest group below the viewer's too (GS-3), as the server says per person.
+  const mayTakeOut = new Set(list.people.filter((person) => person.manageable).map((person) => person.userId));
 
   return (
     <ListCard title={t("access.members")} actions={mayChange && group.system !== "everyone" ? (
@@ -59,7 +61,7 @@ export default function GroupMembers({ group, list, namer, changes, editable }: 
                 <PersonAvatar userId={userId} name={personName(userId)} size="xs" />
                 <span className="min-w-0 flex-1 truncate">{personName(userId)}</span>
                 {inner === null ? null : <span className="app-text-muted text-xs">{t("access.via", { group: namer.name(inner) })}</span>}
-                {mayChange && own ? (
+                {mayChange && own && mayTakeOut.has(userId) ? (
                   <IconButton label={t("access.takeOut", { name: personName(userId), group: named.name })} disabled={changes.busy}
                     onClick={() => { changes.run(memberRemoved(t, named, { userId, name: personName(userId) })); }}>
                     <XMarkIcon className="h-4 w-4" aria-hidden="true" />
