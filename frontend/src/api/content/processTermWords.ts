@@ -109,14 +109,20 @@ function holdWords(terms: readonly ProcessTermWords[]): void {
   }
 }
 
-/** Reads the words once; after a failed read, the next call tries again. */
-export function loadProcessTerms(): Promise<void> {
+/** Reads the words once; a failed read rejects, for a caller that can't go on without them, and the next call tries again. */
+export function requireProcessTerms(): Promise<void> {
   loading ??= requestJson({ method: "GET", path: "/content/process-terms", decodeResponse: readProcessTerms })
     .then(holdProcessTerms)
-    .catch(() => {
+    .catch((error: unknown) => {
       loading = null;
+      throw error;
     });
   return loading;
+}
+
+/** `requireProcessTerms` for a caller that shows a term's IRI until its words arrive. */
+export function loadProcessTerms(): Promise<void> {
+  return requireProcessTerms().catch(() => undefined);
 }
 
 /** A term's label in `t`'s language, such as "document" for `dmwp:Document`; `null` until the words arrive or for a term the ontology doesn't name. */
