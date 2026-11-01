@@ -12274,12 +12274,34 @@
             "description": "For a group's curation: the kinds it curates from then on.",
             "title": "Curated Kinds"
           },
+          "grants": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/GrantBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a group made or its set changed: its set from then on.",
+            "title": "Grants"
+          },
           "group": {
             "anyOf": [
               {"$ref": "#/components/schemas/HistoryGroupBody"},
               {"type": "null"}
             ],
             "description": "For a group's role (F18) or curation (F133): the group and its name then."
+          },
+          "group_order": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a reorder: the list from then on, first on top.",
+            "title": "Group Order"
           },
           "id": {"title": "Id", "type": "string"},
           "item_id": {
@@ -12296,6 +12318,17 @@
               {"type": "null"}
             ],
             "title": "Item Kind"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/OverrideBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For an installation group the project included: what it switched on or off.",
+            "title": "Overrides"
           },
           "reason": {
             "anyOf": [
@@ -42807,6 +42840,101 @@
         },
         "summary": "Release accepted results: the first release creates the project's dataset, later ones are its next versions",
         "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/reviewers": {
+      "get": {
+        "operationId": "read_item_reviewers_api_projects__project_id__reviewers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "item_kind",
+            "required": true,
+            "schema": {"title": "Item Kind", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "item_id",
+            "required": true,
+            "schema": {"title": "Item Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/AccessPersonBody"},
+                  "title": "Response Read Item Reviewers Api Projects  Project Id  Reviewers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Who may review changes to one item now (anyone who reads the project)",
+        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/reviews": {

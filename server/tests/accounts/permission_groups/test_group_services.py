@@ -495,3 +495,22 @@ async def test_activation_keeps_a_removal_from_an_invitations_group(
     view = await accounts.access_lists.installation_list(admin)
     listed = next(group for group in view.access.groups if group.group.id == historians.id)
     assert accepted.user.id not in listed.members
+
+
+async def test_the_reviewers_of_an_item_are_who_may_review_it_now(
+    accounts: AccountsModule,
+) -> None:
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    project = await create_project(accounts, ada, "Fictional letters")
+    dora = await invite_and_accept(accounts, ada, "dora.contributor", project=project)
+    rob = await invite_and_accept(accounts, ada, "rob.reviewer", project=project)
+    curators = await _starter(accounts, admin, project.id, SystemGroup.CURATORS)
+    await accounts.group_members.add_member(admin, curators, rob.id)
+    kind = min(TEST_CURATABLE_ITEM_KINDS, key=str)
+
+    reviewers = await accounts.access_lists.reviewers(admin, project.id, kind, ItemId.generate())
+
+    ids = {user.id for user in reviewers}
+    assert rob.id in ids
+    assert dora.id not in ids
