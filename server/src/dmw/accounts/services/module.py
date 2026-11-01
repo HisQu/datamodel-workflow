@@ -41,6 +41,7 @@ from dmw.accounts.services.members import MemberService
 from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_history import PermissionHistoryService
+from dmw.accounts.services.permission_migration import PermissionMigration
 from dmw.accounts.services.project_lifecycle import ProjectLifecycle
 from dmw.accounts.services.project_settings import ProjectSettingsService
 from dmw.accounts.services.projects import ProjectService
@@ -112,6 +113,9 @@ class AccountsModule:
     permission_history: PermissionHistoryService
     project_settings: ProjectSettingsService
     """The project's rules, with history and a reason per change (ST-1)."""
+    permission_migration: PermissionMigration
+    """From roles to groups as permission sets (permissions revision 3): the dry run and its
+    proof. `can` still decides until the switch."""
     installation_settings: InstallationSettingsService
     """The installation's settings, with history and a reason per change (ST-1)."""
     server_key_users: ServerKeyUsers
@@ -360,6 +364,15 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         groups=GroupService(storage=storage, access=access, clock=clock, history=history),
         permission_history=history,
         project_settings=project_settings,
+        permission_migration=PermissionMigration(
+            storage=storage,
+            access=access,
+            installed=installed,
+            rules=rules,
+            project_settings=project_settings,
+            curatable_kinds=curatable_item_kinds,
+            clock=clock,
+        ),
         installation_settings=InstallationSettingsService(
             installed=installed,
             events=storage.permission_events,
