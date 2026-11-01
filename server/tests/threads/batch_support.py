@@ -42,6 +42,7 @@ from tests.threads.fictional_threads import (
     finished_payload,
 )
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -253,14 +254,11 @@ async def annotate_and_finish(
 
 
 async def _until_running(world: World, turn_id: str, within: float = 5) -> None:
-    async def running() -> None:
-        while True:
-            turn = await world.threads.storage.turns.find(TurnId.parse(turn_id))
-            if turn is not None and turn.state is TurnState.RUNNING:
-                return
-            await asyncio.sleep(0.02)
+    async def running() -> bool | None:
+        turn = await world.threads.storage.turns.find(TurnId.parse(turn_id))
+        return True if turn is not None and turn.state is TurnState.RUNNING else None
 
-    await asyncio.wait_for(running(), within)
+    await wait_until(running, f"turn {turn_id} to run", within=within)
 
 
 async def settle(world: World, socket: FakeConnectorSocket | None = None) -> None:

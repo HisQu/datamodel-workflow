@@ -27,6 +27,7 @@ from tests.threads.fictional_threads import capability_report, finished_payload
 from tests.threads.hub_support import connected
 from tests.threads.services.mcp_calls.run_tool_support import reached
 from tests.threads.support import FakeConnectorSocket
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -80,7 +81,8 @@ async def test_a_step_runs_once_and_its_result_is_accepted_exactly_once(world: W
         turn_id = str(at(start, "turn_id"))
 
         socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-        await asyncio.sleep(0.2)
+        # Await the persisted acceptance before observing RUNNING.
+        await reached(world, start)
         assert await _turn_state(world.threads, turn_id) is TurnState.RUNNING
 
         socket.push("turn.finished", finished_payload(turn_id))
@@ -170,7 +172,7 @@ async def _ask_without_workflow(
             client_key="reply-ask",
             actor=world.host,
         )
-        await asyncio.sleep(1.0)
+        # append_message above awaited the runner's decision and dispatch pass.
     return loaded, socket.of_type("turn.start")
 
 
@@ -239,7 +241,8 @@ async def test_a_participants_request_never_runs_on_the_hosts_pc(world: World) -
         own = await conversation.append_message(
             thread_id, text="Who petitioned?", mentions=(), client_key="r2-own", actor=world.host
         )
-        await asyncio.sleep(1.0)
+        # Await the host message's dispatch to the connector.
+        await socket.wait_for("turn.start")
     assert len(socket.of_type("turn.start")) == 1
     entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
     (requested,) = [e.payload for e in entries if isinstance(e.payload, TurnRequestedPayload)]
@@ -293,7 +296,8 @@ async def test_a_result_after_a_reconnect_is_accepted_once(world: World) -> None
         await first.wait_for("turn.start")
         turn_id = str(at(first.of_type("turn.start")[0], "payload", "turn_id"))
         first.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-        await asyncio.sleep(0.2)
+        # Await the persisted acceptance before disconnecting.
+        await reached(world, at(first.of_type("turn.start")[0], "payload"))
 
     async with connected(
         world,
@@ -355,14 +359,16 @@ async def test_no_paid_call_is_repeated_after_a_server_restart_mid_turn(world: W
         await socket.wait_for("turn.start")
         turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
         socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-        await asyncio.sleep(0.2)
+        # Await the persisted acceptance before restarting the server.
+        await reached(world, at(socket.of_type("turn.start")[0], "payload"))
 
     restarted = world.restarted()
     await restarted.recover()
     world.threads = restarted
     # The connector restarted too: its journal has no running turn and no pending result.
     async with connected(world) as socket:
-        await asyncio.sleep(0.3)
+        # Await the hello reconciliation and its complete dispatch/replay pass.
+        await socket.until_handled()
         assert not socket.of_type("turn.start"), "the turn is never sent again"
 
     finished = [
@@ -477,5 +483,10 @@ async def test_unreadable_frames_close_and_unknown_types_do_not(world: World) ->
         await socket.wait_for("error")
         assert socket.closed_with is None
         socket.push_binary()
-        await asyncio.sleep(0.2)
+
+        async def closed() -> CloseCode | None:
+            return socket.closed_with
+
+        # Await the hub closing the socket after the binary frame.
+        await wait_until(closed, "the binary frame to close the socket")
         assert socket.closed_with is CloseCode.UNREADABLE

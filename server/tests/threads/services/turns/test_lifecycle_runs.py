@@ -6,7 +6,6 @@ failures. Fictional data only."""
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -15,11 +14,10 @@ import pytest
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.public.process import StepContent
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId
+from dmw.kernel.ids import AgentSessionKey, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches import BatchItemState, BatchState, PauseReason
 from dmw.threads.domain.entries import ProblemPayload
-from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
 from tests.support import at
 from tests.threads.batch_support import (
@@ -34,6 +32,7 @@ from tests.threads.batch_support import (
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, annotation_step
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from dmw.content.public.project import ItemContent
@@ -109,14 +108,14 @@ async def _mark_and_finish(
     """Submit one mark on the default entry's head, then finish the turn."""
     turn_id = str(start["turn_id"])
     socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-    for _ in range(250):
-        turn = await world.threads.storage.turns.find(TurnId.parse(turn_id))
-        if turn is not None and turn.state is TurnState.RUNNING:
-            break
-        await asyncio.sleep(0.02)
-    active = await world.threads.tool_support.active_turn(
-        ThreadId.parse(str(start["thread_id"])),
-        AgentSessionKey.parse(str(at(start, "agent_session", "key"))),
+
+    active = await wait_until(
+        lambda: world.threads.tool_support.active_turn(
+            ThreadId.parse(str(start["thread_id"])),
+            AgentSessionKey.parse(str(at(start, "agent_session", "key"))),
+        ),
+        f"turn {turn_id} to accept tool calls",
+        within=5,
     )
     await world.threads.tool_support.submit_annotations(
         active, [AnnotationDraft("head", "Nirgendwo", 1, "place", "")], document=None
