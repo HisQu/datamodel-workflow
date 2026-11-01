@@ -241,6 +241,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
             catalogue={catalogue}
             ports={ports}
             problems={problems.byKey.get(selectedKey) ?? []}
+            refusedBindings={problems.refusedBindings}
             dispatch={dispatch}
             onEditStep={(reference) => { openStepForm(selectedKey, reference); }}
             onAskAgent={(reference, name, kind) => { preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, here)); }}

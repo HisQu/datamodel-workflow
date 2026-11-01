@@ -12,6 +12,8 @@ import { definitionPath } from "../../processAuthoring/draft/useDefinitionCheck"
  */
 export interface EditorProblems {
   readonly byKey: ReadonlyMap<string, readonly string[]>;
+  /** The bindings B refuses, as `<step key>.<slot>` (a problem at `steps.2.input_bindings.<slot>`): the inspector marks these, never by what its menu offers. */
+  readonly refusedBindings: ReadonlySet<string>;
   readonly general: readonly string[];
   readonly count: number;
 }
@@ -21,6 +23,7 @@ const OWN_TEXTS = /^(?:name|description|translations)(?:\.|$)/;
 
 export function editorProblems(draft: WorkflowContent, serverProblems: readonly DefinitionProblem[]): EditorProblems {
   const byKey = new Map<string, string[]>();
+  const refusedBindings = new Set<string>();
   const general: string[] = [];
   const add = (key: string, message: string) => {
     const messages = byKey.get(key) ?? [];
@@ -40,8 +43,10 @@ export function editorProblems(draft: WorkflowContent, serverProblems: readonly 
       general.push(problem.message);
     } else {
       add(key, problem.message);
+      const slot = /^steps\.\d+\.input_bindings\.([^.]+)/.exec(path)?.[1];
+      if (slot !== undefined) refusedBindings.add(`${key}.${slot}`);
     }
   }
   const count = atTexts + general.length + [...byKey.values()].reduce((sum, messages) => sum + messages.length, 0);
-  return { byKey, general, count };
+  return { byKey, refusedBindings, general, count };
 }

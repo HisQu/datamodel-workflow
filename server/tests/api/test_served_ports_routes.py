@@ -44,3 +44,18 @@ def test_b_serves_a_shipped_steps_ports_and_workflows_fills(
         "correct": {"instance_data": "fork_point"},
         "accept": {"result": "step_output"},
     }
+    # `accept` moved before `correct`: B says so at the binding, the path the editor marks the
+    # moved step's card by (editorProblems.test.ts, AU-6).
+    definition = workflow["definition"]
+    assert isinstance(definition, dict)
+    assert isinstance(definition["steps"], list)
+    moved = {**check, "content": {**definition, "steps": definition["steps"][::-1]}}
+    assert _ok(world.client.post(path, json=moved, headers=world.headers))["problems"] == [
+        {
+            "path": "content.workflow.steps.0.input_bindings.result",
+            "message": "step 'accept' binds input 'result' to 'correct', "
+            "which is not an earlier step",
+            "check": None,
+            "limit": None,
+        }
+    ]
