@@ -60,6 +60,18 @@ export function restoredPosition(current: readonly string[], groupId: string, fo
   return [...rest.slice(0, at), groupId, ...rest.slice(at)];
 }
 
+/**
+ * Whom a group reaches through a group inside it, by the list (GR-2): for a person, the
+ * innermost listed group inside it that holds them; `null` for its own member, or where the
+ * group they are in isn't listed. Its members' screen and the people list say "via" with it.
+ */
+export function innerGroupOf(groups: readonly ListedGroup[], groupId: string): (userId: string) => string | null {
+  const outer = groups.find((group) => group.groupId === groupId);
+  const inside = new Set(blockOf(groups, groupId).filter((id) => id !== groupId));
+  const innermostFirst = groups.filter((group) => inside.has(group.groupId)).reverse();
+  return (userId) => (outer?.memberIds.includes(userId) === true ? null : innermostFirst.find((group) => group.memberIds.includes(userId))?.groupId ?? null);
+}
+
 /** The group's id and the ids of every group inside it, in list order. */
 function blockOf(groups: readonly ListedGroup[], groupId: string): readonly string[] {
   const inside = new Set([groupId]);

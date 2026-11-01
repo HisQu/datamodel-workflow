@@ -5790,7 +5790,7 @@ export interface components {
         AskBody: {
             /**
              * Needs
-             * @description The permission, as a refusal's remedy names it: `comment`, or `curate:<item kind>`.
+             * @description The permission, as a refusal's remedy names it: `view`, `propose`, or `curate:<item kind>`.
              */
             needs: string;
             /**
@@ -12729,7 +12729,7 @@ export interface components {
             manager_group_ids: string[];
             /**
              * Managers
-             * @description The people in those groups, the person aside: who may change their access here.
+             * @description The people in those groups, which rank above the person's: who may change their access here.
              */
             managers: components["schemas"]["PersonBody"][];
             /** Named Groups */

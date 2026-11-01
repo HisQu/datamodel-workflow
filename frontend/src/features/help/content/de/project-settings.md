@@ -30,6 +30,11 @@ eine oder mehrere E-Mail-Adressen ein und senden Sie. Sie kommen in die Gruppe, 
 annehmen; niemand muss sie freigeben. DMW verschickt noch keine E-Mails: Der Link jeder
 Einladung erscheint einmal, damit Sie ihn selbst weitergeben.
 
+Braucht etwas eine Berechtigung, die Ihnen fehlt, sagt es welche, wer sie hat und wer Sie
+hinzufügen kann, und **Anfragen** schickt diesen Ihre Anfrage. Anfragen, die Sie gewähren
+können, stehen oben unter **Zugriff**: Fügen Sie die Person der zuerst angebotenen Gruppe
+hinzu, die am wenigsten dazugibt, oder einer anderen, oder lehnen Sie ab.
+
 > [!NOTE/Die letzte Administration]
 > „Administrierende“ eines Projekts behalten immer ein aktives Mitglied. Wer gehen will, fügt
 > zuerst jemand anderen hinzu.

@@ -5,7 +5,6 @@ import { enumMembers, type ApiSchema } from "./apiSchema";
 import { readStringList } from "./content/contentDecoders";
 import { jsonBody, requestJson } from "./http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
-import { PROJECT_ROLES, type ProjectRole } from "./projectsApi";
 import { appPaths } from "../shared/routing/appPaths";
 
 /**
@@ -46,8 +45,7 @@ export interface InvitationOffer {
   /** Empty if the inviter's account is gone. */
   readonly invitedBy: string;
   readonly projectName: string | null;
-  /** Only on an invitation made before groups carried them: the role whose starter group it joins. */
-  readonly projectRole: ProjectRole | null;
+  /** The groups it puts the person into, by name; one made before groups carried them names its role's starter group too. */
   readonly groupNames: readonly string[];
 }
 
@@ -161,8 +159,6 @@ export function decodeIssuedInvitation(response: unknown): IssuedInvitation {
 }
 
 export function decodeInvitationOffer(invitation: JsonObject): InvitationOffer {
-  const membership = invitation["membership"];
-  const role = membership === null || membership === undefined ? null : readObject(membership, "membership")["role"];
   return {
     invitationId: readString(invitation, "id"),
     email: readString(invitation, "email"),
@@ -171,7 +167,6 @@ export function decodeInvitationOffer(invitation: JsonObject): InvitationOffer {
     expiresAt: readString(invitation, "expires_at"),
     invitedBy: readString(invitation, "invited_by_name"),
     projectName: readNullableString(invitation, "project_name"),
-    projectRole: role === null || role === undefined ? null : readOneOf({ role }, "role", PROJECT_ROLES),
     groupNames: readStringList(invitation, "group_names"),
   };
 }

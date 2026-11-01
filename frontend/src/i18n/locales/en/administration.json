@@ -1,10 +1,18 @@
 {
   "accounts": {
+    "actions": "Actions",
     "addToGroup": "Add to group…",
     "empty": "No accounts.",
     "filter": "Find an account",
+    "filters": {
+      "all": "All {{n}}",
+      "approval": "Waiting for approval {{n}}",
+      "disabled": "Disabled {{n}}",
+      "invited": "Invited {{n}}"
+    },
     "historyOnly": "History only",
     "putIn": "Put {{name}} into a group",
+    "shown": "Show",
     "state": "State",
     "states": {
       "active": "Active",
@@ -13,8 +21,7 @@
       "pending_verification": "Email not confirmed",
       "rejected": "Rejected"
     },
-    "takeOut": "Take out of {{group}}",
-    "title": "All accounts"
+    "takeOut": "Take out of {{group}}"
   },
   "deletedProjects": {
     "deleted": "Deleted {{time}} by {{name}}",
@@ -64,11 +71,10 @@
   },
   "invitations": {
     "by": "Invited by {{name}}",
-    "expires": "Valid until {{time}}",
     "into": "to {{project}}",
     "joins": "joins {{groups}}",
     "revoke": "Revoke",
-    "title": "Open invitations"
+    "until": "until {{time}}"
   },
   "onlyAdministrators": "Only administrators administer the installation.",
   "pages": {

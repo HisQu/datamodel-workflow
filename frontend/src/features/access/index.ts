@@ -16,7 +16,6 @@ export { default as StarterGroups } from "./list/StarterGroups";
 export { default as PersonSuggestField } from "./members/PersonSuggestField";
 export { groupNamer, systemGroupName, type GroupNamer } from "./model/groupNames";
 export { PROJECT_PERMISSIONS_BY_CATEGORY } from "./model/permissionCatalogue";
-export { STARTER_GROUP_OF_ROLE } from "./model/starterGroups";
 export { default as PeopleList } from "./people/PeopleList";
 export { default as PersonPanel } from "./people/PersonPanel";
 export { default as RequestsToDecide } from "./requests/RequestsToDecide";

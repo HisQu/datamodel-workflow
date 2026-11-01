@@ -10,6 +10,7 @@ import EmptyState from "../../../ui/feedback/EmptyState";
 import ListCard from "../../../ui/layout/ListCard";
 import { memberAdded, memberRemoved } from "../changes/accessChanges";
 import type { AccessChanges } from "../changes/useAccessChanges";
+import { innerGroupOf } from "../model/groupOrder";
 import type { GroupNamer } from "../model/groupNames";
 import PersonSuggestField from "./PersonSuggestField";
 
@@ -75,19 +76,4 @@ export default function GroupMembers({ group, list, namer, changes, editable }: 
       {editable ? null : <p className="app-text-muted app-divider-top px-4 py-2 text-xs">{t("access.membersInAdministration")}</p>}
     </ListCard>
   );
-}
-
-/** For a person the group reaches through a group inside it: the innermost group of the list holding them. */
-function innerGroupOf(groups: readonly ListedGroup[], groupId: string): (userId: string) => string | null {
-  const parents = new Map(groups.map((group) => [group.groupId, group.parentId]));
-  const isInside = (group: ListedGroup) => {
-    let parentId = group.parentId;
-    while (parentId !== null) {
-      if (parentId === groupId) return true;
-      parentId = parents.get(parentId) ?? null;
-    }
-    return false;
-  };
-  const inside = groups.filter(isInside).reverse();
-  return (userId) => inside.find((group) => group.memberIds.includes(userId))?.groupId ?? null;
 }

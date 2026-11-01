@@ -9,13 +9,11 @@ import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import AccountsTable from "./accounts/AccountsTable";
 import InvitePeopleDialog from "./accounts/InvitePeopleDialog";
-import PendingAccounts from "./accounts/PendingAccounts";
-import PendingInvitations from "./accounts/PendingInvitations";
 
 /**
- * `/administration/accounts` (web-app.md WA-8, F133, R3-4): inviting people into groups, the
- * accounts that wait and for what, the invitations nobody accepted yet, and every account with
- * its groups, changed in place. A list with nothing in it isn't shown.
+ * `/administration/accounts` (web-app.md WA-8, F133, R3-4, GS-8): inviting people into groups,
+ * the requests for installation permissions one may grant, and one table of every account and
+ * open invitation, filtered by status, each row with its own actions (Sol critique C9).
  */
 export default function AccountsPage() {
   const { t } = useTranslation();
@@ -28,7 +26,7 @@ export default function AccountsPage() {
   const { state: accounts, reload: reloadAccounts, refresh: refreshAccounts } = useLoad(loadAccounts);
   const loadGroups = useCallback((signal: AbortSignal) => readAccessList(null, signal), []);
   const { state: groups, reload: reloadGroups, refresh: refreshGroups } = useLoad(loadGroups);
-  const waiting = invitations.status === "loaded" ? invitations.value.filter((invitation) => invitation.state === "pending") : [];
+  const changed = () => { refreshPending(); refreshAccounts(); refreshGroups(); };
   return (
     <div className="w-full max-w-4xl space-y-4">
       <div className="flex justify-end">
@@ -37,16 +35,19 @@ export default function AccountsPage() {
       {inviting ? <InvitePeopleDialog onInvited={refreshInvitations} onClose={() => { setInviting(false); }} /> : null}
       <RequestsToDecide projectId={null} onGranted={() => { refreshGroups(); refreshAccounts(); }} />
       <LoadStatus state={pending} loadingLabel={t("common.loading")} onRetry={reloadPending} />
-      {pending.status === "loaded" && pending.value.length > 0 ? (
-        <PendingAccounts accounts={pending.value} onDecided={() => { refreshPending(); refreshAccounts(); refreshGroups(); }} />
-      ) : null}
       <LoadStatus state={invitations} loadingLabel={t("common.loading")} onRetry={reloadInvitations} />
-      {waiting.length > 0 ? <PendingInvitations invitations={waiting} onRevoked={refreshInvitations} /> : null}
       <LoadStatus state={accounts} loadingLabel={t("common.loading")} onRetry={reloadAccounts} />
       <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reloadGroups} />
-      {accounts.status === "loaded" && groups.status === "loaded" ? (
-        <AccountsTable accounts={accounts.value} groups={groups.value.groups.filter((group) => group.system !== "everyone")} namer={groupNamer(t, groups.value)}
-          onChanged={() => { refreshGroups(); refreshAccounts(); }} />
+      {accounts.status === "loaded" && groups.status === "loaded" && pending.status === "loaded" && invitations.status === "loaded" ? (
+        <AccountsTable
+          accounts={accounts.value}
+          pending={pending.value}
+          invitations={invitations.value.filter((invitation) => invitation.state === "pending")}
+          groups={groups.value.groups.filter((group) => group.system !== "everyone")}
+          namer={groupNamer(t, groups.value)}
+          onChanged={changed}
+          onRevoked={refreshInvitations}
+        />
       ) : null}
     </div>
   );
