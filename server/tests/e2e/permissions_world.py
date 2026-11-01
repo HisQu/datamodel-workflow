@@ -173,7 +173,8 @@ def _groups(api: _Api, admin: str, register: str) -> dict[str, str]:
     api.call(
         "PUT",
         f"/projects/{register}/access/included/{historians}",
-        {"overrides": curate_here, "reason": None},
+        # Including Historians brings their server's keys here, which needs a reason too.
+        {"overrides": curate_here, "reason": "Historians run agents here on the server's keys."},
         status=204,
         token=admin,
     )
