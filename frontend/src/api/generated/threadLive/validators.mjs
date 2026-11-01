@@ -25947,7 +25947,7 @@ function validate144(data, { instancePath = "", parentData, parentDataProperty, 
 }
 validate144.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var schema242 = { "enum": ["post_message", "request_reply", "cancel_turn", "answer_request", "run_step", "skip_step", "run_to", "stop_run_to", "reopen", "offer_hosting", "request_hosting", "attach", "move_hosting", "accept_hosting", "approve_hosting", "rename", "change_settings", "leave_workflow", "resume_workflow", "switch_workflow", "run_on_many", "fork", "save_as_workflow"], "title": "ViewerActionName", "type": "string" };
-var schema243 = { "description": "What a refusal is about, so the web knows whether to offer the action at all.", "enum": ["viewer", "state"], "title": "RefusalConcern", "type": "string" };
+var schema243 = { "description": "What a refusal is about, so the web knows whether to offer the action at all.", "enum": ["viewer", "prerequisite", "state"], "title": "RefusalConcern", "type": "string" };
 var schema244 = { "description": "Why an action is not open to a person now; the web says it, and where it can be done.", "enum": ["closed", "saved_not_host", "not_host", "not_own_route", "turn_open", "request_waiting", "no_comment_permission", "no_propose_permission", "already_host", "no_active_workflow", "step_not_skippable", "step_already_ran"], "title": "ActionRefusal", "type": "string" };
 function validate185(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -26017,7 +26017,7 @@ function validate185(data, { instancePath = "", parentData, parentDataProperty, 
                   }
                   errors++;
                 }
-                if (!(data2 === "viewer" || data2 === "state")) {
+                if (!(data2 === "viewer" || data2 === "prerequisite" || data2 === "state")) {
                   const err1 = { instancePath: instancePath + "/concern", schemaPath: "#/$defs/RefusalConcern/enum", keyword: "enum", params: { allowedValues: schema243.enum }, message: "must be equal to one of the allowed values" };
                   if (vErrors === null) {
                     vErrors = [err1];
