@@ -521,7 +521,10 @@
       "selectors": [
         "ConditionalExpression[test.operator='==='][test.left.property.name='length'][test.right.value=0] > JSXElement.consequent > JSXOpeningElement[name.name='p']",
         "LogicalExpression[operator='&&'][left.operator='==='][left.left.property.name='length'][left.right.value=0] > JSXElement > JSXOpeningElement[name.name='p']",
-        "IfStatement[test.operator='==='][test.left.property.name='length'][test.right.value=0] ReturnStatement > JSXElement > JSXOpeningElement[name.name='p']"
+        "IfStatement[test.operator='==='][test.left.property.name='length'][test.right.value=0] ReturnStatement > JSXElement > JSXOpeningElement[name.name='p']",
+        "ConditionalExpression:has(> LogicalExpression.test[operator='&&']:has(BinaryExpression[operator='==='][left.property.name='length'][right.value=0])) > JSXElement.consequent > JSXOpeningElement[name.name='p']",
+        "IfStatement:has(> LogicalExpression.test[operator='&&']:has(BinaryExpression[operator='==='][left.property.name='length'][right.value=0])) ReturnStatement > JSXElement > JSXOpeningElement[name.name='p']",
+        "LogicalExpression[operator='&&']:has(> LogicalExpression.left[operator='&&']:has(BinaryExpression[operator='==='][left.property.name='length'][right.value=0])) > JSXElement.right > JSXOpeningElement[name.name='p']"
       ],
       "use": "EmptyState (src/ui/feedback/EmptyState.tsx), with a next step where there is one"
     },
@@ -545,8 +548,8 @@
       ],
       "selectors": [
         "NewExpression[callee.name='AbortController']",
-        "CallExpression[callee.name='setTimeout']",
-        "CallExpression[callee.object.name=/^(window|globalThis)$/][callee.property.name='setTimeout']"
+        "CallExpression[callee.name=/^set(Timeout|Interval)$/]",
+        "CallExpression[callee.object.name=/^(window|globalThis)$/][callee.property.name=/^set(Timeout|Interval)$/]"
       ],
       "use": "useLoad (src/shared/loading/) or useSubmission (src/shared/state/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce and page-transition scheduling belong to their named owners; other live or polling timers need a site-specific baseline reason"
     },
