@@ -8,7 +8,7 @@ import type { ApiSchema } from "../../../../api/apiSchema";
 import { processTerm } from "../../../../api/content/processTerms";
 import ReleasePreparation from "./ReleasePreparation";
 
-const fixture = vi.hoisted(() => ({ releasing: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } as Decision }));
+const fixture = vi.hoisted((): { releasing: Decision } => ({ releasing: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({}) }));
 vi.mock("../../../knowledgeData/releases/releasePermission", () => ({ releaseDecision: () => fixture.releasing }));
