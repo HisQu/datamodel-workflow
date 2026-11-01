@@ -12,14 +12,10 @@ from dmw.threads import TurnState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from tests.support import at
 from tests.threads.connector_hub.test_agent_slot_wait import _ask, _free_thread
-from tests.threads.connector_hub.test_connector_hub import (
-    _kinds,
-    _turn_state,
-    _wait_for_running,
-    _workflow_thread,
-)
+from tests.threads.connector_hub.test_connector_hub import _kinds, _turn_state, _workflow_thread
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
+from tests.threads.services.mcp_calls.run_tool_support import reached
 
 if TYPE_CHECKING:
     from tests.threads.support import World
@@ -109,7 +105,7 @@ async def test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore(
         turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
         socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
         # Await the persisted acceptance before deleting the project.
-        await _wait_for_running(world.threads, turn_id)
+        await reached(world, at(socket.of_type("turn.start")[0], "payload"))
 
         world.removed_projects.removed.add(world.project_id)
         if saved:

@@ -56,14 +56,6 @@ async def _turn_state(threads: ThreadsModule, turn_id: str) -> TurnState:
     return turn.state
 
 
-async def _wait_for_running(threads: ThreadsModule, turn_id: str) -> None:
-    async def running() -> TurnState | None:
-        state = await _turn_state(threads, turn_id)
-        return state if state is TurnState.RUNNING else None
-
-    await wait_until(running, "the accepted turn to be RUNNING")
-
-
 async def _kinds(threads: ThreadsModule, loaded: LoadedThread) -> list[str]:
     entries = await threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
     return [entry.kind.value for entry in entries]
@@ -90,7 +82,7 @@ async def test_a_step_runs_once_and_its_result_is_accepted_exactly_once(world: W
 
         socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
         # Await the persisted acceptance before observing RUNNING.
-        await _wait_for_running(world.threads, turn_id)
+        await reached(world, start)
         assert await _turn_state(world.threads, turn_id) is TurnState.RUNNING
 
         socket.push("turn.finished", finished_payload(turn_id))
@@ -305,7 +297,7 @@ async def test_a_result_after_a_reconnect_is_accepted_once(world: World) -> None
         turn_id = str(at(first.of_type("turn.start")[0], "payload", "turn_id"))
         first.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
         # Await the persisted acceptance before disconnecting.
-        await _wait_for_running(world.threads, turn_id)
+        await reached(world, at(first.of_type("turn.start")[0], "payload"))
 
     async with connected(
         world,
@@ -368,7 +360,7 @@ async def test_no_paid_call_is_repeated_after_a_server_restart_mid_turn(world: W
         turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
         socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
         # Await the persisted acceptance before restarting the server.
-        await _wait_for_running(world.threads, turn_id)
+        await reached(world, at(socket.of_type("turn.start")[0], "payload"))
 
     restarted = world.restarted()
     await restarted.recover()
