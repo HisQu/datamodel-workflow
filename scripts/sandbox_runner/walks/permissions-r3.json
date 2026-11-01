@@ -1,0 +1,67 @@
+{
+  "seed": "staged-over-api:tests.e2e.permissions_world",
+  "segments": [
+    {
+      "as": "admin",
+      "locale": "en-GB",
+      "width": 1440,
+      "actions": [
+        {"goto": "@project-settings", "full": true, "dump": true, "shot": "en-access", "wait": 2500},
+        {"goto": "@project-group", "full": true, "dump": true, "shot": "en-group", "wait": 2500},
+        {"goto": "@included-group", "full": true, "dump": true, "shot": "en-included", "wait": 2500},
+        {"goto": "@access-panel", "full": true, "dump": true, "shot": "en-check", "wait": 2500},
+        {"goto": "@project-rules", "full": true, "dump": true, "shot": "en-rules", "wait": 2500},
+        {"goto": "@groups", "full": true, "dump": true, "shot": "en-admin-groups", "wait": 2500},
+        {"goto": "@group", "full": true, "dump": true, "shot": "en-admin-group", "wait": 2500},
+        {"goto": "@installation", "full": true, "shot": "en-admin-installation", "wait": 2500},
+        {"goto": "@accounts", "full": true, "shot": "en-admin-accounts", "wait": 2500}
+      ]
+    },
+    {
+      "as": "admin",
+      "locale": "de-DE",
+      "width": 1440,
+      "actions": [
+        {"goto": "@project-settings", "full": true, "shot": "de-access", "wait": 2500},
+        {"goto": "@project-group", "full": true, "shot": "de-group", "wait": 2500},
+        {"goto": "@included-group", "full": true, "shot": "de-included", "wait": 2500},
+        {"goto": "@access-panel", "full": true, "shot": "de-check", "wait": 2500},
+        {"goto": "@groups", "full": true, "shot": "de-admin-groups", "wait": 2500}
+      ]
+    },
+    {
+      "as": "admin",
+      "locale": "en-GB",
+      "width": 420,
+      "actions": [
+        {"goto": "@project-settings", "full": true, "shot": "en-narrow-access", "wait": 2500},
+        {"goto": "@project-group", "full": true, "shot": "en-narrow-group", "wait": 2500},
+        {"goto": "@access-panel", "full": true, "shot": "en-narrow-check", "wait": 2500}
+      ]
+    },
+    {
+      "as": "lead",
+      "locale": "en-GB",
+      "width": 1440,
+      "actions": [
+        {"goto": "@project-settings", "full": true, "dump": true, "shot": "en-lead-access", "wait": 2500},
+        {"goto": "@project-group", "full": true, "dump": true, "shot": "en-lead-group", "wait": 2500}
+      ]
+    },
+    {
+      "as": "reader",
+      "locale": "en-GB",
+      "width": 1440,
+      "actions": [
+        {"goto": "@project-settings", "full": true, "dump": true, "shot": "en-reader-access", "wait": 2500}
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "width": 1440,
+      "actions": [
+        {"goto": "@invitation", "full": true, "dump": true, "shot": "en-invitation", "wait": 2500}
+      ]
+    }
+  ]
+}
