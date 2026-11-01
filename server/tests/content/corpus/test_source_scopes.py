@@ -11,11 +11,13 @@ from pydantic import TypeAdapter, ValidationError
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode, SourceScope
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.refs import CollectionVersionRef
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
+from tests.content.project.test_document_annotations_bounded import settings as settings  # noqa: PLC0414 - pytest fixture
+from tests.content.project.test_project_change_sets import _proposed
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
-    from dmw.kernel.refs import CollectionVersionRef
 
 ACTOR: Final = UserId.generate()
 SCOPES: Final[TypeAdapter[SourceScope]] = TypeAdapter(SourceScope)
@@ -37,6 +39,24 @@ async def _register(content_module: ContentModule) -> CollectionVersionRef:
         actor=ACTOR,
     )
     return result.version
+
+
+@pytest.mark.asyncio
+async def test_small_pages_hide_no_keys_or_items(content_module: ContentModule) -> None:
+    """Spec: SOT-10a: a two-entry page hides neither later keys nor project items."""
+    version = await _register(content_module)
+    found = await content_module.corpora.find_document_by_key(version, "1/3")
+    assert found is not None
+    assert found.document.key == "1/3"
+    assert await content_module.corpora.find_document_by_key(version, "missing") is None
+    proposal = await _proposed(content_module)
+    version = CollectionVersionRef(
+        collection_id=proposal.record.collection_id, commit=proposal.diff.head
+    )
+    entries = [entry async for entry in content_module.project_content.iter_items(version)]
+    first = await content_module.project_content.list_items(version, offset=0, limit=2)
+    second = await content_module.project_content.list_items(version, offset=2, limit=2)
+    assert entries == [*first.items, *second.items]
 
 
 async def _units(
