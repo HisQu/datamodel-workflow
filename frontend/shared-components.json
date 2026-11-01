@@ -158,7 +158,9 @@
     {
       "id": "http-client",
       "owners": ["api/"],
-      "selectors": ["ImportDeclaration[source.value=/httpClient$/]"],
+      "selectors": [
+        "ImportDeclaration[source.value=/httpClient$/] > ImportSpecifier[imported.name=/^(requestJson|requestBlob|withQuery)$/]"
+      ],
       "use": "a typed client function in src/api/, backed by api/http/httpClient, which owns transport and decoding"
     },
     {
