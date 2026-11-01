@@ -19,7 +19,15 @@ export interface ReviewAction {
   readonly concern: RefusalConcern | null;
 }
 
-const REVIEW_ACTIONS = enumMembers<ReviewActionName>({ approve: true, request_changes: true, scrap: true, merge: true, resubmit: true });
+const REVIEW_ACTIONS = enumMembers<ReviewActionName>({
+  approve: true,
+  request_changes: true,
+  scrap: true,
+  merge: true,
+  resubmit: true,
+  edit: true,
+  request_review: true,
+});
 const REVIEW_REFUSALS = enumMembers<ReviewRefusal>({
   nothing_to_review: true,
   change_set_state: true,

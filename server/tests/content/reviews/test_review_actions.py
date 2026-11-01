@@ -26,7 +26,7 @@ async def _offered(
     review = await content.reviews.review_view(change_set, caller_covered=curates, caller=caller)
     return {
         action.action: action.refusal
-        for action in review_actions(review, may_propose=True, answering=None)
+        for action in review_actions(review, may_propose=True, may_comment=True, answering=None)
     }
 
 
@@ -58,6 +58,8 @@ async def test_an_author_curator_decides_on_their_own_tool_but_their_approval_co
         "scrap": None,
         "merge": "approvals_missing",
         "resubmit": "change_set_state",
+        "edit": None,
+        "request_review": None,
     }
     assert decided.summary.uncovered == (tool,), "the author's approval doesn't count"
 
@@ -71,4 +73,5 @@ async def test_a_curator_of_none_of_the_items_is_refused_every_decision(
     offered = await _offered(content_module, view.record.change_set_id, OTHER_CURATOR, frozenset())
 
     decisions = ("approve", "request_changes", "scrap", "merge")
-    assert offered == {**dict.fromkeys(decisions, "curates_none"), "resubmit": "change_set_state"}
+    refused = {**dict.fromkeys(decisions, "curates_none"), "resubmit": "change_set_state"}
+    assert offered == {**refused, "edit": None, "request_review": None}

@@ -7,7 +7,6 @@ import { getReviewDiscussion } from "../../../api/content/discussionsApi";
 import { listReviewRequests } from "../../../api/content/reviewCollaborationApi";
 import { getReview } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -22,7 +21,7 @@ import DownloadMenu from "../decide/DownloadMenu";
 import FocusPane from "../focus/FocusPane";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
-import type { DecisionAction } from "../state/decisionRules";
+import { allows, type DecisionAction } from "../state/decisionRules";
 import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
@@ -65,7 +64,6 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const language = i18n.resolvedLanguage ?? "en";
   const [search, setSearch] = usePaneQuery();
   const redirect = usePaneRedirect();
-  const projects = useProjects();
   const loadReview = useCallback((signal: AbortSignal) => getReview(changeSetId, signal), [changeSetId]);
   const loadDiscussion = useCallback((signal: AbortSignal) => getReviewDiscussion(changeSetId, signal), [changeSetId]);
   const loadUnits = useCallback((signal: AbortSignal) => getUnits(changeSetId, signal), [changeSetId]);
@@ -109,7 +107,8 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const unitsValue = units.state.status === "loaded" ? units.state.value : null;
   const listing = candidates.state.status === "loaded" ? candidates.state.value : null;
   const changeSetOpen = loaded !== null && (loaded.changeSet.state === "open" || loaded.changeSet.state === "sent_back");
-  const canEdit = changeSetOpen && chosenProjectPermits(projects, "propose_change");
+  // Decided by module B on the change set's own project, not on the one chosen above.
+  const canEdit = loaded !== null && allows(loaded, "edit");
   const inputs = useMemo(
     () =>
       loaded === null || unitsValue === null
@@ -429,7 +428,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               canEdit={canEdit}
               canMark={canMark}
               requests={requests.state.status === "loaded" ? requests.state.value : []}
-              canAsk={changeSetOpen && chosenProjectPermits(projects, "comment")}
+              canAsk={allows(value, "request_review")}
               onEdit={setEditing}
               onDiscussionChanged={discussion.refresh}
               onRequestsChanged={requests.refresh}

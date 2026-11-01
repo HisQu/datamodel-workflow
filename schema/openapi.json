@@ -15619,7 +15619,15 @@
         "type": "object"
       },
       "ReviewActionName": {
-        "enum": ["approve", "request_changes", "scrap", "merge", "resubmit"],
+        "enum": [
+          "approve",
+          "request_changes",
+          "scrap",
+          "merge",
+          "resubmit",
+          "edit",
+          "request_review"
+        ],
         "title": "ReviewActionName",
         "type": "string"
       },
@@ -15701,7 +15709,6 @@
         "additionalProperties": false,
         "properties": {
           "caller_approved_head": {"title": "Caller Approved Head", "type": "boolean"},
-          "caller_can_decide": {"title": "Caller Can Decide", "type": "boolean"},
           "change_set": {"$ref": "#/components/schemas/ChangeSetBody"},
           "check_status": {
             "anyOf": [
@@ -15744,7 +15751,6 @@
           "uncovered_count",
           "check_status",
           "conflict_counts",
-          "caller_can_decide",
           "caller_approved_head",
           "last_decision_at"
         ],

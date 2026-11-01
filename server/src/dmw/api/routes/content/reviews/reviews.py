@@ -265,18 +265,22 @@ async def _review_body(
     historical_review: ImportedReviewBody | None = None,
 ) -> ReviewViewBody:
     """Accounts owns names; membership cannot name an installation or a former member. B
-    decides the caller's actions, with A's permission in the change set's own project and C's
+    decides the caller's actions, with A's permissions in the change set's own project and C's
     answer whether the Run's review step that decides it takes an answer."""
     proposer = view.change_set.record.opened_by
     names = await caller.accounts.users.display_names([proposer])
-    may_propose = await caller.accounts.access.can(
-        caller.principal, Action.PROPOSE_CHANGE, ProjectResource(view.change_set.project_id)
-    )
+    project = ProjectResource(view.change_set.project_id)
+    may = caller.accounts.access.can
     step = application_resources(request).threads.change_set_reviews
-    answering = await step.subject_refusal(view.change_set.record.change_set_id)
+    actions = review_actions(
+        view,
+        may_propose=await may(caller.principal, Action.PROPOSE_CHANGE, project),
+        may_comment=await may(caller.principal, Action.COMMENT, project),
+        answering=await step.subject_refusal(view.change_set.record.change_set_id),
+    )
     return ReviewViewBody.of(
         view,
-        actions=review_actions(view, may_propose=may_propose, answering=answering),
+        actions=actions,
         proposer_name=names.get(proposer),
         historical_review=historical_review,
     )

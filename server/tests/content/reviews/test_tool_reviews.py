@@ -105,7 +105,7 @@ async def test_another_curators_approval_lets_the_author_merge_the_tool(
     )
     allowed = {
         action.action
-        for action in review_actions(as_author, may_propose=True, answering=None)
+        for action in review_actions(as_author, may_propose=True, may_comment=True, answering=None)
         if action.allowed
     }
     assert "merge" in allowed, "offered to the author, as the merge below accepts it"

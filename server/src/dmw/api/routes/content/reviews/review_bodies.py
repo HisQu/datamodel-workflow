@@ -426,7 +426,6 @@ class ReviewListEntryBody(_Body):
     uncovered_count: int
     check_status: CheckStatus | None
     conflict_counts: dict[ConflictLevel, int] | None
-    caller_can_decide: bool
     caller_approved_head: bool
     last_decision_at: datetime | None
     review_subject: ReviewSubjectBody | None = None
@@ -446,7 +445,6 @@ class ReviewListEntryBody(_Body):
                 if counts is not None
                 else None
             ),
-            caller_can_decide=bool(entry.caller_covered),
             caller_approved_head=entry.caller_approved_head,
             last_decision_at=entry.last_decision_at,
             review_subject=ReviewSubjectBody.of(entry.subject),

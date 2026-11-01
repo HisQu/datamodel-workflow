@@ -16,7 +16,7 @@ it.each([
 ])("names review and basis-update effects in %s", async (language, reviewText, basisText) => {
   await i18n.changeLanguage(language);
   const review = fictionalReview();
-  const entry: InboxEntry = { review: { changeSet: review.changeSet, head: review.head, touchedCount: 3, uncoveredCount: 1, checkStatus: "pass", conflictCounts: null, callerCanDecide: true, callerApprovedHead: false, lastDecisionAt: null, reviewSubject: null }, toApprove: true, requests: [], openCandidateCount: 0, sentBack: null };
+  const entry: InboxEntry = { review: { changeSet: review.changeSet, head: review.head, touchedCount: 3, uncoveredCount: 1, checkStatus: "pass", conflictCounts: null, callerApprovedHead: false, lastDecisionAt: null, reviewSubject: null }, toApprove: true, requests: [], openCandidateCount: 0, sentBack: null };
   const render = (basisUpdateId: string | null) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(InboxRows, {
     projectId: "p", section: "waitingForMe", entries: [entry], basisUpdateId,
   }))).replace(/<[^>]+>/gu, " ");
