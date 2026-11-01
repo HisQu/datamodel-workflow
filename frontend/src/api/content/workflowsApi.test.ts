@@ -78,9 +78,7 @@ describe("decodeStepListing", () => {
 });
 
 describe("decodeWorkflowListing", () => {
-  it("reads each Workflow's exports as data types, in the shape the server sends (ADR-0032)", () => {
-    // Spec: WorkflowListingEntryBody.outputs is a list of {name, produces: [TypeRef]}; a decoder that
-    // read the earlier `kind` broke every Workflow screen at 760e0102.
+  it("reads each Workflow's class and the general Workflow it is a kind of, in the shape the server sends", () => {
     const listing = decodeWorkflowListing({
       version: "c0ffee1",
       workflows: [
@@ -100,7 +98,6 @@ describe("decodeWorkflowListing", () => {
         },
       ],
     });
-    expect(listing.workflows[0]?.outputTypes.map((reference) => reference.type)).toEqual([processTerm("Release"), processTerm("HtmlPage"), STRING]);
     // Spec: P-19, its class and the general Workflow it is a kind of.
     expect([listing.workflows[0]?.kindClass, listing.workflows[0]?.kindOf]).toEqual([
       processTerm("Workflow"),

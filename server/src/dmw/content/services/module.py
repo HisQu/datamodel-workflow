@@ -400,7 +400,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
     source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
     corpus_change_sets.on_source_imported(source_connections.imported_into)
-    process_contracts = ProcessContractService(context, project_libraries)
+    process_lifecycles = ProcessLifecycleService(context, project_content, process_items)
+    process_contracts = ProcessContractService(context, project_libraries, process_lifecycles)
     process_ontology = ProcessOntologyUpgrade(
         context,
         project_content=project_content,
@@ -431,7 +432,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         model_closures=ModelClosureService(context),
         process_discovery=ProcessDiscoveryService(context),
         process_graphs=ProcessGraphService(context),
-        process_lifecycles=ProcessLifecycleService(context, project_content, process_items),
+        process_lifecycles=process_lifecycles,
         project_libraries=project_libraries,
         project_starts=ProjectStartService(context, project_content, project_libraries),
         item_usage=ItemUsageService(context, project_content, process_items),

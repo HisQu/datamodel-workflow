@@ -5,8 +5,9 @@ accepts and words every refusal from one table.
 Each module names its actions and refusals with its own enums and subclasses the generic with
 them (C's `ViewerAction`, B's `ReviewAction`, A's `AccessAction`). Its refusal enum extends
 `DecisionRefusal` and says each code's concern. `allowed` and `concern` follow from the
-refusal and are never set on their own. Refusal codes are unique across modules, so one words
-table serves them all.
+refusal and are never set on their own. A per-item precondition, such as each review unit's
+bulk eligibility, serves its refusal alone beside the item. Refusal codes are unique across
+modules, so one words table serves them all.
 """
 
 from __future__ import annotations
