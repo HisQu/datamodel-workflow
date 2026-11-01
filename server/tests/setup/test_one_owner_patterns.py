@@ -1,6 +1,5 @@
 """Spec: F102 §7 B-E (W-01), CP-12/13/17, C-09 and ADR-0026-D6 require jobs to
 stay at their owner. Each pair below reproduces a real past site and a clean look-alike.
-The brief orders tests after registration; the fleet red proof removes registration.
 """
 
 from __future__ import annotations
@@ -145,21 +144,9 @@ def test_a_past_site_is_refused_and_its_look_alike_is_allowed(
 @pytest.mark.parametrize(
     ("rule", "relative", "text"),
     [
-        (
-            "check-admission",
-            "threads/services/output_checks/admission.py",
-            "model_problems(value)\n",
-        ),
-        (
-            "merged-history",
-            "content/versioning/store.py",
-            "store.first_parent_history(head)\n",
-        ),
-        (
-            "scope-grammar",
-            "content/corpus/scopes.py",
-            "from scopes import UnionScope\n",
-        ),
+        ("check-admission", "threads/services/output_checks/a.py", "model_problems(value)\n"),
+        ("merged-history", "content/versioning/a.py", "store.first_parent_history(head)\n"),
+        ("scope-grammar", "content/corpus/a.py", "from scopes import UnionScope\n"),
     ],
 )
 def test_the_declared_owners_can_do_their_job(
