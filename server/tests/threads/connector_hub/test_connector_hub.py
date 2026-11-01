@@ -21,10 +21,11 @@ from dmw.threads.domain.capability_basis import CapabilitySource, RequirementOut
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
 from dmw.threads.protocol.codec import turn_input_digest
-from dmw.threads.protocol.turns import InputBlock, TurnKind
+from dmw.threads.protocol.turns import InputBlock, ProviderContact, TurnKind
 from tests.support import at, each
 from tests.threads.fictional_threads import capability_report, finished_payload
 from tests.threads.hub_support import connected
+from tests.threads.services.mcp_calls.run_tool_support import reached
 from tests.threads.support import FakeConnectorSocket
 
 if TYPE_CHECKING:
@@ -320,6 +321,31 @@ async def test_a_result_before_its_acceptance_counts_as_accepted(world: World) -
         await socket.wait_for("turn.finished.ack")
 
     assert await _turn_state(world.threads, turn_id) is TurnState.COMPLETED
+
+
+async def test_a_result_written_after_an_acceptance_won_the_race_ends_the_record(
+    world: World,
+) -> None:
+    """Spec: threads.md, Turn: the final state follows the `turn_finished` entry, the commit
+    point. Sol (SOT-01b round 2): the server read the turn `dispatched` to fail it, and the
+    connector's acceptance moved it first; the record still reaches the entry's outcome."""
+    loaded = await _workflow_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        read = await world.threads.storage.turns.find(await reached(world, start, "dispatched"))
+        assert read is not None
+        assert read.state is TurnState.DISPATCHED
+        socket.push("turn.accepted", {"turn_id": str(read.turn_id), "attempt": 1})
+        await reached(world, start)
+        assert await _turn_state(world.threads, str(read.turn_id)) is TurnState.RUNNING
+        lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
+        entry = await world.threads.results.fail(read, lost, provider_contact=ProviderContact.NONE)
+
+    turn = await world.threads.storage.turns.find(read.turn_id)
+    assert turn is not None
+    assert (turn.state, turn.finished_entry) == (TurnState.FAILED, entry)
 
 
 async def test_no_paid_call_is_repeated_after_a_server_restart_mid_turn(world: World) -> None:
