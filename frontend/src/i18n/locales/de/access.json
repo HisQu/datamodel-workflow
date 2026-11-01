@@ -72,10 +72,7 @@
   "installationBadge": "Installation",
   "itemCurator_one": "Kuratiert {{count}} Element",
   "itemCurator_other": "Kuratiert {{count}} Elemente",
-  "kind": {
-    "installation": "Gruppe der Installation",
-    "project": "Gruppe dieses Projekts"
-  },
+  "kind": {"installation": "Gruppe der Installation", "project": "Gruppe dieses Projekts"},
   "kinds": {
     "every": "Jede Art",
     "save": "Speichern",

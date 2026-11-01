@@ -72,10 +72,7 @@
   "installationBadge": "installation",
   "itemCurator_one": "Curates {{count}} item",
   "itemCurator_other": "Curates {{count}} items",
-  "kind": {
-    "installation": "Installation group",
-    "project": "This project's group"
-  },
+  "kind": {"installation": "Installation group", "project": "This project's group"},
   "kinds": {
     "every": "Every kind",
     "save": "Save",

@@ -31,9 +31,7 @@
     "states": {"deleted": "Restorable", "purged": "Purged", "purging": "Purge not finished"},
     "title": "Deleted projects"
   },
-  "groups": {
-    "title": "Groups"
-  },
+  "groups": {"title": "Groups"},
   "installation": {
     "changed": "Changed: {{names}}",
     "creatorCurates": "A project's creator curates every kind of item",

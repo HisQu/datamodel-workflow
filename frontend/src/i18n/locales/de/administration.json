@@ -35,9 +35,7 @@
     },
     "title": "Gelöschte Projekte"
   },
-  "groups": {
-    "title": "Gruppen"
-  },
+  "groups": {"title": "Gruppen"},
   "installation": {
     "changed": "Geändert: {{names}}",
     "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",

@@ -86,10 +86,7 @@
       "latestRelease": "Latest release",
       "title": "Export"
     },
-    "members": {
-      "person": "Person",
-      "throughGroup": "through {{group}}"
-    },
+    "members": {"person": "Person", "throughGroup": "through {{group}}"},
     "planned": {
       "notYet": "Not available yet",
       "wholeProject": {
