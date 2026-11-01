@@ -55,3 +55,32 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* A choice's key and its label in both languages: one row each, under the columns' names, where the
+   field has room; stacked, each label naming its language, where it hasn't (WD-1+3 taste round). */
+.app-choice-row {
+  display: grid;
+  gap: 0.25rem 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+
+.app-choice-head {
+  display: none;
+}
+
+
+@container bilingual (min-width: 30rem) {
+  .app-choice-row {
+    grid-template-columns: minmax(6rem, 9rem) repeat(2, minmax(0, 1fr)) auto;
+  }
+
+  .app-choice-head {
+    display: grid;
+  }
+
+  /* The columns' names stand above the rows; each field's own would repeat them. */
+  .app-choice-row .app-choice-cell > label {
+    display: none;
+  }
+}
