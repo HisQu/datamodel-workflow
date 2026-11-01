@@ -135,6 +135,7 @@ async def release_world(processes_world: World) -> AsyncIterator[ReleaseWorld]:
         library_pin_permission=world.pins,
         change_set_curation=world.curation,
         memory_permissions=world.memory_permissions,
+        project_readers=world.project_readers,
         releases=releases,
         release_permission=permission,
     )

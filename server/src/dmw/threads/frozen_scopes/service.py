@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import closing
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -55,18 +55,26 @@ FROZEN_SCOPE_SELECTORS: Final = frozenset(
 """The selectors whose value is a frozen scope (`source_read` pages its units)."""
 
 
+class RunningTurnAccess(Protocol):
+    """Why a turn may not read now, if it may not (`services.turns.turn_access`)."""
+
+    async def refusal(self, turn_id: TurnId, *, sent_before: bool) -> DmwError | None: ...
+
+
 class SourceInputs:
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators, then the rest by keyword
         self,
         content: ContentModule,
         storage: ThreadsStorage,
         *,
+        access: RunningTurnAccess,
         directory: Path,
         maximum_units: int = 200_000,
         knowledge: AcceptedInstanceDataReads | None = None,
     ) -> None:
         self._content = content
         self._storage = storage
+        self._access = access
         self._directory = directory.resolve()
         self._maximum_units = maximum_units
         self._knowledge = knowledge
@@ -177,6 +185,10 @@ class SourceInputs:
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No running tool turn of this connector reads that input.",
             )
+        # The token was issued at the send; whether the turn may still read is asked now.
+        refusal = await self._access.refusal(turn_id, sent_before=True)
+        if refusal is not None:
+            raise refusal
         return request, request.run.inputs[input_name].value
 
     async def allowed(

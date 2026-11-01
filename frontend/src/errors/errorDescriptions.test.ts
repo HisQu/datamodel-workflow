@@ -68,6 +68,13 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: noRuntime })).not.toHaveProperty("namedPc");
   });
 
+  // Spec: SOT-01b: a turn ended because its host may no longer read the project says so; any other refusal keeps "your role".
+  it("reads a turn ended by its host's lost access as that, and other refusals by their code", () => {
+    const ended = { ...problem("permission_denied", 403), details: { reason: "project_access_ended" } };
+    expect(describeUiError({ kind: "problem", problem: ended }).messageKey).toBe("errors.problem.permission_denied.reasons.project_access_ended.message");
+    expect(describeUiError({ kind: "problem", problem: problem("permission_denied", 403) }).messageKey).toBe("errors.problem.permission_denied.message");
+  });
+
   it("shows the connector's reason when an agent is unavailable, such as a missing login (F-2)", () => {
     const notLoggedIn = { ...problem("agent_unavailable", 503), detail: "The agent is not logged in on the host's PC." };
     expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");

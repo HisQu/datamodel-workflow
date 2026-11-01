@@ -215,6 +215,16 @@ class RemovedProjects(Protocol):
         ...
 
 
+class ProjectReaders(Protocol):
+    """Module A's `read_project` for the person a connector turn runs for, its host (Q-42),
+    asked before each send and each source read. Their access ending fails the turn, where a
+    deleted project (`RemovedProjects`) holds it until a restore, so that is asked first."""
+
+    async def may_read(self, project_id: ProjectId, user: UserId) -> bool:
+        """True while `user` is active and may read the project."""
+        ...
+
+
 class ParticipantDirectory(Protocol):
     """Display names of users, for the pending-messages block and preambles (T-6), and of
     projects, for naming a library to a PC owner (connector.md TA-2)."""

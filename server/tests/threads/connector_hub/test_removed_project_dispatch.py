@@ -1,5 +1,5 @@
-"""A deleted project's Threads decide, run and send nothing until it is restored (F121).
-Fictional data only."""
+"""A deleted project's Threads decide, run and send nothing until it is restored (F121); a
+turn whose host may no longer read the project ends instead (SOT-01b). Fictional data only."""
 
 from __future__ import annotations
 
@@ -9,8 +9,11 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.events import ProjectLifecycleChanged
+from dmw.threads import TurnState
+from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from tests.support import at
-from tests.threads.connector_hub.test_connector_hub import _kinds, _workflow_thread
+from tests.threads.connector_hub.test_agent_slot_wait import _ask, _free_thread
+from tests.threads.connector_hub.test_connector_hub import _kinds, _turn_state, _workflow_thread
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 
@@ -46,6 +49,43 @@ async def test_a_deleted_projects_step_waits_for_a_restore(world: World) -> None
     removed.clear()
     async with connected(world) as restored:
         await restored.wait_for("turn.start")
+
+
+async def test_a_turn_whose_host_lost_read_access_ends_on_reconnect_unsent(world: World) -> None:
+    loaded = await _workflow_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+    # Sent, never accepted: a reconnect sends it again while the host may read the project.
+    world.project_readers.ended.add(world.host)
+    tokens_before = dict(world.tokens.issued)
+
+    async with connected(world) as again:
+        await again.until_handled()
+        assert again.of_type("turn.start") == [], "nothing goes to the connector"
+    assert world.tokens.issued == tokens_before, "no new MCP token"
+    assert await _turn_state(world.threads, turn_id) is TurnState.FAILED
+    entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+    (finished,) = (e.payload for e in entries if isinstance(e.payload, TurnFinishedPayload))
+    assert finished.problem is not None
+    assert finished.problem.details == {"reason": "project_access_ended"}
+    assert finished.problem.code == "permission_denied"
+    record = await world.threads.storage.threads.find(loaded.thread.thread_id)
+    assert record is not None
+    assert record.open_turn_id is None, "the Run goes on past the ended turn"
+
+
+async def test_a_reply_refused_at_its_first_send_is_not_requested_again(world: World) -> None:
+    """Its messages are pending again (nothing was paid), so deciding again would loop."""
+    thread_id = await _free_thread(world)
+    world.project_readers.ended.add(world.host)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await _ask(world, thread_id, "Who petitioned?", "ask")
+    assert socket.of_type("turn.start") == []
+    kinds = [e.kind.value for e in await world.threads.reads.entries(thread_id, after=0, limit=99)]
+    assert (kinds.count("turn_requested"), kinds.count("turn_finished")) == (1, 1)
 
 
 @pytest.mark.parametrize("saved", [False, True], ids=["live", "saved"])
