@@ -6,9 +6,9 @@ against `public_origin`, welcome, then every message in order, one at a time. On
 connection per connector: a newer one replaces the older (`replaced`, 4409). A connector
 counts as offline when its socket closes or stays silent for `missed_heartbeats` intervals.
 
-Turns go out as `turn.start` only after their record moved to `dispatched` (the commit
-point of a dispatch); a re-sent `turn.start` keeps its turn ID and attempt, so the
-connector answers it with the turn's state instead of starting it again.
+Turns go out as `turn.start` only after their record granted the frame (`TurnSender.offer`);
+a re-sent `turn.start` keeps its turn ID and attempt, so the connector answers it with the
+turn's state instead of starting it again.
 """
 
 from __future__ import annotations
@@ -19,10 +19,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ConnectorId, TurnId, generate_uuid7
+from dmw.kernel.ids import AgentSessionKey, ConnectorId, generate_uuid7
+from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub import outbound
-from dmw.threads.connector_hub.connection import ConnectorConnection
+from dmw.threads.connector_hub.connection import ConnectorConnection, SentCancel
 from dmw.threads.connector_hub.transport import (
     BinaryFrame,
     CloseCode,
@@ -55,16 +56,17 @@ from dmw.threads.services.turns.presence import OnlineConnector
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
+    from contextlib import AbstractAsyncContextManager
     from datetime import datetime, timedelta
 
     from dmw.kernel.events import ConnectorRevoked
-    from dmw.kernel.ids import ThreadId
+    from dmw.kernel.ids import ThreadId, TurnId
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.handlers import MessageHandlers
     from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
     from dmw.threads.connector_hub.transport import ConnectorSocket, ReceivedFrame
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
@@ -100,6 +102,7 @@ class ConnectorHub:
         "_connections",
         "_handlers",
         "_identity",
+        "_lanes",
         "_now",
         "_policy",
         "_presence",
@@ -125,6 +128,7 @@ class ConnectorHub:
         self._presence = presence
         self._now = now
         self._connections: dict[ConnectorId, ConnectorConnection] = {}
+        self._lanes = KeyedLocks()
         self._connected_listeners: list[Callable[[ConnectorConnection], Awaitable[None]]] = []
         self._handlers: MessageHandlers | None = None
         self._sender: TurnSender | None = None
@@ -400,16 +404,24 @@ class ConnectorHub:
     async def accept_turn(self, turn: TurnRecord) -> TurnRecord | None:
         return await self._require_handlers().accept(turn)
 
-    async def cancel_turn(self, turn: TurnRecord) -> None:
-        if turn.connector_id is None:
-            return
-        connection = self.connection(turn.connector_id)
+    def lane(self, turn_id: TurnId) -> AbstractAsyncContextManager[None]:
+        """One turn's delivery lane in this process (threads.md, Turn; Q-3): a record write
+        that grants a frame and that frame go out before any later write's frame for the
+        same turn, so `turn.cancel` never overtakes the `turn.start` granted before it. Held
+        from the write through the frame, around no remote wait, never inside a Thread's
+        lock. Several hub processes would need the connector's receipts instead."""
+        return self._lanes.held(turn_id)
+
+    async def send_cancel(self, connector_id: ConnectorId, turn_id: TurnId) -> None:
+        """Send `turn.cancel` to the connector, if it is connected; sent again until it
+        answers (`cancels_unacknowledged`), and again on its next `connector.hello`."""
+        connection = self.connection(connector_id)
         if connection is None:
             return
-        connection.cancels_unacknowledged[str(turn.turn_id)] = self._now()
-        await connection.send(
-            outbound.turn_cancel(self._now(), str(turn.turn_id), TurnCancelReason.PARTICIPANT)
-        )
+        now = self._now()
+        frame, message_id = outbound.turn_cancel(now, str(turn_id), TurnCancelReason.PARTICIPANT)
+        connection.cancels_unacknowledged[str(turn_id)] = SentCancel(message_id, now)
+        await connection.send(frame)
 
     async def close_thread_sessions(
         self,
@@ -460,20 +472,6 @@ class ConnectorHub:
                 )
             )
             await connection.close(CloseCode.GOING_AWAY)
-
-    async def cancel_finished(self, connection: ConnectorConnection, running: set[str]) -> None:
-        """Stop each turn the connector still runs whose result the server already recorded,
-        such as one refused after its send (SOT-01b): a later result could no longer count."""
-        for turn_text in running:
-            turn = await self._storage.turns.find(TurnId.parse(turn_text))
-            if turn is not None and turn.finished_entry is not None:
-                await self.send_cancel_again(connection, turn.turn_id)
-
-    async def send_cancel_again(self, connection: ConnectorConnection, turn_id: TurnId) -> None:
-        connection.cancels_unacknowledged[str(turn_id)] = self._now()
-        await connection.send(
-            outbound.turn_cancel(self._now(), str(turn_id), TurnCancelReason.PARTICIPANT)
-        )
 
     def _require_handlers(self) -> MessageHandlers:
         if self._handlers is None:

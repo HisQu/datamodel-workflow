@@ -164,24 +164,27 @@ def heartbeat_ack(now: datetime, in_reply_to: str) -> str:
     )
 
 
-def turn_start(now: datetime, payload: TurnStart | ToolTurnStart) -> str:
+def turn_start(now: datetime, payload: TurnStart | ToolTurnStart, message_id: str) -> str:
+    """`message_id` is the one the turn's record granted the frame under (`last_start`)."""
+    envelope = {**_envelope(now, None), "message_id": message_id}
     return encode_server_message(
-        TurnStartMessage.model_validate(
-            {**_envelope(now, None), "type": "turn.start", "payload": payload}
-        )
+        TurnStartMessage.model_validate({**envelope, "type": "turn.start", "payload": payload})
     )
 
 
-def turn_cancel(now: datetime, turn_id: str, reason: TurnCancelReason) -> str:
-    return encode_server_message(
+def turn_cancel(now: datetime, turn_id: str, reason: TurnCancelReason) -> tuple[str, str]:
+    """The frame and its message ID, which the connector's `turn.cancel.ack` answers."""
+    envelope = _envelope(now, None)
+    frame = encode_server_message(
         TurnCancelMessage.model_validate(
             {
-                **_envelope(now, None),
+                **envelope,
                 "type": "turn.cancel",
                 "payload": TurnCancel(turn_id=turn_id, reason=reason),
             }
         )
     )
+    return frame, str(envelope["message_id"])
 
 
 def turn_finished_ack(now: datetime, turn_id: str, entry_number: int, in_reply_to: str) -> str:

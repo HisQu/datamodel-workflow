@@ -33,8 +33,8 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.threads.domain.entries import HumanInputPayload, UserAuthor
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim

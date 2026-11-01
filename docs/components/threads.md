@@ -422,7 +422,8 @@ stateDiagram-v2
     queued --> dispatched: dispatch
     dispatched --> queued: rejected_retriable
     dispatched --> running: accepted
-    dispatched --> failed: rejected_final
+    queued --> failed: server_failed
+    dispatched --> failed: server_failed
     queued --> cancelled: cancel
     dispatched --> cancelling: cancel
     running --> cancelling: cancel
@@ -434,12 +435,20 @@ stateDiagram-v2
   }
 ```
 
-- A turn record moves only by these events; the final ones are written after the
-  `turn_finished` entry, which is the commit point. Startup completes a record whose entry
-  exists.
+- A turn record moves only by these events, and only its own repository writes it, by one
+  rule set ([As built: the turn record](#as-built-the-turn-record-is-the-only-writer-of-a-turns-status-2026-11-01)).
+  A turn's result is first kept on its record; the first one kept counts, and it blocks every
+  start. The final state and the `turn_finished` entry's number are one write after that
+  entry, which is the commit point; only the end of the path is stored. Startup completes a
+  record whose entry exists or whose result is kept.
 - `rejected_retriable`: the connector is busy; nothing was contacted, and the same turn
-  is sent again as its next attempt. `rejected_final`: agent, LLM, profile or session
-  unavailable; the turn fails with `provider_contact: none`.
+  is sent again as its next attempt. `server_failed`: the server ends a turn no connector
+  started, among them a final rejection (agent, LLM, profile or session unavailable); its
+  `provider_contact` is `none` while the turn is queued, otherwise `possible`, a final
+  rejection's `none`.
+- Beside the states, not edges: a built-in turn's claim (a fencing token and its lease, both
+  set or both absent), a resend of a `dispatched` turn to the same connector before it
+  answered, and a queued turn's wait (for its tool's approval or a free slot).
 
 ```mermaid
 stateDiagram-v2
@@ -1522,3 +1531,69 @@ in the same Thread, as F105's "the same agent thread" asks.
   (`services/process/workflow_preparation.py`).
 - **The web app**: `features/threads/page/switch/` (the inline switch, outputs so far, a free
   Thread's "Choose a Workflow…"), the chooser's card slot in `WorkflowChoice`, and the log line.
+
+## As built: the turn record is the only writer of a turn's status (2026-11-01)
+
+Johannes accepted the design on 1 Nov, about 23:15 ("Yes, with all three defaults",
+[his words](../sources/johannes-intent-2026-10-26.md)): turn record shape 2 with an eager
+upgrade at startup (Q-1), the direct `server_failed` edges (Q-2, N1), and a legacy final record
+with neither entry nor kept result reported and left alone (Q-4). The orchestrator decided
+Q-3 (an in-process lane per turn now), Q-5 and Q-6. The rest of this section (N2, N3, N5 and
+the departures below) is built provisionally, awaiting acceptance.
+
+**One owner.** `TurnRepository.apply` (`persistence/turns.py`) is the only write of a turn
+record. It reads the record, asks the pure `decide` (`domain/turn_control.py`) and writes the
+decided record conditional on its `revision`; a lost write reads and decides again. Callers
+issue commands and hold no conditions of their own. Every row below also needs the turn
+*open*: no kept result and no entry's number.
+
+| Command | Who | Allowed when | Writes |
+|---|---|---|---|
+| `Offer` | dispatch, hello, maintenance | queued (first send) or dispatched to the same connector, not accepted (resend); same attempt; not built-in | `dispatched`, the connector, `last_start` (the frame's message ID) |
+| `Accept` | `turn.accepted` (its attempt), `turn.status` running, the agent's first tool call | dispatched, by its connector | `running`, waits cleared; when cancelling or decided: no move, `turn.cancel` |
+| `Requeue` | retriable `turn.rejected` | dispatched; it answers the newest start (`in_reply_to == last_start`) | `queued`, next attempt, one wait |
+| `Cancel` | a participant | queued, dispatched or running | queued: keeps `cancelled`, `none` (also after a retriable rejection, Q-6); otherwise `cancelling` and `turn.cancel` |
+| `Lease` | built-in claims | claim: queued, no claim; renew: same token; take over: the lease ran out | token and expiry (facts) |
+| `Keep` | every finisher | the connector it was sent to; the holder of the claim's token; a final rejection answering the newest start; a server end whose evidence holds (sent, or an `unknown` answer to this connection's cancel) | the result; a server end's contact: `none` while queued or never started, else `possible` |
+| `Finish` | `TurnResults` after the entry | the entry's number not noted | the final state, the number, nothing kept, no waits |
+
+A later finisher with the right to finish gets the result kept first, never
+`idempotency_key_conflict`; a holder whose claim was taken over is refused (`ClaimLost`).
+
+**Results** (`TurnResults`): `keep`, then `deliver` writes the `turn_finished` (or
+`tool_turn_finished`) entry from the kept result, then `finish`. `recover` completes what a stop
+or a failed write left: at startup every record with no entry's number, by the partial index
+`unfinished_turns` (`created_at`, `_id`; `finished_entry` null); each maintenance sweep, the
+kept results. A taken-over built-in turn is recovered from its entry or outputs, run again
+only where its effect's owner reconciles it and nobody cancelled it (Q-5: a `cancelling` one
+starts no new effect), otherwise `turn_interrupted`.
+
+**Delivery lane** (Q-3): `ConnectorHub.lane(turn_id)` orders one turn's frames in this process:
+an offer holds it from the access check through `turn.start`, a cancel from its write through
+`turn.cancel`. Replies count only as answers to the newest frame they name
+([connector-protocol.md, Delivery](connector-protocol.md#delivery-acknowledgements-and-idempotency)).
+Several hub processes would need the connector's receipts instead.
+
+**Stored turn records, shape 2** (`TURN_RECORD_VERSION`): `turn_record_version`, `revision`,
+`completion` (the kept result; was a tool turn's `recorded_run`, ADR-0026 option A) and
+`last_start`. `recover` runs `upgrade` first: one write per older record, conditional on its
+shape, so a stopped upgrade resumes; it logs "N turn records written in shape 2", which the
+deploy rehearsal checks with the count by shape (D-12). Reads take shape 1 as it is until
+then, and any write upgrades its record. S5: a final record a stop left without its entry's
+number gets it from its entry at startup; one with neither entry nor kept result is logged by
+ID and left alone (Q-4). S8: a built-in turn claimed without a lease or token gets one that ran
+out when it was last written, so the next sweep recovers it as any expired claim. S9 to S11
+need no migration: `connector_id` and `dispatched_at` are never cleared, `cancel_reason` is
+written only by the move to `cancelling`, and a never-sent turn is never `cancelling`.
+
+Departures from the agreed sketch, each built provisionally:
+- Two kinds of kept result, not three: an agent turn's `turn_finished` payload or a tool turn's
+  run, each written by the connector, a built-in tool or the server.
+- A connector's result is kept from any open state of the turn it was sent to, `queued`
+  included, as before; it proves the turn ran.
+- Renewing a lease and keeping a built-in result are conditional on the token alone, as in
+  ADR-0026-D5, not also on an unexpired lease.
+- `rejected_final` is gone: a final rejection is a `server_failed` end.
+- A queued turn's server end, its connector revoked among them, records `none`; it was
+  `possible`.
+- Recovery reads the unfinished records in one query, not in pages.

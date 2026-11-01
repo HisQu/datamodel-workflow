@@ -16,14 +16,14 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ProjectId, ThreadId
+    from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.thread_records import ThreadRecord
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ParticipantDirectory, RemovedProjects
     from dmw.threads.preparation.tool_turns import ToolTurnBuilder
     from dmw.threads.preparation.turn_builder import TurnBuilder
@@ -56,7 +56,9 @@ class TurnDispatcher(Protocol):
         """Send the Thread's queued turn if its host's connector is online."""
         ...
 
-    async def cancel_turn(self, turn: TurnRecord) -> None: ...
+    async def send_cancel(self, connector_id: ConnectorId, turn_id: TurnId) -> None:
+        """Send `turn.cancel` to the connector a turn was sent to."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

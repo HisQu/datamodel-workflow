@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
@@ -17,6 +17,14 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.threads import CloseCode, ReceivedFrame
+
+_ANSWERS: Final = {
+    "turn.accepted": "turn.start",
+    "turn.rejected": "turn.start",
+    "turn.status": "turn.start",
+    "turn.cancel.ack": "turn.cancel",
+}
+"""Connector frames that answer a server frame about the same turn (connector-protocol.md)."""
 
 
 class FakeConnectorSocket:
@@ -54,6 +62,11 @@ class FakeConnectorSocket:
     def push(
         self, message_type: str, payload: Mapping[str, object], in_reply_to: str | None = None
     ) -> str:
+        """Push a frame from the connector. An answer to a turn's frame answers the newest one
+        sent for that turn unless `in_reply_to` names another, as a connector does."""
+        answered = _ANSWERS.get(message_type)
+        if in_reply_to is None and answered is not None:
+            in_reply_to = self._newest(answered, payload.get("turn_id"))
         message_id = str(generate_uuid7())
         self._handled.clear()
         self.inbound.put_nowait(
@@ -78,6 +91,13 @@ class FakeConnectorSocket:
 
     def of_type(self, message_type: str) -> list[dict[str, JsonValue]]:
         return [message for message in self.sent if message["type"] == message_type]
+
+    def _newest(self, message_type: str, turn_id: object) -> str | None:
+        for message in reversed(self.of_type(message_type)):
+            payload = message["payload"]
+            if isinstance(payload, dict) and payload.get("turn_id") == turn_id:
+                return str(message["message_id"])
+        return None
 
     async def wait_for(
         self,

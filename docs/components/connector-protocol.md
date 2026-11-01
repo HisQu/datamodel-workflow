@@ -130,8 +130,14 @@ sequenceDiagram
 - **Lossy messages** (`turn.progress`, `heartbeat`) are never repeated.
 - A repeated `turn.start` for a turn the connector already accepted is answered with
   `turn.status` (its state there), never by starting it again ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journal)).
-- A turn `connector.hello` reports running whose result the server already recorded, such
-  as one refused after its send ([threads.md T-11](threads.md#t-11--resume-never-repeats-paid-calls-fr-wf-6)), gets `turn.cancel`.
+- A turn `connector.hello` reports running whose result the server already decided, such
+  as one refused after its send ([threads.md T-11](threads.md#t-11--resume-never-repeats-paid-calls-fr-wf-6)), gets `turn.cancel`;
+  so does a `turn.accepted` that arrives after the turn's result, one rule for both.
+- The server answers only replies that name its newest frame (`in_reply_to`): a
+  `turn.rejected` moves a turn only as the answer to its newest `turn.start`, and a
+  `turn.cancel.ack` counts only for the `turn.cancel` it names, on the same connection. An
+  `unknown` answer to that cancel proves a never-accepted turn was never started, since the
+  server sends a turn's frames in the order its record granted them ([threads.md, Turn](threads.md#states-and-lifecycle)).
 - A `turn.finished` for a turn the server still holds as `dispatched` (its
   `turn.accepted` was lost) is applied as accepted, then finished.
 - So is a tool call on the MCP endpoint from the turn's own agent session while the turn

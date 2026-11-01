@@ -5,10 +5,12 @@ rehearsal with `--from` proves the Runs list on the data the deployed commit wro
 
 On the old stack: Ada and Konrad (sandbox_runner.accounts), and Ada's project of fictional Runs,
 one of each kind the Runs list shows: a saved Run with notes, a closed one, a Workflow Run that
-waits on its person step, and one whose Workflow completed. On the new stack: each Run's list
-line equals its overview. On either: the stored Thread records by shape, counted inside the
-stack's own server container with its own settings, and on the new one what its `recover` wrote
-(its log). Fictional data only; standard library only, as the deploy scripts.
+waits on its person step, one whose Workflow completed, and one whose step is the server's
+built-in check, a tool turn the server runs on no connector, so a turn record is stored. On
+the new stack: each Run's list line equals its overview. On either: the stored Thread and turn
+records by shape, counted inside the stack's own server container with its own settings, and
+on the new one what its `recover` wrote (its log). Fictional data only; standard library only,
+as the deploy scripts.
 """
 
 from __future__ import annotations
@@ -50,31 +52,64 @@ PERSON_STEP: Final = {
         "response": {"kind": "text"},
     },
 }
-# What the server's `recover` logs at its start (dmw.threads.module.facade).
-_RECOVERED: Final = re.compile(r"(\d+) Threads written in shape (\d+)")
-# Run inside the server's container: the Thread records by stored shape (`projection_version`,
-# dmw.threads.persistence.thread_projection), 0 for a record from before the field. Prints
+CHECK_STEP: Final = {
+    "kind": "step",
+    "definition": {
+        "kind": "tool",
+        "name": "Check the fictional model",
+        "description": "The server's own checks of the bound model version.",
+        "tool": "builtin:run_checks@1",
+        "inputs": {},
+        "input_slots": {},
+        "parameters": {},
+        "propose": None,
+        "requirements": [],
+        "limits": None,
+    },
+}
+# Run inside the server's container: one collection's records by stored shape, its arguments
+# the collection, the shape's field and the shape of a record from before the field. Prints
 # counts only, never a setting's value.
 _STORED_SHAPES: Final = """
-import json, os
+import json, os, sys
 from pathlib import Path
 from pymongo import MongoClient
 from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, load_settings
+collection, field, unversioned = sys.argv[1:4]
 configured = os.environ.get(LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE)
 mongo = load_settings(local_configuration_file=Path(configured) if configured else None).mongo
 client = MongoClient(mongo.connection_url.get_secret_value(), serverSelectionTimeoutMS=10000)
-threads = client[mongo.database_name]["threads_threads"]
+records = client[mongo.database_name][collection]
 shapes = {}
-for group in threads.aggregate([{"$group": {"_id": "$projection_version", "n": {"$sum": 1}}}]):
-    shape = str(group["_id"] or 0)
+for group in records.aggregate([{"$group": {"_id": "$" + field, "n": {"$sum": 1}}}]):
+    shape = str(group["_id"] or unversioned)
     shapes[shape] = shapes.get(shape, 0) + group["n"]
 print(json.dumps(shapes))
 """
 
 
 @dataclass(frozen=True, slots=True)
+class StoredKind:
+    """Stored records a deploy writes in their current shape at startup: `recover` logs
+    "N <label> written in shape K" (dmw.threads.module.facade)."""
+
+    label: str
+    collection: str
+    field: str
+    unversioned: int
+    """The shape of a record stored before the field."""
+
+
+THREADS: Final = StoredKind("Threads", "threads_threads", "projection_version", 0)
+"""dmw.threads.persistence.thread_projection"""
+TURNS: Final = StoredKind("turn records", "threads_turns", "turn_record_version", 1)
+"""dmw.threads.persistence.turns"""
+STORED_KINDS: Final = (THREADS, TURNS)
+
+
+@dataclass(frozen=True, slots=True)
 class Recovered:
-    """What the server's `recover` wrote at its start: how many Threads, in which shape."""
+    """What the server's `recover` wrote at its start: how many records, in which shape."""
 
     written: int
     shape: int
@@ -157,8 +192,53 @@ def _staged_runs(session: _Session) -> dict[str, object]:
     }
     session.call("POST", f"/threads/{completed}/human-inputs", answer)
     _until_completed(session, completed)
-    runs = {"saved": saved, "closed": closed, "waiting": waiting, "completed": completed}
+    checked = _checked_run(session, project, accounts.text_at(content, "collection_id"))
+    runs = {
+        "saved": saved,
+        "closed": closed,
+        "waiting": waiting,
+        "completed": completed,
+        "checked": checked,
+    }
     return {"project": project, "runs": runs}
+
+
+def _checked_run(session: _Session, project: str, collection: str) -> str:
+    """A Run whose one step is the server's built-in check of the bound model version: the
+    server runs its tool turn itself, on no connector, so the old stack stores a turn record.
+    Its checks may pass or fail; the turn ends either way."""
+    body = {
+        "title": "A fictional check step",
+        "edits": [{"operation": "create", "content": CHECK_STEP}],
+    }
+    view = session.call("POST", f"/projects/{project}/content/change-sets", body)
+    workflow = {
+        "kind": "workflow",
+        "name": "Check the fictional model",
+        "description": "One built-in step.",
+        "structure": {"kind": "sequence"},
+        "exports": {},
+        "derived_from": None,
+        "steps": [
+            {
+                "key": "check",
+                "step": _new_item(view, "step"),
+                "role": "main",
+                "start": "automatic",
+                "input_bindings": {},
+            }
+        ],
+    }
+    change_set = accounts.text_at(view, "change_set", "change_set_id")
+    commit = {
+        "expected_head": accounts.text_at(view, "head"),
+        "edits": [{"operation": "create", "content": workflow}],
+    }
+    view = session.call("POST", f"/content/change-sets/{change_set}/commits", commit)
+    version = f"{collection}@{accounts.text_at(view, 'head')}"
+    checked = _start(session, project, "checked", _new_item(view, "workflow"), version)
+    _entry(session, checked, "tool_turn_finished")
+    return checked
 
 
 def _start(session: _Session, project: str, name: str, workflow: str | None, version: str) -> str:
@@ -188,6 +268,11 @@ def _new_item(view: object, kind: str) -> str:
 
 def _person_step_request(session: _Session, thread_id: str) -> int:
     """The entry of the Run's person step request, once its runner wrote it."""
+    return _entry(session, thread_id, "human_step_requested")
+
+
+def _entry(session: _Session, thread_id: str, kind: str) -> int:
+    """The number of the Run's newest entry of `kind`, once it is written."""
     until = time.monotonic() + WAIT_SECONDS
     while time.monotonic() < until:
         page = session.call("GET", f"/threads/{thread_id}/entries?after=0&limit=50")
@@ -195,12 +280,12 @@ def _person_step_request(session: _Session, thread_id: str) -> int:
         found = [
             entry["number"]
             for entry in (entries if isinstance(entries, list) else [])
-            if isinstance(entry, dict) and _at(entry, "payload", "kind") == "human_step_requested"
+            if isinstance(entry, dict) and _at(entry, "payload", "kind") == kind
         ]
         if found and isinstance(found[-1], int):
             return found[-1]
         time.sleep(POLL_SECONDS)
-    message = f"Run {thread_id} wrote no person step request within {WAIT_SECONDS} s"
+    message = f"Run {thread_id} wrote no {kind} entry within {WAIT_SECONDS} s"
     raise SandboxError(message)
 
 
@@ -247,18 +332,21 @@ def _overview(session: _Session, thread_id: str) -> object:
     return _at(session.call("GET", f"/threads/{thread_id}"), "facts", "projection")
 
 
-def recovered(compose: list[str]) -> Recovered:
-    """What the stack's server logged its `recover` wrote; the server may log it after the
-    stack is healthy, so this waits for it."""
+def recovered(compose: list[str], kind: StoredKind) -> Recovered:
+    """What the stack's server logged its `recover` wrote of `kind`; the server may log it
+    after the stack is healthy, so this waits for it."""
+    pattern = re.compile(rf"(\d+) {re.escape(kind.label)} written in shape (\d+)")
     until = time.monotonic() + WAIT_SECONDS
     logs_command = [*compose, "logs", "--no-color", "--no-log-prefix", "server"]
     while True:
         logs = capture(logs_command, timeout=COMMAND_SECONDS)
         for line in logs.stdout.splitlines():
-            if match := _RECOVERED.fullmatch(_message(line)):
+            if match := pattern.fullmatch(_message(line)):
                 return Recovered(written=int(match[1]), shape=int(match[2]))
         if time.monotonic() > until:
-            message = f"the server logged no `N Threads written in shape K` within {WAIT_SECONDS} s"
+            message = (
+                f"the server logged no `N {kind.label} written in shape K` within {WAIT_SECONDS} s"
+            )
             raise SandboxError(message)
         time.sleep(POLL_SECONDS)
 
@@ -273,13 +361,15 @@ def _message(line: str) -> str:
     return message if isinstance(message, str) else ""
 
 
-def stored_shapes(compose: list[str]) -> dict[int, int]:
-    """The stack's stored Thread records, by shape."""
+def stored_shapes(compose: list[str], kind: StoredKind) -> dict[int, int]:
+    """The stack's stored records of `kind`, by shape."""
+    count = [kind.collection, kind.field, str(kind.unversioned)]
     counted = capture(
-        [*compose, "exec", "-T", "server", "python", "-c", _STORED_SHAPES], timeout=COMMAND_SECONDS
+        [*compose, "exec", "-T", "server", "python", "-c", _STORED_SHAPES, *count],
+        timeout=COMMAND_SECONDS,
     )
     if counted.returncode != 0:
-        message = f"the server couldn't count its Thread records: {counted.stderr.strip()[-600:]}"
+        message = f"the server couldn't count its {kind.label}: {counted.stderr.strip()[-600:]}"
         raise SandboxError(message)
     shapes = json.loads(counted.stdout.strip().splitlines()[-1])
     return dict(sorted((int(shape), int(records)) for shape, records in shapes.items()))

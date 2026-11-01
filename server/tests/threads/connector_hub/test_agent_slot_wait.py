@@ -3,33 +3,42 @@ awaiting acceptance). A turn the host's connector has no free slot for waits in 
 and its record, overview and list line say since when, until the connector accepts it. A
 session the connector gave up for another Thread (`evicted`) is closed on the server, so its
 Thread's next turn starts `fresh` with its preamble from the log (T-5); no paid turn runs
-again. Fictional data only."""
+again. A waiting or refused turn the server ends is final only after its result. Fictional
+data only."""
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, TurnId
 from dmw.threads import TurnState, thread_facts
 from dmw.threads.domain.lifecycles import AgentSessionState
 from dmw.threads.domain.thread_status import ThreadDisplayStatus, WaitKind
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
 from dmw.threads.protocol.connector_messages import AGENT_SESSION_EVICTION_FEATURE
-from dmw.threads.protocol.turns import InputPurpose
+from dmw.threads.protocol.turns import InputPurpose, ProviderContact, TurnOutcome
+from dmw.threads.services.thread_log.log import ThreadLog
 from dmw.threads.services.thread_reads.listings import listings_of
+from dmw.threads.services.turns.turn_results import turn_finished_key
 from tests.support import at, each
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from pydantic import JsonValue
 
     from dmw.kernel.ids import ThreadId
-    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads import TurnRecord
+    from dmw.threads.persistence.thread_records import ThreadRecord
+    from dmw.threads.services.thread_log.log import AppendedEntry, EntryDraft
     from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -246,3 +255,129 @@ async def test_a_continue_turn_the_pc_lost_meanwhile_is_asked_again_fresh_and_un
     assert len(requests) == 3, "the first answer stands; only the refused turn is asked again"
     results = await _results(world, thread_id)
     assert [result.provider_contact.value for result in results] == ["confirmed", "none"]
+
+
+async def _waiting(world: World, socket: FakeConnectorSocket, thread_id: ThreadId) -> TurnRecord:
+    """The Thread's turn, back in the queue (no free slot), and free to be sent again."""
+    await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+    await _ask(world, thread_id, _FIRST_QUESTION, "waiting-ask")
+    await socket.wait_for("turn.start")
+    start = at(socket.of_type("turn.start")[0], "payload")
+    _no_free_slot(socket, start)
+    queued = await _record(world, str(at(start, "turn_id")), TurnState.QUEUED)
+    world.clock.advance(timedelta(minutes=1))
+    return queued
+
+
+def _before_its_result(
+    monkeypatch: pytest.MonkeyPatch, turn_id: TurnId, step: Callable[[], Awaitable[object]]
+) -> None:
+    """Run `step` once, as the turn's result entry is about to be appended."""
+    append = ThreadLog.append
+
+    async def step_first(
+        log: ThreadLog, thread: ThreadRecord, draft: EntryDraft, *, expected_last: int | None
+    ) -> AppendedEntry:
+        if draft.idempotency_key == turn_finished_key(turn_id):
+            monkeypatch.setattr(ThreadLog, "append", append)
+            await step()
+        return await append(log, thread, draft, expected_last=expected_last)
+
+    monkeypatch.setattr(ThreadLog, "append", step_first)
+
+
+async def _stop() -> None:
+    raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The fictional database went away.")
+
+
+async def test_a_waiting_turn_cancelled_while_its_failure_is_written_ends_as_written(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: threads.md, Turn: a turn's result is decided once, on its record, before its
+    entry; the final state follows that entry. Sol (turn order, R1-3): a participant cancels a
+    queued turn whose failure the server is writing (outside the turn's delivery lane, as an
+    orphan's or a revoked connector's is)."""
+    thread_id = await _free_thread(world)
+    async with connected(world) as socket:
+        queued = await _waiting(world, socket, thread_id)
+
+        async def cancel() -> None:
+            with contextlib.suppress(DmwError):  # refused or not, the failure decides
+                await world.threads.conversation.cancel_turn(thread_id, queued.turn_id, world.host)
+
+        _before_its_result(monkeypatch, queued.turn_id, cancel)
+        lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
+        await world.threads.results.fail(queued, lost)
+    failed = await _record(world, str(queued.turn_id), TurnState.FAILED)
+    (result,) = await _results(world, thread_id)
+    assert failed.finished_entry is not None
+    assert (result.outcome, result.provider_contact) == (TurnOutcome.FAILED, ProviderContact.NONE)
+    assert result.problem is not None
+    assert result.problem.code == "turn_interrupted"
+
+
+async def test_a_final_rejection_whose_result_is_not_written_is_recorded_at_startup(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: threads.md, Turn (Sol, turn order): the server stops after a final rejection,
+    before its result's entry. The turn is not final without it, and startup records it."""
+    thread_id = await _free_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await _ask(world, thread_id, _FIRST_QUESTION, "reject-ask")
+        await socket.wait_for("turn.start")
+        turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+        _before_its_result(monkeypatch, TurnId.parse(turn_id), _stop)
+        refusal = _problem("agent_unavailable", turn_id, 503, "No fictional agent is set up.")
+        socket.push(
+            "turn.rejected",
+            {"turn_id": turn_id, "attempt": 1, "retriable": False, "problem": refusal},
+        )
+        await socket.until_handled()
+    assert (await _record(world, turn_id, TurnState.DISPATCHED)).finished_entry is None
+    await world.restarted().recover()
+    assert (await _record(world, turn_id, TurnState.FAILED)).finished_entry is not None
+    (result,) = await _results(world, thread_id)
+    assert result.provider_contact is ProviderContact.NONE
+
+
+async def test_a_waiting_turn_being_cancelled_is_not_sent_meanwhile(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: threads.md, Turn: a queued turn cancelled before it was sent ends `cancelled`
+    with `provider_contact: none`. Sol (turn order, fix round 1): a dispatch comes between
+    the cancel's decision and its entry; it sends nothing, so that holds."""
+    thread_id = await _free_thread(world)
+    async with connected(world) as socket:
+        queued = await _waiting(world, socket, thread_id)
+        dispatch = world.threads.connector_hub.dispatch_thread
+        _before_its_result(monkeypatch, queued.turn_id, lambda: dispatch(thread_id))
+        await world.threads.conversation.cancel_turn(thread_id, queued.turn_id, world.host)
+        await socket.until_handled()
+    assert len(socket.of_type("turn.start")) == 1, "not sent while it was being cancelled"
+    (result,) = await _results(world, thread_id)
+    assert (result.outcome, result.provider_contact) == (
+        TurnOutcome.CANCELLED,
+        ProviderContact.NONE,
+    )
+
+
+async def test_a_cancel_the_server_stopped_in_is_completed_at_startup(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: threads.md, Turn: startup completes a turn whose result was decided before a
+    stop (Sol, turn order, fix round 1: a queued cancel stopped before its entry)."""
+    thread_id = await _free_thread(world)
+    async with connected(world) as socket:
+        queued = await _waiting(world, socket, thread_id)
+        _before_its_result(monkeypatch, queued.turn_id, _stop)
+        with pytest.raises(DmwError):
+            await world.threads.conversation.cancel_turn(thread_id, queued.turn_id, world.host)
+    await world.restarted().recover()
+    turn = await _record(world, str(queued.turn_id), TurnState.CANCELLED)
+    assert turn.finished_entry is not None
+    (result,) = await _results(world, thread_id)
+    assert (result.outcome, result.provider_contact) == (
+        TurnOutcome.CANCELLED,
+        ProviderContact.NONE,
+    )

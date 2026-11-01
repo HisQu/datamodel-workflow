@@ -6,9 +6,10 @@ One sweep, run every few seconds by the module, and directly by tests with their
    saved; that connector's agent sessions close and their tokens are revoked.
 2. A turn sent to a connector that has been offline for `turn_orphan_timeout_seconds`
    failed with `connector_lost` and `provider_contact: possible`; never repeated.
-3. A `turn.start` without an answer after `turn_dispatch_timeout_seconds` is sent again,
-   and so is an unanswered `turn.cancel`.
-4. Queued turns of live Threads go out once their connector is online.
+3. A result kept on a turn's record whose delivery a failed write cut off is delivered.
+4. A `turn.start` without an answer after `turn_dispatch_timeout_seconds` is offered again,
+   and an unanswered `turn.cancel` sent again.
+5. Queued turns of live Threads go out once their connector is online.
 """
 
 from __future__ import annotations
@@ -20,8 +21,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.entries import HostingReason
 from dmw.threads.domain.lifecycles import ThreadState, TurnState
+from dmw.threads.domain.turn_control import ServerEnd
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
-from dmw.threads.protocol.turns import ProviderContact
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -60,6 +61,8 @@ class HubMaintenance:
     async def sweep(self) -> None:
         await self._save_threads_after_grace()
         await self._fail_orphans()
+        for thread_id in await self._parts.results.recover(kept_only=True):
+            await self._parts.runner.advance(thread_id)
         await self._send_again()
         await self._dispatch_queued()
 
@@ -93,15 +96,11 @@ class HubMaintenance:
                 < parts.hub.policy.turn_orphan_timeout
             ):
                 continue
-            await parts.results.fail(
-                turn,
-                DmwError(
-                    ErrorCode.CONNECTOR_LOST,
-                    "The host's connector did not return during the turn.",
-                ),
-                provider_contact=ProviderContact.POSSIBLE,
+            lost = DmwError(
+                ErrorCode.CONNECTOR_LOST, "The host's connector did not return during the turn."
             )
-            await parts.runner.advance(turn.thread_id)
+            if await parts.results.fail(turn, lost, end=ServerEnd(sent_only=True)) is not None:
+                await parts.runner.advance(turn.thread_id)
 
     async def _send_again(self) -> None:
         parts = self._parts
@@ -114,11 +113,11 @@ class HubMaintenance:
             if connection is None or turn.dispatched_at is None:
                 continue
             if now - turn.dispatched_at >= timeout:
-                await parts.sender.send(connection, turn, first=False)
+                await parts.sender.offer(connection, turn)
         for connection in parts.hub.connections():
-            for turn_text, sent_at in list(connection.cancels_unacknowledged.items()):
-                if now - sent_at >= timeout:
-                    await parts.hub.send_cancel_again(connection, TurnId.parse(turn_text))
+            for turn_text, sent in list(connection.cancels_unacknowledged.items()):
+                if now - sent.sent_at >= timeout:
+                    await parts.hub.send_cancel(connection.connector_id, TurnId.parse(turn_text))
 
     async def _dispatch_queued(self) -> None:
         parts = self._parts

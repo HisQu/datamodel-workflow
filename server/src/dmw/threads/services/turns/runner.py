@@ -69,7 +69,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import Author, ThreadEntry
-    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.turns.runner_parts import (
         RunnerParts,
