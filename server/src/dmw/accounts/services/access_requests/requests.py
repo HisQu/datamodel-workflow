@@ -233,7 +233,8 @@ class AccessRequestService:
             # in the group, which this decider may decide on their own; say so (Sol R3, N1).
             raise DmwError(
                 lost.code,
-                f"{lost.message} The person is in the group now; take them out if that isn't wanted.",
+                f"{lost.message} The person is in the group now; take them out if that "
+                "isn't wanted.",
                 details={**lost.details, "joined_group": str(group_id)},
                 cause=lost,
             ) from lost
