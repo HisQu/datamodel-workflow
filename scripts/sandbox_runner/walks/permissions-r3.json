@@ -80,7 +80,10 @@
           "goto": "@project-settings",
           "shot": "en-reader-access",
           "wait": 2500
-        }
+        },
+        {"full": true, "goto": "@project-general", "shot": "en-reader-general", "wait": 2500},
+        {"click": "Release…", "exact": true, "role": "button", "wait": 1200},
+        {"dump": true, "full": true, "shot": "en-reader-blocked", "wait": 800}
       ],
       "as": "reader",
       "locale": "en-GB",

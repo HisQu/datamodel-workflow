@@ -260,6 +260,15 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         for language in ("en", "de")
     }
 
+    # The reader asks to propose changes, so the register's Access has a request to decide (GS-8).
+    api.call(
+        "POST",
+        "/accounts/access-requests",
+        {"project_id": register, "needs": "propose", "reason": "To correct the transcriptions"},
+        status=201,
+        token=api.sign_in(READER[0]),
+    )
+
     def persona(person: tuple[str, str]) -> dict[str, str]:
         return {"email": person[0], "name": person[1], "password": PASSWORD}
 
@@ -275,6 +284,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         "included-group": f"{access}/groups/{historians}",
         "access-panel": f"{access}?person={users[BY_GROUP[0]]}",
         "project-rules": f"/projects/{register}/settings/rules",
+        "project-general": f"/projects/{register}/settings/general",
         "invitation": f"/invitation#token={preview}",
         **{
             f"accept-{language}": f"/invitation#token={token}"
