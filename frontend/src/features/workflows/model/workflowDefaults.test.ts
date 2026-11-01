@@ -94,6 +94,12 @@ describe("a Workflow default given in the editor", () => {
     expect(workflowChanges(stored, edited)).toEqual([]);
   });
 
+  it("stores no input of the opened version while a wire fills it (Sol r3)", () => {
+    const stored: WorkflowContent = { ...OPENED, declared_inputs: [input("first.draft", "A."), input("second.draft")] };
+    const wired = settledInputs(workflowDraft(stored, { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } }), stored);
+    expect(wired.declared_inputs).toEqual([input("first.draft", "A.")]);
+  });
+
   it("keeps newer edits when B's list is a check behind the draft (Sol r1)", () => {
     const stored: WorkflowContent = { ...OPENED, declared_inputs: [input("first.draft", "A.")] };
     // B's list from a check before the first default changed and before `second` was removed.

@@ -101,24 +101,31 @@ function stepKeyOf(destination: string): string {
 }
 
 /**
- * The draft as it is saved, against the version the editor `opened` (WD-1+3 S4-G1, Sol r1 and
- * r2). An input this session stored that a wire now fills is no Workflow input, so a run isn't
- * asked for it; one the opened version stored stays, so wiring it and taking the wire back
- * changes nothing. A Workflow opened without stored inputs, whose inputs reading it derives,
- * stores none while it gives no default, so taking a default back leaves no change behind.
+ * The draft as it is saved, against the version the editor `opened` (WD-1+3 S4-G1, Sol r1 to
+ * r3). An input a wire fills is no Workflow input, so a run isn't asked for it: it is stored
+ * only while no wire fills it. The opened version's inputs come first, in their order and
+ * with the draft's defaults, so wiring one and taking the wire back changes nothing; then
+ * those this session stored. A Workflow opened without stored inputs, whose inputs reading it
+ * derives, stores none while it gives no default, so taking a default back leaves no change.
  */
 export function settledInputs(draft: WorkflowContent, opened: WorkflowContent): WorkflowContent {
-  const stored = draft.declared_inputs;
-  if (stored === undefined || stored === null) return draft;
+  const stored = draft.declared_inputs ?? null;
   const openedInputs = opened.declared_inputs ?? null;
-  const kept = new Set((openedInputs ?? []).map((input) => input.destination));
+  if (stored === null && openedInputs === null) return draft;
+  const keys = new Set(draft.steps.map((step) => step.key));
   const wired = new Set(draft.steps.flatMap((step) => (isStepUse(step) ? Object.keys(step.input_bindings).map((slot) => `${step.key}${DESTINATION_SEPARATOR}${slot}`) : [])));
-  const inputs = stored.filter((input) => kept.has(input.destination) || !wired.has(input.destination));
+  const open = (input: WorkflowInputDeclaration) => !wired.has(input.destination) && keys.has(stepKeyOf(input.destination));
+  const current = new Map((stored ?? []).map((input) => [input.destination, input]));
+  const fromOpened = new Set((openedInputs ?? []).map((input) => input.destination));
+  const inputs = [
+    ...(openedInputs ?? []).filter(open).map((input) => current.get(input.destination) ?? input),
+    ...(stored ?? []).filter((input) => !fromOpened.has(input.destination) && open(input)),
+  ];
   if (openedInputs === null && !inputs.some((input) => input.default !== null && input.default !== undefined)) {
     const { declared_inputs: _derivedOnRead, ...withoutInputs } = draft;
     return withoutInputs;
   }
-  return inputs.length === stored.length ? draft : { ...draft, declared_inputs: inputs };
+  return stored !== null && inputs.length === stored.length && inputs.every((input, index) => input === stored[index]) ? draft : { ...draft, declared_inputs: inputs };
 }
 
 export function isStepUse(step: WorkflowStepEntry): step is StepUseEntry {
