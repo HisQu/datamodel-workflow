@@ -205,6 +205,12 @@
     },
     "permission_denied": {
       "message": "Ihre Rolle erlaubt das in diesem Projekt nicht. Fragen Sie die Projektadministration, wenn Sie es brauchen.",
+      "reasons": {
+        "project_access_ended": {
+          "message": "Der Zug endete, weil sein Host dieses Projekt nicht mehr lesen darf. Die Projektadministration kann den Zugriff zurückgeben.",
+          "title": "Der Host hat keinen Zugriff mehr auf dieses Projekt"
+        }
+      },
       "title": "Nicht erlaubt"
     },
     "permission_profile_unknown": {
