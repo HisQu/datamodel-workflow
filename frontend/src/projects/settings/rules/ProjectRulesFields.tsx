@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { PROJECT_ROLE_CHOICES, type ProjectRole, type ProjectSummary } from "../../../api/projectsApi";
+import { systemGroupName } from "../../../features/access/model/groupNames";
+import { STARTER_GROUP_OF_ROLE } from "../../../features/access/model/starterGroups";
 import { SELF_MERGE_VALUES, type ProjectRuleName, type ProjectRules, type SelfMerge } from "../../../api/settingsApi";
 import HoverHint from "../../../ui/feedback/HoverHint";
 import Field from "../../../ui/forms/Field";
@@ -23,7 +25,7 @@ interface ProjectRulesFieldsProps {
 }
 
 /**
- * A project's rules (accounts.md ST-1): the role new members join with, who may merge their
+ * A project's rules (accounts.md ST-1): the default group when adding people, who may merge their
  * own change per kind of change and role (ADR-0028), personal skills in shared Threads
  * (J-2), publishing releases to the installation's ResearchSpace (F5, module D applies it),
  * which projects may pin it as a library (JD-2) and whether the installation merges its own
@@ -34,6 +36,8 @@ interface ProjectRulesFieldsProps {
 export default function ProjectRulesFields({ rules, pinningChoices, onChange }: ProjectRulesFieldsProps) {
   const { t } = useTranslation();
   const roleName = (role: ProjectRole) => t(`permissionHistory.roles.${role}`);
+  // The rule still stores a role; it is chosen as the starter group that role maps to (GS-5).
+  const defaultGroupName = (role: ProjectRole) => systemGroupName(t, STARTER_GROUP_OF_ROLE[role]);
   const selfMergeName = (value: SelfMerge) => t(`projects.settings.selfMerge.${value}`);
 
   const setMergeValue = (kind: string, role: "contributor" | "projectAdministrator", value: SelfMerge) => {
@@ -47,11 +51,11 @@ export default function ProjectRulesFields({ rules, pinningChoices, onChange }: 
         <Field label={ruleName(t, "new_member_role")} layout="inline">
           {(control) =>
             onChange === undefined ? (
-              <span id={control.id} className="font-semibold">{roleName(rules.newMemberRole)}</span>
+              <span id={control.id} className="font-semibold">{defaultGroupName(rules.newMemberRole)}</span>
             ) : (
               <select {...control} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-xs`} value={rules.newMemberRole}
                 onChange={(event) => { onChange({ ...rules, newMemberRole: event.target.value as ProjectRole }); }}>
-                {PROJECT_ROLE_CHOICES.map((role) => <option key={role} value={role}>{roleName(role)}</option>)}
+                {PROJECT_ROLE_CHOICES.map((role) => <option key={role} value={role}>{defaultGroupName(role)}</option>)}
               </select>
             )
           }

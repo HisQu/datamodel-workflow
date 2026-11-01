@@ -9,6 +9,7 @@ import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { GroupNamer } from "../model/groupNames";
+import { NEEDS_REASON } from "../model/permissionCatalogue";
 
 /** The groups a project's new group may start like (redesign R3-2: from a starter group's set). */
 const STARTERS: ReadonlySet<SystemGroup> = new Set(["readers", "contributors", "curators"]);
@@ -51,7 +52,8 @@ export default function NewGroupDialog({ list, namer, onCreated, onClose }: NewG
       <form id={formId} className="space-y-3 text-sm"
         onSubmit={(event) => {
           event.preventDefault();
-          const grants = list.groups.find((group) => group.groupId === like)?.grants ?? [];
+          // The server's keys are switched on afterwards, with a reason (GS-4); a new group never starts with them.
+          const grants = (list.groups.find((group) => group.groupId === like)?.grants ?? []).filter((grant) => grant.permission !== NEEDS_REASON);
           submit(async () => {
             const groupId = await createGroup(list.projectId, name.trim(), grants, parentId === "" ? null : parentId);
             onClose();

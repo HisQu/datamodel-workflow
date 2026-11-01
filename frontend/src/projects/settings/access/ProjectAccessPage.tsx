@@ -10,6 +10,7 @@ import { useAccessChanges, type AccessChange } from "../../../features/access/ch
 import NewGroupDialog from "../../../features/access/group/NewGroupDialog";
 import GroupList from "../../../features/access/list/GroupList";
 import { groupNamer, type GroupNamer } from "../../../features/access/model/groupNames";
+import { STARTER_GROUP_OF_ROLE } from "../../../features/access/model/starterGroups";
 import PeopleList from "../../../features/access/people/PeopleList";
 import PersonPanel from "../../../features/access/people/PersonPanel";
 import { ACCESS_PERSON_PARAMETER, appPaths } from "../../../shared/routing/appPaths";
@@ -94,7 +95,7 @@ export default function ProjectAccessPage() {
                   <AddMemberField
                     projectId={projectId}
                     groups={addable.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId) }))}
-                    defaultGroupId={addable.find((group) => group.system === "contributors")?.groupId ?? addable[0]?.groupId ?? ""}
+                    defaultGroupId={addable.find((group) => group.system === STARTER_GROUP_OF_ROLE[settings.rules.newMemberRole])?.groupId ?? addable[0]?.groupId ?? ""}
                     onAddToGroup={(groupId, person) => { changes.run(memberAdded(t, { groupId, name: namer.name(groupId) }, { userId: person.userId, name: person.displayName })); }}
                     initialRole={settings.rules.newMemberRole}
                     offeredGroups={invitationGroups}
