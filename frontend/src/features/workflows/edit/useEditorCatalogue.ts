@@ -3,16 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
-import { builtInToolName, type ProcessCatalogue, type StepSummary, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import { builtInToolName, type ProcessCatalogue, type StepPorts, type StepSummary, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readProcessItem } from "../../../api/content/processItemsApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import { readToolInterface } from "../../processAuthoring/steps/useToolInterface";
 import { referenceOf } from "../model/workflowDraft";
-import { stepPorts, subWorkflowPorts, type PortCatalogue, type StepPorts } from "../model/workflowPorts";
-
-/** How deep sub-workflows are read for their exports' kinds; the server's limit is higher. */
-const MAXIMUM_DEPTH = 4;
+import { subWorkflowPorts, type PortCatalogue } from "../model/workflowPorts";
 
 interface Read {
   readonly step: StepSummary | null;
@@ -61,7 +58,7 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
     for (const reference of missing) {
       // A read of a cancelled batch is never kept: one started before a language change would
       // put its words back after the change cleared them (P-21).
-      readVersion(reference, stepCatalogue, controller.signal, 0).then(
+      readVersion(reference, stepCatalogue, controller.signal).then(
         (read) => {
           if (!controller.signal.aborted) {
             setReads((current) => new Map(current).set(reference, read));
@@ -104,11 +101,16 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
   }, [base, reads, requested]);
 }
 
-/** A step's or sub-workflow's summary and ports; a sub-workflow's exports need its own steps. */
-async function readVersion(reference: string, stepCatalogue: StepCatalogue | null, signal: AbortSignal, depth: number): Promise<Read> {
+/**
+ * A step's or sub-workflow's summary and ports: a step's as module B serves them with its
+ * version, a sub-workflow's from the steps its exports name. A pin names one exact version,
+ * whose file holds the pins below it, so a chain of pins ends and needs no depth limit of
+ * its own; B's own limit, `content.maximum_workflow_depth`, is its check's to report.
+ */
+async function readVersion(reference: string, stepCatalogue: StepCatalogue | null, signal: AbortSignal): Promise<Read> {
   const [summary, item] = await Promise.all([readProcessItem(reference, signal), readAuthoredItem(reference, signal)]);
   const content = item.content;
-  if (content?.kind === "step") {
+  if (content?.kind === "step" && summary.kind === "step") {
     const definition = content.definition;
     // An unreadable interface leaves the tool unknown; a cancelled read stays cancelled.
     const tool = definition.kind === "tool"
@@ -120,20 +122,20 @@ async function readVersion(reference: string, stepCatalogue: StepCatalogue | nul
     const outputs = tool === null ? null : Object.fromEntries(Object.entries(tool.outputs).map(([name, output]) => [name, output.kind]));
     const summaryOfTool: ToolSummary | null =
       definition.kind === "tool" && outputs !== null ? { reference: definition.tool, name: builtInToolName(definition.tool) ?? tool?.name ?? definition.tool, outputs, modelUse: null } : null;
-    return { step: summary.kind === "step" ? summary.step : null, workflow: null, ports: stepPorts(definition, outputs), tool: summaryOfTool };
+    return { step: summary.step, workflow: null, ports: summary.step.ports, tool: summaryOfTool };
   }
   if (content?.kind === "workflow" && summary.kind === "workflow") {
-    return { step: null, workflow: summary.workflow, ports: depth >= MAXIMUM_DEPTH ? null : await workflowPortsOf(content.definition, stepCatalogue, signal, depth + 1), tool: null };
+    return { step: null, workflow: summary.workflow, ports: await workflowPortsOf(content.definition, stepCatalogue, signal), tool: null };
   }
   return { step: null, workflow: null, ports: null, tool: null };
 }
 
-async function workflowPortsOf(workflow: WorkflowContent, stepCatalogue: StepCatalogue | null, signal: AbortSignal, depth: number): Promise<StepPorts> {
+async function workflowPortsOf(workflow: WorkflowContent, stepCatalogue: StepCatalogue | null, signal: AbortSignal): Promise<StepPorts> {
   const exported = new Set(Object.values(workflow.exports).map((binding) => binding.from_step));
   const inner = await Promise.all(
     workflow.steps
       .filter((step) => exported.has(step.key))
-      .map(async (step) => [referenceOf(step), (await readVersion(referenceOf(step), stepCatalogue, signal, depth)).ports] as const),
+      .map(async (step) => [referenceOf(step), (await readVersion(referenceOf(step), stepCatalogue, signal)).ports] as const),
   );
   const ports: PortCatalogue = new Map(inner.flatMap(([reference, found]) => (found === null ? [] : [[reference, found] as const])));
   return subWorkflowPorts(workflow, ports);

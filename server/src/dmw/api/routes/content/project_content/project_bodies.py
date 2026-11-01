@@ -14,11 +14,13 @@ from dmw.content.public.process import (
     ArtifactContent,
     CapabilityOverridesContent,
     HumanStepDefinition,
+    InputSlot,
     LabelListContent,
     PromptContent,
     SkillContent,
     StepContent,
     ToolContent,
+    ValueKind,
     WorkflowContent,
     translated,
 )
@@ -44,6 +46,8 @@ from dmw.kernel.reference_texts import GitObjectIdText, VersionRefText
 from dmw.kernel.refs import GitObjectId, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.content.public.project import (
         ItemEdit,
         ProjectEdit,
@@ -292,6 +296,25 @@ class ItemMadeByBody(_Body):
     origin_entries: list[str] = Field(description="`<thread id>#<entry number>` each.")
 
 
+class StepPortsBody(_Body):
+    """What a step version takes and gives in a Workflow (W-6): what an editor binds."""
+
+    inputs: dict[str, InputSlot]
+    outputs: dict[str, list[ValueKind]] | None = Field(
+        description="Each output part with the value kinds it may hold, its response's and its "
+        "tool's included; null while its tool does not read."
+    )
+
+    @classmethod
+    def of(cls, step: StepContent, parts: Mapping[str, frozenset[ValueKind]] | None) -> Self:
+        return cls(
+            inputs=dict(step.definition.slots()),
+            outputs=None
+            if parts is None
+            else {name: sorted(kinds) for name, kinds in parts.items()},
+        )
+
+
 class ItemVersionBody(_Body):
     reference: str
     kind: ProjectItemKind
@@ -326,6 +349,7 @@ class ItemVersionBody(_Body):
         description="Artifacts only: the change set, Thread and Workflow that made this "
         "version; null if it was not merged from a Thread.",
     )
+    ports: StepPortsBody | None = Field(default=None, description="Steps only.")
 
     @classmethod
     def of(cls, item_version: ProjectItemVersion, language: str | None) -> Self:

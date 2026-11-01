@@ -21,11 +21,13 @@ from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
+from dmw.content.process.flattening import step_part_kinds
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skill_rendering import BundledToolSummary, render_skill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
 from dmw.content.process.steps import StepContent
+from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.bindings_edits import bindings_after
@@ -64,8 +66,9 @@ if TYPE_CHECKING:
     from dmw.content.process.catalogue import StepCatalogueListing
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_rules import DefinitionProblem
-    from dmw.content.process.flattening import FlatWorkflow
+    from dmw.content.process.flattening import FlatWorkflow, PartKinds
     from dmw.content.process.skill_rendering import RenderedSkill
+    from dmw.content.process.steps import StepDefinition
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.services.context import ContentContext
@@ -207,6 +210,12 @@ class ProcessItemService(ItemResolution):
                 searched_modules(self._context, version), reference, self._context.item_files
             )
         )
+
+    async def output_parts(self, step: StepDefinition) -> PartKinds | None:
+        """A step's part kinds, as a Workflow binds them (W-6); `None` while its tool is unknown."""
+        pinned = step.tool_reference if isinstance(step, ToolStepDefinition) else None
+        tool = await self.open_tool(pinned) if isinstance(pinned, VersionRef) else None
+        return step_part_kinds(step, lambda _reference: tool, self._context.step_catalogue)
 
     async def run_versions(
         self, workflow: VersionRef, version: CollectionVersionRef

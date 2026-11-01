@@ -248,6 +248,7 @@ from dmw.content.process.workflow_outcomes import (
     OutcomeCondition,
 )
 from dmw.content.process.workflow_purposes import WorkflowPurpose
+from dmw.content.process.workflow_rules import InputFill
 from dmw.content.process.workflows import (
     FORK_POINT_STEP,
     InputBinding,
@@ -338,6 +339,7 @@ __all__ = [
     "HumanStepDefinition",
     "InputBinding",
     "InputDeclaration",
+    "InputFill",
     "InputSlot",
     "InputSource",
     "InputTarget",
