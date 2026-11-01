@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState, KeyedCommit
 from dmw.content.services.context import in_worker_thread
@@ -22,7 +22,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
 
     from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
@@ -30,6 +30,11 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
+
+# Git waits 100 ms for a ref lock by default (`core.filesRefLockTimeout`); a writer holds
+# one only for a compare-and-swap read and a ref write.
+_LOCKED_ATTEMPTS: Final = 10
+_LOCKED_RETRY_SECONDS: Final = 0.01
 
 
 async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
@@ -97,59 +102,54 @@ async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecor
             ):
                 raise
 
-    for attempt in range(10):
-        try:
-            await in_worker_thread(create_branch)
-        except DmwError as error:
-            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT or attempt == 9:
-                raise
-            await asyncio.sleep(0.01)
-        else:
-            return
+    await _tried_while_locked(lambda: in_worker_thread(create_branch))
 
 
 async def commit_initial(
-    context: ContentContext, record: ChangeSetRecord, commit: Callable[[], GitObjectId] | None
-) -> None:
-    """Make the proposal's first commit with `commit` while its branch is at its base,
-    unless an earlier call made it before a stop, or a concurrent one makes it first (it
-    holds the branch's lock meanwhile, so this tries again); then mark the proposal ready."""
+    context: ContentContext,
+    record: ChangeSetRecord,
+    commit: Callable[[], Awaitable[GitObjectId | None]] | None,
+) -> GitObjectId | None:
+    """The branch's head once the proposal's first commit is made: by `commit` while the
+    branch is at its base (`None` from it: nothing to change), unless an earlier call made
+    it before a stop, or a concurrent one makes it first (it holds the branch's lock
+    meanwhile, so this tries again). `None` if the branch is closed."""
     store = context.open_store(record.collection_id)
     branch = change_set_branch_reference(record.change_set_id)
 
-    def commit_or_find() -> GitObjectId | None:
-        head = store.read_reference(branch)
-        return commit() if head == record.base_commit and commit is not None else head
+    async def commit_or_find() -> GitObjectId | None:
+        head = await in_worker_thread(lambda: store.read_reference(branch))
+        if head != record.base_commit or commit is None:
+            return head
+        return await commit() or head
 
-    for attempt in range(10):
+    return await _tried_while_locked(commit_or_find)
+
+
+async def _tried_while_locked[ResultT](work: Callable[[], Awaitable[ResultT]]) -> ResultT:
+    """`work`, tried again while another writer holds or just moved a ref it moves; the
+    conflict stands after about 100 ms, git's own wait for a ref lock."""
+    for _attempt in range(_LOCKED_ATTEMPTS - 1):
         try:
-            head = await in_worker_thread(commit_or_find)
+            return await work()
         except DmwError as error:
-            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT or attempt == 9:
+            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
                 raise
-            await asyncio.sleep(0.01)
-        else:
-            if head is not None:
-                await complete_proposal(context, record, own_head=None, head=head)
-            return
+        await asyncio.sleep(_LOCKED_RETRY_SECONDS)
+    return await work()
 
 
 async def complete_proposal(
-    context: ContentContext,
-    record: ChangeSetRecord,
-    *,
-    own_head: GitObjectId | None,
-    head: GitObjectId,
+    context: ContentContext, record: ChangeSetRecord, *, head: GitObjectId
 ) -> None:
-    """Mark the proposal ready. Its key's first keyed write is `own_head`, the commit the
-    caller made; if an earlier or a concurrent call made it, the first commit after the
-    base on `head`'s line, never a head someone committed since."""
-    if own_head is None:
-        own_head = await in_worker_thread(
-            lambda: first_commit_after(
-                context.open_store(record.collection_id), base=record.base_commit, head=head
-            )
+    """Mark the proposal ready. Its key's first keyed write is the first commit after the
+    base on `head`'s line, whichever call made it, never a head someone committed since;
+    the base if none changed anything."""
+    own_head = await in_worker_thread(
+        lambda: first_commit_after(
+            context.open_store(record.collection_id), base=record.base_commit, head=head
         )
+    )
     keyed = None if record.client_key is None else KeyedCommit(record.client_key, own_head)
     await _rewrite(
         context,

@@ -35,6 +35,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.segmentation import check_segmentation_limits
 from dmw.content.services.change_sets.proposal_retries import (
     commit_initial,
+    complete_proposal,
     ensure_proposal_branch,
     reserve_proposal,
 )
@@ -202,7 +203,7 @@ class CorpusChangeSetService:
         corpus_id, base = record.collection_id, record.base_commit
         store = self._context.open_store(corpus_id)
         branch = change_set_branch_reference(record.change_set_id)
-        commit: Callable[[], GitObjectId] | None = None
+        commit: Callable[[], Awaitable[GitObjectId]] | None = None
         if await in_worker_thread(lambda: store.read_reference(branch)) == base:
             # The branch starts where `main` was at the open; plan again if `main` moved.
             plan = (
@@ -218,16 +219,19 @@ class CorpusChangeSetService:
                 author=actor,
             )
 
-            def commit() -> GitObjectId:
-                return commit_on_branch(
-                    store,
-                    branch=branch,
-                    expected_head=base,
-                    changes=plan.changes,
-                    description=description,
+            async def commit() -> GitObjectId:
+                return await in_worker_thread(
+                    lambda: commit_on_branch(
+                        store,
+                        branch=branch,
+                        expected_head=base,
+                        changes=plan.changes,
+                        description=description,
+                    )
                 )
 
-        await commit_initial(self._context, record, commit)
+        if (head := await commit_initial(self._context, record, commit)) is not None:
+            await complete_proposal(self._context, record, head=head)
         return await self.view(record.change_set_id)
 
     async def corpus_change_set(
