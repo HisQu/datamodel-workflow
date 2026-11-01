@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import { useSession } from "../session/sessionContext";
 import { sessionPermits } from "../session/sessionMachine";
 import { appPaths } from "../shared/routing/appPaths";
+import { ADMINISTRATION_PAGES } from "../features/administration/administrationPages";
 import { useConnectorSetupGlow } from "../features/connectors/setup/useConnectorSetup";
 import { PROFILE_PAGES } from "../features/profile/profilePages";
 import PersonAvatar from "../ui/avatars/PersonAvatar";
@@ -15,8 +16,8 @@ import { classNames } from "../ui/styles/classNames";
  * The account menu (F14, option A; `.local/ux-review/profile-menu/report.md` PM-3, PM-6):
  * the avatar is a menu button that opens and closes on click or tap, never on hover;
  * Escape and a click outside close it (`MenuButton`). Below whose account it is: the person's
- * own pages, as the profile tabs name them (`PROFILE_PAGES`, F79), Administration for
- * administrators, and Sign out.
+ * own pages, as the profile tabs name them (`PROFILE_PAGES`, F79), Administration for anyone
+ * holding one of its installation permissions, and Sign out.
  */
 export default function AccountMenu({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -28,6 +29,8 @@ export default function AccountMenu({ className }: { className?: string }) {
   if (session.status !== "signedIn") return null;
   const { account } = session.session;
   const go = (path: string) => () => { void navigate(path); };
+  // Administration opens on the first of its pages the person may use (GS-2).
+  const administration = ADMINISTRATION_PAGES.find((page) => sessionPermits(session, page.action));
   const sections: MenuSection[] = [
     {
       id: "personal",
@@ -40,9 +43,9 @@ export default function AccountMenu({ className }: { className?: string }) {
     },
     {
       id: "administration",
-      items: sessionPermits(session, "manage_installation")
-        ? [{ id: "administration", label: t("administration.title"), action: { kind: "select", onSelect: go(appPaths.administrationAccounts()) } }]
-        : [],
+      items: administration === undefined
+        ? []
+        : [{ id: "administration", label: t("administration.title"), action: { kind: "select", onSelect: go(administration.path) } }],
     },
     {
       id: "session",
