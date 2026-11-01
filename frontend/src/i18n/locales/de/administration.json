@@ -36,21 +36,6 @@
     "title": "Gelöschte Projekte"
   },
   "groups": {
-    "atTop": "Ganz oben",
-    "change": "Umbenennen oder verschieben",
-    "create": "Anlegen",
-    "delete": "Löschen",
-    "deleteExplained": "Ihre Mitglieder verlieren die Rollen, die Projekte ihr gaben. Gruppen darin müssen zuerst verschoben oder gelöscht werden. Die Berechtigungshistorie behält, was sie innehatte.",
-    "deleteTitle": "Die Gruppe {{name}} löschen?",
-    "inside": "Liegt in",
-    "memberCount_one": "{{count}} Mitglied",
-    "memberCount_other": "{{count}} Mitglieder",
-    "members": "Mitglieder",
-    "name": "Name",
-    "newAccountsJoin": "Neue Konten kommen hierher",
-    "newGroup": "Neue Gruppe",
-    "none": "Noch keine Gruppen.",
-    "save": "Speichern",
     "title": "Gruppen"
   },
   "installation": {
@@ -59,11 +44,10 @@
     "deletedProjectRestoreDays": "Tage, die ein gelöschtes Projekt wiederherstellbar bleibt",
     "deletedProjectRestoreDaysHint": "Erst danach lässt sich ein gelöschtes Projekt endgültig löschen. Eine Änderung gilt für später gelöschte Projekte.",
     "firstStart": "Beim ersten Start aus der Konfigurationsdatei übernommen",
-    "hint": "Was Mitglieder über ihre Projektrollen hinaus dürfen, und mit welchen Regeln neue Projekte beginnen. Jedes Projekt wählt dann innerhalb davon. Jede Änderung braucht eine Begründung.",
+    "hint": "Grenzen, die Gruppen für neue Konten und die Regeln, mit denen neue Projekte beginnen. Jede Änderung braucht eine Begründung.",
     "history": "Änderungen",
     "memberProjectLimit": "Projekte, die ein Mitglied anlegen darf",
     "memberProjectLimitHint": "Leer: unbegrenzt. Für Administratorinnen und Administratoren gilt keine Grenze.",
-    "membersCreateProjects": "Mitglieder dürfen Projekte anlegen",
     "names": {
       "creator_curates": "Ersteller kuratiert",
       "deleted_project_restore_days": "Wiederherstellungsfrist gelöschter Projekte",
@@ -77,10 +61,8 @@
     "newAccountGroupsHint": "Ab jetzt kommt jedes Konto, das aktiv wird, in diese Gruppen.",
     "newProjects": "Neue Projekte beginnen mit",
     "newProjectsHint": "Jedes Projekt kann seine Regeln danach selbst ändern. Eine Änderung hier lässt bestehende Projekte, wie sie sind.",
+    "noGroups": "Noch keine Gruppen der Installation. Legen Sie zuerst unter Gruppen eine an.",
     "none": "Die Installation hat noch keine Einstellungen.",
-    "serverKeyGroups": "Gruppen, die die bezahlten API-Schlüssel des Servers nutzen dürfen",
-    "serverKeyGroupsHint": "Projekte dürfen für die Schlüssel des Servers nur diese Gruppen nennen, und nur ihre Mitglieder laufen dort. Eine zurückgenommene Gruppe gilt sofort nicht mehr.",
-    "serverKeyGroupsNone": "Noch keine Gruppen der Installation. Lege zuerst unter Gruppen eine an.",
     "title": "Einstellungen der Installation"
   },
   "invitations": {

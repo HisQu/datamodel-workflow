@@ -37,9 +37,8 @@
       "field": "Name oder E-Mail-Adresse",
       "help": "Geben Sie einen Namen ein, um jemanden mit Konto hier zu finden, oder eine E-Mail-Adresse, um jemand Neues einzuladen.",
       "invite": "Per E-Mail einladen",
-      "submit": "Zum Projekt hinzufügen",
-      "suggestions": "Passende Konten",
-      "title": "Personen hinzufügen"
+      "submit": "Hinzufügen",
+      "suggestions": "Passende Konten"
     },
     "role": "Rolle im Projekt"
   },
@@ -65,18 +64,6 @@
       "knowledge_data": "Wissensdaten annehmen",
       "process": "Prozess: Prompts, Schritte, Workflows"
     },
-    "curation": {
-      "edit": "Kuratierung…",
-      "editorTitle": "Was {{name}} kuratiert",
-      "everyKind": "Jede Art von Element",
-      "kinds": "Arten von Elementen",
-      "nothing": "Nichts",
-      "save": "Speichern",
-      "singleItemsStay_one": "Die Person kuratiert außerdem {{count}} einzelnes Element. Das bleibt, wie es ist.",
-      "singleItemsStay_other": "Die Person kuratiert außerdem {{count}} einzelne Elemente. Diese bleiben, wie sie sind.",
-      "singleItems_one": "{{count}} einzelnes Element",
-      "singleItems_other": "{{count}} einzelne Elemente"
-    },
     "danger": {
       "confirm": "Projekt löschen",
       "confirmMessage_one": "Das Projekt verschwindet aus allen Listen, und niemand kann es mehr öffnen, auch seine eigenen Administratorinnen und Administratoren nicht. {{count}} Tag lang kann eine Administratorin oder ein Administrator es so wiederherstellen, wie es war.",
@@ -99,55 +86,9 @@
       "latestRelease": "Neueste Veröffentlichung",
       "title": "Exportieren"
     },
-    "groups": {
-      "add": "Aufnehmen",
-      "andMore_one": "und {{count}} weitere Person",
-      "andMore_other": "und {{count}} weitere",
-      "chooseGroup": "Gruppe wählen …",
-      "choosePerson": "Person wählen …",
-      "create": "Anlegen",
-      "delete": "Gruppe löschen",
-      "deleteExplained": "Ihre Mitglieder verlieren die Rolle, die sie ihnen hier gab. Die Berechtigungshistorie behält, was sie innehatte.",
-      "deleteTitle": "Die Gruppe {{name}} löschen?",
-      "giveRole": "Rolle geben",
-      "giveRoleTo": "Einer Gruppe eine Rolle geben",
-      "group": "Gruppe",
-      "members": "Mitglieder",
-      "newGroup": "Neue Gruppe für dieses Projekt",
-      "noCandidates": "Keine weiteren Gruppen zur Wahl",
-      "noMembers": "Noch ist niemand in dieser Gruppe.",
-      "noRole": "Keine Rolle",
-      "nobody": "Noch niemand",
-      "nobodyToAdd": "Alle Mitglieder sind darin",
-      "none": "Noch hat keine Gruppe hier eine Rolle oder kuratiert.",
-      "people": "Personen, für die sie gilt",
-      "projectGroup": "Gruppe dieses Projekts",
-      "putIn": "Jemanden in {{group}} aufnehmen",
-      "roleOf": "Rolle der Gruppe {{name}}",
-      "takeOut": "{{name}} herausnehmen",
-      "title": "Gruppen"
-    },
     "members": {
-      "actions": "Aktionen",
-      "askToChange": "Ändern können das: {{names}}.",
-      "can": "Darf außerdem",
-      "curates": "Kuratiert",
-      "filter": "Person suchen",
-      "lastAdministrator": "Machen Sie zuerst jemand anderen zur Projektadministration",
       "person": "Person",
-      "remove": "Entfernen",
-      "removeExplained": "Die Person verliert ihre Rolle und alles, was sie in diesem Projekt kuratiert. Ihre früheren Freigaben zählen weiter, und der Verlauf der Berechtigungen hält fest, was sie innehatte.",
-      "removeKeepsGroups": "Die Person verliert ihre eigene Rolle und was sie selbst kuratiert. Was ihre Gruppen ihr hier geben, bleibt.",
-      "removeTitle": "{{name}} aus dem Projekt entfernen?",
-      "role": "Rolle",
-      "roleOf": "Rolle von {{name}}",
-      "ruled": {
-        "make_release": "Veröffentlichungen erstellen",
-        "use_server_keys": "API-Schlüssel des Servers nutzen"
-      },
-      "throughGroup": "über {{group}}",
-      "title": "Personen",
-      "yourRole": "Ihre Rolle hier: {{role}}."
+      "throughGroup": "über {{group}}"
     },
     "planned": {
       "notYet": "Noch nicht verfügbar",
@@ -185,11 +126,6 @@
       "pinningProjectsHint": "Aus: Wer diese Bibliothek lesen kann, darf sie in jedem Projekt festlegen, in dem er oder sie Änderungen vorschlagen darf. An: Nur die hier aufgeführten Projekte dürfen einen Pin hinzufügen oder auf eine andere Version setzen. Bestehende Pins behalten ihre Version und funktionieren weiter.",
       "pinningProjectsOnly": "Nur die hier aufgeführten Projekte dürfen dieses Projekt als Bibliothek festlegen",
       "publishToResearchSpaceHint": "Veröffentlichungen lassen sich dann in das ResearchSpace der Installation bringen, wo das Projekt eigene Graphen und Seiten bekommt. Ausschalten nimmt die Seiten des Projekts heraus; seine veröffentlichten Graphen bleiben. Gilt, sobald die Administration ResearchSpace verbunden hat.",
-      "releaseRolesHint": "Eine Veröffentlichung macht die angenommenen Ergebnisse zur nächsten Version des Datensatzes des Projekts; dieselben Personen dürfen sie veröffentlichen. Standardmäßig darf das nur die Projektadministration.",
-      "serverKeyGroupOther": "Gruppe {{id}}",
-      "serverKeyGroupWithdrawn": "{{name}}: Freigabe zurückgenommen, ohne Wirkung; Kreuz entfernen, um sie zu streichen",
-      "serverKeyGroupsHint": "Mitglieder dieser Gruppen lassen ihre Agenten hier über die bezahlten API-Schlüssel des Servers laufen, im Budget des jeweiligen Schlüssels. Alle anderen nutzen den Connector auf ihrem eigenen Rechner. Wählbar sind nur Gruppen, die die Kontoadministration freigegeben hat.",
-      "serverKeyGroupsNone": "Noch ist keine Gruppe für die Schlüssel des Servers freigegeben. Die Kontoadministration gibt Gruppen unter Administration › Installation frei.",
       "title": "Regeln"
     },
     "selfMerge": {
@@ -197,6 +133,13 @@
       "never": "Nie allein",
       "only_when_alone": "Allein, solange einziges Mitglied",
       "only_without_other_curator": "Allein, wenn sonst niemand es kuratiert"
+    },
+    "tabs": {
+      "access": "Zugriff",
+      "general": "Allgemein",
+      "history": "Historie",
+      "label": "Projekteinstellungen",
+      "rules": "Regeln"
     },
     "title": "Einstellungen von {{project}}"
   },

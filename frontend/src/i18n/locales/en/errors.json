@@ -139,6 +139,10 @@
       "message": "This installation has its first administrator already, or no setup token is configured. Sign in instead.",
       "title": "Setup is closed"
     },
+    "group_order_conflict": {
+      "message": "Someone else changed the order meanwhile. The list shows it now; move the group again.",
+      "title": "The order changed meanwhile"
+    },
     "idempotency_key_conflict": {
       "message": "This action was already sent with other content. Reload the Run and do it again.",
       "title": "Sent twice with changes"
@@ -175,8 +179,12 @@
       "message": "Either its owner declined this tool there, or that PC's profile doesn't let tools run. Only the PC's owner can change it: on that PC's approval page, or in its connector settings. The connector's reason is below.",
       "title": "That PC doesn't let this tool run"
     },
+    "last_administrator": {
+      "message": "The installation needs at least one active administrator. Add someone else to Administrators first.",
+      "title": "The last administrator must stay"
+    },
     "last_project_administrator": {
-      "message": "Every project needs at least one project administrator. Make someone else one first.",
+      "message": "Every project's Administrators need at least one active member. Add someone else to them first.",
       "title": "The last project administrator must stay"
     },
     "malformed_request": {

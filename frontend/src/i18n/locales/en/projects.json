@@ -37,9 +37,8 @@
       "field": "Name or email",
       "help": "Type a name to find someone who has an account here, or an email address to invite someone new.",
       "invite": "Invite by email",
-      "submit": "Add to project",
-      "suggestions": "Accounts that match",
-      "title": "Add people"
+      "submit": "Add",
+      "suggestions": "Accounts that match"
     },
     "role": "Role in the project"
   },
@@ -65,18 +64,6 @@
       "knowledge_data": "Accepting knowledge data",
       "process": "Process: prompts, steps, Workflows"
     },
-    "curation": {
-      "edit": "Curation…",
-      "editorTitle": "What {{name}} curates",
-      "everyKind": "Every kind of item",
-      "kinds": "Kinds of item",
-      "nothing": "Nothing",
-      "save": "Save",
-      "singleItemsStay_one": "They also curate {{count}} single item. That stays as it is.",
-      "singleItemsStay_other": "They also curate {{count}} single items. Those stay as they are.",
-      "singleItems_one": "{{count}} single item",
-      "singleItems_other": "{{count}} single items"
-    },
     "danger": {
       "confirm": "Delete project",
       "confirmMessage_one": "The project leaves every list, and nobody can open it any more, its own administrators included. For {{count}} day, an administrator can restore it as it was.",
@@ -99,52 +86,9 @@
       "latestRelease": "Latest release",
       "title": "Export"
     },
-    "groups": {
-      "add": "Put in",
-      "andMore_one": "and {{count}} more",
-      "andMore_other": "and {{count}} more",
-      "chooseGroup": "Choose a group…",
-      "choosePerson": "Choose a person…",
-      "create": "Create",
-      "delete": "Delete group",
-      "deleteExplained": "Its members lose the role it gave them here. The permission history keeps what it held.",
-      "deleteTitle": "Delete the group {{name}}?",
-      "giveRole": "Give role",
-      "giveRoleTo": "Give a group a role",
-      "group": "Group",
-      "members": "Members",
-      "newGroup": "New group for this project",
-      "noCandidates": "No more groups to choose",
-      "noMembers": "Nobody is in this group yet.",
-      "noRole": "No role",
-      "nobody": "Nobody yet",
-      "nobodyToAdd": "Every member is in it",
-      "none": "No group has a role or curates here yet.",
-      "people": "People it reaches",
-      "projectGroup": "This project's group",
-      "putIn": "Put someone into {{group}}",
-      "roleOf": "Role of the group {{name}}",
-      "takeOut": "Take {{name}} out",
-      "title": "Groups"
-    },
     "members": {
-      "actions": "Actions",
-      "askToChange": "Who can change it: {{names}}.",
-      "can": "Also may",
-      "curates": "Curates",
-      "filter": "Find a person",
-      "lastAdministrator": "Make someone else project administrator first",
       "person": "Person",
-      "remove": "Remove",
-      "removeExplained": "They lose their role and what they curate in this project. Their earlier approvals keep counting, and the permission history keeps what they held.",
-      "removeKeepsGroups": "They lose their own role and what they curate themselves. What their groups give them here stays.",
-      "removeTitle": "Remove {{name}} from the project?",
-      "role": "Role",
-      "roleOf": "Role of {{name}}",
-      "ruled": {"make_release": "make releases", "use_server_keys": "use the server's API keys"},
-      "throughGroup": "through {{group}}",
-      "title": "People",
-      "yourRole": "Your role here: {{role}}."
+      "throughGroup": "through {{group}}"
     },
     "planned": {
       "notYet": "Not available yet",
@@ -182,11 +126,6 @@
       "pinningProjectsHint": "Off: whoever can read this library may pin it into any project where they may propose changes. On: only the projects listed here may add a pin or move it to another version. Pins already in place keep their version and keep working.",
       "pinningProjectsOnly": "Only the projects listed here may pin this project as a library",
       "publishToResearchSpaceHint": "Releases can then be published to the installation's ResearchSpace, where the project gets its own graphs and pages. Switching it off takes the project's pages out; its published graphs stay. Applies once an administrator has connected ResearchSpace.",
-      "releaseRolesHint": "A release makes the accepted results the next version of the project's dataset; the same people may publish it. By default only project administrators may.",
-      "serverKeyGroupOther": "Group {{id}}",
-      "serverKeyGroupWithdrawn": "{{name}}: approval withdrawn, no effect; untick to remove",
-      "serverKeyGroupsHint": "Members of these groups run their agents here on the server's paid API keys, within each key's budget. Everyone else runs on their own computer's connector. Only groups an account administrator approved can be chosen.",
-      "serverKeyGroupsNone": "No group is approved for the server's keys yet. An account administrator approves groups in Administration › Installation.",
       "title": "Rules"
     },
     "selfMerge": {
@@ -194,6 +133,13 @@
       "never": "Never alone",
       "only_when_alone": "Alone while the only member",
       "only_without_other_curator": "Alone if nobody else curates it"
+    },
+    "tabs": {
+      "access": "Access",
+      "general": "General",
+      "history": "History",
+      "label": "Project settings",
+      "rules": "Rules"
     },
     "title": "Settings of {{project}}"
   },

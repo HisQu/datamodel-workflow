@@ -32,21 +32,6 @@
     "title": "Deleted projects"
   },
   "groups": {
-    "atTop": "At the top",
-    "change": "Rename or move",
-    "create": "Create",
-    "delete": "Delete",
-    "deleteExplained": "Its members lose the roles projects gave it. Groups inside it must be moved or deleted first. The permission history keeps what it held.",
-    "deleteTitle": "Delete the group {{name}}?",
-    "inside": "Inside",
-    "memberCount_one": "{{count}} member",
-    "memberCount_other": "{{count}} members",
-    "members": "Members",
-    "name": "Name",
-    "newAccountsJoin": "New accounts join",
-    "newGroup": "New group",
-    "none": "No groups yet.",
-    "save": "Save",
     "title": "Groups"
   },
   "installation": {
@@ -55,11 +40,10 @@
     "deletedProjectRestoreDays": "Days a deleted project can be restored",
     "deletedProjectRestoreDaysHint": "Only after them can a deleted project be purged. A change counts for projects deleted afterwards.",
     "firstStart": "Set from the configuration file at the first start",
-    "hint": "What members may do beyond their project roles, and the rules new projects start with. Each project then chooses within them. Every change needs a reason.",
+    "hint": "Limits, the groups new accounts join, and the rules new projects start with. Every change needs a reason.",
     "history": "Changes",
     "memberProjectLimit": "Projects one member may create",
     "memberProjectLimitHint": "Empty: no limit. Administrators have none.",
-    "membersCreateProjects": "Members may create projects",
     "names": {
       "creator_curates": "creator curates",
       "deleted_project_restore_days": "restore period for deleted projects",
@@ -73,10 +57,8 @@
     "newAccountGroupsHint": "From now on, everyone whose account becomes active joins these groups.",
     "newProjects": "New projects start with",
     "newProjectsHint": "Each project can change its own rules afterwards. Changing these leaves existing projects as they are.",
+    "noGroups": "No installation groups yet. Create one under Groups first.",
     "none": "The installation has no settings yet.",
-    "serverKeyGroups": "Groups that may use the server's paid API keys",
-    "serverKeyGroupsHint": "Projects may name only these groups for the server's keys, and only their members run there. Withdrawing a group takes effect at once.",
-    "serverKeyGroupsNone": "No installation groups yet. Create one under Groups first.",
     "title": "Installation settings"
   },
   "invitations": {

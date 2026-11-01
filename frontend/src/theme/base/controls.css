@@ -320,3 +320,48 @@
 .app-icon-subtle {
   color: var(--app-text-faint);
 }
+
+/* An on/off switch (ui/forms/ToggleSwitch): a grant applies at once (permissions revision 3). */
+.app-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 1.25rem;
+  width: 2.25rem;
+  border-radius: 9999px;
+  border: var(--app-border-width) solid var(--app-border-strong);
+  background: var(--app-surface-muted);
+  transition: background var(--app-transition), border-color var(--app-transition);
+}
+
+.app-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  height: 0.875rem;
+  width: 0.875rem;
+  border-radius: 9999px;
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+  transition: transform var(--app-transition);
+}
+
+.app-switch[aria-checked="true"] {
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+}
+
+.app-switch[aria-checked="true"]::after {
+  transform: translateX(1rem);
+}
+
+.app-switch:focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 2px;
+}
+
+.app-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

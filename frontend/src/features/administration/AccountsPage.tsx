@@ -1,8 +1,9 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listAccounts, listPendingAccounts } from "../../api/accountAdministrationApi";
-import { listInstallationGroups } from "../../api/groupsApi";
+import { readAccessList } from "../../api/access/accessApi";
 import { listInvitations } from "../../api/invitationsApi";
+import { groupNamer } from "../access/model/groupNames";
 import InvitationForm from "../../projects/settings/members/InvitationForm";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
@@ -25,7 +26,7 @@ export default function AccountsPage() {
   const { state: invitations, reload: reloadInvitations, refresh: refreshInvitations } = useLoad(loadInvitations);
   const loadAccounts = useCallback((signal: AbortSignal) => listAccounts(signal), []);
   const { state: accounts, reload: reloadAccounts, refresh: refreshAccounts } = useLoad(loadAccounts);
-  const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
+  const loadGroups = useCallback((signal: AbortSignal) => readAccessList(null, signal), []);
   const { state: groups, reload: reloadGroups, refresh: refreshGroups } = useLoad(loadGroups);
   const waiting = invitations.status === "loaded" ? invitations.value.filter((invitation) => invitation.state === "pending") : [];
   return (
@@ -45,7 +46,7 @@ export default function AccountsPage() {
       <LoadStatus state={accounts} loadingLabel={t("common.loading")} onRetry={reloadAccounts} />
       <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reloadGroups} />
       {accounts.status === "loaded" && groups.status === "loaded" ? (
-        <AccountsTable accounts={accounts.value} groups={groups.value} onChanged={refreshGroups} />
+        <AccountsTable accounts={accounts.value} groups={groups.value.groups.filter((group) => group.system !== "everyone")} namer={groupNamer(t, groups.value)} onChanged={refreshGroups} />
       ) : null}
     </div>
   );

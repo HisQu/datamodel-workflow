@@ -15,8 +15,9 @@ import { PROJECT_RULE_NAMES, type ProjectRuleName } from "./settingsApi";
 import { PROJECT_ROLES, type ProjectRole } from "./projectsApi";
 
 /**
- * Which project permissions existed when (Q-67): grants and revocations of memberships, roles
- * and curations, and rule changes with their reason (ST-1), for project administrators. Routes:
+ * Which project permissions existed when (Q-67): changes of groups, their sets, members,
+ * inclusions and order (GS-1 to GS-3), the grants of before the switch, and rule changes with
+ * their reason (ST-1), for those who manage the project's people. Routes:
  * `server/src/dmw/api/routes/accounts/permission_history.py`.
  */
 
@@ -36,6 +37,16 @@ export const PERMISSION_CHANGES = enumMembers<PermissionChange>({
   project_deleted: true,
   project_restored: true,
   project_purged: true,
+  group_made: true,
+  group_changed: true,
+  group_removed: true,
+  group_grants_changed: true,
+  group_member_added: true,
+  group_member_removed: true,
+  group_included: true,
+  group_overrides_changed: true,
+  group_excluded: true,
+  group_order_changed: true,
 });
 
 export interface PermissionEvent {

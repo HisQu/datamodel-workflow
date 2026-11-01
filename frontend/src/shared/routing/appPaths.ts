@@ -48,9 +48,15 @@ export const ROUTE_PATTERNS = {
   administrationInstallation: "/administration/installation",
   administrationResearchSpace: "/administration/researchspace",
   administrationGroups: "/administration/groups",
+  administrationGroup: "/administration/groups/:groupId",
   administrationDeletedProjects: "/administration/deleted-projects",
   projects: "/projects",
   projectSettings: "/projects/:projectId/settings",
+  projectSettingsAccess: "/projects/:projectId/settings/access",
+  projectSettingsGroup: "/projects/:projectId/settings/access/groups/:groupId",
+  projectSettingsRules: "/projects/:projectId/settings/rules",
+  projectSettingsHistory: "/projects/:projectId/settings/history",
+  projectSettingsGeneral: "/projects/:projectId/settings/general",
   /** The chosen project's issues (W-08b). */
   projectIssues: "/issues",
   /** The Documents section (web-app.md WA-7); the code keeps its older name "sources". */
@@ -139,6 +145,9 @@ export const ISSUE_REPORT_REFERENCE_PARAMETER = "reference";
 /** The query parameter of the pairing page that carries the user code. */
 export const PAIRING_USER_CODE_PARAMETER = "user_code";
 
+/** The person whose access panel is open on a project's Access tab. */
+export const ACCESS_PERSON_PARAMETER = "person";
+
 /** Location state passed to the sign-in page, so it can return to where the user was. */
 export interface ReturnAfterSignIn {
   readonly returnTo: string;
@@ -147,6 +156,10 @@ export interface ReturnAfterSignIn {
 export interface OntologyLocation {
   readonly version: string;
   readonly termIri?: string | null;
+}
+
+function projectSettingsPath(projectId: string): string {
+  return `${ROUTE_PATTERNS.projects}/${encodePathSegment(projectId)}/settings`;
 }
 
 export const appPaths = {
@@ -167,8 +180,10 @@ export const appPaths = {
   /** Administrators: what members may do and the rules new projects start with (ST-1). */
   administrationInstallation: () => ROUTE_PATTERNS.administrationInstallation,
   administrationResearchSpace: () => ROUTE_PATTERNS.administrationResearchSpace,
-  /** Administrators: the installation's groups (F18, built provisionally). */
+  /** The installation's groups, first on top (accounts.md GS-1). */
   administrationGroups: () => ROUTE_PATTERNS.administrationGroups,
+  /** One installation group on its own screen. */
+  administrationGroup: (groupId: string) => `${ROUTE_PATTERNS.administrationGroups}/${encodePathSegment(groupId)}`,
   /** Administrators: deleted projects to restore or purge (F121). */
   administrationDeletedProjects: () => ROUTE_PATTERNS.administrationDeletedProjects,
   /** The signed-in user's personal memories (memory.md MEM-7). */
@@ -183,8 +198,16 @@ export const appPaths = {
   /** A help page, and optionally one of its sections as the fragment (WA-6). */
   help: (page: string, section: string | null = null) =>
     `${ROUTE_PATTERNS.help}/${encodePathSegment(page)}${section === null ? "" : `#${section}`}`,
-  /** One project's settings: members, curators, rules and history (web-app.md WA-5). */
-  projectSettings: (projectId: string) => `${ROUTE_PATTERNS.projects}/${encodePathSegment(projectId)}/settings`,
+  /** One project's settings (web-app.md WA-5); it opens on Access. */
+  projectSettings: (projectId: string) => projectSettingsPath(projectId),
+  /** The project's groups and people; with a person, their access panel open. */
+  projectSettingsAccess: (projectId: string, personId: string | null = null) =>
+    `${projectSettingsPath(projectId)}/access${personId === null ? "" : `?${new URLSearchParams({ [ACCESS_PERSON_PARAMETER]: personId }).toString()}`}`,
+  /** One of the project's groups, or an installation group it includes, on its own screen. */
+  projectSettingsGroup: (projectId: string, groupId: string) => `${projectSettingsPath(projectId)}/access/groups/${encodePathSegment(groupId)}`,
+  projectSettingsRules: (projectId: string) => `${projectSettingsPath(projectId)}/rules`,
+  projectSettingsHistory: (projectId: string) => `${projectSettingsPath(projectId)}/history`,
+  projectSettingsGeneral: (projectId: string) => `${projectSettingsPath(projectId)}/general`,
   /** The chosen project's issues; on the DMW project, the problem reports (W-08b). */
   projectIssues: () => ROUTE_PATTERNS.projectIssues,
   sources: () => ROUTE_PATTERNS.sources,

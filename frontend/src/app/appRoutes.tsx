@@ -19,7 +19,8 @@ import TermsPage from "../features/ontology/page/TermsPage";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
 import DeletedProjectsPage from "../features/administration/DeletedProjectsPage";
-import GroupsPage from "../features/administration/GroupsPage";
+import InstallationGroupPage from "../features/administration/groups/InstallationGroupPage";
+import InstallationGroupsPage from "../features/administration/groups/InstallationGroupsPage";
 import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
 import PreferencesPage from "../features/profile/preferences/PreferencesPage";
@@ -48,7 +49,10 @@ import WorkflowPage from "../features/workflows/page/WorkflowPage";
 import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage";
 import { asDetour } from "../shell/detour/detourRoutes";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
-import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
+import ProjectAccessPage from "../projects/settings/access/ProjectAccessPage";
+import ProjectGroupPage from "../projects/settings/access/ProjectGroupPage";
+import ProjectSettingsLayout from "../projects/settings/ProjectSettingsLayout";
+import { GeneralTab, HistoryTab, OpenAccessTab, RulesTab } from "../projects/settings/SettingsTabs";
 import ProjectIssuesPage from "../features/discussion/ProjectIssuesPage";
 import { appPaths, ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
@@ -98,7 +102,18 @@ export const TAB_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.newTab, element: <NewTabPage /> },
       { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
       { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage />, handle: asDetour({}) },
-      { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: asDetour(helpHandle("projectSettings"), appPaths.projects()) },
+      {
+        element: <ProjectSettingsLayout />,
+        handle: asDetour(helpHandle("projectSettings"), appPaths.projects()),
+        children: [
+          { path: ROUTE_PATTERNS.projectSettings, element: <OpenAccessTab /> },
+          { path: ROUTE_PATTERNS.projectSettingsAccess, element: <ProjectAccessPage /> },
+          { path: ROUTE_PATTERNS.projectSettingsGroup, element: <ProjectGroupPage /> },
+          { path: ROUTE_PATTERNS.projectSettingsRules, element: <RulesTab /> },
+          { path: ROUTE_PATTERNS.projectSettingsHistory, element: <HistoryTab /> },
+          { path: ROUTE_PATTERNS.projectSettingsGeneral, element: <GeneralTab /> },
+        ],
+      },
       { path: ROUTE_PATTERNS.projectIssues, element: <ProjectIssuesPage />, handle: asDetour(helpHandle("reviews")) },
       { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
       { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },
@@ -163,7 +178,8 @@ export const TAB_ROUTES: RouteObject[] = [
           { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
           { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("serverKeys") },
           { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
-          { path: ROUTE_PATTERNS.administrationGroups, element: <GroupsPage />, handle: helpHandle("administration") },
+          { path: ROUTE_PATTERNS.administrationGroups, element: <InstallationGroupsPage />, handle: helpHandle("administration") },
+          { path: ROUTE_PATTERNS.administrationGroup, element: <InstallationGroupPage />, handle: helpHandle("administration") },
           { path: ROUTE_PATTERNS.administrationDeletedProjects, element: <DeletedProjectsPage />, handle: helpHandle("administration") },
           { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
         ],

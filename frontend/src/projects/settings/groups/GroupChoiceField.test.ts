@@ -6,9 +6,8 @@ import type { Group } from "../../../api/groupsApi";
 import i18n from "../../../i18n";
 import GroupChoiceField from "./GroupChoiceField";
 
-const KEY_USERS: Group = { groupId: "g-approved", name: "Fictional key users", projectId: null, parentId: null };
-const FORMER: Group = { groupId: "g-withdrawn", name: "Fictional former key users", projectId: null, parentId: null };
-const OTHER: Group = { groupId: "g-other", name: "Fictional readers", projectId: null, parentId: null };
+const HISTORIANS: Group = { groupId: "g-historians", name: "Fictional historians", projectId: null, parentId: null };
+const STUDENTS: Group = { groupId: "g-students", name: "Fictional students", projectId: null, parentId: "g-historians" };
 
 let container: HTMLDivElement;
 let root: Root;
@@ -25,29 +24,29 @@ afterEach(async () => {
   container.remove();
 });
 
-describe("GroupChoiceField for the server's keys (Q-SK-1)", () => {
-  it("offers only approved groups, and shows a named group whose approval was withdrawn as without effect, to remove", async () => {
+// Spec: the groups new accounts join (installation settings, ST-1) name existing groups; a
+// group removed since stays visible while chosen, so the setting can drop it.
+describe("GroupChoiceField", () => {
+  it("names each group by its path, and shows a chosen group that is gone so it can be removed", async () => {
     const onChange = vi.fn();
     await act(async () => {
       root.render(createElement(GroupChoiceField, {
-        legend: "Who may use the server's API keys",
-        hint: "",
+        legend: "New accounts join",
         none: "",
-        groupIds: [FORMER.groupId],
-        groups: [KEY_USERS, FORMER, OTHER],
-        offered: new Set([KEY_USERS.groupId]),
+        groupIds: ["g-gone", HISTORIANS.groupId],
+        groups: [HISTORIANS, STUDENTS],
         onChange,
       }));
       await Promise.resolve();
     });
 
     const labels = [...container.querySelectorAll("label")].map((label) => label.textContent);
-    expect(labels).toEqual(["Fictional key users", "Fictional former key users: approval withdrawn, no effect; untick to remove"]);
-    const withdrawn = container.querySelectorAll("input")[1];
-    expect(withdrawn?.checked).toBe(true);
+    expect(labels).toEqual(["Fictional historians", "Fictional historians › Fictional students", i18n.t("access.removedGroup")]);
+    const gone = container.querySelectorAll("input")[2];
+    expect(gone?.checked).toBe(true);
 
-    await act(async () => { withdrawn?.click(); await Promise.resolve(); });
+    await act(async () => { gone?.click(); await Promise.resolve(); });
 
-    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(onChange).toHaveBeenLastCalledWith([HISTORIANS.groupId]);
   });
 });

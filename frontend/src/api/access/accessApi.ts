@@ -1,0 +1,95 @@
+import type { ApiSchema } from "../apiSchema";
+import { jsonBody, requestJson, requestWithoutContent } from "../http/httpClient";
+import { readInteger, readObject, readString } from "../http/jsonDecoding";
+import { decodeAccessList, decodePersonPanel, grantBody, type AccessList, type Grant, type GrantOverride, type PersonPanel } from "./accessModel";
+
+/**
+ * The routes of groups as permission sets (accounts.md GS-1 to GS-6). A scope is the
+ * installation (`null`) or one project; a group is one resource whatever its scope. Every
+ * change is checked again by the server, which refuses what the viewer may not do.
+ */
+
+const GROUPS_PATH = "/accounts/groups";
+
+/** The scope's groups, first on top, with what each gives and whom it reaches. */
+export function readAccessList(projectId: string | null, signal?: AbortSignal): Promise<AccessList> {
+  return requestJson({ method: "GET", path: projectId === null ? GROUPS_PATH : `${projectPath(projectId)}/access`, signal, decodeResponse: decodeAccessList });
+}
+
+/** One person's access in a project: each permission, and what gives it or would. */
+export function readPersonPanel(projectId: string, userId: string, signal?: AbortSignal): Promise<PersonPanel> {
+  return requestJson({ method: "GET", path: `${projectPath(projectId)}/access/people/${encodeURIComponent(userId)}`, signal, decodeResponse: decodePersonPanel });
+}
+
+/** Writes the whole order against the revision it was read at; returns the new revision. */
+export function reorderGroups(projectId: string | null, groupIds: readonly string[], revision: number): Promise<number> {
+  const body = { group_ids: [...groupIds], revision } satisfies ApiSchema<"GroupOrderBody">;
+  return requestJson({
+    method: "PUT",
+    path: projectId === null ? `${GROUPS_PATH}/order` : `${projectPath(projectId)}/access/order`,
+    body: jsonBody(body),
+    decodeResponse: (response) => readInteger(readObject(response, "order"), "revision"),
+  });
+}
+
+/** Includes an installation group in the project, or sets what it switches on or off there. */
+export function includeGroup(projectId: string, groupId: string, overrides: readonly GrantOverride[], reason: string | null): Promise<void> {
+  const body = {
+    overrides: overrides.map((choice) => ({ ...grantBody(choice), override: choice.override })),
+    reason,
+  } satisfies ApiSchema<"InclusionBody">;
+  return requestWithoutContent({ method: "PUT", path: inclusionPath(projectId, groupId), body: jsonBody(body) });
+}
+
+export function excludeGroup(projectId: string, groupId: string): Promise<void> {
+  return requestWithoutContent({ method: "DELETE", path: inclusionPath(projectId, groupId) });
+}
+
+/** Makes a group at the bottom of the scope's list, or inside an installation group. */
+export function createGroup(projectId: string | null, name: string, grants: readonly Grant[], parentId: string | null = null): Promise<string> {
+  const body = { name, parent_id: parentId, grants: grants.map(grantBody) } satisfies ApiSchema<"GroupCreationBody">;
+  return requestJson({
+    method: "POST",
+    path: projectId === null ? GROUPS_PATH : `${projectPath(projectId)}/groups`,
+    body: jsonBody(body),
+    decodeResponse: (response) => readString(readObject(response, "group"), "group_id"),
+  });
+}
+
+/** Renames a group; for an installation group, also moves it into another (`null`: to the top). */
+export function changeGroup(groupId: string, name: string, parentId: string | null): Promise<void> {
+  const body = { name, parent_id: parentId } satisfies ApiSchema<"GroupChangeBody">;
+  return requestWithoutContent({ method: "PUT", path: groupPath(groupId), body: jsonBody(body) });
+}
+
+/** Sets the group's whole set; switching on the server's keys needs a reason. */
+export function setGroupGrants(groupId: string, grants: readonly Grant[], reason: string | null): Promise<void> {
+  const body = { grants: grants.map(grantBody), reason } satisfies ApiSchema<"GroupGrantsBody">;
+  return requestWithoutContent({ method: "PUT", path: `${groupPath(groupId)}/grants`, body: jsonBody(body) });
+}
+
+/** Removes a group, its members and every project's inclusion of it. */
+export function deleteGroup(groupId: string): Promise<void> {
+  return requestWithoutContent({ method: "DELETE", path: groupPath(groupId) });
+}
+
+export function addGroupMember(groupId: string, userId: string): Promise<void> {
+  const body = { user_id: userId } satisfies ApiSchema<"GroupMemberBody">;
+  return requestWithoutContent({ method: "POST", path: `${groupPath(groupId)}/members`, body: jsonBody(body) });
+}
+
+export function removeGroupMember(groupId: string, userId: string): Promise<void> {
+  return requestWithoutContent({ method: "DELETE", path: `${groupPath(groupId)}/members/${encodeURIComponent(userId)}` });
+}
+
+function groupPath(groupId: string): `/${string}` {
+  return `${GROUPS_PATH}/${encodeURIComponent(groupId)}`;
+}
+
+function projectPath(projectId: string): `/${string}` {
+  return `/projects/${encodeURIComponent(projectId)}`;
+}
+
+function inclusionPath(projectId: string, groupId: string): `/${string}` {
+  return `${projectPath(projectId)}/access/included/${encodeURIComponent(groupId)}`;
+}

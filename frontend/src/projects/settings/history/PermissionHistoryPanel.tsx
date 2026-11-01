@@ -1,37 +1,20 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listPermissionHistory, type PermissionEvent } from "../../../api/permissionHistoryApi";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { itemKindText } from "../../../features/workflows/inputCards/typeWords";
 import { personName, ruleName } from "../settingsTexts";
 import { historyLines, type HistoryLine } from "./historyLines";
 
 /**
- * Which permissions existed when in one project (Q-67): every grant and revocation of a
- * membership, role or curation, and every rule change with its reason, newest first. Shown
- * to those who manage the project's members. Review decisions keep counting after a
- * revocation; this says what the reviewer held then.
+ * Which permissions existed when in one project (Q-67): every change of a group, its set, its
+ * members, an inclusion and the order, the grants of before the switch, and every rule change
+ * with its reason, newest first. The project's History tab, for those who manage its people.
+ * Review decisions keep counting after a revocation; this says what the reviewer held then.
  */
 export default function PermissionHistoryPanel({ projectId }: { projectId: string }) {
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <ExpandableSection
-      title={t("permissionHistory.title")}
-      expanded={expanded}
-      onToggle={() => {
-        setExpanded((open) => !open);
-      }}
-    >
-      {expanded ? <HistoryList projectId={projectId} /> : null}
-    </ExpandableSection>
-  );
-}
-
-function HistoryList({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listPermissionHistory(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);

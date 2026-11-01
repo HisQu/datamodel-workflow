@@ -1,8 +1,6 @@
-import { ACCOUNT_STATES, ACCOUNT_WAITS, type AccountState, type AccountWait } from "./accountsApi";
 import { enumMembers, type ApiSchema } from "./apiSchema";
-import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
-import { readStringList } from "./content/contentDecoders";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { jsonBody, requestJson } from "./http/httpClient";
+import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { readPermittedActions, type PermittedAction } from "./permittedActions";
 
 /**
@@ -104,76 +102,6 @@ export interface ProjectMember {
   readonly lastProjectAdministrator: boolean;
 }
 
-/** A group that gives a person a role or curation in the project. */
-export interface AccessSource {
-  readonly groupId: string;
-  readonly name: string;
-  /** `null`: the group only curates here. */
-  readonly role: ProjectRole | null;
-  readonly curatedKinds: readonly string[];
-}
-
-/**
- * Someone with a role in the project, by their own membership or a group's, as the server
- * answers it (F133): what they hold, from where, and what they may do. Nothing is worked
- * out in the browser.
- */
-export interface PersonAccess {
-  readonly userId: string;
-  readonly displayName: string;
-  readonly email: string;
-  /** The strongest of their own role and their groups'. */
-  readonly role: ProjectRole;
-  /** `null`: only groups give them access. */
-  readonly ownRole: ProjectRole | null;
-  readonly sources: readonly AccessSource[];
-  /** The kinds they curate, their own and their groups'. */
-  readonly curatedKinds: readonly string[];
-  readonly singleItemCurations: number;
-  readonly lastProjectAdministrator: boolean;
-  /** Anything but active: they keep their access and may do nothing (no actions). */
-  readonly accountState: AccountState;
-  /** What a pending account waits for, as the server says; `null` for the others. */
-  readonly waitsFor: AccountWait | null;
-  readonly actions: ReadonlySet<PermittedAction>;
-}
-
-export function listPeopleWithAccess(projectId: string, signal?: AbortSignal): Promise<readonly PersonAccess[]> {
-  return requestJson({
-    method: "GET",
-    path: `/projects/${encodeURIComponent(projectId)}/access`,
-    signal,
-    decodeResponse: (body) => readArray(body, "people with access", (item) => decodePersonAccess(readObject(item, "person"))),
-  });
-}
-
-function decodePersonAccess(person: JsonObject): PersonAccess {
-  const user = readObject(person["user"], "person user");
-  const ownRole = person["own_role"];
-  return {
-    userId: readString(user, "id"),
-    displayName: readString(user, "display_name"),
-    email: readString(user, "email"),
-    role: readOneOf(person, "role", PROJECT_ROLES),
-    ownRole: ownRole === null ? null : readOneOf(person, "own_role", PROJECT_ROLES),
-    sources: readArray(person["sources"], "access sources", (item) => {
-      const source = readObject(item, "access source");
-      return {
-        groupId: readString(source, "group_id"),
-        name: readString(source, "name"),
-        role: source["role"] === null ? null : readOneOf(source, "role", PROJECT_ROLES),
-        curatedKinds: readStringList(source, "curated_kinds"),
-      };
-    }),
-    curatedKinds: readStringList(person, "curated_kinds"),
-    singleItemCurations: readInteger(person, "single_item_curations"),
-    lastProjectAdministrator: readBoolean(person, "last_project_administrator"),
-    accountState: readOneOf(person, "account_state", ACCOUNT_STATES),
-    waitsFor: person["waits_for"] === null ? null : readOneOf(person, "waits_for", ACCOUNT_WAITS),
-    actions: readPermittedActions(person["actions"]),
-  };
-}
-
 /** An account to add (F15): its name and a masked email, never the address itself. */
 export interface AccountSuggestion {
   readonly userId: string;
@@ -208,23 +136,6 @@ export function suggestMembers(projectId: string, query: string, signal?: AbortS
       return { userId: readString(suggestion, "user_id"), displayName: readString(suggestion, "display_name"), emailHint: readString(suggestion, "email_hint") };
     }),
   });
-}
-
-/** Adds an existing account, found through `suggestMembers` (project administrators, F-11). */
-export function addProjectMember(projectId: string, userId: string, role: ProjectRole): Promise<ProjectMember> {
-  const body = { user_id: userId, role } satisfies ApiSchema<"MemberAdditionBody">;
-  return requestJson({ method: "POST", path: membersPath(projectId), body: jsonBody(body), decodeResponse: decodeMember });
-}
-
-/** Changes a member's role; the server keeps at least one project administrator. */
-export function changeMemberRole(projectId: string, userId: string, role: ProjectRole): Promise<ProjectMember> {
-  const body = { role } satisfies ApiSchema<"MemberRoleBody">;
-  return requestJson({ method: "PUT", path: `${membersPath(projectId)}/${encodeURIComponent(userId)}`, body: jsonBody(body), decodeResponse: decodeMember });
-}
-
-/** Removes a member and their curator assignments. */
-export function removeProjectMember(projectId: string, userId: string): Promise<void> {
-  return requestWithoutContent({ method: "DELETE", path: `${membersPath(projectId)}/${encodeURIComponent(userId)}` });
 }
 
 function membersPath(projectId: string): `/${string}` {

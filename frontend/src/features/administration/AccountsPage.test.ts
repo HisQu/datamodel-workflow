@@ -28,7 +28,14 @@ const accounts: User[] = [
   registration,
   account("fictional-c", "Clara", "rejected"),
 ];
-const historians = { group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null, members: [{ user_id: "fictional-z", display_name: "Zoe" }] };
+const historians: ApiSchema<"ListedGroupBody"> = {
+  group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null, system: null, grants: [], overrides: [], effective: [], fixed: [],
+  member_ids: ["fictional-z"], people_ids: ["fictional-z"], manageable: true,
+};
+const installationGroups: ApiSchema<"AccessListBody"> = {
+  project_id: null, revision: 1, groups: [historians], people: [], includable_group_ids: [], givable: [], item_kinds: [],
+  named_groups: [{ group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null }], named_people: [],
+};
 const offer = (overrides: Partial<Offer> = {}): Offer => ({
   id: "fictional-i", email: "gus@example.org", account_role: "member", membership: { project_id: "fictional-p", role: "reader" }, state: "pending",
   invited_by: "fictional-l", invited_at: at, expires_at: "2026-11-05T08:00:00Z", finished_at: null, group_ids: [], approves_account: false,
@@ -72,7 +79,7 @@ beforeEach(async () => {
     }
     if (path.endsWith("/accounts/invitations")) return Response.json(invitations);
     if (path.endsWith("/accounts/groups/fictional-g/members")) return new Response(null, { status: 204 });
-    if (path.endsWith("/accounts/groups")) return Response.json([historians]);
+    if (path.endsWith("/accounts/groups")) return Response.json(installationGroups);
     throw new Error(`Unexpected test request: ${path}`);
   }));
   container = document.createElement("div");

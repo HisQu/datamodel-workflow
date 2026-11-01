@@ -139,6 +139,10 @@
       "message": "Diese Installation hat schon ihre erste Administration, oder es ist kein Einrichtungs-Token konfiguriert. Melden Sie sich stattdessen an.",
       "title": "Die Einrichtung ist geschlossen"
     },
+    "group_order_conflict": {
+      "message": "Jemand anderes hat die Reihenfolge inzwischen geändert. Die Liste zeigt sie jetzt; verschieben Sie die Gruppe noch einmal.",
+      "title": "Die Reihenfolge hat sich inzwischen geändert"
+    },
     "idempotency_key_conflict": {
       "message": "Diese Aktion wurde schon mit anderem Inhalt gesendet. Laden Sie den Durchlauf neu und führen Sie sie erneut aus.",
       "title": "Zweimal mit Änderungen gesendet"
@@ -175,8 +179,12 @@
       "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines Connectors. Der Grund des Connectors steht unten.",
       "title": "Dieser PC lässt das Werkzeug nicht laufen"
     },
+    "last_administrator": {
+      "message": "Die Installation braucht mindestens eine aktive Administration. Fügen Sie zuerst jemand anderen zu „Administrierende“ hinzu.",
+      "title": "Die letzte Administration muss bleiben"
+    },
     "last_project_administrator": {
-      "message": "Jedes Projekt braucht mindestens eine Projektadministration. Ernennen Sie zuerst jemand anderen.",
+      "message": "„Administrierende“ jedes Projekts brauchen mindestens ein aktives Mitglied. Fügen Sie zuerst jemand anderen hinzu.",
       "title": "Die letzte Projektadministration muss bleiben"
     },
     "malformed_request": {

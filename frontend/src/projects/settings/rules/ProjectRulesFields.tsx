@@ -1,15 +1,12 @@
 import { useTranslation } from "react-i18next";
-import type { Group } from "../../../api/groupsApi";
 import { PROJECT_ROLE_CHOICES, type ProjectRole, type ProjectSummary } from "../../../api/projectsApi";
-import { SELF_MERGE_VALUES, type ProjectRuleName, type ProjectRules, type RoleRuleField, type SelfMerge } from "../../../api/settingsApi";
+import { SELF_MERGE_VALUES, type ProjectRuleName, type ProjectRules, type SelfMerge } from "../../../api/settingsApi";
 import HoverHint from "../../../ui/feedback/HoverHint";
 import Field from "../../../ui/forms/Field";
-import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { ruleName } from "../settingsTexts";
 import LibraryPinningField from "./LibraryPinningField";
-import GroupChoiceField from "../groups/GroupChoiceField";
 
 /** The merge rule's columns: the author's project role. Readers author nothing. */
 const AUTHOR_ROLES = [
@@ -17,17 +14,10 @@ const AUTHOR_ROLES = [
   ["projectAdministrator", "project_administrator"],
 ] as const;
 
-/** The rules naming the roles allowed an action (F10's split, F17's form): releases. */
-const ROLE_RULES: readonly { readonly field: RoleRuleField; readonly name: ProjectRuleName; readonly hint: string }[] = [
-  { field: "releaseRoles", name: "release_roles", hint: "releaseRolesHint" },
-];
-
 interface ProjectRulesFieldsProps {
   rules: ProjectRules;
   /** The projects a library may list as pinning it; omitted for the installation's defaults. */
   pinningChoices?: readonly ProjectSummary[];
-  /** The groups the user can see and those approved for the server's keys (Q-SK-1); the rule offers only approved ones. */
-  serverKeyGroups: { readonly groups: readonly Group[]; readonly approved: ReadonlySet<string> };
   /** Omitted: the rules are shown read-only. */
   onChange?: (rules: ProjectRules) => void;
 }
@@ -35,21 +25,16 @@ interface ProjectRulesFieldsProps {
 /**
  * A project's rules (accounts.md ST-1): the role new members join with, who may merge their
  * own change per kind of change and role (ADR-0028), personal skills in shared Threads
- * (J-2), publishing releases to the installation's ResearchSpace (F5, module D applies it), which
- * roles may make releases (F17, built provisionally), which projects may pin it as a library
- * (JD-2), which groups run on the server's paid API keys (MA-C4) and whether the installation
- * merges its own system changes (MA-C1; both built provisionally). The project's settings and
- * the installation's defaults for new projects use it.
+ * (J-2), publishing releases to the installation's ResearchSpace (F5, module D applies it),
+ * which projects may pin it as a library (JD-2) and whether the installation merges its own
+ * system changes (MA-C1, built provisionally). Who may make releases and use the server's keys
+ * are group permissions now (Access, GS-2). The project's settings and the installation's
+ * defaults for new projects use it.
  */
-export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGroups, onChange }: ProjectRulesFieldsProps) {
+export default function ProjectRulesFields({ rules, pinningChoices, onChange }: ProjectRulesFieldsProps) {
   const { t } = useTranslation();
   const roleName = (role: ProjectRole) => t(`permissionHistory.roles.${role}`);
   const selfMergeName = (value: SelfMerge) => t(`projects.settings.selfMerge.${value}`);
-
-  const toggleRole = (field: RoleRuleField, role: ProjectRole, allowed: boolean) => {
-    const others = rules[field].filter((candidate) => candidate !== role);
-    onChange?.({ ...rules, [field]: allowed ? [...others, role] : others });
-  };
 
   const setMergeValue = (kind: string, role: "contributor" | "projectAdministrator", value: SelfMerge) => {
     const rule = rules.mergeRules[kind];
@@ -117,25 +102,8 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
       <ToggleRule name="publish_to_researchspace" hint="publishToResearchSpaceHint" checked={rules.publishToResearchSpace}
         onChange={onChange && ((on) => { onChange({ ...rules, publishToResearchSpace: on }); })} />
 
-      {ROLE_RULES.map(({ field, name, hint }) => (
-        <FieldGroup key={field} className="flex flex-wrap gap-x-4 gap-y-1" legend={ruleName(t, name)} explanation={t(`projects.settings.rules.${hint}`)}>
-          {PROJECT_ROLE_CHOICES.map((role) => (
-            <OptionLabel key={role}>
-              <input type="checkbox" checked={rules[field].includes(role)} disabled={onChange === undefined}
-                onChange={(event) => { toggleRole(field, role, event.target.checked); }} />
-              {roleName(role)}
-            </OptionLabel>
-          ))}
-        </FieldGroup>
-      ))}
-
       <ToggleRule name="installation_merges_system_changes" hint="installationMergesSystemChangesHint" checked={rules.installationMergesSystemChanges}
         onChange={onChange && ((on) => { onChange({ ...rules, installationMergesSystemChanges: on }); })} />
-
-      <GroupChoiceField legend={ruleName(t, "server_key_groups")} hint={t("projects.settings.rules.serverKeyGroupsHint")}
-        none={t("projects.settings.rules.serverKeyGroupsNone")} groupIds={rules.serverKeyGroups}
-        groups={serverKeyGroups.groups} offered={serverKeyGroups.approved}
-        onChange={onChange === undefined ? undefined : (named) => { onChange({ ...rules, serverKeyGroups: named }); }} />
 
       <LibraryPinningField pinningProjects={rules.pinningProjects} choices={pinningChoices}
         onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />

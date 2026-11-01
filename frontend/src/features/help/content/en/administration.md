@@ -10,22 +10,24 @@ someone into one project is done in that project's [settings](/help/project-sett
 
 ## Groups {#groups}
 
-Set up groups once and give them roles in projects, so permissions are not given person by
-person. A group may sit inside another; its members then count as members of the outer group
-too.
+The installation's groups, in one ordered list: **Administrators** always on top,
+**Everyone** (every account) always last. A group holds installation permissions, such as
+**Create projects**, and project permissions it brings to every project that includes it. A
+group may sit inside another; its members then hold the outer group's permissions too, and
+it moves with it. Putting someone into **Administrators** makes them an administrator.
 
 ## Server keys {#server-keys}
 
 API keys the server uses for people without a connector, each with a monthly budget, and
-what the providers count as spent. Who may use them is set in each project's settings. How
-to set it up: [Server keys](/help/server-keys).
+what the providers count as spent. Who may use them is a group permission. How to set it up:
+[Server keys](/help/server-keys).
 
 ## Installation {#installation}
 
-- Who may create projects, and how many each member may create.
+- How many projects each person may create.
 - Whether a project's creator curates it at first.
+- The groups new accounts join.
 - The rules new projects start with.
-- Which groups may use the server's paid API keys ([Server keys](/help/server-keys)).
 
 Each change needs a reason, and the list of changes shows who made each, when and why.
 

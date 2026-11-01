@@ -1,8 +1,8 @@
 # Serverschlüssel
 
 Mit Serverschlüsseln arbeiten Menschen im Browser, ohne Connector auf ihrem PC: Ihre Agenten
-laufen über API-Schlüssel, die der Server hält. Die Kontoadministration entscheidet, welche
-Gruppen sie nutzen dürfen, Projekte wählen unter diesen Gruppen, und jeder Schlüssel hat ein
+laufen über API-Schlüssel, die der Server hält. Wer sie nutzen darf, ist eine Berechtigung von
+Gruppen, die nur vergibt, wer Server-Schlüssel verwaltet, und jeder Schlüssel hat ein
 Monatsbudget.
 
 ## Einen Schlüssel hinzufügen {#add-a-key}
@@ -25,26 +25,22 @@ Schlüsselverschlüsselungsschlüssel: Wer den Server betreibt, setzt
 
 ## Wer sie nutzen darf {#who-may-use-them}
 
-Die Kontoadministration entscheidet, welche Gruppen die Schlüssel nutzen dürfen, wie es die
-Organisationseinstellungen der großen Anbieter tun; jedes Projekt wählt dann unter diesen
-Gruppen:
+Die Schlüssel zu nutzen ist die Berechtigung **Agenten mit den API-Schlüsseln des Servers**,
+eingeschaltet für eine Gruppe. Einschalten kann sie nur, wer Server-Schlüssel und Budgets
+verwaltet, mit Begründung; danach entscheiden die Verwaltenden der Gruppe, wer darin ist:
 
-1. Die Kontoadministration legt unter **Administration › Gruppen** eine Gruppe an, etwa
-   „Serverschlüssel“, und nimmt die Personen auf.
-2. Unter **Administration › Installation** kreuzt sie diese Gruppe unter **Gruppen, die die
-   bezahlten API-Schlüssel des Servers nutzen dürfen** an. Nimmt sie das Kreuz später weg,
-   gilt die Gruppe sofort in keinem Projekt mehr.
-3. Die Projektadministration kreuzt die Gruppe in den **Einstellungen › Regeln** des Projekts
-   unter **Wer die API-Schlüssel des Servers nutzen darf** an. Wählbar sind nur freigegebene
-   Gruppen.
+1. Auf einer Gruppe der Installation unter **Administration › Gruppen**, etwa „Historians“,
+   gilt sie in jedem Projekt, das die Gruppe aufnimmt. Auf einer eigenen Gruppe eines
+   Projekts, unter **Einstellungen › Zugriff** des Projekts, gilt sie in diesem Projekt.
+2. Ausschalten beendet sie sofort.
 
 Jede dieser Personen bekommt einen **DMW-Server** unter ihren Connectoren und kann Durchläufe
 darauf live schalten. Alle anderen nutzen den Connector auf ihrem eigenen PC. In einem
 geteilten Durchlauf laufen die Nachrichten jeder Person als ihre eigenen: Auf einem DMW-Server
-wird abgelehnt, wer nicht in den freigegebenen Gruppen ist, und nutzt stattdessen den eigenen
-Connector.
+wird abgelehnt, wer die Berechtigung nicht hat, und nutzt stattdessen den eigenen Connector.
 
-Eine Person behält den Zugang zum DMW-Server, solange mindestens ein Projekt ihre Gruppe zulässt.
+Eine Person behält den Zugang zum DMW-Server, solange mindestens eine ihrer Gruppen ihr die
+Berechtigung irgendwo gibt.
 
 ## Die Ausgaben bei den Anbietern sehen {#provider-spend}
 
