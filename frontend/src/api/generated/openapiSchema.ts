@@ -14571,7 +14571,7 @@ export interface components {
          * ReviewActionName
          * @enum {string}
          */
-        ReviewActionName: "approve" | "request_changes" | "scrap" | "merge" | "resubmit" | "edit" | "request_review";
+        ReviewActionName: "approve" | "request_changes" | "scrap" | "merge" | "resubmit" | "edit" | "request_review" | "propose_candidate" | "rerun_conflict_check";
         /**
          * ReviewAnswerBody
          * @description A curator's answer to a `review_change_set` step (ADR-0026-D2).
