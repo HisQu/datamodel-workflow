@@ -13,6 +13,7 @@ from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.domain.credentials import Password, PasswordHash, PasswordPolicy
 from dmw.kernel.config import PasswordHashingSettings
 from dmw.kernel.errors import DmwError, ErrorCode
+from tests.accounts.support import signal_acquire_attempt
 
 if TYPE_CHECKING:
     from collections.abc import Coroutine
@@ -101,8 +102,11 @@ async def test_a_cancelled_caller_holds_its_permit_until_its_worker_ends(
     first = asyncio.create_task(call())
     await asyncio.to_thread(native.first_started.wait, 10)
     first.cancel()
+    attempted, acquired = signal_acquire_attempt(hasher._slots, monkeypatch)  # noqa: SLF001 - test instrumentation
     second = asyncio.create_task(call())
-    await asyncio.sleep(0.1)
+    # Await the second caller's attempt to acquire the occupied permit.
+    await asyncio.wait_for(attempted.wait(), 10)
+    assert not acquired.is_set(), "the cancelled caller retains its permit until its worker ends"
     started_while_first_ran = native.started
     native.release.set()
 

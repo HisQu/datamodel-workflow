@@ -21,6 +21,7 @@
 //    "nth"?: 0, "exact"?: false, "optional"?: false}, or {"click": true, "selector": "css", ...}
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
 //   {"fill": "value", "label" | "selector", "nth"?}
+//   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
 // Only what walks use is here; README.md says how to add an action.
 import fs from "node:fs";
 import path from "node:path";
@@ -47,6 +48,23 @@ const SHOT_TIMEOUT = 60000;
 const BROWSER_ARGS = ["--disable-gpu", "--disable-software-rasterizer", "--in-process-gpu"];
 // How long the browser's report on its rendering may take before the walk goes on without it.
 const REPORT_TIMEOUT = 10000;
+// Chromium flushes every connection, loopback included, when any interface on the host gains or
+// loses an address: another job's Docker network created or removed (D3, proven by a probe:
+// 112 and 120 aborted loads in 20 ms). A page whose render loads (its modules, styles, fonts,
+// images) were aborted is left half loaded, so its walk fails by name instead of shooting it. A
+// background fetch the app shrugs off (its build check) doesn't count.
+const NETWORK_CHANGED = "net::ERR_NETWORK_CHANGED";
+const RENDER_LOADS: ReadonlySet<string> = new Set(["document", "script", "stylesheet", "font", "image"]);
+// Each open page's first render load aborted by a network change since its last goto, by its time.
+const networkChanged = new Map<Page, string>();
+
+/** Throws if a host network change aborted the page's loads since its last goto (D3). */
+function steady(page: Page): void {
+  const at = networkChanged.get(page);
+  if (at !== undefined) {
+    throw new Error(`NETWORK CHANGED: a host network change aborted this page's loads at ${at} (${NETWORK_CHANGED}); rerun the walk once`);
+  }
+}
 
 /** Where a fill types: the field by its label, or a CSS selector. */
 type Field =
@@ -62,7 +80,8 @@ type Step =
   | { readonly kind: "wait"; readonly ms: number }
   | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean }
   | { readonly kind: "hover"; readonly aim: Aim }
-  | { readonly kind: "fill"; readonly value: string; readonly field: Field };
+  | { readonly kind: "fill"; readonly value: string; readonly field: Field }
+  | { readonly kind: "select"; readonly option: string; readonly field: Field };
 interface Action {
   readonly step: Step;
   // Milliseconds to wait after the step, before its dump and shot.
@@ -149,7 +168,7 @@ function aim(fields: Fields, key: string): Aim {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "fill"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -160,6 +179,7 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "click": return { kind, aim: aim(fields, kind), optional: flag(fields, "optional") };
     case "hover": return { kind, aim: aim(fields, kind) };
     case "fill": return { kind, value: text(fields, kind), field: field(fields) };
+    case "select": return { kind, option: text(fields, kind), field: field(fields) };
   }
 }
 
@@ -326,6 +346,8 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
     case "goto": {
       const address = todo.path.startsWith("@") ? named.get(todo.path.slice(1)) : todo.path;
       if (address === undefined) throw new Error(`the seed names no page ${todo.path}`);
+      // A fresh page load: what a network change aborted before it doesn't touch it.
+      networkChanged.delete(page);
       await page.goto(origin + address, { waitUntil: "networkidle" });
       return;
     }
@@ -341,6 +363,7 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       return;
     case "hover": await aimed(page, todo.aim).hover(); return;
     case "fill": await located(page, todo.field).fill(todo.value); return;
+    case "select": await located(page, todo.field).selectOption({ label: todo.option }); return;
   }
 }
 
@@ -354,6 +377,10 @@ async function openedPage(browser: Browser, origin: string, account: Account | u
     if (!signIn.ok()) throw new Error(`sign-in failed: ${String(signIn.status())}`);
   }
   const page = await context.newPage();
+  page.on("requestfailed", (request) => {
+    const aborted = request.failure()?.errorText === NETWORK_CHANGED && RENDER_LOADS.has(request.resourceType());
+    if (aborted && !networkChanged.has(page)) networkChanged.set(page, new Date().toISOString());
+  });
   page.on("pageerror", (error) => { say(`PAGE ERROR: ${error.message.slice(0, 300)}`); });
   page.on("console", (message) => { if (message.type() === "error") say(`CONSOLE ERROR: ${message.text().slice(0, 300)}`); });
   return page;
@@ -411,8 +438,12 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
       for (const planned of segment.actions) {
         await run(page, prepared.origin, prepared.named, planned.step);
         if (planned.pause > 0) await page.waitForTimeout(planned.pause);
+        steady(page);
         if (planned.dump) await controls(page);
-        if (planned.shot !== undefined) await shoot(page, path.join(prepared.shots, `${planned.shot}.png`), planned.full, segment);
+        if (planned.shot !== undefined) {
+          await shoot(page, path.join(prepared.shots, `${planned.shot}.png`), planned.full, segment);
+          steady(page);
+        }
         completed += 1;
       }
       results.push({ person: segment.person ?? null, actions: segment.actions.length, completed });

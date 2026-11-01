@@ -3,14 +3,16 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ReviewActionName, ReviewRefusal } from "../../../api/content/reviewActions";
 import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewDecoders";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
-interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState }
+interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean }
 
-const { redirect, review, pending } = vi.hoisted(() => {
-  const shown: FictionalReview = { subject: null, state: "open" };
-  return { redirect: vi.fn(), review: shown, pending: () => new Promise<never>(() => undefined) };
+const { redirect, review, unit, pending } = vi.hoisted(() => {
+  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false };
+  const unit = { key: "item:core", kind: "item", digest: "d", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0 };
+  return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined) };
 });
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
@@ -19,12 +21,12 @@ vi.mock("../../../api/content/reviewsApi", async () => {
   const fixtures = await import("../state/reviewFixtures");
   return {
     getReview: () => {
-      const base = fixtures.fictionalReview({ reviewSubject: review.subject });
+      const base = fixtures.fictionalReview({ reviewSubject: review.subject, actions: fixtures.servedActions(review.refused) });
       return Promise.resolve({ ...base, changeSet: { ...base.changeSet, state: review.state } });
     },
   };
 });
-vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: pending, markUnit: vi.fn() }));
+vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: () => (review.units ? Promise.resolve({ head: "h1", units: [unit], marks: [] }) : pending()), markUnit: vi.fn() }));
 vi.mock("../../../api/content/discussionsApi", () => ({ getReviewDiscussion: pending }));
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ listReviewRequests: pending }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectPermits: () => true }));
@@ -34,6 +36,9 @@ vi.mock("./ReviewHeader", () => ({ default: () => "header" }));
 vi.mock("./DecisionBar", () => ({ default: () => "decision" }));
 vi.mock("../context/PresenceBar", () => ({ default: () => null }));
 vi.mock("../decide/DownloadMenu", () => ({ default: () => null }));
+vi.mock("../outline/OutlinePane", () => ({ default: () => null }));
+vi.mock("../focus/FocusPane", () => ({ default: ({ canEdit }: { canEdit: boolean }) => (canEdit ? "focus:edit" : "focus:read") }));
+vi.mock("../context/ContextPane", () => ({ default: ({ canAsk }: { canAsk: boolean }) => (canAsk ? "context:ask" : "context:quiet") }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -86,4 +91,17 @@ it("in a fork, names the owning Thread instead of offering an answer that would 
   await show({ kind: "step", threadId: "fork-of-thread-1" });
   expect(container.textContent).toContain("reviews.inThread.elsewhere");
   expect(container.textContent).not.toContain("decision");
+});
+
+// Spec: SOT-02 slice 1b: editing and asking for a review follow the change set's own project. The top bar's project
+// permits both (the mock above); the change set's project refuses them.
+it("offers editing and review requests by the change set's own project, not the one chosen above", async () => {
+  review.subject = null;
+  review.units = true;
+  review.refused = { edit: "missing_permission", request_review: "missing_permission" };
+  await show({ kind: "address" });
+  review.units = false;
+  review.refused = {};
+  expect(container.textContent).toContain("focus:read");
+  expect(container.textContent).toContain("context:quiet");
 });

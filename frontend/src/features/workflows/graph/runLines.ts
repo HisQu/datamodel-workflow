@@ -11,6 +11,7 @@ import type { GraphRun, NodeRun } from "../model/graphRun";
 export interface RunWaits {
   readonly slot: string;
   readonly approval: string;
+  readonly offline: string;
   readonly input: string | null;
 }
 
@@ -39,4 +40,4 @@ function runLine({ state, attempt, group }: NodeRun, waits: RunWaits, t: TFuncti
 }
 
 /** The states C shows for a step that waits, and which of the Run's waits each one is. */
-const WAITING_FOR: Partial<Readonly<Record<StepDisplayState, keyof RunWaits>>> = { slot: "slot", approval: "approval", input: "input" };
+const WAITING_FOR: Partial<Readonly<Record<StepDisplayState, keyof RunWaits>>> = { slot: "slot", approval: "approval", offline: "offline", input: "input" };

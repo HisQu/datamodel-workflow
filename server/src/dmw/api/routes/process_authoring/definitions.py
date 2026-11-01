@@ -158,12 +158,13 @@ async def validate_definition(
         if body.check_shapes and not problems
         else None
     )
-    plans = (
-        await caller.content.process_contracts.draft_plans(version, item_id, body.content)
-        if version is not None and not problems
+    # Planned with problems too: an editor shows what is still open (WD-1+3 S4-G1).
+    draft = (
+        await caller.content.process_contracts.draft_workflow(version, item_id, body.content)
+        if version is not None
         else None
     )
-    return DefinitionValidationResultBody.of(problems, shapes, plans, language)
+    return DefinitionValidationResultBody.of(problems, shapes, draft, language)
 
 
 @process_authoring_router.get(

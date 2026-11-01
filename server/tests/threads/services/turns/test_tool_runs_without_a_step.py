@@ -34,6 +34,11 @@ def test_the_agents_run_stays_inside_its_turn_and_a_fork_does_not_carry_it() -> 
         str(run): CalledRun(request_entry=run_request, step_key="annotate")
     }, "the run belongs to its agent turn's step"
     assert not forked.open_called_runs
+    # WD-4 L-2a, L2-C2 (Sol code review c1, C1-02): the branch keeps it in the retained
+    # attempt's history, left open on the parent's path, never active here.
+    (left,) = forked.tool_calls
+    assert (left.turn_id, left.left_open, left.finished_entry) == (str(run), True, None)
+    assert forked.attempts_calls() == {"annotate": [left]}
 
 
 def test_a_participants_run_is_the_open_turn_and_moves_no_step() -> None:

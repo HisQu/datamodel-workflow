@@ -93,6 +93,7 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
       waits: {
         slot: t("threads.turnActivity.waitingForSlot", { pc: t("threads.toolApproval.hostPc") }),
         approval: t("threads.turnActivity.awaitingApproval"),
+        offline: t("threads.turnActivity.hostOffline"),
         input: waiting === null ? null : requestWaitText(waiting, null, hostName, t),
       },
     }),

@@ -2,10 +2,10 @@ import { expect, it } from "vitest";
 import { documentDisplayName, segmentDisplayName } from "./documentNames";
 
 it.each([
-  ["head", "head"],
-  ["petition.1", "petition 1"],
-  ["subentry.2/sentence.1", "subentry 2, sentence 1"],
-  ["curial_unit.3", "curial unit 3"],
+  ["head", "Head"],
+  ["petition.1", "Petition 1"],
+  ["subentry.2/sentence.1", "Subentry 2, sentence 1"],
+  ["curial_unit.3", "Curial unit 3"],
 ])("names the segment path %s as %s", (path, name) => {
   expect(segmentDisplayName(path)).toBe(name);
 });

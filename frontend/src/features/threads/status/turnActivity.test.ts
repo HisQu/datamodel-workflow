@@ -3,28 +3,25 @@ import { formatElapsed, turnActivityKey } from "./turnActivity";
 
 describe("turnActivityKey", () => {
   it("never says the agent works on a running tool step (F67)", () => {
-    expect(turnActivityKey({ executor: "tool", state: "running", awaitingApproval: false, waitingForSlotSince: null, modelBytes: null })).toBe("threads.turnActivity.toolRunning");
-    expect(turnActivityKey({ executor: "agent", state: "running", awaitingApproval: false, waitingForSlotSince: null, modelBytes: null })).toBe("threads.turnStates.running");
+    expect(turnActivityKey({ executor: "tool", state: "running", displayState: "running", modelBytes: null })).toBe("threads.turnActivity.toolRunning");
+    expect(turnActivityKey({ executor: "agent", state: "running", displayState: "running", modelBytes: null })).toBe("threads.turnStates.running");
   });
 
   it("words the other states alike for both, a turn being written as waiting", () => {
-    expect(turnActivityKey({ executor: "tool", state: "dispatched", awaitingApproval: false, waitingForSlotSince: null, modelBytes: null })).toBe("threads.turnStates.dispatched");
-    expect(turnActivityKey({ executor: "agent", state: null, awaitingApproval: false, waitingForSlotSince: null, modelBytes: null })).toBe("threads.turnStates.queued");
+    expect(turnActivityKey({ executor: "tool", state: "dispatched", displayState: "running", modelBytes: null })).toBe("threads.turnStates.dispatched");
+    expect(turnActivityKey({ executor: "agent", state: null, displayState: "queued", modelBytes: null })).toBe("threads.turnStates.queued");
   });
 
-  it("says a turn waiting for its tool's approval waits, whatever its state (TR-B1-01)", () => {
-    expect(turnActivityKey({ executor: "tool", state: "queued", awaitingApproval: true, waitingForSlotSince: null, modelBytes: null })).toBe("threads.turnActivity.awaitingApproval");
-  });
-
-  it("says a turn the host's PC has no free slot for waits for one, never that the agent works (X-2)", () => {
-    const since = "2026-10-29T14:34:51Z";
-    expect(turnActivityKey({ executor: "agent", state: "queued", awaitingApproval: false, waitingForSlotSince: since, modelBytes: null })).toBe("threads.turnActivity.waitingForSlot");
-    expect(turnActivityKey({ executor: "agent", state: "dispatched", awaitingApproval: false, waitingForSlotSince: since, modelBytes: null })).toBe("threads.turnActivity.waitingForSlot");
-    expect(turnActivityKey({ executor: "tool", state: "queued", awaitingApproval: false, waitingForSlotSince: since, modelBytes: null })).toBe("threads.turnActivity.waitingForSlot");
+  // Spec: TR-B1-01, X-2 and taste r1 T1-2 (WD-4 L-2a): what the turn waits for is module C's one statement, never Running.
+  it("says what C says the turn waits for: its tool's approval, the host's PC to reconnect, or a free slot", () => {
+    expect(turnActivityKey({ executor: "tool", state: "queued", displayState: "approval", modelBytes: null })).toBe("threads.turnActivity.awaitingApproval");
+    expect(turnActivityKey({ executor: "agent", state: "dispatched", displayState: "offline", modelBytes: null })).toBe("threads.turnActivity.hostOffline");
+    expect(turnActivityKey({ executor: "agent", state: "dispatched", displayState: "slot", modelBytes: null })).toBe("threads.turnActivity.waitingForSlot");
+    expect(turnActivityKey({ executor: "tool", state: "queued", displayState: "slot", modelBytes: null })).toBe("threads.turnActivity.waitingForSlot");
   });
 
   it("says a tool step downloads its embedding model until the download is over (V-4)", () => {
-    const running = { executor: "tool", state: "running", awaitingApproval: false, waitingForSlotSince: null } as const;
+    const running = { executor: "tool", state: "running", displayState: "running" } as const;
     expect(turnActivityKey({ ...running, modelBytes: 230_000_000 })).toBe("threads.turnActivity.fetchingModel");
     expect(turnActivityKey({ ...running, modelBytes: null })).toBe("threads.turnActivity.toolRunning");
   });

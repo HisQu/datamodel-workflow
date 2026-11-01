@@ -1,0 +1,186 @@
+// @vitest-environment happy-dom
+import { act, createElement, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import "../../../../i18n";
+import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
+import type { SourceDocument } from "../../../../api/content/sourcesApi";
+import { listAcceptedStatements, listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import { chosenProjectPermits } from "../../../../projects/projectContext";
+import DocumentWithAdditions from "./DocumentWithAdditions";
+
+vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
+vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn(), listAcceptedStatements: vi.fn() }));
+vi.mock("../../../threads/live/threadLiveContext", () => ({ useLiveProject: () => null }));
+vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectPermits: vi.fn() }));
+// Labels and terms are named by their owners; here by their keys and local names.
+vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () => null }));
+vi.mock("../../../ontology/terms/termNames", () => ({
+  useTermCards: () => null,
+  useTermName: (iri: string) => iri.split("#").at(-1),
+  termName: (iri: string) => iri.split("#").at(-1),
+}));
+vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
+vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { reference: string; onClose: () => void }) => createElement("button", { type: "button", onClick: onClose }, `span editor on ${reference}`) }));
+// What the project's live Threads say about the document: a change makes the page read again.
+let activity = "first";
+vi.mock("./documentActivity", () => ({ documentActivity: () => activity }));
+vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: unknown }) => children, AskInChatButton: ({ subject }: { subject: { reference: string } }) => createElement("span", null, `asks about ${subject.reference}`) }));
+
+// A fictional register entry; no real person or source.
+const HEAD = "Ortwin Fabelmann, cleric.";
+const SUBENTRY = "1. Asks for a benefice in Sonstwo; granted.";
+const DOCUMENT: SourceDocument = {
+  ref: { documentId: "01a18493-0000-7000-8000-000000000002", version: "d".repeat(40) },
+  corpusId: "fictional-corpus",
+  key: "1/1",
+  metadata: {},
+  fullText: `${HEAD}\n${SUBENTRY}`,
+  segments: [
+    { segmentPath: "head", segmentType: "head", text: HEAD, start: 0, end: HEAD.length },
+    { segmentPath: "subentry.1", segmentType: "subentry", text: SUBENTRY, start: HEAD.length + 1, end: HEAD.length + 1 + SUBENTRY.length },
+  ],
+};
+const SHOWN = `${DOCUMENT.ref.documentId}@${DOCUMENT.ref.version}`;
+const SET_ITEM = "01a18493-0000-7000-8000-000000000001";
+/** A merged content set at the blob `blob` repeated. */
+const merged = (blob: string) => ({
+  reference: `${SET_ITEM}@${blob.repeat(40)}`, name: "Annotations of a fictional entry", state: "merged" as const, changeSetId: null, origin: [],
+  annotationSet: { output_kind: "annotations" as const, document: SHOWN, label_list: `labels@${"b".repeat(40)}`, annotations: [] },
+});
+const EX = "http://fictional.example.invalid/model#";
+const ENTITY = "http://dmw.example.invalid/id/entities/";
+const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+const at = (quote: string) => {
+  const start = DOCUMENT.fullText.indexOf(quote);
+  return { segment: `${SHOWN}#subentry.1`, segmentIri: "", start, end: start + quote.length, quote };
+};
+const ACCEPTED = [{
+  source: "thread#4",
+  model: `model@${"c".repeat(40)}`,
+  statements: [
+    { number: 1, iri: "", note: "", evidence: [at("Asks for a benefice")], triples: [
+      `<${ENTITY}petition> <${TYPE}> <${EX}Petition> .`,
+      `<${ENTITY}petition> <${EX}beneficeIn> <${ENTITY}sonstwo> .`,
+    ] },
+    { number: 2, iri: "", note: "", evidence: [at("Sonstwo")], triples: [`<${ENTITY}sonstwo> <${TYPE}> <${EX}Place> .`] },
+  ],
+}];
+let host: HTMLDivElement;
+let root: Root;
+
+async function render() {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(DocumentWithAdditions, { projectId: "project", document: DOCUMENT })));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+}
+const button = (text: string) => [...host.querySelectorAll("button")].find((each) => each.textContent === text);
+const occurrences = (text: string) => host.textContent.split(text).length - 1;
+
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  Element.prototype.scrollIntoView = vi.fn();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([]);
+  vi.mocked(listDocumentResults).mockResolvedValue([]);
+  vi.mocked(listAcceptedStatements).mockResolvedValue([]);
+  vi.mocked(chosenProjectPermits).mockReturnValue(true);
+  activity = "first";
+});
+afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
+
+// Spec: O-1, his words: "condense and nonredundant". The text shows once; a statement shows beside its
+// part without quoting it, and a place it names as a value is not repeated on a line of its own.
+it("shows the text once, and each statement once, beside its part, without its quote", async () => {
+  vi.mocked(listAcceptedStatements).mockResolvedValue(ACCEPTED);
+  await render();
+  expect(occurrences("cleric.")).toBe(1);
+  expect(occurrences("Asks for a benefice")).toBe(1);
+  const lines = [...host.querySelectorAll("[data-statements]")];
+  expect(lines.map((line) => line.getAttribute("data-statements"))).toEqual(["thread#4#1 thread#4#2"]);
+  expect(lines[0]?.textContent).toContain("beneficeIn");
+  expect(host.querySelector("q, blockquote")).toBeNull();
+});
+
+// Spec: O-1, "two blocks linked both ways" (AB-6): pointing at a statement highlights its words; clicking
+// its words chooses the statement.
+it("leads from a statement to its words and from the words back to the statement", async () => {
+  vi.mocked(listAcceptedStatements).mockResolvedValue(ACCEPTED);
+  await render();
+  const line = host.querySelector("[data-statements]");
+  // React reads entering and leaving from mouseover and mouseout.
+  await act(async () => { line?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+  expect([...host.querySelectorAll(".app-evidence-highlighted")].map((words) => words.textContent).join("")).toContain("Sonstwo");
+  await act(async () => { line?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body })); await Promise.resolve(); });
+  expect(host.querySelector(".app-evidence-highlighted")).toBeNull();
+
+  const words = host.querySelector("[data-evidence-at]");
+  await act(async () => { words?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+  expect(host.querySelector("[data-statements]")?.className).toContain("app-evidence-focused");
+});
+
+// Spec: R1-01, R1-02 (O-1 round 1): the link works from the keyboard both ways. A statement's button
+// keeps its words highlighted, shows it pressed and offers to ask about its result; Enter on the words
+// keeps their statement; Escape lets go.
+it("follows the link from the keyboard both ways, and offers to ask about a kept statement", async () => {
+  vi.mocked(listAcceptedStatements).mockResolvedValue(ACCEPTED);
+  await render();
+  const keep = () => host.querySelector("[data-statements] button[aria-pressed]");
+  expect(keep()?.getAttribute("aria-pressed")).toBe("false");
+  expect(host.textContent).not.toContain("asks about thread#4");
+
+  await act(async () => { keep()?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+  expect(keep()?.getAttribute("aria-pressed")).toBe("true");
+  expect([...host.querySelectorAll(".app-evidence-highlighted")].map((words) => words.textContent).join("")).toContain("Asks for a benefice");
+  expect(host.textContent).toContain("asks about thread#4");
+
+  await act(async () => { keep()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
+  expect(keep()?.getAttribute("aria-pressed")).toBe("false");
+
+  const words = host.querySelector("[data-evidence-at][tabindex='0']");
+  await act(async () => { words?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
+  expect(keep()?.getAttribute("aria-pressed")).toBe("true");
+});
+
+// Spec: P-B, O-1: a document nothing was added to shows its text alone, with no empty heading or hint;
+// the header's start action is where work on it begins.
+it("shows only the text when nothing was added", async () => {
+  await render();
+  expect(occurrences("cleric.")).toBe(1);
+  expect(host.textContent).not.toContain("Annotations");
+  expect(host.textContent).not.toContain("Statements");
+});
+
+// Spec: W-15: a merged set is edited in place; the editor's own close (which asks the draft guard
+// first, AnnotationSetEdit.test.ts) shows the text with the set again.
+it("edits a merged set in place and shows it again once the editor closes", async () => {
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("a")]);
+  await render();
+  await act(async () => { button("Edit")?.click(); await Promise.resolve(); });
+  expect(host.textContent).toContain(`span editor on ${SET_ITEM}@${"a".repeat(40)}`);
+  expect(button("Edit")).toBeUndefined();
+  await act(async () => { button(`span editor on ${SET_ITEM}@${"a".repeat(40)}`)?.click(); await Promise.resolve(); });
+  expect(button("Edit")).toBeDefined();
+  expect(occurrences("cleric.")).toBe(1);
+});
+
+// Spec: Sol S4: a refresh that brings a newer version of the set keeps the open editor, on the
+// version its unsaved edits are based on; the save then meets the newer one in its review.
+it("keeps an open editor, and its version, when a refresh brings a newer version", async () => {
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("a")]);
+  await render();
+  await act(async () => { button("Edit")?.click(); await Promise.resolve(); });
+
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("c")]);
+  activity = "a Thread about the document moved";
+  await render();
+  expect(listDocumentAnnotationSets).toHaveBeenCalledTimes(2);
+  expect(host.textContent).toContain(`span editor on ${SET_ITEM}@${"a".repeat(40)}`);
+  // Spec: Sol S6: chat asks about the version on screen, not the newer one.
+  expect(host.textContent).toContain(`asks about ${SET_ITEM}@${"a".repeat(40)}`);
+});

@@ -193,3 +193,60 @@ rule = "version-reference"
 path = "server/src/dmw/threads/services/thread_actions/imports.py"
 count = 1
 reason = "Imports split a recorded reference at '@'. Owner: C thread actions, with recording_mapping.py."
+
+# docker-labels (batch 19, F61): the creators that don't label through docker_labels.py, counted
+# at ab53a3709. Compose takes its labels from its files, so each compose up stays listed with why.
+
+[[sites]]
+rule = "docker-labels"
+path = "scripts/deploy_rehearsal_stack.py"
+count = 1
+reason = "compose up of the rehearsal's own installation on a sandbox host; its override file labels every service and built image with fleet.job and dmw.owner=deploy-rehearse. It runs as its own fleet job, never inside a gate run (D-12, R-1)."
+
+[[sites]]
+rule = "docker-labels"
+path = "scripts/deploy_setup.py"
+count = 2
+reason = "compose run (check --in-container) and compose up on the deploy host's own installation, which compose labels with its project. Tests replace `docker compose` (test_deploy_setup's _compose_config_passes)."
+
+[[sites]]
+rule = "docker-labels"
+path = "scripts/demo/probe_reset.py"
+count = 2
+reason = "Demo tooling under demo.ps1's lock: a one-shot docker run labelled dmw.owner=demo by hand, and compose up of the demo's ResearchSpace. Never run by a gate."
+
+[[sites]]
+rule = "docker-labels"
+path = "scripts/demo/snapshot.py"
+count = 1
+reason = "Demo tooling under demo.ps1's lock: a one-shot docker run labelled dmw.owner=demo by hand. Never run by a gate."
+
+[[sites]]
+rule = "docker-labels"
+path = "scripts/gate_runner/containers.py"
+count = 1
+reason = "compose up of the gate's exchange stack: exchange_override puts the run's labels (GateRun.labels, the source docker_labels exports) on every service, volume and network."
+
+[[sites]]
+rule = "docker-labels"
+path = "scripts/local_mongo.py"
+count = 1
+reason = "Path A's long-lived development MongoDB (`just db-start`), never started by a gate; its tests use a fake Docker (mongo_support.py). Its mongot goes through mongo_search and is labelled."
+
+[[sites]]
+rule = "docker-labels"
+path = "tools/nrese-check-ab/dmw_check_ab/graphdb_server.py"
+count = 1
+reason = "The NRESE A/B measurement's disposable GraphDB, in the tool's own fleet jobs, never inside a gate run. Its F61 labels were routed to the orchestrator with S8's 2i review (31 Oct)."
+
+[[sites]]
+rule = "docker-labels"
+path = "tools/nrese-check-ab/dmw_check_ab/nrese_server.py"
+count = 1
+reason = "The NRESE A/B measurement's disposable NRESE, in the tool's own fleet jobs, never inside a gate run. Its F61 labels were routed with graphdb_server.py's."
+
+[[sites]]
+rule = "docker-labels"
+path = "tools/researchspace-config/dmw_researchspace/prepare.py"
+count = 1
+reason = "docker create of the pinned ResearchSpace image only to copy its ROOT.war out; removed in the same function. A development step, never run by a gate."

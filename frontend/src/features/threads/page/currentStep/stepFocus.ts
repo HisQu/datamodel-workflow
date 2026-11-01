@@ -38,6 +38,7 @@ const OFFERED: Readonly<Record<StepDisplayState, CurrentStepState | null>> = {
   needs_input: "needsInput",
   input: "waitingForYou",
   approval: "waitingForApproval",
+  offline: "running",
   slot: "running",
   queued: "running",
   running: "running",

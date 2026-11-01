@@ -1,3 +1,4 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
 import {
   readArray,
@@ -17,22 +18,22 @@ import { readStringList } from "./contentDecoders";
  * computes, and the per-unit marks. Every write names the head the curator saw.
  */
 
-export const RESOLUTION_KINDS = ["keep_new", "merge_into", "drop_new"] as const;
-export type ResolutionKind = (typeof RESOLUTION_KINDS)[number];
-export const FIELD_ACTIONS = ["add", "replace", "skip"] as const;
-export type FieldAction = (typeof FIELD_ACTIONS)[number];
-const CANDIDATE_STATES = ["open", "resolved", "superseded", "dismissed"] as const;
-export type CandidateState = (typeof CANDIDATE_STATES)[number];
-const SOURCE_KINDS = ["builtin_lexical", "tool_run", "agent_turn", "person"] as const;
-export type CandidateSourceKind = (typeof SOURCE_KINDS)[number];
-const EVIDENCE_KINDS = ["lexical", "semantic", "structural", "usage", "rationale"] as const;
-export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
-export const UNIT_KINDS = ["conversation", "term", "item", "affected", "check"] as const;
-export type UnitKind = (typeof UNIT_KINDS)[number];
-const UNIT_CHANGES = ["added", "changed", "removed"] as const;
-export type UnitChange = (typeof UNIT_CHANGES)[number];
-const MARK_VERDICTS = ["ok", "needs_change"] as const;
-export type MarkVerdict = (typeof MARK_VERDICTS)[number];
+export const RESOLUTION_KINDS = enumMembers<ResolutionKind>({ keep_new: true, merge_into: true, drop_new: true });
+export type ResolutionKind = ApiSchema<"ResolutionKind">;
+export const FIELD_ACTIONS = enumMembers<FieldAction>({ add: true, replace: true, skip: true });
+export type FieldAction = ApiSchema<"FieldAction">;
+const CANDIDATE_STATES = enumMembers<CandidateState>({ open: true, resolved: true, superseded: true, dismissed: true });
+export type CandidateState = ApiSchema<"CandidateState">;
+const SOURCE_KINDS = enumMembers<CandidateSourceKind>({ builtin_lexical: true, tool_run: true, agent_turn: true, person: true });
+export type CandidateSourceKind = ApiSchema<"CandidateSourceKind">;
+const EVIDENCE_KINDS = enumMembers<EvidenceKind>({ lexical: true, semantic: true, structural: true, usage: true, rationale: true });
+export type EvidenceKind = ApiSchema<"EvidenceKind">;
+export const UNIT_KINDS = enumMembers<UnitKind>({ conversation: true, term: true, item: true, affected: true, check: true });
+export type UnitKind = ApiSchema<"UnitKind">;
+const UNIT_CHANGES = enumMembers<UnitChange>({ added: true, changed: true, removed: true });
+export type UnitChange = ApiSchema<"UnitChange">;
+const MARK_VERDICTS = enumMembers<MarkVerdict>({ ok: true, needs_change: true });
+export type MarkVerdict = ApiSchema<"MarkVerdict">;
 
 export interface CandidateScores {
   readonly total: number;

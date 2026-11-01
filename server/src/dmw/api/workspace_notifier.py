@@ -91,12 +91,12 @@ class WorkspaceNotifier:
             )
 
     async def connector_connected(self, connection: ConnectorConnection) -> None:
-        """Send the connector the workspace of every project its user belongs to. A project
+        """Send the connector the workspace of every project its user may read. A project
         made before workspaces came with projects gets its workspace here."""
         principal = await self._accounts.users.active_principal(connection.user_id)
         if principal is None:
             return
-        for project in await self._accounts.projects.list_visible(principal):
+        for project in await self._accounts.projects.list_readable(principal):
             workspace, _ = await self._content.hosting.ensure_workspace(
                 project.id, principal.user_id
             )

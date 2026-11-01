@@ -11,30 +11,6 @@ reason = "real: fake Python child must stay alive in sleep and wait_for_connecto
 
 [[entries]]
 language = "python"
-path = "server/tests/accounts/external_connections/test_connection_credentials.py"
-symbol = "test_a_revocation_waits_for_a_publication_holding_the_grant"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W002: disconnect is blocked by credentials.lock; instrument disconnect's lock-acquisition attempt before asserting revocation.done() is false."
-
-[[entries]]
-language = "python"
-path = "server/tests/accounts/test_passwords.py"
-symbol = "test_a_cancelled_caller_holds_its_permit_until_its_worker_ends"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W003: native.first_started and native.release already control the worker; add a second-call permit-attempt signal before reading native.started."
-
-[[entries]]
-language = "python"
-path = "server/tests/api/companion_live.py"
-symbol = "serve_dmw"
-kind = "time.sleep"
-count = 1
-reason = "removable: QLR1-W004: poll the in-process serving thread's server.started condition with a literal step under 100 ms, retaining the existing 30 s deadline."
-
-[[entries]]
-language = "python"
 path = "server/tests/api/routes/server_keys/test_server_keys_end_to_end.py"
 symbol = "_until"
 kind = "time.sleep"
@@ -120,14 +96,6 @@ symbol = "_wait_until_pinned"
 kind = "time.sleep"
 count = 1
 reason = "real: polls the items listing until Project bindings appears after library pinning; TestClient exposes no pin-complete notification; 0.2 s steps within PINNED_WITHIN_SECONDS; step can drop below 100 ms."
-
-[[entries]]
-language = "python"
-path = "server/tests/setup/test_gate_fleet.py"
-symbol = "test_a_fleet_gate_reports_its_hosts_peak_memory_rise"
-kind = "time.sleep"
-count = 1
-reason = "removable: S8's bf59ba38b waits for the sampler's readings instead; it lands with batch 19 (2i), which waits for the fleet's F89. Tighten this entry away in that merge."
 
 [[entries]]
 language = "python"
@@ -235,35 +203,11 @@ reason = "unclear: entered and gate control the older send; need a signal that n
 
 [[entries]]
 language = "python"
-path = "server/tests/threads/preparation/test_few_shot_examples.py"
-symbol = "test_a_ranking_naming_no_few_shot_example_is_refused"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W028: after _finish, poll runner.load until path contains the resource_not_found ProblemPayload before asserting the failed ranking."
-
-[[entries]]
-language = "python"
-path = "server/tests/threads/preparation/test_few_shot_examples.py"
-symbol = "test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W029: after _finish(ranking), poll runner.load until path contains the following ToolTurnRequestedPayload before examining its prompt."
-
-[[entries]]
-language = "python"
 path = "server/tests/threads/preparation/test_selected_entries.py"
 symbol = "test_both_submission_tools_anchor_in_either_document_and_report_outside_indices"
 kind = "asyncio.sleep"
 count = 1
 reason = "removable: QLR1-W030: after turn.accepted, await tool_support.active_turn becoming available before checking its recorded selection."
-
-[[entries]]
-language = "python"
-path = "server/tests/threads/preparation/test_step_instructions.py"
-symbol = "test_a_connector_without_the_feature_is_sent_no_turn_with_step_instructions"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: asserts an absence (no turn.start) after attach with a fixed 0.5 s; await the refusal's Thread entry the hub records, then assert no turn.start (S5's slice 2, batch 21)."
 
 [[entries]]
 language = "python"
@@ -280,14 +224,6 @@ symbol = "_review_waiting"
 kind = "asyncio.sleep"
 count = 1
 reason = "removable: QLR1-W032: after _finish, poll runner.load(...).view.open_human_step until the review request exists."
-
-[[entries]]
-language = "python"
-path = "server/tests/threads/services/thread_reads/test_thread_listing.py"
-symbol = "test_list_status_matches_the_log_under_concurrent_appends"
-kind = "asyncio.sleep"
-count = 2
-reason = "removable: QLR1-W033: poll _listed for WORKING after acceptance and for current_step.display_state FAILED after the second turn.start; ack precedes projection persistence."
 
 [[entries]]
 language = "python"
@@ -320,30 +256,6 @@ symbol = "test_an_embedding_tool_with_a_local_model_runs_and_its_model_is_record
 kind = "asyncio.sleep"
 count = 1
 reason = "removable: QLR1-W037: after _finish, await _entries containing the embedding ToolTurnFinishedPayload before inspecting recorded runtime data."
-
-[[entries]]
-language = "python"
-path = "server/tests/threads/services/tool_turns/test_html_page_turns.py"
-symbol = "_run_as_the_connector"
-kind = "asyncio.sleep"
-count = 2
-reason = "removable: QLR1-W038: wait for tool_uploads.receive to become authorized after turn.accepted; after turn.finished.ack, poll _entries for ToolTurnFinishedPayload."
-
-[[entries]]
-language = "python"
-path = "server/tests/threads/services/tool_turns/test_ingestion_turns.py"
-symbol = "_run_as_the_connector"
-kind = "asyncio.sleep"
-count = 2
-reason = "removable: QLR1-W039: await upload authorization after turn.accepted; after turn.finished.ack, poll _entries for the ingestion ToolTurnFinishedPayload."
-
-[[entries]]
-language = "python"
-path = "server/tests/threads/services/tool_turns/test_ingestion_turns.py"
-symbol = "test_an_import_into_a_thread_without_a_corpus_is_refused_before_it_runs"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W040: poll _entries for ProblemPayload concerning convert and its missing-corpus detail after hosting.attach."
 
 [[entries]]
 language = "python"

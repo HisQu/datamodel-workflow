@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
@@ -138,13 +139,52 @@ def test_named_tests_are_one_focused_docker_job_without_the_exchange_stack(
     (unit,) = plan.units_for(plan.Request(tests=("tests/api/a.py",)), FICTIONAL_COMMIT, found())
     spec = fleet.job(unit, Path("/c"))
 
-    assert spec["kind"] == "dmw.gate-docker"
-    assert spec["requires"] == {"os": "linux", "has": ["docker"], "cores": 2, "ram_gb": 3}
+    # It starts only the MongoDB stack, so it declares it (F61), the ask holding its 2 GB.
+    assert spec["kind"] == fleet.DECLARED_KIND
+    assert spec["requires"] == {"os": "linux", "has": ["docker"], "cores": 2, "ram_gb": 5}
     assert unit.stages == {plan.Stage.SERVER_TESTS}
     assert unit.tests == ("tests/api/a.py",)
     assert plan.LANES[unit.lane].profile == "focused"
     with pytest.raises(plan.GateError, match="--tests"):
         plan.Request(tests=("tests/api/a.py",), purpose=plan.Purpose.BUILD)
+
+
+# Spec: the orchestrator, 1 Nov 2026 (QL-R9b-3 (a)): a builder's gate can run a named stage, the
+# visible-ids check above all, as its own fleet lane, the same unit a full gate runs; with
+# named tests too, only those; never a full gate's option, and only a stage lane's name.
+@pytest.mark.parametrize(
+    ("tests", "stages", "expected"),
+    [
+        ((), ("visible-ids",), [("visible-ids", {"check-visible-ids"}, ())]),
+        (
+            ("tests/api/a.py",),
+            ("exchange", "packaged"),
+            [
+                ("focused", {"server-tests"}, ("tests/api/a.py",)),
+                ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
+                ("packaged", {"packaged-install"}, ()),
+            ],
+        ),
+    ],
+)
+def test_named_stages_run_only_their_lanes(
+    tests: tuple[str, ...],
+    stages: tuple[str, ...],
+    expected: list[tuple[str, set[str], tuple[str, ...]]],
+) -> None:
+    named = plan.units_for(plan.Request(tests=tests, stages=stages), FICTIONAL_COMMIT, found())
+    full = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, None)
+    in_full_gate = {unit.label: replace(unit, purpose=None) for unit in full}
+
+    assert lanes(named) == expected
+    # What a builder measures is what a merge gate runs.
+    assert [unit for unit in named if unit.label in stages] == [
+        in_full_gate[name] for name in stages
+    ]
+    with pytest.raises(plan.GateError, match="--stages"):
+        plan.Request(stages=stages, purpose=plan.Purpose.MERGE, decides="batch C at e8fc21ae7")
+    with pytest.raises(plan.GateError, match="--stages names static"):
+        plan.Request(stages=("static",))
 
 
 # Spec: S8 slices 1 and 2 (31 Oct 2026): a lane's needs pick one kind each (the fleet owner: one
@@ -158,7 +198,7 @@ def test_named_tests_are_one_focused_docker_job_without_the_exchange_stack(
     ("lane", "purpose", "kind", "has"),
     [
         ("static", None, "dmw.gate", None),
-        ("focused", None, "dmw.gate-docker", ["docker"]),
+        ("focused", None, "dmw.gate-db", ["docker"]),
         ("server", "build", "dmw.gate-docker", ["docker"]),
         ("server", "merge", "dmw.gate-docker", ["docker"]),
         ("packaged", "merge", "dmw.gate-full-merge", ["docker", "docker-privileged"]),
@@ -268,3 +308,61 @@ def test_a_unit_that_does_not_read_fails_the_job_closed(
 
     with pytest.raises(plan.GateError, match=error):
         plan.GateUnit.from_json(text)
+
+
+# Spec: the fleet owner's F61 (31 Oct 2026), ported from its coder's 4aec883c8..4f90b017d: a
+# dmw.gate-docker job whose selection starts only the MongoDB stack declares that stack's
+# containers (spec 9) and takes the kind a host under an envelope (office-pc) takes. One whose
+# tests reach into an area that starts containers of its own (tests/setup), by any alias or by
+# leaving server/, declares nothing and stays dmw.gate-docker. The fleet takes declared containers
+# off the step's limit, so the ask holds them too: 3 + 2 GB.
+@pytest.mark.parametrize(
+    ("tests", "declared"),
+    [
+        (("tests/api/a.py", "tests/accounts"), True),
+        (("tests/test_mongo_databases.py::test_one",), True),
+        (("tests/api/a.py", "tests/setup/test_deploy_setup.py::test_backup"), False),
+        (("tests/setup",), False),
+        (("tests",), False),
+        ((".",), False),
+        (("tests/./setup/test_deploy_setup.py",), False),
+        (("tests/accounts/../setup",), False),
+        (("../server/tests/setup",), False),
+    ],
+)
+def test_a_selection_that_starts_only_the_mongodb_stack_declares_its_containers(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, tests: tuple[str, ...], *, declared: bool
+) -> None:
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    (unit,) = plan.units_for(plan.Request(tests=tests), FICTIONAL_COMMIT, found())
+    spec = fleet.job(unit, Path("/c"))
+
+    if declared:
+        assert (spec["kind"], spec["spec"]) == (fleet.DECLARED_KIND, fleet.DECLARED_CONTAINERS_SPEC)
+        assert spec["containers"] == [
+            {"name": "mongod", "memory_gb": 1.0, "cpus": 1.0},
+            {"name": "mongot", "memory_gb": 1.0, "cpus": 1.0},
+        ]
+        assert spec["requires"]["ram_gb"] == plan.LANES["focused"].ask.ram_gb + 2
+    else:
+        assert spec["kind"] == "dmw.gate-docker"
+        assert ("containers" not in spec, "spec" not in spec) == (True, True)
+        assert spec["requires"]["ram_gb"] == plan.LANES["focused"].ask.ram_gb
+
+
+# Spec: the orchestrator, 31 Oct 2026, from S8's F61 review: a full gate's shards that name their
+# folders declare their stack and ask 4 + 2 GB, so their limit stays at 1.8x the measured step
+# peak; the rest shard, whose selection holds tests/setup, declares none; nor does any other lane.
+def test_a_full_gates_named_shards_declare_and_the_rest_does_not(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    request = plan.Request(purpose=plan.Purpose.BUILD)
+    units = plan.units_for(request, FICTIONAL_COMMIT, found(packaged=True, tray=True))
+    specs = {unit.label: fleet.job(unit, Path("/c")) for unit in units}
+
+    declared = {label for label, spec in specs.items() if "containers" in spec}
+    assert declared == {"server-api", "server-seeding", "server-threads"}
+    assert {specs[label]["requires"]["ram_gb"] for label in declared} == {6}
+    assert specs["server-rest"]["requires"]["ram_gb"] == 4
+    assert specs["server-rest"]["kind"] == "dmw.gate-docker"

@@ -12,7 +12,6 @@ because module C hands the URL to connectors.
 
 from __future__ import annotations
 
-from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Request, Response
@@ -20,9 +19,8 @@ from fastapi.responses import JSONResponse
 
 from dmw.api.problem_responses import error_response
 from dmw.api.request_ids import request_id_of
-from dmw.api.resources import resources_of
+from dmw.api.routes.connectors.turn_bearer import admit_turn_bearer
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import TurnId
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -41,23 +39,10 @@ def tool_upload_router(path: str) -> APIRouter:
 
 
 async def _upload(request: Request, turn_id_text: str, output: str) -> Response:
-    resources = resources_of(request)
-    threads = resources.threads
-    scheme, _, token = request.headers.get("authorization", "").partition(" ")
-    grant = (
-        await threads.tool_upload_tokens.authenticate(token.strip())
-        if scheme.lower() == "bearer" and token.strip()
-        else None
-    )
-    try:
-        turn_id = TurnId.parse(turn_id_text)
-    except DmwError:
-        turn_id = None
-    if grant is None or turn_id is None or grant.turn_id != turn_id:
-        return Response(
-            status_code=HTTPStatus.UNAUTHORIZED,
-            headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
-        )
+    context = await admit_turn_bearer(request, turn_id_text)
+    if isinstance(context, Response):
+        return context
+    threads, turn_id, connector_id = context
     if not output or not set(output) <= _OUTPUT_NAME_CHARACTERS:
         error = DmwError(
             ErrorCode.INVALID_VALUE,
@@ -69,7 +54,7 @@ async def _upload(request: Request, turn_id_text: str, output: str) -> Response:
         await threads.ensure_storage_ready()
         stored = await threads.tool_uploads.receive(
             turn_id=turn_id,
-            connector_id=grant.connector_id,
+            connector_id=connector_id,
             output=output,
             chunks=_chunks(request),
         )

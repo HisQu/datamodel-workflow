@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
+
+import mongo_search
 
 from .common import EXCHANGE_TEST, GateError
 from .phases import Scope
@@ -165,6 +168,10 @@ LANES: Final = {
         linux=False,
     ),
 }
+# The lanes that each run one stage beyond the static checks and the server suite, every stage
+# their lane can: a full gate runs those its change selects, a builder's gate those its paths
+# select at the tip, and `just gate --stages` those it names (QL-R9b-3 (a), 1 Nov 2026).
+STAGE_LANES: Final = ("exchange", "visible-ids", "packaged", "tray")
 # The server suite's shards: declared folders under server/, balanced by measured test-seconds
 # (dmw-gate-server-87826d43-0df8, 31 Oct 2026: 4,496 in all). `rest` holds every test outside
 # the others' folders, so a new folder runs there and none goes unrun; test_gate_plan.py checks
@@ -177,25 +184,64 @@ SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
     "threads": ("tests/threads",),  # 838 s
     "rest": (),  # 1,030 s: content, data, setup, accounts, source_control, kernel, the top level
 }
+# Server tests that start containers of their own beside the MongoDB stack (deploy, local setup,
+# gate tooling): a unit whose selection reaches into them declares none (fleet F61).
+OWN_CONTAINER_TESTS: Final = ("tests/setup",)
+
+
+def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
+    """The containers a unit's job declares to the fleet (its F61), only where all of them are
+    known: its lane needs Docker alone, it runs the server tests without the exchange stack, and
+    its selection reaches no folder whose tests start containers of their own. Then its MongoDB
+    stack's two, capped as the lane's profile says (mongo_search). Elsewhere none, and the fleet's
+    rule for launches it can read stands. Ported from the fleet's F61 coder (4aec883c8..4f90b017d).
+
+    A unit's selection is its named tests, or, naming none, the whole suite less its ignores: the
+    rest shard reaches tests/setup, so it declares none."""
+    lane = LANES[unit.lane]
+    if lane.needs != {Need.DOCKER} or unit.stages != {Stage.SERVER_TESTS}:
+        return None
+    if unit.tests:
+        reached = any(reaches(test, area) for test in unit.tests for area in OWN_CONTAINER_TESTS)
+    else:
+        reached = any(
+            not any(reaches(ignored, area) for ignored in unit.ignores)
+            for area in OWN_CONTAINER_TESTS
+        )
+    return None if reached else mongo_search.PROFILES[lane.profile].declared()
+
+
+def reaches(test: str, area: str) -> bool:
+    """Whether a named test (a path under server/, `path::name` too) may lie in `area` or hold it,
+    its path normalized first; so does one leaving server/ or absolute, which this can't place."""
+    path = posixpath.normpath(test.split("::", 1)[0].replace("\\", "/"))
+    if path in {".", ".."} or path.startswith(("/", "../")) or ":" in path:
+        return True
+    return path == area or path.startswith(f"{area}/") or area.startswith(f"{path}/")
 
 
 @dataclass(frozen=True, slots=True)
 class Request:
     """The gate options as typed values, read from the command line once. No purpose: a
-    builder's gate; build or merge: every lane the change selects."""
+    builder's gate; build or merge: every lane the change selects. Named `tests` or `stages`
+    (lanes of STAGE_LANES): only those."""
 
     purpose: Purpose | None = None
     decides: str | None = None
     tests: tuple[str, ...] = ()
+    stages: tuple[str, ...] = ()
     workers: int | None = None
     clean: bool = False
 
     def __post_init__(self) -> None:
         """What no commit changes is refused here, before git or the fleet is asked anything."""
-        if self.tests and self.purpose is not None:
+        if (self.tests or self.stages) and self.purpose is not None:
             message = (
-                "--tests runs only the server tests it names; --purpose applies to full gates."
+                "--tests and --stages run only what they name; --purpose applies to full gates."
             )
+            raise GateError(message)
+        if unknown := [name for name in self.stages if name not in STAGE_LANES]:
+            message = f"--stages names {', '.join(unknown)}; it takes {', '.join(STAGE_LANES)}."
             raise GateError(message)
 
 
@@ -308,7 +354,7 @@ def units_for(
     classification in the submitting checkout. A builder: the static check, the tests the change
     mirrors, and the stages its paths select; with a purpose, or without a classification (no
     integration ref: fail closed), every lane the change can need, the server suite as its
-    shards."""
+    shards; with named tests or stages, only those."""
 
     def unit(
         lane: str,
@@ -331,9 +377,13 @@ def units_for(
             ignores=ignores,
         )
 
-    exchange = unit("exchange", {Stage.SERVER_TESTS, Stage.EXCHANGE}, (EXCHANGE_TEST,))
-    if request.tests:
-        return (unit("focused", {Stage.SERVER_TESTS}, request.tests),)
+    def stage_lane(name: str) -> GateUnit:
+        """A lane of STAGE_LANES: the exchange lane runs its one test."""
+        return unit(name, set(LANES[name].stages), (EXCHANGE_TEST,) if name == "exchange" else ())
+
+    if request.tests or request.stages:
+        named = [unit("focused", {Stage.SERVER_TESTS}, request.tests)] if request.tests else []
+        return (*named, *(stage_lane(name) for name in request.stages))
     if request.purpose is not None or found is None:
         # The shards run the database-free tests too: the static lane leaves them out.
         declared = tuple(folder for folders in SHARDS.values() for folder in folders)
@@ -345,22 +395,19 @@ def units_for(
                 else unit("server", {Stage.SERVER_TESTS}, shard=name, ignores=declared)
                 for name, folders in SHARDS.items()
             ),
-            exchange,
-            unit("visible-ids", {Stage.VISIBLE_IDS}),
+            stage_lane("exchange"),
+            stage_lane("visible-ids"),
         ]
         if found is None or found.packaged_in_full_gate:
-            units.append(unit("packaged", {Stage.PACKAGED}))
+            units.append(stage_lane("packaged"))
         if found is None or found.tray_in_full_gate:
-            units.append(unit("tray", {Stage.TRAY}))
+            units.append(stage_lane("tray"))
         return tuple(units)
     at_tip = {str(tag) for tag in found.stages_at_tip}
     units = [unit("static", {Stage.STATIC, Stage.DB_FREE_TESTS})]
     if found.focused_tests:
         units.append(unit("focused", {Stage.SERVER_TESTS}, found.focused_tests))
-    if "exchange" in at_tip:
-        units.append(exchange)
-    if "packaged-narrow" in at_tip:
-        units.append(unit("packaged", {Stage.PACKAGED}))
-    if "tray" in at_tip:
-        units.append(unit("tray", {Stage.TRAY}))
+    for tag, name in (("exchange", "exchange"), ("packaged-narrow", "packaged"), ("tray", "tray")):
+        if tag in at_tip:
+            units.append(stage_lane(name))
     return tuple(units)

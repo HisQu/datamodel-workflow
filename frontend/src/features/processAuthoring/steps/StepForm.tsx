@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next";
 import { itemReferenceAt } from "../../../api/content/changeSetsApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
-import FieldProblems from "../draft/FieldProblems";
+import { incompleteLanguages } from "../draft/bilingualTexts";
+import ItemTextFields from "../draft/ItemTextFields";
 import { derivingTargetOf, itemEditAt, savedReference, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
 import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
@@ -20,7 +21,6 @@ import HumanStepFields from "./HumanStepFields";
 import { newPromptEdit, NO_PROMPT, promptDraftOf, type PromptDraft } from "./promptDraft";
 import { newStepDefinition, STEP_FORM_KINDS, stepContentOf, withAgentInstructions, withKind } from "./stepDefinitions";
 import ToolStepFields from "./ToolStepFields";
-import Field from "../../../ui/forms/Field";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
 /** The step a form starts from: a stored version, or nothing for a new step. */
@@ -63,7 +63,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
   // A new prompt is written in the same change set: the server cannot see it yet.
   const check: DefinitionCheck = serverCheck.status === "checked" && prompt.kind === "new" ? { ...serverCheck, problems: serverCheck.problems.filter((problem) => definitionPath(problem) !== "prompt") } : serverCheck;
 
-  const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : null;
+  const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : incompleteLanguages(step.translations).length > 0 ? t("authoring.bilingual.blocked") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : null;
 
   const instructionsName = t("authoring.step.agent.instructionsName", { name: step.name });
   const commits = useCallback((): readonly CommitBuilder[] => {
@@ -122,17 +122,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
           </AppButton>
         </div>
         <Section title={t("authoring.step.about")}>
-          <Field label={t("authoring.step.name")}>
-            {(control) => (
-              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={step.name} maxLength={200} onChange={(event) => { setStep({ ...step, name: event.target.value }); }} />
-            )}
-          </Field>
-          <FieldProblems check={check} path="name" />
-          <Field label={t("authoring.step.description")}>
-            {(control) => (
-              <textarea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={step.description} onChange={(event) => { setStep({ ...step, description: event.target.value }); }} />
-            )}
-          </Field>
+          <ItemTextFields item={step} nameLabel={t("authoring.step.name")} descriptionLabel={t("authoring.step.description")} check={check} onChange={setStep} />
         </Section>
         {step.kind === "tool" ? <ToolStepFields step={step} options={options} check={check} onChange={setStep} /> : null}
         {step.kind === "agent" ? (

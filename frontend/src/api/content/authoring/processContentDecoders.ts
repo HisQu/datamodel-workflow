@@ -23,6 +23,8 @@ export { decodeToolParameter } from "./toolParameterDecoders";
  */
 
 export type WorkflowContent = ApiSchema<"WorkflowContent">;
+/** A Workflow input: a step input it fills, and how a run fills it (ADR-0032 D3). */
+export type WorkflowInputDeclaration = ApiSchema<"WorkflowInputDeclaration">;
 export type ArtifactContent = ApiSchema<"ArtifactContent">;
 export type PromptContent = ApiSchema<"PromptContent">;
 export type SkillContent = ApiSchema<"SkillContent">;
@@ -101,6 +103,12 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
   }
 }
 
+/** A Workflow input: a step input's declaration and the step input it fills (`<flat key>.<input>`). */
+export function decodeWorkflowInputDeclaration(value: unknown): WorkflowInputDeclaration {
+  const declaration = readObject(value, "Workflow input declaration");
+  return { ...decodeInputDeclaration(declaration), destination: readString(declaration, "destination") };
+}
+
 /** The members of a Workflow the editor reads and writes itself; every other member is kept as it came. */
 type ReadWorkflowMembers = "kind" | "name" | "description" | "structure" | "steps" | "exports" | "derived_from";
 
@@ -114,10 +122,7 @@ type WorkflowKeptReaders = { readonly [K in Exclude<keyof WorkflowContent, ReadW
 const WORKFLOW_KEPT_READERS = {
   ...PROCESS_MEMBERS,
   types: (types: unknown) => readStrings(types, "types"),
-  declared_inputs: (declared: unknown) => readArray(declared, "declared inputs", (value): ApiSchema<"WorkflowInputDeclaration"> => {
-    const declaration = readObject(value, "Workflow input declaration");
-    return { ...decodeInputDeclaration(declaration), destination: readString(declaration, "destination") };
-  }),
+  declared_inputs: (declared: unknown) => readArray(declared, "declared inputs", decodeWorkflowInputDeclaration),
   purpose: (purpose: unknown) => readOneOf({ purpose }, "purpose", WORKFLOW_PURPOSES),
   theme: (theme: unknown) => readOneOf({ theme }, "theme", WORK_AREAS),
   translations: decodeTranslations,

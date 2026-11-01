@@ -20,7 +20,7 @@ from dmw.kernel.ids import ConnectorId, generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub.transport import CloseCode, SocketClosed, TextFrame
-from dmw.threads.protocol.turns import TurnStart
+from dmw.threads.protocol.turns import INPUT_PURPOSE_FEATURES, TurnStart
 from dmw.threads.protocol.values import format_timestamp
 
 if TYPE_CHECKING:
@@ -214,7 +214,9 @@ class ServerHost:
                 "signature": signature,
                 "connector_version": self._version,
                 "protocol_versions": [1],
-                "features": [],
+                # Of the server's own release, it takes every input purpose the server sends
+                # (`_turn_messages`); it runs no tools (ADR-0015).
+                "features": [*sorted(set(INPUT_PURPOSE_FEATURES.values()))],
             },
         )
 

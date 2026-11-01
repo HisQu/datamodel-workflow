@@ -37,7 +37,7 @@ Owner: DMW server.
         - **`versions/`** Routes of version labels (ADR-0033, built provisionally, awaiting acceptance).
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
-      - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. A package of its own, beside the content routes, because the catalogue names the MCP endpoint's tools, whose package imports content route bodies.
+      - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove.
       - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4, built provisionally, awaiting acceptance). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
       - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15).
   - **`content/`** Project content (module B). Spec: docs/components/content.md. *Owner: B Project content.*
@@ -221,9 +221,12 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `content-public-only-outside` | protected | Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132) |
 | `threads-internals-private` | protected | Threads (C): other code imports only the package itself, never its submodules |
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
+| `transfer-adapters-skip-thread-storage` | forbidden | Threads' transfer adapters (source reads, tool uploads) take an admitted tool turn; they don't read Thread turns or entries from storage |
 | `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |
 | `threads-services-layers` | layers | Threads' services: use cases on the shared wiring and tool turns, on turns, on the Thread log |
 | `api-route-independence` | independence | Route packages never import one another; shared dependencies and bodies live under dmw.api (S4's import cycle, 5851464e5) |
+| `api-initializer-route-boundary` | forbidden | The API package initializer never imports routes |
+| `api-support-route-boundary` | forbidden | API support modules never import routes; application composes routers |
 | `api-content-routes-layers` | layers | Content routes: review on change sets, on the project content and corpus routes, on shared bodies |
 | `kernel-layers` | layers | Shared kernel: modules import only layers below them, down to errors and digests |
 | `http-framework-only-in-api` | forbidden | FastAPI, Starlette and uvicorn are used only by the API and the entry point |

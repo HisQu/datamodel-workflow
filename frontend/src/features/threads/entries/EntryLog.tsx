@@ -39,6 +39,9 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
   const entries = live?.log.entries;
   const view = useMemo(() => logView(entries ?? []), [entries]);
+  // The open turn's own progress: the agent's text, plan and calls; its tool runs show theirs in their blocks (R3-2).
+  const openTurnId = live?.state?.facts.detail.open_turn?.turn_id;
+  const openProgress = openTurnId == null ? undefined : live?.progress.get(openTurnId);
 
   useEffect(() => {
     const end = endRef.current;
@@ -67,7 +70,7 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
     if (followingEnd.current && highlightedEntry === null) {
       endRef.current?.scrollIntoView({ block: "end" });
     }
-  }, [lastNumber, highlightedEntry, live?.progress]);
+  }, [lastNumber, highlightedEntry, openProgress]);
 
   useEffect(() => {
     if (lastNumber > 0 && document.visibilityState === "visible") {
@@ -112,7 +115,7 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
           ),
         )}
       </ol>
-      {live.progress === null ? null : <LiveTurnProgress progress={live.progress} />}
+      {openProgress === undefined ? null : <LiveTurnProgress progress={openProgress} />}
       {live.delivery === "refilling" ? <LoadingIndicator label={t("threads.log.refilling")} /> : null}
       {/* The composer below sticks over the end; a large scroll margin scrolls past it. */}
       <div ref={endRef} aria-hidden="true" className="h-px scroll-mb-[100vh]" />

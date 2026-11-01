@@ -46,6 +46,7 @@ async def test_cleanup_turn_checks_the_acting_user_before_changing_memories(
         now=world.clock.now,
         server_version="0.1.0-test",
         memory_permissions=permission,
+        project_readers=world.project_readers,
     )
     memories = world.threads.memories.memories
     cleanup = world.threads.memories.cleanup

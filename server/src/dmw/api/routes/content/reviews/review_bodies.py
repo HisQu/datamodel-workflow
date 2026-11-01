@@ -10,16 +10,17 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, ChangeSetViewBody
 from dmw.api.routes.content.project_content.ontology_bodies import TermLabelBody
+from dmw.api.routes.content.reviews.imported_review_bodies import ImportedReviewBody
 from dmw.api.routes.content.reviews.merge_block_bodies import MergeBlocksBody
 from dmw.api.routes.content.reviews.review_subject_bodies import ReviewSubjectBody
 from dmw.content.public.project import CheckRunId, ProjectItemKind
 from dmw.content.public.reviews import (
     AcknowledgementRequest,
-    ActorMapping,
     ConflictCheckId,
     ConflictLevel,
     FindingKind,
     ReleaseNote,
+    ReviewAction,
     ReviewDecisionKind,
     TermChangeKind,
     VersionBump,
@@ -34,10 +35,8 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
         ConflictCheckRun,
-        HistoricalActor,
         OpenFindings,
         ReviewDecision,
-        ReviewHistory,
         ReviewListEntry,
         ReviewView,
     )
@@ -343,64 +342,14 @@ class ItemCoverageBody(_Body):
 class ReviewSummaryBody(_Body):
     coverage: list[ItemCoverageBody]
     uncovered: list[ItemLocationBody]
+    caller_curates: list[ItemLocationBody] = Field(
+        description="The touched items the caller curates: what they may decide on and mark."
+    )
     caller_covered: list[ItemLocationBody] = Field(
-        description="The touched items the caller curates; empty: the caller cannot decide."
+        description="What the caller's approval counts for: without their own executable "
+        "items where four eyes apply (R-2)."
     )
     caller_can_merge: bool
-
-
-class ImportedActorBody(_Body):
-    display_name: str
-    email: str | None = Field(default=None, description="Administrators only.")
-    account_id: str | None = Field(
-        default=None, description="Administrators only: the account here it maps to."
-    )
-    mapping: ActorMapping | None = Field(default=None, description="Administrators only.")
-
-    @classmethod
-    def of(cls, actor: HistoricalActor, *, with_accounts: bool) -> Self:
-        """Others see the display name only: historical actors need not be members here."""
-        if not with_accounts:
-            return cls(display_name=actor.display_name)
-        return cls(
-            display_name=actor.display_name,
-            email=actor.email,
-            account_id=actor.account_id,
-            mapping=actor.mapping,
-        )
-
-
-class ImportedDecisionBody(_Body):
-    decision_id: str
-    kind: ReviewDecisionKind
-    reviewer: ImportedActorBody
-    reviewed_head: str = Field(description="The original head, from the seed's source.")
-    comment: str
-    at: datetime
-
-
-class ImportedReviewBody(_Body):
-    """A seed's historical review evidence; it never counts as a local approval."""
-
-    author: ImportedActorBody
-    decisions: list[ImportedDecisionBody]
-
-    @classmethod
-    def of(cls, history: ReviewHistory, *, with_accounts: bool) -> Self:
-        return cls(
-            author=ImportedActorBody.of(history.author, with_accounts=with_accounts),
-            decisions=[
-                ImportedDecisionBody(
-                    decision_id=decision.decision_id,
-                    kind=decision.kind,
-                    reviewer=ImportedActorBody.of(decision.reviewer, with_accounts=with_accounts),
-                    reviewed_head=decision.reviewed_head,
-                    comment=decision.comment,
-                    at=decision.at,
-                )
-                for decision in history.decisions
-            ],
-        )
 
 
 class ReviewViewBody(_Body):
@@ -422,18 +371,21 @@ class ReviewViewBody(_Body):
     merge_blocks: MergeBlocksBody | None = Field(
         description="What blocks a merge of the head; null when the reader asked without."
     )
+    actions: list[ReviewAction] = Field(description="What the caller may do now, and why not.")
 
     @classmethod
     def of(
         cls,
         view: ReviewView,
         *,
+        actions: list[ReviewAction],
         historical_review: ImportedReviewBody | None = None,
         proposer_name: str | None = None,
     ) -> Self:
         head = str(view.change_set.diff.head)
         summary = view.summary
         return cls(
+            actions=actions,
             proposer_name=proposer_name,
             historical_review=historical_review,
             review=ChangeSetViewBody.of(view.change_set),
@@ -454,6 +406,7 @@ class ReviewViewBody(_Body):
                     for coverage in summary.coverage
                 ],
                 uncovered=[ItemLocationBody.of(item) for item in summary.uncovered],
+                caller_curates=_locations(summary.caller_curates),
                 caller_covered=_locations(summary.caller_covered),
                 caller_can_merge=summary.caller_can_merge,
             ),
@@ -473,7 +426,6 @@ class ReviewListEntryBody(_Body):
     uncovered_count: int
     check_status: CheckStatus | None
     conflict_counts: dict[ConflictLevel, int] | None
-    caller_can_decide: bool
     caller_approved_head: bool
     last_decision_at: datetime | None
     review_subject: ReviewSubjectBody | None = None
@@ -493,7 +445,6 @@ class ReviewListEntryBody(_Body):
                 if counts is not None
                 else None
             ),
-            caller_can_decide=bool(entry.caller_covered),
             caller_approved_head=entry.caller_approved_head,
             last_decision_at=entry.last_decision_at,
             review_subject=ReviewSubjectBody.of(entry.subject),

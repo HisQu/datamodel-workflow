@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, override
 
 from pydantic import Field
 
@@ -15,8 +15,6 @@ if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.content.public.corpus import DocumentVersion, Segment
     from dmw.kernel.refs import SegmentStep
-
-DOCUMENT_PAGE: Final = 200
 
 
 class ReadSourceTextInput(McpToolSchema):
@@ -144,19 +142,14 @@ async def _resolve(
             details={"resource_kind": "corpus_version"},
         )
     corpus_version = CollectionVersionRef.parse(corpus_text)
-    offset = 0
-    while True:
-        listing = await corpora.list_documents(corpus_version, offset=offset, limit=DOCUMENT_PAGE)
-        for entry in listing.documents:
-            if entry.key == reference:
-                return await corpora.open_document(entry.reference), None
-        offset += len(listing.documents)
-        if not listing.documents or offset >= listing.total_document_count:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "The Thread's corpus version has no document with this key.",
-                details={"resource_kind": "document", "key": reference},
-            )
+    document = await corpora.find_document_by_key(corpus_version, reference)
+    if document is None:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "The Thread's corpus version has no document with this key.",
+            details={"resource_kind": "document", "key": reference},
+        )
+    return document, None
 
 
 def _outline(

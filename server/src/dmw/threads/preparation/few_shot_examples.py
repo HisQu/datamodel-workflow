@@ -54,7 +54,6 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads.preparation.turn_inputs import InputContext
 
-LISTING_PAGE_SIZE: Final = 200
 NO_EXAMPLES: Final = "(No examples.)"
 _RANKING: Final = TypeAdapter(tuple[RankedReference, ...])
 
@@ -160,22 +159,18 @@ class FewShotExampleReader:
         wanted = frozenset(source.tags)
         found: list[VersionRef] = []
         project_content = self._content.project_content
-        offset = 0
-        while len(found) < maximum:
-            page = await project_content.list_items(version, offset=offset, limit=LISTING_PAGE_SIZE)
-            for item in page.items:
-                if item.kind is not ProjectItemKind.FEW_SHOT_EXAMPLE or len(found) >= maximum:
-                    continue
-                opened = await project_content.open_item(item.reference)
-                if (
-                    isinstance(opened, FewShotExampleVersion)
-                    and wanted <= set(opened.content.tags)
-                    and await self._content.examples.eligible(version, opened)  # V-7, Q-OS-5
-                ):
-                    found.append(item.reference)
-            offset += len(page.items)
-            if not page.items or offset >= page.total_item_count:
-                break
+        async for item in project_content.iter_items(version):
+            if item.kind is not ProjectItemKind.FEW_SHOT_EXAMPLE:
+                continue
+            opened = await project_content.open_item(item.reference)
+            if (
+                isinstance(opened, FewShotExampleVersion)
+                and wanted <= set(opened.content.tags)
+                and await self._content.examples.eligible(version, opened)  # V-7, Q-OS-5
+            ):
+                found.append(item.reference)
+                if len(found) >= maximum:
+                    break
         return found
 
     async def _resolve(self, version: CollectionVersionRef, item: ItemSelector) -> VersionRef:

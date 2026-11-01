@@ -16,6 +16,15 @@ describe("decodeProcessItem", () => {
     const item = decodeProcessItem(itemBody("step", { kind: "step", definition }, { instructions: "Prüfen Sie den Text." }));
     expect(item.kind === "step" ? [item.step.instructions, item.step.definition] : null).toEqual(["Prüfen Sie den Text.", definition]);
   });
+  // Spec: F102 CP-04: a step's ports are module B's, served with its version, every response's
+  // parts included (a curator's review of a change set gives its decision and the change set).
+  it("reads the ports module B serves with a step version, and none where it serves none", () => {
+    const definition = newStepDefinition("human", "Fictional step", "");
+    const ports = { inputs: { change: { accepts: ["change_set"], required: true } }, outputs: { comment: ["text"], choice: ["choice"], result: ["change_set"] } };
+    const read = (extra: Record<string, unknown>) => decodeProcessItem(itemBody("step", { kind: "step", definition }, extra));
+    const items = [read({ ports }), read({ ports: { inputs: {}, outputs: null } }), read({})];
+    expect(items.map((item) => (item.kind === "step" ? item.step.ports : undefined))).toEqual([ports, { inputs: {}, outputs: null }, null]);
+  });
   // Spec: RL-2: Thread step labels use the server's display words; editing keeps source text.
   it.each(["agent", "human", "tool", "talk"] as const)("shows the localized %s step without rewriting its definition", (kind) => {
     const definition = newStepDefinition(kind, "Fictional step", "Works on fictional text.");

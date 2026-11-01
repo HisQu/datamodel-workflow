@@ -8,8 +8,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from dmw.kernel.action_decisions import RefusalConcern
 from dmw.kernel.ids import ChangeSetId, TurnId
-from dmw.threads.domain.action_rules import ActionRefusal, RefusalConcern
+from dmw.threads.domain.action_rules import ActionRefusal
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.viewer_actions import (
@@ -176,9 +177,27 @@ def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:
         closed, str(HOST), OUTLINE, permissions=_WRITES, serves_participants=False
     )
     concerns = {a.concern for a in hosting.actions if a.refusal is ActionRefusal.CLOSED}
-    assert concerns == {RefusalConcern.RUN}
+    assert concerns == {RefusalConcern.STATE}
     allowed = [a for a in hosting.actions if a.refusal is None]
-    assert all(a.concern is None for a in allowed)
+    assert all(a.concern is None and a.allowed for a in allowed)
+    assert not any(a.allowed for a in hosting.actions if a.refusal is not None)
+
+
+def test_fork_and_save_as_workflow_need_propose_change_in_the_runs_own_project() -> None:
+    """SOT-02 slice 2: both routes require PROPOSE_CHANGE in the Run's project, in any state of
+    the Run (a closed Run is forked to go on), so the viewer section decides them by it and the
+    web stops judging them by the project chosen in the top bar."""
+    log = LogBuilder().started(workflow=True)
+    log.closed()
+    view = fold_path(log.entries, OUTLINE, first_own_number=1)
+    for may_propose, refusal in ((True, None), (False, ActionRefusal.NO_PROPOSE_PERMISSION)):
+        permissions = ViewerPermissions(may_comment=True, may_propose=may_propose)
+        viewer = thread_viewer(
+            view, str(OTHER), OUTLINE, permissions=permissions, serves_participants=False
+        )
+        decided = {a.action: a.refusal for a in viewer.actions}
+        assert decided[ViewerActionName.FORK] is refusal
+        assert decided[ViewerActionName.SAVE_AS_WORKFLOW] is refusal
 
 
 _HOSTING = frozenset(

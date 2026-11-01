@@ -1,32 +1,23 @@
-import { memo, useCallback, useMemo, type ComponentProps, type ReactNode } from "react";
+import { memo, useMemo, type ComponentProps } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { readAuthoredItem } from "../../api/content/authoring/processAuthoringApi";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
-import { useLoad } from "../../shared/loading/useLoad";
-import { formatDocumentVersionRef, formatSegmentRef, parseContentAddress, parseDocumentVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
+import { formatSegmentRef, parseDocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
 import CopyReference from "../../ui/content/CopyReference";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import ItemReferenceName from "../items/ItemReferenceName";
 import DocumentVersionName from "../sources/document/DocumentVersionName";
 import { segmentDisplayName } from "../sources/document/documentNames";
+import AskAboutSegment from "../sources/document/parts/AskAboutSegment";
 import { useSourceDocument } from "../sources/document/useSourceDocument";
 import { NO_ANSWER_PROBLEMS, type AnswerProblems } from "./annotationEditing";
-import { createAnnotationLabelOptions, type AnnotationLabelOption } from "./annotationLabels";
-import { SpanProblems } from "./AnnotationSpanList";
+import type { AnnotationLabelOption } from "./annotationLabels";
 import AnnotationTextEditor from "./AnnotationTextEditor";
 import { documentOffsetsOf, groupByDocument, placeAnnotations, type AnnotatedSegment, type IndexedAnnotation } from "./annotationPlacement";
+import UnplacedAnnotations from "./UnplacedAnnotations";
 import type { AnnotationSetEditor } from "./useAnnotationSetEditing";
-import { SelectionToChat } from "../chatReferences";
-
-interface LabelListNames {
-  readonly listName: string;
-  /** The readable name of each label key. */
-  readonly labels: ReadonlyMap<string, string>;
-  /** The labels a span may take, in the list's order. */
-  readonly options: AnnotationLabelOption[];
-}
+import { useLabelListNames } from "./useLabelListNames";
 
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_LABEL_OPTIONS: AnnotationLabelOption[] = [];
@@ -57,22 +48,8 @@ export default memo(AnnotationSetView);
 function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS, askInProject }: AnnotationSetViewProps) {
   const { t } = useTranslation();
   const groups = useMemo(() => groupByDocument(output), [output]);
-  const labelList = output.label_list;
-  const loadLabels = useCallback(async (signal: AbortSignal): Promise<LabelListNames | null> => {
-    // Without the label list (no access, or gone), labels show by their keys and the list by its ID.
-    const item = await readAuthoredItem(labelList, signal).catch(() => null);
-    if (item === null) {
-      return null;
-    }
-    const labels = item.content?.kind === "label_list" ? item.content.definition.labels : [];
-    return {
-      listName: item.name,
-      labels: new Map(labels.map((label) => [label.key, label.name])),
-      options: createAnnotationLabelOptions(labels.map((label) => label.key)),
-    };
-  }, [labelList]);
-  const { state: labels } = useLoad(loadLabels);
-  const names = labels.status === "loaded" ? labels.value : null;
+  // Without the label list (no access, or gone), labels show by their keys and the list by its ID.
+  const names = useLabelListNames(output.label_list);
 
   return (
     <section className="space-y-2 text-sm">
@@ -205,59 +182,6 @@ function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, n
       })}
       {/* Without a text to show them in (still loading, unreadable, or no exact version), its annotations are listed. */}
       {state.status === "loading" ? null : <UnplacedAnnotations annotations={placement?.unplaced ?? annotations} labelNames={labelNames} problems={problems} />}
-    </div>
-  );
-}
-
-interface AskAboutSegmentProps {
-  projectId: string | undefined;
-  version: DocumentVersionRef | null;
-  segmentPath: string;
-  /** The segment's name; `null` for a document without segments. */
-  name: string | null;
-  children: ReactNode;
-}
-
-/** Selecting text in one segment asks the agent about it, by its segment reference (F96), where the view offers it. */
-function AskAboutSegment({ projectId, version, segmentPath, name, children }: AskAboutSegmentProps) {
-  const { t } = useTranslation();
-  if (projectId === undefined || version === null) return children;
-  const reference = segmentPath === "" ? formatDocumentVersionRef(version) : formatSegmentRef(version, segmentPath);
-  return (
-    <SelectionToChat projectId={projectId} subject={{ reference, name: name ?? t("chatReferences.documentText") }}>
-      {children}
-    </SelectionToChat>
-  );
-}
-
-interface UnplacedAnnotationsProps {
-  annotations: readonly IndexedAnnotation[];
-  labelNames: ReadonlyMap<string, string>;
-  problems: ReadonlyMap<number, readonly string[]>;
-}
-
-/** Annotations the text can't show: their label, quote and segment, as v1 listed them. */
-function UnplacedAnnotations({ annotations, labelNames, problems }: UnplacedAnnotationsProps) {
-  const { t } = useTranslation();
-  if (annotations.length === 0) {
-    return null;
-  }
-  return (
-    <div className="text-xs">
-      <p className="app-text-muted">{t("threads.output.annotationsUnplaced")}</p>
-      <ul className="space-y-0.5">
-        {annotations.map(({ index, annotation }) => {
-          const segmentPath = parseContentAddress(annotation.segment)?.segmentPath ?? null;
-          return (
-            <li key={index}>
-              {labelNames.get(annotation.label) ?? annotation.label}: <q>{annotation.quote}</q>
-              {segmentPath === null ? null : <span className="app-text-muted" title={annotation.segment}> ({segmentDisplayName(segmentPath)})</span>}
-              {annotation.note === "" ? null : <span className="app-text-muted"> {annotation.note}</span>}
-              <SpanProblems reasons={problems.get(index)} />
-            </li>
-          );
-        })}
-      </ul>
     </div>
   );
 }

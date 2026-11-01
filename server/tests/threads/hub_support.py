@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, cast
 
+from dmw.kernel.ids import ConnectorId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.threads import CloseCode
+from dmw.threads.connector_hub.transport import TextFrame
+from dmw.threads.server_keys.device_keys import DeviceKey
+from dmw.threads.server_keys.server_host import InProcessSocket, ServerHost
 from tests.threads.fictional_threads import capability_report
 from tests.threads.support import VALID_SIGNATURE, FakeConnectorSocket
 
@@ -15,8 +22,57 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import ConnectorId
+    from dmw.threads.connector_hub.hub import ConnectorHub
+    from dmw.threads.protocol.capabilities import CapabilityReport
+    from dmw.threads.server_keys.turns import ServerTurnRunner
     from tests.threads.support import World
+
+
+async def server_host_features() -> list[str]:
+    """The features the server's own host (server keys) announces in its handshake: the real
+    host answers a challenge on its socket, whose hub end the test holds."""
+    hub = _HubEnd()
+    host = ServerHost(
+        connector_id=ConnectorId.generate(),
+        device_key=DeviceKey.generate(),
+        hub=cast("ConnectorHub", hub),
+        runner=cast("ServerTurnRunner", object()),
+        report=_no_report,
+        authentication_message=lambda _connector, nonce: nonce.encode(),
+        version="0.0.1-fictional",
+        now=lambda: datetime.now(UTC),
+    )
+    host.start()
+    try:
+        await asyncio.wait_for(hub.served.wait(), 5)
+        assert hub.socket is not None
+        await hub.socket.send(
+            compact_json_text({"type": "auth.challenge", "payload": {"nonce": "fictional-nonce"}})
+        )
+        frame = await asyncio.wait_for(hub.socket.receive(), 5)
+    finally:
+        await host.stop()
+    assert isinstance(frame, TextFrame)
+    response = json.loads(frame.text)
+    assert response["type"] == "auth.response"
+    return [str(feature) for feature in response["payload"]["features"]]
+
+
+class _HubEnd:
+    """The hub's end of the server host's socket, kept for the test to speak through."""
+
+    def __init__(self) -> None:
+        self.socket: InProcessSocket | None = None
+        self.served = asyncio.Event()
+
+    async def serve(self, socket: InProcessSocket) -> None:
+        self.socket = socket
+        self.served.set()
+
+
+def _no_report() -> CapabilityReport:
+    message = "The handshake reads no capability report."
+    raise AssertionError(message)
 
 
 @asynccontextmanager
