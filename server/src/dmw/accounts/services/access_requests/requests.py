@@ -226,7 +226,17 @@ class AccessRequestService:
         except DmwError:
             if group_id not in await self._storage.group_members.groups_of(request.requester):
                 raise
-        await self._transition(request, AccessRequestEvent.GRANT, principal, group_id)
+        try:
+            await self._transition(request, AccessRequestEvent.GRANT, principal, group_id)
+        except DmwError as lost:
+            # Someone decided, or the person withdrew, while they were being put in: they are
+            # in the group, which this decider may decide on their own; say so (Sol R3, N1).
+            raise DmwError(
+                lost.code,
+                f"{lost.message} The person is in the group now; take them out if that isn't wanted.",
+                details={**lost.details, "joined_group": str(group_id)},
+                cause=lost,
+            ) from lost
         return await self._existing(request_id)
 
     async def decline(self, principal: Principal, request_id: AccessRequestId) -> AccessRequest:
