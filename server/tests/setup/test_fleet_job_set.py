@@ -1,20 +1,22 @@
 """Fleet jobs submitted and waited for together (scripts/gate_runner/fleet.py `JobSet`), the one
 DMW fleet client the gate's lanes and `just sandbox` share: in order, each waited for as `wait`
 waits, results copied, and what is still open cancelled once the set can't pass (S8 slice 2,
-31 Oct 2026). The fleet itself is faked; no job is submitted."""
+31 Oct 2026), and what each job declares to the fleet. The fleet itself is faked; no job is
+submitted."""
 
 from __future__ import annotations
 
+import json
 import subprocess
 import threading
 from concurrent.futures import wait as wait_for_futures
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
     from concurrent.futures import Future
-    from pathlib import Path
     from types import ModuleType
 
 
@@ -323,3 +325,22 @@ def test_an_interrupt_while_waiting_cancels_the_jobs_still_open(
 
 def test_a_fleet_error_is_a_gate_error_so_the_gates_own_handling_stays(fleet: ModuleType) -> None:
     assert issubclass(fleet.FleetError, fleet.GateError)
+
+
+# Spec: the orchestrator's brief (1 Nov 2026) on fleet's F99 result contract (fleet-jobs skill):
+# an undeclared job still tells its owner's webhook of its end. Every job DMW submits, the gate's
+# lanes, the sandbox's and the rehearsal's, goes through `submit` and is waited on or read back by
+# whoever submitted it, so the job the fleet reads declares notify = false.
+def test_every_job_dmw_submits_declares_that_no_webhook_is_told_of_its_end(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    read: list[dict[str, object]] = []
+
+    def fleet_submit(argv: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        read.append(json.loads(Path(argv[2]).read_text(encoding="utf-8")))
+        return subprocess.CompletedProcess(argv, 0, '{"submitted": ["dmw-gate-1"]}', "")
+
+    monkeypatch.setattr(fleet, "capture", fleet_submit)
+
+    assert fleet.submit("fleet", {"id": "dmw-gate-1"}) == "dmw-gate-1"
+    assert read == [{"id": "dmw-gate-1", "notify": False}]
