@@ -165,33 +165,36 @@ def isolated(argv: Sequence[str], port: int) -> Iterator[tuple[list[str], str]]:
     # A socket's path holds at most 107 bytes, which a job's own temporary folder can outgrow
     # (dmw-sandbox-step-kinds-and-1-26e9935a-d6e1's did): a short folder of its own in /tmp.
     folder = Path(tempfile.mkdtemp(prefix="dmw-relay-", dir=SHORT_FOLDER))
-    path = folder / "s"
-    listener = _unix_socket()
+    # The folder goes however the block ends, a stop during the relay's setup or its own stop
+    # included (Sol r2, 1 Nov 2026).
     try:
-        listener.bind(str(path))
-        listener.listen(BACKLOG)
-    except OSError as error:
-        listener.close()
-        shutil.rmtree(folder, ignore_errors=True)
-        message = f"the browser's relay socket {path}: {error}"
-        raise NamespaceError(message) from error
-    host = _Relay(listener, lambda: socket.create_connection(("127.0.0.1", port)))
-    inside = [
-        sys.executable,
-        str(THIS_SCRIPT),
-        "inside",
-        "--socket",
-        str(path),
-        "--port",
-        str(port),
-    ]
-    try:
-        yield (
-            ["unshare", *NAMESPACE, "sh", "-c", INSIDE, "sh", *inside, "--", *argv],
-            "its own namespace",
-        )
+        path = folder / "s"
+        listener = _unix_socket()
+        try:
+            listener.bind(str(path))
+            listener.listen(BACKLOG)
+        except OSError as error:
+            listener.close()
+            message = f"the browser's relay socket {path}: {error}"
+            raise NamespaceError(message) from error
+        host = _Relay(listener, lambda: socket.create_connection(("127.0.0.1", port)))
+        inside = [
+            sys.executable,
+            str(THIS_SCRIPT),
+            "inside",
+            "--socket",
+            str(path),
+            "--port",
+            str(port),
+        ]
+        try:
+            yield (
+                ["unshare", *NAMESPACE, "sh", "-c", INSIDE, "sh", *inside, "--", *argv],
+                "its own namespace",
+            )
+        finally:
+            host.stop()
     finally:
-        host.stop()
         shutil.rmtree(folder, ignore_errors=True)
 
 
