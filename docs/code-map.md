@@ -271,7 +271,7 @@ Baseline: 13 imports against the order, each with its reason. It only shrinks.
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 368 files and the feature each reaches into, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 368 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

@@ -222,8 +222,8 @@ def layer_rules(title: str, source: Path, declaration: LayerDeclaration) -> Rule
     if surfaces := declaration.get("surfaces"):
         lines += [
             "",
-            f"{surfaces['description']} Baseline: {len(surfaces['baseline'])} files and the"
-            " feature each reaches into, with reasons, in `layers.json`. It only shrinks.",
+            f"{surfaces['description']} Baseline: {len(surfaces['baseline'])} file/feature pairs"
+            ", with reasons, in `layers.json`. It only shrinks.",
         ]
     return RuleSet(title, f"ESLint `dmw/layer-order` over `{source.as_posix()}`", tuple(lines))
 

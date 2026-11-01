@@ -66,6 +66,12 @@ function topFolderOf(root, file) {
 
 const stem = (name) => name.replace(/\.[cm]?[jt]sx?$/u, "");
 
+function specifierOf(source) {
+  if (source?.type === "Literal") return source.value;
+  if (source?.type === "TemplateLiteral" && source.expressions.length === 0) return source.quasis[0].value.cooked;
+  return undefined;
+}
+
 /** The visitors that hand every module specifier of a file to `check`. */
 function importVisitors(check) {
   return {
@@ -74,10 +80,10 @@ function importVisitors(check) {
     ImportDeclaration: (node) => check(node, node.source.value),
     ExportAllDeclaration: (node) => check(node, node.source.value),
     ExportNamedDeclaration: (node) => node.source && check(node, node.source.value),
-    ImportExpression(node) {
-      const source = node.source;
-      if (source.type === "Literal") check(node, source.value);
-      if (source.type === "TemplateLiteral" && source.expressions.length === 0) check(node, source.quasis[0].value.cooked);
+    ImportExpression: (node) => check(node, specifierOf(node.source)),
+    CallExpression(node) {
+      const callee = node.callee;
+      if (callee.type === "MemberExpression" && callee.object.name === "vi" && !callee.computed && ["mock", "doMock", "importActual", "importMock"].includes(callee.property.name)) check(node, specifierOf(node.arguments[0]));
     },
   };
 }

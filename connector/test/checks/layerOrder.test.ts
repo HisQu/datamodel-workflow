@@ -27,6 +27,7 @@ const ruleModule = (await import(new URL("../../../scripts/eslint-layer-order.mj
 
 const cwd = path.resolve("/layer-fixture");
 const layers = [["routes"], ["gta", "hub"], ["protocol"]];
+const vitestLoaders = ["mock", "doMock", "importActual", "importMock"];
 
 function messagesOf(file: string, code: string, baseline: readonly BaselineEntry[] = [], siblings = "independent", declaredLayers = layers): string[] {
   const linter = new Linter({ cwd });
@@ -61,6 +62,15 @@ describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () 
     expect(messagesOf("protocol/a.ts", 'export const later = import(`../routes/a.js`);')).toEqual([
       expect.stringContaining("may not import src/routes/"),
     ]);
+  });
+
+  // Spec: QL-R9b-2 fix round 2 makes Vitest's literal and constant-template loaders obey layers.
+  it.each(vitestLoaders)("refuses an upward vi.%s load", (loader) => {
+    for (const source of ['"../routes/a.js"', '`../routes/a.js`']) {
+      expect(messagesOf("protocol/a.ts", `vi.${loader}(${source});`)).toEqual([
+        expect.stringContaining("may not import src/routes/"),
+      ]);
+    }
   });
 
   it("lets folders in one layer import each other when the declaration says so", () => {
@@ -146,6 +156,15 @@ describe("the public surface of a feature folder (ESLint dmw/public-surface)", (
     expect(surfaceMessagesOf("shared/routing/appPaths.ts", 'export const later = import(`../../features/threads/status/threadStatus`);')).toEqual([
       expect.stringContaining("src/features/threads/ shows only its index.ts to code outside it"),
     ]);
+  });
+
+  // Spec: DR-A-08 covers the Vitest loader bypass in QL-R9b-2 fix round 2, GraphLegend.test.ts:13.
+  it.each(vitestLoaders)("refuses a vi.%s load of another feature's internals", (loader) => {
+    for (const source of ['"../../help/content/en/glossary.md?raw"', '`../../help/content/en/glossary.md?raw`']) {
+      expect(surfaceMessagesOf("features/workflows/graph/GraphLegend.test.ts", `vi.${loader}(${source});`)).toEqual([
+        expect.stringContaining("src/features/help/ shows only its index.ts to code outside it"),
+      ]);
+    }
   });
 
   it("allows the feature's own files and its index.ts", () => {
