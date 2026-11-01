@@ -21,7 +21,7 @@ export default function InstallationGroupPage() {
   const { groupId = "" } = useParams();
   const load = useCallback((signal: AbortSignal) => readAccessList(null, signal), []);
   const { state, reload, refresh } = useLoad(load);
-  const changes = useAccessChanges(refresh);
+  const changes = useAccessChanges(refresh, state);
   const [deleting, setDeleting] = useState(false);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;

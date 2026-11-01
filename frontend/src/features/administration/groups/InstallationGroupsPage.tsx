@@ -23,7 +23,7 @@ export default function InstallationGroupsPage() {
   const navigate = useNavigate();
   const load = useCallback((signal: AbortSignal) => readAccessList(null, signal), []);
   const { state, reload, refresh } = useLoad(load);
-  const changes = useAccessChanges(refresh);
+  const changes = useAccessChanges(refresh, state);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<ListedGroup | null>(null);
 

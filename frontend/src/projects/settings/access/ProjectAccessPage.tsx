@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { deleteGroup, readAccessList } from "../../../api/access/accessApi";
-import type { ListedGroup } from "../../../api/access/accessModel";
+import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import { listInvitationGroups, type Group } from "../../../api/groupsApi";
 import { exclusionChange, memberAdded } from "../../../features/access/changes/accessChanges";
 import { useAccessChanges, type AccessChange } from "../../../features/access/changes/useAccessChanges";
@@ -40,7 +40,7 @@ export default function ProjectAccessPage() {
   const load = useCallback((signal: AbortSignal) => readAccessList(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
   const changed = useCallback(() => { refresh(); permissionsChanged(); }, [refresh, permissionsChanged]);
-  const changes = useAccessChanges(changed);
+  const changes = useAccessChanges(changed, state);
   const [narrowView, setNarrowView] = useState<"groups" | "people">("groups");
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -81,7 +81,7 @@ export default function ProjectAccessPage() {
             groupPath={(groupId) => appPaths.projectSettingsGroup(projectId, groupId)}
             changes={changes}
             action={mayManage ? <NewGroupButton list={list} namer={namer} changes={changes} onNew={() => { setCreating(true); }} /> : undefined}
-            menuItems={(group) => removalItems(t, group, projectId, namer, () => { setDeleting(group); }, (item) => { changes.run(item); })}
+            menuItems={(group) => removalItems(t, group, list, namer, () => { setDeleting(group); }, (item) => { changes.run(item); })}
           />
         </div>
         <div className={classNames(narrowView === "groups" && "hidden lg:block")}>
@@ -127,15 +127,17 @@ export default function ProjectAccessPage() {
 function removalItems(
   t: TFunction,
   group: ListedGroup,
-  projectId: string,
+  list: AccessList,
   namer: GroupNamer,
   onDelete: () => void,
   run: (change: AccessChange) => void,
 ): readonly MenuItem[] {
   if (!group.manageable || group.system !== null) return [];
-  if (group.projectId === null) {
-    const named = { groupId: group.groupId, name: namer.name(group.groupId) };
-    return [{ id: "exclude", label: t("access.removeHere"), action: { kind: "select", onSelect: () => { run(exclusionChange(t, projectId, named, group.overrides)); } } }];
+  if (group.projectId === null && list.projectId !== null) {
+    const projectId = list.projectId;
+    const included = { groupId: group.groupId, name: namer.name(group.groupId), grants: group.grants };
+    const order = list.groups.map((listed) => listed.groupId);
+    return [{ id: "exclude", label: t("access.removeHere"), action: { kind: "select", onSelect: () => { run(exclusionChange(t, projectId, included, group.overrides, order)); } } }];
   }
   return [{ id: "delete", label: t("access.delete"), action: { kind: "select", onSelect: onDelete } }];
 }

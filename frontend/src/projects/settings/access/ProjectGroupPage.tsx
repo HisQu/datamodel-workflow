@@ -24,7 +24,7 @@ export default function ProjectGroupPage() {
   const load = useCallback((signal: AbortSignal) => readAccessList(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
   const changed = useCallback(() => { refresh(); permissionsChanged(); }, [refresh, permissionsChanged]);
-  const changes = useAccessChanges(changed);
+  const changes = useAccessChanges(changed, state);
   const [removing, setRemoving] = useState(false);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;

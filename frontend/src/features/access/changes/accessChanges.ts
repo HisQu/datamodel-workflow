@@ -1,12 +1,15 @@
 import type { TFunction } from "i18next";
-import { addGroupMember, changeGroup, excludeGroup, includeGroup, removeGroupMember, reorderGroups, setGroupGrants } from "../../../api/access/accessApi";
+import { addGroupMember, changeGroup, excludeGroup, includeGroup, readAccessList, removeGroupMember, reorderGroups, setGroupGrants } from "../../../api/access/accessApi";
 import type { Grant, GrantOverride, Permission } from "../../../api/access/accessModel";
-import { overridesSwitchOnServerKeys, permissionsOf, switchesOnServerKeys } from "../model/grantSets";
+import { grantedHere, permissionsOf, switchesOnServerKeys } from "../model/grantSets";
+import { restoredPosition } from "../model/groupOrder";
 import type { AccessChange } from "./useAccessChanges";
 
 /**
  * The changes the access screens make, each with what it says once done and its inverse for
- * Undo (redesign R3-2 "Saving"). The server checks each one again.
+ * Undo (redesign R3-2 "Saving"). The server checks each one again. Switching on the server's
+ * keys needs a reason (GS-4): asked first where the screen knows the change does it, and
+ * otherwise when the server answers that it does.
  */
 
 interface Named {
@@ -15,99 +18,105 @@ interface Named {
   readonly name: string;
 }
 
+/** An installation group as a project includes it: its own set, from the installation. */
+interface Included extends Named {
+  readonly grants: readonly Grant[];
+}
+
+type Change = Omit<AccessChange, "inverse">;
+
+/** A change that never needs a reason; its title is never asked. */
+function plain(done: string, apply: AccessChange["apply"]): Change {
+  return { done, needsReason: false, reasonTitle: done, apply };
+}
+
+function withInverse(change: Change, inverse: Change | null): AccessChange {
+  return { ...change, inverse: inverse === null ? null : { ...inverse, inverse: null } };
+}
+
 /** A group's whole set from `before` to `after`. */
 export function grantsChange(t: TFunction, group: Named, before: readonly Grant[], after: readonly Grant[]): AccessChange {
-  const make = (from: readonly Grant[], to: readonly Grant[], inverse: AccessChange | null): AccessChange => ({
+  const make = (from: readonly Grant[], to: readonly Grant[]): Change => ({
     done: grantsDone(t, group.name, from, to),
-    reasonTitle: switchesOnServerKeys(from, to) ? t("access.reason.serverKeys", { group: group.name }) : null,
+    needsReason: switchesOnServerKeys(from, to),
+    reasonTitle: t("access.reason.serverKeys", { group: group.name }),
     apply: (reason) => setGroupGrants(group.groupId, to, reason),
-    inverse,
   });
-  return make(before, after, make(after, before, null));
+  return withInverse(make(before, after), make(after, before));
 }
 
-/** What an included installation group switches on or off in a project. */
-export function overridesChange(t: TFunction, projectId: string, group: Named, before: readonly GrantOverride[], after: readonly GrantOverride[]): AccessChange {
-  const make = (from: readonly GrantOverride[], to: readonly GrantOverride[], inverse: AccessChange | null): AccessChange => ({
+/** What an included installation group switches on or off in a project; the reason follows what it gives here. */
+export function overridesChange(t: TFunction, projectId: string, group: Included, before: readonly GrantOverride[], after: readonly GrantOverride[]): AccessChange {
+  const make = (from: readonly GrantOverride[], to: readonly GrantOverride[]): Change => ({
     done: t("access.done.overrides", { group: group.name }),
-    reasonTitle: overridesSwitchOnServerKeys(from, to) ? t("access.reason.serverKeysHere", { group: group.name }) : null,
+    needsReason: switchesOnServerKeys(grantedHere(group.grants, from), grantedHere(group.grants, to)),
+    reasonTitle: t("access.reason.serverKeysHere", { group: group.name }),
     apply: (reason) => includeGroup(projectId, group.groupId, to, reason),
-    inverse,
   });
-  return make(before, after, make(after, before, null));
+  return withInverse(make(before, after), make(after, before));
 }
 
-/** Includes an installation group in the project, as the installation sets it. */
+/**
+ * Includes an installation group in the project, as the installation sets it. The project's
+ * list doesn't show an includable group's own set, so the server says whether it brings the
+ * keys and the reason is asked then.
+ */
 export function inclusionChange(t: TFunction, projectId: string, group: Named): AccessChange {
-  return {
-    done: t("access.done.included", { group: group.name }),
-    reasonTitle: null,
-    apply: () => includeGroup(projectId, group.groupId, [], null),
-    inverse: { done: t("access.done.excluded", { group: group.name }), reasonTitle: null, apply: () => excludeGroup(projectId, group.groupId), inverse: null },
-  };
+  return withInverse(
+    { done: t("access.done.included", { group: group.name }), needsReason: false, reasonTitle: t("access.reason.serverKeysHere", { group: group.name }), apply: (reason) => includeGroup(projectId, group.groupId, [], reason) },
+    plain(t("access.done.excluded", { group: group.name }), () => excludeGroup(projectId, group.groupId)),
+  );
 }
 
-/** Stops including an installation group; Undo includes it again with what it switched here. */
-export function exclusionChange(t: TFunction, projectId: string, group: Named, overrides: readonly GrantOverride[]): AccessChange {
-  return {
-    done: t("access.done.excluded", { group: group.name }),
-    reasonTitle: null,
-    apply: () => excludeGroup(projectId, group.groupId),
-    inverse: {
-      done: t("access.done.included", { group: group.name }),
-      reasonTitle: overridesSwitchOnServerKeys([], overrides) ? t("access.reason.serverKeysHere", { group: group.name }) : null,
-      apply: (reason) => includeGroup(projectId, group.groupId, overrides, reason),
-      inverse: null,
+/**
+ * Stops including an installation group. Undo includes it again with what it switched here,
+ * and puts it back in its place in the list, since the place decides who manages whom.
+ */
+export function exclusionChange(t: TFunction, projectId: string, group: Included, overrides: readonly GrantOverride[], order: readonly string[]): AccessChange {
+  return withInverse(plain(t("access.done.excluded", { group: group.name }), () => excludeGroup(projectId, group.groupId)), {
+    done: t("access.done.included", { group: group.name }),
+    needsReason: switchesOnServerKeys([], grantedHere(group.grants, overrides)),
+    reasonTitle: t("access.reason.serverKeysHere", { group: group.name }),
+    apply: async (reason) => {
+      await includeGroup(projectId, group.groupId, overrides, reason);
+      const current = await readAccessList(projectId);
+      const ids = current.groups.map((listed) => listed.groupId);
+      const restored = restoredPosition(ids, group.groupId, order);
+      if (restored.some((id, index) => id !== ids[index])) await reorderGroups(projectId, restored, current.revision);
     },
-  };
+  });
 }
 
 export function memberAdded(t: TFunction, group: Named, person: { readonly userId: string; readonly name: string }): AccessChange {
-  const added = t("access.done.memberAdded", { name: person.name, group: group.name });
-  const removed = t("access.done.memberRemoved", { name: person.name, group: group.name });
-  return {
-    done: added,
-    reasonTitle: null,
-    apply: () => addGroupMember(group.groupId, person.userId),
-    inverse: { done: removed, reasonTitle: null, apply: () => removeGroupMember(group.groupId, person.userId), inverse: null },
-  };
+  return withInverse(
+    plain(t("access.done.memberAdded", { name: person.name, group: group.name }), () => addGroupMember(group.groupId, person.userId)),
+    plain(t("access.done.memberRemoved", { name: person.name, group: group.name }), () => removeGroupMember(group.groupId, person.userId)),
+  );
 }
 
 export function memberRemoved(t: TFunction, group: Named, person: { readonly userId: string; readonly name: string }): AccessChange {
-  const added = t("access.done.memberAdded", { name: person.name, group: group.name });
-  const removed = t("access.done.memberRemoved", { name: person.name, group: group.name });
-  return {
-    done: removed,
-    reasonTitle: null,
-    apply: () => removeGroupMember(group.groupId, person.userId),
-    inverse: { done: added, reasonTitle: null, apply: () => addGroupMember(group.groupId, person.userId), inverse: null },
-  };
+  return withInverse(
+    plain(t("access.done.memberRemoved", { name: person.name, group: group.name }), () => removeGroupMember(group.groupId, person.userId)),
+    plain(t("access.done.memberAdded", { name: person.name, group: group.name }), () => addGroupMember(group.groupId, person.userId)),
+  );
 }
 
 /** A new order of the scope's list; Undo writes the old one against the revision this one made. */
 export function orderChange(t: TFunction, projectId: string | null, moved: Named, before: readonly string[], after: readonly string[], revision: number): AccessChange {
   let revisionAfter = revision;
-  return {
-    done: t("access.done.moved", { group: moved.name }),
-    reasonTitle: null,
-    apply: async () => { revisionAfter = await reorderGroups(projectId, after, revision); },
-    inverse: {
-      done: t("access.done.moved", { group: moved.name }),
-      reasonTitle: null,
-      apply: async () => { await reorderGroups(projectId, before, revisionAfter); },
-      inverse: null,
-    },
-  };
+  const done = t("access.done.moved", { group: moved.name });
+  return withInverse(
+    plain(done, async () => { revisionAfter = await reorderGroups(projectId, after, revision); }),
+    plain(done, async () => { await reorderGroups(projectId, before, revisionAfter); }),
+  );
 }
 
 /** A new name, or for an installation group a new place inside another. */
 export function groupChange(t: TFunction, group: Named & { readonly parentId: string | null }, name: string, parentId: string | null): AccessChange {
-  return {
-    done: t("access.done.changed", { group: name }),
-    reasonTitle: null,
-    apply: () => changeGroup(group.groupId, name, parentId),
-    inverse: { done: t("access.done.changed", { group: group.name }), reasonTitle: null, apply: () => changeGroup(group.groupId, group.name, group.parentId), inverse: null },
-  };
+  return withInverse(
+    plain(t("access.done.changed", { group: name }), () => changeGroup(group.groupId, name, parentId)),
+    plain(t("access.done.changed", { group: group.name }), () => changeGroup(group.groupId, group.name, group.parentId)),
+  );
 }
 
 /** "Contributors can now: Make and publish releases." for one permission switched; otherwise a general line. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListedGroup, SystemGroup } from "../../../api/access/accessModel";
-import { moveAbove, moveTargets } from "./groupOrder";
+import { moveAbove, moveTargets, restoredPosition } from "./groupOrder";
 
 /** Fictional groups of the installation's list, first on top. */
 function group(groupId: string, options: { parentId?: string; system?: SystemGroup; manageable?: boolean } = {}): ListedGroup {
@@ -45,6 +45,15 @@ describe("moving a group in its list", () => {
   it("keeps a group inside another among its siblings", () => {
     expect(moveAbove(LIST, "students", "editors")).toBeNull();
     expect(moveTargets(LIST, "students")).toEqual([]);
+  });
+
+  // Spec: undoing an exclusion puts the group back where it stood, since the place decides who
+  // manages whom (Sol round 4, R4).
+  it("puts a group included again back above the group that followed it", () => {
+    const former = ["administrators", "historians", "editors", "readers"];
+    expect(restoredPosition(["administrators", "editors", "readers", "historians"], "historians", former)).toEqual(former);
+    expect(restoredPosition(["administrators", "readers", "historians"], "historians", former)).toEqual(["administrators", "historians", "readers"]);
+    expect(restoredPosition(["administrators", "historians"], "historians", ["administrators", "historians"])).toEqual(["administrators", "historians"]);
   });
 
   it("moves only groups the viewer manages, and only among them", () => {

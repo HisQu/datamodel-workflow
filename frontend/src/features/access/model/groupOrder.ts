@@ -49,6 +49,17 @@ export function moveAbove(groups: readonly ListedGroup[], movingId: string, targ
   return [...rest.slice(0, at), ...block, ...rest.slice(at)];
 }
 
+/**
+ * The current list's ids with `groupId` put back where it stood in `former`: directly above the
+ * first group that followed it then and is still listed, or last when none is.
+ */
+export function restoredPosition(current: readonly string[], groupId: string, former: readonly string[]): readonly string[] {
+  const rest = current.filter((id) => id !== groupId);
+  const next = former.slice(former.indexOf(groupId) + 1).find((id) => rest.includes(id));
+  const at = next === undefined ? rest.length : rest.indexOf(next);
+  return [...rest.slice(0, at), groupId, ...rest.slice(at)];
+}
+
 /** The group's id and the ids of every group inside it, in list order. */
 function blockOf(groups: readonly ListedGroup[], groupId: string): readonly string[] {
   const inside = new Set([groupId]);
