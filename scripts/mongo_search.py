@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pinned_versions
+from docker_labels import label_arguments, owned
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -102,6 +103,22 @@ class Profile:
     mongot_memory: str
     cpus: str
 
+    def declared(self) -> list[dict[str, str | float]]:
+        """The stack's containers as a fleet job declares them (the fleet's spec 9, F61): mongod
+        and mongot, with the --memory (GiB, Docker's `g`) and --cpus start_disposable gives them."""
+        return [
+            {"name": name, "memory_gb": _gibibytes(memory), "cpus": float(self.cpus)}
+            for name, memory in (("mongod", self.mongod_memory), ("mongot", self.mongot_memory))
+        ]
+
+
+def _gibibytes(memory: str) -> float:
+    """A profile's Docker memory size, written in `g` (GiB)."""
+    if not memory.endswith("g"):
+        message = f"a profile's memory is written in g (GiB), not {memory!r}"
+        raise ValueError(message)
+    return float(memory.removesuffix("g"))
+
 
 PROFILES: Final = {
     "focused": Profile(mongod_memory="1g", mongot_memory="1g", cpus="1"),
@@ -130,10 +147,6 @@ class SearchStack:
 def new_password() -> str:
     """mongot's password for one start: hex, so it needs no escaping anywhere."""
     return secrets.token_hex(PASSWORD_BYTES)
-
-
-def label_arguments(labels: Mapping[str, str]) -> list[str]:
-    return [argument for key, value in labels.items() for argument in ("--label", f"{key}={value}")]
 
 
 def mongo_network_arguments(stack: SearchStack) -> list[str]:
@@ -315,13 +328,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
     run = commands.add_parser("run", help="start a stack, run a command against it, remove it")
     for starting in (up, run):
         starting.add_argument("name", help="the containers' and network's prefix: dmw-<task>")
-        starting.add_argument("--owner", required=True, help="the dmw.owner label: your task")
         starting.add_argument(
-            "--label",
-            action="append",
-            default=[],
-            metavar="KEY=VALUE",
-            help="another label, such as a gate run's, so its cleanup finds the stack",
+            "--owner",
+            required=True,
+            help="the dmw.owner label: your task; inside a gate run its labels (docker_labels.py)",
         )
         starting.add_argument(
             "--profile",
@@ -339,10 +349,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     kept = False
     code = 1
     try:
-        extra = dict(label.split("=", 1) for label in options.label)
-        url = start_disposable(
-            "docker", stack, {**extra, "dmw.owner": options.owner}, PROFILES[options.profile]
-        )
+        url = start_disposable("docker", stack, owned(options.owner), PROFILES[options.profile])
         if options.command == "up":
             sys.stdout.write(f"DMW_TEST_MONGO_URL={url}\n")
             kept = True

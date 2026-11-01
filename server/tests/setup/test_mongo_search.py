@@ -156,6 +156,39 @@ def test_mongo_containers_raise_open_file_limits_and_bound_their_logs(
         assert ("--log-opt", "max-file=3") in options
 
 
+# Spec: the fleet owner's F61 (31 Oct 2026): a fleet job declares the containers its stack
+# starts; on the host its runner stops the job when a container's --memory or --cpus differ
+# from that declaration or a container lacks the fleet.job label. Each profile's stack starts
+# exactly its declared containers, with those limits and the labels it is given.
+@pytest.mark.parametrize("profile", sorted(SEARCH.PROFILES))
+def test_each_profiles_stack_starts_exactly_its_declared_containers(
+    monkeypatch: pytest.MonkeyPatch, profile: str
+) -> None:
+    runs: list[list[str]] = []
+
+    def docker(argv: list[str], _password: str | None = None) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "run":
+            runs.append(argv)
+        output = "127.0.0.1:27141\n" if argv[1] == "port" else "1"
+        return subprocess.CompletedProcess(argv, 0, output, "")
+
+    monkeypatch.setattr(SEARCH, "_docker", docker)
+    stack = SEARCH.SearchStack.named("dmw-f61-test")
+    label = ("--label", "fleet.job=dmw-gate-docker-pytest-0000abcd-0000")
+    labels = {"dmw.owner": "gate", "fleet.job": label[1].split("=", 1)[1]}
+
+    SEARCH.start_disposable("docker", stack, labels, SEARCH.PROFILES[profile])
+
+    declared = {each["name"]: each for each in SEARCH.PROFILES[profile].declared()}
+    started = {argv[argv.index("--name") + 1]: argv for argv in runs}
+    assert len(runs) == len(declared)
+    for name, container in ((stack.mongo, "mongod"), (stack.mongot, "mongot")):
+        options = dict(pairwise(started[name]))
+        assert options["--memory"] == f"{declared[container]['memory_gb']:g}g", name
+        assert float(options["--cpus"]) == declared[container]["cpus"], name
+        assert label in set(pairwise(started[name])), name
+
+
 def test_light_mode_sets_only_the_search_engine_and_leaves_mongot_out() -> None:
     """The server owns content.search_engine and its default; `--light` only picks the light
     value, from one file for both paths, and runs no mongot."""
@@ -227,8 +260,22 @@ def test_run_removes_its_stack_on_every_exit(
 
 
 # Spec: gate-visible-ids review (Sol, 28 Oct): a stack started inside a gate carries the gate
-# run's labels, so the gate's cleanup removes it even when an interrupt ends its launcher at once.
-def test_a_stack_carries_the_labels_its_caller_names(monkeypatch: pytest.MonkeyPatch) -> None:
+# run's labels, so the gate's cleanup removes it even when an interrupt ends its launcher at once;
+# the run exports them (docker_labels.py, batch 19), and outside one the owner stands alone.
+@pytest.mark.parametrize(
+    ("exported", "expected"),
+    [
+        ("", {"dmw.owner": "visible-ids"}),
+        (
+            "dmw.owner=gate dmw.gate-run=dmw-gate-0000abcd dmw.gate-started=1",
+            {"dmw.owner": "gate", "dmw.gate-run": "dmw-gate-0000abcd", "dmw.gate-started": "1"},
+        ),
+    ],
+)
+def test_a_stack_carries_its_owner_or_the_gate_runs_labels(
+    monkeypatch: pytest.MonkeyPatch, exported: str, expected: dict[str, str]
+) -> None:
+    monkeypatch.setenv("DMW_TEST_DOCKER_LABELS", exported)
     labels: list[dict[str, str]] = []
 
     def started(_docker: str, _stack: object, given: dict[str, str], _profile: object) -> str:
@@ -240,11 +287,5 @@ def test_a_stack_carries_the_labels_its_caller_names(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(
         SEARCH.subprocess, "run", lambda *_a, **_k: subprocess.CompletedProcess([], 0)
     )
-    arguments = ["run", "--owner", "visible-ids", "--label", "dmw.gate-run=dmw-gate-0000abcd"]
-
-    assert (
-        SEARCH.main([*arguments, "--label", "dmw.gate-started=1", "dmw-visible-ids-x", "true"]) == 0
-    )
-    assert labels == [
-        {"dmw.gate-run": "dmw-gate-0000abcd", "dmw.gate-started": "1", "dmw.owner": "visible-ids"}
-    ]
+    assert SEARCH.main(["run", "--owner", "visible-ids", "dmw-visible-ids-x", "true"]) == 0
+    assert labels == [expected]
