@@ -14541,8 +14541,8 @@ export interface components {
         };
         /**
          * ReviewAction
-         * @description One review action and whether the caller may take it now; a permission module A
-         *     refuses carries A's code.
+         * @description One review action and whether the caller may take it now; a refusal that is module A's
+         *     permission or module C's review step carries its owner's code.
          */
         ReviewAction: {
             action: components["schemas"]["ReviewActionName"];
@@ -14558,7 +14558,7 @@ export interface components {
              * Refusal
              * @description Why it is not open to this person now; `None` when it is.
              */
-            refusal?: components["schemas"]["ReviewRefusal"] | components["schemas"]["PermissionRefusal"] | null;
+            refusal?: components["schemas"]["ReviewRefusal"] | components["schemas"]["PermissionRefusal"] | components["schemas"]["StepRefusal"] | null;
             /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
             remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
@@ -16169,6 +16169,14 @@ export interface components {
          * @enum {string}
          */
         StepProgressState: "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
+        /**
+         * StepRefusal
+         * @description Module C's refusal, served by B's review decisions, which a Run's step answers
+         *     (ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B
+         *     may not import C; built provisionally, awaiting acceptance.
+         * @enum {string}
+         */
+        StepRefusal: "step_not_answerable";
         /** StepRouteBody */
         StepRouteBody: {
             /**
