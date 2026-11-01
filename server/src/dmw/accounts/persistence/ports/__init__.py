@@ -25,6 +25,12 @@ if TYPE_CHECKING:
         SessionRecords,
         UserRecords,
     )
+    from dmw.accounts.persistence.ports.permission_groups import (
+        GroupInclusionRecords,
+        GroupOrderRecords,
+        GroupPermissionsRecords,
+        PermissionMigrationRecordsPort,
+    )
     from dmw.accounts.persistence.ports.projects import (
         CuratorAssignmentRecords,
         GroupCurationRecords,
@@ -77,6 +83,18 @@ class AccountRecords(Protocol):
 
     @property
     def group_curations(self) -> GroupCurationRecords: ...
+
+    @property
+    def group_permissions(self) -> GroupPermissionsRecords: ...
+
+    @property
+    def group_inclusions(self) -> GroupInclusionRecords: ...
+
+    @property
+    def group_orders(self) -> GroupOrderRecords: ...
+
+    @property
+    def permission_migrations(self) -> PermissionMigrationRecordsPort: ...
 
     @property
     def device_authorizations(self) -> DeviceAuthorizationRecords: ...

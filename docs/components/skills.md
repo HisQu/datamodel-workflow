@@ -90,8 +90,8 @@ scopes onto collections it already has:
 | team | a library project; its members are the team | the library's curators | none directly; projects copy from it |
 | public | outside DMW: exported folders, Git repositories, plugin marketplaces | whoever publishes there | any harness |
 
-- **No new access model.** Who may read or change a skill is module A's project role and
-  curation scope, as for every item. The scope label is shown, never checked. A native
+- **No new access model.** Who may read or change a skill is module A's permission check
+  and curation, as for every item. The scope label is shown, never checked. A native
   skill folder (`~/.claude/skills`, `.agents/skills`) is not a scope either: the connector
   syncs a session's effective set into the configured folder (P-10) whatever its origin.
 - **Promotion and sharing are one operation: copy into the target through a change set.**

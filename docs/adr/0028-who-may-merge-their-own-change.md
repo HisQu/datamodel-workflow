@@ -242,6 +242,25 @@ status ends with this ADR. Whose review a seeded item carries stays Q-138.
   catalogue exists; no item holds them yet. DMW's own view terms (PF-12) join the list with
   the views-as-data ADR.
 
+## Amendment (1 Nov 2026): groups as permission sets
+
+- Status: Accepted by Johannes, 1 Nov 2026 ("signing off the recommendationd on perm changes",
+  [his words](../sources/johannes-intent-2026-10-26.md)), with permissions revision 3
+  (accounts.md, "Groups as permission sets").
+- **D3:** project roles become starter groups. The table keeps its two columns and its
+  stored values: "project administrator" now means the author is in the project's
+  Administrators group, "contributor" any other author. Nothing stored changes.
+- **D4:** `manage_review_policy` is the permission "Change the project's rules".
+- **D5:** the API asks module A for the author's column (whether they are in the project's
+  Administrators) instead of their role; the merge record names that column. Who may approve
+  stays curation, now the Curate permission of a group or an item curator.
+- **D7:** `creator_curates` makes the creator a member of the project's Curators group, which
+  curates every kind, instead of giving them one assignment per kind.
+- D24's "configurable … either individually, by a group or general rules" is met by item
+  curators (individually), groups with Curate (by a group) and this table (general rules).
+- Only the enforced row (tools and skills with code) shows on screen until ADR-0026 slice 2
+  classifies every change.
+
 ## Decisions for Johannes
 
 1. **ADR-0028-Q1 · Where the setting lives.** **Recommend S-a**, a project setting in
