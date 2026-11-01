@@ -40,6 +40,7 @@ export default function ProjectGroupPage() {
       <GroupScreen
         list={list}
         groupId={groupId}
+        projectName={overview.project.name}
         namer={namer}
         changes={changes}
         back={{ path: back, label: t("projects.settings.tabs.access") }}

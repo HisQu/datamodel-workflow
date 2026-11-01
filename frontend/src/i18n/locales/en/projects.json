@@ -19,17 +19,10 @@
   "emptyForProjectCreator": "You are not a member of any project yet. Create one with “New project…”, or ask a project administrator to add you.",
   "invitation": {
     "copyLink": "Copy the invitation link",
-    "email": "Email",
     "groups": "Groups",
     "issued": "Invitation for {{email}}, valid until {{expiresAt}}. Send this link to them yourself:",
     "link": "Invitation link",
-    "noMail": "DMW sends no email yet: after inviting, you get a link to send on yourself.",
-    "noProject": "No project",
-    "project": "Project",
-    "role": "Role in the project",
-    "shownOnce": "The link is shown only now. Whoever opens it can create the account, so send it only to the person invited.",
-    "submit": "Invite",
-    "titleWithoutProject": "Invite someone to DMW"
+    "shownOnce": "The link is shown only now. Whoever opens it can create the account, so send it only to the person invited."
   },
   "members": {
     "add": {
@@ -39,8 +32,7 @@
       "invite": "Invite by email",
       "submit": "Add",
       "suggestions": "Accounts that match"
-    },
-    "role": "Role in the project"
+    }
   },
   "menu": {
     "allProjects": "All projects…",
@@ -93,7 +85,6 @@
         "release_roles": "Who may make releases",
         "server_key_groups": "Who may use the server's API keys"
       },
-      "newMemberRoleHint": "Preselected when someone is added or invited.",
       "otherAuthors": "Other authors",
       "pinningProjectOther": "Project {{id}}",
       "pinningProjectsDefaultsHint": "On: a new project starts with an empty list, so nobody can pin it as a library until its administrators list projects.",

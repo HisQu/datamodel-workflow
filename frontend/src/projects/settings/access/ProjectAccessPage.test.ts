@@ -23,12 +23,10 @@ vi.mock("../../../api/access/accessApi", () => ({
   readAccessList: vi.fn(() => Promise.resolve(LIST)),
   readPersonPanel: vi.fn(() => new Promise(() => undefined)),
 }));
-vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 vi.mock("../projectSettingsContext", () => ({
   useProjectSettings: () => ({
     overview: { project: { projectId: "fictional-project", name: "Fictional register" }, permittedActions: new Set() },
-    settings: { rules: { newMemberRole: "contributor" } },
     permissionsChanged: () => undefined,
     settingsChanged: () => undefined,
   }),

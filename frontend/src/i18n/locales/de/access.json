@@ -71,6 +71,18 @@
   "includedHere": "hier aufgenommen",
   "inside": "Innerhalb von",
   "installationBadge": "Installation",
+  "invite": {
+    "addresses": "E-Mail-Adressen",
+    "button": "Einladen",
+    "joins": "Sie kommen in {{groups}}, sobald sie annehmen. Keine Freigabe nötig.",
+    "joinsIn": "Sie kommen in „{{group}}“ in {{project}}, sobald sie annehmen. Keine Freigabe nötig.",
+    "joinsNothing": "Sie erhalten ein Konto, sobald sie annehmen. Keine Freigabe nötig.",
+    "people": "Personen einladen",
+    "removeAddress": "{{address}} entfernen",
+    "send_one": "{{count}} Einladung senden",
+    "send_other": "{{count}} Einladungen senden",
+    "title": "In „{{group}}“ einladen"
+  },
   "itemCurator_one": "Kuratiert {{count}} Element",
   "itemCurator_other": "Kuratiert {{count}} Elemente",
   "kind": {"installation": "Gruppe der Installation", "project": "Gruppe dieses Projekts"},

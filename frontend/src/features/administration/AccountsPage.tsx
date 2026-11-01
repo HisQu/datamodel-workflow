@@ -4,18 +4,18 @@ import { listAccounts, listPendingAccounts } from "../../api/accountAdministrati
 import { readAccessList } from "../../api/access/accessApi";
 import { listInvitations } from "../../api/invitationsApi";
 import { groupNamer } from "../access/model/groupNames";
-import InvitationForm from "../../projects/settings/members/InvitationForm";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import AccountsTable from "./accounts/AccountsTable";
+import InvitePeopleDialog from "./accounts/InvitePeopleDialog";
 import PendingAccounts from "./accounts/PendingAccounts";
 import PendingInvitations from "./accounts/PendingInvitations";
 
 /**
- * `/administration/accounts` (web-app.md WA-8, F133): inviting someone with what they get,
- * the accounts that wait and for what, the invitations nobody accepted yet, and every
- * account with its groups, changed in place. A list with nothing in it isn't shown.
+ * `/administration/accounts` (web-app.md WA-8, F133, R3-4): inviting people into groups, the
+ * accounts that wait and for what, the invitations nobody accepted yet, and every account with
+ * its groups, changed in place. A list with nothing in it isn't shown.
  */
 export default function AccountsPage() {
   const { t } = useTranslation();
@@ -32,11 +32,9 @@ export default function AccountsPage() {
   return (
     <div className="w-full max-w-4xl space-y-4">
       <div className="flex justify-end">
-        <AppButton variant={inviting ? "secondary" : "primary"} size="sm" aria-expanded={inviting} onClick={() => { setInviting(!inviting); }}>
-          {t("projects.invitation.titleWithoutProject")}
-        </AppButton>
+        <AppButton variant="primary" size="sm" onClick={() => { setInviting(true); }}>{t("access.invite.people")}</AppButton>
       </div>
-      {inviting ? <InvitationForm onInvited={() => { refreshInvitations(); }} /> : null}
+      {inviting ? <InvitePeopleDialog onInvited={refreshInvitations} onClose={() => { setInviting(false); }} /> : null}
       <LoadStatus state={pending} loadingLabel={t("common.loading")} onRetry={reloadPending} />
       {pending.status === "loaded" && pending.value.length > 0 ? (
         <PendingAccounts accounts={pending.value} onDecided={() => { refreshPending(); refreshAccounts(); refreshGroups(); }} />

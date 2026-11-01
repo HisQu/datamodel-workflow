@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Group } from "../../../api/groupsApi";
 import EmptyState from "../../../ui/feedback/EmptyState";
@@ -16,14 +17,17 @@ interface GroupChoiceFieldProps {
   groups: readonly Group[];
   /** Omitted: shown read-only. */
   onChange?: (groupIds: readonly string[]) => void;
+  /** A choice before the groups that is no group of the list, such as the Administrators an
+   * administrator's invitation joins. */
+  children?: ReactNode;
 }
 
 /**
  * Choosing groups, the one way the web app does it: the groups new accounts join, and the
- * groups an invitation names (F133). A chosen group that is gone shows as such, so it can be
+ * groups an invitation carries (GS-7). A chosen group that is gone shows as such, so it can be
  * removed.
  */
-export default function GroupChoiceField({ legend, hint, none, groupIds, groups, onChange }: GroupChoiceFieldProps) {
+export default function GroupChoiceField({ legend, hint, none, groupIds, groups, onChange, children }: GroupChoiceFieldProps) {
   const { t } = useTranslation();
   const named = new Set(groupIds);
   const byId = new Map(groups.map((group) => [group.groupId, group]));
@@ -40,6 +44,7 @@ export default function GroupChoiceField({ legend, hint, none, groupIds, groups,
 
   return (
     <FieldGroup legend={legend} explanation={hint} className="space-y-1">
+      {children}
       {rows.length === 0 ? (
         <EmptyState size="small">{none}</EmptyState>
       ) : (
