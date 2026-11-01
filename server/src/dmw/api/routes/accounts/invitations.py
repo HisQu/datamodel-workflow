@@ -3,6 +3,7 @@
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime
 from http import HTTPStatus
@@ -12,15 +13,15 @@ from pydantic import Field
 
 from dmw.accounts import (
     AccountState,
+    GroupId,
     InvitationId,
     InvitationPreview,
     InvitationState,
-    PersonHolding,
-    ProjectRole,
+    OfferedAccess,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.process_term_words import ProcessTermsBody
-from dmw.api.routes.accounts.access.bodies import GroupNameBody
+from dmw.api.routes.accounts.access.bodies import GrantBody, GroupNameBody
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
@@ -36,7 +37,6 @@ from dmw.api.routes.accounts.requests import (
 )
 from dmw.api.routes.accounts.responses import (
     AcceptedInvitationBody,
-    AccessSourceBody,
     InvitationOfferBody,
     InvitationResponseBody,
     IssuedInvitationBody,
@@ -49,18 +49,19 @@ invitations_router = APIRouter(prefix="/accounts/invitations", tags=["accounts"]
 
 
 class OfferedHoldingBody(ResponseBody):
-    """What an invitation's account will hold in the invited project (F133)."""
+    """What an invitation's account will hold in the invited project (F133): through the
+    starter group of its role and its groups (permissions revision 3)."""
 
-    role: ProjectRole = Field(description="The strongest of the invitation's role and its groups'.")
-    sources: list[AccessSourceBody] = Field(description="The groups that give a role or curation.")
+    grants: list[GrantBody]
+    groups: list[str] = Field(description="The groups that give something there, by name.")
     curated_kinds: list[str]
 
     @classmethod
-    def of(cls, holding: PersonHolding) -> "OfferedHoldingBody":
+    def of(cls, holding: OfferedAccess, names: Mapping[GroupId, str]) -> "OfferedHoldingBody":
         return cls(
-            role=holding.role,
-            sources=[AccessSourceBody.of(source) for source in holding.sources],
-            curated_kinds=sorted(kind.name for kind in holding.curated_kinds),
+            grants=[GrantBody.of(grant) for grant in sorted(holding.grants, key=str)],
+            groups=[names[group_id] for group_id in holding.groups if group_id in names],
+            curated_kinds=sorted(grant.kind.name for grant in holding.grants if grant.kind),
         )
 
 
@@ -81,10 +82,12 @@ class PreviewedInvitationBody(InvitationOfferBody):
         holding = preview.holding
         return cls(
             **offer.model_dump(),
-            holding=None if holding is None else OfferedHoldingBody.of(holding),
+            holding=None if holding is None else OfferedHoldingBody.of(holding, preview.names),
             joins=list(preview.joins),
             kind_words=_words_for(
-                frozenset() if holding is None else frozenset(k.name for k in holding.curated_kinds)
+                frozenset()
+                if holding is None
+                else frozenset(grant.kind.name for grant in holding.grants if grant.kind)
             ),
         )
 

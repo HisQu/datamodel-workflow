@@ -13,7 +13,7 @@ installation's defaults (ST-1); later changes to those defaults leave it alone.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Self
@@ -74,14 +74,12 @@ class ProjectSettings:
     """If this project is a library, the projects that may pin it (JD-2); `None`, the
     default: every project, by whoever can read the library."""
     release_roles: frozenset[ProjectRole]
-    """The roles that may make releases (F17, built provisionally, awaiting acceptance);
-    the shipped default is project administrators only."""
+    """Retired (permissions revision 3): the roles that could make releases before groups
+    did (F17). Kept as stored, for the migration's proof; nobody changes it."""
     server_key_groups: frozenset[GroupId]
-    """The groups whose members run their agent turns here on the server's paid API keys
-    (MA-C4; Johannes, 2026-10-28). Everyone else runs on their own PC's connector. Only
-    groups the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1)
-    may be named, and only those count; none by default. Built provisionally, awaiting
-    acceptance of ADR-0023."""
+    """Retired (permissions revision 3): the groups that ran agent turns here on the server's
+    keys before a group's own grant did (MA-C4). Kept as stored, for the migration's proof;
+    nobody changes it."""
     installation_merges_system_changes: bool
     """The installation merges the system change it proposes here, such as a move to a new
     DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
@@ -132,6 +130,16 @@ class ProjectSettings:
             name
             for name in ProjectRuleName
             if getattr(self, name.value) != getattr(other, name.value)
+        )
+
+    def with_retired_from(self, current: ProjectSettings) -> ProjectSettings:
+        """These rules with the retired ones as `current` holds them: groups decide releases
+        and the server's keys now (permissions revision 3), so nobody changes those rules; the
+        stored values stay for the migration's proof only."""
+        return replace(
+            self,
+            release_roles=current.release_roles,
+            server_key_groups=current.server_key_groups,
         )
 
 

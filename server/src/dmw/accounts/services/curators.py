@@ -1,13 +1,16 @@
-"""Curator assignments: who reviews which kind of item, or which item (FR-ACCESS-3)."""
+"""Item curators: one person who reviews changes to one item (FR-ACCESS-3), and who curates
+each kind. Curating a whole kind is a group's grant (permissions revision 3); kind-wide
+assignments made before stay stored and decide nothing."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.identifiers import CuratorAssignmentId
+from dmw.accounts.domain.permission_sets import Grant, Permission
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.projects import CuratorAssignment
-from dmw.accounts.services.holdings import holdings_in
+from dmw.accounts.domain.values import invalid_value
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -22,12 +25,13 @@ if TYPE_CHECKING:
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.kernel.ids import ProjectId, UserId
 
 
 @final
 class CuratorService:
-    __slots__ = ("_access", "_clock", "_history", "_storage")
+    __slots__ = ("_access", "_clock", "_history", "_reader", "_storage")
 
     def __init__(
         self,
@@ -36,7 +40,9 @@ class CuratorService:
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
+        reader: PermissionReader,
     ) -> None:
+        self._reader = reader
         self._storage = storage
         self._access = access
         self._clock = clock
@@ -47,28 +53,36 @@ class CuratorService:
     ) -> list[CuratorAssignment]:
         await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
         await existing_project(self._storage.projects, project_id)
-        return await self._storage.curator_assignments.list_for(project_id)
+        assignments = await self._storage.curator_assignments.list_for(project_id)
+        return [assignment for assignment in assignments if assignment.scope.item_id is not None]
 
     async def kind_curators(self, project_id: ProjectId) -> dict[str, frozenset[UserId]]:
-        """Each item kind's kind-wide curators, by kind name: their own assignments and their
-        groups' curation, for those with a role there, as `can` counts them (F133). For derived
-        data the content module builds (the process graph, process-governance.md PG-2), which
-        names curators by user ID only; whoever reads that graph has passed `read_project`."""
-        curators: dict[str, set[UserId]] = {}
-        for holding in await holdings_in(self._storage, project_id):
-            for kind in holding.curated_kinds:
-                curators.setdefault(str(kind), set()).add(holding.user_id)
-        return {kind: frozenset(users) for kind, users in curators.items()}
+        """Each item kind's curators, by kind name: everyone a group lets curate it and view
+        the project, as the permission check counts them. For derived data the content module
+        builds (the process graph, process-governance.md PG-2), which names curators by user ID
+        only; whoever reads that graph has passed `read_project`."""
+        return {
+            str(kind): users
+            for kind, users in (await self._reader.kind_curators(project_id)).items()
+            if users
+        }
 
     async def assign(
         self, principal: Principal, project_id: ProjectId, user_id: UserId, scope: CurationScope
     ) -> CuratorAssignment:
-        """Make a project member a curator of `scope`."""
+        """Make someone who may view the project the curator of one item. A whole kind is
+        curated through a group."""
         await self._access.require(principal, Action.MANAGE_CURATORS, ProjectResource(project_id))
         await existing_project(self._storage.projects, project_id)
-        if await self._storage.memberships.find(project_id, user_id) is None:
+        if scope.item_id is None:
+            raise invalid_value(
+                field="scope",
+                rule="item_curator",
+                message="A whole kind is curated through a group, such as Curators.",
+            )
+        if user_id not in await self._reader.holders_in(project_id, Grant(Permission.VIEW)):
             raise not_found(
-                ResourceKindName.MEMBERSHIP, "Only members of the project can be its curators."
+                ResourceKindName.MEMBERSHIP, "Only people who may view the project can curate."
             )
         return await self.grant(project_id, user_id, scope, actor=principal.user_id)
 

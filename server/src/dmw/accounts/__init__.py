@@ -13,7 +13,7 @@ it; the API checks permissions before calling them.
 
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.system_clock import SystemClock
-from dmw.accounts.domain.access_views import ListedGroup
+from dmw.accounts.domain.access_views import ListedGroup, OfferedAccess
 from dmw.accounts.domain.assessment import AccessDecision, AccessRefusal, AllowedBy, Block
 from dmw.accounts.domain.avatars import (
     AVATAR_LIMIT_TEXT,
@@ -108,14 +108,12 @@ from dmw.accounts.domain.preferences import (
     WorkflowGraphDensity,
     WorkflowGraphLayout,
 )
-from dmw.accounts.domain.project_access import AccessSource, PersonAccess, PersonHolding
 from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
 from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
 from dmw.accounts.domain.projects import (
     CurationScope,
     CuratorAssignment,
     Project,
-    ProjectMember,
     ProjectRole,
 )
 from dmw.accounts.domain.scoped_tokens import (
@@ -206,7 +204,6 @@ __all__ = [
     "AccessDecision",
     "AccessListView",
     "AccessRefusal",
-    "AccessSource",
     "AccountRole",
     "AccountState",
     "AccountStateChange",
@@ -286,6 +283,7 @@ __all__ = [
     "MembershipGrant",
     "MergeRule",
     "MessageLocale",
+    "OfferedAccess",
     "OidcEngine",
     "Override",
     "PairingTicket",
@@ -299,15 +297,12 @@ __all__ = [
     "PermissionEvent",
     "PermissionEventId",
     "PermissionGroupsDryRun",
-    "PersonAccess",
-    "PersonHolding",
     "PersonPanelView",
     "PersonalMemoryPolicy",
     "Principal",
     "Project",
     "ProjectDataPurger",
     "ProjectDeletion",
-    "ProjectMember",
     "ProjectName",
     "ProjectOverview",
     "ProjectPermissions",

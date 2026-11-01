@@ -99,12 +99,6 @@ class _DmwLibraryRead(_Read):
     reason: str | None
 
 
-class CuratorAssignment(_Read):
-    user_id: str
-    item_kind: str
-    item_id: str | None
-
-
 class CorpusSummary(_Read):
     corpus_id: str
     name: str
@@ -266,15 +260,6 @@ class DmwApiClient:
         """Start the project its seed has loaded, at its latest version, or the version it
         started at already; that version."""
         return self._call("POST", f"/projects/{project_id}/start", _ProjectStartRead).started_at
-
-    def curator_assignments(self, project_id: str) -> list[CuratorAssignment]:
-        return self._call_list("GET", f"/projects/{project_id}/curators", CuratorAssignment)
-
-    def assign_curator(self, project_id: str, user_id: str, item_kind: str) -> CuratorAssignment:
-        body: JsonValue = {"user_id": user_id, "item_kind": item_kind, "item_id": None}
-        return self._call(
-            "POST", f"/projects/{project_id}/curators", CuratorAssignment, json_body=body
-        )
 
     def corpora(self, project_id: str) -> list[CorpusSummary]:
         return self._call_list("GET", f"/projects/{project_id}/corpora", CorpusSummary)

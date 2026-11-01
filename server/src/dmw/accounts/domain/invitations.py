@@ -3,17 +3,18 @@ into groups (F133). An account administrator's invitation approves the account."
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from datetime import datetime
 
+    from dmw.accounts.domain.access_views import OfferedAccess
     from dmw.accounts.domain.identifiers import GroupId, InvitationId
-    from dmw.accounts.domain.project_access import PersonHolding
     from dmw.accounts.domain.projects import ProjectRole
     from dmw.accounts.domain.users import AccountRole
     from dmw.accounts.domain.values import EmailAddress
@@ -113,7 +114,10 @@ class InvitationPreview:
     will hold in the invited project, and every group they join, the default ones included."""
 
     offer: InvitationOffer
-    holding: PersonHolding | None
-    """In the invited project, by the people list's fold; None without a project."""
+    holding: OfferedAccess | None
+    """In the invited project, through the starter group of its role and its groups; None
+    without a project."""
     joins: tuple[str, ...]
     """The groups they join, by name."""
+    names: Mapping[GroupId, str] = field(default_factory=dict)
+    """The names of the groups `holding` names."""

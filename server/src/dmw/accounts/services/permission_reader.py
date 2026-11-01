@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_state import GroupPermissions
     from dmw.accounts.domain.projects import CurationScope
+    from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.kernel.ids import ProjectId, UserId
 
@@ -118,6 +119,22 @@ class PermissionReader:
             if (holdings := state.project_holdings(user.id, project_id)).holders(view)
             and holdings.holders(grant)
         )
+
+    async def kind_curators(self, project_id: ProjectId) -> dict[ItemKindName, frozenset[UserId]]:
+        """For each item kind a group lets someone curate in the project, who: with View there,
+        as the permission check counts them."""
+        state = await self.whole()
+        view = Grant(Permission.VIEW)
+        curators: dict[ItemKindName, set[UserId]] = {}
+        for user in await self._storage.users.list_all():
+            holdings = state.project_holdings(user.id, project_id)
+            if not holdings.holders(view):
+                continue
+            for holding in holdings.holdings:
+                for grant in holding.grants:
+                    if grant.permission is Permission.CURATE and grant.kind is not None:
+                        curators.setdefault(grant.kind, set()).add(user.id)
+        return {kind: frozenset(users) for kind, users in curators.items()}
 
     async def viewable_projects(self, user_id: UserId) -> frozenset[ProjectId]:
         """The projects where the person may view, through any of their groups: the project

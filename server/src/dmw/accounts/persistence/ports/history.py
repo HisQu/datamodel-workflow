@@ -20,6 +20,14 @@ class PermissionEventRecords(Protocol):
         """Append; a second event with the same ID is an internal error."""
         ...
 
+    async def insert_once(self, event: PermissionEvent) -> bool:
+        """Insert an event with a derived identifier; False if it is recorded already."""
+        ...
+
+    async def installation_group_events(self) -> list[PermissionEvent]:
+        """The changes of installation groups themselves, which every project sees."""
+        ...
+
     async def list_for(self, project_id: ProjectId, *, limit: int | None) -> list[PermissionEvent]:
         """The project's events in recorded order; with `limit`, the newest that many."""
         ...

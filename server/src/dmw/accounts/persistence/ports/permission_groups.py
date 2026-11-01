@@ -91,6 +91,10 @@ class PermissionMigrationRecordsPort(Protocol):
         """The report of the migration if it ran to its end."""
         ...
 
+    async def applied_at(self, name: str) -> datetime | None:
+        """When the migration ran to its end; None if it hasn't."""
+        ...
+
     async def mark_applied(self, name: str, report: MigrationReport, *, at: datetime) -> bool:
         """True if this run marked it; false if one did before."""
         ...

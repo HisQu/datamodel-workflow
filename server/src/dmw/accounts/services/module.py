@@ -210,7 +210,9 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         users=storage.users,
     )
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
-    curators = CuratorService(storage=storage, access=access, clock=clock, history=history)
+    curators = CuratorService(
+        storage=storage, access=access, clock=clock, history=history, reader=reader
+    )
     project_settings = ProjectSettingsService(
         storage=storage,
         access=access,
@@ -365,6 +367,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             registration=registration,
             history=history,
             onboarding=onboarding,
+            reader=reader,
+            starter=starter,
         ),
         users=UserAdministrationService(
             onboarding=onboarding,
@@ -392,9 +396,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         members=MemberService(
             storage=storage,
             access=access,
-            clock=clock,
-            history=history,
-            onboarding=onboarding,
             suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
         ),
         curators=curators,

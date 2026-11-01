@@ -69,14 +69,6 @@ class ProjectRulesBody(RequestBody):
         description="If the project is a library, the IDs of the projects that may pin it "
         "(JD-2); None: every project, by whoever can read the library."
     )
-    release_roles: list[ProjectRole] = Field(
-        description="The project roles that may make releases (F17, built provisionally)."
-    )
-    server_key_groups: list[str] = Field(
-        description="The IDs of the groups whose members run agent turns here on the server's "
-        "paid API keys; only groups the installation approved (MA-C4, Q-SK-1, built "
-        "provisionally)."
-    )
     installation_merges_system_changes: bool = Field(
         description="The installation merges its own system change here, such as a move to a "
         "new DMW process ontology release; off, the change waits for the project's curators "
@@ -105,12 +97,11 @@ class ProjectRulesBody(RequestBody):
             pinning_projects=None
             if settings.pinning_projects is None
             else sorted(str(project) for project in settings.pinning_projects),
-            release_roles=sorted(settings.release_roles),
-            server_key_groups=sorted(str(group) for group in settings.server_key_groups),
             installation_merges_system_changes=settings.installation_merges_system_changes,
         )
 
     def domain(self) -> ProjectSettings:
+        """The rules as chosen; the retired ones are carried over by the service."""
         return ProjectSettings(
             new_member_role=self.new_member_role,
             merge_rules={
@@ -124,21 +115,16 @@ class ProjectRulesBody(RequestBody):
             pinning_projects=None
             if self.pinning_projects is None
             else frozenset(ProjectId.parse(project) for project in self.pinning_projects),
-            release_roles=frozenset(self.release_roles),
-            server_key_groups=frozenset(GroupId.parse(group) for group in self.server_key_groups),
+            release_roles=frozenset(),
+            server_key_groups=frozenset(),
             installation_merges_system_changes=self.installation_merges_system_changes,
         )
 
 
 class InstallationSettingsValuesBody(RequestBody):
-    members_create_projects: bool
     member_project_limit: PositiveInt | None = Field(description="None: no limit.")
     creator_curates: bool
     new_projects: ProjectRulesBody
-    server_key_groups: list[str] = Field(
-        description="The IDs of the installation groups account administrators approved for "
-        "the server's paid API keys; projects name only these (Q-SK-1, built provisionally)."
-    )
     deleted_project_restore_days: int = Field(
         ge=DELETED_PROJECT_RESTORE_DAYS_RANGE.start,
         le=DELETED_PROJECT_RESTORE_DAYS_RANGE.stop - 1,
@@ -153,22 +139,21 @@ class InstallationSettingsValuesBody(RequestBody):
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
         return cls(
-            members_create_projects=settings.members_create_projects,
             member_project_limit=settings.member_project_limit,
             creator_curates=settings.creator_curates,
             new_projects=ProjectRulesBody.of(settings.new_projects),
-            server_key_groups=sorted(str(group) for group in settings.server_key_groups),
             deleted_project_restore_days=settings.deleted_project_restore_days,
             new_account_groups=sorted(str(group) for group in settings.new_account_groups),
         )
 
     def domain(self) -> InstallationSettings:
+        """The settings as chosen; the retired ones are carried over by the service."""
         return InstallationSettings(
-            members_create_projects=self.members_create_projects,
+            members_create_projects=False,
             member_project_limit=self.member_project_limit,
             creator_curates=self.creator_curates,
             new_projects=self.new_projects.domain(),
-            server_key_groups=frozenset(GroupId.parse(group) for group in self.server_key_groups),
+            server_key_groups=frozenset(),
             deleted_project_restore_days=self.deleted_project_restore_days,
             new_account_groups=frozenset(GroupId.parse(group) for group in self.new_account_groups),
         )

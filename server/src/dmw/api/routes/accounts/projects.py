@@ -1,4 +1,5 @@
-"""Projects, their members and their curators.
+"""Projects, account suggestions for putting people into their groups, and their item
+curators (people join projects through groups: permissions revision 3).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -24,17 +25,13 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.api.routes.accounts.requests import (
     CuratorAssignmentBody,
-    MemberAdditionBody,
-    MemberRoleBody,
     MemberSuggestionQueryBody,
     ProjectCreationBody,
 )
 from dmw.api.routes.accounts.responses import (
     AccountSuggestionBody,
     DmwLibraryBody,
-    PersonAccessBody,
     ProjectBody,
-    ProjectMemberBody,
     ProjectOverviewBody,
     ProjectStartBody,
 )
@@ -162,37 +159,12 @@ async def read_dmw_library(request: Request, _principal: CurrentPrincipal) -> Dm
     )
 
 
-@projects_router.get(
-    "/{project_id}/members", summary="The project's members", responses=_PROJECT_RESPONSES
-)
-async def list_members(
-    project_id: str, principal: CurrentPrincipal, accounts: Accounts
-) -> list[ProjectMemberBody]:
-    members = await accounts.members.list_members(principal, ProjectId.parse(project_id))
-    return [ProjectMemberBody.of(member) for member in members]
-
-
-@projects_router.post(
-    "/{project_id}/members",
-    summary="Add an existing account as a member",
-    status_code=HTTPStatus.CREATED,
-    responses=_CHANGING_RESPONSES,
-)
-async def add_member(
-    project_id: str, body: MemberAdditionBody, principal: CurrentPrincipal, accounts: Accounts
-) -> ProjectMemberBody:
-    member = await accounts.members.add(
-        principal, ProjectId.parse(project_id), user_id=UserId.parse(body.user_id), role=body.role
-    )
-    return ProjectMemberBody.of(member)
-
-
 @projects_router.post(
     "/{project_id}/member-suggestions",
     summary="Accounts to add, matching what was typed (for those who may manage members)",
     description=(
-        "Active accounts that are not members yet, whose name has a word starting with the "
-        "query or whose email is the whole query. Each carries only its name and a masked "
+        "Active accounts whose name has a word starting with the query or whose email is "
+        "the whole query. Each carries only its name and a masked "
         "email. A query under three characters suggests nobody."
     ),
     responses={
@@ -211,48 +183,6 @@ async def suggest_members(
         principal, ProjectId.parse(project_id), body.query, client_address(request)
     )
     return [AccountSuggestionBody.of(suggestion) for suggestion in suggestions]
-
-
-@projects_router.put(
-    "/{project_id}/members/{user_id}",
-    summary="Change a member's role",
-    responses=_CHANGING_RESPONSES,
-)
-async def change_member_role(
-    project_id: str,
-    user_id: str,
-    body: MemberRoleBody,
-    principal: CurrentPrincipal,
-    accounts: Accounts,
-) -> ProjectMemberBody:
-    member = await accounts.members.change_role(
-        principal, ProjectId.parse(project_id), UserId.parse(user_id), body.role
-    )
-    return ProjectMemberBody.of(member)
-
-
-@projects_router.delete(
-    "/{project_id}/members/{user_id}",
-    summary="Remove a member and their curator assignments",
-    status_code=HTTPStatus.NO_CONTENT,
-    responses=_CHANGING_RESPONSES,
-)
-async def remove_member(
-    project_id: str, user_id: str, principal: CurrentPrincipal, accounts: Accounts
-) -> None:
-    await accounts.members.remove(principal, ProjectId.parse(project_id), UserId.parse(user_id))
-
-
-@projects_router.get(
-    "/{project_id}/access",
-    summary="Everyone with a role here, where it comes from, and what each may do (F133)",
-    responses=_PROJECT_RESPONSES,
-)
-async def list_people_with_access(
-    project_id: str, principal: CurrentPrincipal, accounts: Accounts
-) -> list[PersonAccessBody]:
-    people = await accounts.members.people_with_access(principal, ProjectId.parse(project_id))
-    return [PersonAccessBody.of(person) for person in people]
 
 
 @projects_router.get(

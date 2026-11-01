@@ -259,28 +259,6 @@
         "title": "AccessSetting",
         "type": "string"
       },
-      "AccessSourceBody": {
-        "additionalProperties": false,
-        "properties": {
-          "curated_kinds": {
-            "items": {"type": "string"},
-            "title": "Curated Kinds",
-            "type": "array"
-          },
-          "group_id": {"title": "Group Id", "type": "string"},
-          "name": {"title": "Name", "type": "string"},
-          "role": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectRole"},
-              {"type": "null"}
-            ],
-            "description": "None: the group only curates here."
-          }
-        },
-        "required": ["group_id", "name", "role", "curated_kinds"],
-        "title": "AccessSourceBody",
-        "type": "object"
-      },
       "AccountBody": {
         "additionalProperties": false,
         "properties": {
@@ -7795,14 +7773,19 @@
         "title": "HeldCurationBody",
         "type": "object"
       },
-      "HeldRoleBody": {
+      "HeldGrantsBody": {
         "additionalProperties": false,
         "properties": {
-          "role": {"$ref": "#/components/schemas/ProjectRole"},
+          "grants": {
+            "description": "What they held in the project then.",
+            "items": {"$ref": "#/components/schemas/GrantBody"},
+            "title": "Grants",
+            "type": "array"
+          },
           "user": {"$ref": "#/components/schemas/PersonBody"}
         },
-        "required": ["user", "role"],
-        "title": "HeldRoleBody",
+        "required": ["user", "grants"],
+        "title": "HeldGrantsBody",
         "type": "object"
       },
       "HistoricalActor": {
@@ -9084,27 +9067,18 @@
             "description": "None: no limit.",
             "title": "Member Project Limit"
           },
-          "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
           "new_account_groups": {
             "description": "The IDs of the installation groups every new account joins when it first becomes active (F133, built provisionally).",
             "items": {"type": "string"},
             "title": "New Account Groups",
             "type": "array"
           },
-          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"},
-          "server_key_groups": {
-            "description": "The IDs of the installation groups account administrators approved for the server's paid API keys; projects name only these (Q-SK-1, built provisionally).",
-            "items": {"type": "string"},
-            "title": "Server Key Groups",
-            "type": "array"
-          }
+          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
         },
         "required": [
-          "members_create_projects",
           "member_project_limit",
           "creator_curates",
           "new_projects",
-          "server_key_groups",
           "deleted_project_restore_days",
           "new_account_groups"
         ],
@@ -10752,17 +10726,6 @@
         "title": "McpTransports",
         "type": "object"
       },
-      "MemberAdditionBody": {
-        "additionalProperties": false,
-        "description": "An account found through the member suggestions.",
-        "properties": {
-          "role": {"$ref": "#/components/schemas/ProjectRole"},
-          "user_id": {"title": "User Id", "type": "string"}
-        },
-        "required": ["user_id", "role"],
-        "title": "MemberAdditionBody",
-        "type": "object"
-      },
       "MemberCheck": {
         "additionalProperties": false,
         "properties": {
@@ -10829,15 +10792,6 @@
         "title": "MemberProblem",
         "type": "object"
       },
-      "MemberRoleBody": {
-        "additionalProperties": false,
-        "properties": {
-          "role": {"$ref": "#/components/schemas/ProjectRole"}
-        },
-        "required": ["role"],
-        "title": "MemberRoleBody",
-        "type": "object"
-      },
       "MemberSuggestionQueryBody": {
         "additionalProperties": false,
         "description": "What was typed in the add-member field. In a body, not the URL, so names and\naddresses being typed stay out of access logs.",
@@ -10846,17 +10800,6 @@
         },
         "required": ["query"],
         "title": "MemberSuggestionQueryBody",
-        "type": "object"
-      },
-      "MemberUserBody": {
-        "additionalProperties": false,
-        "properties": {
-          "display_name": {"title": "Display Name", "type": "string"},
-          "email": {"title": "Email", "type": "string"},
-          "id": {"title": "Id", "type": "string"}
-        },
-        "required": ["id", "email", "display_name"],
-        "title": "MemberUserBody",
         "type": "object"
       },
       "MemoryAction": {
@@ -11538,25 +11481,26 @@
       },
       "OfferedHoldingBody": {
         "additionalProperties": false,
-        "description": "What an invitation's account will hold in the invited project (F133).",
+        "description": "What an invitation's account will hold in the invited project (F133): through the\nstarter group of its role and its groups (permissions revision 3).",
         "properties": {
           "curated_kinds": {
             "items": {"type": "string"},
             "title": "Curated Kinds",
             "type": "array"
           },
-          "role": {
-            "$ref": "#/components/schemas/ProjectRole",
-            "description": "The strongest of the invitation's role and its groups'."
+          "grants": {
+            "items": {"$ref": "#/components/schemas/GrantBody"},
+            "title": "Grants",
+            "type": "array"
           },
-          "sources": {
-            "description": "The groups that give a role or curation.",
-            "items": {"$ref": "#/components/schemas/AccessSourceBody"},
-            "title": "Sources",
+          "groups": {
+            "description": "The groups that give something there, by name.",
+            "items": {"type": "string"},
+            "title": "Groups",
             "type": "array"
           }
         },
-        "required": ["role", "sources", "curated_kinds"],
+        "required": ["grants", "groups", "curated_kinds"],
         "title": "OfferedHoldingBody",
         "type": "object"
       },
@@ -12344,69 +12288,6 @@
           "reason"
         ],
         "title": "PermissionEventBody",
-        "type": "object"
-      },
-      "PersonAccessBody": {
-        "additionalProperties": false,
-        "description": "A person with access to the project: what they hold, from where, and what they may do\nthere now (F133). The web app shows these as they come.",
-        "properties": {
-          "account_state": {
-            "$ref": "#/components/schemas/AccountState",
-            "description": "Anything but active: they hold their access and may do nothing until active."
-          },
-          "actions": {
-            "description": "What they may do in the project now.",
-            "items": {"$ref": "#/components/schemas/Action"},
-            "title": "Actions",
-            "type": "array"
-          },
-          "curated_kinds": {
-            "description": "The kinds they curate, their own and groups'.",
-            "items": {"type": "string"},
-            "title": "Curated Kinds",
-            "type": "array"
-          },
-          "last_project_administrator": {"title": "Last Project Administrator", "type": "boolean"},
-          "own_role": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectRole"},
-              {"type": "null"}
-            ],
-            "description": "None: only groups give them access."
-          },
-          "role": {
-            "$ref": "#/components/schemas/ProjectRole",
-            "description": "The strongest of their own role and their groups'."
-          },
-          "single_item_curations": {"title": "Single Item Curations", "type": "integer"},
-          "sources": {
-            "description": "The groups reaching them that give a role or curation here.",
-            "items": {"$ref": "#/components/schemas/AccessSourceBody"},
-            "title": "Sources",
-            "type": "array"
-          },
-          "user": {"$ref": "#/components/schemas/MemberUserBody"},
-          "waits_for": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/AccountWait"},
-              {"type": "null"}
-            ],
-            "description": "What a pending account waits for."
-          }
-        },
-        "required": [
-          "user",
-          "role",
-          "own_role",
-          "sources",
-          "curated_kinds",
-          "single_item_curations",
-          "last_project_administrator",
-          "account_state",
-          "waits_for",
-          "actions"
-        ],
-        "title": "PersonAccessBody",
         "type": "object"
       },
       "PersonBody": {
@@ -13785,17 +13666,6 @@
         "title": "ProjectItemListingBody",
         "type": "object"
       },
-      "ProjectMemberBody": {
-        "additionalProperties": false,
-        "properties": {
-          "last_project_administrator": {"title": "Last Project Administrator", "type": "boolean"},
-          "role": {"$ref": "#/components/schemas/ProjectRole"},
-          "user": {"$ref": "#/components/schemas/MemberUserBody"}
-        },
-        "required": ["user", "role", "last_project_administrator"],
-        "title": "ProjectMemberBody",
-        "type": "object"
-      },
       "ProjectOverviewBody": {
         "additionalProperties": false,
         "properties": {
@@ -13815,8 +13685,21 @@
         "properties": {
           "at": {"format": "date-time", "title": "At", "type": "string"},
           "curations": {
+            "description": "Curators of single items then.",
             "items": {"$ref": "#/components/schemas/HeldCurationBody"},
             "title": "Curations",
+            "type": "array"
+          },
+          "everyone": {
+            "description": "What every account held there then.",
+            "items": {"$ref": "#/components/schemas/GrantBody"},
+            "title": "Everyone",
+            "type": "array"
+          },
+          "held": {
+            "description": "Person by person, through their groups.",
+            "items": {"$ref": "#/components/schemas/HeldGrantsBody"},
+            "title": "Held",
             "type": "array"
           },
           "item_curators": {
@@ -13827,16 +13710,11 @@
               },
               {"type": "null"}
             ],
-            "description": "With item_kind and item_id: the members who curated that item then.",
+            "description": "With item_kind and item_id: who could review that item then.",
             "title": "Item Curators"
-          },
-          "roles": {
-            "items": {"$ref": "#/components/schemas/HeldRoleBody"},
-            "title": "Roles",
-            "type": "array"
           }
         },
-        "required": ["at", "roles", "curations", "item_curators"],
+        "required": ["at", "held", "everyone", "curations", "item_curators"],
         "title": "ProjectPermissionsBody",
         "type": "object"
       },
@@ -13891,19 +13769,7 @@
             "description": "If the project is a library, the IDs of the projects that may pin it (JD-2); None: every project, by whoever can read the library.",
             "title": "Pinning Projects"
           },
-          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"},
-          "release_roles": {
-            "description": "The project roles that may make releases (F17, built provisionally).",
-            "items": {"$ref": "#/components/schemas/ProjectRole"},
-            "title": "Release Roles",
-            "type": "array"
-          },
-          "server_key_groups": {
-            "description": "The IDs of the groups whose members run agent turns here on the server's paid API keys; only groups the installation approved (MA-C4, Q-SK-1, built provisionally).",
-            "items": {"type": "string"},
-            "title": "Server Key Groups",
-            "type": "array"
-          }
+          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
         },
         "required": [
           "new_member_role",
@@ -13911,8 +13777,6 @@
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
           "pinning_projects",
-          "release_roles",
-          "server_key_groups",
           "installation_merges_system_changes"
         ],
         "title": "ProjectRulesBody",
@@ -41760,7 +41624,7 @@
     },
     "/api/projects/{project_id}/member-suggestions": {
       "post": {
-        "description": "Active accounts that are not members yet, whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.",
+        "description": "Active accounts whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.",
         "operationId": "suggest_members_api_projects__project_id__member_suggestions_post",
         "parameters": [
           {
@@ -41846,330 +41710,6 @@
           }
         },
         "summary": "Accounts to add, matching what was typed (for those who may manage members)",
-        "tags": ["projects"]
-      }
-    },
-    "/api/projects/{project_id}/members": {
-      "get": {
-        "operationId": "list_members_api_projects__project_id__members_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {"$ref": "#/components/schemas/ProjectMemberBody"},
-                  "title": "Response List Members Api Projects  Project Id  Members Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: project, account or member."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "The project's members",
-        "tags": ["projects"]
-      },
-      "post": {
-        "operationId": "add_member_api_projects__project_id__members_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/MemberAdditionBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProjectMemberBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: project, account or member."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists`, or `last_project_administrator`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Add an existing account as a member",
-        "tags": ["projects"]
-      }
-    },
-    "/api/projects/{project_id}/members/{user_id}": {
-      "delete": {
-        "operationId": "remove_member_api_projects__project_id__members__user_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "user_id",
-            "required": true,
-            "schema": {"title": "User Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "204": {"description": "Successful Response"},
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: project, account or member."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists`, or `last_project_administrator`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Remove a member and their curator assignments",
-        "tags": ["projects"]
-      },
-      "put": {
-        "operationId": "change_member_role_api_projects__project_id__members__user_id__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "user_id",
-            "required": true,
-            "schema": {"title": "User Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/MemberRoleBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProjectMemberBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: project, account or member."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists`, or `last_project_administrator`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Change a member's role",
         "tags": ["projects"]
       }
     },
@@ -43011,7 +42551,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Who held which role and curation in the project at a time",
+        "summary": "What each person held in the project at a time, and who curated single items",
         "tags": ["projects"]
       }
     },
