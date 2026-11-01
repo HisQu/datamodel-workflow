@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useTabTitle } from "../../../shell/workspace";
-import { formatDocumentVersionRef, type CollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, formatDocumentVersionRef, type CollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import ActionBar from "../../../ui/layout/ActionBar";
@@ -12,15 +12,14 @@ interface DocumentHeaderProps {
   documentKey: string | null;
   /** A segment is in focus: the start action works on it (F27). */
   segmentFocused: boolean;
-  /** The latest version of the corpus that holds the document, which names its version; `null` while unknown. */
+  /** The latest version of the corpus that holds the document; `null` while unknown. A new one asks the version label again (Sol r1). */
   corpusVersion: CollectionVersionRef | null;
-  projectId: string | null;
   /** `null` when the user may not start Threads in the chosen project. */
   onStartThread: (() => void) | null;
 }
 
 /** Title and actions of a document page; shown whether or not the document has loaded. */
-export default function DocumentHeader({ reference, documentKey, corpusVersion, projectId, segmentFocused, onStartThread }: DocumentHeaderProps) {
+export default function DocumentHeader({ reference, documentKey, corpusVersion, segmentFocused, onStartThread }: DocumentHeaderProps) {
   const { t } = useTranslation();
   useTabTitle(documentKey === null ? null : { kind: "document", name: documentKey });
 
@@ -31,7 +30,7 @@ export default function DocumentHeader({ reference, documentKey, corpusVersion, 
           <h2 className="app-text text-xl font-bold">
             {t("sources.document.title", { documentKey: documentKey ?? reference.documentId })}
           </h2>
-          <DocumentVersionLabel reference={reference} corpusVersion={corpusVersion} projectId={projectId} />
+          <DocumentVersionLabel key={corpusVersion === null ? "" : formatCollectionVersionRef(corpusVersion)} reference={reference} />
           <CopyReference value={formatDocumentVersionRef(reference)} />
         </div>
         <ActionBar>
