@@ -7,7 +7,8 @@
 //
 //   node scripts/check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]
 //
-// The plan names the session cookie and the pages: `{"cookie": "name=value", "pages": [[name, path]]}`.
+// The plan names the session cookie and the pages, each with a piece of its own fictional data it
+// shows once its content is there: `{"cookie": "name=value", "pages": [[name, path, shows]]}`.
 /* global document -- the functions passed to page.evaluate and page.waitForFunction run in the page */
 import fs from "node:fs";
 import path from "node:path";
@@ -45,6 +46,10 @@ let consoleErrors = [];
 const unsteady = [];
 // Set for each page as it is read, by its loads' failures.
 let networkChanged;
+// Pages that never showed what the plan says they show: read before their content (a blank shell,
+// an error notice, a sign-in), so no raw IDs there says nothing (batches 24 and 31, 1 Nov 2026).
+const unshown = [];
+const SHOWN_TIMEOUT = 15000;
 try {
   for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
@@ -53,7 +58,7 @@ try {
     page.on("pageerror", (error) => { broken.push(`${language}: ${error.message}`); });
     page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
     page.on("requestfailed", (request) => { if (abortedByNetworkChange(request)) networkChanged = true; });
-    for (const [name, address] of plan.pages) {
+    for (const [name, address, shows] of plan.pages) {
       consoleErrors = [];
       networkChanged = false;
       try {
@@ -63,6 +68,20 @@ try {
         // A navigation a network change aborted is this page's NETWORK CHANGED, not the check's end.
         if (!String(error).includes(NETWORK_CHANGED)) throw error;
         networkChanged = true;
+      }
+      // Its own data in a visible tab's frame (the tab's sidebar and page, TabHost), not in the top
+      // bar or a tab title, where an earlier page's name stays.
+      try {
+        await page.waitForFunction(
+          (expected) =>
+            [...document.querySelectorAll(".app-tabs .app-main")]
+              .filter((main) => main.getBoundingClientRect().width > 0)
+              .some((main) => (main.parentElement ?? main).innerText.replace(/\s+/g, " ").includes(expected)),
+          shows,
+          { timeout: SHOWN_TIMEOUT },
+        );
+      } catch {
+        unshown.push(`${language} ${name}: "${shows}" never showed within ${String(SHOWN_TIMEOUT / 1000)} s`);
       }
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
       try {
@@ -107,6 +126,7 @@ if (options.includes("--list")) {
 const failures = [
   ...broken.map((error) => `page error ${error}`),
   ...unsteady.map((page) => `NETWORK CHANGED ${page}: a host network change aborted this page's loads (${NETWORK_CHANGED})`),
+  ...unshown.map((page) => `NOT SHOWN ${page}`),
   ...compareWithBaseline(byKey, baseline),
 ];
 for (const failure of failures) console.error(failure);
