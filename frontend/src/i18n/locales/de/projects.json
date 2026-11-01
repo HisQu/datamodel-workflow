@@ -55,15 +55,6 @@
   "needed": {"action": "Zu den Projekten", "title": "Wählen Sie zuerst ein Projekt"},
   "picker": {"choose": "Projekt wählen…", "label": "Projekt"},
   "settings": {
-    "changeKinds": {
-      "corpus": "Korpus-Aktualisierungen",
-      "data_model": "Datenmodell",
-      "editorial": "Redaktionell: Namen, Beschreibungen, Labels",
-      "executable": "Werkzeuge und Skills mit Code",
-      "governance": "Steuerung: Bibliotheks-Pins, Stilllegen",
-      "knowledge_data": "Wissensdaten annehmen",
-      "process": "Prozess: Prompts, Schritte, Workflows"
-    },
     "danger": {
       "confirm": "Projekt löschen",
       "confirmMessage_one": "Das Projekt verschwindet aus allen Listen, und niemand kann es mehr öffnen, auch seine eigenen Administratorinnen und Administratoren nicht. {{count}} Tag lang kann eine Administratorin oder ein Administrator es so wiederherstellen, wie es war.",
@@ -73,13 +64,6 @@
       "deleteHint_one": "Es verschwindet für alle. Administratorinnen und Administratoren können es {{count}} Tag lang wiederherstellen und danach endgültig löschen.",
       "deleteHint_other": "Es verschwindet für alle. Administratorinnen und Administratoren können es {{count}} Tage lang wiederherstellen und danach endgültig löschen.",
       "title": "Gefahrenbereich"
-    },
-    "defaults": {
-      "hint": "Was die Installation für jedes Projekt vorgibt. Administratorinnen und Administratoren ändern das unter Administration.",
-      "no": "Nein",
-      "noLimit": "Unbegrenzt",
-      "title": "Vorgaben",
-      "yes": "Ja"
     },
     "export": {
       "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht. Veröffentlichungen entstehen hier oder auf der Seite Datenmodell.",
@@ -92,20 +76,13 @@
       "wholeProject": {
         "reason": "Dafür braucht es den Sicherungspunkt des Projekts, den DMW noch nicht anlegen kann. Bis dahin ist die neueste Veröffentlichung der Download.",
         "title": "Das ganze Projekt herunterladen"
-      },
-      "writeBack": {
-        "reason": "Dafür muss sich DMW mit externen Git-Hosts verbinden, was es noch nicht kann. Bis dahin aus.",
-        "title": "Korrekturen in das ursprüngliche Repository zurückschreiben"
       }
     },
     "rules": {
-      "cellLabel": "{{kind}}, {{role}}",
       "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
       "history": "Regelverlauf",
       "installationMergesSystemChangesHint": "Wenn eine DMW-Version Projekte auf eine neue Prozessontologie umstellt, übernimmt DMW diese Änderung selbst. Aus: Die Änderung wartet auf die Kuratierenden dieses Projekts, und hier startet kein Durchlauf, bis sie sie übernommen haben.",
-      "kindOfChange": "Art der Änderung",
       "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",
-      "mergeRulesHint": "Ob die eigene Freigabe der Autorin oder des Autors zum Übernehmen reicht, nach Art der Änderung und Rolle. Heute gilt nur die Zeile für Werkzeuge; die anderen gelten, sobald Reviews die Arten von Änderungen unterscheiden.",
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",
         "merge_rules": "Wer die eigene Änderung übernehmen darf",
@@ -117,19 +94,20 @@
         "server_key_groups": "Wer die API-Schlüssel des Servers nutzen darf"
       },
       "newMemberRoleHint": "Vorausgewählt, wenn jemand hinzugefügt oder eingeladen wird.",
-      "personalSkillsHint": "Wer einen Durchlauf hostet, darf persönliche Skills auch in einem mit anderen geteilten Durchlauf nutzen. Wirkt, sobald es persönliche Skills gibt.",
+      "otherAuthors": "Andere Autorinnen und Autoren",
       "pinningProjectOther": "Projekt {{id}}",
       "pinningProjectsDefaultsHint": "An: Ein neues Projekt beginnt mit einer leeren Liste. Niemand kann es als Bibliothek festlegen, bis seine Administration Projekte aufführt.",
       "pinningProjectsHint": "Aus: Wer diese Bibliothek lesen kann, darf sie in jedem Projekt festlegen, in dem er oder sie Änderungen vorschlagen darf. An: Nur die hier aufgeführten Projekte dürfen einen Pin hinzufügen oder auf eine andere Version setzen. Bestehende Pins behalten ihre Version und funktionieren weiter.",
       "pinningProjectsOnly": "Nur die hier aufgeführten Projekte dürfen dieses Projekt als Bibliothek festlegen",
       "publishToResearchSpaceHint": "Veröffentlichungen lassen sich dann in das ResearchSpace der Installation bringen, wo das Projekt eigene Graphen und Seiten bekommt. Ausschalten nimmt die Seiten des Projekts heraus; seine veröffentlichten Graphen bleiben. Gilt, sobald die Administration ResearchSpace verbunden hat.",
+      "secondCurator": "Werkzeuge und Skills mit Code brauchen eine zweite Freigabe",
       "title": "Regeln"
     },
-    "selfMerge": {
-      "allowed": "Allein",
-      "never": "Nie allein",
-      "only_when_alone": "Allein, solange einziges Mitglied",
-      "only_without_other_curator": "Allein, wenn sonst niemand es kuratiert"
+    "secondCurator": {
+      "allowed": "Nie",
+      "never": "Immer",
+      "only_when_alone": "Sobald das Projekt weitere Mitglieder hat",
+      "only_without_other_curator": "Wenn sonst jemand sie kuratiert"
     },
     "tabs": {
       "access": "Zugriff",
