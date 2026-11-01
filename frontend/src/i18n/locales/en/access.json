@@ -71,6 +71,18 @@
   "includedHere": "included here",
   "inside": "Inside",
   "installationBadge": "installation",
+  "invite": {
+    "addresses": "Email addresses",
+    "button": "Invite",
+    "joins": "They join {{groups}} when they accept. No approval needed.",
+    "joinsIn": "They join {{group}} in {{project}} when they accept. No approval needed.",
+    "joinsNothing": "They get an account when they accept. No approval needed.",
+    "people": "Invite people",
+    "removeAddress": "Remove {{address}}",
+    "send_one": "Send {{count}} invitation",
+    "send_other": "Send {{count}} invitations",
+    "title": "Invite to {{group}}"
+  },
   "itemCurator_one": "Curates {{count}} item",
   "itemCurator_other": "Curates {{count}} items",
   "kind": {"installation": "Installation group", "project": "This project's group"},

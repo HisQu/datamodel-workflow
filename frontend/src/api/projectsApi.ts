@@ -91,6 +91,3 @@ function decodeBasis(basis: JsonObject): ProjectBasis {
 export type ProjectRole = ApiSchema<"ProjectRole">;
 
 export const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
-
-/** The role an invitation still names until invitations name groups (accounts.md GS-7). */
-export const PROJECT_ROLE_CHOICES: readonly ProjectRole[] = ["reader", "contributor", "project_administrator"];

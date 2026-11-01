@@ -10550,10 +10550,9 @@ export interface components {
             email: string;
             /**
              * Groups
-             * @description The groups the person joins once active: installation groups from an administrator, or the invited project's own groups (F133).
+             * @description The groups it carries, which the person joins on accepting (GS-7). A project's group carries its project; one project at most.
              */
             groups?: string[];
-            membership: components["schemas"]["InvitedMembershipBody"] | null;
         };
         /**
          * InvitationLinkBody
@@ -10571,11 +10570,6 @@ export interface components {
          */
         InvitationOfferBody: {
             account_role: components["schemas"]["AccountRole"];
-            /**
-             * Approves Account
-             * @description An account administrator's invitation: the person waits for no approval.
-             */
-            approves_account: boolean;
             /** Email */
             email: string;
             /**
@@ -10587,7 +10581,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Group Ids
-             * @description The groups the person joins once active (F133).
+             * @description The groups the person joins on accepting (GS-7).
              */
             group_ids: string[];
             /** Group Names */
@@ -10607,11 +10601,6 @@ export interface components {
              */
             invited_by_name: string;
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
-            /**
-             * Needs Approval
-             * @description The account it makes waits for an administrator (installation policy and who issued it).
-             */
-            needs_approval: boolean;
             /** Project Name */
             project_name: string | null;
             state: components["schemas"]["InvitationState"];
@@ -10630,11 +10619,6 @@ export interface components {
         /** InvitationResponseBody */
         InvitationResponseBody: {
             account_role: components["schemas"]["AccountRole"];
-            /**
-             * Approves Account
-             * @description An account administrator's invitation: the person waits for no approval.
-             */
-            approves_account: boolean;
             /** Email */
             email: string;
             /**
@@ -10646,7 +10630,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Group Ids
-             * @description The groups the person joins once active (F133).
+             * @description The groups the person joins on accepting (GS-7).
              */
             group_ids: string[];
             /** Id */
@@ -10666,17 +10650,12 @@ export interface components {
          * @enum {string}
          */
         InvitationState: "pending" | "accepted" | "revoked" | "expired";
-        /** InvitedMembershipBody */
-        InvitedMembershipBody: {
-            /** Project Id */
-            project_id: string;
-            role: components["schemas"]["ProjectRole"];
-        };
         /** InvitedMembershipResponseBody */
         InvitedMembershipResponseBody: {
             /** Project Id */
             project_id: string;
-            role: components["schemas"]["ProjectRole"];
+            /** @description Only on invitations made before groups carried them: the role whose starter group accepting joins. */
+            role: components["schemas"]["ProjectRole"] | null;
         };
         /**
          * InvolvedTriple
@@ -12919,11 +12898,6 @@ export interface components {
          */
         PreviewedInvitationBody: {
             account_role: components["schemas"]["AccountRole"];
-            /**
-             * Approves Account
-             * @description An account administrator's invitation: the person waits for no approval.
-             */
-            approves_account: boolean;
             /** Email */
             email: string;
             /**
@@ -12935,7 +12909,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Group Ids
-             * @description The groups the person joins once active (F133).
+             * @description The groups the person joins on accepting (GS-7).
              */
             group_ids: string[];
             /** Group Names */
@@ -12964,11 +12938,6 @@ export interface components {
             /** @description The process ontology's words for the kinds they will curate, and only those: the holder isn't signed in, so their app has no words yet (F133). */
             kind_words: components["schemas"]["ProcessTermsBody"];
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
-            /**
-             * Needs Approval
-             * @description The account it makes waits for an administrator (installation policy and who issued it).
-             */
-            needs_approval: boolean;
             /** Project Name */
             project_name: string | null;
             state: components["schemas"]["InvitationState"];
@@ -13350,7 +13319,6 @@ export interface components {
             merge_rules: {
                 [key: string]: components["schemas"]["MergeRuleBody"];
             };
-            new_member_role: components["schemas"]["ProjectRole"];
             /** Personal Skills In Shared Threads */
             personal_skills_in_shared_threads: boolean;
             /**

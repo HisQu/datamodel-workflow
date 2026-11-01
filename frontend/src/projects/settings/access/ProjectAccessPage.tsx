@@ -4,13 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { deleteGroup, readAccessList } from "../../../api/access/accessApi";
 import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
-import { listInvitationGroups, type Group } from "../../../api/groupsApi";
 import { exclusionChange, memberAdded } from "../../../features/access/changes/accessChanges";
 import { useAccessChanges, type AccessChange } from "../../../features/access/changes/useAccessChanges";
 import NewGroupDialog from "../../../features/access/group/NewGroupDialog";
 import GroupList from "../../../features/access/list/GroupList";
 import { groupNamer, type GroupNamer } from "../../../features/access/model/groupNames";
-import { STARTER_GROUP_OF_ROLE } from "../../../features/access/model/starterGroups";
 import PeopleList from "../../../features/access/people/PeopleList";
 import PersonPanel from "../../../features/access/people/PersonPanel";
 import { ACCESS_PERSON_PARAMETER, appPaths } from "../../../shared/routing/appPaths";
@@ -33,7 +31,7 @@ import NewGroupButton from "./NewGroupButton";
 export default function ProjectAccessPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { overview, settings, permissionsChanged } = useProjectSettings();
+  const { overview, permissionsChanged } = useProjectSettings();
   const projectId = overview.project.projectId;
   const [params, setParams] = useSearchParams();
   const personId = params.get(ACCESS_PERSON_PARAMETER);
@@ -51,13 +49,6 @@ export default function ProjectAccessPage() {
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<ListedGroup | null>(null);
-  // The groups an invitation from here may name, for those who may invite (F133).
-  const mayInvite = overview.permittedActions.has("manage_members");
-  const loadInvitationGroups = useCallback(
-    (signal: AbortSignal) => (mayInvite ? listInvitationGroups(projectId, signal) : Promise.resolve<readonly Group[]>([])),
-    [projectId, mayInvite],
-  );
-  const invitationGroups = useLoad(loadInvitationGroups);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const list = state.value;
@@ -99,12 +90,9 @@ export default function ProjectAccessPage() {
               {adding ? (
                 <div className="px-4 pb-3">
                   <AddMemberField
-                    projectId={projectId}
                     groups={addable.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId) }))}
-                    defaultGroupId={addable.find((group) => group.system === STARTER_GROUP_OF_ROLE[settings.rules.newMemberRole])?.groupId ?? addable[0]?.groupId ?? ""}
+                    defaultGroupId={addable.find((group) => group.system === "contributors")?.groupId ?? addable[0]?.groupId ?? ""}
                     onAddToGroup={(groupId, person) => { changes.run(memberAdded(t, { groupId, name: namer.name(groupId) }, { userId: person.userId, name: person.displayName })); }}
-                    initialRole={settings.rules.newMemberRole}
-                    offeredGroups={invitationGroups}
                   />
                 </div>
               ) : null}

@@ -23,7 +23,12 @@ des Servers vergibt nur, wer Server-Schlüssel verwaltet, mit Begründung
 
 Um jemanden hinzuzufügen, nutzen Sie **Personen hinzufügen**: Tippen Sie einen Namen oder eine
 vollständige E-Mail-Adresse, wählen Sie das Konto und die Gruppe. Passt kein Konto, lädt
-dasselbe Feld die eingegebene Adresse ein; der Einladungslink erscheint einmal.
+dasselbe Feld die eingegebene Adresse in diese Gruppe ein.
+
+Um Personen ohne Konto einzuladen, öffnen Sie eine Gruppe und wählen **Einladen**: Tippen Sie
+eine oder mehrere E-Mail-Adressen ein und senden Sie. Sie kommen in die Gruppe, sobald sie
+annehmen; niemand muss sie freigeben. DMW verschickt noch keine E-Mails: Der Link jeder
+Einladung erscheint einmal, damit Sie ihn selbst weitergeben.
 
 > [!NOTE/Die letzte Administration]
 > „Administrierende“ eines Projekts behalten immer ein aktives Mitglied. Wer gehen will, fügt
@@ -52,9 +57,7 @@ die sie geben, bei – die Gruppen, die sie haben, und wer den Zugriff dieser Pe
 
 Die Regeln sagen:
 
-- mit welcher Rolle neue Mitglieder beitreten;
-- wer die eigene Änderung übernehmen darf, je Art der Änderung und Rolle;
-- ob persönliche Skills in geteilten Durchläufen genutzt werden dürfen;
+- wann Werkzeuge und Skills mit Code eine zweite Kuratierung brauchen;
 - ob das Projekt in ResearchSpace veröffentlicht;
 - ob DMW seine eigenen Systemänderungen hier übernimmt, etwa die Umstellung auf eine neue
   Version seiner Prozessontologie. Aus: Die Änderung wartet auf die Kuratierenden des

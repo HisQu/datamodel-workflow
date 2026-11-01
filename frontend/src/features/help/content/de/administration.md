@@ -5,9 +5,10 @@ Administratorinnen und Administratoren sehen sie; sie öffnen sie im Kontomenü.
 
 ## Konten {#accounts}
 
-Laden Sie jemanden per E-Mail zu DMW ein, und nehmen Sie wartende Registrierungen an oder
-lehnen Sie sie ab. Jemanden in ein einzelnes Projekt einzuladen geschieht in dessen
-[Einstellungen](/help/project-settings#members).
+Mit **Personen einladen** laden Sie per E-Mail in Gruppen der Installation ein, oder als
+Administration; sie kommen hinein, sobald sie annehmen, ohne Freigabe. Wartende
+Registrierungen nehmen Sie an oder lehnen sie ab. In eine Gruppe eines Projekts lädt man aus
+dieser Gruppe in den [Einstellungen](/help/project-settings#members) des Projekts ein.
 
 ## Gruppen {#groups}
 

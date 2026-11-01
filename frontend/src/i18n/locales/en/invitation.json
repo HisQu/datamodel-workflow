@@ -9,7 +9,6 @@
     "revoked": "This invitation was withdrawn. Ask whoever invited you for a new one."
   },
   "offer": "{{name}} invited you to DMW.",
-  "offerAdministrator": "You get administrator rights for DMW.",
   "offerProject": "{{name}} invited you to {{project}}.",
   "ready": "Your account is ready. Sign in.",
   "submit": "Create account",

@@ -38,8 +38,8 @@ const installationGroups: ApiSchema<"AccessListBody"> = {
 };
 const offer = (overrides: Partial<Offer> = {}): Offer => ({
   id: "fictional-i", email: "gus@example.org", account_role: "member", membership: { project_id: "fictional-p", role: "reader" }, state: "pending",
-  invited_by: "fictional-l", invited_at: at, expires_at: "2026-11-05T08:00:00Z", finished_at: null, group_ids: [], approves_account: false,
-  invited_by_name: "Lena Leitung", project_name: "Fictional register", group_names: ["Reviewers"], needs_approval: true, ...overrides,
+  invited_by: "fictional-l", invited_at: at, expires_at: "2026-11-05T08:00:00Z", finished_at: null, group_ids: [],
+  invited_by_name: "Lena Leitung", project_name: "Fictional register", group_names: ["Reviewers"], ...overrides,
 });
 
 let container: HTMLDivElement;
@@ -49,6 +49,7 @@ let pending: Pending[];
 let invitations: Offer[];
 let failed: boolean;
 let requests: string[];
+let sent: unknown[];
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -58,6 +59,7 @@ beforeEach(async () => {
   invitations = [];
   failed = false;
   requests = [];
+  sent = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     await Promise.resolve();
     const path = new URL(url, "https://dmw.example").pathname;
@@ -76,6 +78,13 @@ beforeEach(async () => {
     if (path.endsWith("/accounts/invitations/fictional-i/revoke")) {
       invitations = [];
       return Response.json(offer({ state: "revoked" }));
+    }
+    if (path.endsWith("/accounts/invitations/groups")) return Response.json([{ group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null }]);
+    if (path.endsWith("/accounts/invitations") && init?.method === "POST") {
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as { email: string };
+      sent.push(body);
+      const invitation = { ...offer({ email: body.email }), membership: null };
+      return Response.json({ invitation, acceptance_token: "fictional-token" }, { status: 201 });
     }
     if (path.endsWith("/accounts/invitations")) return Response.json(invitations);
     if (path.endsWith("/accounts/groups/fictional-g/members")) return new Response(null, { status: 204 });
@@ -169,7 +178,7 @@ it("offers retry after a failed load without hiding the invite button or pending
   pending = [{ ...registration, waits_for: "approval", invitation: null }];
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   await render();
-  expect(container.textContent).toContain("Invite someone to DMW");
+  expect(container.textContent).toContain("Invite people");
   expect(container.textContent).toContain("Pending accounts");
   const retry = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
   expect(retry).toBeDefined();
@@ -189,7 +198,7 @@ it("approves where the approval is the administrator's, then the pending list go
 });
 
 it("says what a pending account waits for and who invited it, without an approval that isn't due", async () => {
-  pending = [{ ...registration, state: "pending_verification", waits_for: "confirm_email", invitation: offer({ email: "dan@example.org", approves_account: true, needs_approval: false, group_names: [] }) }];
+  pending = [{ ...registration, state: "pending_verification", waits_for: "confirm_email", invitation: offer({ email: "dan@example.org", group_names: [] }) }];
   await render();
   const row = sectionTitled("Pending accounts")?.querySelector("li");
   expect(row?.textContent).toContain("Waits to confirm their email; then the account is active.");
@@ -208,15 +217,17 @@ it("says in all accounts what a pending account waits for, as its row comes from
 it("lists open invitations with what they give, and revokes one", async () => {
   invitations = [
     offer(),
-    offer({ id: "fictional-ina", email: "ina@example.org", account_role: "administrator", membership: null, group_names: [], needs_approval: false }),
+    offer({ id: "fictional-ina", email: "ina@example.org", account_role: "administrator", membership: null, group_names: [] }),
     offer({ id: "fictional-used", email: "used@example.org", state: "accepted" }),
   ];
   await render();
   const section = sectionTitled("Open invitations");
   expect(section?.textContent).toContain("gus@example.org");
-  // Spec: an invitation is described by the groups it puts the person into, its role's starter group first (Sol critique, C10).
+  // Spec: an invitation is described by the groups it puts the person into; one made before
+  // groups carried them names its role's starter group first (Sol critique, C10).
   expect(section?.textContent).toContain("Invited by Lena Leitung · to Fictional register · joins Readers, Reviewers");
-  expect(section?.textContent).toContain("needs an administrator's approval");
+  // Nobody approves an invited account (GS-7).
+  expect(section?.textContent).not.toContain("approval");
   // An administrator's invitation is named by the group too: the installation's Administrators (Sol critique round 2, C10).
   expect(section?.textContent).toContain("Invited by Lena Leitung · joins Administrators");
   expect(section?.textContent).not.toContain("administrator rights");
@@ -225,4 +236,29 @@ it("lists open invitations with what they give, and revokes one", async () => {
   await act(async () => { revoke?.click(); await Promise.resolve(); });
   expect(requests).toContain("POST /api/accounts/invitations/fictional-i/revoke");
   expect(sectionTitled("Open invitations")).toBeUndefined();
+});
+
+// Spec: R3-4: Administration › Accounts › Invite people is the group screen's dialog, choosing what
+// it carries among the groups the server lets the viewer carry, and Administrators (GS-7).
+it("invites from Administration into the chosen groups, as an administrator once Administrators is chosen", async () => {
+  await render();
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Invite people")?.click(); await Promise.resolve(); });
+  await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+  const option = (name: string) => [...document.querySelectorAll("label")].find((label) => label.textContent === name)?.querySelector("input");
+  await act(async () => { option("Historians")?.click(); option("Administrators")?.click(); await Promise.resolve(); });
+  const field = document.querySelector<HTMLInputElement>('input[inputmode="email"]');
+  await act(async () => {
+    if (field === null) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "olga@example.org");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  expect(document.body.textContent).toContain("They join Administrators, Historians when they accept. No approval needed.");
+  await act(async () => {
+    [...document.querySelectorAll("button")].find((button) => button.textContent === "Send 1 invitation")?.click();
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+  });
+
+  expect(sent).toEqual([{ email: "olga@example.org", account_role: "administrator", groups: ["fictional-g"] }]);
+  expect(document.querySelector<HTMLInputElement>('input[aria-label="Invitation link"]')?.value).toContain("fictional-token");
 });

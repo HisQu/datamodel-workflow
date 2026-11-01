@@ -5,8 +5,10 @@ it; they open it from the account menu.
 
 ## Accounts {#accounts}
 
-Invite someone to DMW by email, and approve or reject registrations that wait. Inviting
-someone into one project is done in that project's [settings](/help/project-settings#members).
+**Invite people** by email into the installation's groups, or as administrators; they join
+when they accept, with no approval. Approve or reject registrations that wait. Inviting
+someone into a project's group is done from that group in the project's
+[settings](/help/project-settings#members).
 
 ## Groups {#groups}
 

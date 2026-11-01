@@ -68,7 +68,6 @@
     "expires": "Gültig bis {{time}}",
     "into": "zu {{project}}",
     "joins": "kommt in {{groups}}",
-    "needsApproval": "braucht die Freigabe der Administration",
     "revoke": "Zurückziehen",
     "title": "Offene Einladungen"
   },

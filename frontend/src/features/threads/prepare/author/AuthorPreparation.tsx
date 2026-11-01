@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { listWorkflows } from "../../../../api/content/workflowsApi";
+import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
+import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
@@ -29,20 +30,30 @@ const BY_HAND = "by-hand";
 const WITH_THE_AGENT = "";
 
 /**
+ * The latest listing, with the Workflows module B would start from nothing at hand that make an item of the kind (F37).
+ * A failed read of the kinds' classes fails the load, to retry; a kind with no class has no such Workflow.
+ */
+async function makingWorkflows(projectId: string, itemKind: ItemIntent["itemKind"], signal: AbortSignal) {
+  const listing = await listWorkflows(projectId, null, signal);
+  await requireProcessTerms();
+  const made = itemKindClass(itemKind);
+  return { ...listing, making: made === null ? new Set<string>() : await listWorkflowsGiving(projectId, listing.version, made, signal) };
+}
+
+/**
  * Making a new item or working on one (F37; SB-10 to SB-12, SB-16): one view for "New … with
  * the agent", "Ask the agent", "Write with the agent" and Edit. It offers the item's form (by
- * hand), the agent, and the project's Workflows; which Workflows match the item's input and
- * output is the server's `prepare` (ADR-0032 D7) once it lands. The prepared message names
- * the item at its exact version; it is sent in a free Thread, or answers the Workflow's first
- * person step. An edit by hand shows the "Edit an item" step's view right here: its save
- * starts the Thread (ADR-0031 D2, WA-11). Asked for by hand ("Bearbeiten …", F116), it is all
- * the view shows.
+ * hand), the agent, and the Workflows module B would start that make the item's kind. The
+ * prepared message names the item at its exact version; it is sent in a free Thread, or
+ * answers the Workflow's first person step. An edit by hand shows the "Edit an item" step's
+ * view right here: its save starts the Thread (ADR-0031 D2, WA-11). Asked for by hand
+ * ("Bearbeiten …", F116), it is all the view shows.
  */
 export default function AuthorPreparation({ intent, requestKey, onStarted }: PreparationViewProps<ItemIntent>) {
   const { t } = useTranslation();
   const workspace = useWorkspace();
-  const { projectId } = intent;
-  const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
+  const { projectId, itemKind } = intent;
+  const load = useCallback((signal: AbortSignal) => makingWorkflows(projectId, itemKind, signal), [projectId, itemKind]);
   const { state: listing, reload } = useLoad(load);
   const handPath = intent.kind === "author" ? newItemFormPath(intent) : null;
   const [way, setWay] = useState(intent.kind === "edit" && intent.way === "by_hand" ? BY_HAND : WITH_THE_AGENT);
@@ -58,7 +69,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
-  const workflows = listing.value.workflows.filter((candidate) => candidate.purpose === null);
+  const workflows = listing.value.workflows.filter((candidate) => candidate.purpose === null && listing.value.making.has(candidate.reference));
   // An edit by hand is always a Thread of the DMW library's "Edit an item" (ADR-0031 D2), which
   // every project pins (ADR-0037 D6); a new item by hand opens its form.
   const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;

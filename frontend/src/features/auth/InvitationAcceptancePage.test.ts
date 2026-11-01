@@ -26,7 +26,7 @@ const offer = (email: string, overrides: Partial<InvitationPreview> = {}): Invit
   state: "pending",
   preview: {
     invitationId: `fictional-${email}`, email, accountRole: "member", state: "pending", expiresAt: "2026-11-07T10:00:00Z",
-    invitedBy: "Ada Fiktiva", projectName: null, projectRole: null, groupNames: [], needsApproval: false, holding: null, joins: [],
+    invitedBy: "Ada Fiktiva", projectName: null, projectRole: null, groupNames: [], holding: null, joins: [],
     kindWords: { core: "dmw-process 1.0.0", terms: [], itemKinds: {}, stepKinds: {}, stepKindAxes: {} }, ...overrides,
   },
 });
@@ -74,6 +74,16 @@ it("says which groups an invitation puts the person into, then what they may do 
   expect(join).toBeGreaterThan(-1);
   expect(lines[join + 1]).toBe("You may: View, comment and clone, Propose changes");
   expect(lines[join + 2]).toMatch(/^Curates: /);
+});
+
+// Spec: an administrator's invitation is named by its group too: they join the installation's
+// Administrators, not "administrator rights" (permissions revision 3, slice 3: GS-7).
+it("says an administrator's invitation puts the person into Administrators", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue(offer("olga@example.org", { accountRole: "administrator", joins: ["Historians"] }));
+  await renderAt("/invitation#token=first");
+  const lines = [...container.querySelectorAll("p")].map((line) => line.textContent);
+  expect(lines).toContain("You join Administrators, Historians");
+  expect(container.textContent).not.toContain("administrator rights");
 });
 
 it("says a withdrawn invitation is withdrawn, and offers no way to accept it", async () => {
