@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { abortedByNetworkChange, NETWORK_CHANGED } from "./networkChange.mjs";
 import { compareWithBaseline, rawIdentifiers } from "./visibleIds.mjs";
 
 const BASELINE = path.join(path.dirname(fileURLToPath(import.meta.url)), "visible-ids-baseline.json");
@@ -38,6 +39,11 @@ const broken = [];
 // Nov 2026).
 const shown = new Map();
 let consoleErrors = [];
+// Pages whose render loads a host network change aborted: their reading counts for nothing (D3).
+// The world runs this with its browser in a network namespace of its own where the host can make
+// one (scripts/browser_namespace.py), and then none are.
+const unsteady = [];
+let networkChanged = false;
 try {
   for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
@@ -45,8 +51,10 @@ try {
     const page = await context.newPage();
     page.on("pageerror", (error) => { broken.push(`${language}: ${error.message}`); });
     page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
+    page.on("requestfailed", (request) => { if (abortedByNetworkChange(request)) networkChanged = true; });
     for (const [name, address] of plan.pages) {
       consoleErrors = [];
+      networkChanged = false;
       await page.goto(origin + address);
       await page.waitForLoadState("networkidle");
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
@@ -70,6 +78,7 @@ try {
           panes: (document.querySelector(".app-tabs") ?? document.body).innerText,
         };
       });
+      if (networkChanged) unsteady.push(`${language} ${name}`);
       if (language === "en") {
         found.set(name, rawIdentifiers(text));
         shown.set(name, { address: page.url().slice(origin.length), panes, errors: consoleErrors });
@@ -88,7 +97,11 @@ for (const [name, uses] of found) {
 if (options.includes("--list")) {
   for (const [key, uses] of byKey) console.log(`${key}: ${uses.map((use) => `"${use.context}"`).join("; ")}`);
 }
-const failures = [...broken.map((error) => `page error ${error}`), ...compareWithBaseline(byKey, baseline)];
+const failures = [
+  ...broken.map((error) => `page error ${error}`),
+  ...unsteady.map((page) => `NETWORK CHANGED ${page}: a host network change aborted this page's loads (${NETWORK_CHANGED})`),
+  ...compareWithBaseline(byKey, baseline),
+];
 for (const failure of failures) console.error(failure);
 if (failures.length > 0) {
   for (const [name, { address, panes, errors }] of shown) {

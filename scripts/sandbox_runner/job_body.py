@@ -21,12 +21,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from browser_namespace import NamespaceError, isolated
 from gate_runner import fleet
 from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
-from . import SandboxError, relay, seeds
+from . import SandboxError, seeds
 from .stack import Service, Stack
 from .walks import digest
 
@@ -101,7 +102,7 @@ def run_step(
     started = time.monotonic()
     try:
         summary["outcome"] = body()
-    except (SandboxError, GateError, JobStopped) as error:
+    except (SandboxError, GateError, JobStopped, NamespaceError) as error:
         summary["outcome"] = f"failed: {error}"
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
     except Exception as error:
@@ -216,7 +217,7 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> di
     started = time.monotonic()
     driver: Service | None = None
     # The browser in a network namespace of its own, out of reach of the host's changes (D3).
-    with relay.isolated(argv, stack.web_port) as (command, network):
+    with isolated(argv, stack.web_port) as (command, network):
         record["browser_network"] = network
         try:
             log = stack.logs / f"drive-{walk.name}.log"
