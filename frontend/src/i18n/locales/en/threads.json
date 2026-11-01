@@ -75,6 +75,7 @@
     "run": "Run",
     "runAgain": "Run again from…",
     "runAgainFrom": "Run again from “{{step}}”",
+    "runSavedNotHost": "While this Run is saved, only its host can run this step. Take over the Run to run the step yourself.",
     "skip": "Skip",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"

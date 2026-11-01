@@ -75,6 +75,7 @@
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
+    "runSavedNotHost": "Solange dieser Durchlauf gespeichert ist, kann nur sein Host diesen Schritt ausführen. Übernehmen Sie den Durchlauf, um den Schritt selbst auszuführen.",
     "skip": "Überspringen",
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
