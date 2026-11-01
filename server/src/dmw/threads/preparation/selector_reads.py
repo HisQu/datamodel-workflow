@@ -9,7 +9,7 @@ services only, and read only what selectors name (NFR-10).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import (
     AcceptedInstanceDataSelector,
@@ -49,8 +49,6 @@ if TYPE_CHECKING:
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.preparation.few_shot_examples import Ranking
-
-LISTING_PAGE_SIZE: Final = 200
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,23 +226,15 @@ class SelectorReader:
     ) -> RenderedSelector:
         questions: list[tuple[str, CompetencyQuestionContent]] = []
         references: list[str] = []
-        offset = 0
-        while True:
-            page = await self._content.project_content.list_items(
-                version, offset=offset, limit=LISTING_PAGE_SIZE
-            )
-            for item in page.items:
-                if item.kind is not ProjectItemKind.COMPETENCY_QUESTION:
-                    continue
-                opened = await self._content.project_content.open_item(item.reference)
-                if not isinstance(opened, CompetencyQuestionVersion):
-                    continue
-                if selector.tags and not set(selector.tags) & set(opened.content.tags):
-                    continue
-                questions.append((str(item.reference), opened.content))
-                references.append(str(item.reference))
-            offset += len(page.items)
-            if not page.items or offset >= page.total_item_count:
-                break
+        async for item in self._content.project_content.iter_items(version):
+            if item.kind is not ProjectItemKind.COMPETENCY_QUESTION:
+                continue
+            opened = await self._content.project_content.open_item(item.reference)
+            if not isinstance(opened, CompetencyQuestionVersion):
+                continue
+            if selector.tags and not set(selector.tags) & set(opened.content.tags):
+                continue
+            questions.append((str(item.reference), opened.content))
+            references.append(str(item.reference))
         levels = competency_question_levels(questions, include_sparql=selector.include_sparql)
         return RenderedSelector(levels, tuple(references), None)

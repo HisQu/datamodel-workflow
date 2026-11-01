@@ -1,5 +1,5 @@
 """`select_ontology_slice` and `read_ontology_slice`'s walks, end to end at a Thread's bound
-version (content D-15, D-19; mcp-endpoint.md, Tools)."""
+version (content D-15, D-19; mcp-endpoint.md, Tools), and question reads in listing order."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.api.mcp.tools.model import (
+    QuestionsInput,
+    ReadCompetencyQuestions,
     ReadOntologySlice,
     SearchOntologyTerms,
     SearchTermsInput,
@@ -15,9 +17,13 @@ from dmw.api.mcp.tools.model import (
     SelectSliceInput,
     SliceInput,
 )
-from dmw.content.public.project import Direction, Relation
+from dmw.content.public.project import CreateItem, Direction, Relation
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
+from tests.content.process.test_project_libraries import merged
+from tests.support import at, each
+from tests.threads.preparation.test_question_rendering import _question
 from tests.threads.services.mcp_calls.test_process_mcp_tools import EX, _context, world
 
 if TYPE_CHECKING:
@@ -25,6 +31,27 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 __all__ = ["world"]
+
+
+async def test_questions_keep_creation_order_across_shards(world: World) -> None:
+    """Spec: SOT-10a fix 1: full and limited question reads keep listing order."""
+    await merged(
+        world.content,
+        world.project_id,
+        [
+            CreateItem(_question(question, expected=None), item_id=ItemId.parse(item_id))
+            for item_id, question in (
+                ("019a0000-0000-7000-8000-0000000000ff", "First question?"),
+                ("019a0000-0001-7000-8000-000000000000", "Second question?"),
+            )
+        ],
+    )
+    context, _, _ = await _context(world)
+    for limit, expected in ((2, ["First question?", "Second question?"]), (1, ["First question?"])):
+        result = await ReadCompetencyQuestions().run(context, QuestionsInput(limit=limit))
+        assert [
+            at(card, "question") for card in each(result.output.model_dump(), "questions")
+        ] == expected
 
 
 async def test_a_passage_selects_its_terms_parents_and_properties(world: World) -> None:
