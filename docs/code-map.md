@@ -23,11 +23,14 @@ Owner: DMW server.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
       - **`ports/`** Ports for the app records of accounts and projects: named operations with A's domain records in and out. How a store encodes them is its adapter's business (`../*.py` over MongoDB). A uniqueness the store keeps (an email, a first administrator, one membership) comes back as a named outcome, never as the store's own result.
     - **`services/`** Use cases of accounts and projects. Each takes the acting `Principal` and checks its permission through `AccessControl` before it reads or writes anything else.
+      - **`legacy/`** The permission check before groups as permission sets (permissions revision 3), kept only for the migration's proof; remove it once every installation has applied `permission_groups_r3`.
+      - **`permission_groups/`** Changes of groups as permission sets (permissions revision 3): groups, members, and each scope's list with the installation groups projects include, on one shared guard.
   - **`api/`** The HTTP API: the FastAPI application over the modules.
     - **`mcp/`** The MCP endpoint over Streamable HTTP (mcp-endpoint.md) and the framework every MCP tool is built on.
       - **`tools/`** The MCP endpoint's tools, one module per tool group, and the registry of all of them (mcp-endpoint.md, Tools).
     - **`routes/`** Route packages of the HTTP API, one per module.
       - **`accounts/`** HTTP routes of accounts and projects (module A): `/api/accounts/...`, `/api/projects/...`, and `/api/dmw-library`, the library the projects pin.
+        - **`access/`** Groups as permission sets (permissions revision 3): the lists, the access panel and the changes of groups.
       - **`connectors/`** Routes of connectors: pairing by device authorization and managing connectors (module A's records; connector-protocol.md, Pairing), and the connectors' WebSocket (module C's hub).
       - **`content/`** HTTP routes of project content (module B): corpora, references to exact versions, the project's content and its ontology, its change sets, their reviews, and comments and issues.
         - **`change_sets/`** Routes of change sets: project and corpus change sets, imports, saved Workflows, impact and term alignments.
