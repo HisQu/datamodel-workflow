@@ -14,18 +14,22 @@ import pytest
 from dmw.accounts import (
     AccountRole,
     Action,
+    DisplayName,
     GroupName,
     ItemResource,
     ProjectResource,
     ProjectRole,
 )
+from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
 from dmw.accounts.domain.permission_sets import Grant, Override, Permission, SystemGroup, grants_of
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from tests.accounts.support import (
     CLIENT_ADDRESS,
+    PASSWORD,
     TEST_CURATABLE_ITEM_KINDS,
     create_project,
+    email,
     invite_and_accept,
     principal_of,
     set_up_administrator,
@@ -99,14 +103,54 @@ async def test_putting_someone_into_contributors_lets_them_propose_and_taking_th
     assert (before, during, after) == (False, True, False)
 
 
+async def _leads(
+    accounts: AccountsModule, admin: Principal, project: Project, lead: User
+) -> GroupId:
+    """A project group right below Administrators, with View, Propose and Manage people."""
+    leads = await accounts.groups.create(
+        admin,
+        GroupName("Fictional leads"),
+        project_id=project.id,
+        parent_id=None,
+        grants=grants_of(Permission.VIEW, Permission.PROPOSE, Permission.MANAGE_PEOPLE),
+    )
+    await accounts.group_members.add_member(admin, leads.id, lead.id)
+    view = await accounts.access_lists.project_list(admin, project.id)
+    order = [group.group.id for group in view.access.groups]
+    order.remove(leads.id)
+    order.insert(1, leads.id)
+    await accounts.group_lists.reorder(admin, project.id, order, revision=view.access.revision)
+    return leads.id
+
+
 async def test_a_manager_cannot_give_what_they_dont_hold(accounts: AccountsModule) -> None:
     ada = await set_up_administrator(accounts)
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
-    lea = await invite_and_accept(
-        accounts, ada, "lea.lead", project=project, role=ProjectRole.PROJECT_ADMINISTRATOR
-    )
+    lea = await invite_and_accept(accounts, ada, "lea.lead")
     pia = await invite_and_accept(accounts, ada, "pia.person")
+    await _leads(accounts, admin, project, lea)
+    readers = await _starter(accounts, admin, project.id, SystemGroup.READERS)
+    await accounts.groups.set_grants(
+        admin, readers, grants_of(Permission.VIEW, Permission.RELEASE), reason=None
+    )
+
+    with pytest.raises(DmwError) as raised:
+        await accounts.group_members.add_member(principal_of(lea), readers, pia.id)
+
+    assert raised.value.code is ErrorCode.PERMISSION_DENIED
+    assert raised.value.details["reason"] == "grant_authority"
+
+
+async def test_a_group_with_the_servers_keys_takes_whom_its_managers_choose(
+    accounts: AccountsModule,
+) -> None:
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    project = await create_project(accounts, ada, "Fictional letters")
+    lea = await invite_and_accept(accounts, ada, "lea.lead")
+    pia = await invite_and_accept(accounts, ada, "pia.person")
+    await _leads(accounts, admin, project, lea)
     agents = await accounts.groups.create(
         admin,
         GroupName("Fictional agents"),
@@ -121,11 +165,94 @@ async def test_a_manager_cannot_give_what_they_dont_hold(accounts: AccountsModul
         reason="Agents run on the server's keys for the transcription sprint.",
     )
 
-    refused = await _code(accounts.group_members.add_member(principal_of(lea), agents.id, pia.id))
-    await accounts.group_members.add_member(admin, agents.id, pia.id)
+    await accounts.group_members.add_member(principal_of(lea), agents.id, pia.id)
 
-    assert refused is ErrorCode.PERMISSION_DENIED
     assert await _may(accounts, pia, Action.USE_SERVER_KEYS, project)
+
+
+async def test_only_administrators_invite_administrators(accounts: AccountsModule) -> None:
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    kim = await invite_and_accept(accounts, ada, "kim.keeper")
+    keepers = await accounts.groups.create(
+        admin,
+        GroupName("Fictional account keepers"),
+        project_id=None,
+        parent_id=None,
+        grants=grants_of(Permission.MANAGE_ACCOUNTS),
+    )
+    await accounts.group_members.add_member(admin, keepers.id, kim.id)
+
+    code = await _code(
+        accounts.invitations.invite(
+            principal_of(kim),
+            InvitationTerms(
+                email=email("new.admin"), account_role=AccountRole.ADMINISTRATOR, membership=None
+            ),
+        )
+    )
+
+    assert code is ErrorCode.PERMISSION_DENIED
+
+
+async def test_disabling_needs_the_rank_and_keeps_the_active_administrators(
+    accounts: AccountsModule,
+) -> None:
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    kim = await invite_and_accept(accounts, ada, "kim.keeper")
+    ben = await invite_and_accept(accounts, ada, "ben.backup")
+    keepers = await accounts.groups.create(
+        admin,
+        GroupName("Fictional account keepers"),
+        project_id=None,
+        parent_id=None,
+        grants=grants_of(Permission.MANAGE_ACCOUNTS),
+    )
+    await accounts.group_members.add_member(admin, keepers.id, kim.id)
+    view = await accounts.access_lists.installation_list(admin)
+    administrators = next(
+        group.group.id for group in view.access.groups if group.system is SystemGroup.ADMINISTRATORS
+    )
+    await accounts.group_members.add_member(admin, administrators, ben.id)
+    await create_project(accounts, ada, "Fictional letters")
+
+    by_keeper = await _code(accounts.users.disable(principal_of(kim), ada.id))
+    sole_project_administrator = await _code(accounts.users.disable(principal_of(ben), ada.id))
+
+    assert by_keeper is ErrorCode.PERMISSION_DENIED
+    assert sole_project_administrator is ErrorCode.LAST_PROJECT_ADMINISTRATOR
+
+
+async def test_accepting_rechecks_what_the_inviter_may_give(accounts: AccountsModule) -> None:
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    project = await create_project(accounts, ada, "Fictional letters")
+    lea = await invite_and_accept(accounts, ada, "lea.lead")
+    await _leads(accounts, admin, project, lea)
+    issued = await accounts.invitations.invite(
+        principal_of(lea),
+        InvitationTerms(
+            email=email("pia.person"),
+            account_role=AccountRole.MEMBER,
+            membership=InvitedMembership(project.id, ProjectRole.CONTRIBUTOR),
+        ),
+    )
+    contributors = await _starter(accounts, admin, project.id, SystemGroup.CONTRIBUTORS)
+    await accounts.groups.set_grants(
+        admin,
+        contributors,
+        grants_of(Permission.VIEW, Permission.PROPOSE, Permission.DELETE_PROJECT),
+        reason=None,
+    )
+
+    with pytest.raises(DmwError) as raised:
+        await accounts.invitations.accept(
+            issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Pia Person")
+        )
+
+    assert raised.value.code is ErrorCode.PERMISSION_DENIED
+    assert raised.value.details["reason"] == "inviter_authority"
 
 
 async def test_switching_on_the_servers_keys_needs_a_reason(accounts: AccountsModule) -> None:

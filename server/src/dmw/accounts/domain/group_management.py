@@ -184,28 +184,34 @@ def may_give(
     *,
     actor: UserId,
     administrator: bool,
+    joining: bool = False,
 ) -> bool:
     """Whether the actor may give this grant in its scope (GS-4). Curate needs only managing
-    the group, which the caller has checked."""
+    the group, which the caller has checked. The server's keys need "Manage server keys and
+    budgets" to be switched on; `joining`, a change that only puts people into groups that
+    have them already, is the groups' managers' choice (Johannes, 28 Oct)."""
     if administrator or scoped.grant.permission is Permission.CURATE:
         return True
     if scoped.grant.permission is Permission.SERVER_KEYS:
+        if joining:
+            return True
         return Grant(Permission.MANAGE_SERVER_KEYS) in installation_grants_held(state, actor)
     if scoped.project_id is None or scoped.grant.permission in INSTALLATION_PERMISSIONS:
         return scoped.grant in installation_grants_held(state, actor)
     return ScopedGrant(scoped.project_id, scoped.grant) in held_everywhere(state, actor)
 
 
-def ungivable(
+def ungivable(  # noqa: PLR0913 - the change and who makes it
     before: PermissionState,
     after: PermissionState,
     people: Iterable[UserId],
     *,
     actor: UserId,
     administrator: bool,
+    joining: bool = False,
 ) -> frozenset[ScopedGrant]:
     """What the change gives anyone among `people` that the actor may not give; empty when the
-    change may go ahead."""
+    change may go ahead. `joining`: the change only puts people into groups."""
     newly = {
         scoped
         for user_id in people
@@ -214,7 +220,7 @@ def ungivable(
     return frozenset(
         scoped
         for scoped in newly
-        if not may_give(before, scoped, actor=actor, administrator=administrator)
+        if not may_give(before, scoped, actor=actor, administrator=administrator, joining=joining)
     )
 
 

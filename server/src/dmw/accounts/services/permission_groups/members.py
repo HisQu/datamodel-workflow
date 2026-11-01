@@ -150,7 +150,9 @@ class GroupMemberService:
             )
         if user_id in state.members.get(group_id, frozenset()):
             raise already_member()
-        require_givable(state, state.with_member(group_id, user_id), (user_id,), principal)
+        require_givable(
+            state, state.with_member(group_id, user_id), (user_id,), principal, joining=True
+        )
         if system is SystemGroup.ADMINISTRATORS:
             changed = await self._storage.users.change_account_role(
                 user_id, expected=AccountRole.MEMBER, target=AccountRole.ADMINISTRATOR

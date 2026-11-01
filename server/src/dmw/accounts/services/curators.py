@@ -17,6 +17,7 @@ from dmw.accounts.services.shared_lookups import (
     existing_project,
     not_found,
 )
+from dmw.kernel.events import ProjectAccessChanged
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
@@ -26,14 +27,15 @@ if TYPE_CHECKING:
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, UserId
 
 
 @final
 class CuratorService:
-    __slots__ = ("_access", "_clock", "_history", "_reader", "_storage")
+    __slots__ = ("_access", "_clock", "_events", "_history", "_reader", "_storage")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the module's services, by keyword
         self,
         *,
         storage: AccountRecords,
@@ -41,7 +43,9 @@ class CuratorService:
         clock: Clock,
         history: PermissionHistoryService,
         reader: PermissionReader,
+        events: EventBus,
     ) -> None:
+        self._events = events
         self._reader = reader
         self._storage = storage
         self._access = access
@@ -104,6 +108,7 @@ class CuratorService:
                 ResourceKindName.CURATOR_ASSIGNMENT, "This member curates this scope already."
             )
         await self._history.curation_granted(assignment, actor=actor)
+        await self._access_changed(project_id, user_id)
         return assignment
 
     async def remove(
@@ -119,3 +124,14 @@ class CuratorService:
                 ResourceKindName.CURATOR_ASSIGNMENT, "The project has no such curator assignment."
             )
         await self._history.curation_revoked(assignment, actor=principal.user_id)
+        await self._access_changed(project_id, assignment.user_id)
+
+    async def _access_changed(self, project_id: ProjectId, user_id: UserId) -> None:
+        """Curating one item is what someone may do there (SOT-01c)."""
+        await self._events.publish(
+            ProjectAccessChanged(
+                user_ids=frozenset({user_id}),
+                project_ids=frozenset({project_id}),
+                at=self._clock.now(),
+            )
+        )
