@@ -12,6 +12,7 @@
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
+      "cannotRun": "The agent can't answer on the host's PC: {{reason}}.",
       "joinsAfterApproval": "A tool waits for its approval on the host's PC. Your message waits and is handed over once that step has run.",
       "joinsAfterSlot": "The turn waits for a free slot on the host's PC and starts by itself. Your message waits and is handed over with the turn after it.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",

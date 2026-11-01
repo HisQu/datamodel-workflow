@@ -17,6 +17,7 @@ from dmw.threads import (
     CapabilityReport,
     CapabilitySource,
     RequirementOutcome,
+    RouteUnavailability,
 )
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
 from dmw.threads.persistence.last_hosts import LastHost
@@ -399,6 +400,30 @@ async def test_route_options_name_what_each_turn_lacks_and_warn_on_unknown(
     with pytest.raises(DmwError) as no_agent_step:
         await options.for_thread(thread_id, world.connector_id, world.host, step_key="nothing")
     assert no_agent_step.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+
+@pytest.mark.asyncio
+async def test_the_chosen_route_is_answered_offered_or_not_as_dispatch_decides(
+    world: World,
+) -> None:
+    """CP-11, SOT-06a: the options answer the chosen route too, offered or not, so the LLM
+    choice reads C's verdict: an agent that lists no models is not refused an explicit one,
+    and one that lists models is refused one it doesn't list."""
+    await world.threads.storage.reports.store(
+        world.connector_id, world.host, _report_with_unlisted_agent(), world.clock.now()
+    )
+    missing = RouteUnavailability.MODEL_UNAVAILABLE
+    for agent_id, verdict in ((UNLISTED_AGENT, None), (AGENT_ID, missing)):
+        chosen = AgentRoute(kind="agent", agent_id=agent_id, model_id="fictional-explicit")
+        listing = await world.threads.route_options.for_start(
+            workflow=world.workflow,
+            content_version=world.bindings.content_version,
+            settings=world.settings().model_copy(update={"route": chosen}),
+            connector_id=world.connector_id,
+            actor=world.host,
+        )
+        (option,) = [found for found in listing.options if found.route == chosen]
+        assert option.capabilities.unavailable_reason is verdict
 
 
 @pytest.mark.asyncio

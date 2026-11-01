@@ -33,6 +33,7 @@ from dmw.threads.preparation.turn_policy import (
     with_saving_requirement,
 )
 from dmw.threads.protocol.capabilities import ItemToolsWorkspace
+from dmw.threads.protocol.turns import AgentRoute
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -241,8 +242,16 @@ class RouteOptions:
             self._context.policy.default_reply_tools
         )
         without_tools = reply_requirements(())
+        routes = offered_routes(report)
+        # The route chosen already is answered too, offered or not: the web app reads its
+        # availability here and never decides it from the report (CP-11).
+        chosen = settings.route_for(step_key)
+        if isinstance(chosen, AgentRoute):
+            chosen = chosen.model_copy(update={"reasoning_effort": None})
+        if chosen is not None and chosen not in routes:
+            routes.append(chosen)
         options: list[RouteOption] = []
-        for route in offered_routes(report):
+        for route in routes:
             checks = [
                 (turn, self._checker.check(route, report, overrides, required))
                 for turn, required in requirements

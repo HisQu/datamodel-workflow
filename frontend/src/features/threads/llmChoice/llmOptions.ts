@@ -6,7 +6,7 @@ import type { OfferedEffort } from "../../../api/connectorStatus";
 import type { RouteOptionListing } from "../../../api/threads/routeOptions";
 import { sameStarredLlm, type StarredLlm } from "../../../api/userPreferencesApi";
 import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
-import { routeChoicesOf, routeFitOf, type RouteChoice, type RouteFit, type TurnRoute } from "../hosting/routeChoices";
+import { optionOf, routeChoicesOf, routeFitOf, type RouteChoice, type RouteFit, type TurnRoute } from "../hosting/routeChoices";
 
 /**
  * What the LLM picker offers (F106, Design C; T3 Code's model picker): every LLM a PC's
@@ -113,14 +113,12 @@ export function llmLabel(route: TurnRoute, connector: ListedConnector | undefine
 }
 
 /**
- * Whether the connector offers the route now: its agent or key is usable and lists the model.
- * An LLM that isn't offered stops the step; nothing falls back (F106, question 3).
+ * Whether the PC runs the route now, as module C decides it for dispatch (CP-11): its route
+ * options answer the route already chosen too, offered or not. An LLM that isn't offered stops
+ * the step; nothing falls back (F106, question 3).
  */
-export function offeredOn(route: TurnRoute, connector: ListedConnector | undefined): boolean {
-  if (connector === undefined) return false;
-  const choice = routeChoicesOf(connector).find((candidate) => candidate.kind === route.kind && candidate.id === (route.kind === "agent" ? route.agent_id : route.route_id));
-  if (choice === undefined || choice.unavailableBecause !== null) return false;
-  return route.model_id === null || choice.models.some((model) => model.modelId === route.model_id);
+export function offeredOn(route: TurnRoute, options: ConnectorOptions | undefined): boolean {
+  return optionOf(options?.listing.options ?? null, withoutEffort(route))?.available ?? false;
 }
 
 /** Whether the registry's view for what a step runs with is the LLM picker (`presentations.ts`). */

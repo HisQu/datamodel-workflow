@@ -12,6 +12,7 @@
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
+      "cannotRun": "Der Agent kann auf dem PC des Hosts nicht antworten: {{reason}}.",
       "joinsAfterApproval": "Ein Werkzeug wartet auf seine Freigabe auf dem PC des Hosts. Ihre Nachricht wartet und geht mit, sobald dieser Schritt gelaufen ist.",
       "joinsAfterSlot": "Der Zug wartet auf einen freien Platz auf dem PC des Hosts und startet von selbst. Ihre Nachricht wartet und geht mit dem Zug danach mit.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",

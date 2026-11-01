@@ -61,6 +61,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
         host=view.host,
         attached_connector=view.attached_connector,
         connector_online=overview.connector_online,
+        route_unavailable_because=overview.route_unavailable_because,
         title=view.title,
         settings=view.settings,
         bindings=view.bindings,

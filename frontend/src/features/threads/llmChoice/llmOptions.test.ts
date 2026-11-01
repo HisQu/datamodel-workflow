@@ -89,13 +89,18 @@ describe("what the LLM picker offers (F106, Design C)", () => {
     expect(large !== undefined && matchesSearch(large, "small")).toBe(false);
   });
 
-  // Spec: F106 question 3: an LLM the PC doesn't offer stops the step; nothing falls back.
-  it("knows when the PC no longer offers a step's LLM", () => {
-    const connector = pc("pc-a", "Anna's PC");
+  // Spec: F106 question 3 with CP-11 (SOT-06a): an LLM the PC doesn't run stops the step, as the server's route options answer for the chosen one; never the report's model list.
+  it("knows whether the PC runs a chosen LLM from the server's answer", () => {
+    // The agent lists no models: the server runs any one named (`route_unavailability`), so the browser mustn't refuse it.
+    const listsNone = { connectorId: "pc-a", state: "active", name: "Anna's PC", device: { label: "Anna's PC" }, status: { online: true, agents: [{ agentId: "codex", status: "ready", unavailableBecause: null, title: "Codex", models: [], reasoningEfforts: [] }], apiRoutes: [] } } as unknown as ListedConnector;
+    const explicit = { kind: "agent", agent_id: "codex", model_id: "fictional-explicit" } as const;
+    const served = (unavailableReason: string | null) => ({ connector: listsNone, listing: listing([{ ...SMALL_SHORT, route: explicit, available: unavailableReason === null, unavailableReason }]) });
 
-    expect(offeredOn({ kind: "agent", agent_id: "codex", model_id: "fictional-large" }, connector)).toBe(true);
-    expect(offeredOn({ kind: "agent", agent_id: "codex", model_id: "retired-model" }, connector)).toBe(false);
-    expect(offeredOn({ kind: "api_key", route_id: "office-key", model_id: "fictional-api" }, connector)).toBe(false);
+    expect(offeredOn(explicit, served(null))).toBe(true);
+    expect(offeredOn(withEffort(explicit, "high"), served(null))).toBe(true);
+    expect(offeredOn(explicit, served("model_unavailable"))).toBe(false);
+    expect(offeredOn(explicit, { connector: listsNone, listing: listing() })).toBe(false);
+    expect(offeredOn(explicit, undefined)).toBe(false);
   });
 
   it("carries a reasoning effort on an agent route only, and matches the server's options without it", () => {
