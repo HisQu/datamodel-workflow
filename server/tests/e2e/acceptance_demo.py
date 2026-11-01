@@ -4,6 +4,7 @@ connector's turns and the Run's entries, over the API. Fictional seed, people an
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
@@ -93,7 +94,7 @@ def start_run(demo: Demo, workflow: str, title: str) -> str:
                 "subject": demo.entry,
             },
             "settings": facts_of(demo.world.thread_body)["settings"],
-            "client_request_id": f"start-{title}",
+            "client_request_id": "start-" + re.sub(r"[^A-Za-z0-9]+", "-", title),
         },
     )
     return str(started["thread_id"])
