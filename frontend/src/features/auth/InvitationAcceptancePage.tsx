@@ -4,7 +4,7 @@ import { useLocation } from "react-router";
 import { acceptInvitation, type AccountWait } from "../../api/accountsApi";
 import { previewInvitation, type InvitationPreview } from "../../api/invitationsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { systemGroupName } from "../access/model/groupNames";
+import { systemGroupName } from "../access";
 import { itemKindText } from "../workflows/inputCards/typeWords";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";

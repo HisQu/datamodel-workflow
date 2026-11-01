@@ -8,7 +8,7 @@ import PersonAvatar from "../../../ui/avatars/PersonAvatar";
 import IconButton from "../../../ui/buttons/IconButton";
 import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { itemKindText } from "../../workflows";
 import { groupNamer, type GroupNamer } from "../model/groupNames";
 import { panelRows, type PanelRow } from "./panelRows";
 

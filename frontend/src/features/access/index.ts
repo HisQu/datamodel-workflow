@@ -1,0 +1,20 @@
+/**
+ * Who may do what, as groups of permissions (permissions revision 3, R3-2 to R3-5): a scope's
+ * ordered list of groups, one group's screen, the people with their panel, and the changes made
+ * there with their reasons. The project's Access tab and Administration › Groups host the same
+ * parts over a project's list or the installation's; a host keeps the list, names its groups
+ * with `groupNamer` and records each change with `useAccessChanges`.
+ */
+export { exclusionChange, inclusionChange, memberAdded } from "./changes/accessChanges";
+export { useAccessChanges, type AccessChange, type AccessChanges } from "./changes/useAccessChanges";
+export { default as GroupScreen } from "./group/GroupScreen";
+export { default as NewGroupDialog } from "./group/NewGroupDialog";
+export { default as InvitationLink } from "./invitations/InvitationLink";
+export { default as InviteDialog } from "./invitations/InviteDialog";
+export { default as GroupList } from "./list/GroupList";
+export { default as PersonSuggestField } from "./members/PersonSuggestField";
+export { groupNamer, systemGroupName, type GroupNamer } from "./model/groupNames";
+export { PROJECT_PERMISSIONS_BY_CATEGORY } from "./model/permissionCatalogue";
+export { STARTER_GROUP_OF_ROLE } from "./model/starterGroups";
+export { default as PeopleList } from "./people/PeopleList";
+export { default as PersonPanel } from "./people/PersonPanel";

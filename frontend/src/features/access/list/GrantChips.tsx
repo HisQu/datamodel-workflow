@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { Grant, ListedGroup } from "../../../api/access/accessModel";
 import Chip from "../../../ui/feedback/Chip";
-import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { itemKindText } from "../../workflows";
 import { curatedKinds, permissionsOf } from "../model/grantSets";
 import { isInstallationPermission } from "../model/permissionCatalogue";
 

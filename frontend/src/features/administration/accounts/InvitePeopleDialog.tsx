@@ -6,8 +6,7 @@ import { groupPathName } from "../../../projects/settings/groups/groupNames";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import InviteDialog from "../../access/invitations/InviteDialog";
-import { systemGroupName } from "../../access/model/groupNames";
+import { InviteDialog, systemGroupName } from "../../access";
 
 /**
  * Administration › Accounts › Invite people (redesign R3-4): the group screen's dialog, choosing

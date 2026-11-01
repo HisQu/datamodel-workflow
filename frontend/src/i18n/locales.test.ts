@@ -17,7 +17,7 @@ import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches";
 import { APP_SECTIONS } from "../shell/appSections";
 import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
 import { ALLOWED_BY, BLOCKS, PERMISSIONS, SYSTEM_GROUPS } from "../api/access/accessModel";
-import { PROJECT_PERMISSIONS_BY_CATEGORY } from "../features/access/model/permissionCatalogue";
+import { PROJECT_PERMISSIONS_BY_CATEGORY } from "../features/access";
 import { TURN_STATES } from "../api/threads/threadDecoders";
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
 import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";

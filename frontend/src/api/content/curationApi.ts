@@ -31,6 +31,8 @@ export type EvidenceKind = ApiSchema<"EvidenceKind">;
 export const UNIT_KINDS = enumMembers<UnitKind>({ conversation: true, term: true, item: true, affected: true, check: true });
 export type UnitKind = ApiSchema<"UnitKind">;
 const UNIT_CHANGES = enumMembers<UnitChange>({ added: true, changed: true, removed: true });
+export type BulkRefusal = ApiSchema<"BulkRefusal">;
+const BULK_REFUSALS = enumMembers<BulkRefusal>({ not_a_change: true, finding: true, open_candidate: true, failing_check: true });
 export type UnitChange = ApiSchema<"UnitChange">;
 const MARK_VERDICTS = enumMembers<MarkVerdict>({ ok: true, needs_change: true });
 export type MarkVerdict = ApiSchema<"MarkVerdict">;
@@ -131,6 +133,8 @@ export interface ReviewUnit {
   readonly removedTriples: readonly string[];
   readonly addedCount: number;
   readonly removedCount: number;
+  /** Why module B doesn't mark it OK in bulk at this head; `null`: it may (CU-9). */
+  readonly bulkRefusal: BulkRefusal | null;
 }
 
 export interface ReviewMark {
@@ -316,6 +320,7 @@ export function readUnitsAndMarks(value: unknown): UnitsAndMarks {
         removedTriples: readStringList(unit, "removed_triples"),
         addedCount: readInteger(unit, "added_count"),
         removedCount: readInteger(unit, "removed_count"),
+        bulkRefusal: unit["bulk_refusal"] === null ? null : readOneOf(unit, "bulk_refusal", BULK_REFUSALS),
       };
     }),
     marks: readArray(body["marks"], "marks", (item) => {

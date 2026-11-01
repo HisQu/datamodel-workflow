@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { itemKindText } from "../../workflows";
 
 interface CurateKindsDialogProps {
   title: string;

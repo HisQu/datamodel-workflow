@@ -4,7 +4,7 @@ import type { ListedAccount } from "../../../api/accountAdministrationApi";
 import { addGroupMember, removeGroupMember } from "../../../api/access/accessApi";
 import type { ListedGroup } from "../../../api/access/accessModel";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import type { GroupNamer } from "../../access/model/groupNames";
+import type { GroupNamer } from "../../access";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { accountStatus } from "./accountStatus";

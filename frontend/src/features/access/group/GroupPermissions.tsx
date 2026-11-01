@@ -4,7 +4,7 @@ import type { AccessList, ListedGroup, Permission } from "../../../api/access/ac
 import AppButton from "../../../ui/buttons/AppButton";
 import ToggleSwitch from "../../../ui/forms/ToggleSwitch";
 import ListCard from "../../../ui/layout/ListCard";
-import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { itemKindText } from "../../workflows";
 import { grantsChange } from "../changes/accessChanges";
 import type { AccessChanges } from "../changes/useAccessChanges";
 import { curatedKinds, holds, withCuratedKinds, withPermission } from "../model/grantSets";

@@ -2324,6 +2324,12 @@
         "title": "BulkMarkBody",
         "type": "object"
       },
+      "BulkRefusal": {
+        "description": "Why a unit is not marked in bulk.",
+        "enum": ["not_a_change", "finding", "open_candidate", "failing_check"],
+        "title": "BulkRefusal",
+        "type": "string"
+      },
       "BundledArtifact": {
         "additionalProperties": false,
         "properties": {
@@ -16385,6 +16391,13 @@
             "title": "Added Triples",
             "type": "array"
           },
+          "bulk_refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/BulkRefusal"},
+              {"type": "null"}
+            ],
+            "description": "Why it isn't marked OK in bulk at this head; null: it may be (CU-9)."
+          },
           "change": {
             "anyOf": [
               {"$ref": "#/components/schemas/UnitChange"},
@@ -16423,7 +16436,8 @@
           "added_triples",
           "removed_triples",
           "added_count",
-          "removed_count"
+          "removed_count",
+          "bulk_refusal"
         ],
         "title": "ReviewUnitBody",
         "type": "object"
