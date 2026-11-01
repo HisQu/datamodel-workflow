@@ -115,10 +115,11 @@ class _Api:
 def _grants(
     *permissions: str, curating: list[str] | tuple[str, ...] = ()
 ) -> list[dict[str, str | None]]:
-    return [
-        *({"permission": permission, "item_kind": None} for permission in permissions),
-        *({"permission": "curate", "item_kind": kind} for kind in curating),
+    grants: list[dict[str, str | None]] = [
+        {"permission": permission, "item_kind": None} for permission in permissions
     ]
+    grants += [{"permission": "curate", "item_kind": kind} for kind in curating]
+    return grants
 
 
 def _rule_change(api: _Api, admin: str, register: str) -> list[str]:

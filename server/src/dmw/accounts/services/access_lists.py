@@ -138,7 +138,13 @@ class AccessListService:
         self, principal: Principal, project_id: ProjectId | None, *, may_manage: bool
     ) -> AccessListView:
         state = await self._reader.whole(item_curations_in=project_id)
-        users = {user.id: user for user in await self._storage.users.list_all()}
+        installation = await self._storage.users.find_installation()
+        accounts = [
+            *await self._storage.users.list_all(),
+            *([installation] if installation else []),
+        ]
+        # The installation's own account is in its project's groups too, and lists say so.
+        users = {user.id: user for user in accounts}
         viewer = Viewer(
             user_id=principal.user_id,
             administrator=principal.account_role is AccountRole.ADMINISTRATOR,
