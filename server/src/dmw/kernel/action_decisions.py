@@ -4,15 +4,15 @@ accepts and words every refusal from one table.
 
 Each module names its actions and refusals with its own enums and subclasses the generic with
 them (C's `ViewerAction`, B's `ReviewAction`, A's `AccessAction`). Its refusal enum extends
-`DecisionRefusal` and says which codes are about the viewer. `allowed` and `concern` follow
-from the refusal and are never set on their own. Refusal codes are unique across modules, so
-one words table serves them all.
+`DecisionRefusal` and says each code's concern. `allowed` and `concern` follow from the
+refusal and are never set on their own. Refusal codes are unique across modules, so one words
+table serves them all.
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import get_args
+from typing import Final, override
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -29,13 +29,46 @@ class RefusalConcern(StrEnum):
     """Where the thing is now: the action isn't offered."""
 
 
+_CODES: Final[dict[str, type[DecisionRefusal]]] = {}
+"""Every refusal code served, by the enum that has it."""
+
+
 class DecisionRefusal(StrEnum):
-    """Base of each module's refusal codes."""
+    """Base of each module's refusal codes. An enum that doesn't say each code's concern, or
+    repeats a code another enum has, is refused where it is defined."""
+
+    @override
+    def __init_subclass__(cls) -> None:
+        super().__init_subclass__()
+        if "concern" not in vars(cls):
+            message = f"{cls.__qualname__} doesn't say which concern each refusal is."
+            raise TypeError(message)
+        if taken := [
+            f"'{code}' ({_CODES[code].__module__}.{_CODES[code].__qualname__})"
+            for code in cls
+            if code in _CODES
+        ]:
+            message = f"{cls.__qualname__} repeats refusal codes: {', '.join(taken)}."
+            raise TypeError(message)
+        _CODES.update(dict.fromkeys(cls, cls))
 
     @property
     def concern(self) -> RefusalConcern:
         """Which concern this code is; each module's enum says."""
         raise NotImplementedError
+
+
+class PermissionRefusal(DecisionRefusal):
+    """Module A's refusal, served by every module that asks A (decided by A's access owner,
+    1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here
+    until A serves its own decisions (SOT-02 slice 3)."""
+
+    MISSING_PERMISSION = "missing_permission"
+
+    @property
+    @override
+    def concern(self) -> RefusalConcern:
+        return RefusalConcern.VIEWER
 
 
 class AccessRemedy(BaseModel):
@@ -79,12 +112,6 @@ class ActionDecision[NameT: StrEnum, RefusalT: DecisionRefusal](BaseModel):
         refusal = data.get("refusal")
         if refusal is None:
             return data | {"allowed": True, "concern": None}
-        return data | {"allowed": False, "concern": cls._refusal_type()(refusal).concern}
-
-    @classmethod
-    def _refusal_type(cls) -> type[DecisionRefusal]:
-        return next(
-            argument
-            for argument in get_args(cls.model_fields["refusal"].annotation)
-            if isinstance(argument, type) and issubclass(argument, DecisionRefusal)
-        )
+        # A code no enum has leaves `concern` unset; the refusal's own validation refuses it.
+        codes = _CODES.get(refusal) if isinstance(refusal, str) else None
+        return data | {"allowed": False, "concern": codes(refusal).concern if codes else None}

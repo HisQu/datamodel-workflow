@@ -47,3 +47,22 @@ def test_allowed_and_concern_follow_from_the_refusal(
 
     assert (built.allowed, built.concern) == expected
     assert (read.allowed, read.concern) == expected, "set on their own, they're ignored"
+
+
+def test_an_enum_that_repeats_a_code_or_leaves_out_its_concern_is_refused() -> None:
+    """Spec: SOT-02 D-1: one words table keys every module's codes, and the web offers an
+    action by its refusal's concern."""
+    with pytest.raises(TypeError, match=r"'fictional_locked' \(tests\.kernel\.[a-z_.]+_Refusal\)"):
+
+        class _Repeated(DecisionRefusal):
+            LOCKED = "fictional_locked"
+
+            @property
+            @override
+            def concern(self) -> RefusalConcern:
+                return RefusalConcern.STATE
+
+    with pytest.raises(TypeError, match="concern"):
+
+        class _Silent(DecisionRefusal):
+            QUIET = "fictional_quiet"
