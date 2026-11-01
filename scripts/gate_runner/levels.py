@@ -31,6 +31,9 @@ SEED_TESTS: Final = (
         "server/seed/library/items/competency-questions/",
         "tests/seeding/test_process_checks_gate.py",
     ),
+    # The acceptance script on the v1 workflow as processes (WP8b, Q-141); every merge gate runs
+    # it in the server suite's rest shard.
+    ("server/seed/processes/", "tests/e2e/test_acceptance_script.py"),
 )
 # A justfile line or recipe naming the gate, verify (`_verify` too), the static checks or workers.
 GATE_WORDS: Final = re.compile(
