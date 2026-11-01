@@ -3,8 +3,9 @@
 `just check-visible-ids` runs this on a disposable MongoDB (`scripts/mongo_search.py run`): it
 stages the invented register entry with accepted instance data through every real module, serves
 the API and the web app's dev server on free local ports, runs `frontend/scripts/
-check-visible-ids.mjs` over the main pages, and stops both. Fictional people, places and texts
-only; never the owner's browser, configuration or data.
+check-visible-ids.mjs` over the main pages, its browser in a network namespace of its own
+(`scripts/browser_namespace.py`, D3), and stops both. Fictional people, places and texts only;
+never the owner's browser, configuration or data.
 
     python -m tests.e2e.visible_text_world [--shots <folder>] [--list]
 
@@ -67,6 +68,9 @@ if TYPE_CHECKING:
     from tests.api.threads_setup import ApiWorld
 
 FRONTEND: Final = Path(__file__).resolve().parents[3] / "frontend"
+# Another job's Docker network or container on the host aborts a browser's loads (D3); this runs
+# the check's browser where none of that reaches it, or says why it couldn't.
+BROWSER_NAMESPACE: Final = FRONTEND.parent / "scripts" / "browser_namespace.py"
 IRI_BASE: Final = "http://dmw.example.invalid/id"
 EX: Final = FICTIONAL_NAMESPACE
 MODEL: Final = (
@@ -356,7 +360,19 @@ def main() -> int:
             encoding="utf-8",
         )
         return subprocess.run(  # noqa: S603 - the checked-in check
-            [node, "scripts/check-visible-ids.mjs", web, str(plan), *options],
+            [
+                sys.executable,
+                str(BROWSER_NAMESPACE),
+                "run",
+                "--port",
+                str(web_port),
+                "--",
+                node,
+                "scripts/check-visible-ids.mjs",
+                web,
+                str(plan),
+                *options,
+            ],
             cwd=FRONTEND,
             check=False,
         ).returncode

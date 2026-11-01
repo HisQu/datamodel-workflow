@@ -21,12 +21,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from browser_namespace import NamespaceError, isolated
 from gate_runner import fleet
 from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
-from . import SandboxError, relay, seeds
+from . import SandboxError, seeds
 from .stack import Service, Stack
 from .walks import digest
 
@@ -36,6 +37,9 @@ if TYPE_CHECKING:
 
 # Relative to frontend/, where its playwright-core is installed.
 DRIVER: Final = "scripts/sandbox/drive.ts"
+# This tool's driver and every file of its own it imports: a walk lays them over an app's files
+# at another commit, which may lack them (Sol r1, 1 Nov 2026; test_sandbox_driver.py).
+DRIVER_FILES: Final = (DRIVER, "scripts/networkChange.mjs")
 SUMMARY_FILE: Final = "summary.json"
 WALK_RESULT_FILE: Final = "walk.json"
 # A step's outcomes that end it with exit 0.
@@ -101,7 +105,7 @@ def run_step(
     started = time.monotonic()
     try:
         summary["outcome"] = body()
-    except (SandboxError, GateError, JobStopped) as error:
+    except (SandboxError, GateError, JobStopped, NamespaceError) as error:
         summary["outcome"] = f"failed: {error}"
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
     except Exception as error:
@@ -119,13 +123,14 @@ def run_step(
 @contextlib.contextmanager
 def prepared_app(app_commit: str, *, browser: bool) -> Iterator[Path]:
     """A snapshot slot holding the app's files at its commit, its packages installed (and the
-    headless browser, for a walk), and this tool's walk driver among them, so the driver loads
-    the app's own playwright-core."""
+    headless browser, for a walk), and this tool's walk driver among them (DRIVER_FILES), so the
+    driver loads the app's own playwright-core."""
     with claimed_snapshot(fleet.HOST_SNAPSHOTS.expanduser()) as files:
         prepare_snapshot(files, app_commit)
-        driver = files / "frontend" / DRIVER
-        driver.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / "frontend" / DRIVER, driver)
+        for name in DRIVER_FILES:
+            staged = files / "frontend" / name
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "frontend" / name, staged)
         run([tool("uv"), "sync", "--directory", "server", "--locked"], files)
         install_node_packages(files)
         if browser:
@@ -216,7 +221,7 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> di
     started = time.monotonic()
     driver: Service | None = None
     # The browser in a network namespace of its own, out of reach of the host's changes (D3).
-    with relay.isolated(argv, stack.web_port) as (command, network):
+    with isolated(argv, stack.web_port) as (command, network):
         record["browser_network"] = network
         try:
             log = stack.logs / f"drive-{walk.name}.log"
