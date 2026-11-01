@@ -336,3 +336,32 @@ def test_a_past_curator_may_view_through_everyone() -> None:
     )
 
     assert then.curators_of(TOOL, ItemId.generate()) == {curator}
+
+
+def test_a_past_item_curator_in_no_group_may_view_through_everyone() -> None:
+    from datetime import UTC, datetime  # noqa: PLC0415 - this test's own clock
+
+    from dmw.accounts.domain.identifiers import CuratorAssignmentId  # noqa: PLC0415
+    from dmw.accounts.domain.permission_history import (  # noqa: PLC0415
+        HeldCuration,
+        ProjectPermissions,
+    )
+    from dmw.accounts.domain.projects import CurationScope  # noqa: PLC0415
+    from dmw.kernel.ids import ItemId  # noqa: PLC0415
+
+    curator, item = UserId.generate(), ItemId.generate()
+    then = ProjectPermissions(
+        project_id=ProjectId.generate(),
+        at=datetime(2026, 11, 1, tzinfo=UTC),
+        held={},
+        curations=(
+            HeldCuration(
+                assignment_id=CuratorAssignmentId.generate(),
+                user_id=curator,
+                scope=CurationScope(TOOL, item),
+            ),
+        ),
+        everyone=grants_of(Permission.VIEW),
+    )
+
+    assert then.curators_of(TOOL, item) == {curator}

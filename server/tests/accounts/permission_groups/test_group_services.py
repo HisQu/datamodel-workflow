@@ -218,7 +218,10 @@ async def test_disabling_needs_the_rank_and_keeps_the_active_administrators(
     await create_project(accounts, ada, "Fictional letters")
 
     by_keeper = await _code(accounts.users.disable(principal_of(kim), ada.id))
-    sole_project_administrator = await _code(accounts.users.disable(principal_of(ben), ada.id))
+    # Sessions read the account's role anew; ben's record from before still says member.
+    as_administrator = await accounts.users.active_principal(ben.id)
+    assert as_administrator is not None
+    sole_project_administrator = await _code(accounts.users.disable(as_administrator, ada.id))
 
     assert by_keeper is ErrorCode.PERMISSION_DENIED
     assert sole_project_administrator is ErrorCode.LAST_PROJECT_ADMINISTRATOR
@@ -459,3 +462,36 @@ async def test_suggestions_for_a_group_leave_out_its_members_and_need_managing_i
     assert [suggestion.user_id for suggestion in for_readers] == [dora.id]
     assert for_contributors == []
     assert by_dora is ErrorCode.PERMISSION_DENIED
+
+
+async def test_activation_keeps_a_removal_from_an_invitations_group(
+    accounts: AccountsModule,
+) -> None:
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    historians = await accounts.groups.create(
+        admin,
+        GroupName("Fictional historians"),
+        project_id=None,
+        parent_id=None,
+        grants=grants_of(Permission.VIEW),
+    )
+    issued = await accounts.invitations.invite(
+        admin,
+        InvitationTerms(
+            email=email("pia.person"),
+            account_role=AccountRole.MEMBER,
+            membership=None,
+            groups=frozenset({historians.id}),
+        ),
+    )
+    accepted = await accounts.invitations.accept(
+        issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Pia Person")
+    )
+    await accounts.group_members.remove_member(admin, historians.id, accepted.user.id)
+
+    await accounts.onboarding.join_groups(accepted.user, actor=ada.id)
+
+    view = await accounts.access_lists.installation_list(admin)
+    listed = next(group for group in view.access.groups if group.group.id == historians.id)
+    assert accepted.user.id not in listed.members

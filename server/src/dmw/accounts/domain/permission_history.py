@@ -219,7 +219,8 @@ class ProjectPermissions:
         (scopes add up, Q-29)."""
         view = Grant(Permission.VIEW)
         curate = Grant(Permission.CURATE, item_kind)
-        held = {user_id: grants | self.everyone for user_id, grants in self.held.items()}
+        people = set(self.held) | {curation.user_id for curation in self.curations}
+        held = {user_id: self.held.get(user_id, frozenset()) | self.everyone for user_id in people}
         viewing = {user_id for user_id, grants in held.items() if view in grants}
         by_kind = {user_id for user_id in viewing if curate in held[user_id]}
         by_item = {

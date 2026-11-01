@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import GroupMember
 from dmw.accounts.domain.permission_history import GroupChangeRecord, PermissionChange
+from dmw.accounts.domain.permission_mapping import MIGRATION_NAME
 from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, account_wait
 from dmw.kernel.config import SignUpApproval
 
@@ -87,13 +88,20 @@ class AccountOnboarding:
 
     async def join_groups(self, user: User, *, actor: UserId) -> None:
         """The account is about to become active for the first time: it joins the default
-        groups, added by `actor`, and its invitation's groups, added by whoever invited (joined
-        at acceptance already since permissions revision 3, GS-7). Called before the state is
-        written, and safe to call again: a group it is in already stays as it is, and a group
-        removed since is skipped."""
+        groups, added by `actor`. Its invitation's groups were joined at acceptance (GS-7), so
+        a removal since stands; only an invitation accepted before the move to groups as
+        permission sets still brings its groups now. Called before the state is written, and
+        safe to call again: a group it is in already stays as it is."""
         invitation = await self._storage.invitations.find_accepted_by(user.id)
-        invited = invitation.group_ids if invitation is not None else frozenset()
-        for group in await self.groups_to_join(invitation):
+        moved = await self._storage.permission_migrations.applied_at(MIGRATION_NAME)
+        accepted_before_the_move = (
+            invitation is not None
+            and invitation.finished_at is not None
+            and (moved is None or invitation.finished_at < moved)
+        )
+        invited = invitation.group_ids if invitation and accepted_before_the_move else frozenset()
+        defaults = (await self._installed.current()).new_account_groups
+        for group in await self._storage.groups.list_by_ids(defaults | invited):
             added_by = invitation.invited_by if invitation and group.id in invited else actor
             await self._join(group, user, added_by)
 
