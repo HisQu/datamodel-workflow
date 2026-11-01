@@ -26,7 +26,7 @@ from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
-from . import SandboxError, seeds
+from . import SandboxError, relay, seeds
 from .stack import Service, Stack
 from .walks import digest
 
@@ -94,7 +94,9 @@ def run_step(
     summary_file: Path, summary: dict[str, object], deadline_minutes: int, body: Callable[[], str]
 ) -> int:
     """One step under its deadline: `body` returns its outcome, a failure becomes one, and the
-    summary is written on every exit; 0 for an outcome in SUCCEEDED."""
+    summary is written on every exit; 0 for an outcome in SUCCEEDED. An error the tool didn't
+    expect goes on after the summary names it (its traceback goes to the step's stderr, which
+    the job's results don't keep)."""
     stop_at(deadline_minutes)
     started = time.monotonic()
     try:
@@ -102,6 +104,10 @@ def run_step(
     except (SandboxError, GateError, JobStopped) as error:
         summary["outcome"] = f"failed: {error}"
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
+    except Exception as error:
+        summary["outcome"] = f"failed unexpectedly: {type(error).__name__}: {error}"
+        print(f"\nSANDBOX FAILED UNEXPECTEDLY: {type(error).__name__}: {error}", flush=True)
+        raise
     finally:
         stop_at(0)
         summary["seconds"] = round(time.monotonic() - started)
@@ -209,15 +215,18 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> di
     }
     started = time.monotonic()
     driver: Service | None = None
-    try:
-        log = stack.logs / f"drive-{walk.name}.log"
-        # The browser's own stderr in the walk's log too: a stall shows what Chromium said (D2b).
-        environment = {**os.environ, "DEBUG": "pw:browser"}
-        driver = Service(argv, stack.files / "frontend", environment, log)
-        code = driver.wait()
-    finally:
-        if driver is not None:
-            driver.stop()
+    # The browser in a network namespace of its own, out of reach of the host's changes (D3).
+    with relay.isolated(argv, stack.web_port) as (command, network):
+        record["browser_network"] = network
+        try:
+            log = stack.logs / f"drive-{walk.name}.log"
+            # The browser's stderr in the walk's log too: a stall shows what Chromium said (D2b).
+            environment = {**os.environ, "DEBUG": "pw:browser"}
+            driver = Service(command, stack.files / "frontend", environment, log)
+            code = driver.wait()
+        finally:
+            if driver is not None:
+                driver.stop()
     record["seconds"] = round(time.monotonic() - started)
     record["outcome"] = "passed" if code == 0 else "failed"
     walked_file = out / WALK_RESULT_FILE

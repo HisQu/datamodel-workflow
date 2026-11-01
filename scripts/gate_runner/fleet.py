@@ -99,6 +99,13 @@ def fleet_cli() -> str | None:
     return os.environ.get(CLI_VARIABLE) or shutil.which("fleet")
 
 
+def holding(ram_gb: int, containers: Sequence[Mapping[str, str | float]]) -> int:
+    """A job's ram_gb with its declared containers' memory in it. The fleet takes declared
+    containers off the step's limit (ask plus a tenth, at least 1 GB), so the ask holds them too
+    and the step keeps the limit its own peak was sized for. The gate and the sandbox ask so."""
+    return ram_gb + math.ceil(sum(float(each["memory_gb"]) for each in containers))
+
+
 def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
     """The fleet job that runs `unit` on its lane's host: the commit as its first git input, the
     unit in its environment (plan.py), and what the lane asks. Without a worker count, the gate
@@ -111,9 +118,7 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
     ram_gb = ask.ram_gb
     if containers := declared_containers(unit):
         kind = DECLARED_KIND
-        # The fleet takes declared containers off the step's limit (ask plus a tenth, at least
-        # 1 GB): the ask holds them too, so the step keeps the limit its own peak was sized for.
-        ram_gb += math.ceil(sum(float(each["memory_gb"]) for each in containers))
+        ram_gb = holding(ram_gb, containers)
     unit = replace(unit, workers=unit.workers or ask.cores)
     inputs: list[dict[str, object]] = [
         {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": unit.revision}}
