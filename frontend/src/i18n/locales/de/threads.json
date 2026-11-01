@@ -616,7 +616,7 @@
     "not_host": "Nur der Host des Durchlaufs kann das tun. Übernehmen Sie den Durchlauf, um es selbst zu tun.",
     "not_own_route": "Das läuft auf Ihrem eigenen Agenten: Übernehmen Sie den Durchlauf, um es auszuführen.",
     "request_waiting": "Ein Personenschritt wartet auf seine Antwort. Beantworten Sie ihn zuerst.",
-    "saved_not_host": "Dieser Durchlauf ist gespeichert: Nur sein Host kann das tun, bis er wieder live ist. Übernehmen Sie den Durchlauf, um es selbst zu tun.",
+    "saved_not_host": "Dieser Durchlauf ist gespeichert: Nur sein Host kann das tun, bis er wieder läuft.",
     "step_already_ran": "Der Workflow läuft nur bis zu einem Schritt, der noch nicht gelaufen ist.",
     "step_not_skippable": "Dieser Schritt kann gerade nicht übersprungen werden.",
     "turn_open": "Warten Sie, bis der Agent fertig ist."
