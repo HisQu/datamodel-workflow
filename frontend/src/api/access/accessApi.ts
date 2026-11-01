@@ -5,6 +5,7 @@ import {
   decodeAccessList,
   decodeAccessPerson,
   decodePersonPanel,
+  decodeStarterGroups,
   decodeSuggestions,
   grantBody,
   type AccessList,
@@ -13,6 +14,7 @@ import {
   type Grant,
   type GrantOverride,
   type PersonPanel,
+  type StarterGroup,
 } from "./accessModel";
 
 /**
@@ -22,6 +24,11 @@ import {
  */
 
 const GROUPS_PATH = "/accounts/groups";
+
+/** The groups every new project starts with, and what each allows (GS-5): fixed, so only read. */
+export function readStarterGroups(signal?: AbortSignal): Promise<readonly StarterGroup[]> {
+  return requestJson({ method: "GET", path: "/accounts/starter-groups", signal, decodeResponse: decodeStarterGroups });
+}
 
 /** The scope's groups, first on top, with what each gives and whom it reaches. */
 export function readAccessList(projectId: string | null, signal?: AbortSignal): Promise<AccessList> {

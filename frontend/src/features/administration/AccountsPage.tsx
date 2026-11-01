@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listAccounts, listPendingAccounts } from "../../api/accountAdministrationApi";
 import { readAccessList } from "../../api/access/accessApi";
 import { listInvitations } from "../../api/invitationsApi";
-import { groupNamer } from "../access";
+import { groupNamer, RequestsToDecide } from "../access";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -35,6 +35,7 @@ export default function AccountsPage() {
         <AppButton variant="primary" size="sm" onClick={() => { setInviting(true); }}>{t("access.invite.people")}</AppButton>
       </div>
       {inviting ? <InvitePeopleDialog onInvited={refreshInvitations} onClose={() => { setInviting(false); }} /> : null}
+      <RequestsToDecide projectId={null} onGranted={() => { refreshGroups(); refreshAccounts(); }} />
       <LoadStatus state={pending} loadingLabel={t("common.loading")} onRetry={reloadPending} />
       {pending.status === "loaded" && pending.value.length > 0 ? (
         <PendingAccounts accounts={pending.value} onDecided={() => { refreshPending(); refreshAccounts(); refreshGroups(); }} />

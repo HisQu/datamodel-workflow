@@ -33,6 +33,8 @@
   },
   "groups": {"title": "Groups"},
   "installation": {
+    "accessRequests": "People can ask for permissions they lack",
+    "accessRequestsHint": "Where a permission is missing, people ask for it, and whoever could add them decides. Off, they're still told who decides.",
     "changed": "Changed: {{names}}",
     "creatorCurates": "A project's creator curates every kind of item",
     "deletedProjectRestoreDays": "Days a deleted project can be restored",
@@ -43,6 +45,7 @@
     "memberProjectLimit": "Projects one member may create",
     "memberProjectLimitHint": "Empty: no limit. Administrators have none.",
     "names": {
+      "access_requests": "asking for access",
       "creator_curates": "creator curates",
       "deleted_project_restore_days": "restore period for deleted projects",
       "member_project_limit": "project limit",

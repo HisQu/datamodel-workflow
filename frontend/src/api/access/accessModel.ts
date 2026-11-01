@@ -277,6 +277,19 @@ function decodeNamedGroup(group: JsonObject): NamedGroup {
   };
 }
 
+/** A group every new project starts with, and what it allows (GS-5, `StarterGroupBody`). */
+export interface StarterGroup {
+  readonly system: SystemGroup;
+  readonly grants: readonly Grant[];
+}
+
+export function decodeStarterGroups(body: unknown): readonly StarterGroup[] {
+  return readArray(body, "starter groups", (item) => {
+    const group = readObject(item, "starter group");
+    return { system: readOneOf(group, "system", SYSTEM_GROUPS), grants: decodeGrants(group, "grants") };
+  });
+}
+
 /** A person as the access routes name them (`AccessPersonBody`). */
 export function decodeAccessPerson(person: JsonObject): AccessPerson {
   return {

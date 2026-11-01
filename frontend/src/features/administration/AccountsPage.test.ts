@@ -79,6 +79,7 @@ beforeEach(async () => {
       invitations = [];
       return Response.json(offer({ state: "revoked" }));
     }
+    if (path.endsWith("/accounts/access-requests/to-decide")) return Response.json([]);
     if (path.endsWith("/accounts/invitations/groups")) return Response.json([{ group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null }]);
     if (path.endsWith("/accounts/invitations") && init?.method === "POST") {
       const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as { email: string };

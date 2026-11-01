@@ -153,6 +153,14 @@
   "removedGroup": "A removed group",
   "rename": "Rename",
   "renameTitle": "Rename {{group}}",
+  "requests": {
+    "adds": "adds {{grants}}",
+    "asks": "asks for “{{permission}}”",
+    "decline": "Decline",
+    "otherGroups": "Other groups",
+    "reason": "“{{reason}}”",
+    "title": "Requests for access"
+  },
   "rule": "People may do whatever any of their groups allows; the order only decides who manages whom: managers manage the groups below their highest one.",
   "save": "Save",
   "serverKeysHint": "Only those who manage server keys give this, with a reason",

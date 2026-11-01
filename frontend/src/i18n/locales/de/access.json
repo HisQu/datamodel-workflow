@@ -153,6 +153,14 @@
   "removedGroup": "Eine entfernte Gruppe",
   "rename": "Umbenennen",
   "renameTitle": "„{{group}}“ umbenennen",
+  "requests": {
+    "adds": "gibt {{grants}}",
+    "asks": "fragt „{{permission}}“ an",
+    "decline": "Ablehnen",
+    "otherGroups": "Andere Gruppen",
+    "reason": "„{{reason}}“",
+    "title": "Anfragen nach Zugriff"
+  },
   "rule": "Jede Person darf, was eine ihrer Gruppen erlaubt; die Reihenfolge regelt nur, wer wen verwaltet: Wer verwalten darf, verwaltet die Gruppen unter der eigenen höchsten.",
   "save": "Speichern",
   "serverKeysHint": "Nur wer Server-Schlüssel verwaltet, vergibt das, mit Grund",

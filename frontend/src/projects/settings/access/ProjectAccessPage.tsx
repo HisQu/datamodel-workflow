@@ -12,6 +12,7 @@ import {
   NewGroupDialog,
   PeopleList,
   PersonPanel,
+  RequestsToDecide,
   useAccessChanges,
   type AccessChange,
   type GroupNamer,
@@ -29,8 +30,9 @@ import { useProjectSettings } from "../projectSettingsContext";
 import NewGroupButton from "./NewGroupButton";
 
 /**
- * Project › Access (redesign R3-3 `access`, accounts.md GS-1 to GS-6): the project's groups
- * in their order beside its people; one click on a person opens their access panel. On a
+ * Project › Access (redesign R3-3 `access`, accounts.md GS-1 to GS-8): the requests one may
+ * grant on top, then the project's groups in their order beside its people; one click on a
+ * person opens their access panel. On a
  * narrow screen a Groups / People switch keeps both in one column (PV3-7).
  */
 export default function ProjectAccessPage() {
@@ -67,6 +69,7 @@ export default function ProjectAccessPage() {
 
   return (
     <div className="space-y-4">
+      <RequestsToDecide projectId={projectId} onGranted={changed} />
       <SegmentedControl<"groups" | "people">
         className="lg:hidden"
         label={t("access.view")}
