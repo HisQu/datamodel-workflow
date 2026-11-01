@@ -21,7 +21,7 @@ from dmw.threads.domain.capability_basis import CapabilitySource, RequirementOut
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
 from dmw.threads.protocol.codec import turn_input_digest
-from dmw.threads.protocol.turns import InputBlock, ProviderContact, TurnKind
+from dmw.threads.protocol.turns import InputBlock, TurnKind
 from tests.support import at, each
 from tests.threads.fictional_threads import capability_report, finished_payload
 from tests.threads.hub_support import connected
@@ -341,7 +341,7 @@ async def test_a_result_written_after_an_acceptance_won_the_race_ends_the_record
         await reached(world, start)
         assert await _turn_state(world.threads, str(read.turn_id)) is TurnState.RUNNING
         lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
-        entry = await world.threads.results.fail(read, lost, provider_contact=ProviderContact.NONE)
+        entry = await world.threads.results.fail(read, lost)
 
     turn = await world.threads.storage.turns.find(read.turn_id)
     assert turn is not None

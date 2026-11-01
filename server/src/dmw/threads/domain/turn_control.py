@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Final
 
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnEvent, TurnState
 from dmw.threads.domain.thread_status import WaitKind
@@ -200,13 +200,13 @@ def _offer(turn: TurnRecord, offer: Offer, now: datetime) -> TurnDecision:
     if not _startable(turn) or turn.attempt != offer.attempt:
         return _refused(turn)
     if not offer.resend and turn.state is TurnState.QUEUED:
-        return _moved(
+        sent = replace(
             turn,
-            TurnEvent.DISPATCH,
             connector_id=offer.connector_id,
             dispatched_at=now,
             last_start=offer.start_message,
         )
+        return _moved(sent, TurnEvent.DISPATCH)
     if (
         offer.resend
         and turn.state is TurnState.DISPATCHED
@@ -227,16 +227,15 @@ def _accept(turn: TurnRecord, accept: Accept, now: datetime) -> TurnDecision:
         return TurnDecision(turn, Verdict.UNCHANGED)
     if turn.state is not TurnState.DISPATCHED or accept.attempt not in {None, turn.attempt}:
         return _refused(turn)
-    return _moved(turn, TurnEvent.ACCEPTED, accepted_at=now, **_NO_WAIT)
+    return _moved(_without_wait(replace(turn, accepted_at=now)), TurnEvent.ACCEPTED)
 
 
 def _requeue(turn: TurnRecord, requeue: Requeue, now: datetime) -> TurnDecision:
     if not _answers_newest_start(turn, requeue.reply):
         return _refused(turn)
     approval = requeue.wait is WaitKind.APPROVAL
-    return _moved(
+    waiting = replace(
         turn,
-        TurnEvent.REJECTED_RETRIABLE,
         attempt=turn.attempt + 1,
         awaiting_approval=approval,
         pending_approval=requeue.pending_approval if approval else None,
@@ -244,6 +243,7 @@ def _requeue(turn: TurnRecord, requeue: Requeue, now: datetime) -> TurnDecision:
             (turn.waiting_for_slot_since or now) if requeue.wait is WaitKind.SLOT else None
         ),
     )
+    return _moved(waiting, TurnEvent.REJECTED_RETRIABLE)
 
 
 def _cancel(turn: TurnRecord, cancel: Cancel) -> TurnDecision:
@@ -252,7 +252,7 @@ def _cancel(turn: TurnRecord, cancel: Cancel) -> TurnDecision:
     if turn.state is TurnState.QUEUED:
         # Nothing was sent for this attempt, and an earlier one was refused unstarted (Q-6).
         return _kept(turn, _with_contact(cancel.unsent, ProviderContact.NONE))
-    moved = _moved(turn, TurnEvent.CANCEL, cancel_reason=cancel.reason)
+    moved = _moved(replace(turn, cancel_reason=cancel.reason), TurnEvent.CANCEL)
     # A built-in turn's claim stays with its holder, which finishes it (D5).
     return replace(moved, cancel_at=None if turn.runs_on_server else turn.connector_id)
 
@@ -262,13 +262,10 @@ def _lease(turn: TurnRecord, lease: Lease, now: datetime) -> TurnDecision:
         return _refused(turn)
     match lease.step:
         case LeaseStep.CLAIM if turn.state is TurnState.QUEUED and turn.lease_token is None:
-            return _moved(
-                turn,
-                TurnEvent.DISPATCH,
-                dispatched_at=now,
-                lease_token=lease.token,
-                lease_expires_at=lease.expires_at,
+            claimed = replace(
+                turn, dispatched_at=now, lease_token=lease.token, lease_expires_at=lease.expires_at
             )
+            return _moved(claimed, TurnEvent.DISPATCH)
         case LeaseStep.RENEW if turn.lease_token == lease.token:
             return _applied(replace(turn, lease_expires_at=lease.expires_at))
         case LeaseStep.TAKE_OVER if (
@@ -285,30 +282,44 @@ def _lease(turn: TurnRecord, lease: Lease, now: datetime) -> TurnDecision:
 
 
 def _keep(turn: TurnRecord, keep: Keep) -> TurnDecision:
+    """The first result kept wins; a later finisher with the right to finish the turn gets
+    the decided one, any other is refused (a superseded claim's holder among them)."""
+    if not _may_finish(turn, keep.source):
+        return _refused(turn)
     if not turn.is_open:
         return TurnDecision(turn, Verdict.UNCHANGED)
-    completion = keep.completion
     match keep.source:
+        case FinalRejection():
+            return _kept(turn, _with_contact(keep.completion, ProviderContact.NONE))
+        case ServerEnd(never_started=never_started):
+            unsent = turn.state is TurnState.QUEUED or never_started
+            contact = ProviderContact.NONE if unsent else ProviderContact.POSSIBLE
+            return _kept(turn, _with_contact(keep.completion, contact))
+        case FromConnector() | FromHolder():
+            return _kept(turn, keep.completion)
+
+
+def _may_finish(turn: TurnRecord, source: KeepSource) -> bool:
+    match source:
         case FromConnector(connector_id=connector_id):
-            allowed = (
+            return (
                 not turn.runs_on_server
                 and turn.lease_token is None
                 and turn.connector_id == connector_id
             )
         case FromHolder(token=token):
-            allowed = turn.runs_on_server and turn.lease_token == token
+            return turn.runs_on_server and turn.lease_token == token
         case FinalRejection(reply=reply):
-            allowed = _answers_newest_start(turn, reply)
-            completion = _with_contact(completion, ProviderContact.NONE)
+            return _answers_newest_start(turn, reply)
         case ServerEnd(sent_only=sent_only, never_started=never_started):
-            allowed = (not sent_only or turn.state is not TurnState.QUEUED) and (
-                not never_started
-                or (turn.state is TurnState.CANCELLING and turn.accepted_at is None)
+            # Its evidence must hold on the record it ends; a decided result is delivered.
+            return not turn.is_open or (
+                (not sent_only or turn.state is not TurnState.QUEUED)
+                and (
+                    not never_started
+                    or (turn.state is TurnState.CANCELLING and turn.accepted_at is None)
+                )
             )
-            unsent = turn.state is TurnState.QUEUED or never_started
-            contact = ProviderContact.NONE if unsent else ProviderContact.POSSIBLE
-            completion = _with_contact(completion, contact)
-    return _kept(turn, completion) if allowed else _refused(turn)
 
 
 def _finish(turn: TurnRecord, finish: Finish) -> TurnDecision:
@@ -317,9 +328,8 @@ def _finish(turn: TurnRecord, finish: Finish) -> TurnDecision:
     state = turn.state
     while not state.is_final:
         state = TURN_STATE_MACHINE.apply(state, _toward(state, finish))
-    return _applied(
-        replace(turn, state=state, finished_entry=finish.entry, completion=None, **_NO_WAIT)
-    )
+    finished = replace(turn, state=state, finished_entry=finish.entry, completion=None)
+    return _applied(_without_wait(finished))
 
 
 def _toward(state: TurnState, finish: Finish) -> TurnEvent:
@@ -361,8 +371,15 @@ def _kept(turn: TurnRecord, completion: TurnCompletion) -> TurnDecision:
     return _applied(replace(turn, completion=completion))
 
 
-def _moved(turn: TurnRecord, event: TurnEvent, **facts: Any) -> TurnDecision:  # noqa: ANN401 - record fields
-    return _applied(replace(turn, state=TURN_STATE_MACHINE.apply(turn.state, event), **facts))
+def _moved(turn: TurnRecord, event: TurnEvent) -> TurnDecision:
+    return _applied(replace(turn, state=TURN_STATE_MACHINE.apply(turn.state, event)))
+
+
+def _without_wait(turn: TurnRecord) -> TurnRecord:
+    """A turn accepted or finished waits for nothing (TR-B1-01, X-2)."""
+    return replace(
+        turn, awaiting_approval=False, pending_approval=None, waiting_for_slot_since=None
+    )
 
 
 def _applied(record: TurnRecord) -> TurnDecision:
@@ -373,11 +390,6 @@ def _refused(turn: TurnRecord) -> TurnDecision:
     return TurnDecision(turn, Verdict.REFUSED)
 
 
-_NO_WAIT: Final[dict[str, Any]] = {
-    "awaiting_approval": False,
-    "pending_approval": None,
-    "waiting_for_slot_since": None,
-}
 _CLAIMED_STATES: Final = frozenset({TurnState.DISPATCHED, TurnState.CANCELLING})
 """A built-in turn's claim holds until its result is kept; a cancel lets it finish."""
 _CANCELLABLE_STATES: Final = frozenset({TurnState.QUEUED, TurnState.DISPATCHED, TurnState.RUNNING})

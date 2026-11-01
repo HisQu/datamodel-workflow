@@ -6,9 +6,9 @@ against `public_origin`, welcome, then every message in order, one at a time. On
 connection per connector: a newer one replaces the older (`replaced`, 4409). A connector
 counts as offline when its socket closes or stays silent for `missed_heartbeats` intervals.
 
-Turns go out as `turn.start` only after their record moved to `dispatched` (the commit
-point of a dispatch); a re-sent `turn.start` keeps its turn ID and attempt, so the
-connector answers it with the turn's state instead of starting it again.
+Turns go out as `turn.start` only after their record granted the frame (`TurnSender.offer`);
+a re-sent `turn.start` keeps its turn ID and attempt, so the connector answers it with the
+turn's state instead of starting it again.
 """
 
 from __future__ import annotations
@@ -63,8 +63,8 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.handlers import MessageHandlers
     from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
     from dmw.threads.connector_hub.transport import ConnectorSocket, ReceivedFrame
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
@@ -400,15 +400,15 @@ class ConnectorHub:
     async def accept_turn(self, turn: TurnRecord) -> TurnRecord | None:
         return await self._require_handlers().accept(turn)
 
-    async def cancel_turn(self, turn: TurnRecord) -> None:
-        if turn.connector_id is None:
-            return
-        connection = self.connection(turn.connector_id)
+    async def send_cancel(self, connector_id: ConnectorId, turn_id: TurnId) -> None:
+        """Send `turn.cancel` to the connector, if it is connected; sent again until it
+        answers (`cancels_unacknowledged`), and again on its next `connector.hello`."""
+        connection = self.connection(connector_id)
         if connection is None:
             return
-        connection.cancels_unacknowledged[str(turn.turn_id)] = self._now()
+        connection.cancels_unacknowledged[str(turn_id)] = self._now()
         await connection.send(
-            outbound.turn_cancel(self._now(), str(turn.turn_id), TurnCancelReason.PARTICIPANT)
+            outbound.turn_cancel(self._now(), str(turn_id), TurnCancelReason.PARTICIPANT)
         )
 
     async def close_thread_sessions(
@@ -460,20 +460,6 @@ class ConnectorHub:
                 )
             )
             await connection.close(CloseCode.GOING_AWAY)
-
-    async def cancel_finished(self, connection: ConnectorConnection, running: set[str]) -> None:
-        """Stop each turn the connector still runs whose result the server already recorded,
-        such as one refused after its send (SOT-01b): a later result could no longer count."""
-        for turn_text in running:
-            turn = await self._storage.turns.find(TurnId.parse(turn_text))
-            if turn is not None and turn.finished_entry is not None:
-                await self.send_cancel_again(connection, turn.turn_id)
-
-    async def send_cancel_again(self, connection: ConnectorConnection, turn_id: TurnId) -> None:
-        connection.cancels_unacknowledged[str(turn_id)] = self._now()
-        await connection.send(
-            outbound.turn_cancel(self._now(), str(turn_id), TurnCancelReason.PARTICIPANT)
-        )
 
     def _require_handlers(self) -> MessageHandlers:
         if self._handlers is None:

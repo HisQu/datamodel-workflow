@@ -164,11 +164,11 @@ def heartbeat_ack(now: datetime, in_reply_to: str) -> str:
     )
 
 
-def turn_start(now: datetime, payload: TurnStart | ToolTurnStart) -> str:
+def turn_start(now: datetime, payload: TurnStart | ToolTurnStart, message_id: str) -> str:
+    """`message_id` is the one the turn's record granted the frame under (`last_start`)."""
+    envelope = {**_envelope(now, None), "message_id": message_id}
     return encode_server_message(
-        TurnStartMessage.model_validate(
-            {**_envelope(now, None), "type": "turn.start", "payload": payload}
-        )
+        TurnStartMessage.model_validate({**envelope, "type": "turn.start", "payload": payload})
     )
 
 

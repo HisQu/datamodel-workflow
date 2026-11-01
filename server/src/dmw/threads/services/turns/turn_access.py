@@ -7,7 +7,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.protocol.turns import ProviderContact
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, TurnId
@@ -64,10 +63,11 @@ class TurnAccess:
             "The turn's host may no longer read this project, so the turn ended.",
             details={"reason": "project_access_ended"},
         )
-        contact = ProviderContact.POSSIBLE if sent_before else ProviderContact.NONE
-        await self._results.fail(turn, error, provider_contact=contact)
+        # The record decides the end's provider contact: `none` only while it is queued.
+        await self._results.fail(turn, error)
         if sent_before:
-            await self._hub.cancel_turn(turn)
+            if turn.connector_id is not None:
+                await self._hub.send_cancel(turn.connector_id, turn.turn_id)
             await self._runner.advance(turn.thread_id)
         else:
             await self._runner.refresh(turn.thread_id)

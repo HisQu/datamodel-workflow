@@ -119,10 +119,12 @@ async def test_startup_notes_a_lost_entry_number_and_reports_a_result_it_cannot_
 _NOW = datetime(2026, 11, 1, 22, 0, tzinfo=UTC)
 
 
-def _shape_1_built_in(state: TurnState, lease_token: int | None, run: Document | None) -> Document:
+def _shape_1_built_in(
+    turn_id: uuid.UUID, state: TurnState, lease_token: int | None, run: Document | None
+) -> Document:
     now = _NOW
     return {
-        "_id": uuid.uuid4(),
+        "_id": turn_id,
         "thread_id": uuid.uuid4(),
         "project_id": uuid.uuid4(),
         "request_entry": 3,
@@ -169,26 +171,28 @@ async def test_the_upgrade_keeps_a_tool_result_and_gives_every_old_claim_a_lease
         input_files={},
     )
     collection = world.connection.document_collection(TURNS_COLLECTION_NAME)
-    kept = _shape_1_built_in(TurnState.DISPATCHED, 5, run.model_dump(mode="json"))
-    unleased = _shape_1_built_in(TurnState.CANCELLING, None, None)
-    for document in (kept, unleased):
+    kept, unleased = TurnId(uuid.uuid4()), TurnId(uuid.uuid4())
+    for document in (
+        _shape_1_built_in(kept.value, TurnState.DISPATCHED, 5, run.model_dump(mode="json")),
+        _shape_1_built_in(unleased.value, TurnState.CANCELLING, None, None),
+    ):
         await collection.insert_one(document)
     turns = world.threads.storage.turns
 
-    upgrade = await turns.upgrade(_NOW)
+    upgrade = await turns.upgrade()
 
     assert (upgrade.upgraded, upgrade.leases) == (2, 2)
-    upgraded = await turns.find(TurnId(kept["_id"]))
+    upgraded = await turns.find(kept)
     assert upgraded is not None
     assert upgraded.completion == run
-    assert "recorded_run" not in await _stored(world, upgraded.turn_id)
-    claimed = await turns.find(TurnId(unleased["_id"]))
+    assert "recorded_run" not in await _stored(world, kept)
+    claimed = await turns.find(unleased)
     assert claimed is not None
     assert claimed.lease_token is not None
     assert claimed.lease_expires_at == _NOW
     expired = await turns.expired_claims(_NOW + timedelta(seconds=1))
     assert [turn.turn_id for turn in expired] == [claimed.turn_id], "a kept result is delivered"
-    assert (await turns.upgrade(_NOW)).upgraded == 0, "once"
+    assert (await turns.upgrade()).upgraded == 0, "once"
 
 
 async def test_recovery_reads_unfinished_turns_by_their_partial_index(world: World) -> None:

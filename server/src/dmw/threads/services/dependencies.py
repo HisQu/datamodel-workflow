@@ -15,9 +15,9 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.kernel.config import ThreadsSettings
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId
+    from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import RemovedProjects
     from dmw.threads.protocol.server_messages import AgentSessionCloseReason
     from dmw.threads.screening import SecretScreening
@@ -34,11 +34,13 @@ class HubControl(Protocol):
     async def dispatch_thread(self, thread_id: ThreadId) -> None: ...
 
     async def accept_turn(self, turn: TurnRecord) -> TurnRecord | None:
-        """Move a `dispatched` turn to `running`, as `turn.accepted` does; `None` if
-        another task moved it first."""
+        """Move a `dispatched` turn to `running`, as `turn.accepted` does; `None` if its
+        record did not move it."""
         ...
 
-    async def cancel_turn(self, turn: TurnRecord) -> None: ...
+    async def send_cancel(self, connector_id: ConnectorId, turn_id: TurnId) -> None:
+        """Send `turn.cancel` to the connector a turn was sent to."""
+        ...
 
     async def close_thread_sessions(
         self,

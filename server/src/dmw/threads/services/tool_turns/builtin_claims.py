@@ -3,9 +3,10 @@
 A process runs a built-in turn only while it holds the turn's claim. Claiming a queued
 turn moves it to `dispatched` with a new token and a lease of
 `threads.tools.builtin_lease_seconds`; nothing waits for it. The holder renews the lease
-while the tool runs, a third of the lease apart, and confirms the claim once more before
-it records the result. A claim another process took over is lost: the run is cancelled
-and its result left to the new holder.
+while the tool runs, a third of the lease apart, and keeps its result on the turn's record
+only while its token holds the claim. A claim another process took over is lost: the run is
+cancelled and its result left to the new holder. Each step is a `Lease` command the turn's
+record decides (`turn_control`); a null lease is never a claim.
 
 Once a lease runs out, because its process stopped or stalled, the next sweep of any
 process takes the turn over with a newer token. Effects carry the token, so their owner
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.domain.lifecycles import TurnEvent
+from dmw.threads.domain.turn_control import Lease, LeaseStep, Verdict
 from dmw.threads.events import publish_state_changed
 
 if TYPE_CHECKING:
@@ -30,8 +31,8 @@ if TYPE_CHECKING:
 
     from dmw.kernel.events import EventBus
     from dmw.kernel.fencing import FencingToken
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
 
 _logger: Final = logging.getLogger(__name__)
 _RENEWALS_PER_LEASE: Final = 3
@@ -65,52 +66,46 @@ class BuiltinTurnClaims:
         self._now = now
 
     async def claim_queued(self, turn: TurnRecord) -> BuiltinTurnClaim | None:
-        """Claim a queued built-in turn; `None` if another task or process did first."""
-        token = await self._storage.turns.next_fencing_token()
-        now = self._now()
-        claimed = await self._storage.turns.transition(
-            turn,
-            TurnEvent.DISPATCH,
-            now=now,
-            changes={
-                "dispatched_at": now,
-                "lease_token": token.value,
-                "lease_expires_at": now + self._lease,
-            },
-        )
-        if claimed is None:
-            return None
-        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
-        return BuiltinTurnClaim(claimed, token)
+        """Claim a queued built-in turn; `None` if another task or process did first, or its
+        result was decided (a cancel)."""
+        claim = await self._claimed(turn, LeaseStep.CLAIM)
+        if claim is not None:
+            await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
+        return claim
 
     async def expired(self) -> list[TurnRecord]:
         """Built-in turns whose lease has run out, to take over one at a time."""
-        return await self._storage.turns.list_expired_leases(self._now())
+        return await self._storage.turns.expired_claims(self._now())
 
     async def take_over(self, turn: TurnRecord) -> BuiltinTurnClaim | None:
         """Claim `turn`, read as expired, with a newer token; `None` if another process
-        took it first. Take a turn over only when it can be recovered at once, so that
-        its holder renews the new lease from the start."""
-        token = await self._storage.turns.next_fencing_token()
-        now = self._now()
-        taken = await self._storage.turns.take_over_lease(
-            turn, token=token, expires_at=now + self._lease, now=now
-        )
-        if taken is None:
-            return None
-        _logger.warning(
-            "Took over a built-in turn whose lease ran out",
-            extra=log_fields(turn_id=str(turn.turn_id), fencing_token=token.value),
-        )
-        return BuiltinTurnClaim(taken, token)
+        took it first, or its result is kept (to be delivered, never run). Take a turn over
+        only when it can be recovered at once, so that its holder renews the new lease from
+        the start."""
+        claim = await self._claimed(turn, LeaseStep.TAKE_OVER)
+        if claim is not None:
+            _logger.warning(
+                "Took over a built-in turn whose lease ran out",
+                extra=log_fields(turn_id=str(turn.turn_id), fencing_token=claim.token.value),
+            )
+        return claim
 
     async def confirm(self, claim: BuiltinTurnClaim) -> TurnRecord | None:
-        """Renew the lease for one more period and return the turn as it is now, to record
-        its result on; `None` if another claim holds the turn."""
+        """Renew the lease for one more period and return the turn as it is now; `None` if
+        another claim holds the turn or its result is kept."""
         now = self._now()
-        return await self._storage.turns.renew_lease(
-            claim.turn.turn_id, token=claim.token, expires_at=now + self._lease, now=now
-        )
+        renew = Lease(LeaseStep.RENEW, claim.token, now + self._lease)
+        decision = await self._storage.turns.apply(claim.turn.turn_id, renew, now=now)
+        return decision.record if decision.verdict is Verdict.APPLIED else None
+
+    async def _claimed(self, turn: TurnRecord, step: LeaseStep) -> BuiltinTurnClaim | None:
+        token = await self._storage.turns.next_fencing_token()
+        now = self._now()
+        lease = Lease(step, token, now + self._lease)
+        decision = await self._storage.turns.apply(turn.turn_id, lease, now=now)
+        if decision.verdict is not Verdict.APPLIED:
+            return None
+        return BuiltinTurnClaim(decision.record, token)
 
     @contextlib.asynccontextmanager
     async def held(self, claim: BuiltinTurnClaim) -> AsyncIterator[None]:

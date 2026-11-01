@@ -1,9 +1,11 @@
 """Handling the messages a connector sends about one turn (connector-protocol.md, Messages;
 T-11).
 
-Every reliable message is handled idempotently by its natural key: a repeated
-`turn.finished` finds its entry and is acknowledged with the same number; a repeated
-`turn.accepted` finds the record running already.
+Each message becomes a command the turn's record decides (`turn_control`), with the
+connector, attempt and answered frame as its evidence; nothing here writes the record. Every
+reliable message is handled idempotently: a repeated `turn.finished` finds its entry and is
+acknowledged with the same number; a repeated `turn.accepted` finds the record running; an
+answer to an older `turn.start` moves nothing.
 """
 
 from __future__ import annotations
@@ -14,20 +16,28 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_ownership import require_connector_owner
-from dmw.threads.domain.lifecycles import TurnEvent, TurnState
+from dmw.threads.domain.thread_status import WaitKind
+from dmw.threads.domain.turn_control import (
+    Accept,
+    FinalRejection,
+    Requeue,
+    ServerEnd,
+    StartReply,
+    Verdict,
+)
 from dmw.threads.events import ApprovedTurnStarted, TurnProgressed, publish_state_changed
 from dmw.threads.protocol.connector_messages import (
     CancelAcknowledgement,
     ReportedTurnState,
 )
 from dmw.threads.protocol.tool_turns import ToolTurnFinished
-from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import AgentSessionKey
+    from dmw.kernel.ids import AgentSessionKey, ConnectorId
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.handlers import HandlerParts
-    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.protocol.connector_messages import (
         TurnCancelAckMessage,
         TurnFinishedMessage,
@@ -55,88 +65,73 @@ class TurnMessages:
     def __init__(self, parts: HandlerParts) -> None:
         self._parts = parts
 
-    async def accept(self, turn: TurnRecord) -> TurnRecord | None:
-        """A `dispatched` turn is running: on `turn.accepted`, or on a first tool call from
-        its own agent session (mcp-endpoint.md, step 2). `None` if another task moved it
-        first. A turn that waited for its tool's approval starts work with no entry of its own:
-        it is accepted under the lock snoozes are checked and written under, so its start time
-        follows every snooze written while it waited and precedes every later one (Sol r3, r4),
-        and that time wakes the snoozes (F44)."""
+    async def accept(
+        self, turn: TurnRecord, connector_id: ConnectorId | None, attempt: int | None = None
+    ) -> TurnRecord | None:
+        """The connector started the turn: on `turn.accepted`, `turn.status` running, or a
+        first tool call from its own agent session (mcp-endpoint.md, step 2; no connector).
+        The running record, or `None` if the record did not move it; one whose result was
+        decided or that is being cancelled gets `turn.cancel` instead. A turn that waited for
+        its tool's approval starts work with no entry of its own: it is accepted under the
+        lock snoozes are checked and written under, so its start time follows every snooze
+        written while it waited and precedes every later one (Sol r3, r4), and that time
+        wakes the snoozes (F44)."""
         parts = self._parts
+        command = Accept(connector_id, attempt)
         if not turn.awaiting_approval:
-            # A turn that waited for a free slot no longer waits (X-2).
-            no_wait = {"waiting_for_slot_since": None} if turn.waiting_for_slot_since else {}
-            accepted = await self._move(
-                turn, TurnEvent.ACCEPTED, {"accepted_at": parts.now(), **no_wait}
-            )
-            if accepted is not None:
-                await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
-            return accepted
-        async with parts.runner.locks.held(turn.thread_id):
-            started_at = parts.now()
-            accepted = await self._move(
-                turn,
-                TurnEvent.ACCEPTED,
-                {"accepted_at": started_at, "awaiting_approval": False, "pending_approval": None},
-            )
-        if accepted is not None:
-            await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
+            decision = await parts.storage.turns.apply(turn.turn_id, command, now=parts.now())
+        else:
+            async with parts.runner.locks.held(turn.thread_id):
+                decision = await parts.storage.turns.apply(turn.turn_id, command, now=parts.now())
+        if decision.cancel_at is not None:
+            await parts.hub.send_cancel(decision.cancel_at, turn.turn_id)
+        if decision.verdict is not Verdict.APPLIED:
+            return None
+        await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
+        started_at = decision.record.accepted_at
+        if turn.awaiting_approval and started_at is not None:
             await parts.events.publish(ApprovedTurnStarted(thread_id=turn.thread_id, at=started_at))
-        return accepted
+        return decision.record
 
-    async def accepted(self, connection: ConnectorConnection, turn_id: TurnId) -> None:
+    async def accepted(
+        self, connection: ConnectorConnection, turn_id: TurnId, attempt: int
+    ) -> None:
         turn = await self.turn_of(connection, turn_id)
-        if turn is not None and turn.state is TurnState.DISPATCHED:
-            await self.accept(turn)
+        if turn is not None:
+            await self.accept(turn, connection.connector_id, attempt)
 
     async def rejected(self, connection: ConnectorConnection, message: TurnRejectedMessage) -> None:
         parts = self._parts
         rejection = message.payload
         turn = await self.turn_of(connection, TurnId.parse(rejection.turn_id))
-        if turn is None or turn.state is not TurnState.DISPATCHED:
+        if turn is None:
             return
-        if turn.attempt != rejection.attempt:
-            return  # a late answer to an earlier attempt
+        reply = StartReply(connection.connector_id, rejection.attempt, message.in_reply_to)
+        error = error_from_problem(rejection.problem)
         if rejection.retriable:
             # Why it waits, one reason at a time: a tool version waiting for its owner's
             # approval, with the request the connector holds for the Thread to show (TA-6), or
             # a connector with no free slot for it now, since it first said so (X-2).
-            code = error_from_problem(rejection.problem).code
-            waits = code is ErrorCode.TOOL_CONSENT_REQUIRED
-            pending = rejection.pending_approval if waits else None
-            slot_since = (
-                (turn.waiting_for_slot_since or parts.now())
-                if code is ErrorCode.CONNECTOR_BUSY
-                else None
-            )
-            moved = await self._move(
-                turn,
-                TurnEvent.REJECTED_RETRIABLE,
-                {
-                    "attempt": turn.attempt + 1,
-                    "awaiting_approval": waits,
-                    "pending_approval": pending.model_dump(mode="json") if pending else None,
-                    "waiting_for_slot_since": slot_since,
-                },
-            )
-            if moved is not None:
-                parts.sender.hold_back(
-                    turn.turn_id, parts.now() + parts.hub.policy.busy_retry_after
-                )
-                if (
-                    waits != turn.awaiting_approval
-                    or _shown(pending) != _shown(turn.pending_approval)
-                    or slot_since != turn.waiting_for_slot_since
-                ):
-                    await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
+            wait = _WAITS.get(error.code)
+            pending = rejection.pending_approval if wait is WaitKind.APPROVAL else None
+            requeue = Requeue(reply, wait, pending)
+            decision = await parts.storage.turns.apply(turn.turn_id, requeue, now=parts.now())
+            if decision.verdict is not Verdict.APPLIED:
+                return
+            parts.sender.hold_back(turn.turn_id, parts.now() + parts.hub.policy.busy_retry_after)
+            requeued = decision.record
+            if (
+                requeued.awaiting_approval != turn.awaiting_approval
+                or _shown(requeued.pending_approval) != _shown(turn.pending_approval)
+                or requeued.waiting_for_slot_since != turn.waiting_for_slot_since
+            ):
+                await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
             return
-        failed = await self._move(turn, TurnEvent.SERVER_FAILED, {})
-        if failed is None:
+        unsent = await parts.results.server_completion(turn, error, TurnOutcome.FAILED)
+        if await parts.results.keep(turn, unsent, FinalRejection(reply)) is None:
             return
-        error = error_from_problem(rejection.problem)
         if error.code is ErrorCode.AGENT_SESSION_UNAVAILABLE and turn.session_key is not None:
             await self._forget_session(turn.session_key)
-        await parts.results.fail(failed, error, provider_contact=ProviderContact.NONE)
         await parts.runner.advance(turn.thread_id)
 
     async def status(self, connection: ConnectorConnection, message: TurnStatusMessage) -> None:
@@ -145,11 +140,9 @@ class TurnMessages:
             return
         match message.payload.state:
             case ReportedTurnState.DELIVERED | ReportedTurnState.UNKNOWN:
-                if turn.finished_entry is None:
-                    await self.interrupted(turn)
+                await self.interrupted(turn)
             case _:
-                if turn.state is TurnState.DISPATCHED:
-                    await self.accept(turn)
+                await self.accept(turn, connection.connector_id)
 
     async def progress(self, connection: ConnectorConnection, message: TurnProgressMessage) -> None:
         progress = message.payload
@@ -200,26 +193,24 @@ class TurnMessages:
         if message.payload.state is not CancelAcknowledgement.UNKNOWN:
             return
         turn = await self.turn_of(connection, TurnId.parse(message.payload.turn_id))
-        if turn is None or turn.state is not TurnState.CANCELLING or turn.accepted_at is not None:
+        if turn is None:
             return
-        await self._parts.results.fail(
-            turn,
-            DmwError(ErrorCode.TURN_INTERRUPTED, "The connector never started the turn."),
-            provider_contact=ProviderContact.NONE,
-            outcome=TurnOutcome.CANCELLED,
-        )
-        await self._parts.runner.advance(turn.thread_id)
+        never = DmwError(ErrorCode.TURN_INTERRUPTED, "The connector never started the turn.")
+        end = ServerEnd(never_started=True)
+        results = self._parts.results
+        if await results.fail(turn, never, outcome=TurnOutcome.CANCELLED, end=end) is not None:
+            await self._parts.runner.advance(turn.thread_id)
 
-    async def interrupted(self, turn: TurnRecord) -> None:
-        await self._parts.results.fail(
-            turn,
-            DmwError(
-                ErrorCode.TURN_INTERRUPTED,
-                "The connector no longer runs this turn; it may have reached the provider.",
-            ),
-            provider_contact=ProviderContact.POSSIBLE,
+    async def interrupted(self, turn: TurnRecord, *, sent_only: bool = False) -> None:
+        """The connector no longer runs the turn: `turn_interrupted`, and its provider may
+        have been reached."""
+        lost = DmwError(
+            ErrorCode.TURN_INTERRUPTED,
+            "The connector no longer runs this turn; it may have reached the provider.",
         )
-        await self._parts.runner.advance(turn.thread_id)
+        end = ServerEnd(sent_only=sent_only)
+        if await self._parts.results.fail(turn, lost, end=end) is not None:
+            await self._parts.runner.advance(turn.thread_id)
 
     async def turn_of(self, connection: ConnectorConnection, turn_id: TurnId) -> TurnRecord | None:
         turn = await self._parts.storage.turns.find(turn_id)
@@ -235,12 +226,12 @@ class TurnMessages:
         )
         await parts.tokens.revoke_session(key)
 
-    async def _move(
-        self, turn: TurnRecord, event: TurnEvent, changes: dict[str, object]
-    ) -> TurnRecord | None:
-        return await self._parts.storage.turns.transition(
-            turn, event, now=self._parts.now(), changes=changes
-        )
+
+_WAITS = {
+    ErrorCode.TOOL_CONSENT_REQUIRED: WaitKind.APPROVAL,
+    ErrorCode.CONNECTOR_BUSY: WaitKind.SLOT,
+}
+"""What a retriable rejection's turn waits for, by its code; others wait for nothing."""
 
 
 def _shown(pending: PendingToolApproval | None) -> object:

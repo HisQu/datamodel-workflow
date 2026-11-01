@@ -1,10 +1,11 @@
 """Handling each message a connector sends (connector-protocol.md, Messages; T-11).
 
 The messages about one turn are handled in `turn_messages.py`. On `connector.hello` the
-server reconciles every turn it holds for the connector: listed as running stays running; a
-pending result is waited for; `dispatched` and not listed is sent again (same attempt);
-`running` and neither listed nor pending failed with `turn_interrupted` and
-`provider_contact: possible`, and is never repeated by itself.
+server reconciles every turn it holds for the connector: each listed as running counts as
+accepted, so a `dispatched` one runs and one whose result was decided, or that is being
+cancelled, gets `turn.cancel`; a pending result is waited for; `dispatched` and not listed
+is offered again (same attempt); `running` and neither listed nor pending failed with
+`turn_interrupted` and `provider_contact: possible`, and is never repeated by itself.
 """
 
 from __future__ import annotations
@@ -38,7 +39,6 @@ from dmw.threads.protocol.connector_messages import (
 )
 from dmw.threads.protocol.envelope import ErrorMessage
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
-from dmw.threads.protocol.turns import ProviderContact
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -48,8 +48,8 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.hub import ConnectorHub
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.protocol.connector_messages import (
         AgentSessionClosedReason,
@@ -105,7 +105,10 @@ class MessageHandlers:
                     outbound.capabilities_ack(self._parts.now(), message.message_id)
                 )
             case TurnAcceptedMessage():
-                await self._turns.accepted(connection, TurnId.parse(message.payload.turn_id))
+                accepted = message.payload
+                await self._turns.accepted(
+                    connection, TurnId.parse(accepted.turn_id), accepted.attempt
+                )
             case TurnRejectedMessage():
                 await self._turns.rejected(connection, message)
             case TurnStatusMessage():
@@ -138,8 +141,9 @@ class MessageHandlers:
                 )
 
     async def accept(self, turn: TurnRecord) -> TurnRecord | None:
-        """A `dispatched` turn is running (`TurnMessages.accept`)."""
-        return await self._turns.accept(turn)
+        """A first tool call from the turn's own agent session accepts it
+        (`TurnMessages.accept`)."""
+        return await self._turns.accept(turn, None)
 
     async def _check_ownership(
         self, connection: ConnectorConnection, message: ConnectorToServerMessage
@@ -181,18 +185,18 @@ class MessageHandlers:
             _OPEN_STATES, connector_id=connection.connector_id
         ):
             turn_text = str(turn.turn_id)
-            if turn_text in running:
-                if turn.state is TurnState.DISPATCHED:
-                    await self._turns.accept(turn)
-                elif turn.state is TurnState.CANCELLING:
-                    await parts.hub.send_cancel_again(connection, turn.turn_id)
-            elif turn_text in pending:
+            if turn_text in running or turn_text in pending:
                 continue
-            elif turn.state is TurnState.DISPATCHED:
-                await parts.sender.send(connection, turn, first=False)
+            if turn.state is TurnState.DISPATCHED:
+                await parts.sender.offer(connection, turn)
             else:
-                await self._turns.interrupted(turn)
-        await parts.hub.cancel_finished(connection, running)
+                await self._turns.interrupted(turn, sent_only=True)
+        # One rule with `turn.accepted`: a turn whose result was recorded, such as one refused
+        # after its send (SOT-01b), or one being cancelled, gets `turn.cancel`.
+        for turn_text in running:
+            listed = await parts.storage.turns.find(TurnId.parse(turn_text))
+            if listed is not None:
+                await self._turns.accept(listed, connection.connector_id)
         live_sessions = set(hello.live_agent_sessions)
         for session in await parts.storage.sessions.active_of_connector(connection.connector_id):
             key = AgentSessionKey(session.session_key)
@@ -276,9 +280,7 @@ class MessageHandlers:
             (TurnState.QUEUED, *_OPEN_STATES), connector_id=connector_id
         ):
             await parts.results.fail(
-                turn,
-                DmwError(ErrorCode.CONNECTOR_REVOKED, "The host's connector was revoked."),
-                provider_contact=ProviderContact.POSSIBLE,
+                turn, DmwError(ErrorCode.CONNECTOR_REVOKED, "The host's connector was revoked.")
             )
             await parts.runner.advance(turn.thread_id)
 

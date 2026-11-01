@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.answering import (
     DECIDE_RESULTS_RESPONSE,
     REVIEW_MEMORY_RESPONSE,
@@ -20,17 +21,13 @@ from dmw.threads.domain.answering import (
     request_audience,
 )
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
-from dmw.threads.domain.lifecycles import TurnEvent, TurnState
+from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnEvent
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads.domain.turn_control import Cancel, Verdict
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
-from dmw.threads.protocol.turns import (
-    AgentSetupKind,
-    ProviderContact,
-    TurnKind,
-    TurnOutcome,
-)
+from dmw.threads.protocol.turns import AgentSetupKind, TurnKind, TurnOutcome
 from dmw.threads.services.output_checks.human import check_human_output
 from dmw.threads.services.thread_actions.agent_talks import checked_talk
 from dmw.threads.services.thread_actions.human_responses import (
@@ -65,7 +62,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.message_entries import Mention
     from dmw.threads.domain.turn_entries import StructuredOutput
-    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.agent_talks import TalkRequest
@@ -80,6 +77,8 @@ if TYPE_CHECKING:
     from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
+_PARTICIPANT: Final = "participant"
+"""A cancel's reason on the record: a participant asked for it."""
 MESSAGE_KEY_PREFIX: Final = "message:"
 TURN_REQUEST_KEY_PREFIX: Final = "turn-request:"
 HUMAN_INPUT_KEY_PREFIX: Final = "human-input:"
@@ -282,8 +281,10 @@ class Conversation:
         return entry
 
     async def cancel_turn(self, thread_id: ThreadId, turn_id: TurnId, actor: UserId) -> TurnRecord:
-        """Cancel a turn: at once if it was never sent, otherwise through the connector,
-        whose result then finishes it. Cancelling a cancelling turn changes nothing."""
+        """Cancel a turn: at once if it was never sent, its result kept on its record before
+        any send can take it (M3, `cancelled`, `provider_contact: none`); otherwise through
+        the connector, whose result then finishes it. A turn being cancelled, or whose result
+        was decided, is left as it is."""
         context = self._context
         loaded = await context.runner.load(thread_id)
         require_writer(loaded.view, actor)
@@ -294,33 +295,31 @@ class Conversation:
                 "This Thread has no turn with this ID.",
                 details={"resource_kind": "turn", "turn_id": str(turn_id)},
             )
-        if turn.state is TurnState.CANCELLING:
-            return turn
-        moved = await context.storage.turns.transition(
+        unsent = await context.results.server_completion(
             turn,
-            TurnEvent.CANCEL,
-            now=context.now(),
-            changes={"cancel_reason": "participant"},
+            DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "Cancelled before it was sent."),
+            TurnOutcome.CANCELLED,
         )
-        if moved is None:
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "The turn moved on while it was being cancelled; read it again.",
-                details={"turn_id": str(turn_id)},
-            )
+        decision = await context.storage.turns.apply(
+            turn_id, Cancel(_PARTICIPANT, unsent), now=context.now()
+        )
+        if decision.verdict is not Verdict.APPLIED:
+            if decision.record.state.is_final:
+                raise IllegalStateTransitionError(
+                    state_machine_name=TURN_STATE_MACHINE.name,
+                    state=decision.record.state,
+                    event=TurnEvent.CANCEL,
+                    allowed_events=frozenset(),
+                )
+            return decision.record
         await publish_state_changed(context.events, context.storage.threads, thread_id)
-        if moved.state is TurnState.CANCELLED:
-            await context.results.fail(
-                moved,
-                DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "Cancelled before it was sent."),
-                provider_contact=ProviderContact.NONE,
-                outcome=TurnOutcome.CANCELLED,
-            )
+        if decision.cancel_at is not None:
+            await context.require_hub().send_cancel(decision.cancel_at, turn_id)
+        elif decision.record.completion is not None:
+            await context.results.deliver(decision.record)
             await context.runner.advance(thread_id)
-        else:
-            await context.require_hub().cancel_turn(moved)
         found = await context.storage.turns.find(turn_id)
-        return found if found is not None else moved
+        return found if found is not None else decision.record
 
     async def record_human_input(  # noqa: PLR0913 - keyword-only facts of one answer
         self,

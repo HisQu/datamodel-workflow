@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalChoice
     from dmw.threads.services.turns.runner import Runner
 

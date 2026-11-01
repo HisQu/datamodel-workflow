@@ -1,10 +1,11 @@
 """Sending turns to the host's connector (threads.md T-11; connector-protocol.md).
 
 A queued turn of a live Thread is dispatched when its attached connector is online: the
-record moves to `dispatched` first, then `turn.start` goes out. A `fresh`, `isolated` or
-`resume` session gets its agent session record and a new MCP token scoped to it; a
-`continue` turn gets none. Re-sending keeps the turn ID and attempt; `attempt` grows only after a
-retriable rejection.
+turn's record grants each `turn.start` first (`Offer`, moving it to `dispatched` the first
+time), then the frame goes out, named by the message ID the record keeps. A `fresh`,
+`isolated` or `resume` session gets its agent session record and a new MCP token scoped to
+it; a `continue` turn gets none. Re-sending keeps the turn ID and attempt; `attempt` grows
+only after a retriable rejection.
 
 A tool run an agent turn called (`called_in`) goes to that turn's connector, not to the
 Thread's current one, while that turn runs; once it has ended, the run fails unstarted.
@@ -23,14 +24,15 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import UPLOADED_VALUE_KINDS, ToolRuntime
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, TurnId
+from dmw.kernel.ids import AgentSessionKey, TurnId, generate_uuid7
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.input_features import unagreed_input
 from dmw.threads.connector_hub.tool_offers import ToolOffers
 from dmw.threads.connector_hub.tool_uploads import upload_declaration
-from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEvent, TurnState
+from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads.domain.turn_control import Offer, Verdict
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
 from dmw.threads.frozen_scopes.models import holds_statements
@@ -53,11 +55,7 @@ from dmw.threads.protocol.tool_turns import (
     ToolTurnStart,
     tool_input_digest,
 )
-from dmw.threads.protocol.turns import (
-    McpAccess,
-    ProviderContact,
-    TurnStart,
-)
+from dmw.threads.protocol.turns import McpAccess, TurnStart
 from dmw.threads.protocol.values import format_timestamp
 
 if TYPE_CHECKING:
@@ -69,8 +67,8 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.tool_offers import ToolFiles
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import (
         ParticipantDirectory,
         SessionTokens,
@@ -163,7 +161,7 @@ class TurnSender:
             if connection is None:
                 continue
             self._not_before.pop(turn.turn_id, None)
-            await self._send(connection, turn, request, first=True)
+            await self._send(connection, turn, request)
 
     async def _caller_connection(
         self, turn: TurnRecord, called_in: str
@@ -188,48 +186,40 @@ class TurnSender:
                 "run does not start.",
                 details={"called_in": called_in},
             ),
-            provider_contact=ProviderContact.NONE,
         )
         await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
         return None
 
-    async def send(self, connection: ConnectorConnection, turn: TurnRecord, *, first: bool) -> None:
-        """Send `turn.start`: the first time after moving the record to `dispatched`;
-        again with the same attempt for a turn already dispatched to this connector."""
-        await self._send(connection, turn, await self._request(turn), first=first)
+    async def offer(self, connection: ConnectorConnection, turn: TurnRecord) -> None:
+        """Send `turn.start` if the turn's record grants it: the first time from `queued`, or
+        again with the same attempt from `dispatched` to the same connector before it answered.
+        The record decides, so a resend read before a cancel, an acceptance or a requeue
+        sends nothing (T-11)."""
+        await self._send(connection, turn, await self._request(turn))
 
     async def _send(
         self,
         connection: ConnectorConnection,
         turn: TurnRecord,
         request: TurnRequestedPayload | ToolTurnRequestedPayload,
-        *,
-        first: bool,
     ) -> None:
         # Every send passes here, a retry and a reconnect's too (`TurnAccess`).
-        if await self._access.refusal(turn.turn_id, sent_before=not first) is not None:
+        sent_before = turn.state is TurnState.DISPATCHED
+        if await self._access.refusal(turn.turn_id, sent_before=sent_before) is not None:
             return
-        now = self._now()
         if isinstance(request, ToolTurnRequestedPayload):
-            await self._send_tool_turn(connection, turn, request, first=first)
+            await self._send_tool_turn(connection, turn, request)
             return
         unagreed = unagreed_input(request, connection.features)
         if unagreed is not None:
-            await self._results.fail(turn, unagreed, provider_contact=ProviderContact.NONE)
+            await self._results.fail(turn, unagreed)
             await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
             return
-        if first:
-            moved = await self._storage.turns.transition(
-                turn,
-                TurnEvent.DISPATCH,
-                now=now,
-                changes={"connector_id": connection.connector_id.value, "dispatched_at": now},
-            )
-            if moved is None:
-                return
-            turn = moved
-        else:
-            await self._storage.turns.update_details(turn.turn_id, {"dispatched_at": now}, now)
+        granted = await self._grant(connection, turn)
+        if granted is None:
+            return
+        turn, start_message = granted
+        now = self._now()
         mcp = await self._session_access(connection, turn, request)
         start = TurnStart(
             turn_id=str(turn.turn_id),
@@ -250,18 +240,32 @@ class TurnSender:
             mcp=mcp,
             agent_setup=request.agent_setup,
         )
-        await connection.send(outbound.turn_start(now, start))
+        await connection.send(outbound.turn_start(now, start, start_message))
         await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
+
+    async def _grant(
+        self, connection: ConnectorConnection, turn: TurnRecord
+    ) -> tuple[TurnRecord, str] | None:
+        """The record as it grants the `turn.start` frame, with that frame's message ID;
+        `None` if it grants none."""
+        start_message = str(generate_uuid7())
+        offer = Offer(
+            connection.connector_id,
+            turn.attempt,
+            resend=turn.state is TurnState.DISPATCHED,
+            start_message=start_message,
+        )
+        decision = await self._storage.turns.apply(turn.turn_id, offer, now=self._now())
+        if decision.verdict is not Verdict.APPLIED:
+            return None
+        return decision.record, start_message
 
     async def _send_tool_turn(
         self,
         connection: ConnectorConnection,
         turn: TurnRecord,
         request: ToolTurnRequestedPayload,
-        *,
-        first: bool,
     ) -> None:
-        now = self._now()
         if TOOL_RUNS_FEATURE not in connection.features or not isinstance(
             request.route, ToolRuntimeRoute
         ):
@@ -355,23 +359,16 @@ class TurnSender:
             limits=run.limits,
             run_digest=run.run_digest,
         )
-        # Before the turn moves to dispatched, so nothing after the move can fail on them.
+        # Before the record grants the frame, so nothing after it can fail on them.
         provenance = await self._offers.provenance(reference)
         library = await self._offers.library(
             CollectionVersionRef.parse(request.versions_used.content_version), reference
         )
-        if first:
-            moved = await self._storage.turns.transition(
-                turn,
-                TurnEvent.DISPATCH,
-                now=now,
-                changes={"connector_id": connection.connector_id.value, "dispatched_at": now},
-            )
-            if moved is None:
-                return
-            turn = moved
-        else:
-            await self._storage.turns.update_details(turn.turn_id, {"dispatched_at": now}, now)
+        granted = await self._grant(connection, turn)
+        if granted is None:
+            return
+        turn, start_message = granted
+        now = self._now()
         access = (
             await self._output_upload(turn, connection)
             if has_scopes or any(kind in UPLOADED_VALUE_KINDS for kind in run.outputs.values())
@@ -401,7 +398,7 @@ class TurnSender:
             if TOOL_RUNS_IN_TURN_FEATURE in connection.features
             else None,
         )
-        await connection.send(outbound.turn_start(now, start))
+        await connection.send(outbound.turn_start(now, start, start_message))
         await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
 
     async def _refuse_older_connector(
@@ -420,7 +417,6 @@ class TurnSender:
                     "connector_id": str(connection.connector_id),
                 },
             ),
-            provider_contact=ProviderContact.NONE,
         )
 
     async def _output_upload(
