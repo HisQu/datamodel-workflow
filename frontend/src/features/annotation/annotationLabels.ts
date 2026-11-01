@@ -9,18 +9,14 @@ export interface AnnotationLabelOption {
   barColor: string;
 }
 
-/**
- * generate a color scheme for an annotation label based on its name by hashing it to a hue value and using that to generate HSL colors. Note that since this is agnostic to the current label-list, deprecated labels will still be assigned a color scheme, but they will not be displayed in the label selection dropdown.
- * @param labelName the name of the annotation label
- * @returns the color scheme for the annotation label
- */
-export function getAnnotationLabelOption(labelName: string): AnnotationLabelOption {
-  const normalizedName = labelName || "Annotation";
-  const hash = fnv1a32(normalizedName);
-  const hue = hash % 360;
+/** Where a label list's colours start, and how far apart its labels' hues lie: the golden angle,
+ * so however long the list, neighbours and near-neighbours never look alike. */
+const FIRST_HUE = 210;
+const GOLDEN_ANGLE = 137.508;
 
+function optionOfHue(name: string, hue: number): AnnotationLabelOption {
   return {
-    name: normalizedName,
+    name,
     backgroundColor: `hsl(${hue} 82% 94%)`,
     textColor: `hsl(${hue} 72% 24%)`,
     borderColor: `hsl(${hue} 70% 78%)`,
@@ -29,8 +25,26 @@ export function getAnnotationLabelOption(labelName: string): AnnotationLabelOpti
   };
 }
 
+/**
+ * A label's colours from its name alone, for a label no list on screen names (a deprecated one,
+ * or one shown before its list loads): its name hashed to a hue. Two such labels may look alike.
+ * @param labelName the name of the annotation label
+ * @returns the color scheme for the annotation label
+ */
+export function getAnnotationLabelOption(labelName: string): AnnotationLabelOption {
+  const normalizedName = labelName || "Annotation";
+  return optionOfHue(normalizedName, fnv1a32(normalizedName) % 360);
+}
+
+/** A label list's labels, in its order, each coloured by its place in the list, so no two of a
+ * list's labels share a colour (R0-07: hashed names put Person and Place both in green). */
 export function createAnnotationLabelOptions(
   labelNames: readonly string[]
 ): AnnotationLabelOption[] {
-  return labelNames.map(getAnnotationLabelOption);
+  return labelNames.map((name, index) => optionOfHue(name || "Annotation", Math.round((FIRST_HUE + index * GOLDEN_ANGLE) % 360)));
+}
+
+/** The colours of label `name`: its list's, else its own from its name. */
+export function labelOptionIn(options: readonly AnnotationLabelOption[], name: string): AnnotationLabelOption {
+  return options.find((option) => option.name === name) ?? getAnnotationLabelOption(name);
 }

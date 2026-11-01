@@ -1050,9 +1050,11 @@ a result through one rule (`principal_curates`), the same for the routes and the
   (ADR-0026 Q8, Johannes: no deprecated route beside the steps).
 - A decided result with no subject (decided before this) stays history: nothing opens for it.
 
-**Web app.** A document's page shows "Added to this document": module B's content annotation
-sets and D's annotation results through `AnnotationSetView`, then D's instance-data results,
-each with its state; accepted first, proposals and closed results behind one toggle. A term's
+**Web app.** A document's page shows its text once, part by part (O-1; layout built provisionally,
+awaiting the orchestrator's decision): the spans of one annotation set on it (module B's content
+sets or D's annotation results, v1's span view), and beside each part the statements accepted on
+that version, each once (`DocumentParts`, `PartStatements`, `StatementSummary`). A statement and
+its words highlight each other; accepted first, proposals and closed results behind one toggle. A term's
 usage on the Data model ends with "In the data", by state. The Instances list page is gone: the
 review inbox lists what waits; its old address opens the inbox. A result keeps its page at
 `/data-model/instances/<thread>/<entry>` (NFR-16) and shows in its one view (`ResultView`:
