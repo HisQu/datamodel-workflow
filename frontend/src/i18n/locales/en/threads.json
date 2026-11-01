@@ -636,8 +636,7 @@
     "titleMatch": "Title"
   },
   "start": {
-    "coreReadOnly": "This is DMW's own project. For now it can only be read, so nothing can be started here. Start your work in <projects>one of your projects</projects>.",
-    "notPermitted": "New run needs a role that may propose changes in this project. A project administrator can change your role."
+    "coreReadOnly": "This is DMW's own project. For now it can only be read, so nothing can be started here. Start your work in <projects>one of your projects</projects>."
   },
   "status": {
     "approval": {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ListedGroup, SystemGroup } from "../../../api/access/accessModel";
-import { innerGroupOf, moveAbove, moveTargets, restoredPosition } from "./groupOrder";
+import type { ListedGroup, ListedPerson, SystemGroup } from "../../../api/access/accessModel";
+import { moveAbove, moveTargets, restoredPosition, viaGroups } from "./groupOrder";
 
 /** Fictional groups of the installation's list, first on top. */
 function group(groupId: string, options: { parentId?: string; system?: SystemGroup; manageable?: boolean } = {}): ListedGroup {
@@ -65,15 +65,14 @@ describe("moving a group in its list", () => {
 });
 
 // Spec: GR-2 and Sol critique C11: a group reaches the people of the groups inside it, and the
-// lists say through which one ("Historians via Student assistants").
+// lists say through which, as the server's `paths` give them (efcad949b).
 describe("whom a group reaches through a group inside it", () => {
-  const list = LIST.map((listed) =>
-    listed.groupId === "historians" ? { ...listed, memberIds: ["fictional-ada"] } : listed.groupId === "students" ? { ...listed, memberIds: ["fictional-hanna", "fictional-ada"] } : listed);
+  const person = (userId: string, paths: readonly (readonly string[])[]): ListedPerson => ({ userId, groupIds: ["historians"], itemCurations: [], manageable: false, paths });
+  const people = [person("fictional-hanna", [["historians", "students", "first-years"]]), person("fictional-ada", [])];
 
-  it("names the innermost listed group holding the person, and nothing for the group's own member", () => {
-    const via = innerGroupOf(list, "historians");
-    expect(via("fictional-hanna")).toBe("students");
-    expect(via("fictional-ada")).toBeNull();
-    expect(via("fictional-nobody")).toBeNull();
+  it("names the groups below the listed one down to the person's own, and nothing for its own member", () => {
+    expect(viaGroups(people, "fictional-hanna", "historians")).toEqual(["students", "first-years"]);
+    expect(viaGroups(people, "fictional-ada", "historians")).toBeNull();
+    expect(viaGroups(people, "fictional-nobody", "historians")).toBeNull();
   });
 });

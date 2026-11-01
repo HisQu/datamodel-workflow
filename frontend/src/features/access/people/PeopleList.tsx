@@ -8,7 +8,7 @@ import Field from "../../../ui/forms/Field";
 import ListCard from "../../../ui/layout/ListCard";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { GroupNamer } from "../model/groupNames";
-import { innerGroupOf } from "../model/groupOrder";
+import { viaGroups } from "../model/groupOrder";
 
 interface PeopleListProps {
   list: AccessList;
@@ -63,11 +63,11 @@ export default function PeopleList({ list, namer, onOpen, action, children }: Pe
                   <span className="flex flex-wrap items-center justify-end gap-1">
                     {person.groupIds.map((groupId) => {
                       // A group that reaches them through a group inside it says which, as its members' list does (Sol critique C11).
-                      const inner = innerGroupOf(list.groups, groupId)(person.userId);
+                      const inner = viaGroups(list.people, person.userId, groupId);
                       return (
                         <span key={groupId} className="inline-flex items-center gap-1">
                           <Chip>{namer.name(groupId)}</Chip>
-                          {inner === null ? null : <span className="app-text-muted text-xs">{t("access.via", { group: namer.name(inner) })}</span>}
+                          {inner === null ? null : <span className="app-text-muted text-xs">{t("access.via", { group: namer.path(inner) })}</span>}
                         </span>
                       );
                     })}
