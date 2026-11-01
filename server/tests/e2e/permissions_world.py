@@ -129,8 +129,13 @@ def _rule_change(api: _Api, admin: str, register: str) -> list[str]:
     project_settings = api.call("GET", settings_path, token=admin)
     rules = at(project_settings, "rules")
     assert isinstance(rules, dict)
-    hosted = {**rules, "personal_skills_in_shared_threads": True}
-    rule_change = {"rules": hosted, "reason": "Hosts may bring their own skills here."}
+    # The opposite of what the installation's defaults gave it, so it is a change either way.
+    flipped = not rules["personal_skills_in_shared_threads"]
+    changed = {**rules, "personal_skills_in_shared_threads": flipped}
+    reason = (
+        "Hosts may bring their own skills here." if flipped else "Shared Threads use shared skills."
+    )
+    rule_change = {"rules": changed, "reason": reason}
     api.call("PUT", settings_path, rule_change, token=admin)
     return [_text(kind) for kind in each(project_settings, "curatable_item_kinds")]
 
