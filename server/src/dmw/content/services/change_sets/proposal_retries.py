@@ -17,7 +17,11 @@ from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState, Keye
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.branch_operations import commit_on_branch, first_commit_after
 from dmw.content.versioning.ports import ReferenceUpdate
-from dmw.content.versioning.repository_layout import change_set_branch_reference
+from dmw.content.versioning.repository_layout import (
+    ChangeSetArchiveOutcome,
+    change_set_archive_reference,
+    change_set_branch_reference,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 
@@ -82,13 +86,19 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
 
 
 async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecord) -> None:
-    if record.proposal_ready or record.state is not ChangeSetState.OPEN:
+    """Make a pending proposal's branch at its base unless it exists or was closed: scrap
+    and merge close it in Git, leaving an archive ref, before they write the record."""
+    if not await _admitted(context, record):
         return
 
     def create_branch() -> None:
         store = context.open_store(record.collection_id)
         branch = change_set_branch_reference(record.change_set_id)
-        if store.read_reference(branch) is not None:
+        archives = (
+            change_set_archive_reference(record.change_set_id, outcome)
+            for outcome in ChangeSetArchiveOutcome
+        )
+        if any(store.read_reference(name) is not None for name in (branch, *archives)):
             return
         try:
             store.update_references(
@@ -123,19 +133,31 @@ async def commit_initial(
     store = context.open_store(record.collection_id)
     branch = change_set_branch_reference(record.change_set_id)
 
-    def commit_or_find() -> GitObjectId | None:
-        head = store.read_reference(branch)
-        if head != record.base_commit or commit is None:
-            return head
-        return commit_on_branch(
-            store,
-            branch=branch,
-            expected_head=record.base_commit,
-            changes=commit.changes,
-            description=commit.description,
-        )
+    async def commit_or_find() -> GitObjectId | None:
+        first = commit if commit is not None and await _admitted(context, record) else None
 
-    return await _tried_while_locked(lambda: in_worker_thread(commit_or_find))
+        def write() -> GitObjectId | None:
+            head = store.read_reference(branch)
+            if head != record.base_commit or first is None:
+                return head
+            return commit_on_branch(
+                store,
+                branch=branch,
+                expected_head=record.base_commit,
+                changes=first.changes,
+                description=first.description,
+            )
+
+        return await in_worker_thread(write)
+
+    return await _tried_while_locked(commit_or_find)
+
+
+async def _admitted(context: ContentContext, record: ChangeSetRecord) -> bool:
+    """Whether the proposal, read again now, is still pending and open for commits: only
+    then may its branch be made or its first commit written."""
+    current = await context.records.change_sets.find(record.change_set_id)
+    return current is not None and not current.proposal_ready and current.open_for_commits
 
 
 async def _tried_while_locked[ResultT](work: Callable[[], Awaitable[ResultT]]) -> ResultT:

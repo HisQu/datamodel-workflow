@@ -147,12 +147,17 @@ class ChangeSetRecord:
             history=(*self.history, entry),
         )
 
+    @property
+    def open_for_commits(self) -> bool:
+        """Open or sent back; a proposal's own first write needs only this (D-11)."""
+        return self.state in STATES_THAT_TAKE_COMMITS
+
     def require_takes_commits(self) -> None:
-        """`CONTENT_VERSION_CONFLICT` unless it is open or sent back and its proposal is
+        """`CONTENT_VERSION_CONFLICT` unless it is open for commits and its proposal is
         ready: until then it takes only its proposal's own first write (D-11)."""
-        if self.state in STATES_THAT_TAKE_COMMITS and self.proposal_ready:
+        if self.open_for_commits and self.proposal_ready:
             return
-        taking = self.state.value if self.proposal_ready else "an unfinished proposal"
+        taking = "an unfinished proposal" if self.open_for_commits else self.state.value
         raise DmwError(
             ErrorCode.CONTENT_VERSION_CONFLICT,
             f"A change set that is {taking} takes no commits.",
