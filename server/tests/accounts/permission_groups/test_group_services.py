@@ -23,6 +23,7 @@ from dmw.accounts.domain.permission_sets import Grant, Override, Permission, Sys
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from tests.accounts.support import (
+    CLIENT_ADDRESS,
     TEST_CURATABLE_ITEM_KINDS,
     create_project,
     invite_and_accept,
@@ -308,3 +309,26 @@ async def test_the_history_says_what_someone_held_at_a_time(
 
     assert Grant(Permission.PROPOSE) in then.held[pia.id]
     assert pia.id not in now.held
+
+
+async def test_suggestions_for_a_group_leave_out_its_members_and_need_managing_it(
+    accounts: AccountsModule,
+) -> None:
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    project = await create_project(accounts, ada, "Fictional letters")
+    dora = await invite_and_accept(accounts, ada, "dora.contributor", project=project)
+    contributors = await _starter(accounts, admin, project.id, SystemGroup.CONTRIBUTORS)
+    readers = await _starter(accounts, admin, project.id, SystemGroup.READERS)
+
+    for_readers = await accounts.group_members.suggest(admin, readers, "dora", CLIENT_ADDRESS)
+    for_contributors = await accounts.group_members.suggest(
+        admin, contributors, "dora", CLIENT_ADDRESS
+    )
+    by_dora = await _code(
+        accounts.group_members.suggest(principal_of(dora), readers, "dora", CLIENT_ADDRESS)
+    )
+
+    assert [suggestion.user_id for suggestion in for_readers] == [dora.id]
+    assert for_contributors == []
+    assert by_dora is ErrorCode.PERMISSION_DENIED

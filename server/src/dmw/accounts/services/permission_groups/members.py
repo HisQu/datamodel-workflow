@@ -15,6 +15,12 @@ from dmw.accounts.domain.group_management import (
     may_manage_person,
 )
 from dmw.accounts.domain.groups import GroupMember
+from dmw.accounts.domain.member_suggestions import (
+    MAXIMUM_SUGGESTIONS,
+    AccountSuggestion,
+    SuggestionQuery,
+    email_hint,
+)
 from dmw.accounts.domain.permission_history import PermissionChange
 from dmw.accounts.domain.permission_sets import (
     SystemGroup,
@@ -48,6 +54,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
+    from dmw.accounts.services.request_throttle import ClientAddress, RequestThrottle
     from dmw.kernel.ids import UserId
 
 
@@ -57,9 +64,17 @@ _WITHOUT_MEMBERS = frozenset({SystemGroup.EVERYONE})
 
 @final
 class GroupMemberService:
-    __slots__ = ("_access", "_clock", "_guard", "_history", "_reader", "_storage")
+    __slots__ = (
+        "_access",
+        "_clock",
+        "_guard",
+        "_history",
+        "_reader",
+        "_storage",
+        "_suggestion_throttle",
+    )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the module's services, by keyword
         self,
         *,
         storage: AccountRecords,
@@ -67,6 +82,7 @@ class GroupMemberService:
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
+        suggestion_throttle: RequestThrottle,
     ) -> None:
         self._storage = storage
         self._reader = reader
@@ -74,6 +90,36 @@ class GroupMemberService:
         self._clock = clock
         self._history = history
         self._guard = GroupGuard(storage=storage, reader=reader, access=access, clock=clock)
+        self._suggestion_throttle = suggestion_throttle
+
+    async def suggest(
+        self, principal: Principal, group_id: GroupId, typed: str, address: ClientAddress
+    ) -> list[AccountSuggestion]:
+        """Active accounts that match what was typed and aren't in the group yet, for putting
+        into it (F15): only for someone who may manage the group, so the installation's other
+        accounts stay hidden from everyone else. Nothing for a query shorter than a few
+        characters; `RATE_LIMITED` past the limit."""
+        state = await self._reader.whole()
+        group = existing_group(state, group_id)
+        await self._guard.require_scope(principal, group.project_id)
+        require_rank(state, principal, group_id, project_id=group.project_id)
+        if system_of(state, group_id) in _WITHOUT_MEMBERS:
+            raise invalid_value(
+                field="group_id", rule="everyone", message="Everyone is every account already."
+            )
+        query = SuggestionQuery.parse(typed)
+        if query is None:
+            return []
+        self._suggestion_throttle.admit(principal.user_id, address)
+        users = await self._storage.users.find_suggestions(
+            query, excluding=state.members.get(group_id, frozenset()), limit=MAXIMUM_SUGGESTIONS
+        )
+        return [
+            AccountSuggestion(
+                user_id=user.id, display_name=user.display_name, email_hint=email_hint(user.email)
+            )
+            for user in users
+        ]
 
     # ------------------------------------------------------------ the members
 

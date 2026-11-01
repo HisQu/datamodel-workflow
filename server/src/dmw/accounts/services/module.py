@@ -37,7 +37,6 @@ from dmw.accounts.services.invitations import InvitationService
 from dmw.accounts.services.legacy.access_control import LegacyAccessControl
 from dmw.accounts.services.legacy.group_access import GroupAccess
 from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
-from dmw.accounts.services.members import MemberService
 from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_groups.groups import PermissionGroupService
@@ -111,7 +110,6 @@ class AccountsModule:
     """Deleting, restoring and purging projects (F121, built provisionally)."""
     installation: InstallationService
     """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
-    members: MemberService
     curators: CuratorService
     access_lists: AccessListService
     """What the access screens read: each scope's list and a person's panel (revision 3)."""
@@ -392,11 +390,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             events=events,
         ),
         installation=installation,
-        members=MemberService(
-            storage=storage,
-            access=access,
-            suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
-        ),
         curators=curators,
         access_lists=AccessListService(
             storage=storage, reader=reader, access=access, curatable_kinds=curatable_item_kinds
@@ -405,7 +398,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             storage=storage, reader=reader, access=access, clock=clock, history=history
         ),
         group_members=GroupMemberService(
-            storage=storage, reader=reader, access=access, clock=clock, history=history
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            history=history,
+            suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
         ),
         group_lists=GroupListService(
             storage=storage, reader=reader, access=access, clock=clock, history=history

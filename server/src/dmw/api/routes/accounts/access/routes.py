@@ -10,7 +10,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 from http import HTTPStatus
 from typing import Final
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from dmw.accounts import GroupId, GroupName
 from dmw.api.problem_responses import problem_response_documentation
@@ -30,7 +30,10 @@ from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
+    client_address,
 )
+from dmw.api.routes.accounts.requests import MemberSuggestionQueryBody
+from dmw.api.routes.accounts.responses import AccountSuggestionBody
 from dmw.kernel.ids import ProjectId, UserId
 
 access_router = APIRouter(tags=["projects"])
@@ -258,6 +261,32 @@ async def add_group_member(
     await accounts.group_members.add_member(
         principal, GroupId.parse(group_id), UserId.parse(body.user_id)
     )
+
+
+@access_router.post(
+    "/accounts/groups/{group_id}/member-suggestions",
+    summary="Accounts to put into a group, matching what was typed (for its managers)",
+    description=(
+        "Active accounts not in the group yet, whose name has a word starting with the query "
+        "or whose email is the whole query. Each carries only its name and a masked email. A "
+        "query under three characters suggests nobody."
+    ),
+    responses={
+        **_RESPONSES,
+        429: problem_response_documentation("`rate_limited`: wait and try again."),
+    },
+)
+async def suggest_group_members(
+    group_id: str,
+    body: MemberSuggestionQueryBody,
+    request: Request,
+    principal: CurrentPrincipal,
+    accounts: Accounts,
+) -> list[AccountSuggestionBody]:
+    suggestions = await accounts.group_members.suggest(
+        principal, GroupId.parse(group_id), body.query, client_address(request)
+    )
+    return [AccountSuggestionBody.of(suggestion) for suggestion in suggestions]
 
 
 @access_router.delete(
