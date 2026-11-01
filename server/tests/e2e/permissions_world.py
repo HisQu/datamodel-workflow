@@ -1,5 +1,6 @@
-"""A fictional installation for the permissions pages (F133), staged through the real HTTP API
-of a running DMW stack, for `just sandbox walk` (S7) and the critique rounds' screenshots.
+"""A fictional installation for the permissions pages (groups as permission sets, accounts.md
+GS-1 to GS-6; the redesign's screens R3-3), staged through the real HTTP API of a running DMW
+stack, for `just sandbox walk` (S7) and the critique rounds' screenshots.
 
     python -m tests.e2e.permissions_world --sandbox-stage
 
@@ -134,9 +135,13 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
     # One rule changed with a reason, beside the ones still at the installation's defaults.
     rules = at(project_settings, "rules")
     assert isinstance(rules, dict)
-    released = {**rules, "release_roles": ["contributor", "project_administrator"]}
-    rule_change = {"rules": released, "reason": "Contributors release too."}
+    hosted = {**rules, "personal_skills_in_shared_threads": True}
+    rule_change = {"rules": hosted, "reason": "Hosts may bring their own skills here."}
     api.call("PUT", settings_path, rule_change, token=admin)
+
+    def grants(*permissions: str, curate: list[str] | None = None) -> list[dict[str, str | None]]:
+        plain = [{"permission": permission, "item_kind": None} for permission in permissions]
+        return plain + [{"permission": "curate", "item_kind": kind} for kind in curate or []]
 
     def group(name: str, parent: str | None = None) -> str:
         created = api.call(
@@ -144,45 +149,65 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         )
         return _text(at(created, "group_id"))
 
+    # Groups as permission sets (accounts.md GS-1 to GS-5), as the redesign's screens show them.
     historians = group("Historians")
     assistants = group("Student assistants", historians)
-    everyone = group("Everyone")
+    keys_reason = "Historians run the regest extraction on the server's keys."
+    historians_set = {"grants": grants("view", "propose", "server_keys"), "reason": keys_reason}
+    historians_grants = f"/accounts/groups/{historians}/grants"
+    api.call("PUT", historians_grants, historians_set, status=204, token=admin)
     reviewers = _text(
         at(
             api.call(
                 "POST",
                 f"/projects/{register}/groups",
-                {"name": "Reviewers"},
+                {"name": "Reviewers", "grants": grants("view", curate=kinds[2:3])},
                 status=201,
                 token=admin,
             ),
             "group_id",
         )
     )
-    # New accounts join "Everyone" from now on (GP-3), with a reason as every change.
-    records = each(api.call("GET", "/accounts/installation-settings", token=admin))
-    settings = at(records[-1], "settings")
-    assert isinstance(settings, dict)
-    change = {
-        "settings": {**settings, "new_account_groups": [everyone]},
-        "reason": "Everyone starts in the group Everyone.",
+    included = {"overrides": [{**grant, "override": "on"} for grant in grants(curate=kinds[:2])]}
+    inclusion = f"/projects/{register}/access/included/{historians}"
+    api.call("PUT", inclusion, included, status=204, token=admin)
+    access = api.call("GET", f"/projects/{register}/access", token=admin)
+    starter = {
+        _text(at(listed, "system")): _text(at(listed, "group_id"))
+        for listed in each(access, "groups")
+        if at(listed, "system") is not None
     }
-    api.call("PUT", "/accounts/installation-settings", change, token=admin)
+    contributors_set = {"grants": grants("view", "propose", "release")}
+    api.call(
+        "PUT",
+        f"/accounts/groups/{starter['contributors']}/grants",
+        contributors_set,
+        status=204,
+        token=admin,
+    )
+    order = [
+        starter["project_administrators"],
+        starter["curators"],
+        reviewers,
+        starter["contributors"],
+        historians,
+        starter["readers"],
+    ]
+    reorder = {"group_ids": order, "revision": at(access, "revision")}
+    api.call("PUT", f"/projects/{register}/access/order", reorder, token=admin)
 
-    roles = {LEAD: "project_administrator", READER: "reader", CONTRIBUTOR: "contributor"}
     users: dict[str, str] = {}
     for email, name in (LEAD, READER, CONTRIBUTOR, BY_GROUP, INNER_GROUP):
-        role = roles.get((email, name))
-        accepted = api.accept(
-            api.invite(admin, email, project=register if role else None, role=role or "reader"),
-            name,
-        )
+        accepted = api.accept(api.invite(admin, email, project=None), name)
         assert at(accepted, "user", "state") == "active", accepted
         users[email] = _text(at(accepted, "user", "id"))
     for group_id, email in (
+        (starter["project_administrators"], LEAD[0]),
+        (starter["readers"], READER[0]),
+        (starter["contributors"], CONTRIBUTOR[0]),
+        (reviewers, CONTRIBUTOR[0]),
         (historians, BY_GROUP[0]),
         (assistants, INNER_GROUP[0]),
-        (reviewers, CONTRIBUTOR[0]),
     ):
         api.call(
             "POST",
@@ -191,27 +216,6 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
             status=204,
             token=admin,
         )
-    api.call(
-        "PUT",
-        f"/projects/{register}/groups/{historians}/role",
-        {"role": "contributor"},
-        status=204,
-        token=admin,
-    )
-    api.call(
-        "PUT",
-        f"/projects/{register}/groups/{historians}/curation",
-        {"kinds": kinds[:2]},
-        status=204,
-        token=admin,
-    )
-    api.call(
-        "PUT",
-        f"/projects/{register}/groups/{reviewers}/curation",
-        {"kinds": kinds[2:3]},
-        status=204,
-        token=admin,
-    )
 
     sign_up = {
         "email": SIGNED_UP[0],
@@ -243,8 +247,13 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
     pages = {
         "accounts": "/administration/accounts",
         "groups": "/administration/groups",
+        "group": f"/administration/groups/{historians}",
         "installation": "/administration/installation",
-        "project-settings": f"/projects/{register}/settings",
+        "project-settings": f"/projects/{register}/settings/access",
+        "project-group": f"/projects/{register}/settings/access/groups/{starter['contributors']}",
+        "included-group": f"/projects/{register}/settings/access/groups/{historians}",
+        "access-panel": f"/projects/{register}/settings/access?person={users[BY_GROUP[0]]}",
+        "project-rules": f"/projects/{register}/settings/rules",
         "invitation": f"/invitation#token={preview}",
         **{
             f"accept-{language}": f"/invitation#token={token}"
