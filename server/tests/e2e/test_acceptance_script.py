@@ -191,7 +191,7 @@ def test_run_c_the_agent_changes_the_process_and_the_next_run_uses_it(
         demo.post(
             f"/threads/{unreviewed}/attach", {"connector_id": demo.world.connector_id}, status=200
         )
-        problems = eventually(lambda: payloads(demo, unreviewed, "problem"))
+        problems = eventually(lambda: payloads(demo, unreviewed, "problem"), demo, unreviewed)
 
     (turn,) = [
         turn

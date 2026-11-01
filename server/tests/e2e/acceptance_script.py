@@ -26,7 +26,7 @@ from tests.e2e.acceptance_demo import (
     start_run,
 )
 from tests.seed.seed_files import PETITIONS
-from tests.support import at, each
+from tests.support import at, each, waiting_request
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.process_support import expand_tool, tool_step, use, workflow
 
@@ -117,11 +117,16 @@ def annotate(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonV
 
 def confirm_annotations(demo: Demo, thread_id: str) -> None:
     """Script step 4: a participant confirms the agent's annotations in the review step."""
-    thread = demo.get(f"/threads/{thread_id}")
+
+    def waiting() -> list[int]:
+        request = waiting_request(demo.get(f"/threads/{thread_id}"))
+        return [] if request is None else [request]
+
+    (request,) = eventually(waiting, demo, thread_id)
     demo.post(
         f"/threads/{thread_id}/human-inputs",
         {
-            "answers_entry": at(thread, "facts", "projection", "open_human_step", "request_entry"),
+            "answers_entry": request,
             "result": last_result(demo, thread_id),
             "comment": "Checked against the entry.",
             "client_request_id": f"confirm-{thread_id}",
@@ -192,7 +197,7 @@ def check_report(demo: Demo, thread_id: str) -> dict[str, JsonValue]:
             and output.get("value_kind") == "check_report"
         ]
 
-    return eventually(reports)[-1]
+    return eventually(reports, demo, thread_id)[-1]
 
 
 def statuses(report: dict[str, JsonValue]) -> dict[str, str]:

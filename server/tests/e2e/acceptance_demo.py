@@ -162,14 +162,21 @@ def proposed_change_set(demo: Demo, thread_id: str) -> str:
     return str(change_sets[-1]["change_set_id"])
 
 
-def eventually[T](read: Callable[[], list[T]]) -> list[T]:
-    """What `read` finds once it finds anything: the runner advances a Run after it has
-    acknowledged the turn before, so what follows a turn may land just after the ack."""
+def eventually[T](read: Callable[[], list[T]], demo: Demo, thread_id: str) -> list[T]:
+    """What `read` finds in the Run once it finds anything: the runner advances a Run after it
+    has acknowledged the turn before, so what follows a turn may land just after the ack."""
     deadline = time.monotonic() + SETTLE_SECONDS
     while not (found := read()) and time.monotonic() < deadline:
         time.sleep(0.05)
-    assert found, "nothing arrived before the deadline"
+    assert found, f"nothing arrived in time; the Run's last entries: {_last(demo, thread_id)}"
     return found
+
+
+def _last(demo: Demo, thread_id: str) -> list[dict[str, JsonValue]]:
+    """The gist of the Run's last entries, for a failure's message."""
+    keys = ("kind", "step_key", "event", "outcome", "problem")
+    last = (as_object(entry["payload"]) for entry in entries(demo, thread_id)[-8:])
+    return [{key: payload.get(key) for key in keys} for payload in last]
 
 
 def as_object(value: object) -> dict[str, JsonValue]:
