@@ -198,6 +198,11 @@ describe("workflowChanges", () => {
     expect(workflowChanges(BASE, BASE)).toEqual([]);
   });
 
+  // WD-1+3 D-9: the Workflow's own name or description, in either language, is a change worth saving.
+  it("counts a changed name or translation as a change", () => {
+    expect(workflowChanges(BASE, { ...BASE, translations: { de: { name: "Verknüpfen", description: "Verknüpft Einträge." } } })).toEqual([{ kind: "textsChanged" }]);
+  });
+
   it("draws added, changed and removed steps and bindings in pipeline order", () => {
     const diff = workflowGraphDiff(BASE, draft);
     expect(diff.nodes.map((node) => `${node.status} ${node.key}`)).toEqual(["added find", "same gather_links", "changed decide_links"]);

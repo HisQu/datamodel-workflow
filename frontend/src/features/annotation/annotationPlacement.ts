@@ -2,6 +2,7 @@ import type { SourceDocument } from "../../api/content/sourcesApi";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
 import { formatDocumentAddress, parseContentAddress } from "../../shared/references/contentReferences";
 import type { EditableAnnotationEntity } from "./AnnotationTextEditor";
+import type { EvidenceMark } from "./textEvidence";
 import { hasValidAnnotationSpan, type SpannedAnnotationEntity } from "./annotationSpans";
 
 /**
@@ -93,6 +94,32 @@ export function placeAnnotations(
     }
   }
   return { segments: placed, unplaced };
+}
+
+/**
+ * Evidence anchored like annotations, in code points of the whole document, as each segment
+ * draws it: by segment path, in that segment's UTF-16 offsets, clipped to the segment, so
+ * evidence that runs over two parts shows in both (O-1).
+ */
+export function placeEvidence(
+  document: Pick<SourceDocument, "fullText" | "segments">,
+  marks: readonly EvidenceMark[],
+): ReadonlyMap<string, readonly EvidenceMark[]> {
+  const units = document.segments.length > 0
+    ? document.segments
+    : [{ segmentPath: "", text: document.fullText, start: 0, end: Array.from(document.fullText).length }];
+  const placed = new Map<string, EvidenceMark[]>();
+  for (const unit of units) {
+    const inside = marks.filter((mark) => mark.start < unit.end && mark.end > unit.start);
+    if (inside.length === 0) continue;
+    const offsets = utf16Offsets(unit.text);
+    placed.set(unit.segmentPath, inside.map((mark) => ({
+      key: mark.key,
+      start: offsets[Math.max(mark.start, unit.start) - unit.start] ?? 0,
+      end: offsets[Math.min(mark.end, unit.end) - unit.start] ?? unit.text.length,
+    })));
+  }
+  return placed;
 }
 
 /**

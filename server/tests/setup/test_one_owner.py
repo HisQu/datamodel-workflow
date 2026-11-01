@@ -310,6 +310,56 @@ def test_a_version_reference_is_read_only_by_the_kernel(
     }
 
 
+# Spec: the orchestrator, 31 Oct 2026, after batch 19's merge gate (dmw-gate-server-seeding-
+# 76f4c7a3-ab8b, stopped under F61): a container, volume or network DMW creates takes its labels
+# from docker_labels.py, tests' included. Each witness is the shape of a line before the fix:
+# deploy_setup.py's unlabelled backup tar, the backup proof's owner-only volume and run, the
+# install script's run without the gate's labels; a compose up is listed wherever it is.
+@pytest.mark.parametrize(
+    ("relative", "text"),
+    [
+        (
+            "scripts/deploy_setup.py",
+            "def backup(volume, image):\n"
+            '    tar = ["docker", "run", "--rm", "--network", "none", "--volume", volume, image]\n',
+        ),
+        (
+            "server/tests/setup/test_deploy_setup.py",
+            "def volumes(docker, volume):\n"
+            '    run([docker, "volume", "create", "--label", "dmw.owner=proof", volume])\n',
+        ),
+        ("scripts/local_mongo.py", 'def start():\n    _docker("run", "--detach", IMAGE)\n'),
+        ("scripts/gate_runner/containers.py", 'def up(compose):\n    run([*compose, "up"])\n'),
+        (
+            "connector/packaging/unix/test-install-linux.sh",
+            "label=(--label dmw.owner=connector-install-test)\n"
+            'docker network create "${label[@]}" net\n',
+        ),
+    ],
+)
+def test_a_docker_resource_is_labelled_only_through_docker_labels(
+    check: ModuleType, tmp_path: Path, relative: str, text: str
+) -> None:
+    _write(tmp_path, relative, text)
+    _write(tmp_path, "scripts/docker_labels.py", 'def run(image):\n    _docker("run", image)\n')
+    _write(
+        tmp_path,
+        "scripts/mongo_search.py",
+        "def create_network(docker, labels, network):\n"
+        '    _checked([docker, "network", "create", *label_arguments(labels), network])\n'
+        'def started(command):\n    return command[:2] == ["docker", "run"]\n'
+        'def ps(compose):\n    run([*compose, "exec", "mongo", "uv", "run", "x"])\n',
+    )
+    _write(
+        tmp_path,
+        "connector/packaging/unix/build.sh",
+        'read -ra gate_labels <<<"${DMW_TEST_DOCKER_LABELS:-}"\n'
+        'docker run --rm "${label[@]}" \\\n    image\n',
+    )
+
+    assert set(check.find(tmp_path)) == {("docker-labels", relative)}
+
+
 def test_the_baseline_only_shrinks(check: ModuleType) -> None:
     found = {("child-environment", "connector/src/a.ts"): [3, 9]}
 

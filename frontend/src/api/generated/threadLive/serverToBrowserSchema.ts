@@ -1157,10 +1157,14 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "A tool run the agent asked for (`run_tool`) that has not finished (W2-6).",
       "properties": {
+        "display_state": {
+          "$ref": "#/$defs/StepDisplayState",
+          "description": "What it shows, by the same rule as the open turn (D2-6), at read time."
+        },
         "request_entry": {"title": "Request Entry", "type": "integer"},
         "turn_id": {"title": "Turn Id", "type": "string"}
       },
-      "required": ["turn_id", "request_entry"],
+      "required": ["turn_id", "request_entry", "display_state"],
       "title": "OpenRun",
       "type": "object"
     },
@@ -1586,9 +1590,42 @@ export const serverToBrowserSchema: object = {
       "title": "ProjectedStep",
       "type": "object"
     },
+    "ProjectedToolRun": {
+      "additionalProperties": false,
+      "description": "A tool run an agent's `run_tool` call asked for in a step's latest attempt.",
+      "properties": {
+        "display_state": {
+          "anyOf": [
+            {"$ref": "#/$defs/StepDisplayState"},
+            {"type": "null"}
+          ],
+          "description": "By C's one turn rule while open (D2-6); done or failed once finished; at read time.\n`None` for a run left open on the path a fork came from: not finished here (`left_open`)."
+        },
+        "finished_entry": {
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Finished Entry"
+        },
+        "left_open": {"default": false, "title": "Left Open", "type": "boolean"},
+        "request_entry": {"title": "Request Entry", "type": "integer"},
+        "tool": {"description": "The tool version it runs.", "title": "Tool", "type": "string"},
+        "tool_name": {"title": "Tool Name", "type": "string"},
+        "turn_id": {"title": "Turn Id", "type": "string"}
+      },
+      "required": ["turn_id", "request_entry", "tool", "tool_name", "display_state"],
+      "title": "ProjectedToolRun",
+      "type": "object"
+    },
     "ProjectedTurn": {
       "additionalProperties": false,
       "properties": {
+        "display_state": {
+          "$ref": "#/$defs/StepDisplayState",
+          "description": "What it shows, by C's one turn rule (`turn_display_state`; WD-4 L-2a, D2-6): worked out\nat read time from its record and waits, never stored."
+        },
         "executor": {
           "$ref": "#/$defs/TurnExecutor",
           "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
@@ -1624,7 +1661,8 @@ export const serverToBrowserSchema: object = {
         "step_key",
         "request_entry",
         "requested_at",
-        "state"
+        "state",
+        "display_state"
       ],
       "title": "ProjectedTurn",
       "type": "object"
@@ -2064,6 +2102,18 @@ export const serverToBrowserSchema: object = {
           "description": "Where it starts.",
           "title": "Request Entry",
           "type": "integer"
+        },
+        "tool_runs": {
+          "description": "The tool runs its agent asked for (`run_tool`), open ones first, then in the order\nasked (WD-4 L-2a, L2-C2), within the same `DETAIL_VALUES`.",
+          "items": {"$ref": "#/$defs/ProjectedToolRun"},
+          "title": "Tool Runs",
+          "type": "array"
+        },
+        "tool_runs_omitted": {
+          "default": 0,
+          "description": "Its tool runs left out once the detail carries `DETAIL_VALUES`.",
+          "title": "Tool Runs Omitted",
+          "type": "integer"
         }
       },
       "required": ["request_entry"],
@@ -2104,6 +2154,7 @@ export const serverToBrowserSchema: object = {
         "needs_input",
         "input",
         "approval",
+        "offline",
         "slot",
         "queued",
         "running",

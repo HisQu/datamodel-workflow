@@ -50,11 +50,6 @@ class GateRun:
             labels["fleet.job"] = self.fleet_job
         return labels
 
-    @property
-    def stack_labels(self) -> str:
-        """The run's resource labels in the form the just recipes accept."""
-        return " ".join(f"{key}={value}" for key, value in self.labels.items())
-
 
 @dataclass(slots=True)
 class LeftoverRun:

@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 
 # Every job has its own mongod, so one name serves them all and a snapshot restores as it is.
 DATABASE_NAME: Final = "dmw_sandbox"
+# The stack's MongoDB and mongot, with the caps they start with; the job declares them (job.py).
+STACK_PROFILE: Final = mongo_search.PROFILES["focused"]
 # Stored IRIs carry their base: one fixed base keeps a seed's IRIs valid in every later job,
 # whatever port that job's web app gets (as tests/e2e/visible_text_world.py does). The variable
 # outranks the configuration file (dmw/kernel/config/__init__.py), so the template stays as is.
@@ -147,7 +149,7 @@ class Stack:
                     self.docker,
                     self.search,
                     self.labels,
-                    mongo_search.PROFILES["focused"],
+                    STACK_PROFILE,
                     self.files,
                 )
             else:

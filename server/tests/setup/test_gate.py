@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.kernel.config import load_settings
 from tests.setup.gate_support import REPOSITORY, gate_unit, phase_log, sample_run
 from tests.setup.worktree_support import commit, git
 
@@ -368,6 +369,37 @@ def test_the_gate_runs_without_the_hosts_uv_settings(
 
     assert gate.local_gate(gate_unit(), fleet_job=False) == 0
     assert seen == [None]
+
+
+# Spec: the orchestrator, 31 Oct 2026, from batch 19's merge gate (dmw-gate-server-seeding-
+# 76f4c7a3-ab8b, stopped under F61): all a gate run starts inherits the run's labels, so what a
+# test creates through product code carries the run's owner, ID and fleet job too; the gate's
+# process has its earlier value back afterwards. The server, which most lanes start, refuses a
+# DMW_ variable that names no setting (static lane of ab53a3709), so it still loads beside them.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+def test_all_a_gate_run_starts_puts_the_runs_labels_on_what_it_creates(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docker_labels = importlib.import_module("docker_labels")
+    monkeypatch.setenv("FLEET_JOB", "fictional-job")
+    monkeypatch.setenv(docker_labels.ENVIRONMENT_VARIABLE, "earlier=1")
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    seen: list[tuple[object, dict[str, str]]] = []
+
+    def gate_body(*args: object, **_kwargs: object) -> int:
+        load_settings(local_configuration_file=None)
+        seen.append((args[3], docker_labels.owned("a-test")))
+        return 0
+
+    monkeypatch.setattr(gate, "gate", gate_body)
+    monkeypatch.setattr(gate, "windows_leftovers", lambda **_kwargs: None)
+
+    assert gate.local_gate(gate_unit(), fleet_job=False) == 0
+    [(gate_run, labels)] = seen
+    assert labels == gate_run.labels  # type: ignore[attr-defined]
+    assert labels["dmw.owner"] == "gate"
+    assert labels["fleet.job"] == "fictional-job"
+    assert os.environ[docker_labels.ENVIRONMENT_VARIABLE] == "earlier=1"
 
 
 # Spec: the orchestrator, 31 Oct 2026: a Windows fleet step's own cleanup never runs when the

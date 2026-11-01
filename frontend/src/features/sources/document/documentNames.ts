@@ -6,13 +6,15 @@ export function documentDisplayName(document: Pick<SourceDocument, "key" | "meta
 }
 
 /**
- * A segment path as people read it: `petition.1` is "petition 1", `subentry.2/sentence.1`
- * is "subentry 2, sentence 1", `head` stays "head". The path itself stays the reference.
+ * A segment path as people read it, the one name of a part of a text everywhere (P-E):
+ * `petition.1` is "Petition 1", `subentry.2/sentence.1` is "Subentry 2, sentence 1", `head`
+ * is "Head". The path itself stays the reference.
  */
 export function segmentDisplayName(segmentPath: string): string {
-  return segmentPath
+  const name = segmentPath
     .split("/")
     .map((step) => step.replace(/[._]/g, " ").trim())
     .filter((step) => step !== "")
     .join(", ");
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }

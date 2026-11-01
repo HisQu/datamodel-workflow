@@ -4,22 +4,29 @@ import type { GraphRun } from "../model/graphRun";
 import { runCardLines, type RunWaits } from "./runLines";
 
 const t = ((key: string, values?: Record<string, unknown>) => (values === undefined ? key : `${key}${JSON.stringify(values)}`)) as TFunction;
-const WAITS: RunWaits = { slot: "Waiting for a free slot on the host's PC", approval: "Waiting for its tool's approval", input: "Waits for your answer." };
+const WAITS: RunWaits = {
+  slot: "Waiting for a free slot on the host's PC",
+  approval: "Waiting for its tool's approval",
+  offline: "Waiting for the host's PC to reconnect",
+  input: "Waits for your answer.",
+};
 
 // Spec: U-3 and PK-2 taste T5, WD-4 taste r1 T1-1: a waiting step's card says what it waits for, in the Run's own
-// words, in place of what it made earlier; never Running.
+// words, in place of what it made earlier; never Running. L-2a walk: the host offline too (T1-2).
 describe("what a waiting step's card says", () => {
   const made = { request_entry: 3, outputs: [{ name: "answer", kind: "text" as const, entry: 4, text: "An earlier answer." }] };
 
-  it("names the wait C shows: a free slot, its tool's approval, or whom a person step waits for", () => {
+  it("names the wait C shows: a free slot, its tool's approval, the host's PC, or whom a person step waits for", () => {
     const run: GraphRun = new Map([
       ["annotate", { state: "slot", attempt: made, group: null }],
       ["expand", { state: "approval", attempt: made, group: null }],
+      ["check", { state: "offline", attempt: made, group: null }],
       ["confirm", { state: "input", attempt: made, group: null }],
     ]);
     const lines = runCardLines(run, WAITS, t);
     expect(lines.get("annotate")).toBe(WAITS.slot);
     expect(lines.get("expand")).toBe(WAITS.approval);
+    expect(lines.get("check")).toBe(WAITS.offline);
     expect(lines.get("confirm")).toBe(WAITS.input);
   });
 
