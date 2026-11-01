@@ -499,11 +499,6 @@
       "check": "request-lifecycle",
       "file": "serverStatus/NewerBuildNotice.tsx",
       "reason": "The visible tab checks for a newer served app build every five minutes and on focus, alongside the app-build event listener. NewerBuildNotice and serverStatus/appBuild own that update-notice policy; reusable request/poll lifecycle belongs in shared/loading/ under CP-07."
-    },
-    {
-      "check": "request-lifecycle",
-      "file": "ui/feedback/UndoNotice.tsx",
-      "reason": "The undo notice leaves ten seconds after its message changes and makes no request. UndoNotice owns this display clock, as ReviewWorking and TurnControls own theirs; requests stay with shared/loading/useLoad and shared/state/useSubmission."
     }
   ],
   "checks": [
@@ -649,14 +644,15 @@
         "ui/content/useCopyToClipboard.ts",
         "shell/detour/DetourBack.tsx",
         "shell/workspace/workspaceController.ts",
-        "features/auth/pageTransition.ts"
+        "features/auth/pageTransition.ts",
+        "ui/feedback/UndoNotice.tsx"
       ],
       "selectors": [
         "NewExpression[callee.name='AbortController']",
         "CallExpression[callee.name=/^set(Timeout|Interval)$/]",
         "CallExpression[callee.object.name=/^(window|globalThis)$/][callee.property.name=/^set(Timeout|Interval)$/]"
       ],
-      "use": "useLoad (src/shared/loading/) or useSubmission (src/shared/state/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce and page-transition scheduling belong to their named owners; other live or polling timers need a site-specific baseline reason"
+      "use": "useLoad (src/shared/loading/) or useSubmission (src/shared/state/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce, page-transition scheduling and the undo notice's dismissal belong to their named owners; other live or polling timers need a site-specific baseline reason"
     },
     {
       "id": "listbox",
