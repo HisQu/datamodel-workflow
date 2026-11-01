@@ -82,9 +82,11 @@ def _decision(body: object, action: str) -> object:
     return found
 
 
-def _allowed_actions(body: object) -> list[object]:
+def _allowed_actions(body: object) -> list[str]:
     return sorted(
-        at(decision, "action") for decision in each(body, "decisions") if at(decision, "allowed")
+        str(at(decision, "action"))
+        for decision in each(body, "decisions")
+        if at(decision, "allowed")
     )
 
 
