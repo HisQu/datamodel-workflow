@@ -2250,3 +2250,8 @@ parent model turn) upstream to pingdotgg/t3code:
 
 > a Sol Subagent that has to respect the contribution rules
 > -> and you can try to lend a helpign hand to the process improver thread to come up with a robust design
+
+To the orchestrator, 1 Nov, about 02:58, after seeing the permissions redesign (five tabs, fixed roles for people and
+groups, curators by kind, a combined-check panel):
+
+> ok where do i set permissions for what all members in a certai ngroup get and priority of groupos who is over who. It eneds to be at least as gooed as discords permission ssstem, but preferably better than teamspeaks
