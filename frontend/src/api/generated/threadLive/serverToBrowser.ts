@@ -1202,6 +1202,12 @@ export type OutcomeState = "satisfied" | "unsatisfied" | "undetermined" | "not_d
  */
 export type Reference1 = string;
 /**
+ * Why a connector can't run a route now (CP-11): the one answer route options, dispatch,
+ * the connector listing, setup, the provider cards and a Thread's facts give.
+ */
+export type RouteUnavailability =
+  "not_installed" | "not_logged_in" | "failed" | "no_key" | "blocked" | "model_unavailable";
+/**
  * The attached connector also runs other participants' turns (a server host,
  * ADR-0023); a PC's runs only its host's (R2).
  */
@@ -2498,6 +2504,12 @@ export interface ThreadFacts {
    */
   latest_outcome?: OutcomeNoticePayload | null;
   projection: ThreadProjection;
+  /**
+   * Why the attached connector can't run the Thread's replies now, by its latest report,
+   * as preparation and dispatch decide it (CP-11, Q-93); `None` when it can, or when no
+   * connector is attached or no route is chosen.
+   */
+  route_unavailable_because: RouteUnavailability | null;
   serves_participants: ServesParticipants;
   settings: ThreadSettings;
   state: ThreadState;
