@@ -23,6 +23,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.seeding import DmwApiClient
+from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.loader_change_sets import merge_loader_change_set
 from tests.api.library_extraction import LIBRARY
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryStarts
@@ -189,19 +190,20 @@ def test_the_move_skips_a_proposal_not_ready_and_moves_the_others(
     before = propose("Fictional edit before")
     with monkeypatch.context() as patch:  # It stops in its checks, before it is ready.
         patch.setattr(ProjectChangeSetService, "run_checks", Mock(side_effect=RuntimeError("stop")))
-        with pytest.raises(RuntimeError, match="stop"):
+        with pytest.raises(SeedingFailedError, match="500 internal_error"):
             propose("Fictional pending edit", client_key="fictional pending")
     after = propose("Fictional edit after")
     (pending,) = (
-        change.change_set_id
+        change
         for change in api.change_sets(project_id, state="open")
         if change.title == "Fictional pending edit"
     )
-    pending_head = api.review(pending).review.head
+    assert pending.last_keyed_commit is None, "a keyed proposal keys its commit once ready"
+    pending_head = api.review(pending.change_set_id).review.head
 
     run(client, project_id, user.id)
 
-    assert api.review(pending).review.head == pending_head
+    assert api.review(pending.change_set_id).review.head == pending_head
     for opened in (before, after):
         assert api.review(opened.change_set.change_set_id).review.head != opened.head
 
