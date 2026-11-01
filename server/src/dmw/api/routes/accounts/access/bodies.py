@@ -143,6 +143,10 @@ class ListedPersonBody(ResponseBody):
     )
     item_curations: list[ItemCurationBody] = Field(description="Items they curate on their own.")
     manageable: bool = Field(description="The viewer may take them out of groups here.")
+    paths: list[list[str]] = Field(
+        description="For each listed group that reaches them through a group inside it, the "
+        "chain of group IDs from it down to their own group; named in `named_groups`."
+    )
 
 
 class GroupNameBody(ResponseBody):
@@ -196,6 +200,7 @@ class AccessListBody(ResponseBody):
                         )
                     ],
                     manageable=person.manageable,
+                    paths=[[str(group_id) for group_id in path] for path in person.paths],
                 )
                 for person in listed.people
             ],

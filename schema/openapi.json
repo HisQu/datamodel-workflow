@@ -10781,9 +10781,18 @@
             "title": "Manageable",
             "type": "boolean"
           },
+          "paths": {
+            "description": "For each listed group that reaches them through a group inside it, the chain of group IDs from it down to their own group; named in `named_groups`.",
+            "items": {
+              "items": {"type": "string"},
+              "type": "array"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
           "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["user_id", "group_ids", "item_curations", "manageable"],
+        "required": ["user_id", "group_ids", "item_curations", "manageable", "paths"],
         "title": "ListedPersonBody",
         "type": "object"
       },

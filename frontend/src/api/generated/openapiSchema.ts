@@ -11576,6 +11576,11 @@ export interface components {
              * @description The viewer may take them out of groups here.
              */
             manageable: boolean;
+            /**
+             * Paths
+             * @description For each listed group that reaches them through a group inside it, the chain of group IDs from it down to their own group; named in `named_groups`.
+             */
+            paths: string[][];
             /** User Id */
             user_id: string;
         };
