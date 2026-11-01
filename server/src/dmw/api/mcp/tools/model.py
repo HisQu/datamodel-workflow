@@ -373,12 +373,10 @@ class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
         wanted = min(arguments.limit, context.settings.maximum_search_results)
         needle = (arguments.query or "").casefold()
         cards: list[QuestionCard] = []
-        async for reference in project_content.iter_item_references(
-            version, ProjectItemKind.COMPETENCY_QUESTION
-        ):
-            if len(cards) >= wanted:
-                break
-            opened = await project_content.open_item(reference)
+        async for item in project_content.iter_items(version):
+            if item.kind is not ProjectItemKind.COMPETENCY_QUESTION:
+                continue
+            opened = await project_content.open_item(item.reference)
             if not isinstance(opened, CompetencyQuestionVersion):
                 continue
             question = opened.content
@@ -388,7 +386,7 @@ class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
                 continue
             cards.append(
                 QuestionCard(
-                    question_ref=str(reference),
+                    question_ref=str(item.reference),
                     question=question.question,
                     tags=list(question.tags),
                     sparql=question.sparql if arguments.include_sparql else None,
@@ -403,6 +401,8 @@ class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
                     test_data=question.test_data,
                 )
             )
+            if len(cards) >= wanted:
+                break
         return ToolResult(
             output=QuestionsOutput(content_version=str(version), questions=cards),
             recorded_arguments={"tags": list(arguments.tags or []), "query": arguments.query},
