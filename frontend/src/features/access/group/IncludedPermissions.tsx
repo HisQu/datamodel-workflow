@@ -43,10 +43,10 @@ export default function IncludedPermissions({ projectId, group, list, namer, cha
     const choice = inclusionChoice(group.overrides, permission);
     const installationKinds = curatedKinds(group.grants, list.itemKinds);
     return (
-      <PermissionLine key={permission} permission={permission}>
+      <PermissionLine key={permission} permission={permission} stacked={true}>
         {() => (
           <>
-            <span className="w-24 shrink-0 text-center text-xs" title={t("access.included.fromInstallation")}>
+            <span className="shrink-0 text-xs" title={t("access.included.fromInstallation")}>
               {fromInstallation ? (permission === "curate" ? kindsText(installationKinds) : "✓") : "–"}
               <span className="sr-only">{` ${t("access.included.fromInstallation")}`}</span>
             </span>

@@ -4,9 +4,9 @@ import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import ListCard from "../../../ui/layout/ListCard";
 import type { MenuItem } from "../../../ui/overlays/MenuButton";
 import type { AccessChanges } from "../changes/useAccessChanges";
-import { orderChange } from "../changes/accessChanges";
-import { depthOf, isMovable, moveAbove, moveTargets } from "../model/groupOrder";
+import { depthOf, isMovable, moveAbove } from "../model/groupOrder";
 import type { GroupNamer } from "../model/groupNames";
+import { groupMenuSections, moveGroup } from "./groupMenuSections";
 import GroupListRow from "./GroupListRow";
 
 /** The drag's payload type: a group ID, which other pages ignore. */
@@ -33,13 +33,6 @@ export default function GroupList({ list, namer, groupPath, changes, action, men
   const { t } = useTranslation();
   const [moving, setMoving] = useState<string | null>(null);
   const [dropAbove, setDropAbove] = useState<string | null>(null);
-  const ids = list.groups.map((group) => group.groupId);
-
-  const move = (movingId: string, targetId: string) => {
-    const order = moveAbove(list.groups, movingId, targetId);
-    if (order === null) return;
-    changes.run(orderChange(t, list.projectId, { groupId: movingId, name: namer.name(movingId) }, ids, order, list.revision));
-  };
 
   return (
     <ListCard title={t("access.groups")} actions={action}>
@@ -59,18 +52,7 @@ export default function GroupList({ list, namer, groupPath, changes, action, men
               href={groupPath(group.groupId)}
               busy={changes.busy}
               dropMarked={dropAbove === group.groupId}
-              menuSections={[
-                {
-                  id: "move",
-                  heading: t("access.moveAbove"),
-                  items: moveTargets(list.groups, group.groupId).map((target) => ({
-                    id: target.groupId,
-                    label: namer.name(target.groupId),
-                    action: { kind: "select", onSelect: () => { move(group.groupId, target.groupId); } },
-                  })),
-                },
-                { id: "more", items: menuItems?.(group) ?? [] },
-              ]}
+              menuSections={groupMenuSections(t, list, group.groupId, namer, changes, menuItems?.(group) ?? [])}
               drag={isMovable(group) ? {
                 type: GROUP_DRAG_TYPE,
                 onStart: () => { setMoving(group.groupId); },
@@ -86,7 +68,7 @@ export default function GroupList({ list, namer, groupPath, changes, action, men
                 const movingId = event.dataTransfer.getData(GROUP_DRAG_TYPE);
                 setMoving(null);
                 setDropAbove(null);
-                if (movingId !== "") move(movingId, group.groupId);
+                if (movingId !== "") moveGroup(t, list, namer, changes, movingId, group.groupId);
               }}
             />
           );

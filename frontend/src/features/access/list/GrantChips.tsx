@@ -22,16 +22,16 @@ interface GrantChipsProps {
  */
 export default function GrantChips({ group, projectId, itemKinds, parentName }: GrantChipsProps) {
   const { t } = useTranslation();
-  if (group.system === "administrators" && projectId === null) return <Chip>{t("access.chips.everything")}</Chip>;
   const included = projectId !== null && group.projectId === null;
   const on = group.overrides.filter((override) => override.override === "on");
   const off = group.overrides.filter((override) => override.override === "off");
   const installation = group.grants.filter((grant) => isInstallationPermission(grant.permission));
   const project = group.grants.filter((grant) => !isInstallationPermission(grant.permission));
   return (
-    <span className="flex flex-wrap items-center justify-end gap-1 text-xs">
+    // Narrow screens show a group's name and size only, as the design's narrow list does; its screen has the rest.
+    <span className="mt-1 hidden flex-wrap items-center gap-1 text-xs sm:flex">
       {parentName === null ? null : <span className="app-text-muted">{t("access.chips.everythingOf", { group: parentName })}</span>}
-      {included ? (
+      {group.system === "administrators" && projectId === null ? <Chip>{t("access.chips.everything")}</Chip> : included ? (
         <>
           <Chips grants={project.filter((grant) => !off.some((override) => override.permission === grant.permission))} itemKinds={itemKinds} t={t} />
           <Labelled label={t("access.chips.onHere")} grants={on} itemKinds={itemKinds} t={t} />

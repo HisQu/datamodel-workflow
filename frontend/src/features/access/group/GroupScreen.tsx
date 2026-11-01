@@ -1,13 +1,15 @@
-import { EllipsisHorizontalIcon, UserGroupIcon } from "@heroicons/react/20/solid";
+import { UserGroupIcon } from "@heroicons/react/20/solid";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
-import MenuButton, { type MenuItem } from "../../../ui/overlays/MenuButton";
+import type { MenuItem } from "../../../ui/overlays/MenuButton";
 import { classNames } from "../../../ui/styles/classNames";
 import type { AccessChanges } from "../changes/useAccessChanges";
+import GroupMenu from "../list/GroupMenu";
+import { groupMenuSections } from "../list/groupMenuSections";
 import GroupMembers from "../members/GroupMembers";
 import type { GroupNamer } from "../model/groupNames";
 import GroupPermissions from "./GroupPermissions";
@@ -45,6 +47,8 @@ export default function GroupScreen({ list, groupId, namer, changes, back, remov
     menu.push({ id: "rename", label: t("access.rename"), action: { kind: "select", onSelect: () => { setRenaming(true); } } });
   }
   if (removal !== null && !included) menu.push({ id: "remove", label: removal.label, action: { kind: "select", onSelect: removal.run } });
+  // The same menu as the group's row in the list: where it may move, then the rest.
+  const sections = groupMenuSections(t, list, group.groupId, namer, changes, menu);
 
   return (
     <div className="space-y-4">
@@ -62,14 +66,7 @@ export default function GroupScreen({ list, groupId, namer, changes, back, remov
           <p className="app-text-muted text-xs"><Subtitle group={group} list={list} position={index + 1} included={included} /></p>
         </div>
         {included && removal !== null ? <AppButton variant="secondary" size="sm" disabled={changes.busy} onClick={removal.run}>{removal.label}</AppButton> : null}
-        {menu.length === 0 ? null : (
-          <MenuButton align="right" sections={[{ id: "group", items: menu }]}
-            renderTrigger={(trigger) => (
-              <AppButton {...trigger} variant="ghost" size="sm" aria-label={t("access.groupMenu", { group: name })}>
-                <EllipsisHorizontalIcon className="h-4 w-4" aria-hidden="true" />
-              </AppButton>
-            )} />
-        )}
+        {sections.length === 0 ? null : <GroupMenu name={name} sections={sections} disabled={changes.busy} />}
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {includedIn !== null

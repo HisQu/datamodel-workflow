@@ -41,7 +41,13 @@ export default function ProjectAccessPage() {
   const { state, reload, refresh } = useLoad(load);
   const changed = useCallback(() => { refresh(); permissionsChanged(); }, [refresh, permissionsChanged]);
   const changes = useAccessChanges(changed, state);
-  const [narrowView, setNarrowView] = useState<"groups" | "people">("groups");
+  // On a narrow screen one column shows: People whenever a person's panel is open, by a click or by the address.
+  const [narrowView, setNarrowView] = useState<"groups" | "people">(personId === null ? "groups" : "people");
+  const [shownPerson, setShownPerson] = useState(personId);
+  if (shownPerson !== personId) {
+    setShownPerson(personId);
+    if (personId !== null) setNarrowView("people");
+  }
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<ListedGroup | null>(null);
