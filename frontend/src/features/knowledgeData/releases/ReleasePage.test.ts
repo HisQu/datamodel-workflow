@@ -18,7 +18,7 @@ vi.mock("../../../api/knowledgeData/knowledgeDataApi", () => ({
 }));
 vi.mock("../../../api/knowledgeData/releasesApi", () => ({ getResearchSpaceProject: () => Promise.resolve({}), listReleases: () => Promise.resolve([]) }));
 vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: () => "Ada Fictional" }) }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectPermits: () => false }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectDecision: () => ({ refusal: "missing_permission", concern: "viewer", remedy: null, projectId: null }) }));
 vi.mock("../ResearchSpaceLink", () => ({ default: () => null }));
 vi.mock("./ReleaseDownloads", () => ({ default: () => null }));
 vi.mock("./PublishToResearchSpace", () => ({ default: () => null }));

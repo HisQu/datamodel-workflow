@@ -8,6 +8,7 @@ import { appPaths } from "../../../../shared/routing/appPaths";
 import { useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
+import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
@@ -91,7 +92,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   const submitting = runner.state.status === "submitting";
   // Module C's decisions for this viewer (W-22 slice 2): run, run to and stop; reach and readiness are the plans'. One
   // refused to this viewer stays in view and says why.
-  const refusalWords = (offer: ActionOffer) => (offer.refusal === null ? undefined : t(`threads.refusals.${offer.refusal}`));
+  const refusalWords = (offer: ActionOffer) => (offer.refusal === null ? undefined : refusalText(t, offer.refusal));
   const runToOffer = (stepKey: string) => actionOffer(overview.viewer, "run_to", stepKey);
   const runAll = runTo === null && reach.runAll !== null ? reach.runAll : null;
   const runAllOffer = runAll === null ? null : runToOffer(runAll);

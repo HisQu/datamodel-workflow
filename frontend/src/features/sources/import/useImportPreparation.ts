@@ -1,4 +1,5 @@
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import { isAllowed } from "../../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useThreadPreparation } from "../../threads/prepare";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
@@ -13,7 +14,7 @@ export function useImportPreparation(): (() => void) | null {
   const { selectedCorpus } = useCorpusSelection();
   const { prepare } = useThreadPreparation();
   const projectId = projects.selectedProjectId;
-  if (projectId === null || !chosenProjectPermits(projects, "propose_change")) {
+  if (projectId === null || !isAllowed(chosenProjectDecision(projects, "propose_change"))) {
     return null;
   }
   return () => {

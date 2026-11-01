@@ -2,7 +2,8 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listChangeSets } from "../../api/content/changeSetsApi";
 import type { ChangeSetSummary } from "../../api/content/reviewDecoders";
-import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import { isAllowed } from "../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
@@ -45,7 +46,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
   const { t } = useTranslation();
   const { session } = useSession();
   const projects = useProjects();
-  const mayPropose = chosenProjectPermits(projects, "propose_change");
+  const mayPropose = isAllowed(chosenProjectDecision(projects, "propose_change"));
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const load = useCallback((signal: AbortSignal) => editableChangeSets(projectId, userId, mayPropose, signal), [projectId, userId, mayPropose]);
   const { state, reload } = useLoad(load);

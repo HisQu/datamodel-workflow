@@ -63,8 +63,8 @@ Die Regeln sagen:
   Version seiner Prozessontologie. Aus: Die Änderung wartet auf die Kuratierenden des
   Projekts, und im Projekt startet kein Durchlauf, bis sie sie übernommen haben.
 
-Jede Regel zeigt, wer sie zuletzt geändert hat, wann und warum. **Bearbeiten…** macht sie
-bearbeitbar; Speichern braucht eine Begründung.
+Jede Regel zeigt, wer sie zuletzt geändert hat, wann und warum. Ändern Sie eine, geben Sie
+eine Begründung an und speichern Sie.
 
 ## Was die Installation festlegt {#installation}
 

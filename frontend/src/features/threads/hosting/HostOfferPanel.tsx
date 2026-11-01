@@ -6,6 +6,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import { refusalText } from "../../../ui/feedback/refusalWords";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision } from "../page/viewerActions";
@@ -47,7 +48,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, onClose }: Ho
   // Module C's decision (W-22 slice 4): accepting runs it on your PC, which needs permission to propose changes, and
   // waits for an open turn; both Accepts say why.
   const accepting = actionDecision(overview.viewer, "accept_hosting");
-  const acceptRefused = accepting.refusal === null ? undefined : t(`threads.refusals.${accepting.refusal}`);
+  const acceptRefused = accepting.refusal === null ? undefined : refusalText(t, accepting.refusal);
 
   const takeOverNow = () => {
     submit(async () => {

@@ -3,6 +3,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { allowing } from "../api/access/decisionFixtures";
+import type { PermittedAction } from "../api/permittedActions";
 import i18n from "../i18n";
 import { DraftGuardContext } from "../features/processAuthoring/draft/draftGuardContext";
 import AccountMenu from "./AccountMenu";
@@ -10,7 +12,7 @@ import AccountMenu from "./AccountMenu";
 const fixture = vi.hoisted(() => ({ permitted: new Set<string>(), signOut: vi.fn(() => Promise.resolve()) }));
 vi.mock("../session/sessionContext", () => ({
   useSession: () => ({
-    session: { status: "signedIn", session: { account: { displayName: "Ada Fictional", email: "ada@example.invalid", accountRole: "member" }, permittedActions: fixture.permitted } },
+    session: { status: "signedIn", session: { account: { displayName: "Ada Fictional", email: "ada@example.invalid", accountRole: "member" }, decisions: allowing([...fixture.permitted] as PermittedAction[]) } },
     signOut: fixture.signOut,
   }),
 }));

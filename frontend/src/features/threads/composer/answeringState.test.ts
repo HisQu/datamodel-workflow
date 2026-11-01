@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import type { ActionDecision, ViewerRefusal } from "../page/viewerActions";
 import { describeComposer, type ComposerFacts } from "./answeringState";
+
+/** Module C's decision as served: allowed, or refused with why. */
+const decided = (refusal: ViewerRefusal | null): ActionDecision => ({ allowed: refusal === null, refusal, concern: refusal === null ? null : "viewer", remedy: null });
 
 const LIVE_AND_IDLE: ComposerFacts = {
   threadState: "live",
-  posting: { allowed: true, refusal: null },
-  replying: { allowed: true, refusal: null },
+  posting: decided(null),
+  replying: decided(null),
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
@@ -42,16 +46,16 @@ describe("composer answering state", () => {
 
   it("runs a participant's message on their own agent: never on the host's PC (R2)", () => {
     // Module C refuses the participant's reply on the host's PC with `not_own_route`, even while a turn is open.
-    expect(outlook({ replying: { allowed: false, refusal: "not_own_route" } }).agentOutlook).toBe("runsWhenYouHost");
-    expect(outlook({ replying: { allowed: false, refusal: "not_own_route" }, turnOpen: true }).agentOutlook).toBe("runsWhenYouHost");
+    expect(outlook({ replying: decided("not_own_route") }).agentOutlook).toBe("runsWhenYouHost");
+    expect(outlook({ replying: decided("not_own_route"), turnOpen: true }).agentOutlook).toBe("runsWhenYouHost");
     // On a server host it runs: only the open turn holds it back.
-    expect(outlook({ replying: { allowed: false, refusal: "turn_open" }, turnOpen: true }).agentOutlook).toBe("joinsNextTurn");
+    expect(outlook({ replying: decided("turn_open"), turnOpen: true }).agentOutlook).toBe("joinsNextTurn");
   });
 
   it("says why the viewer may not write, as module C decides it (T-8; X01)", () => {
-    expect(outlook({ posting: { allowed: false, refusal: "saved_not_host" } })).toMatchObject({ availability: { canWrite: false, reason: "savedNotHost" }, agentOutlook: null });
-    expect(outlook({ posting: { allowed: false, refusal: "closed" } }).availability).toEqual({ canWrite: false, reason: "closed" });
-    // X01: a reader without COMMENT, whom the web used to offer writing in a live Run.
-    expect(outlook({ posting: { allowed: false, refusal: "no_comment_permission" } }).availability).toEqual({ canWrite: false, reason: "noCommentPermission" });
+    expect(outlook({ posting: decided("saved_not_host") })).toMatchObject({ availability: { canWrite: false, reason: "savedNotHost" }, agentOutlook: null });
+    expect(outlook({ posting: decided("closed") }).availability).toEqual({ canWrite: false, reason: "closed" });
+    // X01: a reader without COMMENT, whom the web used to offer writing in a live Run; module A's code since GS-8.
+    expect(outlook({ posting: decided("missing_permission") }).availability).toEqual({ canWrite: false, reason: "missingPermission" });
   });
 });

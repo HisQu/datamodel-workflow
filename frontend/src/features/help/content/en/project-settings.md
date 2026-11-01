@@ -55,8 +55,7 @@ The rules say:
   process ontology. Off, the change waits for the project's curators, and no Run starts
   in the project until they merge it.
 
-Each rule shows who changed it last, when and why. **Edit…** makes them editable; saving
-needs a reason.
+Each rule shows who changed it last, when and why. Change one, give a reason, and save.
 
 ## What the installation sets {#installation}
 

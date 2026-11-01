@@ -19,9 +19,11 @@ vi.mock("react-i18next", async () => {
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({
     selectedProjectId: "project",
-    selectedProject: { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, permittedActions: new Set(chosen.core ? [] : ["propose_change"]) } },
+    selectedProject: { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, decisions: new Map() } },
   }),
-  chosenProjectPermits: (_projects: unknown, action: string) => action === "propose_change" && !chosen.core,
+  chosenProjectDecision: (_projects: unknown, action: string) => (action === "propose_change" && !chosen.core
+    ? { refusal: null, concern: null, remedy: null, projectId: "project" }
+    : { refusal: "missing_permission", concern: "viewer", remedy: null, projectId: "project" }),
 }));
 vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
 

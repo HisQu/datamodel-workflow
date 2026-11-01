@@ -26,7 +26,7 @@ vi.mock("../../../api/access/accessApi", () => ({
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 vi.mock("../projectSettingsContext", () => ({
   useProjectSettings: () => ({
-    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, permittedActions: new Set() },
+    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, decisions: new Map() },
     permissionsChanged: () => undefined,
     settingsChanged: () => undefined,
   }),

@@ -35,7 +35,7 @@ async function open(projectId: string) {
 
 // Spec: web-app.md WA-5 (27 Oct demo): the project menu follows the project whose settings show.
 it("makes the page's project the chosen one once it loads", async () => {
-  vi.mocked(readProject).mockResolvedValue({ project: { projectId: "other", name: "Fictional other" }, permittedActions: new Set() } as never);
+  vi.mocked(readProject).mockResolvedValue({ project: { projectId: "other", name: "Fictional other" }, decisions: new Map() } as never);
   await open("other");
   expect(selectProject).toHaveBeenCalledExactlyOnceWith("other");
   // A later choice from the project menu, while this page stays open, is kept.

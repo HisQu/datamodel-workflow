@@ -1,13 +1,15 @@
 import type { TFunction } from "i18next";
-import type { ActionRefusal, ProjectedHumanStep, RequestAudience } from "../../../api/threads/liveMessages";
+import type { ProjectedHumanStep, RequestAudience } from "../../../api/threads/liveMessages";
+import { refusalText } from "../../../ui/feedback/refusalWords";
+import type { ViewerRefusal } from "../page/viewerActions";
 
 /**
  * Whom the waiting person step waits for (W-22 slice 1): module C names the request's audience, the web only words it.
  * For a viewer who can't answer, why not comes first where that is the reason (a closed Run, no permission to write).
  * `hostName` is `null` when the viewer hosts the Run.
  */
-export function requestWaitText(step: ProjectedHumanStep, refusal: ActionRefusal | null, hostName: string | null, t: TFunction): string {
-  if (refusal === "closed" || refusal === "no_comment_permission") return t(`threads.refusals.${refusal}`);
+export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal | null, hostName: string | null, t: TFunction): string {
+  if (refusal === "closed" || refusal === "missing_permission") return refusalText(t, refusal);
   if (step.audience === "host") return hostName === null ? t("threads.waits.yours") : t("threads.waits.host", { name: hostName });
   return t(WAITS_FOR[step.audience]);
 }

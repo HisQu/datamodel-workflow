@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { DraftGuardContext } from "../features/processAuthoring/draft/draftGuardContext";
 import { useNavigate } from "react-router";
 import { useSession } from "../session/sessionContext";
-import { sessionPermits } from "../session/sessionMachine";
+import { isAllowed } from "../api/access/decisions";
+import { sessionDecision } from "../session/sessionMachine";
 import { appPaths } from "../shared/routing/appPaths";
 import { ADMINISTRATION_PAGES } from "../features/administration";
 import { useConnectorSetupGlow } from "../features/connectors/setup/useConnectorSetup";
@@ -30,7 +31,7 @@ export default function AccountMenu({ className }: { className?: string }) {
   const { account } = session.session;
   const go = (path: string) => () => { void navigate(path); };
   // Administration opens on the first of its pages the person may use (GS-2).
-  const administration = ADMINISTRATION_PAGES.find((page) => sessionPermits(session, page.action));
+  const administration = ADMINISTRATION_PAGES.find((page) => isAllowed(sessionDecision(session, page.action)));
   const sections: MenuSection[] = [
     {
       id: "personal",

@@ -5,7 +5,7 @@ import { getDataset } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Dataset } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { getResearchSpaceProject, listReleases } from "../../../api/knowledgeData/releasesApi";
 import type { ReleaseSummary, ResearchSpaceProject } from "../../../api/knowledgeData/releaseDecoders";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import { useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -17,7 +17,7 @@ import VersionChecks from "../datasets/VersionChecks";
 import PublishToResearchSpace from "./PublishToResearchSpace";
 import ReleaseDownloads from "./ReleaseDownloads";
 import { notifyReleasesChanged } from "./releaseChanges";
-import { RELEASE_ACTION } from "./releasePermission";
+import { mayRelease } from "./releasePermission";
 import { useTabTitle } from "../../../shell/workspace";
 
 interface ReleasePageData {
@@ -95,7 +95,7 @@ function VersionList({ data, onPublished }: { data: ReleasePageData; onPublished
   const { t, i18n } = useTranslation();
   const { dataset } = data;
   const people = useMemberNames(dataset.projectId);
-  const canRelease = chosenProjectPermits(useProjects(), RELEASE_ACTION);
+  const canRelease = mayRelease(useProjects(), dataset.projectId);
   if (dataset.versions.length === 0) {
     return <p className="app-text-muted text-sm">{t("data.dataset.noVersions")}</p>;
   }

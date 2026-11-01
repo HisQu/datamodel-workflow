@@ -608,6 +608,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/starter-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The groups every new project starts with, and what each allows */
+        get: operations["read_starter_groups_api_accounts_starter_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/users": {
         parameters: {
             query?: never;
@@ -12710,6 +12727,11 @@ export interface components {
              * @description The groups whose people may change this person's access here.
              */
             manager_group_ids: string[];
+            /**
+             * Managers
+             * @description The people in those groups, the person aside: who may change their access here.
+             */
+            managers: components["schemas"]["PersonBody"][];
             /** Named Groups */
             named_groups: components["schemas"]["GroupNameBody"][];
             person: components["schemas"]["AccessPersonBody"];
@@ -16293,6 +16315,17 @@ export interface components {
             session: components["schemas"]["SessionBody"];
             /** Session Token */
             session_token: string | null;
+        };
+        /**
+         * StarterGroupBody
+         * @description One of the groups every new project starts with (GS-5).
+         */
+        StarterGroupBody: {
+            /** Grants */
+            grants: components["schemas"]["GrantBody"][];
+            /** Name */
+            name: string;
+            system: components["schemas"]["SystemGroup"];
         };
         /** StateChangeBody */
         StateChangeBody: {
@@ -22309,6 +22342,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_starter_groups_api_accounts_starter_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterGroupBody"][];
+                };
             };
             /** @description No valid session: `authentication_required`. */
             401: {

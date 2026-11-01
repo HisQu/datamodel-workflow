@@ -1,0 +1,33 @@
+{
+  "already_host": "You host this Run already.",
+  "approvals_missing": "It still needs approvals.",
+  "blocked": {
+    "administrator": "An administrator can add you.",
+    "ask": "Ask for it",
+    "canAdd_one": "{{names}} can add you.",
+    "canAdd_other": "{{names}} can add you.",
+    "haveIt": "{{groups}} have it.",
+    "need": "You need “{{permission}}”",
+    "reason": "Why (optional)",
+    "requested": "Requested on {{date}}.",
+    "withdraw": "Withdraw"
+  },
+  "change_set_state": "This change set isn't in review now.",
+  "closed": "This Run is closed. Fork it to go on.",
+  "curates_none": "You don't curate what this changes.",
+  "dmw_core": "DMW's own project is read-only.",
+  "merge_blocked": "Something blocks merging it.",
+  "missing_permission": "You don't have the permission this needs.",
+  "no_active_workflow": "This Run follows no Workflow now.",
+  "not_deletable": "This project can't be deleted.",
+  "not_host": "Only the Run's host can do this. Take over the Run to do it yourself.",
+  "not_own_route": "This runs on your own agent: take over the Run to run it.",
+  "nothing_to_review": "There's nothing to review here.",
+  "project_not_active": "This project isn't active.",
+  "request_waiting": "A person step is waiting for its answer. Answer it first.",
+  "saved_not_host": "This Run is saved: only its host can do this until it runs again.",
+  "step_already_ran": "The Workflow runs only to a step that hasn't run yet.",
+  "step_not_answerable": "Its Run no longer waits for this answer.",
+  "step_not_skippable": "This step can't be skipped now.",
+  "turn_open": "Wait until the agent has finished."
+}

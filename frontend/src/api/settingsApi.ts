@@ -15,7 +15,7 @@ export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_wi
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
 export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, server_key_groups: true, installation_merges_system_changes: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
-const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true });
+const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true, access_requests: true });
 
 /** The kind of change a merge rule is for; the server names the kinds (ADR-0028-D2). */
 export type ChangeKind = string;
@@ -47,6 +47,8 @@ export interface InstallationSettings {
   readonly deletedProjectRestoreDays: number;
   /** F133: the installation groups every new account joins once active. */
   readonly newAccountGroups: readonly string[];
+  /** GS-8: people may ask for a permission they lack where they meet the refusal. */
+  readonly accessRequests: boolean;
 }
 
 export interface SettingsChange {
@@ -137,6 +139,7 @@ function decodeInstallation(settings: JsonObject): InstallationSettings {
     newProjects: decodeRules(readObject(settings["new_projects"], "new project rules")),
     deletedProjectRestoreDays: readInteger(settings, "deleted_project_restore_days"),
     newAccountGroups: readArray(settings["new_account_groups"], "groups new accounts join", (group) => readString({ group }, "group")),
+    accessRequests: readBoolean(settings, "access_requests"),
   };
 }
 
@@ -175,5 +178,6 @@ function encodeInstallation(settings: InstallationSettings): ApiSchema<"Installa
     new_projects: encodeRules(settings.newProjects),
     deleted_project_restore_days: settings.deletedProjectRestoreDays,
     new_account_groups: [...settings.newAccountGroups],
+    access_requests: settings.accessRequests,
   };
 }

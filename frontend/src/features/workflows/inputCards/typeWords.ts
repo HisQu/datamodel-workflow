@@ -1,16 +1,17 @@
 import type { TFunction } from "i18next";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import { itemKindClass, stepKindClass, termDefinition, termLabel } from "../../../api/content/processTermWords";
+import { classText, itemKindText, sentenceCase, spaced, stepKindClass, termDefinition } from "../../../api/content/processTermWords";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { SourceItemKind } from "../model/graphSources";
 
 /**
  * Types in words, the one wording for every card, port, plan and editor (F40, F61; ADR-0032
  * D1; V23): a data type, a kind of item and a kind of step by its class's label in the DMW
- * process ontology, as the server serves it (`processTermWords.ts`); a project's class by its
- * local name; and the value kinds older definitions name.
+ * process ontology, as the server serves it (`processTermWords.ts`, which words a kind and a
+ * class for every layer); a project's class by its local name; and the value kinds older
+ * definitions name.
  */
+export { classText, itemKindText, spaced } from "../../../api/content/processTermWords";
 
 /** Value kinds in words, as `portType` says them: as a Thread names them. */
 export function kindsText(kinds: readonly ValueKind[], t: TFunction): string {
@@ -55,35 +56,8 @@ export function itemTypeText({ kind, many }: SourceItemKind, t: TFunction): stri
   return many ? t("workflows.node.port.many", { type: word }) : word;
 }
 
-/** An item kind by its class's label; a kind the ontology has no class for, such as a corpus, by its own word. */
-export function itemKindText(kind: string, t: TFunction): string {
-  const iri = itemKindClass(kind);
-  return iri === null ? t(`reviews.kinds.${kind}`, { defaultValue: sentenceCase(spaced(kind)) }) : classText(iri, t);
-}
-
 /** A step definition kind (`agent`, `human`, `tool`) by its class's label. */
 export function stepKindText(kind: string, t: TFunction): string {
   const iri = stepKindClass(kind);
   return iri === null ? sentenceCase(spaced(kind)) : classText(iri, t);
-}
-
-/** A class or property of the ontology by its label; without one, by its local name in words. */
-export function classText(iri: string, t: TFunction): string {
-  return sentenceCase(termLabel(iri, t) ?? className(iriLocalName(iri)));
-}
-
-function sentenceCase(words: string): string {
-  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
-}
-
-/** A project's class by its local name: `AnnualReport` → "Annual report", `review_comment` → "Review comment". */
-function className(name: string): string {
-  const words = spaced(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2");
-  const [first = "", ...rest] = words.split(" ");
-  return [first, ...rest.map((word) => (/^[A-Z][a-z]/.test(word) ? word.toLowerCase() : word))].join(" ");
-}
-
-/** `review_comment` → "review comment". */
-export function spaced(name: string): string {
-  return name.replaceAll("_", " ");
 }
