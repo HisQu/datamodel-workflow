@@ -927,6 +927,7 @@ export type StepDisplayState =
   | "needs_input"
   | "input"
   | "approval"
+  | "offline"
   | "slot"
   | "queued"
   | "running"
@@ -946,9 +947,42 @@ export type Steps = number;
  * Each sub-workflow of it, outer before inner, in the order of its first step.
  */
 export type Groups = ProjectedGroup[];
+/**
+ * What it shows, by the same rule as the open turn (D2-6), at read time.
+ */
+export type StepDisplayState1 =
+  | "upcoming"
+  | "ready"
+  | "needs_input"
+  | "input"
+  | "approval"
+  | "offline"
+  | "slot"
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
 export type RequestEntry2 = number;
 export type TurnId7 = string;
 export type OpenRuns = OpenRun[];
+/**
+ * What one Workflow step shows: its progress (T-7), split where a person sees a
+ * difference that progress alone does not name.
+ */
+export type StepDisplayState2 =
+  | "upcoming"
+  | "ready"
+  | "needs_input"
+  | "input"
+  | "approval"
+  | "offline"
+  | "slot"
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
 /**
  * Who runs it: the agent, or a tool (no agent works on a tool step).
  */
@@ -994,6 +1028,24 @@ export type OutputsOmitted = number;
  * Where it starts.
  */
 export type RequestEntry4 = number;
+export type FinishedEntry = number | null;
+export type LeftOpen = boolean;
+export type RequestEntry5 = number;
+/**
+ * The tool version it runs.
+ */
+export type Tool4 = string;
+export type ToolName1 = string;
+export type TurnId9 = string;
+/**
+ * The tool runs its agent asked for (`run_tool`), open ones first, then in the order
+ * asked (WD-4 L-2a, L2-C2), within the same `DETAIL_VALUES`.
+ */
+export type ToolRuns = ProjectedToolRun[];
+/**
+ * Its tool runs left out once the detail carries `DETAIL_VALUES`.
+ */
+export type ToolRunsOmitted = number;
 /**
  * The inputs a person gives first, while it needs input.
  */
@@ -1029,7 +1081,7 @@ export type ThreadDisplayStatus =
  */
 export type RequestAudience =
   "host" | "participants" | "change_set_curators" | "result_curators" | "memory_owner";
-export type RequestEntry5 = number;
+export type RequestEntry6 = number;
 export type ResponseKind = string;
 export type StepKey11 = string;
 /**
@@ -1084,7 +1136,7 @@ export type ProvenanceKnown = boolean;
 export type ReadsSources = boolean;
 export type RequiresPython = string | null;
 export type Reviewers = string[];
-export type ToolName1 = string;
+export type ToolName2 = string;
 export type ToolRef = string;
 /**
  * Workspace files the step gives it, by the path the participant named.
@@ -1096,7 +1148,7 @@ export type WorkspaceFiles = string[];
  */
 export type WebAppAnswers = "accepted" | "off";
 export type WaitKind = "approval" | "slot";
-export type RequestEntry6 = number;
+export type RequestEntry7 = number;
 /**
  * When it started waiting for a free slot (X-2).
  */
@@ -1110,7 +1162,7 @@ export type Name7 = string;
  * `<item>@<version>`, as the host's PC approves it.
  */
 export type Reference = string;
-export type TurnId9 = string;
+export type TurnId10 = string;
 export type Waits = ProjectedWait[];
 /**
  * `False` once the Thread left it.
@@ -1234,7 +1286,7 @@ export type Events = (
 )[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
-export type TurnId10 = string;
+export type TurnId11 = string;
 export type Type3 = "turn_progress";
 export type Messages = string[];
 export type ProgressSequence1 = number;
@@ -1242,7 +1294,7 @@ export type ThreadId6 = string;
 export type Title7 = string;
 export type ToolCallId2 = string;
 export type ToolCalls = ToolCallSnapshot[];
-export type TurnId11 = string;
+export type TurnId12 = string;
 export type Type4 = "turn_snapshot";
 export type ProjectId2 = string;
 export type AttachedConnector1 = string | null;
@@ -2454,10 +2506,12 @@ export interface ProjectedGroup {
  * A tool run the agent asked for (`run_tool`) that has not finished (W2-6).
  */
 export interface OpenRun {
+  display_state: StepDisplayState1;
   request_entry: RequestEntry2;
   turn_id: TurnId7;
 }
 export interface ProjectedTurn {
+  display_state: StepDisplayState2;
   executor: TurnExecutor;
   request_entry: RequestEntry3;
   requested_at: RequestedAt;
@@ -2497,6 +2551,8 @@ export interface StepAttempt {
   outputs?: Outputs1;
   outputs_omitted?: OutputsOmitted;
   request_entry: RequestEntry4;
+  tool_runs?: ToolRuns;
+  tool_runs_omitted?: ToolRunsOmitted;
 }
 /**
  * A value a step's attempt made, as a person reads it at a glance: how a text begins, or
@@ -2508,6 +2564,22 @@ export interface ProjectedValue {
   kind: ValueKind;
   name: Name6;
   text?: Text3;
+}
+/**
+ * A tool run an agent's `run_tool` call asked for in a step's latest attempt.
+ */
+export interface ProjectedToolRun {
+  /**
+   * By C's one turn rule while open (D2-6); done or failed once finished; at read time.
+   * `None` for a run left open on the path a fork came from: not finished here (`left_open`).
+   */
+  display_state: StepDisplayState | null;
+  finished_entry?: FinishedEntry;
+  left_open?: LeftOpen;
+  request_entry: RequestEntry5;
+  tool: Tool4;
+  tool_name: ToolName1;
+  turn_id: TurnId9;
 }
 /**
  * A Thread's status, as its list line, overview and live state all carry it.
@@ -2536,7 +2608,7 @@ export interface ProjectedStep {
  */
 export interface ProjectedHumanStep {
   audience: RequestAudience;
-  request_entry: RequestEntry5;
+  request_entry: RequestEntry6;
   response_kind: ResponseKind;
   step_key: StepKey11;
   workflow_left?: WorkflowLeft;
@@ -2551,7 +2623,7 @@ export interface ProjectedWait {
    */
   approval?: PendingToolApproval | null;
   kind: WaitKind;
-  request_entry: RequestEntry6;
+  request_entry: RequestEntry7;
   since?: Since;
   step_key: StepKey12;
   /**
@@ -2559,7 +2631,7 @@ export interface ProjectedWait {
    * entries.
    */
   tool?: WaitingTool | null;
-  turn_id: TurnId9;
+  turn_id: TurnId10;
 }
 /**
  * The request a tool turn waits on, as the connector holds it.
@@ -2592,7 +2664,7 @@ export interface ToolApprovalDetails {
   requires_python: RequiresPython;
   reviewers: Reviewers;
   runtime: ToolRuntimeKind;
-  tool_name: ToolName1;
+  tool_name: ToolName2;
   tool_ref: ToolRef;
   workspace_files: WorkspaceFiles;
 }
@@ -2673,7 +2745,7 @@ export interface TurnProgressMessage {
   events: Events;
   progress_sequence: ProgressSequence;
   thread_id: ThreadId5;
-  turn_id: TurnId10;
+  turn_id: TurnId11;
   type: Type3;
 }
 export interface MessageDeltaEvent {
@@ -2728,7 +2800,7 @@ export interface TurnSnapshotMessage {
   progress_sequence: ProgressSequence1;
   thread_id: ThreadId6;
   tool_calls: ToolCalls;
-  turn_id: TurnId11;
+  turn_id: TurnId12;
   type: Type4;
   /**
    * A tool's latest count of its work, for its progress bar (F67).

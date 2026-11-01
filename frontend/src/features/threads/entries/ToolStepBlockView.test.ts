@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ThreadEntry, TurnFinishedPayload } from "../../../api/threads/liveMessages";
+import type { StepDisplayState, ThreadEntry, TurnFinishedPayload } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import { changeSetOutput, checkOutput, entry, NO_USAGE, toolFinished, toolRequested } from "./logFixtures";
 import { logView, type ToolStepBlock } from "./logBlocks";
@@ -12,15 +12,16 @@ import { TurnFinishedBody } from "./TurnEntries";
 const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
 const context = vi.hoisted(() => ({
   highlightedEntry: null as number | null,
-  openRuns: new Set<string>(["t1"]),
-  waits: [] as { turn_id: string; kind: "approval" | "slot" }[],
+  openRuns: new Map<string, StepDisplayState>([["t1", "running"]]),
+  turnProgress: new Map<string, { modelBytes: number | null; work: { done: number; total: number } | null }>(),
 }));
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
     threadId: "fictional-thread",
-    overview: { projectId: "fictional-project", projection: { waits: context.waits } },
+    overview: { projectId: "fictional-project" },
     highlightedEntry: context.highlightedEntry,
     openRuns: context.openRuns,
+    turnProgress: context.turnProgress,
     viewerIsHost: true,
     onForkAt: null,
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
@@ -41,8 +42,8 @@ const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g,
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.highlightedEntry = null;
-  context.openRuns = new Set(["t1"]);
-  context.waits = [];
+  context.openRuns = new Map([["t1", "running"]]);
+  context.turnProgress = new Map();
 });
 
 describe("a tool step's block", () => {
@@ -94,7 +95,7 @@ describe("a tool step's block", () => {
   });
 
   it("shows no activity for a run module C no longer lists as open, as a branch's copy of its parent's run (W-22, D28)", () => {
-    context.openRuns = new Set();
+    context.openRuns = new Map();
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("Run the checks");
     expect(shown).not.toContain("running…");
@@ -102,7 +103,7 @@ describe("a tool step's block", () => {
   });
 
   it("says a step whose tool waits for its approval waits, not runs, and leaves the prompt to the activity indicator (TR-B1-01, RL-1, F104)", () => {
-    context.waits = [{ turn_id: "t1", kind: "approval" }];
+    context.openRuns = new Map([["t1", "approval"]]);
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("Run the checks waiting for approval");
     expect(shown).not.toContain("running…");
@@ -110,10 +111,31 @@ describe("a tool step's block", () => {
   });
 
   it("says an agent's tool run waits for a free slot when module C says so, though it is not the open turn (W-22, X-2)", () => {
-    context.waits = [{ turn_id: "t1", kind: "slot" }];
+    context.openRuns = new Map([["t1", "slot"]]);
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("Run the checks waiting for a free slot");
     expect(shown).not.toContain("running…");
+  });
+
+  // Spec: WD-4 L-2a, R3-2 (a): a run reports its download and its count under its own turn, an agent's `run_tool` call
+  // too; its own block shows them while it runs.
+  it("shows the model its run fetches, then its count of its work, from its own turn's progress", () => {
+    context.turnProgress = new Map([["t1", { modelBytes: 512_000_000, work: null }]]);
+    expect(text(render([toolRequested(44, "t1")]))).toContain("Downloading the embedding model · 512 MB");
+    context.turnProgress = new Map([["t1", { modelBytes: null, work: { done: 2, total: 5 } }]]);
+    expect(text(render([toolRequested(44, "t1")]))).toContain("2 of 5");
+    context.turnProgress = new Map([["another-turn", { modelBytes: 512_000_000, work: null }]]);
+    expect(text(render([toolRequested(44, "t1")]))).not.toContain("512 MB");
+  });
+
+  // Spec: WD-4 L-2a, D2-6 (Sol design review r0, F3): the block names C's state, so a run not yet sent on never reads running.
+  it("says a run C shows queued waits to start, and one whose host's PC is offline waits for it", () => {
+    context.openRuns = new Map([["t1", "queued"]]);
+    expect(text(render([toolRequested(44, "t1")]))).toContain("Run the checks waiting to start");
+    context.openRuns = new Map([["t1", "offline"]]);
+    const offline = text(render([toolRequested(44, "t1")]));
+    expect(offline).toContain("Run the checks waiting for the host’s PC");
+    expect(offline).not.toContain("running…");
   });
 
   it("shows an outcome that isn't the expected one", () => {
