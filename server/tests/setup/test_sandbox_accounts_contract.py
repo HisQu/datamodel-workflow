@@ -1,5 +1,6 @@
-"""The sandbox seed makes its two fictional people and Konrad's project memberships through the app's
-own routes, from bare Python outside the server, so nothing else holds it to the API's contract.
+"""The sandbox seed makes its two fictional people and Konrad's project memberships through the
+app's own routes, from bare Python outside the server, so nothing else holds it to the API's
+contract.
 Permissions revision 3 broke it twice without a test noticing (verification lead and quality lead
 S5, 1 Nov): GS-7 took `membership` out of InvitationBody (422), and the project members route went
 (404). Every call the seed makes must name an operation in the generated schema, and every body
