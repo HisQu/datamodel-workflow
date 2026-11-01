@@ -22,9 +22,9 @@ interface IncludedPermissionsProps {
 }
 
 /**
- * An installation group in a project (accounts.md GS-1, PD-3 (b)): what the installation
- * gives, locked, and per permission "as the installation", "on here" or "off here". A choice
- * changes only this group's part here; a person's other groups still add theirs.
+ * An installation group in a project (accounts.md GS-1, PD-3 (b)): per permission whether it
+ * gives it here, and "as the installation", "on here" or "off here". A choice changes only
+ * this group's part here; a person's other groups still add theirs.
  */
 export default function IncludedPermissions({ projectId, group, list, namer, changes }: IncludedPermissionsProps) {
   const { t } = useTranslation();
@@ -41,14 +41,17 @@ export default function IncludedPermissions({ projectId, group, list, namer, cha
   const line = (permission: Permission) => {
     const fromInstallation = holds(group.grants, permission);
     const choice = inclusionChoice(group.overrides, permission);
-    const installationKinds = curatedKinds(group.grants, list.itemKinds);
+    // The mark shows what the group gives here; Curate on here names its kinds on its own button.
+    const givenHere = holds(group.effective, permission);
+    const mark = !givenHere ? "–" : permission === "curate" && choice !== "on" ? kindsText(curatedKinds(group.effective, list.itemKinds)) : "✓";
+    const markMeaning = t(givenHere ? "access.included.given" : "access.included.notGiven");
     return (
       <PermissionLine key={permission} permission={permission} stacked={true}>
         {() => (
           <>
-            <span className="shrink-0 text-xs" title={t("access.included.fromInstallation")}>
-              {fromInstallation ? (permission === "curate" ? kindsText(installationKinds) : "✓") : "–"}
-              <span className="sr-only">{` ${t("access.included.fromInstallation")}`}</span>
+            <span className="shrink-0 text-xs" title={markMeaning}>
+              {mark}
+              <span className="sr-only">{` ${markMeaning}`}</span>
             </span>
             {permission === "curate" && choice === "on" ? (
               <AppButton variant="ghost" size="sm" disabled={!group.manageable} onClick={() => { setChoosingKinds(true); }}>{kindsText(kindsHere)}</AppButton>

@@ -55,13 +55,13 @@ export default function GroupListRow({ group, projectId, itemKinds, name, parent
       <span className={classNames("flex h-7 w-7 shrink-0 items-center justify-center rounded", group.projectId === null ? "bg-[var(--app-warning-soft)]" : "bg-[var(--app-surface-muted)]")} aria-hidden="true">
         <UserGroupIcon className="h-4 w-4" />
       </span>
-      {/* The name and its one line of size stay together; what the group allows wraps beneath them. */}
+      {/* The name and its size on one line ("Contributors · 2 people"); what the group allows beneath. */}
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2">
+        <p className="flex flex-wrap items-baseline gap-x-2">
           <Link to={href} className="font-semibold hover:underline">{name}</Link>
           {included ? <Chip>{t("access.installationBadge")}</Chip> : null}
+          <span className="app-text-muted whitespace-nowrap text-xs"><span aria-hidden="true">· </span><GroupSize group={group} /></span>
         </p>
-        <p className="app-text-muted whitespace-nowrap text-xs"><GroupSize group={group} /></p>
         <GrantChips group={group} projectId={projectId} itemKinds={itemKinds} parentName={parentName} />
       </div>
       {menuSections.length === 0 ? <span className="w-8 shrink-0" /> : <GroupMenu name={name} sections={menuSections} disabled={busy} />}

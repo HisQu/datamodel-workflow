@@ -217,7 +217,9 @@ it("lists open invitations with what they give, and revokes one", async () => {
   // Spec: an invitation is described by the groups it puts the person into, its role's starter group first (Sol critique, C10).
   expect(section?.textContent).toContain("Invited by Lena Leitung · to Fictional register · joins Readers, Reviewers");
   expect(section?.textContent).toContain("needs an administrator's approval");
-  expect(section?.textContent).toContain("Invited by Lena Leitung · with administrator rights");
+  // An administrator's invitation is named by the group too: the installation's Administrators (Sol critique round 2, C10).
+  expect(section?.textContent).toContain("Invited by Lena Leitung · joins Administrators");
+  expect(section?.textContent).not.toContain("administrator rights");
   expect(section?.textContent).not.toContain("used@example.org");
   const revoke = [...(section?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "Revoke");
   await act(async () => { revoke?.click(); await Promise.resolve(); });

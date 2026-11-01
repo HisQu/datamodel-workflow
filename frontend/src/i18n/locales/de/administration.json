@@ -64,7 +64,6 @@
     "title": "Einstellungen der Installation"
   },
   "invitations": {
-    "administrator": "mit Administrationsrechten",
     "by": "Eingeladen von {{name}}",
     "expires": "Gültig bis {{time}}",
     "into": "zu {{project}}",

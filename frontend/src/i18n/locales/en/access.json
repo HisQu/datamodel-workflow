@@ -62,8 +62,9 @@
   "groupMenu": "More for {{group}}",
   "groups": "Groups",
   "included": {
-    "fromInstallation": "From the installation",
+    "given": "Given here",
     "inherit": "As the installation",
+    "notGiven": "Not given here",
     "off": "Off here",
     "on": "On here"
   },
