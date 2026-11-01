@@ -6,7 +6,7 @@ const viewer: ThreadViewer = {
   actions: [
     { action: "run_to", target: "plan", refusal: null },
     { action: "run_to", target: "slice", refusal: "not_host", concern: "viewer" },
-    { action: "run_to", target: "annotate", refusal: "step_already_ran", concern: "run" },
+    { action: "run_to", target: "annotate", refusal: "step_already_ran", concern: "state" },
   ],
 };
 

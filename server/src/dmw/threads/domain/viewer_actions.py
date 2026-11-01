@@ -13,11 +13,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
+from dmw.kernel.action_decisions import ActionDecision
 from dmw.threads.domain.action_rules import (
     ActionRefusal,
-    RefusalConcern,
     answer_refusal,
     closed_refusal,
     hand_off_refusal,
@@ -76,24 +76,15 @@ class ViewerActionName(StrEnum):
     """Follow another Workflow from here, or a first one in a Run that follows none (F126)."""
     RUN_ON_MANY = "run_on_many"
     """Start this Run's setup on many documents, on the host's PC (UC-8)."""
+    FORK = "fork"
+    """Fork the Run at an entry into a new Run of the same project; needs PROPOSE_CHANGE there."""
+    SAVE_AS_WORKFLOW = "save_as_workflow"
+    """Propose a Workflow made from the Run's path; needs PROPOSE_CHANGE in its project."""
 
 
-class ViewerAction(ThreadsModel):
-    action: ViewerActionName
-    target: str | None = None
-    """The open turn's ID, the waiting request's entry number, or a step key."""
-    refusal: ActionRefusal | None = None
-    """Why it is not open to this person now; `None` when it is."""
-    concern: RefusalConcern | None = None
-    """What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own."""
-
-    @model_validator(mode="before")
-    @classmethod
-    def _classified(cls, data: object) -> object:
-        if not isinstance(data, dict):
-            return data
-        refusal = data.get("refusal")
-        return data | {"concern": None if refusal is None else ActionRefusal(refusal).concern}
+class ViewerAction(ActionDecision[ViewerActionName, ActionRefusal]):
+    """One action of the Run and whether this person may take it now. `target` is the open
+    turn's ID, the waiting request's entry number, or a step key."""
 
 
 class ThreadViewer(ThreadsModel):
@@ -162,6 +153,11 @@ def thread_viewer(
         )
     )
     actions.extend(_hosting_actions(view, actor, may_propose=permissions.may_propose))
+    proposing = None if permissions.may_propose else ActionRefusal.NO_PROPOSE_PERMISSION
+    actions += [
+        ViewerAction(action=ViewerActionName.FORK, refusal=proposing),
+        ViewerAction(action=ViewerActionName.SAVE_AS_WORKFLOW, refusal=proposing),
+    ]
     return ThreadViewer(actions=actions)
 
 

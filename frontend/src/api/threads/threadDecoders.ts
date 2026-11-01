@@ -88,7 +88,7 @@ const ACTION_REFUSALS = enumMembers<ActionRefusal>({
   step_not_skippable: true,
   step_already_ran: true,
 });
-const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, run: true });
+const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, state: true });
 const HOST_OFFER_STATES = enumMembers<HostOfferState>({
   pending: true,
   requested: true,
