@@ -34,7 +34,9 @@ from dmw.content.domain.change_sets import CHANGE_SET_STATE_MACHINE, ChangeSetEv
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.segmentation import check_segmentation_limits
 from dmw.content.services.change_sets.proposal_retries import (
+    FirstCommit,
     commit_initial,
+    complete_proposal,
     ensure_proposal_branch,
     reserve_proposal,
 )
@@ -47,7 +49,6 @@ from dmw.content.services.corpus.corpus_change_set_reads import (
     text_diff_page,
 )
 from dmw.content.services.corpus.entry_index import prepare_entry_index
-from dmw.content.versioning.branch_operations import commit_on_branch
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
     ChangeSetArchiveOutcome,
@@ -202,7 +203,7 @@ class CorpusChangeSetService:
         corpus_id, base = record.collection_id, record.base_commit
         store = self._context.open_store(corpus_id)
         branch = change_set_branch_reference(record.change_set_id)
-        commit: Callable[[], GitObjectId] | None = None
+        commit: FirstCommit | None = None
         if await in_worker_thread(lambda: store.read_reference(branch)) == base:
             # The branch starts where `main` was at the open; plan again if `main` moved.
             plan = (
@@ -211,23 +212,13 @@ class CorpusChangeSetService:
                 else await in_worker_thread(lambda: self._plan(corpus_id, request, base))
             )
             await self._context.records.item_locations.register(corpus_id, plan.added_item_ids)
-            description = CommitDescription(
-                message="\n".join(
-                    (_import_message(title, plan), "", *provenance.commit_message_lines())
-                ),
-                author=actor,
+            message = (_import_message(title, plan), "", *provenance.commit_message_lines())
+            commit = FirstCommit(
+                plan.changes, CommitDescription(message="\n".join(message), author=actor)
             )
 
-            def commit() -> GitObjectId:
-                return commit_on_branch(
-                    store,
-                    branch=branch,
-                    expected_head=base,
-                    changes=plan.changes,
-                    description=description,
-                )
-
-        await commit_initial(self._context, record, commit)
+        if (head := await commit_initial(self._context, record, commit)) is not None:
+            await complete_proposal(self._context, record, head=head)
         return await self.view(record.change_set_id)
 
     async def corpus_change_set(
