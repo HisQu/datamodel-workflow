@@ -12,7 +12,7 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ askForReview: vi.fn(), declineReviewRequest: vi.fn(), withdrawReviewRequest: vi.fn() }));
 vi.mock("../../../api/curatorsApi", () => ({ listCuratorAssignments: vi.fn().mockResolvedValue([]) }));
 
-const UNIT: ReviewUnit = { key: "unit-1", kind: "conversation", digest: "d", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0 };
+const UNIT: ReviewUnit = { key: "unit-1", kind: "conversation", digest: "d", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
 const REQUEST: ReviewRequest = {
   requestId: "request-1",
   changeSetId: "change-set-1",

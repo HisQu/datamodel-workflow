@@ -105,6 +105,17 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   }, [review, discussion, units, candidates, requests]);
 
   const unitsValue = units.state.status === "loaded" ? units.state.value : null;
+  // The bulk offer and its submit belong to one head: while the units and the review name different heads, the
+  // offer waits and both are read again, once for each pair of heads.
+  const unitsHead = unitsValue?.head ?? null;
+  const { refresh: refreshReview } = review;
+  const { refresh: refreshUnits } = units;
+  useEffect(() => {
+    if (head !== null && unitsHead !== null && head !== unitsHead) {
+      refreshReview();
+      refreshUnits();
+    }
+  }, [head, unitsHead, refreshReview, refreshUnits]);
   const listing = candidates.state.status === "loaded" ? candidates.state.value : null;
   const changeSetOpen = loaded !== null && (loaded.changeSet.state === "open" || loaded.changeSet.state === "sent_back");
   // Decided by module B on the change set's own project, not on the one chosen above.
@@ -391,7 +402,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               othersHere={presentAt(row.key)}
               canEdit={canEdit}
               canMark={canMark}
-              canMarkInBulk={changeSetOpen && mine.length > 0}
+              canMarkInBulk={changeSetOpen && mine.length > 0 && unitsHead === head}
               technical={page.technical}
               editing={editing}
               noteInput={noteInput}

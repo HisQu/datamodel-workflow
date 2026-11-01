@@ -4,7 +4,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-import { layerOrderRule, readLayerDeclaration } from "../scripts/eslint-layer-order.mjs";
+import { layerOrderRule, publicSurfaceRule, readLayerDeclaration } from "../scripts/eslint-layer-order.mjs";
 import { readSharedComponents, sharedComponentsRule } from "./scripts/eslint-shared-components.mjs";
 
 export default tseslint.config(
@@ -32,8 +32,11 @@ export default tseslint.config(
   {
     // Imports point down the declared layers (layers.json): only main.tsx imports app/.
     files: ["src/**/*.{ts,tsx}"],
-    plugins: { dmw: { rules: { "layer-order": layerOrderRule } } },
-    rules: { "dmw/layer-order": ["error", readLayerDeclaration(import.meta.dirname)] },
+    plugins: { dmw: { rules: { "layer-order": layerOrderRule, "public-surface": publicSurfaceRule } } },
+    rules: {
+      "dmw/layer-order": ["error", readLayerDeclaration(import.meta.dirname)],
+      "dmw/public-surface": ["error", readLayerDeclaration(import.meta.dirname)],
+    },
   },
   {
     // One shared component per presentation job (shared-components.json): no hand-built copies.
