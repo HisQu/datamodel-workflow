@@ -7,11 +7,11 @@ import type { ReviewActionName, ReviewRefusal } from "../../../api/content/revie
 import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewDecoders";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
-interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean }
+interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string }
 
 const { redirect, review, unit, pending } = vi.hoisted(() => {
-  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false };
-  const unit = { key: "item:core", kind: "item", digest: "d", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0 };
+  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1" };
+  const unit = { key: "item:core", kind: "item", digest: "d", items: [{ kind: "ontology_module", itemId: "core" }], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
   return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined) };
 });
 
@@ -26,10 +26,9 @@ vi.mock("../../../api/content/reviewsApi", async () => {
     },
   };
 });
-vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: () => (review.units ? Promise.resolve({ head: "h1", units: [unit], marks: [] }) : pending()), markUnit: vi.fn() }));
+vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: () => (review.units ? Promise.resolve({ head: review.unitsHead, units: [unit], marks: [] }) : pending()), markUnit: vi.fn() }));
 vi.mock("../../../api/content/discussionsApi", () => ({ getReviewDiscussion: pending }));
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ listReviewRequests: pending }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectPermits: () => true }));
 vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "u", nameOf: (id: string) => id, members: [] }) }));
 vi.mock("../state/useReviewPresence", () => ({ useReviewPresence: () => ({ present: [], newHead: false }) }));
 vi.mock("./ReviewHeader", () => ({ default: () => "header" }));
@@ -37,7 +36,9 @@ vi.mock("./DecisionBar", () => ({ default: () => "decision" }));
 vi.mock("../context/PresenceBar", () => ({ default: () => null }));
 vi.mock("../decide/DownloadMenu", () => ({ default: () => null }));
 vi.mock("../outline/OutlinePane", () => ({ default: () => null }));
-vi.mock("../focus/FocusPane", () => ({ default: ({ canEdit }: { canEdit: boolean }) => (canEdit ? "focus:edit" : "focus:read") }));
+vi.mock("../focus/FocusPane", () => ({
+  default: ({ canEdit, canMarkInBulk }: { canEdit: boolean; canMarkInBulk: boolean }) => `${canEdit ? "focus:edit" : "focus:read"} ${canMarkInBulk ? "bulk:offered" : "bulk:withheld"}`,
+}));
 vi.mock("../context/ContextPane", () => ({ default: ({ canAsk }: { canAsk: boolean }) => (canAsk ? "context:ask" : "context:quiet") }));
 
 let container: HTMLDivElement;
@@ -93,8 +94,8 @@ it("in a fork, names the owning Thread instead of offering an answer that would 
   expect(container.textContent).not.toContain("decision");
 });
 
-// Spec: SOT-02 slice 1b: editing and asking for a review follow the change set's own project. The top bar's project
-// permits both (the mock above); the change set's project refuses them.
+// Spec: SOT-02 slice 1b: editing and asking for a review follow the change set's own project, which refuses them here,
+// whatever project the top bar shows.
 it("offers editing and review requests by the change set's own project, not the one chosen above", async () => {
   review.subject = null;
   review.units = true;
@@ -104,4 +105,17 @@ it("offers editing and review requests by the change set's own project, not the 
   review.refused = {};
   expect(container.textContent).toContain("focus:read");
   expect(container.textContent).toContain("context:quiet");
+  expect(container.textContent).toContain("bulk:offered");
+});
+
+// Spec: SOT-02 slice 1c: the bulk offer and its submit belong to one head; units read at another head than the review
+// offer nothing until both are read again.
+it("withholds the bulk offer while the units and the review name different heads", async () => {
+  review.subject = null;
+  review.units = true;
+  review.unitsHead = "h0";
+  await show({ kind: "address" });
+  review.units = false;
+  review.unitsHead = "h1";
+  expect(container.textContent).toContain("bulk:withheld");
 });

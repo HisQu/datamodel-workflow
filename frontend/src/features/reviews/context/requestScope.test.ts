@@ -16,6 +16,7 @@ const ABBEY: ReviewUnit = {
   addedTriples: [],
   removedTriples: [],
   addedCount: 1,
+  bulkRefusal: null,
   removedCount: 0,
 };
 
