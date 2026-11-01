@@ -23,14 +23,15 @@ import {
 } from "../list/projectThreads";
 import { EarlierReads } from "./earlierEntries";
 import { appendEntries, emptyThreadLog, lastNumberOf, prependEntries, type LogUpdate, type ThreadLog } from "./threadLog";
-import { applyTurnProgress, applyTurnSnapshot, type TurnProgressView } from "./turnProgress";
+import { finishedTurns, NO_PROGRESS, retiredTurns, withTurnProgress, withTurnSnapshot, type TurnProgressMap } from "./turnProgress";
 
 /** What the app knows live about one watched Thread. Replaced, never changed, on update. */
 export interface LiveThreadSnapshot {
   readonly log: ThreadLog;
   /** The latest `thread_state`, or `null` before the first one. */
   readonly state: ThreadStateMessage | null;
-  readonly progress: TurnProgressView | null;
+  /** Each open turn's progress, by turn ID: the open turn's and its agent's tool runs' (R3-2). */
+  readonly progress: TurnProgressMap;
   /** `refilling`: reading missed entries over HTTP before following again. */
   readonly delivery: "subscribing" | "following" | "refilling" | "failed";
   readonly error: UiError | null;
@@ -104,7 +105,7 @@ export class ThreadLiveClient {
     } else {
       this.threads.set(threadId, {
         watchers: 1,
-        snapshot: { log: emptyThreadLog(threadId, startAfter), state: null, progress: null, delivery: "subscribing", error: null, loadingEarlier: false },
+        snapshot: { log: emptyThreadLog(threadId, startAfter), state: null, progress: NO_PROGRESS, delivery: "subscribing", error: null, loadingEarlier: false },
       });
       this.sendSubscribe(threadId);
       this.notify();
@@ -264,33 +265,27 @@ export class ThreadLiveClient {
     switch (message.type) {
       case "entries": {
         const update = appendEntries(watched.snapshot.log, message.entries);
-        const finished = new Set(
-          message.entries.flatMap((entry) =>
-            entry.payload.kind === "turn_finished" || entry.payload.kind === "tool_turn_finished" ? [entry.payload.turn_id] : [],
-          ),
-        );
-        const progress = watched.snapshot.progress;
         this.applyLogUpdate(threadId, update, {
           delivery: "following",
-          progress: progress !== null && finished.has(progress.turnId) ? null : progress,
+          progress: retiredTurns(watched.snapshot.progress, finishedTurns(message.entries)),
         });
         return;
       }
       case "resync_required":
         void this.refill(threadId, false);
         return;
-      case "thread_state":
-        this.update(threadId, {
-          state: message,
-          delivery: "following",
-          progress: message.facts.detail.open_turn == null ? null : watched.snapshot.progress,
-        });
+      case "thread_state": {
+        // Module C names the turns open now: the open turn and its agent's tool runs (R3-2).
+        const { detail } = message.facts;
+        const open = new Set([...(detail.open_turn == null ? [] : [detail.open_turn.turn_id]), ...(detail.open_runs ?? []).map((run) => run.turn_id)]);
+        this.update(threadId, { state: message, delivery: "following", progress: retiredTurns(watched.snapshot.progress, new Set(), open) });
         return;
+      }
       case "turn_progress":
-        this.update(threadId, { progress: applyTurnProgress(watched.snapshot.progress, message) });
+        this.update(threadId, { progress: withTurnProgress(watched.snapshot.progress, message) });
         return;
       case "turn_snapshot":
-        this.update(threadId, { progress: applyTurnSnapshot(watched.snapshot.progress, message) });
+        this.update(threadId, { progress: withTurnSnapshot(watched.snapshot.progress, message) });
         return;
       case "error": {
         const error: UiError = { kind: "problem", problem: problemOf(message.problem) };
@@ -356,7 +351,8 @@ export class ThreadLiveClient {
           return;
         }
         const update = appendEntries(latest.log, page.entries);
-        this.applyLogUpdate(threadId, { ...update, needsRefill: false }, {});
+        // A turn that finished while the socket was away ends its progress here too (Sol design review r0, F6).
+        this.applyLogUpdate(threadId, { ...update, needsRefill: false }, { progress: retiredTurns(latest.progress, finishedTurns(page.entries)) });
         const reached = lastNumberOf(update.log);
         if (reached >= page.lastEntryNumber || reached === after) {
           break;

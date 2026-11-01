@@ -8,7 +8,12 @@ import socket
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.config import ENVIRONMENT_VARIABLE_PREFIX, DmwSettings, load_settings
+from dmw.kernel.config import (
+    ENVIRONMENT_VARIABLE_PREFIX,
+    TEST_ENVIRONMENT_VARIABLE_PREFIX,
+    DmwSettings,
+    load_settings,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -40,9 +45,15 @@ def settings_with_local_configuration(tmp_path: Path, local_configuration: str) 
 
 
 def clear_dmw_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep the developer's DMW_ environment variables out of a test's settings."""
+    """Keep the developer's DMW_ environment variables out of a test's settings. DMW_TEST_
+    variables name no setting (the loader skips them) and stay: the gate's Docker labels
+    (DMW_TEST_DOCKER_LABELS) must reach what a test creates, or the fleet stops a declared
+    neighbour for an unlabelled container (batch 19's gate, 1 Nov)."""
     for name in list(os.environ):
-        if name.upper().startswith(ENVIRONMENT_VARIABLE_PREFIX):
+        upper = name.upper()
+        if upper.startswith(ENVIRONMENT_VARIABLE_PREFIX) and not upper.startswith(
+            TEST_ENVIRONMENT_VARIABLE_PREFIX
+        ):
             monkeypatch.delenv(name)
 
 

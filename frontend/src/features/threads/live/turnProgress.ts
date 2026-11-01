@@ -1,4 +1,4 @@
-import type { PlanEntry, ToolCallSnapshot, TurnProgressMessage, TurnSnapshotMessage } from "../../../api/threads/liveMessages";
+import type { PlanEntry, ThreadEntry, ToolCallSnapshot, TurnProgressMessage, TurnSnapshotMessage } from "../../../api/threads/liveMessages";
 
 /**
  * What a running turn has done so far (threads.md T-15): the agent's text, its tool calls
@@ -21,6 +21,42 @@ export interface TurnProgressView {
 export interface WorkProgress {
   readonly done: number;
   readonly total: number;
+}
+
+/**
+ * Each open turn's progress, by turn ID (WD-4 L-2a, R3-2): an agent turn and the tool runs it
+ * asked for (`run_tool`) report at once, each into its own view, so neither wipes the other.
+ * Replaced, never changed, on update.
+ */
+export type TurnProgressMap = ReadonlyMap<string, TurnProgressView>;
+
+export const NO_PROGRESS: TurnProgressMap = new Map();
+
+/** The map with one turn's report folded into that turn's view. */
+export function withTurnProgress(progress: TurnProgressMap, message: TurnProgressMessage): TurnProgressMap {
+  return new Map(progress).set(message.turn_id, applyTurnProgress(progress.get(message.turn_id) ?? null, message));
+}
+
+/** The map with one turn's snapshot in place of an older view of it. */
+export function withTurnSnapshot(progress: TurnProgressMap, snapshot: TurnSnapshotMessage): TurnProgressMap {
+  const view = applyTurnSnapshot(progress.get(snapshot.turn_id) ?? null, snapshot);
+  return view === null ? progress : new Map(progress).set(snapshot.turn_id, view);
+}
+
+/**
+ * The views of the turns still open, by module C's word or the log's: a view goes once its turn's
+ * result entry arrives (`finished`), or once the state no longer names it open (`open`, when given).
+ */
+export function retiredTurns(progress: TurnProgressMap, finished: ReadonlySet<string>, open: ReadonlySet<string> | null = null): TurnProgressMap {
+  const kept = [...progress].filter(([turnId]) => !finished.has(turnId) && (open === null || open.has(turnId)));
+  return kept.length === progress.size ? progress : new Map(kept);
+}
+
+/** The turns whose result entries are among `entries`. */
+export function finishedTurns(entries: readonly ThreadEntry[]): ReadonlySet<string> {
+  return new Set(
+    entries.flatMap((entry) => (entry.payload.kind === "turn_finished" || entry.payload.kind === "tool_turn_finished" ? [entry.payload.turn_id] : [])),
+  );
 }
 
 export function applyTurnSnapshot(current: TurnProgressView | null, snapshot: TurnSnapshotMessage): TurnProgressView | null {

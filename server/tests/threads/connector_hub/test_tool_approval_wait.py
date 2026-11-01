@@ -377,6 +377,16 @@ async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
         assert (projection.current_step.display_state is StepDisplayState.APPROVAL) is (
             waits_for_approval
         )
+    # Spec: WD-4 L-2a, D2-6 (Sol code review c1, C1-01): the open agent turn's own state, which
+    # the composer reads, says the same; the run keeps its own.
+    assert facts.detail.open_turn is not None
+    assert facts.detail.open_turn.display_state is (
+        StepDisplayState.APPROVAL if waits_for_approval else StepDisplayState.RUNNING
+    )
+    (run,) = facts.detail.open_runs
+    assert run.display_state is (
+        StepDisplayState.APPROVAL if waits_for_approval else StepDisplayState.RUNNING
+    )
     assert [
         (wait.approval.tool.tool_name, wait.approval.request_id)
         for wait in listed.projection.waits

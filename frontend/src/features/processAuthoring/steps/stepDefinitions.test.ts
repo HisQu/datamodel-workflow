@@ -3,7 +3,9 @@ import type { ToolInterface } from "../../../api/content/authoring/processConten
 import type { AgentStepDefinition, HumanStepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { newSelector } from "./selectorChoices";
 import {
+  choiceKeyFree,
   newStepDefinition,
+  withChoiceRenamed,
   parameterProblem,
   placeholderNames,
   withHumanInput,
@@ -117,6 +119,12 @@ describe("agent steps", () => {
     const human = withKind({ ...agentStep(), description: "Check it." }, "human");
     expect(human).toEqual({ kind: "human", name: "Annotate", description: "Check it.", instructions: "", inputs: {}, response: { kind: "text" } });
   });
+
+  // Sol 4c r1 C1: a new step's kind change keeps its name and description in every language.
+  it("keeps the translated name and description when the kind changes, and drops what belongs to one kind", () => {
+    const translated = { ...agentStep(), translations: { de: { name: "Annotieren", description: "Markiert Orte.", instructions: "Prüfen.", choice_labels: { yes: "Ja" } } } };
+    expect(withKind(translated, "human").translations).toEqual({ de: { name: "Annotieren", description: "Markiert Orte." } });
+  });
 });
 
 describe("human steps", () => {
@@ -125,5 +133,22 @@ describe("human steps", () => {
     let step = withHumanInput(base, "annotations", { accepts: ["annotations"], required: true });
     step = { ...step, response: { kind: "review_output", input: "annotations", comment: "optional" } };
     expect(withHumanInput(step, "annotations", null).response).toEqual({ kind: "text" });
+  });
+
+  // Sol 4c r1 C2: a key typed through another choice's key never takes that choice's labels.
+  it("renames a choice only to a free key, its labels in every language moving with it", () => {
+    const base = newStepDefinition("human", "Review") as HumanStepDefinition;
+    const step: HumanStepDefinition = {
+      ...base,
+      response: { kind: "choice", options: [{ key: "yes", label: "Yes" }, { key: "no", label: "No" }] },
+      translations: { de: { name: "Prüfen", description: "Prüft.", choice_labels: { yes: "Ja", no: "Nein" } } },
+    };
+
+    expect(choiceKeyFree(step, 0, "no")).toBe(false);
+    expect(choiceKeyFree(step, 0, "Accept")).toBe(false);
+    expect(choiceKeyFree(step, 0, "accept")).toBe(true);
+    const renamed = withChoiceRenamed(step, 0, "accept");
+    expect(renamed.response).toEqual({ kind: "choice", options: [{ key: "accept", label: "Yes" }, { key: "no", label: "No" }] });
+    expect(renamed.translations?.["de"]?.choice_labels).toEqual({ accept: "Ja", no: "Nein" });
   });
 });

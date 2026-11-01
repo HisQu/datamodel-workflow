@@ -115,6 +115,27 @@
   background: var(--app-accent-soft);
 }
 
+/* O-1: words that support a statement, faintly marked at rest (R1-02), so the link can be found without trying. */
+.app-evidence {
+  background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+}
+
+.app-evidence:focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 1px;
+}
+
+/* O-1: a statement and the words that support it, highlighted together while either is pointed at or chosen. */
+.app-evidence-highlighted {
+  background: color-mix(in srgb, var(--app-accent) 22%, transparent);
+  box-shadow: inset 0 -2px 0 var(--app-accent);
+}
+
+.app-evidence-focused {
+  background: var(--app-accent-soft);
+  box-shadow: inset 3px 0 0 var(--app-accent);
+}
+
 .app-table-text-strong {
   color: var(--app-text);
   font-weight: 600;

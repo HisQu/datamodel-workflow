@@ -10,6 +10,11 @@ import type { AnnotationEntityLike, AnnotationTextSegment, SpannedAnnotationEnti
 export const ANNOTATION_LANE_GAP_REM = 1;
 export const ANNOTATION_LANE_OFFSET_REM = 2.05;
 export const ANNOTATION_LANE_PADDING_REM = 0.75;
+/** A label tag's text size: readable at a glance (O-1 R1-03; it was 9 px), and with its padding
+ * (about 15 px) still within one lane's gap. */
+export const ANNOTATION_LABEL_FONT_PX = 11;
+/** How far a label tag sits above its bar's line, so the tag is centred on the bar. */
+export const ANNOTATION_LABEL_RISE_REM = 0.62;
 const ANNOTATION_RENDER_CHUNK_PATTERN = /\S+[^\S\r\n]*|[^\S\r\n]+|[\r\n]+/g;
 const LABEL_BAR_VISIBLE_GUTTER = "0.2rem";
 const LABEL_BAR_VISIBLE_GUTTER_PX = 3;

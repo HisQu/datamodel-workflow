@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import math
 import os
 import secrets
 import shutil
@@ -29,7 +30,7 @@ from typing import TYPE_CHECKING, Final, TextIO, override
 from . import gta_input
 from .common import CHECK_OUTPUTS_RESULT, GateError, capture
 from .memory import memory_sampled
-from .plan import LANES, UNIT_VARIABLE, Need, Purpose
+from .plan import LANES, UNIT_VARIABLE, Need, Purpose, declared_containers
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -81,6 +82,11 @@ CAPABILITIES: Final = {
 MERGE_GATE_CLASS: Final = "merge-gate"
 # Ranks with merge gates for a job that decides a deploy: a sandbox, a rehearsal (fleet's class).
 DEPLOY_CHECK_CLASS: Final = "deploy-check"
+# The fleet's job spec that reads a job's declared containers (fleet F61), and the kind of a
+# dmw.gate-docker job whose containers are all declared: the one a host the fleet keeps under an
+# envelope (office-pc) takes, so an undeclared Docker job never meets that host's rule.
+DECLARED_CONTAINERS_SPEC: Final = 9
+DECLARED_KIND: Final = "dmw.gate-db"
 
 
 class FleetError(GateError):
@@ -93,6 +99,13 @@ def fleet_cli() -> str | None:
     return os.environ.get(CLI_VARIABLE) or shutil.which("fleet")
 
 
+def holding(ram_gb: int, containers: Sequence[Mapping[str, str | float]]) -> int:
+    """A job's ram_gb with its declared containers' memory in it. The fleet takes declared
+    containers off the step's limit (ask plus a tenth, at least 1 GB), so the ask holds them too
+    and the step keeps the limit its own peak was sized for. The gate and the sandbox ask so."""
+    return ram_gb + math.ceil(sum(float(each["memory_gb"]) for each in containers))
+
+
 def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
     """The fleet job that runs `unit` on its lane's host: the commit as its first git input, the
     unit in its environment (plan.py), and what the lane asks. Without a worker count, the gate
@@ -102,6 +115,10 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
     kind = KINDS[needs]
     if unit.purpose is Purpose.MERGE:
         kind = MERGE_TWINS.get(kind, kind)
+    ram_gb = ask.ram_gb
+    if containers := declared_containers(unit):
+        kind = DECLARED_KIND
+        ram_gb = holding(ram_gb, containers)
     unit = replace(unit, workers=unit.workers or ask.cores)
     inputs: list[dict[str, object]] = [
         {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": unit.revision}}
@@ -116,7 +133,7 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
         **({"os": "linux"} if lane.linux else {}),
         **({"has": capabilities} if capabilities else {}),
         "cores": ask.cores,
-        "ram_gb": ask.ram_gb,
+        "ram_gb": ram_gb,
     }
     spec: dict[str, object] = {
         "id": f"dmw-gate-{unit.label}-{unit.revision[:8]}-{secrets.token_hex(2)}",
@@ -132,6 +149,9 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
     }
     if unit.purpose is Purpose.MERGE:
         spec["priority_class"] = MERGE_GATE_CLASS
+    if containers:
+        spec["spec"] = DECLARED_CONTAINERS_SPEC
+        spec["containers"] = containers
     if lane.stall_after_min is not None:
         spec["stall_after_min"] = lane.stall_after_min
     if owner := os.environ.get("FLEET_OWNER"):

@@ -1,10 +1,10 @@
 """The sandbox's fleet job: its kind, its asks and its git inputs; nothing about where it runs.
 
 Its step starts its own containers, so the kind sends it only where the fleet sweeps Docker
-(the fleet owner's config). The job runs this tool from the tool's commit, its first input and
-checkout, and tests the app at the walk's commit, staged beside it as a second input when it
-differs; RG_data's commit comes along when the seed needs it. The walk travels in the step's own
-arguments."""
+(the fleet owner's config); a walk job declares them, MongoDB and mongot with their caps (F61). The
+job runs this tool from the tool's commit, its first input and checkout, and tests the app at the
+walk's commit, staged beside it as a second input when it differs; RG_data's commit comes along
+when the seed needs it. The walk travels in the step's own arguments."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
+
+from .stack import STACK_PROFILE
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -32,7 +34,9 @@ DEPLOY_KIND: Final = "dmw.sandbox-deploy"
 # seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
 # (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
 # fifth, rounded up: 3. A batch adds no memory: its walks run one after another on one stack and
-# one browser. cores: still the first guess.
+# one browser. cores: still the first guess. The step's own processes, containers apart, peaked at
+# 2.2 GB (gate.log's job memory, dmw-sandbox-step-kinds-26e9935a-1f54, khaleesi-wsl, 31 Oct): 3
+# holds for them, and the ask adds the declared containers on top (common).
 CORES: Final = 4
 RAM_GB: Final = 3
 # Measured: 279 s for a seed built and a 4-shot walk; 7 s to restore the seed. EST_MIN covers a
@@ -75,7 +79,7 @@ def spec(walks: Sequence[Walk], sources: Sources, decides: str | None) -> dict[s
     name = walks[0].name if not further else f"{walks[0].name}-and-{further}"
     return {
         "id": f"dmw-sandbox-{name}-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
-        **common(sources, decides),
+        **common(sources, decides, declare=True),
         "est_min": EST_MIN + WALK_MIN * further,
         "steps": [step(argv)],
     }
@@ -83,13 +87,15 @@ def spec(walks: Sequence[Walk], sources: Sources, decides: str | None) -> dict[s
 
 def held_spec(seed: str, sources: Sources, port: int, minutes: int) -> dict[str, object]:
     """A held stack's job (held.py): `up`, then `hold` for `minutes` on the forwarded `port`.
-    The job keeps its host between the two, so nothing takes the slot its databases hold."""
+    The job keeps its host between the two, so nothing takes the slot its databases hold. It
+    declares no containers: the fleet removes a declared job's own containers when a step ends,
+    and this one keeps its databases from `up` to `hold` (asked of the fleet owner, 31 Oct)."""
     shared = ["--seed", seed, "--app-commit", sources.app_commit, "--port", str(port)]
     up = ["scripts/sandbox.py", "job-up", *shared, "--deadline", str(JOB_DEADLINE_MINUTES)]
     hold = ["scripts/sandbox.py", "job-hold", *shared, "--deadline", str(minutes)]
     return {
         "id": f"dmw-sandbox-held-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
-        **common(sources, decides=None),
+        **common(sources, decides=None, declare=False),
         "est_min": EST_MIN + minutes,
         "hold_between_steps": True,
         "steps": [step(up), step(hold)],
@@ -100,10 +106,10 @@ def step(argv: list[str]) -> list[str]:
     return ["sh", "-c", fleet.LINUX_STEP, "sandbox", *argv]
 
 
-def common(sources: Sources, decides: str | None) -> dict[str, object]:
+def common(sources: Sources, decides: str | None, *, declare: bool) -> dict[str, object]:
     """What every sandbox job declares: its kind, priority, asks and git inputs. A job that
     `decides` a deploy is a deploy check (DEPLOY_KIND, fleet.DEPLOY_CHECK_CLASS), and says what it
-    decides as its priority reason."""
+    decides as its priority reason. With `declare`, it declares its stack's containers too."""
     inputs: list[dict[str, object]] = [
         {
             "name": "checkout",
@@ -126,10 +132,20 @@ def common(sources: Sources, decides: str | None) -> dict[str, object]:
             "priority_reason": decides,
         }
     )
+    # The containers the stack starts, declared to the fleet (its F61) with their caps.
+    containers = STACK_PROFILE.declared() if declare else []
+    declared = (
+        {"spec": fleet.DECLARED_CONTAINERS_SPEC, "containers": containers} if containers else {}
+    )
     return {
+        **declared,
         "group": fleet.GROUP,
         **priority,
         "priority": fleet.PRIORITY,
-        "requires": {"os": "linux", "cores": CORES, "ram_gb": RAM_GB},
+        "requires": {
+            "os": "linux",
+            "cores": CORES,
+            "ram_gb": fleet.holding(RAM_GB, containers),
+        },
         "inputs": inputs,
     }

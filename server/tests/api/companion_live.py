@@ -78,7 +78,8 @@ def serve_dmw(settings: DmwSettings) -> Iterator[None]:
             server.should_exit = True
             message = "The DMW server did not start."
             raise RuntimeError(message)
-        time.sleep(0.1)
+        # Await the serving thread's startup flag within the existing deadline.
+        time.sleep(0.05)
     try:
         yield
     finally:
