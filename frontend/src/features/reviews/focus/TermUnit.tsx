@@ -8,6 +8,7 @@ import { conflictRows } from "../conflicts/conflictRows";
 import ConflictRowView from "../conflicts/ConflictRowView";
 import type { OutlineGroupKey } from "../outline/reviewOutline";
 import TripleList from "../page/TripleList";
+import { allows } from "../state/decisionRules";
 import RenameTerm from "./RenameTerm";
 import TechnicalDetails from "./TechnicalDetails";
 import { plainTermText, termFieldChanges } from "./termFieldChanges";
@@ -100,6 +101,7 @@ export default function TermUnit({
           termName={name}
           labels={labels}
           canEdit={canEdit}
+          canPropose={allows(review, "propose_candidate")}
           onChanged={onChanged}
         />
       ) : null}

@@ -52,7 +52,9 @@ from dmw.content.process.declarations.input_sources import (
 )
 from dmw.content.process.declarations.workflow_declarations import draft_declared_inputs
 from dmw.content.process.flattening import flatten_workflow
-from dmw.content.process.workflows import WorkflowContent
+from dmw.content.process.steps import StepContent
+from dmw.content.process.workflow_rules import InputFill, slot_fills
+from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.process_listing import (
@@ -78,6 +80,7 @@ from dmw.content.services.process.workflow_preparation import (
     prepared_workflow,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -94,7 +97,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+    from dmw.kernel.refs import CollectionVersionRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +106,8 @@ class DraftWorkflow:
 
     plans: tuple[StepPlan, ...]
     declared_inputs: tuple[WorkflowInputDeclaration, ...]
+    input_fills: Mapping[str, Mapping[str, InputFill]]
+    """What fills each input slot of each step use whose pin reads, by step key (`slot_fills`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -355,11 +360,18 @@ class ProcessContractService:
                 if error.code is ErrorCode.DEFINITION_INVALID:
                     return None
                 raise
+            exposed = frozenset(item.destination for item in workflow.declared_inputs or ())
             return DraftWorkflow(
                 plans=planner.plans(NOTHING_RAN),
                 declared_inputs=draft_declared_inputs(
                     workflow, planner.flat, planner.declarations, read
                 ),
+                input_fills={
+                    use.key: slot_fills(use, step.definition, exposed)
+                    for use in workflow.steps
+                    if isinstance(use, StepUse)
+                    and isinstance(step := read(VersionRef.parse(use.step)), StepContent)
+                },
             )
 
         return await in_worker_thread(planned)

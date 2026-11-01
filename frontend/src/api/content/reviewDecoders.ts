@@ -454,7 +454,6 @@ export interface ReviewListEntry {
   readonly uncoveredCount: number;
   readonly checkStatus: CheckStatus | null;
   readonly conflictCounts: Readonly<Record<ConflictLevel, number>> | null;
-  readonly callerCanDecide: boolean;
   readonly callerApprovedHead: boolean;
   readonly lastDecisionAt: string | null;
   readonly reviewSubject: ReviewSubject | null;
@@ -469,7 +468,6 @@ export function readReviewListEntry(value: unknown): ReviewListEntry {
     uncoveredCount: readInteger(entry, "uncovered_count"),
     checkStatus: entry["check_status"] === null ? null : readOneOf(entry, "check_status", CHECK_STATUSES),
     conflictCounts: entry["conflict_counts"] === null ? null : readCounts(entry, "conflict_counts"),
-    callerCanDecide: readBoolean(entry, "caller_can_decide"),
     callerApprovedHead: readBoolean(entry, "caller_approved_head"),
     lastDecisionAt: readNullableString(entry, "last_decision_at"),
     reviewSubject: readReviewSubject(entry["review_subject"]),

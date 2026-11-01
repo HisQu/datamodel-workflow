@@ -33,6 +33,7 @@ describe("CheckSummary", () => {
       problems: [],
       plans: null,
       declaredInputs: null,
+      inputFills: null,
       shapes: {
         status: "checked",
         shapes: shapes([violation("PS-1: every process item version has a description of at most 200 characters.")], [violation("PS-1: old")]),
@@ -46,8 +47,8 @@ describe("CheckSummary", () => {
   });
 
   it("says the shapes find nothing new only after they ran", () => {
-    const pending = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, shapes: { status: "checking" } });
-    const clean = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, shapes: { status: "checked", shapes: shapes([], []) } });
+    const pending = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checking" } });
+    const clean = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: shapes([], []) } });
 
     expect(pending).toContain("authoring.check.shapesChecking");
     expect(pending).not.toContain("authoring.check.passes");
@@ -55,7 +56,7 @@ describe("CheckSummary", () => {
   });
 
   it("claims nothing about checks it could not compare (Sol R2 S4)", () => {
-    const html = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, shapes: { status: "checked", shapes: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: ["shapes@big"] } } });
+    const html = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: ["shapes@big"] } } });
 
     expect(html).not.toContain("authoring.check.passesShapes");
     expect(html).toContain("authoring.check.passes");

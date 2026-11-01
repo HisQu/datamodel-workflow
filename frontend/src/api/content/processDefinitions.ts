@@ -1,6 +1,6 @@
 import { VERSION_SEPARATOR } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
-import type { Selector, ValueKind } from "./authoring/selectorDecoders";
+import type { InputSlot, Selector, ValueKind } from "./authoring/selectorDecoders";
 import type { ModelUse } from "./authoring/stepCatalogueApi";
 import type { StepDefinition } from "./authoring/stepDecoders";
 
@@ -86,6 +86,15 @@ export interface StepSummary {
   readonly proposes: ItemTarget | null;
   /** The whole definition: its input slots, output, response and settings. */
   readonly definition: StepDefinition;
+  /** What it takes and gives in a Workflow, as module B serves it with the version; `null` where none was served. */
+  readonly ports: StepPorts | null;
+}
+
+/** A step version's input slots and output parts (W-6), as module B's `StepPortsBody` serves them. */
+export interface StepPorts {
+  readonly inputs: Readonly<Record<string, InputSlot>>;
+  /** Each part with the value kinds it may hold; `null` while its tool doesn't read. */
+  readonly outputs: Readonly<Record<string, readonly ValueKind[]>> | null;
 }
 
 /** A tool a tool step runs: what it gives, and whether it uses an LLM or an embedding model. */

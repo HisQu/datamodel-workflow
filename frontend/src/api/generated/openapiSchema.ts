@@ -8200,6 +8200,15 @@ export interface components {
              */
             declared_inputs?: components["schemas"]["WorkflowInputDeclaration"][] | null;
             /**
+             * Input Fills
+             * @description For a Workflow draft that parses and flattens: what fills each input slot of each step whose version reads, by step key, then slot: an earlier step's output, the fork point, a Workflow input, a default, or nothing (`missing`); null otherwise.
+             */
+            input_fills?: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["InputFill"];
+                };
+            } | null;
+            /**
              * Plans
              * @description For a Workflow draft that parses and flattens: each flat step's plan before anything ran, as module B plans the saved version, problems or not (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
              */
@@ -10293,6 +10302,13 @@ export interface components {
             required: boolean;
         };
         /**
+         * InputFill
+         * @description What fills a step use's input slot in its Workflow, before anything runs: what the
+         *     editor's ports say (F102 CP-04).
+         * @enum {string}
+         */
+        InputFill: "step_output" | "fork_point" | "workflow_input" | "default" | "missing";
+        /**
          * InputPurpose
          * @description Why a block is in the frozen input (threads.md T-4).
          * @enum {string}
@@ -10978,6 +10994,8 @@ export interface components {
              * @description Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
              */
             name: string;
+            /** @description Steps only. */
+            ports?: components["schemas"]["StepPortsBody"] | null;
             /** @description Set for ontology modules and shapes. */
             rdf: components["schemas"]["RdfItemBody"] | null;
             /** Reference */
@@ -14752,7 +14770,7 @@ export interface components {
          * ReviewActionName
          * @enum {string}
          */
-        ReviewActionName: "approve" | "request_changes" | "scrap" | "merge" | "resubmit";
+        ReviewActionName: "approve" | "request_changes" | "scrap" | "merge" | "resubmit" | "edit" | "request_review" | "propose_candidate" | "rerun_conflict_check";
         /**
          * ReviewAnswerBody
          * @description A curator's answer to a `review_change_set` step (ADR-0026-D2).
@@ -14807,8 +14825,6 @@ export interface components {
         ReviewListEntryBody: {
             /** Caller Approved Head */
             caller_approved_head: boolean;
-            /** Caller Can Decide */
-            caller_can_decide: boolean;
             change_set: components["schemas"]["ChangeSetBody"];
             check_status: components["schemas"]["CheckStatus"] | null;
             /** Conflict Counts */
@@ -16344,6 +16360,23 @@ export interface components {
             };
             /** Step Key */
             step_key?: string | null;
+        };
+        /**
+         * StepPortsBody
+         * @description What a step version takes and gives in a Workflow (W-6): what an editor binds.
+         */
+        StepPortsBody: {
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["InputSlot"];
+            };
+            /**
+             * Outputs
+             * @description Each output part with the value kinds it may hold, its response's and its tool's included; null while its tool does not read.
+             */
+            outputs: {
+                [key: string]: components["schemas"]["ValueKind"][];
+            } | null;
         };
         /**
          * StepProgressState

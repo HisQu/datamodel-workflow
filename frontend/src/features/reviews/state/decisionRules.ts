@@ -3,8 +3,8 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import type { BumpChoices } from "../../versions/merge/versionConfirmation";
 import { mergeReady, type ReviewPageState } from "./reviewPageState";
 
-/** What the caller can do on a review: decide on the head (R-1), merge it (R-2), or resubmit. */
-export type DecisionAction = ReviewActionName;
+/** What the decision bar offers: decide on the head (R-1), merge it (R-2), or resubmit. */
+export type DecisionAction = Extract<ReviewActionName, "approve" | "request_changes" | "scrap" | "merge" | "resubmit">;
 
 /** What the caller types when deciding. */
 export interface DecisionInput {
@@ -19,8 +19,13 @@ export interface DecisionInput {
 const BAR_ORDER: readonly DecisionAction[] = ["resubmit", "request_changes", "approve", "merge", "scrap"];
 
 /** Module B's decision on the action for the caller; `undefined` when it isn't served. */
-export function servedAction(review: Review, action: DecisionAction): ReviewAction | undefined {
+export function servedAction(review: Review, action: ReviewActionName): ReviewAction | undefined {
   return review.actions.find((served) => served.action === action);
+}
+
+/** Whether module B allows the caller the action now, decided on the change set's own project. */
+export function allows(review: Review, action: ReviewActionName): boolean {
+  return servedAction(review, action)?.refusal === null;
 }
 
 /**
@@ -50,7 +55,7 @@ export function actionAvailable(action: DecisionAction, review: Review, state: R
   if (action === "merge") {
     return mergeReady(review, { ...state, acknowledged: true });
   }
-  return servedAction(review, action)?.refusal === null;
+  return allows(review, action);
 }
 
 /** Whether the action can be sent with what was typed: a needed comment, and for a merge the acknowledgement and its note. */

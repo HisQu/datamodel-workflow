@@ -53,6 +53,8 @@ every module that records a step's run names it."""
 
 type DefinitionReader = Callable[[VersionRef], ProcessContent | None]
 """The definition a pinned reference names, or `None` if there is none."""
+type PartKinds = Mapping[str, frozenset[ValueKind]]
+"""A step's output parts, each with the value kinds it may hold (W-6)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,7 +240,7 @@ def _bound(
 
 def step_part_kinds(
     definition: StepDefinition, read: DefinitionReader, catalogue: StepCatalogue
-) -> Mapping[str, frozenset[ValueKind]] | None:
+) -> PartKinds | None:
     """A step's output parts and the kinds each may hold; `None` if its tool does not
     resolve."""
     if not isinstance(definition, ToolStepDefinition):

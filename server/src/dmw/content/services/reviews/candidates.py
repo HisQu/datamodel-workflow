@@ -28,6 +28,7 @@ from dmw.content.candidates.resolution import (
     term_rename_edits,
     term_resolution_edits,
 )
+from dmw.content.domain.change_sets import STATES_THAT_TAKE_COMMITS
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_contents import (
     CompetencyQuestionContent,
@@ -139,6 +140,7 @@ class CandidateService:
         actor: UserId,
     ) -> TermCandidate:
         """A tool's, agent's or person's proposal; merged into one for the same pair."""
+        await self._require_deciding(change_set_id)
         versions = await self._project_change_sets.compared_versions(change_set_id)
         if versions.head != head:
             raise DmwError(
@@ -227,6 +229,7 @@ class CandidateService:
         actor: UserId,
     ) -> tuple[TermCandidate, ChangeSetView]:
         candidate = await self._candidate(candidate_id)
+        await self._require_deciding(candidate.change_set_id)
         resolved = candidate.with_state(
             CandidateEvent.RESOLVE, actor=actor, at=self._context.now(), reason=request.reason
         )
@@ -309,6 +312,7 @@ class CandidateService:
         if not reason.strip():
             _refuse("reason", "Dismissing a proposal needs a reason.")
         candidate = await self._candidate(candidate_id)
+        await self._require_deciding(candidate.change_set_id)
         dismissed = candidate.with_state(
             CandidateEvent.DISMISS, actor=actor, at=self._context.now(), reason=reason
         )
@@ -321,6 +325,17 @@ class CandidateService:
             by_predicate={p: FieldAction(a.value) for p, a in settings.field_defaults.items()},
             other=FieldAction(settings.other_fields.value),
         )
+
+    async def _require_deciding(self, change_set_id: ChangeSetId) -> None:
+        """Proposals are made and decided only while the change set takes commits, as the
+        review's served `edit` and `propose_candidate` say: a closed one takes no more."""
+        record, _ = await self._project_change_sets.project_change_set(change_set_id)
+        if record.state not in STATES_THAT_TAKE_COMMITS:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                f"A change set that is {record.state.value} takes no more decisions.",
+                details={"state_machine": "change_set", "state": record.state.value},
+            )
 
     async def _candidate(self, candidate_id: CandidateId) -> TermCandidate:
         await self._context.records.ensure_ready()

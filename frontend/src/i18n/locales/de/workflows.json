@@ -280,7 +280,6 @@
     "exportNameProblem": "Einen neuen Namen aus Kleinbuchstaben, Ziffern und _ wählen.",
     "exportPart": "Teil",
     "exports": "Exporte dieses Workflows",
-    "forwardBinding": "Eingang {{slot}} ist mit einem Schritt verbunden, der nicht früher kommt.",
     "graphLabel": "Workflow-Graph, Bearbeitung",
     "inThread": "Im Durchlauf bearbeiten…",
     "inputs": "Eingänge",

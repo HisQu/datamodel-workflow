@@ -7,11 +7,11 @@ unit at a time, so a conflict is never waved through with a batch.
 
 from __future__ import annotations
 
-from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from dmw.content.conflicts.model import ConflictLevel
 from dmw.content.reviews.units import UnitKind
+from dmw.kernel.action_decisions import DecisionRefusal, RefusalConcern
 from dmw.kernel.checks import OPEN_CHECK_STATUSES
 
 if TYPE_CHECKING:
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import CheckResult
 
 
-class BulkRefusal(StrEnum):
+class BulkRefusal(DecisionRefusal):
     """Why a unit is not marked in bulk."""
 
     NOT_A_CHANGE = "not_a_change"
@@ -32,6 +32,12 @@ class BulkRefusal(StrEnum):
     """A `conflict` or `check` finding is about the unit."""
     OPEN_CANDIDATE = "open_candidate"
     FAILING_CHECK = "failing_check"
+
+    @property
+    @override
+    def concern(self) -> RefusalConcern:
+        """Each sends the unit to be decided on its own: it isn't offered in bulk."""
+        return RefusalConcern.STATE
 
 
 def bulk_mark_refusals(
