@@ -10,24 +10,25 @@ commits knows whether anyone else committed since.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState, KeyedCommit
 from dmw.content.services.context import in_worker_thread
-from dmw.content.versioning.branch_operations import first_commit_after
+from dmw.content.versioning.branch_operations import commit_on_branch, first_commit_after
 from dmw.content.versioning.ports import ReferenceUpdate
 from dmw.content.versioning.repository_layout import change_set_branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
+    from dmw.content.versioning.ports import CommitDescription, TreeChange
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -103,25 +104,38 @@ async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecor
     await _tried_while_locked(lambda: in_worker_thread(create_branch))
 
 
+@dataclass(frozen=True, slots=True)
+class FirstCommit:
+    """What a proposal's first commit writes: the one commit its change set takes before
+    the proposal is ready (`ChangeSetRecord.require_takes_commits`)."""
+
+    changes: Sequence[TreeChange]
+    description: CommitDescription
+
+
 async def commit_initial(
-    context: ContentContext,
-    record: ChangeSetRecord,
-    commit: Callable[[], Awaitable[GitObjectId | None]] | None,
+    context: ContentContext, record: ChangeSetRecord, commit: FirstCommit | None
 ) -> GitObjectId | None:
-    """The branch's head once the proposal's first commit is made: by `commit` while the
-    branch is at its base (`None` from it: nothing to change), unless an earlier call made
-    it before a stop, or a concurrent one makes it first (it holds the branch's lock
-    meanwhile, so this tries again). `None` if the branch is closed."""
+    """The branch's head once the proposal's first commit is made: `commit` on the branch
+    at its base (`None`: nothing to commit), unless an earlier call made it before a stop,
+    or a concurrent one makes it first (it holds the branch's lock meanwhile, so this tries
+    again). `None` if the branch is closed."""
     store = context.open_store(record.collection_id)
     branch = change_set_branch_reference(record.change_set_id)
 
-    async def commit_or_find() -> GitObjectId | None:
-        head = await in_worker_thread(lambda: store.read_reference(branch))
+    def commit_or_find() -> GitObjectId | None:
+        head = store.read_reference(branch)
         if head != record.base_commit or commit is None:
             return head
-        return await commit() or head
+        return commit_on_branch(
+            store,
+            branch=branch,
+            expected_head=record.base_commit,
+            changes=commit.changes,
+            description=commit.description,
+        )
 
-    return await _tried_while_locked(commit_or_find)
+    return await _tried_while_locked(lambda: in_worker_thread(commit_or_find))
 
 
 async def _tried_while_locked[ResultT](work: Callable[[], Awaitable[ResultT]]) -> ResultT:

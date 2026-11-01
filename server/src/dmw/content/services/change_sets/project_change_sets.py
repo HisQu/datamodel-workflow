@@ -35,6 +35,7 @@ from dmw.content.services.change_sets.edit_planning import (
 )
 from dmw.content.services.change_sets.project_change_set_reads import ProjectChangeSetReads
 from dmw.content.services.change_sets.proposal_retries import (
+    FirstCommit,
     commit_initial,
     complete_proposal,
     ensure_proposal_branch,
@@ -215,11 +216,13 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             plan = await self._planned(
                 record.collection_id, record.base_commit, edits, admit_pins, admit_kinds
             )
-            await commit_initial(
-                self._context,
-                record,
-                lambda: self._commit_plan(record, record.base_commit, plan, actor),
+            # Locations first: every committed item can be found by its bare reference (D-3).
+            await self._context.records.item_locations.register(
+                record.collection_id, plan.created_item_ids
             )
+            description = CommitDescription(message=plan.message, author=actor)
+            first = FirstCommit(plan.changes, description) if plan.changes else None
+            await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
         if view.diff.head != record.base_commit and view.check_run is None:
             await self.run_checks(record.change_set_id)
