@@ -42,6 +42,7 @@ from tests.threads.process_support import (
     workflow,
 )
 from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -350,9 +351,9 @@ async def test_a_skip_while_the_decision_is_recorded_refuses_the_answer_and_keep
     thread_id = loaded.thread.thread_id
     skips: list[asyncio.Task[object]] = []
 
-    async def skipped() -> None:
-        while (await world.threads.runner.load(thread_id)).view.open_human_step is not None:  # noqa: ASYNC110 - the log is the only signal of another request
-            await asyncio.sleep(0.01)
+    async def skipped() -> bool | None:
+        current = await world.threads.runner.load(thread_id)
+        return True if current.view.open_human_step is None else None
 
     async def decide_while_skipped(self: ReviewService, *args: object, **kwargs: object) -> object:
         recorded = await decide(self, *args, **kwargs)  # type: ignore[arg-type]
@@ -369,7 +370,7 @@ async def test_a_skip_while_the_decision_is_recorded_refuses_the_answer_and_keep
                 )
             )
         )
-        await asyncio.wait_for(skipped(), timeout=10)
+        await wait_until(skipped, f"review step in Thread {thread_id} to be skipped", within=10)
         return recorded
 
     monkeypatch.setattr(ReviewService, "decide", decide_while_skipped)

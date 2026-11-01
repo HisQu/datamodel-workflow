@@ -2284,3 +2284,37 @@ a project narrows an installation group per permission, "as in the installation"
 deploy doesn't wait for the redesign):
 
 > signing off the recommendationd on perm changes
+
+To the orchestrator, 1 Nov, about 22:50, on an approval prompt the orchestrator's own scratch-folder delete had
+raised in the shared `.local/relay2/` folder (it had held the orchestrator's turn since about 12:00):
+
+> Why should i approve this aproval?
+
+About 23:08:
+
+> hi i am back :)
+> I would love to answer the decisions but please give me a bigger picture update first, where we are at, whats going on  now whats the plan and elaborate on decisions and blockers and process introspection
+
+About 23:14, after the update:
+
+> ok please get it all properly continued/done and we can then conclude all the work that had to be fdone before my next review that will happen tmr morning
+
+About 23:15, his answers in the orchestrator's two-question dialog:
+
+- On "Deploy 7957a4150 tonight (the full permissions redesign, rehearsed OK at 23:03)? Before switching, I'd run
+  the read-only dmw-permission-groups-dry-run against the live database. It writes nothing, prints only counts and
+  IDs, and I switch only if nobody's access changes.": **"Yes, with the dry run (Recommended)"**, whose description
+  read "You authorize me to run that one read-only command on the real database. Then: backup, switch, probe. If
+  any answer differs, I stop and nothing switches."
+- On "Accept the turn-status design: only the turn record writes a turn's status, from one table of allowed moves,
+  and a turn's first result is kept and blocks any later start? It comes with three defaults. (a) Stored turn
+  records get a new format, upgraded once at start-up and rehearsed first. (b) The spec's diagram gets direct
+  'failed' edges for a turn the server ends before sending. (c) An old finished record without a result is reported
+  and left alone, never filled in.": **"Yes, with all three defaults (Recommended)"**.
+
+About 23:20, quoting the orchestrator's item "**Older open items.** E-1 (the Embedding licence; I recommended
+Apache-2.0) and D-10 (where a step's condition lives; I recommended (b), on the review step itself) date from 31
+Oct. They sit in my working log, not in `docs/open-questions.md` where they belong. I'll move them there and bring
+them as one short batch after tonight's two, rather than mixing them in now.":
+
+> Yes take rec ommendedc here

@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING, NoReturn
 import pytest
 
 from dmw.content.public.project import ReplaceItem, read_item_file
+from dmw.content.services.change_sets import project_change_sets
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.content.services.change_sets.proposal_retries import complete_proposal
 from dmw.seeding import DmwApiClient, change_set_replay
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
@@ -31,8 +33,12 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
+    from dmw.api.resources import ApplicationResources
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.public.project import CheckRun, ItemFile
+    from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ChangeSetId
+    from dmw.kernel.refs import GitObjectId
 
 _ITEM = read_item_file(
     (SEED_DIRECTORY / "items/artifacts/register-abbreviations.json").read_bytes()
@@ -240,9 +246,11 @@ def test_a_commit_after_the_replays_last_write_is_never_merged_under_it(
 def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, during: str
 ) -> None:
-    """Spec: final re-review of the seed format: someone commits while the server checks
-    the replay's proposal or a later keyed commit, so the response shows their head. The
-    key keeps the head its own write left, and the replay stops there, reported."""
+    """Spec: final re-review of the seed format: someone commits after the server finished
+    the replay's proposal (a proposal takes no other commit before it is ready, quality lead
+    S4's fix-1 decision) or while it checks a later keyed commit, before the response is
+    read, so the response shows their head. The key keeps the head its own write left, and
+    the replay stops there, reported."""
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     history = _two_revision_history(api)
@@ -256,27 +264,38 @@ def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
         checks: list[ChangeSetId] = []
         someone: list[str] = []
         original = ProjectChangeSetService.run_checks
+        resources: ApplicationResources = target.app_state["application_resources"]
+        changes = resources.content.project_change_sets
 
-        async def someone_commits_first(
-            self: ProjectChangeSetService, change_set_id: ChangeSetId
-        ) -> CheckRun:
+        async def someone_commits(change_set_id: ChangeSetId) -> None:
+            view = await changes.change_set_view(change_set_id)
+            content = _ITEM.content.model_copy(update={"name": "Someone's name"})
+            edited = await changes.commit_item_edits(
+                change_set_id,
+                expected_head=view.diff.head,
+                edits=[ReplaceItem(item_id=_ITEM.item_id, content=content)],
+                actor=view.record.opened_by,
+                run_checks=False,
+                admit_pins=admit_any_pins,
+            )
+            someone.append(str(edited.diff.head))
+
+        async def checked(self: ProjectChangeSetService, change_set_id: ChangeSetId) -> CheckRun:
             checks.append(change_set_id)
-            if len(checks) == (1 if during == "proposal" else 2):
-                view = await self.change_set_view(change_set_id)
-                content = _ITEM.content.model_copy(update={"name": "Someone's name"})
-                edited = await self.commit_item_edits(
-                    change_set_id,
-                    expected_head=view.diff.head,
-                    edits=[ReplaceItem(item_id=_ITEM.item_id, content=content)],
-                    actor=view.record.opened_by,
-                    run_checks=False,
-                    admit_pins=admit_any_pins,
-                )
-                someone.append(str(edited.diff.head))
+            if during == "commit" and len(checks) == 2:
+                await someone_commits(change_set_id)
             return await original(self, change_set_id)
 
+        async def ready(
+            context: ContentContext, record: ChangeSetRecord, *, head: GitObjectId
+        ) -> None:
+            await complete_proposal(context, record, head=head)
+            if during == "proposal":
+                await someone_commits(record.change_set_id)
+
         with monkeypatch.context() as patched:
-            patched.setattr(ProjectChangeSetService, "run_checks", someone_commits_first)
+            patched.setattr(ProjectChangeSetService, "run_checks", checked)
+            patched.setattr(project_change_sets, "complete_proposal", ready)
             report = replay_history(other, target_project, history)
 
         assert report.edited_replays_left == (recorded.replay_title,)

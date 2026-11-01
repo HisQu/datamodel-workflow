@@ -5,19 +5,30 @@ from __future__ import annotations
 import asyncio
 from functools import partial
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+from dmw.content.domain.change_sets import KeyedCommit
 from dmw.content.public.process import PromptContent
 from dmw.content.public.project import CreateItem, NothingToChange
 from dmw.content.public.versioning import ChangeSetState
+from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.proposal_retries import scrap_unchanged
+from dmw.content.versioning.pygit2_store import Pygit2VersionStore
+from dmw.content.versioning.repository_layout import repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.content import ContentModule
+    from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.versioning.ports import ReferenceUpdate
+    from dmw.kernel.config import ContentSettings
+    from dmw.kernel.ids import CollectionId
     from tests.content.in_memory_records import InMemoryContentRecords
 
 pytestmark = pytest.mark.asyncio
@@ -100,6 +111,54 @@ async def test_concurrent_retries_open_one_change_set(content_module: ContentMod
     )
 
 
+async def test_a_retry_meeting_the_first_call_s_branch_lock_returns_its_commit(
+    content_module: ContentModule,
+    content_settings: ContentSettings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec: content.md D-11: concurrent proposals with one client key open one change set,
+    and Git admits one initial commit. A retry whose commit meets the branch lock of the
+    first call, which commits the same proposal while the head is still the base, returns
+    the change set with that call's commit and adds none of its own."""
+    project, actor = ProjectId.generate(), UserId.generate()
+    collection = await content_module.project_content.open_project_content(project, actor)
+    repository = repository_directory(
+        content_settings.repositories_root_directory, collection.collection_id
+    )
+    update_references = Pygit2VersionStore.update_references
+    first_call: list[ReferenceUpdate] = []
+
+    def first_call_holds_the_lock(
+        store: Pygit2VersionStore, updates: Sequence[ReferenceUpdate]
+    ) -> None:
+        commit = updates[0]
+        lock = repository / f"{commit.name.text}.lock"
+        if commit.name.text.startswith("refs/heads/change-sets/") and commit.expected is not None:
+            if not first_call:  # It plans the same commit and holds the lock to make it.
+                first_call.append(commit)
+                lock.touch(exist_ok=False)
+            elif lock.exists():  # Its commit lands; it lets go of the lock.
+                lock.unlink()
+                update_references(store, first_call)
+        update_references(store, updates)
+
+    monkeypatch.setattr(Pygit2VersionStore, "update_references", first_call_holds_the_lock)
+    changes = content_module.project_change_sets
+    retry = await changes.propose_change_set(
+        project_id=project,
+        actor=actor,
+        title="Concurrent proposal",
+        client_key="capture",
+        edits=[CreateItem(PromptContent(kind="prompt", name="Only once", text="Fictional"))],
+        admit_pins=admit_any_pins,
+    )
+
+    assert retry.diff.head == first_call[0].new
+    assert retry.record.proposal_ready
+    assert retry.check_run is not None
+    assert len(await changes.list_change_sets(project, state=None, limit=50)) == 1
+
+
 async def test_retry_recovers_after_record_branch_and_commit_writes(
     content_module: ContentModule,
     content_records: InMemoryContentRecords,
@@ -145,11 +204,18 @@ async def test_retry_recovers_after_record_branch_and_commit_writes(
     assert recovered.check_run is not None
 
 
-async def test_a_resumed_proposal_keys_its_own_commit_not_a_later_one(
-    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("stop", ["before its first commit", "in its checks"])
+async def test_a_proposal_not_ready_takes_no_one_else_s_commit(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+    stop: str,
 ) -> None:
-    """Spec: final re-review of the seed format: a proposal stops after its initial commit;
-    someone commits on it; the retry completes it. The key keeps the proposal's own head."""
+    """Spec: D-11 and the final re-review of the seed format (the key keeps the proposal's
+    own head), with quality lead S4's fix-1 decision (1 Nov, provisional): a change set whose
+    proposal isn't ready takes no commit but the proposal's own first write. A proposal
+    stops before its first commit (its item locations come first, D-3) or in its checks;
+    someone's commit on it is refused, and the retry finishes it with its own edits and key."""
     project, actor = ProjectId.generate(), UserId.generate()
     await content_module.project_content.open_project_content(project, actor)
 
@@ -167,28 +233,91 @@ async def test_a_resumed_proposal_keys_its_own_commit_not_a_later_one(
         edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
         admit_pins=admit_any_pins,
     )
+    target, name = (
+        (content_records.item_locations, "register")
+        if stop == "before its first commit"
+        else (type(changes), "run_checks")
+    )
     with monkeypatch.context() as patch:
-        patch.setattr(type(changes), "run_checks", interrupted)
+        patch.setattr(target, name, interrupted)
         with pytest.raises(RuntimeError, match="Fictional interruption"):
             await propose()
     (pending,) = await changes.list_change_sets(project, state=None, limit=50)
-    own = await changes.change_set_view(pending.change_set_id)
+    with pytest.raises(DmwError) as refused:
+        await changes.commit_item_edits(
+            pending.change_set_id,
+            expected_head=(await changes.change_set_view(pending.change_set_id)).diff.head,
+            edits=[CreateItem(PromptContent(kind="prompt", name="Someone's", text="Fictional"))],
+            actor=UserId.generate(),
+            client_key="someone",
+            admit_pins=admit_any_pins,
+        )
+    assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+    assert refused.value.details["proposal_ready"] is False
+
+    own = (await propose()).diff.head
     later = await changes.commit_item_edits(
         pending.change_set_id,
-        expected_head=own.diff.head,
-        edits=[CreateItem(PromptContent(kind="prompt", name="Someone's", text="Fictional"))],
+        expected_head=own,
+        edits=[CreateItem(PromptContent(kind="prompt", name="Later", text="Fictional"))],
         actor=UserId.generate(),
         run_checks=False,
         admit_pins=admit_any_pins,
     )
-
     completed = await propose()
 
-    assert completed.diff.head == later.diff.head
-    keyed = completed.record.last_keyed_commit
-    assert keyed is not None
-    assert keyed.client_key == "capture"
-    assert keyed.head == own.diff.head
+    assert completed.record.proposal_ready
+    assert completed.diff.head == later.diff.head != own
+    assert completed.record.last_keyed_commit == KeyedCommit("capture", own)
+    assert len(completed.diff.items) == 2
+
+
+@pytest.mark.parametrize("scrap", ["done", "in Git only"])
+async def test_a_retry_after_a_scrap_recreates_no_branch_and_writes_no_first_commit(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+    scrap: str,
+) -> None:
+    """Spec: D-5 and D-11: a scrapped change set takes no commits, and a retry returns the
+    original change set as it is now. A curator scraps a pending proposal after its retry
+    read it, before the retry recreates its branch; or the scrap has closed the branch in
+    Git and not yet written its record. The retry recreates no branch and commits nothing."""
+    actor = UserId.generate()
+    propose = partial(
+        content_module.project_change_sets.propose_change_set,
+        project_id=ProjectId.generate(),
+        actor=actor,
+        title="Keyed",
+        client_key="capture",
+        edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
+        admit_pins=admit_any_pins,
+    )
+    with monkeypatch.context() as patch:  # It stops before its first commit.
+        patch.setattr(content_records.item_locations, "register", Mock(side_effect=OSError("stop")))
+        with pytest.raises(OSError, match="stop"):
+            await propose()
+    (pending,) = content_records.change_sets.records.values()
+    read = content_records.change_sets.find_by_client_key
+
+    async def read_then_scrapped(
+        collection_id: CollectionId, author: UserId, client_key: str
+    ) -> ChangeSetRecord | None:
+        found = await read(collection_id, author, client_key)
+        with monkeypatch.context() as patch:
+            if scrap == "in Git only":
+                patch.setattr(ChangeSetService, "_record", AsyncMock())
+            await content_module.change_sets.scrap_change_set(
+                pending.change_set_id, actor=actor, reason="Fictional curator"
+            )
+        return found
+
+    monkeypatch.setattr(content_records.change_sets, "find_by_client_key", read_then_scrapped)
+    await propose()
+
+    assert await content_module.change_sets.change_set_head(pending.change_set_id) is None
+    shown = await content_module.project_change_sets.change_set_view(pending.change_set_id)
+    assert shown.diff.head == pending.base_commit
 
 
 async def test_a_proposal_without_changes_opens_nothing_with_a_key_or_without(
