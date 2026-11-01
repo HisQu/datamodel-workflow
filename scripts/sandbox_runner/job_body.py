@@ -37,6 +37,9 @@ if TYPE_CHECKING:
 
 # Relative to frontend/, where its playwright-core is installed.
 DRIVER: Final = "scripts/sandbox/drive.ts"
+# This tool's driver and every file of its own it imports: a walk lays them over an app's files
+# at another commit, which may lack them (Sol r1, 1 Nov 2026; test_sandbox_driver.py).
+DRIVER_FILES: Final = (DRIVER, "scripts/networkChange.mjs")
 SUMMARY_FILE: Final = "summary.json"
 WALK_RESULT_FILE: Final = "walk.json"
 # A step's outcomes that end it with exit 0.
@@ -120,13 +123,14 @@ def run_step(
 @contextlib.contextmanager
 def prepared_app(app_commit: str, *, browser: bool) -> Iterator[Path]:
     """A snapshot slot holding the app's files at its commit, its packages installed (and the
-    headless browser, for a walk), and this tool's walk driver among them, so the driver loads
-    the app's own playwright-core."""
+    headless browser, for a walk), and this tool's walk driver among them (DRIVER_FILES), so the
+    driver loads the app's own playwright-core."""
     with claimed_snapshot(fleet.HOST_SNAPSHOTS.expanduser()) as files:
         prepare_snapshot(files, app_commit)
-        driver = files / "frontend" / DRIVER
-        driver.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / "frontend" / DRIVER, driver)
+        for name in DRIVER_FILES:
+            staged = files / "frontend" / name
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "frontend" / name, staged)
         run([tool("uv"), "sync", "--directory", "server", "--locked"], files)
         install_node_packages(files)
         if browser:

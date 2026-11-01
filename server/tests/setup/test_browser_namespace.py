@@ -1,19 +1,23 @@
 """The browser's network namespace (scripts/browser_namespace.py, D3), which the sandbox's walks
 and the visible-ids check run their browsers in: a driver run through it reaches the app at its
-own 127.0.0.1 origin, and the run says how its browser reached the network."""
+own 127.0.0.1 origin, the run says how its browser reached the network, and a stopped run takes
+its relay's socket folder with it."""
 
 from __future__ import annotations
 
 import importlib
+import os
+import signal
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, override
+
+import pytest
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from types import ModuleType
-
-    import pytest
 
 browser_namespace: ModuleType = importlib.import_module("browser_namespace")
 PAGE: Final = b"A fictional page"
@@ -29,7 +33,8 @@ class _Page(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(PAGE)
 
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002, ARG002 - its signature
+    @override
+    def log_message(self, format: str, *args: object) -> None:
         return
 
 
@@ -61,3 +66,22 @@ def test_a_driver_reaches_the_app_at_its_origin_and_the_run_says_how(
         "The browser's network: its own namespace." in said
         or "The browser's network: the host's (no namespace: " in said
     ), said
+
+
+# Spec: Sol r1 on the visible-ids namespace (R2, 1 Nov 2026): a gate stopped while its check runs
+# sends SIGTERM, and the run unwinds, so its relay's socket folder doesn't stay behind.
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM ends a Windows process outright")
+def test_a_stopped_run_leaves_no_relay_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(browser_namespace, "SHORT_FOLDER", str(tmp_path))
+    stop = threading.Timer(2, os.kill, (os.getpid(), signal.SIGTERM))
+    stop.start()
+    try:
+        with pytest.raises(SystemExit) as stopped:
+            browser_namespace.run([sys.executable, "-c", "import time; time.sleep(5)"], 8080)
+    finally:
+        stop.cancel()
+
+    assert stopped.value.code == 128 + signal.SIGTERM
+    assert list(tmp_path.iterdir()) == []

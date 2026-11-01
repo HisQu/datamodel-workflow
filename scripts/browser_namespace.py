@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -30,6 +31,7 @@ from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
+    from types import FrameType
 
 CHUNK_BYTES: Final = 65536
 BACKLOG: Final = 256
@@ -210,12 +212,22 @@ def run_inside(path: str, port: int, command: Sequence[str]) -> int:
         inside.stop()
 
 
+def _stopped(signal_number: int, _frame: FrameType | None) -> None:
+    raise SystemExit(128 + signal_number)
+
+
 def run(argv: Sequence[str], port: int) -> int:
     """`argv` with its browser in a namespace of its own where the host can make one; its exit
-    code. How the browser reached the network goes to stderr, for the run's log."""
-    with isolated(argv, port) as (command, network):
-        print(f"The browser's network: {network}.", file=sys.stderr, flush=True)
-        return subprocess.run(command, check=False).returncode  # noqa: S603 - the driver
+    code. How the browser reached the network goes to stderr, for the run's log. A SIGTERM (a
+    stopped gate's process tree) unwinds it like an error: the driver is killed and the relay's
+    socket folder removed (Sol r1, 1 Nov 2026)."""
+    earlier = signal.signal(signal.SIGTERM, _stopped)
+    try:
+        with isolated(argv, port) as (command, network):
+            print(f"The browser's network: {network}.", file=sys.stderr, flush=True)
+            return subprocess.run(command, check=False).returncode  # noqa: S603 - the driver
+    finally:
+        signal.signal(signal.SIGTERM, earlier)
 
 
 def main(arguments: list[str] | None = None) -> int:

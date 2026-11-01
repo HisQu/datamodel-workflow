@@ -43,7 +43,8 @@ let consoleErrors = [];
 // The world runs this with its browser in a network namespace of its own where the host can make
 // one (scripts/browser_namespace.py), and then none are.
 const unsteady = [];
-let networkChanged = false;
+// Set for each page as it is read, by its loads' failures.
+let networkChanged;
 try {
   for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
@@ -55,8 +56,14 @@ try {
     for (const [name, address] of plan.pages) {
       consoleErrors = [];
       networkChanged = false;
-      await page.goto(origin + address);
-      await page.waitForLoadState("networkidle");
+      try {
+        await page.goto(origin + address);
+        await page.waitForLoadState("networkidle");
+      } catch (error) {
+        // A navigation a network change aborted is this page's NETWORK CHANGED, not the check's end.
+        if (!String(error).includes(NETWORK_CHANGED)) throw error;
+        networkChanged = true;
+      }
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
       try {
         await page.waitForFunction(() => document.querySelector(".app-loading-indicator") === null, null, { timeout: 15000 });
