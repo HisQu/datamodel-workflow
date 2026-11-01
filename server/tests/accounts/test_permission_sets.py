@@ -5,13 +5,12 @@ Pure: no database. Fictional identifiers only."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from uuid import UUID
 
 import pytest
 
 from dmw.accounts.domain.assessment import ProjectFacts, Subject, assess
-from dmw.accounts.domain.identifiers import GroupId
-from dmw.accounts.domain.legacy_permissions import PROJECT_ROLE_ACTIONS
-from dmw.accounts.domain.permission_mapping import derived_id, upward_closed
+from dmw.accounts.domain.identifiers import GroupId, derived_id
 from dmw.accounts.domain.permission_sets import (
     PERMISSION_ACTIONS,
     ROLE_PRESETS,
@@ -77,6 +76,16 @@ def test_every_action_but_reporting_a_problem_needs_exactly_one_permission() -> 
 
 
 def test_the_former_roles_nest_and_allow_what_they_allowed() -> None:
+    """R3-2's permissions table: each starter group's preset allows exactly the former role's
+    actions; the release and server-key rules were never a role's."""
+    read = {Action.READ_PROJECT, Action.COMMENT, Action.READ_REPOSITORY}
+    contribute = read | {Action.PROPOSE_CHANGE, Action.PUSH_REPOSITORY}
+    administer = contribute | {
+        Action.MANAGE_MEMBERS,
+        Action.MANAGE_CURATORS,
+        Action.MANAGE_PROJECT_SETTINGS,
+        Action.DELETE_PROJECT,
+    }
     reader, contributor, administrator = (
         ROLE_PRESETS[role]
         for role in (
@@ -86,9 +95,13 @@ def test_the_former_roles_nest_and_allow_what_they_allowed() -> None:
         )
     )
     assert reader < contributor < administrator
-    for role, grants in ROLE_PRESETS.items():
+    for grants, expected in (
+        (reader, read),
+        (contributor, contribute),
+        (administrator, administer),
+    ):
         allowed = {action for grant in grants for action in PERMISSION_ACTIONS[grant.permission]}
-        assert allowed == PROJECT_ROLE_ACTIONS[role]
+        assert allowed == expected
 
 
 def test_a_project_switches_an_included_groups_grants_on_or_off_there_only() -> None:
@@ -145,24 +158,6 @@ def test_a_project_grant_counts_only_for_someone_who_may_view_the_project() -> N
     assert refused.refusal.missing == Grant(Permission.VIEW)
 
 
-@pytest.mark.parametrize(
-    ("roles", "closed"),
-    [
-        (frozenset(), True),
-        (frozenset({ProjectRole.PROJECT_ADMINISTRATOR}), True),
-        (frozenset({ProjectRole.CONTRIBUTOR, ProjectRole.PROJECT_ADMINISTRATOR}), True),
-        (frozenset(ProjectRole), True),
-        (frozenset({ProjectRole.READER}), False),
-        (frozenset({ProjectRole.CONTRIBUTOR}), False),
-        (frozenset({ProjectRole.READER, ProjectRole.PROJECT_ADMINISTRATOR}), False),
-    ],
-)
-def test_release_roles_map_by_role_only_when_closed_upwards(
-    roles: frozenset[ProjectRole], *, closed: bool
-) -> None:
-    assert upward_closed(roles) is closed
-
-
 def test_a_derived_identifier_is_the_same_each_time_and_a_valid_uuid7() -> None:
     first = derived_id(GroupId, "a project/readers")
     assert first == derived_id(GroupId, "a project/readers")
@@ -170,4 +165,9 @@ def test_a_derived_identifier_is_the_same_each_time_and_a_valid_uuid7() -> None:
     assert first.value.version == 7
     assert datetime.fromtimestamp((first.value.int >> 80) / 1000, tz=UTC).date().isoformat() == (
         "2026-11-01"
+    )
+    # Stored records carry identifiers derived since the move (7957a4150): this one is the
+    # Administrators group it made, so the derivation never changes.
+    assert derived_id(GroupId, "installation/administrators") == GroupId(
+        UUID("01a19467-e800-754a-9b65-6b6987757a2b")
     )

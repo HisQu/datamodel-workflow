@@ -301,7 +301,9 @@ async def list_start_route_options(
     settings = (
         defaults
         if body.routes is None
-        else defaults.model_copy(update={"step_routes": dict(body.routes.step_routes)})
+        else defaults.model_copy(
+            update={"route": body.routes.route, "step_routes": dict(body.routes.step_routes)}
+        )
     )
     listing = await caller.threads.route_options.for_start(
         workflow=workflow,

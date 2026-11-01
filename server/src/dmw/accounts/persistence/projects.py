@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.accounts.domain.identifiers import MembershipId
 from dmw.accounts.domain.project_lifecycle import (
     ProjectDeletion,
     ProjectEvent,
@@ -255,28 +254,14 @@ class ProjectRepository:
 
 
 class MembershipRepository:
+    """The project roles people held before groups as permission sets: kept as stored, read
+    only to replay the permission history of an installation that has none, removed with their
+    project at its purge."""
+
     __slots__ = ("_collection",)
 
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
-
-    async def insert(self, membership: Membership) -> bool:
-        """True if written; false if the user is a member already."""
-        document = _MembershipDocument(
-            id=MembershipId.generate().value,
-            project_id=membership.project_id.value,
-            user_id=membership.user_id.value,
-            role=membership.role,
-            added_by=membership.added_by.value,
-            added_at=membership.added_at,
-        )
-        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
-
-    async def find(self, project_id: ProjectId, user_id: UserId) -> Membership | None:
-        document = await self._collection.find_one(
-            {"project_id": project_id.value, "user_id": user_id.value}
-        )
-        return _membership_from(document) if document is not None else None
 
     async def list_for_project(self, project_id: ProjectId) -> list[Membership]:
         documents = await self._collection.find_many(
@@ -285,29 +270,6 @@ class MembershipRepository:
             limit=None,
         )
         return [_membership_from(document) for document in documents]
-
-    async def project_ids_of(self, user_id: UserId) -> list[ProjectId]:
-        documents = await self._collection.find_many(
-            {"user_id": user_id.value}, sort=(), limit=None
-        )
-        return [_membership_from(document).project_id for document in documents]
-
-    async def count_with_role(self, project_id: ProjectId, role: ProjectRole) -> int:
-        return await self._collection.count({"project_id": project_id.value, "role": role.value})
-
-    async def change_role(
-        self, project_id: ProjectId, user_id: UserId, role: ProjectRole
-    ) -> Membership | None:
-        document = await self._collection.find_one_and_update(
-            {"project_id": project_id.value, "user_id": user_id.value},
-            {"$set": {"role": role.value}},
-        )
-        return _membership_from(document) if document is not None else None
-
-    async def delete(self, project_id: ProjectId, user_id: UserId) -> bool:
-        return await self._collection.delete_one(
-            {"project_id": project_id.value, "user_id": user_id.value}
-        )
 
     async def delete_all_in(self, project_id: ProjectId) -> int:
         return await self._collection.delete_many({"project_id": project_id.value})

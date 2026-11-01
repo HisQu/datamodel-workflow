@@ -21331,8 +21331,9 @@ function validate21(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate21.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema192 = { "additionalProperties": false, "description": "What a Thread's overview and its live state both say of it now. The newer of the two\nby `projection.revision` is current, so nothing is read again for an entry.", "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Attached Connector" }, "bindings": { "$ref": "#/$defs/ThreadBindings" }, "connector_online": { "title": "Connector Online", "type": "boolean" }, "departures": { "description": "Each switch away from a Workflow, in order (F126).", "items": { "$ref": "#/$defs/Departure" }, "title": "Departures", "type": "array" }, "detail": { "$ref": "#/$defs/ThreadDetail" }, "host": { "title": "Host", "type": "string" }, "kept_input_changes": { "description": "Steps kept at the fork that read an item with a newer version now, until they run\nagain: a quiet note on the kept result.", "items": { "$ref": "#/$defs/KeptInputChange" }, "title": "Kept Input Changes", "type": "array" }, "latest_outcome": { "anyOf": [{ "$ref": "#/$defs/OutcomeNoticePayload" }, { "type": "null" }], "default": null, "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)." }, "projection": { "$ref": "#/$defs/ThreadProjection" }, "serves_participants": { "description": "The attached connector also runs other participants' turns (a server host,\nADR-0023); a PC's runs only its host's (R2).", "title": "Serves Participants", "type": "boolean" }, "settings": { "$ref": "#/$defs/ThreadSettings" }, "state": { "$ref": "#/$defs/ThreadState" }, "title": { "title": "Title", "type": "string" }, "waiting_for_sender": { "description": "Messages, by entry number, that wait until their sender holds the Thread (T-6, R2).", "items": { "type": "integer" }, "title": "Waiting For Sender", "type": "array" } }, "required": ["state", "host", "attached_connector", "connector_online", "title", "settings", "bindings", "serves_participants", "projection", "detail"], "title": "ThreadFacts", "type": "object" };
-var schema239 = { "enum": ["saved", "live", "closed"], "title": "ThreadState", "type": "string" };
+var schema192 = { "additionalProperties": false, "description": "What a Thread's overview and its live state both say of it now. The newer of the two\nby `projection.revision` is current, so nothing is read again for an entry.", "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Attached Connector" }, "bindings": { "$ref": "#/$defs/ThreadBindings" }, "connector_online": { "title": "Connector Online", "type": "boolean" }, "departures": { "description": "Each switch away from a Workflow, in order (F126).", "items": { "$ref": "#/$defs/Departure" }, "title": "Departures", "type": "array" }, "detail": { "$ref": "#/$defs/ThreadDetail" }, "host": { "title": "Host", "type": "string" }, "kept_input_changes": { "description": "Steps kept at the fork that read an item with a newer version now, until they run\nagain: a quiet note on the kept result.", "items": { "$ref": "#/$defs/KeptInputChange" }, "title": "Kept Input Changes", "type": "array" }, "latest_outcome": { "anyOf": [{ "$ref": "#/$defs/OutcomeNoticePayload" }, { "type": "null" }], "default": null, "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)." }, "projection": { "$ref": "#/$defs/ThreadProjection" }, "route_unavailable_because": { "anyOf": [{ "$ref": "#/$defs/RouteUnavailability" }, { "type": "null" }], "description": "Why the attached connector can't run the Thread's replies now, by its latest report,\nas preparation and dispatch decide it (CP-11, Q-93); `None` when it can, or when no\nconnector is attached or no route is chosen." }, "serves_participants": { "description": "The attached connector also runs other participants' turns (a server host,\nADR-0023); a PC's runs only its host's (R2).", "title": "Serves Participants", "type": "boolean" }, "settings": { "$ref": "#/$defs/ThreadSettings" }, "state": { "$ref": "#/$defs/ThreadState" }, "title": { "title": "Title", "type": "string" }, "waiting_for_sender": { "description": "Messages, by entry number, that wait until their sender holds the Thread (T-6, R2).", "items": { "type": "integer" }, "title": "Waiting For Sender", "type": "array" } }, "required": ["state", "host", "attached_connector", "connector_online", "route_unavailable_because", "title", "settings", "bindings", "serves_participants", "projection", "detail"], "title": "ThreadFacts", "type": "object" };
+var schema239 = { "description": "Why a connector can't run a route now (CP-11): the one answer route options, dispatch,\nthe connector listing, setup, the provider cards and a Thread's facts give.", "enum": ["not_installed", "not_logged_in", "failed", "no_key", "blocked", "model_unavailable"], "title": "RouteUnavailability", "type": "string" };
+var schema240 = { "enum": ["saved", "live", "closed"], "title": "ThreadState", "type": "string" };
 var schema197 = { "description": "What one Workflow step shows: its progress (T-7), split where a person sees a\ndifference that progress alone does not name.", "enum": ["upcoming", "ready", "needs_input", "input", "approval", "offline", "slot", "queued", "running", "done", "failed", "skipped"], "title": "StepDisplayState", "type": "string" };
 function validate146(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -25190,7 +25191,7 @@ function validate144(data, { instancePath = "", parentData, parentDataProperty, 
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.state === void 0 && (missing0 = "state") || data.host === void 0 && (missing0 = "host") || data.attached_connector === void 0 && (missing0 = "attached_connector") || data.connector_online === void 0 && (missing0 = "connector_online") || data.title === void 0 && (missing0 = "title") || data.settings === void 0 && (missing0 = "settings") || data.bindings === void 0 && (missing0 = "bindings") || data.serves_participants === void 0 && (missing0 = "serves_participants") || data.projection === void 0 && (missing0 = "projection") || data.detail === void 0 && (missing0 = "detail")) {
+      if (data.state === void 0 && (missing0 = "state") || data.host === void 0 && (missing0 = "host") || data.attached_connector === void 0 && (missing0 = "attached_connector") || data.connector_online === void 0 && (missing0 = "connector_online") || data.route_unavailable_because === void 0 && (missing0 = "route_unavailable_because") || data.title === void 0 && (missing0 = "title") || data.settings === void 0 && (missing0 = "settings") || data.bindings === void 0 && (missing0 = "bindings") || data.serves_participants === void 0 && (missing0 = "serves_participants") || data.projection === void 0 && (missing0 = "projection") || data.detail === void 0 && (missing0 = "detail")) {
         validate144.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -25845,82 +25846,146 @@ function validate144(data, { instancePath = "", parentData, parentDataProperty, 
                             var valid0 = true;
                           }
                           if (valid0) {
-                            if (data.serves_participants !== void 0) {
+                            if (data.route_unavailable_because !== void 0) {
+                              let data25 = data.route_unavailable_because;
                               const _errs79 = errors;
-                              if (typeof data.serves_participants !== "boolean") {
-                                validate144.errors = [{ instancePath: instancePath + "/serves_participants", schemaPath: "#/properties/serves_participants/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                              const _errs80 = errors;
+                              let valid17 = false;
+                              const _errs81 = errors;
+                              if (typeof data25 !== "string") {
+                                const err17 = { instancePath: instancePath + "/route_unavailable_because", schemaPath: "#/$defs/RouteUnavailability/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err17];
+                                } else {
+                                  vErrors.push(err17);
+                                }
+                                errors++;
+                              }
+                              if (!(data25 === "not_installed" || data25 === "not_logged_in" || data25 === "failed" || data25 === "no_key" || data25 === "blocked" || data25 === "model_unavailable")) {
+                                const err18 = { instancePath: instancePath + "/route_unavailable_because", schemaPath: "#/$defs/RouteUnavailability/enum", keyword: "enum", params: { allowedValues: schema239.enum }, message: "must be equal to one of the allowed values" };
+                                if (vErrors === null) {
+                                  vErrors = [err18];
+                                } else {
+                                  vErrors.push(err18);
+                                }
+                                errors++;
+                              }
+                              var _valid6 = _errs81 === errors;
+                              valid17 = valid17 || _valid6;
+                              const _errs84 = errors;
+                              if (data25 !== null) {
+                                const err19 = { instancePath: instancePath + "/route_unavailable_because", schemaPath: "#/properties/route_unavailable_because/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                if (vErrors === null) {
+                                  vErrors = [err19];
+                                } else {
+                                  vErrors.push(err19);
+                                }
+                                errors++;
+                              }
+                              var _valid6 = _errs84 === errors;
+                              valid17 = valid17 || _valid6;
+                              if (!valid17) {
+                                const err20 = { instancePath: instancePath + "/route_unavailable_because", schemaPath: "#/properties/route_unavailable_because/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                if (vErrors === null) {
+                                  vErrors = [err20];
+                                } else {
+                                  vErrors.push(err20);
+                                }
+                                errors++;
+                                validate144.errors = vErrors;
                                 return false;
+                              } else {
+                                errors = _errs80;
+                                if (vErrors !== null) {
+                                  if (_errs80) {
+                                    vErrors.length = _errs80;
+                                  } else {
+                                    vErrors = null;
+                                  }
+                                }
                               }
                               var valid0 = _errs79 === errors;
                             } else {
                               var valid0 = true;
                             }
                             if (valid0) {
-                              if (data.settings !== void 0) {
-                                const _errs81 = errors;
-                                if (!validate27(data.settings, { instancePath: instancePath + "/settings", parentData: data, parentDataProperty: "settings", rootData, dynamicAnchors })) {
-                                  vErrors = vErrors === null ? validate27.errors : vErrors.concat(validate27.errors);
-                                  errors = vErrors.length;
+                              if (data.serves_participants !== void 0) {
+                                const _errs86 = errors;
+                                if (typeof data.serves_participants !== "boolean") {
+                                  validate144.errors = [{ instancePath: instancePath + "/serves_participants", schemaPath: "#/properties/serves_participants/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                  return false;
                                 }
-                                var valid0 = _errs81 === errors;
+                                var valid0 = _errs86 === errors;
                               } else {
                                 var valid0 = true;
                               }
                               if (valid0) {
-                                if (data.state !== void 0) {
-                                  let data27 = data.state;
-                                  const _errs82 = errors;
-                                  if (typeof data27 !== "string") {
-                                    validate144.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                    return false;
+                                if (data.settings !== void 0) {
+                                  const _errs88 = errors;
+                                  if (!validate27(data.settings, { instancePath: instancePath + "/settings", parentData: data, parentDataProperty: "settings", rootData, dynamicAnchors })) {
+                                    vErrors = vErrors === null ? validate27.errors : vErrors.concat(validate27.errors);
+                                    errors = vErrors.length;
                                   }
-                                  if (!(data27 === "saved" || data27 === "live" || data27 === "closed")) {
-                                    validate144.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema239.enum }, message: "must be equal to one of the allowed values" }];
-                                    return false;
-                                  }
-                                  var valid0 = _errs82 === errors;
+                                  var valid0 = _errs88 === errors;
                                 } else {
                                   var valid0 = true;
                                 }
                                 if (valid0) {
-                                  if (data.title !== void 0) {
-                                    const _errs85 = errors;
-                                    if (typeof data.title !== "string") {
-                                      validate144.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  if (data.state !== void 0) {
+                                    let data28 = data.state;
+                                    const _errs89 = errors;
+                                    if (typeof data28 !== "string") {
+                                      validate144.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
-                                    var valid0 = _errs85 === errors;
+                                    if (!(data28 === "saved" || data28 === "live" || data28 === "closed")) {
+                                      validate144.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema240.enum }, message: "must be equal to one of the allowed values" }];
+                                      return false;
+                                    }
+                                    var valid0 = _errs89 === errors;
                                   } else {
                                     var valid0 = true;
                                   }
                                   if (valid0) {
-                                    if (data.waiting_for_sender !== void 0) {
-                                      let data29 = data.waiting_for_sender;
-                                      const _errs87 = errors;
-                                      if (errors === _errs87) {
-                                        if (Array.isArray(data29)) {
-                                          var valid18 = true;
-                                          const len4 = data29.length;
-                                          for (let i4 = 0; i4 < len4; i4++) {
-                                            let data30 = data29[i4];
-                                            const _errs89 = errors;
-                                            if (!(typeof data30 == "number" && (!(data30 % 1) && !isNaN(data30)))) {
-                                              validate144.errors = [{ instancePath: instancePath + "/waiting_for_sender/" + i4, schemaPath: "#/properties/waiting_for_sender/items/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
-                                              return false;
-                                            }
-                                            var valid18 = _errs89 === errors;
-                                            if (!valid18) {
-                                              break;
-                                            }
-                                          }
-                                        } else {
-                                          validate144.errors = [{ instancePath: instancePath + "/waiting_for_sender", schemaPath: "#/properties/waiting_for_sender/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                                          return false;
-                                        }
+                                    if (data.title !== void 0) {
+                                      const _errs92 = errors;
+                                      if (typeof data.title !== "string") {
+                                        validate144.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                        return false;
                                       }
-                                      var valid0 = _errs87 === errors;
+                                      var valid0 = _errs92 === errors;
                                     } else {
                                       var valid0 = true;
+                                    }
+                                    if (valid0) {
+                                      if (data.waiting_for_sender !== void 0) {
+                                        let data30 = data.waiting_for_sender;
+                                        const _errs94 = errors;
+                                        if (errors === _errs94) {
+                                          if (Array.isArray(data30)) {
+                                            var valid20 = true;
+                                            const len4 = data30.length;
+                                            for (let i4 = 0; i4 < len4; i4++) {
+                                              let data31 = data30[i4];
+                                              const _errs96 = errors;
+                                              if (!(typeof data31 == "number" && (!(data31 % 1) && !isNaN(data31)))) {
+                                                validate144.errors = [{ instancePath: instancePath + "/waiting_for_sender/" + i4, schemaPath: "#/properties/waiting_for_sender/items/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                                return false;
+                                              }
+                                              var valid20 = _errs96 === errors;
+                                              if (!valid20) {
+                                                break;
+                                              }
+                                            }
+                                          } else {
+                                            validate144.errors = [{ instancePath: instancePath + "/waiting_for_sender", schemaPath: "#/properties/waiting_for_sender/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                            return false;
+                                          }
+                                        }
+                                        var valid0 = _errs94 === errors;
+                                      } else {
+                                        var valid0 = true;
+                                      }
                                     }
                                   }
                                 }
@@ -25946,10 +26011,10 @@ function validate144(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate144.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema242 = { "enum": ["post_message", "request_reply", "cancel_turn", "answer_request", "run_step", "skip_step", "run_to", "stop_run_to", "reopen", "offer_hosting", "request_hosting", "attach", "move_hosting", "accept_hosting", "approve_hosting", "rename", "change_settings", "leave_workflow", "resume_workflow", "switch_workflow", "run_on_many", "fork", "save_as_workflow"], "title": "ViewerActionName", "type": "string" };
-var schema243 = { "description": "What a refusal is about, so the web knows whether to offer the action at all.", "enum": ["viewer", "prerequisite", "state"], "title": "RefusalConcern", "type": "string" };
-var schema244 = { "description": "Why an action is not open to a person now; the web says it, and where it can be done.", "enum": ["closed", "saved_not_host", "not_host", "not_own_route", "turn_open", "request_waiting", "already_host", "no_active_workflow", "step_not_skippable", "step_already_ran"], "title": "ActionRefusal", "type": "string" };
-var schema245 = { "description": "Module A's refusal, served by every module that asks A (decided by A's access owner,\n1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here\nuntil A serves its own decisions (SOT-02 slice 3).", "enum": ["missing_permission"], "title": "PermissionRefusal", "type": "string" };
+var schema243 = { "enum": ["post_message", "request_reply", "cancel_turn", "answer_request", "run_step", "skip_step", "run_to", "stop_run_to", "reopen", "offer_hosting", "request_hosting", "attach", "move_hosting", "accept_hosting", "approve_hosting", "rename", "change_settings", "leave_workflow", "resume_workflow", "switch_workflow", "run_on_many", "fork", "save_as_workflow"], "title": "ViewerActionName", "type": "string" };
+var schema244 = { "description": "What a refusal is about, so the web knows whether to offer the action at all.", "enum": ["viewer", "prerequisite", "state"], "title": "RefusalConcern", "type": "string" };
+var schema245 = { "description": "Why an action is not open to a person now; the web says it, and where it can be done.", "enum": ["closed", "saved_not_host", "not_host", "not_own_route", "turn_open", "request_waiting", "already_host", "no_active_workflow", "step_not_skippable", "step_already_ran"], "title": "ActionRefusal", "type": "string" };
+var schema246 = { "description": "Module A's refusal, served by every module that asks A (decided by A's access owner,\n1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here\nuntil A serves its own decisions (SOT-02 slice 3).", "enum": ["missing_permission"], "title": "PermissionRefusal", "type": "string" };
 function validate185(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -25984,7 +26049,7 @@ function validate185(data, { instancePath = "", parentData, parentDataProperty, 
               return false;
             }
             if (!(data0 === "post_message" || data0 === "request_reply" || data0 === "cancel_turn" || data0 === "answer_request" || data0 === "run_step" || data0 === "skip_step" || data0 === "run_to" || data0 === "stop_run_to" || data0 === "reopen" || data0 === "offer_hosting" || data0 === "request_hosting" || data0 === "attach" || data0 === "move_hosting" || data0 === "accept_hosting" || data0 === "approve_hosting" || data0 === "rename" || data0 === "change_settings" || data0 === "leave_workflow" || data0 === "resume_workflow" || data0 === "switch_workflow" || data0 === "run_on_many" || data0 === "fork" || data0 === "save_as_workflow")) {
-              validate185.errors = [{ instancePath: instancePath + "/action", schemaPath: "#/$defs/ViewerActionName/enum", keyword: "enum", params: { allowedValues: schema242.enum }, message: "must be equal to one of the allowed values" }];
+              validate185.errors = [{ instancePath: instancePath + "/action", schemaPath: "#/$defs/ViewerActionName/enum", keyword: "enum", params: { allowedValues: schema243.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -26019,7 +26084,7 @@ function validate185(data, { instancePath = "", parentData, parentDataProperty, 
                   errors++;
                 }
                 if (!(data2 === "viewer" || data2 === "prerequisite" || data2 === "state")) {
-                  const err1 = { instancePath: instancePath + "/concern", schemaPath: "#/$defs/RefusalConcern/enum", keyword: "enum", params: { allowedValues: schema243.enum }, message: "must be equal to one of the allowed values" };
+                  const err1 = { instancePath: instancePath + "/concern", schemaPath: "#/$defs/RefusalConcern/enum", keyword: "enum", params: { allowedValues: schema244.enum }, message: "must be equal to one of the allowed values" };
                   if (vErrors === null) {
                     vErrors = [err1];
                   } else {
@@ -26082,7 +26147,7 @@ function validate185(data, { instancePath = "", parentData, parentDataProperty, 
                     errors++;
                   }
                   if (!(data3 === "closed" || data3 === "saved_not_host" || data3 === "not_host" || data3 === "not_own_route" || data3 === "turn_open" || data3 === "request_waiting" || data3 === "already_host" || data3 === "no_active_workflow" || data3 === "step_not_skippable" || data3 === "step_already_ran")) {
-                    const err5 = { instancePath: instancePath + "/refusal", schemaPath: "#/$defs/ActionRefusal/enum", keyword: "enum", params: { allowedValues: schema244.enum }, message: "must be equal to one of the allowed values" };
+                    const err5 = { instancePath: instancePath + "/refusal", schemaPath: "#/$defs/ActionRefusal/enum", keyword: "enum", params: { allowedValues: schema245.enum }, message: "must be equal to one of the allowed values" };
                     if (vErrors === null) {
                       vErrors = [err5];
                     } else {
@@ -26103,7 +26168,7 @@ function validate185(data, { instancePath = "", parentData, parentDataProperty, 
                     errors++;
                   }
                   if (!(data3 === "missing_permission")) {
-                    const err7 = { instancePath: instancePath + "/refusal", schemaPath: "#/$defs/PermissionRefusal/enum", keyword: "enum", params: { allowedValues: schema245.enum }, message: "must be equal to one of the allowed values" };
+                    const err7 = { instancePath: instancePath + "/refusal", schemaPath: "#/$defs/PermissionRefusal/enum", keyword: "enum", params: { allowedValues: schema246.enum }, message: "must be equal to one of the allowed values" };
                     if (vErrors === null) {
                       vErrors = [err7];
                     } else {
@@ -26669,8 +26734,8 @@ function validate190(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate190.evaluated = { "props": { "kind": true, "status": true, "title": true, "tool_call_id": true, "tool_kind": true }, "dynamicProps": false, "dynamicItems": false };
-var schema254 = { "enum": ["high", "medium", "low"], "title": "PlanEntryPriority", "type": "string" };
-var schema255 = { "enum": ["pending", "in_progress", "completed"], "title": "PlanEntryStatus", "type": "string" };
+var schema255 = { "enum": ["high", "medium", "low"], "title": "PlanEntryPriority", "type": "string" };
+var schema256 = { "enum": ["pending", "in_progress", "completed"], "title": "PlanEntryStatus", "type": "string" };
 function validate193(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -26707,7 +26772,7 @@ function validate193(data, { instancePath = "", parentData, parentDataProperty, 
               return false;
             }
             if (!(data1 === "high" || data1 === "medium" || data1 === "low")) {
-              validate193.errors = [{ instancePath: instancePath + "/priority", schemaPath: "#/$defs/PlanEntryPriority/enum", keyword: "enum", params: { allowedValues: schema254.enum }, message: "must be equal to one of the allowed values" }];
+              validate193.errors = [{ instancePath: instancePath + "/priority", schemaPath: "#/$defs/PlanEntryPriority/enum", keyword: "enum", params: { allowedValues: schema255.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs3 === errors;
@@ -26723,7 +26788,7 @@ function validate193(data, { instancePath = "", parentData, parentDataProperty, 
                 return false;
               }
               if (!(data2 === "pending" || data2 === "in_progress" || data2 === "completed")) {
-                validate193.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/PlanEntryStatus/enum", keyword: "enum", params: { allowedValues: schema255.enum }, message: "must be equal to one of the allowed values" }];
+                validate193.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/PlanEntryStatus/enum", keyword: "enum", params: { allowedValues: schema256.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
               var valid0 = _errs6 === errors;
@@ -27895,7 +27960,7 @@ function validate197(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate197.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema265 = { "additionalProperties": false, "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).", "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Attached Connector" }, "can_settle_or_snooze": { "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.", "title": "Can Settle Or Snooze", "type": "boolean" }, "created_at": { "description": "When the Thread was started or forked; the Thread list's order counts it (F44).", "format": "date-time", "title": "Created At", "type": "string" }, "edited_item": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": 'What an "Edit an item" Thread edits, as its edit step\'s `item` input names it\n(`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files\nit under that item (ADR-0031 D2); `None` for any other Thread.', "title": "Edited Item" }, "host": { "title": "Host", "type": "string" }, "last_entry_at": { "format": "date-time", "title": "Last Entry At", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "latest_person_written_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "description": "A person's message or answer; with the turn times, the list's order (F44, T3 Code).", "title": "Latest Person Written At" }, "latest_turn_finished_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Finished At" }, "latest_turn_requested_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Requested At" }, "parent": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The fork point `<thread id>#<number>`, or `None` for a started Thread.", "title": "Parent" }, "project_id": { "title": "Project Id", "type": "string" }, "projection": { "$ref": "#/$defs/ThreadProjection", "description": "Its status, as its overview and live state say it (W-22)." }, "state": { "$ref": "#/$defs/ThreadState" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subject" }, "thread_id": { "title": "Thread Id", "type": "string" }, "title": { "title": "Title", "type": "string" } }, "required": ["thread_id", "project_id", "title", "parent", "state", "host", "created_at", "last_entry_number", "last_entry_at", "latest_turn_requested_at", "latest_turn_finished_at", "latest_person_written_at", "projection", "can_settle_or_snooze"], "title": "ThreadListing", "type": "object" };
+var schema266 = { "additionalProperties": false, "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).", "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Attached Connector" }, "can_settle_or_snooze": { "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.", "title": "Can Settle Or Snooze", "type": "boolean" }, "created_at": { "description": "When the Thread was started or forked; the Thread list's order counts it (F44).", "format": "date-time", "title": "Created At", "type": "string" }, "edited_item": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": 'What an "Edit an item" Thread edits, as its edit step\'s `item` input names it\n(`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files\nit under that item (ADR-0031 D2); `None` for any other Thread.', "title": "Edited Item" }, "host": { "title": "Host", "type": "string" }, "last_entry_at": { "format": "date-time", "title": "Last Entry At", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "latest_person_written_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "description": "A person's message or answer; with the turn times, the list's order (F44, T3 Code).", "title": "Latest Person Written At" }, "latest_turn_finished_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Finished At" }, "latest_turn_requested_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Requested At" }, "parent": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The fork point `<thread id>#<number>`, or `None` for a started Thread.", "title": "Parent" }, "project_id": { "title": "Project Id", "type": "string" }, "projection": { "$ref": "#/$defs/ThreadProjection", "description": "Its status, as its overview and live state say it (W-22)." }, "state": { "$ref": "#/$defs/ThreadState" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subject" }, "thread_id": { "title": "Thread Id", "type": "string" }, "title": { "title": "Title", "type": "string" } }, "required": ["thread_id", "project_id", "title", "parent", "state", "host", "created_at", "last_entry_number", "last_entry_at", "latest_turn_requested_at", "latest_turn_finished_at", "latest_person_written_at", "projection", "can_settle_or_snooze"], "title": "ThreadListing", "type": "object" };
 function validate202(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -27915,7 +27980,7 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema265.properties, key0)) {
+          if (!func1.call(schema266.properties, key0)) {
             validate202.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -28394,7 +28459,7 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
                                         return false;
                                       }
                                       if (!(data13 === "saved" || data13 === "live" || data13 === "closed")) {
-                                        validate202.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema239.enum }, message: "must be equal to one of the allowed values" }];
+                                        validate202.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema240.enum }, message: "must be equal to one of the allowed values" }];
                                         return false;
                                       }
                                       var valid0 = _errs51 === errors;
@@ -31384,7 +31449,7 @@ function validate218(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema265.properties, key0)) {
+          if (!func1.call(schema266.properties, key0)) {
             validate218.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -31863,7 +31928,7 @@ function validate218(data, { instancePath = "", parentData, parentDataProperty, 
                                         return false;
                                       }
                                       if (!(data13 === "saved" || data13 === "live" || data13 === "closed")) {
-                                        validate218.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema239.enum }, message: "must be equal to one of the allowed values" }];
+                                        validate218.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema240.enum }, message: "must be equal to one of the allowed values" }];
                                         return false;
                                       }
                                       var valid0 = _errs51 === errors;
@@ -31987,7 +32052,7 @@ function validate220(data, { instancePath = "", parentData, parentDataProperty, 
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.state === void 0 && (missing0 = "state") || data.host === void 0 && (missing0 = "host") || data.attached_connector === void 0 && (missing0 = "attached_connector") || data.connector_online === void 0 && (missing0 = "connector_online") || data.title === void 0 && (missing0 = "title") || data.settings === void 0 && (missing0 = "settings") || data.bindings === void 0 && (missing0 = "bindings") || data.serves_participants === void 0 && (missing0 = "serves_participants") || data.projection === void 0 && (missing0 = "projection") || data.detail === void 0 && (missing0 = "detail")) {
+      if (data.state === void 0 && (missing0 = "state") || data.host === void 0 && (missing0 = "host") || data.attached_connector === void 0 && (missing0 = "attached_connector") || data.connector_online === void 0 && (missing0 = "connector_online") || data.route_unavailable_because === void 0 && (missing0 = "route_unavailable_because") || data.title === void 0 && (missing0 = "title") || data.settings === void 0 && (missing0 = "settings") || data.bindings === void 0 && (missing0 = "bindings") || data.serves_participants === void 0 && (missing0 = "serves_participants") || data.projection === void 0 && (missing0 = "projection") || data.detail === void 0 && (missing0 = "detail")) {
         validate220.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -32642,82 +32707,146 @@ function validate220(data, { instancePath = "", parentData, parentDataProperty, 
                             var valid0 = true;
                           }
                           if (valid0) {
-                            if (data.serves_participants !== void 0) {
+                            if (data.route_unavailable_because !== void 0) {
+                              let data25 = data.route_unavailable_because;
                               const _errs79 = errors;
-                              if (typeof data.serves_participants !== "boolean") {
-                                validate220.errors = [{ instancePath: instancePath + "/serves_participants", schemaPath: "#/properties/serves_participants/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                              const _errs80 = errors;
+                              let valid17 = false;
+                              const _errs81 = errors;
+                              if (typeof data25 !== "string") {
+                                const err17 = { instancePath: instancePath + "/route_unavailable_because", schemaPath: "#/$defs/RouteUnavailability/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err17];
+                                } else {
+                                  vErrors.push(err17);
+                                }
+                                errors++;
+                              }
+                              if (!(data25 === "not_installed" || data25 === "not_logged_in" || data25 === "failed" || data25 === "no_key" || data25 === "blocked" || data25 === "model_unavailable")) {
+                                const err18 = { instancePath: instancePath + "/route_unavailable_because", schemaPath: "#/$defs/RouteUnavailability/enum", keyword: "enum", params: { allowedValues: schema239.enum }, message: "must be equal to one of the allowed values" };
+                                if (vErrors === null) {
+                                  vErrors = [err18];
+                                } else {
+                                  vErrors.push(err18);
+                                }
+                                errors++;
+                              }
+                              var _valid6 = _errs81 === errors;
+                              valid17 = valid17 || _valid6;
+                              const _errs84 = errors;
+                              if (data25 !== null) {
+                                const err19 = { instancePath: instancePath + "/route_unavailable_because", schemaPath: "#/properties/route_unavailable_because/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                if (vErrors === null) {
+                                  vErrors = [err19];
+                                } else {
+                                  vErrors.push(err19);
+                                }
+                                errors++;
+                              }
+                              var _valid6 = _errs84 === errors;
+                              valid17 = valid17 || _valid6;
+                              if (!valid17) {
+                                const err20 = { instancePath: instancePath + "/route_unavailable_because", schemaPath: "#/properties/route_unavailable_because/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                if (vErrors === null) {
+                                  vErrors = [err20];
+                                } else {
+                                  vErrors.push(err20);
+                                }
+                                errors++;
+                                validate220.errors = vErrors;
                                 return false;
+                              } else {
+                                errors = _errs80;
+                                if (vErrors !== null) {
+                                  if (_errs80) {
+                                    vErrors.length = _errs80;
+                                  } else {
+                                    vErrors = null;
+                                  }
+                                }
                               }
                               var valid0 = _errs79 === errors;
                             } else {
                               var valid0 = true;
                             }
                             if (valid0) {
-                              if (data.settings !== void 0) {
-                                const _errs81 = errors;
-                                if (!validate27(data.settings, { instancePath: instancePath + "/settings", parentData: data, parentDataProperty: "settings", rootData, dynamicAnchors })) {
-                                  vErrors = vErrors === null ? validate27.errors : vErrors.concat(validate27.errors);
-                                  errors = vErrors.length;
+                              if (data.serves_participants !== void 0) {
+                                const _errs86 = errors;
+                                if (typeof data.serves_participants !== "boolean") {
+                                  validate220.errors = [{ instancePath: instancePath + "/serves_participants", schemaPath: "#/properties/serves_participants/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                  return false;
                                 }
-                                var valid0 = _errs81 === errors;
+                                var valid0 = _errs86 === errors;
                               } else {
                                 var valid0 = true;
                               }
                               if (valid0) {
-                                if (data.state !== void 0) {
-                                  let data27 = data.state;
-                                  const _errs82 = errors;
-                                  if (typeof data27 !== "string") {
-                                    validate220.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                    return false;
+                                if (data.settings !== void 0) {
+                                  const _errs88 = errors;
+                                  if (!validate27(data.settings, { instancePath: instancePath + "/settings", parentData: data, parentDataProperty: "settings", rootData, dynamicAnchors })) {
+                                    vErrors = vErrors === null ? validate27.errors : vErrors.concat(validate27.errors);
+                                    errors = vErrors.length;
                                   }
-                                  if (!(data27 === "saved" || data27 === "live" || data27 === "closed")) {
-                                    validate220.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema239.enum }, message: "must be equal to one of the allowed values" }];
-                                    return false;
-                                  }
-                                  var valid0 = _errs82 === errors;
+                                  var valid0 = _errs88 === errors;
                                 } else {
                                   var valid0 = true;
                                 }
                                 if (valid0) {
-                                  if (data.title !== void 0) {
-                                    const _errs85 = errors;
-                                    if (typeof data.title !== "string") {
-                                      validate220.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  if (data.state !== void 0) {
+                                    let data28 = data.state;
+                                    const _errs89 = errors;
+                                    if (typeof data28 !== "string") {
+                                      validate220.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
-                                    var valid0 = _errs85 === errors;
+                                    if (!(data28 === "saved" || data28 === "live" || data28 === "closed")) {
+                                      validate220.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema240.enum }, message: "must be equal to one of the allowed values" }];
+                                      return false;
+                                    }
+                                    var valid0 = _errs89 === errors;
                                   } else {
                                     var valid0 = true;
                                   }
                                   if (valid0) {
-                                    if (data.waiting_for_sender !== void 0) {
-                                      let data29 = data.waiting_for_sender;
-                                      const _errs87 = errors;
-                                      if (errors === _errs87) {
-                                        if (Array.isArray(data29)) {
-                                          var valid18 = true;
-                                          const len4 = data29.length;
-                                          for (let i4 = 0; i4 < len4; i4++) {
-                                            let data30 = data29[i4];
-                                            const _errs89 = errors;
-                                            if (!(typeof data30 == "number" && (!(data30 % 1) && !isNaN(data30)))) {
-                                              validate220.errors = [{ instancePath: instancePath + "/waiting_for_sender/" + i4, schemaPath: "#/properties/waiting_for_sender/items/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
-                                              return false;
-                                            }
-                                            var valid18 = _errs89 === errors;
-                                            if (!valid18) {
-                                              break;
-                                            }
-                                          }
-                                        } else {
-                                          validate220.errors = [{ instancePath: instancePath + "/waiting_for_sender", schemaPath: "#/properties/waiting_for_sender/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                                          return false;
-                                        }
+                                    if (data.title !== void 0) {
+                                      const _errs92 = errors;
+                                      if (typeof data.title !== "string") {
+                                        validate220.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                        return false;
                                       }
-                                      var valid0 = _errs87 === errors;
+                                      var valid0 = _errs92 === errors;
                                     } else {
                                       var valid0 = true;
+                                    }
+                                    if (valid0) {
+                                      if (data.waiting_for_sender !== void 0) {
+                                        let data30 = data.waiting_for_sender;
+                                        const _errs94 = errors;
+                                        if (errors === _errs94) {
+                                          if (Array.isArray(data30)) {
+                                            var valid20 = true;
+                                            const len4 = data30.length;
+                                            for (let i4 = 0; i4 < len4; i4++) {
+                                              let data31 = data30[i4];
+                                              const _errs96 = errors;
+                                              if (!(typeof data31 == "number" && (!(data31 % 1) && !isNaN(data31)))) {
+                                                validate220.errors = [{ instancePath: instancePath + "/waiting_for_sender/" + i4, schemaPath: "#/properties/waiting_for_sender/items/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                                return false;
+                                              }
+                                              var valid20 = _errs96 === errors;
+                                              if (!valid20) {
+                                                break;
+                                              }
+                                            }
+                                          } else {
+                                            validate220.errors = [{ instancePath: instancePath + "/waiting_for_sender", schemaPath: "#/properties/waiting_for_sender/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                            return false;
+                                          }
+                                        }
+                                        var valid0 = _errs94 === errors;
+                                      } else {
+                                        var valid0 = true;
+                                      }
                                     }
                                   }
                                 }

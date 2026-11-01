@@ -2,6 +2,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ALLOWED, refused } from "../../api/access/decisionFixtures";
+import i18n from "../../i18n";
 import MenuButton, { type MenuSection } from "./MenuButton";
 
 let container: HTMLDivElement;
@@ -123,6 +125,34 @@ describe("MenuButton", () => {
     expect(item?.textContent).toBe("SkipOnly the host can do this.");
     expect(item?.getAttribute("aria-disabled")).toBe("true");
     await act(async () => { await Promise.resolve(); item?.click(); });
+    expect(chosen).not.toHaveBeenCalled();
+  });
+
+  // Spec: accounts.md GS-8 and redesign R3-5 ("a menu entry needs one: the same `requires`"): an
+  // entry the person may not use stays in view with why (P-B); one refused for where things are
+  // isn't listed, as a refused button isn't shown.
+  it("shows an item its decision refuses as unavailable with why, and leaves out one refused for where things are", async () => {
+    await i18n.changeLanguage("en");
+    const creating = refused({ needs: "create_projects", holders: [], deciders: [], canRequest: true });
+    const core = { ...ALLOWED, refusal: "dmw_core", concern: "state" } as const;
+    const decided: MenuSection = {
+      id: "all",
+      items: [
+        { id: "new", label: "New project", requires: creating, action: { kind: "select", onSelect: () => { chosen("new"); } } },
+        { id: "core", label: "Into the core", requires: core, action: { kind: "select", onSelect: () => { chosen("core"); } } },
+      ],
+    };
+    await act(async () => {
+      await Promise.resolve();
+      root.render(createElement(MenuButton, { sections: [decided], renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Projects") }));
+    });
+    trigger()?.focus();
+    await key(trigger(), { key: "ArrowDown" });
+
+    const items = [...container.querySelectorAll('[role="menuitem"]')];
+    expect(items.map((item) => item.textContent)).toEqual(["New project" + "You need “Create projects”"]);
+    expect(items[0]?.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => { await Promise.resolve(); (items[0] as HTMLButtonElement | undefined)?.click(); });
     expect(chosen).not.toHaveBeenCalled();
   });
 });

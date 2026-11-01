@@ -9,21 +9,19 @@ import { useLoad } from "../../../../shared/loading/useLoad";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
+import BlockedState from "../../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { mayRelease } from "../../../knowledgeData/releases/releasePermission";
+import { releaseDecision } from "../../../knowledgeData/releases/releasePermission";
 import type { PreparationViewProps } from "../preparationView";
 import { startRun } from "../startCommands";
 import type { ReleaseIntent } from "../threadIntent";
 
 /** The core data type a Workflow exports when it makes a release (ADR-0026 slice 3b, ADR-0032). */
 const RELEASE_TYPE = processTerm("Release");
-
-/** A project without content has no Workflows yet. */
-const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
 
 /** The listed Workflows module B would start from nothing at hand that give a release or a kind of one. */
 async function releasingWorkflows(projectId: string, signal: AbortSignal): Promise<WorkflowListing> {
@@ -36,28 +34,28 @@ async function releasingWorkflows(projectId: string, signal: AbortSignal): Promi
  * "Release…" (K-12, F2, Johannes 27 Oct): releasing is a Workflow run in a Thread. The view
  * offers the Workflows module B would start that give a release, the DMW library's "Release
  * the knowledge data" first, and Start opens its Thread, whose steps ask what, the metadata
- * and where, then a review before the release is made.
+ * and where, then a review before the release is made. Whoever may not release sees why, with
+ * BlockedState, and nothing is loaded for them.
  */
-export default function ReleasePreparation({ intent, requestKey, onStarted }: PreparationViewProps<ReleaseIntent>) {
+export default function ReleasePreparation(props: PreparationViewProps<ReleaseIntent>) {
+  return (
+    <BlockedState decision={releaseDecision(useProjects(), props.intent.projectId)}>
+      <ReleaseChoice {...props} />
+    </BlockedState>
+  );
+}
+
+function ReleaseChoice({ intent, requestKey, onStarted }: PreparationViewProps<ReleaseIntent>) {
   const { t } = useTranslation();
   const { projectId } = intent;
-  const projects = useProjects();
-  const permitted = mayRelease(projects, projectId);
-  const load = useCallback((signal: AbortSignal) => (permitted ? releasingWorkflows(projectId, signal) : NO_CONTENT_YET), [projectId, permitted]);
+  const load = useCallback((signal: AbortSignal) => releasingWorkflows(projectId, signal), [projectId]);
   const { state: listing, reload } = useLoad(load);
   const [picked, setPicked] = useState<string | null>(null);
   const { state: submission, submit } = useSubmission();
 
-  if (!permitted) {
-    return (
-      <StatusMessage tone="info" title={t("threads.prepare.release.notPermittedTitle")}>
-        <p>{t("threads.prepare.release.notPermittedBody")}</p>
-      </StatusMessage>
-    );
-  }
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
-  const releasing = listing.value?.workflows ?? [];
-  if (listing.value === null || releasing.length === 0) {
+  const releasing = listing.value.workflows;
+  if (releasing.length === 0) {
     return (
       <StatusMessage tone="info" title={t("threads.prepare.release.noWorkflowTitle")}>
         <p>{t("threads.prepare.release.noWorkflowBody")}</p>

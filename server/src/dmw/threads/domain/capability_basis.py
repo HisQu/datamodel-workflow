@@ -30,6 +30,19 @@ class CapabilitySource(StrEnum):
     OBSERVED = "observed"
 
 
+class RouteUnavailability(StrEnum):
+    """Why a connector can't run a route now (CP-11): the one answer route options, dispatch,
+    the connector listing, setup, the provider cards and a Thread's facts give."""
+
+    NOT_INSTALLED = "not_installed"
+    NOT_LOGGED_IN = "not_logged_in"
+    FAILED = "failed"
+    NO_KEY = "no_key"
+    BLOCKED = "blocked"
+    """A refused key or no credit left (Q-93): a turn skips the route."""
+    MODEL_UNAVAILABLE = "model_unavailable"
+
+
 class RequirementOutcome(StrEnum):
     MET = "met"
     NOT_MET = "not_met"

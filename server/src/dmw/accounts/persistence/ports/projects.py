@@ -7,19 +7,14 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
-    from dmw.accounts.domain.groups import Group, GroupCuration, GroupGrant, GroupMember
+    from dmw.accounts.domain.groups import Group, GroupMember
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId
     from dmw.accounts.domain.project_lifecycle import (
         ProjectDeletion,
         ProjectState,
         ProjectTransition,
     )
-    from dmw.accounts.domain.projects import (
-        CuratorAssignment,
-        Membership,
-        Project,
-        ProjectRole,
-    )
+    from dmw.accounts.domain.projects import CuratorAssignment, Membership, Project
     from dmw.accounts.domain.values import ProjectName
     from dmw.kernel.ids import ProjectId, UserId
 
@@ -73,23 +68,9 @@ class ProjectRecords(Protocol):
 
 
 class MembershipRecords(Protocol):
-    async def insert(self, membership: Membership) -> bool:
-        """True if written; false if the user is a member already."""
-        ...
-
-    async def find(self, project_id: ProjectId, user_id: UserId) -> Membership | None: ...
+    """The project roles people held before groups as permission sets, kept as stored."""
 
     async def list_for_project(self, project_id: ProjectId) -> list[Membership]: ...
-
-    async def project_ids_of(self, user_id: UserId) -> list[ProjectId]: ...
-
-    async def count_with_role(self, project_id: ProjectId, role: ProjectRole) -> int: ...
-
-    async def change_role(
-        self, project_id: ProjectId, user_id: UserId, role: ProjectRole
-    ) -> Membership | None: ...
-
-    async def delete(self, project_id: ProjectId, user_id: UserId) -> bool: ...
 
     async def delete_all_in(self, project_id: ProjectId) -> int:
         """At the project's purge (F121); the history keeps who held what."""
@@ -158,19 +139,7 @@ class GroupMemberRecords(Protocol):
 
 
 class GroupGrantRecords(Protocol):
-    async def insert(self, grant: GroupGrant) -> bool:
-        """True if written; false if the project gives the group a role already."""
-        ...
-
-    async def change_role(
-        self, project_id: ProjectId, group_id: GroupId, role: ProjectRole
-    ) -> bool: ...
-
-    async def list_for_project(self, project_id: ProjectId) -> list[GroupGrant]: ...
-
-    async def list_for_groups(self, group_ids: Iterable[GroupId]) -> list[GroupGrant]: ...
-
-    async def delete(self, project_id: ProjectId, group_id: GroupId) -> bool: ...
+    """The roles projects gave groups before groups as permission sets, kept as stored."""
 
     async def delete_all_in(self, project_id: ProjectId) -> int:
         """At the project's purge (F121); the history keeps what groups held."""
@@ -178,17 +147,8 @@ class GroupGrantRecords(Protocol):
 
 
 class GroupCurationRecords(Protocol):
-    async def put(self, curation: GroupCuration) -> None:
-        """Write the kinds the group curates in the project, replacing any it had."""
-        ...
-
-    async def find(self, project_id: ProjectId, group_id: GroupId) -> GroupCuration | None: ...
-
-    async def list_for_project(self, project_id: ProjectId) -> list[GroupCuration]: ...
-
-    async def list_for_groups(self, group_ids: Iterable[GroupId]) -> list[GroupCuration]: ...
-
-    async def delete(self, project_id: ProjectId, group_id: GroupId) -> bool: ...
+    """The kinds projects let groups curate before groups as permission sets, kept as
+    stored."""
 
     async def delete_all_in(self, project_id: ProjectId) -> int:
         """At the project's purge (F121); the history keeps what groups curated."""

@@ -11,6 +11,7 @@ function facts(revision: number, through: number, state: ThreadFacts["state"], s
     host: "host-1",
     attached_connector: state === "live" ? "connector-1" : null,
     connector_online: state === "live",
+    route_unavailable_because: null,
     title: "Sonstwo, first pass",
     settings: {} as ThreadSettings,
     bindings: {} as ThreadBindings,

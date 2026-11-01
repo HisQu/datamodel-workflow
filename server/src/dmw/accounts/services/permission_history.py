@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.group_history import group_permissions_at
 from dmw.accounts.domain.identifiers import PermissionEventId
+from dmw.accounts.domain.installation_groups import MIGRATION_NAME
 from dmw.accounts.domain.permission_history import (
     AccountStateChange,
     CurationGrant,
@@ -30,7 +31,6 @@ from dmw.accounts.domain.permission_history import (
     ProjectPermissions,
     permissions_at,
 )
-from dmw.accounts.domain.permission_mapping import MIGRATION_NAME
 from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import ProjectEvent

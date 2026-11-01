@@ -17,7 +17,6 @@ from dmw.accounts import (
     AccountState,
     PermissionChange,
     PermissionEvent,
-    ProjectRole,
     ProjectSettings,
     User,
 )
@@ -27,7 +26,6 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettingsChange,
     project_settings_at,
 )
-from dmw.accounts.domain.projects import Membership
 from dmw.accounts.domain.users import INITIAL_CREDENTIAL_GENERATION
 from dmw.accounts.domain.values import DisplayName, EmailAddress
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
@@ -218,17 +216,3 @@ async def test_one_email_proof_moves_an_account_once(records: AccountRecords) ->
     assert verified.email_verified
     assert stale is None
     assert await records.users.find_by_id(pending.id) == verified
-
-
-async def test_a_person_is_a_member_of_a_project_once(records: AccountRecords) -> None:
-    person, project = UserId.generate(), ProjectId.generate()
-    memberships = [
-        Membership(project_id=project, user_id=person, role=role, added_by=person, added_at=NOON)
-        for role in (ProjectRole.CONTRIBUTOR, ProjectRole.PROJECT_ADMINISTRATOR)
-    ]
-
-    written = await asyncio.gather(*(records.memberships.insert(m) for m in memberships))
-
-    assert sorted(written) == [False, True]
-    kept = memberships[0] if written[0] else memberships[1]
-    assert await records.memberships.find(project, person) == kept

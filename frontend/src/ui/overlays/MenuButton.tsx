@@ -1,4 +1,8 @@
+import type { TFunction } from "i18next";
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type { Decision } from "../../api/access/decisions";
+import { requirementOf } from "../feedback/requirement";
 import { classNames } from "../styles/classNames";
 import DropdownPopover from "./DropdownPopover";
 
@@ -26,6 +30,9 @@ export interface MenuItem {
   /** Why it can't be chosen here and now (P-B), shown under its label: it stays in the keyboard order, says why, and
    * choosing it does nothing, as an unavailable `AppButton` does. */
   readonly unavailable?: string;
+  /** The served decision choosing it needs (SOT-02, accounts.md GS-8): refused about where things are, it isn't
+   * listed; otherwise it is unavailable with why, a missing permission named as BlockedState names it. */
+  readonly requires?: Decision;
   readonly rowAction?: MenuRowAction;
   /** Extra classes for the entry, such as a highlight that shows where something lives. */
   readonly className?: string;
@@ -75,7 +82,9 @@ type StopProps = (key: string) => { ref: (element: HTMLElement | null) => void; 
  * closes it. Choosing an item closes the menu first. No submenus: they fail on touch and
  * are fiddly with a mouse (web-app.md WA-5).
  */
-export default function MenuButton({ sections, renderTrigger, align = "left", width = "sm", className, header }: MenuButtonProps) {
+export default function MenuButton({ sections: given, renderTrigger, align = "left", width = "sm", className, header }: MenuButtonProps) {
+  const { t } = useTranslation();
+  const sections = given.map((section) => ({ ...section, items: section.items.flatMap((item) => decided(t, item)) }));
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(0);
   const buttonId = useId();
@@ -262,6 +271,15 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
       )}
     </div>
   );
+}
+
+/** The item as its decision has it (`requirementOf`, the rule every control follows): none, refused for where things
+ * are, or unavailable with why. */
+function decided(t: TFunction, item: MenuItem): MenuItem[] {
+  if (item.requires === undefined) return [item];
+  const requirement = requirementOf(t, item.requires);
+  if (!requirement.shown) return [];
+  return requirement.reason === null ? [item] : [{ ...item, unavailable: requirement.reason }];
 }
 
 /** Every item and row action in reading order: the arrow keys walk this list. */

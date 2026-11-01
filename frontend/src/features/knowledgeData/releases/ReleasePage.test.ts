@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
+import type * as ProjectContext from "../../../projects/projectContext";
 import ReleasePage from "./ReleasePage";
 
 vi.mock("../../../api/knowledgeData/knowledgeDataApi", () => ({
@@ -18,7 +19,11 @@ vi.mock("../../../api/knowledgeData/knowledgeDataApi", () => ({
 }));
 vi.mock("../../../api/knowledgeData/releasesApi", () => ({ getResearchSpaceProject: () => Promise.resolve({}), listReleases: () => Promise.resolve([]) }));
 vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: () => "Ada Fictional" }) }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectDecision: () => ({ refusal: "missing_permission", concern: "viewer", remedy: null, projectId: null }) }));
+// No project chosen: the decisions this page shows aren't known here, and nothing is offered.
+vi.mock("../../../projects/projectContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof ProjectContext>()),
+  useProjects: () => ({ selectedProjectId: null, selectedProject: null }),
+}));
 vi.mock("../ResearchSpaceLink", () => ({ default: () => null }));
 vi.mock("./ReleaseDownloads", () => ({ default: () => null }));
 vi.mock("./PublishToResearchSpace", () => ({ default: () => null }));

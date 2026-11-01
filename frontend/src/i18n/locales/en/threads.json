@@ -12,6 +12,7 @@
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
+      "cannotRun": "The agent can't answer on the host's PC: {{reason}}.",
       "joinsAfterApproval": "A tool waits for its approval on the host's PC. Your message waits and is handed over once that step has run.",
       "joinsAfterSlot": "The turn waits for a free slot on the host's PC and starts by itself. Your message waits and is handed over with the turn after it.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
@@ -537,8 +538,6 @@
       "intro": "Choose the results, destination and licence, then review the release.",
       "noWorkflowBody": "None of this project's Workflows makes a release. Its library version may predate the release Workflow; a library update brings it.",
       "noWorkflowTitle": "No release Workflow",
-      "notPermittedBody": "Only people whose role may make releases start one. A project administrator sets this in the project's settings.",
-      "notPermittedTitle": "You may not make releases here",
       "threadTitle": "Release the knowledge data"
     },
     "run": {

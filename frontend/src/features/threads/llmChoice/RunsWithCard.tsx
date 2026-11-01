@@ -46,7 +46,7 @@ export function ThreadDefaultRunsWith() {
   const choices = state.status === "loaded" ? state.value : [];
   // Saved, the route is judged on a PC that offers it, never on whichever PC came first (Sol R1 S3).
   const route = settings.route;
-  const shownOn = connectorId ?? (route === null ? undefined : choices.find((choice) => offeredOn(route, choice.connector))?.connector.connectorId) ?? choices[0]?.connector.connectorId ?? null;
+  const shownOn = connectorId ?? (route === null ? undefined : choices.find((choice) => offeredOn(route, choice))?.connector.connectorId) ?? choices[0]?.connector.connectorId ?? null;
   const { state: saving, submit } = useSubmission();
   const differ = stepsWithOwnRoute(settings);
   const choose = (choice: LlmChoice) => {

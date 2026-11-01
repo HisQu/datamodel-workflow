@@ -149,7 +149,6 @@
     "projectOff": "Dieses Projekt veröffentlicht nicht in ResearchSpace. Die Projektadministration kann es in den Einstellungen des Projekts einschalten.",
     "results": "Angenommene Ergebnisse",
     "step": {
-      "mayNotRelease": "Diesen Schritt beantworten nur Personen, die in diesem Projekt veröffentlichen dürfen.",
       "members_one": "{{count}} Ergebnis",
       "members_other": "{{count}} Ergebnisse",
       "missingRequest": "Dieser Schritt baut auf der bisherigen Veröffentlichung auf, die der Schritt davor noch nicht geliefert hat.",

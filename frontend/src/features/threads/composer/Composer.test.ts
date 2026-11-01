@@ -30,6 +30,7 @@ const LIVE_AND_IDLE: ComposerFacts = {
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
+  routeUnavailableBecause: null,
   turnOpen: false,
   openTurnAwaitsApproval: false,
   openTurnWaitsForSlot: false,
@@ -71,6 +72,19 @@ const click = async (label: string) => {
   await act(async () => { button(label)?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
 };
 const sentMentions = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].mentions;
+
+// Spec: CP-11, Q-93, SOT-06a: one short line where the outlook speaks, the reason worded as the LLM choice words it.
+describe("a Run whose route the host's connector can't run now", () => {
+  it.each([
+    ["no_key", "no API key"],
+    ["blocked", "key refused or no credit"],
+    ["not_logged_in", "not logged in"],
+    ["model_unavailable", "this LLM is not offered"],
+  ] as const)("says the agent can't answer: %s", async (reason, words) => {
+    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, routeUnavailableBecause: reason }, onFork: vi.fn() })); await Promise.resolve(); });
+    expect(container.textContent).toContain(`The agent can't answer on the host's PC: ${words}.`);
+  });
+});
 
 describe("references sent to the chat while this Thread takes no messages (TR-B3-01)", () => {
   it("stay in view in the saved Thread's composer, beside its Fork, and can be dropped", async () => {

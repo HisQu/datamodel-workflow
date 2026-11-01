@@ -2072,6 +2072,19 @@ export const serverToBrowserSchema: object = {
       "title": "RouteKind",
       "type": "string"
     },
+    "RouteUnavailability": {
+      "description": "Why a connector can't run a route now (CP-11): the one answer route options, dispatch,\nthe connector listing, setup, the provider cards and a Thread's facts give.",
+      "enum": [
+        "not_installed",
+        "not_logged_in",
+        "failed",
+        "no_key",
+        "blocked",
+        "model_unavailable"
+      ],
+      "title": "RouteUnavailability",
+      "type": "string"
+    },
     "RunValues": {
       "additionalProperties": false,
       "description": "The values typed for one step's inputs, by name, sent with a run to a step (PC-3).",
@@ -2468,6 +2481,13 @@ export const serverToBrowserSchema: object = {
           "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)."
         },
         "projection": {"$ref": "#/$defs/ThreadProjection"},
+        "route_unavailable_because": {
+          "anyOf": [
+            {"$ref": "#/$defs/RouteUnavailability"},
+            {"type": "null"}
+          ],
+          "description": "Why the attached connector can't run the Thread's replies now, by its latest report,\nas preparation and dispatch decide it (CP-11, Q-93); `None` when it can, or when no\nconnector is attached or no route is chosen."
+        },
         "serves_participants": {
           "description": "The attached connector also runs other participants' turns (a server host,\nADR-0023); a PC's runs only its host's (R2).",
           "title": "Serves Participants",
@@ -2488,6 +2508,7 @@ export const serverToBrowserSchema: object = {
         "host",
         "attached_connector",
         "connector_online",
+        "route_unavailable_because",
         "title",
         "settings",
         "bindings",

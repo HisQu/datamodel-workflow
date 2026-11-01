@@ -40,17 +40,15 @@ from dmw.accounts.services.installation_settings import (
     InstalledSettings,
 )
 from dmw.accounts.services.invitations import InvitationService
-from dmw.accounts.services.legacy.access_control import LegacyAccessControl
-from dmw.accounts.services.legacy.group_access import GroupAccess
 from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_groups.groups import PermissionGroupService
 from dmw.accounts.services.permission_groups.guard import GroupGuard
+from dmw.accounts.services.permission_groups.installation_start import InstallationStart
 from dmw.accounts.services.permission_groups.lists import GroupListService
 from dmw.accounts.services.permission_groups.members import GroupMemberService
 from dmw.accounts.services.permission_groups.starter import StarterGroups
 from dmw.accounts.services.permission_history import PermissionHistoryService
-from dmw.accounts.services.permission_migration import PermissionMigration
 from dmw.accounts.services.permission_reader import PermissionReader
 from dmw.accounts.services.project_lifecycle import ProjectLifecycle
 from dmw.accounts.services.project_settings import ProjectSettingsService
@@ -126,9 +124,6 @@ class AccountsModule:
     permission_history: PermissionHistoryService
     project_settings: ProjectSettingsService
     """The project's rules, with history and a reason per change (ST-1)."""
-    permission_migration: PermissionMigration
-    """From roles to groups as permission sets (permissions revision 3): the dry run and its
-    proof. `can` still decides until the switch."""
     installation_settings: InstallationSettingsService
     """The installation's settings, with history and a reason per change (ST-1)."""
     server_key_users: ServerKeyUsers
@@ -184,9 +179,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         storage.permission_events, clock, InstallationSettings.from_configuration(settings)
     )
     rules = RulesInForce(storage.permission_events, clock, installed)
-    group_access = GroupAccess(
-        storage.groups, storage.group_members, storage.group_grants, storage.group_curations
-    )
     reader = PermissionReader(storage)
     access = AccessControl(
         reader,
@@ -194,15 +186,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         users=storage.users,
         curator_assignments=storage.curator_assignments,
         remedies=AccessRemedies(reader, users=storage.users, installed=installed),
-    )
-    legacy_access = LegacyAccessControl(
-        storage.memberships,
-        storage.curator_assignments,
-        installed,
-        rules,
-        group_access,
-        projects=storage.projects,
-        users=storage.users,
     )
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
     curators = CuratorService(
@@ -321,23 +304,13 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         clock=clock,
         events=events,
     )
-    permission_migration = PermissionMigration(
-        storage=storage,
-        access=legacy_access,
-        reader=reader,
-        installed=installed,
-        rules=rules,
-        project_settings=project_settings,
-        curatable_kinds=curatable_item_kinds,
-        clock=clock,
-    )
     preparation = OneTimePreparation(
         storage,
         history,
         installed,
         project_settings,
         installation=installation,
-        permission_migration=permission_migration,
+        start=InstallationStart(storage=storage, installed=installed, clock=clock),
     )
     connector_pairing = ConnectorPairingService(
         storage=storage,
@@ -450,7 +423,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         ),
         permission_history=history,
         project_settings=project_settings,
-        permission_migration=permission_migration,
         installation_settings=InstallationSettingsService(
             installed=installed,
             events=storage.permission_events,

@@ -17,11 +17,10 @@ on every host's PC.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.threads.capabilities.overrides import decisive_rules
-from dmw.threads.domain.capability_basis import CapabilitySource
+from dmw.threads.domain.capability_basis import CapabilitySource, RouteUnavailability
 from dmw.threads.protocol.capabilities import (
     AgentStatus,
     ApiRouteStatus,
@@ -198,19 +197,6 @@ def offered_routes(report: CapabilityReport) -> list[TurnRoute]:
             for model in api_route.models
         )
     return routes
-
-
-class RouteUnavailability(StrEnum):
-    """Why a connector can't run a route now (CP-11): the one answer route options, dispatch,
-    the connector listing, setup and the provider cards give."""
-
-    NOT_INSTALLED = "not_installed"
-    NOT_LOGGED_IN = "not_logged_in"
-    FAILED = "failed"
-    NO_KEY = "no_key"
-    BLOCKED = "blocked"
-    """A refused key or no credit left (Q-93): a turn skips the route."""
-    MODEL_UNAVAILABLE = "model_unavailable"
 
 
 _AGENT_UNAVAILABILITY: Final = {

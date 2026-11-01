@@ -137,8 +137,8 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   // Whether the default memory tools come off, and whether any route is needed, are the server's answers.
   const dropsDefaultTools = optionOf(options, offeredRoute)?.dropsDefaultReplyTools ?? false;
   const fit = routeFitOf(options, offeredRoute);
-  // The PC's report as last read: an LLM it doesn't offer isn't carried to it (F106).
-  const offered = route !== null && offeredOn(route, connector);
+  // The server's answer for the Thread's LLM on this PC: one it doesn't run isn't carried to it (F106).
+  const offered = route !== null && offeredOn(route, loaded);
   // The route the choice carries: the Thread's, where it is offered and doesn't lack what the
   // turns need; else none, and the Thread keeps its own as its setting. Going live never waits
   // for an LLM: without one, the "Runs with" row asks for it (W-07).
@@ -163,7 +163,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           {t(profileLacksWorkspace ? "threads.hosting.workspaceProfileMissing" : "threads.hosting.workspaceProfileChosen", { steps: workspaceFileSteps.join(", ") })}
         </p>
       ) : null}
-      {route !== null && !offered ? <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector.name })}</p> : null}
+      {route !== null && loaded !== undefined && !offered ? <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector.name })}</p> : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />

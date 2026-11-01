@@ -25,11 +25,11 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
 | Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, the groups the person joins and the project they carry, expiry, state. Invitations from before groups carried them keep their project role and `approves_account` ([GS-7](#gs-7--invitations-from-a-group)). |
 | Access request | `accounts_access_requests` | Who asks, the project (none for an installation permission), the permission, an optional reason, state (`pending`, `granted`, `declined`, `withdrawn`; `expired` observed), when asked and when it ends, who decided and when, the group it was granted through. At most one stored-pending per person, scope and permission ([GS-8](#gs-8--asking-for-access)). |
-| Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). History after the switch ([GS-10](#gs-10--the-migration-and-its-proof)). |
+| Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). History after the switch: kept as stored, removed at a purge ([GS-10](#gs-10--the-move-and-the-upgrade-stop)). |
 | Group permissions | `accounts_group_permissions` | One per group: its grants (`view`, `curate:<kind>`, …), and which of DMW's own groups it is (`system`; (project, system) unique where set). Permissions revision 3 ([GS-1](#gs-1--groups-scopes-and-inclusion)). |
 | Group inclusion | `accounts_group_inclusions` | (project, installation group) unique: the project includes the group, with its grants switched on or off there (PD-3 (b)). |
 | Group order | `accounts_group_orders` | One per scope (`installation` or a project): the ordered group IDs and a revision. |
-| Permission migration | `accounts_permission_migrations` | One per migration that ran to its end: when, and its report ([GS-10](#gs-10--the-migration-and-its-proof)). |
+| Permission migration | `accounts_permission_migrations` | `permission_groups_r3`: when the installation came to hold groups as permission sets, by the move or at its first start, and the move's report ([GS-10](#gs-10--the-move-and-the-upgrade-stop)). |
 | Project | `accounts_projects` | Name, creator, creation time. |
 | Membership | `accounts_memberships` | (project, user) unique, project role. History after the switch: the project's starter groups hold its people. |
 | Curator assignment | `accounts_curator_assignments` | (project, user, item kind, optional item) unique. After the switch only an assignment of one item decides; kind-wide ones are history. |
@@ -67,8 +67,8 @@ and whether a connector or scoped token authenticates.
   answered by the pure `assess` ([GS-6](#gs-6--one-decision-with-its-reason)) over what one
   question needs (`PermissionReader.for_person`). `Action` is an enum; `resource` is the
   installation, a project, or an item (project, kind, item ID). Each action applies to exactly
-  one resource kind; a mismatch is a defect and raises. The check before groups as permission
-  sets (`can` over roles, `domain/legacy_permissions.py`) is kept only for the move's proof.
+  one resource kind; a mismatch is a defect and raises. It is the only permission check: the
+  one over roles before groups as permission sets went with slice 4 ([GS-10](#gs-10--the-move-and-the-upgrade-stop)).
 
 | Action | Resource | Allowed for |
 |---|---|---|
@@ -79,8 +79,8 @@ and whether a connector or scoped token authenticates.
 | `read_project` | project | members; administrators |
 | `comment` | project | members |
 | `propose_change` | project | contributors, project administrators |
-| `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. A ruled action (`RULED_ACTIONS`): `ProjectAccess.rule_roles` carries its rule's roles to `can()`. |
-| `use_server_keys` | project | members of a group the project's rule `server_key_groups` names and the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1), or of a group inside one, whatever their role; not account administrators as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Run one's agent turns in the project on the server's paid API keys; everyone else runs on their own connector. A group-ruled action (`GROUP_RULED_ACTIONS`): `ProjectAccess.group_ids` (the person's groups and those around them) and `rule_groups` carry the rule to `can()`. Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) ([provider-routes.md PR-4](provider-routes.md#pr-4--who-may-use-the-keys-a-project-group)). |
+| `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. Since groups as permission sets: the permission "Make and publish releases" ([GS-2](#gs-2--permissions)). |
+| `use_server_keys` | project | members of a group the project's rule `server_key_groups` names and the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1), or of a group inside one, whatever their role; not account administrators as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Run one's agent turns in the project on the server's paid API keys; everyone else runs on their own connector. Since groups as permission sets: the permission "Run agents on the server's API keys" ([GS-2](#gs-2--permissions)). Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) ([provider-routes.md PR-4](provider-routes.md#pr-4--who-may-use-the-keys-a-project-group)). |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
 | `delete_project` | project | project administrators; administrators. Never the installation's own project, not even for the installation (F121; see [As built: deleting a project](#as-built-deleting-a-project-f121)) |
@@ -410,9 +410,10 @@ existing permission check, not beside it:
   permission `create_projects`) and `member_project_limit`, seeded at the first start from
   `[accounts.member_permissions]`. Account roles are fixed, so the setting is per
   installation and binds members; administrators always create projects, without a limit.
-- **Check:** `MemberPermissions` (domain) carries `create_projects`. `can` takes it as
-  its last argument and grants members the installation action `create_project` when it
-  is on. `ProjectService.create` refuses with `project_creation_not_allowed` (403) when
+- **Check:** since groups as permission sets, members create projects through Everyone's
+  "Create projects" ([GS-2](#gs-2--permissions)); the setting decides only whether Everyone
+  holds it at the first start ([GS-10](#gs-10--the-move-and-the-upgrade-stop)).
+  `ProjectService.create` refuses with `project_creation_not_allowed` (403) when
   `can` says no. The limit is a quota, not a permission, so `ProjectService` holds it, as
   connector pairing holds its connector limit: it counts the projects the member created
   (`created_by`, indexed) and refuses with `project_limit_reached` (409) at the limit. The count is check-then-write:
@@ -772,33 +773,38 @@ As built (slice 3, server):
 `accounts_groups` and `accounts_group_members`; the groups the migration makes are ordinary
 records there.
 
-### GS-10 · The migration and its proof
+### GS-10 · The move and the upgrade stop
 
-`PermissionMigration` (`services/permission_migration.py`) maps every grant of today exactly
-(`domain/permission_migration.py`, `domain/permission_mapping.py`):
+**The move (slices 1 to 3, in 7957a4150).** Its start mapped every grant of the roles exactly:
+a membership to the project's starter group of that role; own curation to Curators or to a
+group curating exactly those kinds; a group's role and curation to a project group's grants or
+an included installation group's "on here" overrides; release roles closed upwards to Releases
+on the groups holding them, any other set to a group of today's releasers; approved server-key
+groups to that permission there; account administrators to Administrators, and "members create
+projects" to Everyone's "Create projects". It only added records, each with an identifier
+derived from what it stands for. Before writing, it asked the check over roles and `assess`
+every question for every account and refused to start if any answer differed. The live
+database moved on 1 Nov 2026 at 7957a4150, after a read-only dry run of the same comparison:
+7,066 questions, none answered differently.
 
-- a membership puts its person in the project's starter group of that role; the roles nest,
-  so the union of presets equals the strongest role;
-- own curation of every kind puts its person in Curators, of some kinds in a group curating
-  exactly those; curation of one item stays an item curator;
-- a group's role and curation become a project group's grants, or the "on here" overrides of
-  an installation group the project now includes;
-- release roles closed upwards become Releases on the groups holding those roles; any other
-  set keeps today's releasers in a group of their own, and the report names the project;
-- a project's server-key groups, as far as the installation approved them, get the server's
-  keys switched on there;
-- account administrators join Administrators; "members create projects" becomes Everyone's
-  "Create projects".
+**The upgrade stop (slice 4).** Later releases carry neither the mapping nor the check over
+roles: 7957a4150 is a required upgrade stop, as GitLab's are. Module A's one-time preparation
+asks `InstallationStart` (`services/permission_groups/installation_start.py`) first, before
+anything is written:
 
-It only adds: every record of today stays, and each record it makes has an identifier derived
-from what it stands for, so a run stopped part way is finished by the next. The proof asks
-today's `can()` and the new `assess()` every question, for every account (the installation's
-and inactive ones included): each installation action, each project action in each project
-(deleted ones and DMW's own included), reviewing each kind and each item that has its own
-curator, and the four-eyes fact for tools (`tests/accounts/test_permission_migration.py`). A
-transition test makes the same grant changes the old way and through the mapping and keeps
-both answers equal. `dmw-permission-groups-dry-run` runs the comparison on an installation's
-own database and writes nothing.
+- the move recorded (`accounts_permission_migrations`, `permission_groups_r3`): nothing to do;
+- no person's account and no project: a first start. Once the installation's account exists,
+  it makes the installation's Administrators (every installation permission) on top and
+  Everyone ("Create projects" where `[accounts.member_permissions] create_projects` says so)
+  last, with the identifiers the move gave them (`domain/installation_groups.py`), records
+  them in the history and records the move. A start stopped part way is finished by the next;
+- anything else is a database from before the move that never moved: the start refuses,
+  failing closed, and names 7957a4150 as the release to start on it once first
+  ([deploy.md D-9](../deploy.md#d-9--backups-upgrades-and-rollback)).
+
+The old records (own memberships, group roles, group curation) stay as stored and decide
+nothing: the permission history replays from them for an installation that has none, and a
+project's purge removes them.
 
 ### GS-11 · The state of the build
 
@@ -851,11 +857,18 @@ Slice 2, the switch:
 - **Removed** with the switch: `GroupService` and its routes, `GroupAccess` outside the
   proof, the people fold (`holdings.py`, `project_access.py`), and the member routes and
   bodies. The member service keeps only account suggestions; the old check moved to
-  `domain/legacy_permissions.py` and `services/legacy/`. Both go once every installation has
-  moved.
+  `domain/legacy_permissions.py` and `services/legacy/`.
 
 Slice 3: invitations from a group ([GS-7](#gs-7--invitations-from-a-group)) and asking for
 access ([GS-8](#gs-8--asking-for-access)), as built above; their screens follow.
+
+Slice 4, the clean-up: the check over roles (`domain/legacy_permissions.py`,
+`services/legacy/`), the mapping and its proof (`PermissionMigration`, `domain/permission_migration.py`,
+`domain/permission_mapping.py`) and `dmw-permission-groups-dry-run` are gone, with the old
+records' writers and readers that only they used. The start's safety is the upgrade stop
+([GS-10](#gs-10--the-move-and-the-upgrade-stop)), decided by the slice's builder on the
+evidence that the live database moved and no other installation from before exists outside
+DMW's own sandboxes (built provisionally).
 
 ## Groups (F18, built provisionally, awaiting acceptance)
 

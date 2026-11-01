@@ -1,47 +1,31 @@
 {
   "features/administration/AdministrationLayout.tsx": {
-    "count": 2,
-    "reason": "Administration opens only for someone holding one of its permissions (GS-2); its pages themselves take their decision through PageNav's requires."
+    "count": 1,
+    "reason": "Administration stays closed to someone holding none of its permissions (redesign R3-5); a page one lacks says why in PageNav and, opened by its address, shows BlockedState."
   },
   "features/changeSets/ChangeSetPicker.tsx": {
     "count": 1,
     "reason": "Reads which change sets one may add to; it gates no control."
   },
-  "features/chatReferences/SentToChat.tsx": {
-    "count": 1,
-    "reason": "Offers starting a Run with the selection only where one may propose; the offer is a status line's link, not a button that takes a decision."
-  },
   "features/discussion/DiscussionPanel.tsx": {
     "count": 3,
-    "reason": "Hides an empty discussion from someone who can't comment (P-B, W-09d) and shows the comment form only to those who may; the form isn't one control."
-  },
-  "features/knowledgeData/releases/releasePermission.ts": {
-    "count": 1,
-    "reason": "mayRelease, for the release step's views, which only read whether one may release; the buttons take releaseDecision."
+    "reason": "Hides an empty discussion from someone who can't comment (P-B, W-09d). The issue button and the comment form stay hidden from them too: whoever reads but may not comment is an account administrator (Q-29), so BlockedState would ask for View, which they hold."
   },
   "features/ontology/term/TermDetailCard.tsx": {
     "count": 1,
-    "reason": "A term's fields are edited in place only by those who may propose; fields aren't a button."
+    "reason": "A term's fields are edited in place only by those who may propose; editing in place has no one control to take requires."
   },
   "features/sources/SourcesIndexPage.tsx": {
     "count": 1,
-    "reason": "Whether the import and the source connections are offered; both are sections, not one control."
-  },
-  "features/sources/document/DocumentAtVersion.tsx": {
-    "count": 1,
-    "reason": "Starting work on a document is a callback the view offers or not."
+    "reason": "Passes whether source connections may be updated to SourceConnections, which hides an empty list and its update button from someone who can't; handing it the decision for the button is a follow-up."
   },
   "features/sources/document/added/DocumentWithAdditions.tsx": {
     "count": 1,
-    "reason": "Whether a document's additions can be proposed, passed to the views that draw them."
-  },
-  "features/sources/import/ImportForms.tsx": {
-    "count": 2,
-    "reason": "Shows BlockedState instead of the import forms, and keeps Cloud disabled with its reason: SegmentedControl takes no decision yet."
+    "reason": "Whether a document's additions can be proposed, passed to the views that draw them; no control of its own."
   },
   "features/sources/import/useImportPreparation.ts": {
     "count": 1,
-    "reason": "A hook that offers starting an import or nothing."
+    "reason": "A hook that gives a start or none: its callers word the none, and an import address opens the start only where it is allowed."
   },
   "features/threads/prepare/useNewThread.ts": {
     "count": 1,
@@ -49,19 +33,15 @@
   },
   "projects/ProjectProvider.tsx": {
     "count": 1,
-    "reason": "Administrators may choose DMW's own project (F62): a choice of lists, no control."
+    "reason": "The project list may hold the DMW core, which only administrators open (F62), and carries no decision per project; a per-project decision served with the list would remove this."
   },
   "projects/list/AllProjectsPage.tsx": {
     "count": 1,
     "reason": "The empty list's text depends on whether one may create projects; the button takes requires."
   },
-  "projects/menu/ProjectMenu.tsx": {
-    "count": 1,
-    "reason": "A menu entry: MenuButton's items take no decision yet."
-  },
   "projects/settings/SettingsTabs.tsx": {
-    "count": 2,
-    "reason": "The rules are editable only with Change the rules, and the danger zone shows only to those who may delete (F121): a form and a section."
+    "count": 1,
+    "reason": "The danger zone shows only to those who may delete the project (F121: a danger zone for administrators, as GitHub's)."
   },
   "projects/settings/export/ExportSection.tsx": {
     "count": 1,
@@ -69,6 +49,6 @@
   },
   "shell/AccountMenu.tsx": {
     "count": 1,
-    "reason": "Administration opens on the first page one may use, and the entry shows only to someone with one (R3-5: Administration stays hidden without an installation permission)."
+    "reason": "Administration opens on the first of its pages one may use, and the entry shows only to someone holding one (R3-5: Administration stays hidden without an installation permission)."
   }
 }
