@@ -5,12 +5,12 @@ rehearsal with `--from` proves the Runs list on the data the deployed commit wro
 
 On the old stack: Ada and Konrad (sandbox_runner.accounts), and Ada's project of fictional Runs,
 one of each kind the Runs list shows: a saved Run with notes, a closed one, a Workflow Run that
-waits on its person step, one whose Workflow completed, and one with two reply turns on no
-connector, one cancelled and one queued, so turn records are stored. On the new stack: each
-Run's list line equals its overview. On either: the stored Thread and turn records by shape,
-counted inside the stack's own server container with its own settings, and on the new one what
-its `recover` wrote (its log). Fictional data only; standard library only, as the deploy
-scripts.
+waits on its person step, one whose Workflow completed, and one whose step is the server's
+built-in check, a tool turn the server runs on no connector, so a turn record is stored. On
+the new stack: each Run's list line equals its overview. On either: the stored Thread and turn
+records by shape, counted inside the stack's own server container with its own settings, and
+on the new one what its `recover` wrote (its log). Fictional data only; standard library only,
+as the deploy scripts.
 """
 
 from __future__ import annotations
@@ -50,6 +50,21 @@ PERSON_STEP: Final = {
         "instructions": "Say whether the marks look right.",
         "inputs": {},
         "response": {"kind": "text"},
+    },
+}
+CHECK_STEP: Final = {
+    "kind": "step",
+    "definition": {
+        "kind": "tool",
+        "name": "Check the fictional model",
+        "description": "The server's own checks of the bound model version.",
+        "tool": "builtin:run_checks@1",
+        "inputs": {},
+        "input_slots": {},
+        "parameters": {},
+        "propose": None,
+        "requirements": [],
+        "limits": None,
     },
 }
 # Run inside the server's container: one collection's records by stored shape, its arguments
@@ -177,35 +192,53 @@ def _staged_runs(session: _Session) -> dict[str, object]:
     }
     session.call("POST", f"/threads/{completed}/human-inputs", answer)
     _until_completed(session, completed)
-    turns = _start(session, project, "turns", None, latest)
-    cancelled = _reply_turn(session, turns, 0)
-    session.call("POST", f"/threads/{turns}/turns/{cancelled}/cancel")
-    staged_turns = [cancelled, _reply_turn(session, turns, 1)]
+    checked = _checked_run(session, project, accounts.text_at(content, "collection_id"))
     runs = {
         "saved": saved,
         "closed": closed,
         "waiting": waiting,
         "completed": completed,
-        "turns": turns,
+        "checked": checked,
     }
-    return {"project": project, "runs": runs, "turns": staged_turns}
+    return {"project": project, "runs": runs}
 
 
-def _reply_turn(session: _Session, thread_id: str, number: int) -> str:
-    """A reply turn to a fictional question, queued on no connector: its turn record is the
-    old stack's shape. A message the runner already answers with a turn needs no request."""
-    question = {
-        "text": f"A fictional question {number}?",
-        "mentions": [],
-        "client_message_id": f"rehearsal-question-{number}",
+def _checked_run(session: _Session, project: str, collection: str) -> str:
+    """A Run whose one step is the server's built-in check of the bound model version: the
+    server runs its tool turn itself, on no connector, so the old stack stores a turn record.
+    Its checks may pass or fail; the turn ends either way."""
+    body = {
+        "title": "A fictional check step",
+        "edits": [{"operation": "create", "content": CHECK_STEP}],
     }
-    session.call("POST", f"/threads/{thread_id}/messages", question)
-    open_turn = _at(session.call("GET", f"/threads/{thread_id}"), "facts", "detail", "open_turn")
-    if isinstance(open_turn, dict) and isinstance(open_turn.get("turn_id"), str):
-        return str(open_turn["turn_id"])
-    request = {"kind": "reply", "client_request_id": f"rehearsal-reply-{number}"}
-    requested = session.call("POST", f"/threads/{thread_id}/turns", request)
-    return accounts.text_at(requested, "payload", "turn_id")
+    view = session.call("POST", f"/projects/{project}/content/change-sets", body)
+    workflow = {
+        "kind": "workflow",
+        "name": "Check the fictional model",
+        "description": "One built-in step.",
+        "structure": {"kind": "sequence"},
+        "exports": {},
+        "derived_from": None,
+        "steps": [
+            {
+                "key": "check",
+                "step": _new_item(view, "step"),
+                "role": "main",
+                "start": "automatic",
+                "input_bindings": {},
+            }
+        ],
+    }
+    change_set = accounts.text_at(view, "change_set", "change_set_id")
+    commit = {
+        "expected_head": accounts.text_at(view, "head"),
+        "edits": [{"operation": "create", "content": workflow}],
+    }
+    view = session.call("POST", f"/content/change-sets/{change_set}/commits", commit)
+    version = f"{collection}@{accounts.text_at(view, 'head')}"
+    checked = _start(session, project, "checked", _new_item(view, "workflow"), version)
+    _entry(session, checked, "tool_turn_finished")
+    return checked
 
 
 def _start(session: _Session, project: str, name: str, workflow: str | None, version: str) -> str:
@@ -235,6 +268,11 @@ def _new_item(view: object, kind: str) -> str:
 
 def _person_step_request(session: _Session, thread_id: str) -> int:
     """The entry of the Run's person step request, once its runner wrote it."""
+    return _entry(session, thread_id, "human_step_requested")
+
+
+def _entry(session: _Session, thread_id: str, kind: str) -> int:
+    """The number of the Run's newest entry of `kind`, once it is written."""
     until = time.monotonic() + WAIT_SECONDS
     while time.monotonic() < until:
         page = session.call("GET", f"/threads/{thread_id}/entries?after=0&limit=50")
@@ -242,12 +280,12 @@ def _person_step_request(session: _Session, thread_id: str) -> int:
         found = [
             entry["number"]
             for entry in (entries if isinstance(entries, list) else [])
-            if isinstance(entry, dict) and _at(entry, "payload", "kind") == "human_step_requested"
+            if isinstance(entry, dict) and _at(entry, "payload", "kind") == kind
         ]
         if found and isinstance(found[-1], int):
             return found[-1]
         time.sleep(POLL_SECONDS)
-    message = f"Run {thread_id} wrote no person step request within {WAIT_SECONDS} s"
+    message = f"Run {thread_id} wrote no {kind} entry within {WAIT_SECONDS} s"
     raise SandboxError(message)
 
 
