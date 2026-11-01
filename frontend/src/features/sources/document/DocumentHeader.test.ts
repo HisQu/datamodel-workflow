@@ -29,7 +29,7 @@ const header = (corpusCommit: string | null) =>
 function readable(host: HTMLElement): string {
   const copy = host.cloneNode(true) as HTMLElement;
   for (const exact of copy.querySelectorAll("[data-copy-value]")) exact.remove();
-  return copy.textContent ?? "";
+  return copy.textContent;
 }
 
 async function shown(render: (root: ReturnType<typeof createRoot>) => void, root: ReturnType<typeof createRoot>) {
