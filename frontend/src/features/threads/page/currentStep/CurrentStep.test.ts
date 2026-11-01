@@ -139,6 +139,17 @@ it("keeps Skip under Change step for a participant who doesn't host, saying why,
   expect(runner.act).not.toHaveBeenCalled();
 });
 
+// Spec: P-B (intent-map.md:41), W-22 slice 4 taste round 3 (R3-1): an unavailable action says where it can be done.
+it("tells a participant of a saved Run that taking the Run over lets them run its step", async () => {
+  const viewer = { actions: [{ action: "run_step", target: "extract", refusal: "saved_not_host", concern: "viewer" }] };
+  const saved = { ...context, viewerIsHost: false, mayWrite: false, overview: { ...overview, state: "saved", viewer } } as unknown as ThreadContextValue;
+  await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" } }, saved);
+  const tryAgain = button("threads.current.tryAgain");
+  expect(tryAgain?.getAttribute("aria-disabled")).toBe("true");
+  const reason = container.querySelector(`[id="${tryAgain?.getAttribute("aria-describedby") ?? ""}"]`);
+  expect(reason?.textContent).toBe("threads.current.runSavedNotHost");
+});
+
 it("offers a closed Run's host no Try again: refused by where the Run is, not offered (W-22 slice 4, Sol r1 S2)", async () => {
   const viewer = { actions: [{ action: "run_step", target: "extract", refusal: "closed", concern: "run" }] };
   const closed = { ...context, overview: { ...overview, state: "closed", viewer } } as unknown as ThreadContextValue;
