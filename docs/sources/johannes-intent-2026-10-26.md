@@ -2255,3 +2255,7 @@ To the orchestrator, 1 Nov, about 02:58, after seeing the permissions redesign (
 groups, curators by kind, a combined-check panel):
 
 > ok where do i set permissions for what all members in a certai ngroup get and priority of groupos who is over who. It eneds to be at least as gooed as discords permission ssstem, but preferably better than teamspeaks
+
+Right after, about 02:59:
+
+> it just needs to be as simple and intuitive as possible, The less actions it needs to get what you want the better
