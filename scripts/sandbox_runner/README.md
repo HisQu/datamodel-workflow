@@ -105,7 +105,8 @@ job's end or the forward's makes the connectors forget it and cancels the job.
 - **On the host** ([job_body.py](job_body.py), [held.py](held.py)): the app's files go into one of
   the gate's snapshot slots (`gate_runner.snapshot`), so installed packages carry over; the job
   stops itself at its deadline and on `fleet cancel`.
-- **The browser** ([relay.py](relay.py)): in a network namespace of its own (`unshare`, no
+- **The browser** ([browser_namespace.py](../browser_namespace.py), shared with the visible-ids
+  check): in a network namespace of its own (`unshare`, no
   privileges), so other jobs' Docker networks and containers coming and going on the host can't
   abort its loads (Chromium flushes every connection on any address or link change). Its origin
   reaches the host's 127.0.0.1 over a Unix socket. A host that can't make the namespace runs the

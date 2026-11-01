@@ -195,14 +195,16 @@ class TurnResults:
         return await self._record(turn, payload, search_text=None)
 
     async def finish_record(self, turn: TurnRecord, outcome: TurnOutcome, entry: int) -> None:
-        """Move the record to its final state along the machine, and note the entry. Its
-        result entry came first, so a list line read in between still showed what the record
-        waited for: the change is announced (W-22)."""
-        current: TurnRecord | None = turn
-        for event in _events_to_finish(turn.state, outcome):
-            if current is None:
-                break
-            current = await self._storage.turns.transition(current, event, now=self._now())
+        """Move the record to its final state along the machine, then note the entry. The
+        entry already holds the outcome, so a record another task moved first (an acceptance,
+        a cancel) is read again and moved on from where it is. Its result entry came first,
+        so a list line read in between still showed what the record waited for: the change
+        is announced (W-22)."""
+        current = turn
+        while not current.state.is_final:
+            event = _next_event_to_finish(current.state, outcome)
+            moved = await self._storage.turns.transition(current, event, now=self._now())
+            current = moved if moved is not None else await self._turn(turn.turn_id)
         await self._storage.turns.set_finished_entry(turn.turn_id, entry, self._now())
         await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
         waiting = self._waiting.get(turn.turn_id)
@@ -305,23 +307,16 @@ def recorded_problem(problem: Problem, next_route: TurnRoute | None) -> Recorded
     return recorded.model_copy(update={"detail": detail, "details": details})
 
 
-def _events_to_finish(  # noqa: PLR0911 - one path per state
-    state: TurnState, outcome: TurnOutcome
-) -> list[TurnEvent]:
-    """The events from `state` to the final state of `outcome`."""
-    if state.is_final:
-        return []
-    finishing = _FINISHING_EVENTS[outcome]
+def _next_event_to_finish(state: TurnState, outcome: TurnOutcome) -> TurnEvent:
+    """The next event from unfinished `state` towards the final state of `outcome`."""
     match state:
-        case TurnState.QUEUED if outcome is TurnOutcome.CANCELLED:
-            return [TurnEvent.CANCEL]
+        case TurnState.QUEUED | TurnState.DISPATCHED | TurnState.RUNNING if (
+            outcome is TurnOutcome.CANCELLED
+        ):
+            return TurnEvent.CANCEL
         case TurnState.QUEUED:
-            return [TurnEvent.DISPATCH, TurnEvent.ACCEPTED, finishing]
-        case TurnState.DISPATCHED if outcome is TurnOutcome.CANCELLED:
-            return [TurnEvent.CANCEL, finishing]
+            return TurnEvent.DISPATCH
         case TurnState.DISPATCHED:
-            return [TurnEvent.ACCEPTED, finishing]
-        case TurnState.RUNNING if outcome is TurnOutcome.CANCELLED:
-            return [TurnEvent.CANCEL, finishing]
+            return TurnEvent.ACCEPTED
         case _:
-            return [finishing]
+            return _FINISHING_EVENTS[outcome]
