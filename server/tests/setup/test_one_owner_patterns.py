@@ -41,7 +41,7 @@ def _write(root: Path, relative: str, text: str) -> None:
         (
             "check-admission",
             "server/src/dmw/threads/services/mcp_calls/mcp_tool_calls.py",
-            "problems.extend(model_problems(checked))\n",
+            "transient = check.cannot_run_reason.is_transient\n",
             "cannot_run_reason: CannotRunReason | None\n",
             1,
         ),
@@ -62,7 +62,7 @@ def _write(root: Path, relative: str, text: str) -> None:
         (
             "corpus-paging",
             "server/src/dmw/api/mcp/tools/corpus.py",
-            "pages = [corpora.list_documents(version) for version in versions]\n",
+            "pages = {key: corpora.list_documents(version) for key, version in versions}\n",
             "document = corpora.find_document_by_key(version, key)\n",
             1,
         ),
@@ -70,14 +70,28 @@ def _write(root: Path, relative: str, text: str) -> None:
             "config-default-copy",
             "tools/text-corpus/dmw_text_corpus/conversion.py",
             "MAXIMUM_DOCUMENT_CHARACTERS: Final = 1_000_000\n",
-            "TIMEOUT_SECONDS: Final = 300\n",
+            "ENABLED: Final = False\n",
+            1,
+        ),
+        (
+            "config-default-copy",
+            "frontend/src/features/workflows/context/stepContext.ts",
+            "const ESTIMATED_CHARACTERS_PER_TOKEN = 4;\n",
+            "const CHARACTERS_PER_ROW = 4;\n",
+            1,
+        ),
+        (
+            "config-default-copy",
+            "tools/fictional/settings.py",
+            "THREADS_MEMORIES_ENABLED = False\n",
+            "ENABLED = False\n",
             1,
         ),
         (
             "sidecar-write",
             "server/src/dmw/content/git_host/connection_records.py",
-            "temporary.write_bytes(content)\n",
-            "content = sidecar.read_bytes()\n",
+            "staged.replace(path)\n",
+            'text = text.replace("old", "new")\n',
             1,
         ),
         (
@@ -92,6 +106,13 @@ def _write(root: Path, relative: str, text: str) -> None:
             "server/src/dmw/api/routes/data/fictional.py",
             '@router.post("/a")\nasync def write() -> None: ...\n',
             '@router.get("/a")\nasync def read() -> None: ...\n',
+            2,
+        ),
+        (
+            "write-route",
+            "server/src/dmw/api/routes/data/fictional.py",
+            '@router.api_route("/a", methods=["GET", "POST"])\nasync def write(): ...\n',
+            '@router.api_route("/a", methods=["GET"])\nasync def read(): ...\n',
             2,
         ),
     ],
@@ -109,7 +130,9 @@ def test_a_past_site_is_refused_and_its_look_alike_is_allowed(
     _write(
         tmp_path,
         "server/src/dmw/kernel/configuration_defaults.toml",
-        "[content.corpus]\nmaximum_document_characters = 1000000\ntimeout_seconds = 30\n",
+        "[content.corpus]\nmaximum_document_characters = 1000000\n"
+        "[threads.preparation]\nestimated_characters_per_token = 4\n"
+        "[threads.memories]\nenabled = true\n",
     )
     _write(tmp_path, relative, look_alike)
     assert not {key for key in check.find(tmp_path) if key[0] == rule}
@@ -120,18 +143,34 @@ def test_a_past_site_is_refused_and_its_look_alike_is_allowed(
 
 
 @pytest.mark.parametrize(
-    ("relative", "text"),
+    ("rule", "relative", "text"),
     [
-        ("server/src/dmw/threads/services/output_checks/admission.py", "model_problems(value)\n"),
-        ("server/src/dmw/content/versioning/store.py", "store.first_parent_history(head)\n"),
-        ("server/src/dmw/content/corpus/scopes.py", "from scopes import UnionScope\n"),
+        (
+            "check-admission",
+            "threads/services/output_checks/admission.py",
+            "model_problems(value)\n",
+        ),
+        (
+            "merged-history",
+            "content/versioning/store.py",
+            "store.first_parent_history(head)\n",
+        ),
+        (
+            "scope-grammar",
+            "content/corpus/scopes.py",
+            "from scopes import UnionScope\n",
+        ),
     ],
 )
 def test_the_declared_owners_can_do_their_job(
     check: ModuleType,
     tmp_path: Path,
+    rule: str,
     relative: str,
     text: str,
 ) -> None:
-    _write(tmp_path, relative, text)
+    _write(tmp_path, f"server/src/dmw/{relative}", text)
     assert check.find(tmp_path) == {}
+    outsider = "server/src/dmw/api/outsider.py"
+    _write(tmp_path, outsider, text)
+    assert check.find(tmp_path) == {(rule, outsider): [1]}
