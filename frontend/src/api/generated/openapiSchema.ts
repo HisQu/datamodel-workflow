@@ -8087,8 +8087,13 @@ export interface components {
         /** DefinitionValidationResultBody */
         DefinitionValidationResultBody: {
             /**
+             * Declared Inputs
+             * @description For a Workflow draft that parses and flattens: the inputs it stores once an editor gives one of them a default (WD-1+3 S4-G1). Each the draft stores whose step input it still has, as stored; then each input reading the draft would expose that none of them fills. An editor writes this list as it is and changes only an entry's `default`; null otherwise.
+             */
+            declared_inputs?: components["schemas"]["WorkflowInputDeclaration"][] | null;
+            /**
              * Plans
-             * @description For a Workflow draft without problems that flattens: each flat step's plan before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
+             * @description For a Workflow draft that parses and flattens: each flat step's plan before anything ran, as module B plans the saved version, problems or not (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
              */
             plans?: components["schemas"]["StepPlanBody"][] | null;
             /** Problems */

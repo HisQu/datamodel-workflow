@@ -19,7 +19,7 @@ import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import ItemTextFields from "../../processAuthoring/draft/ItemTextFields";
 import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot } from "../../processAuthoring/draft/itemEdits";
 import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
-import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
+import { useDefinitionCheck, type DefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
@@ -59,6 +59,7 @@ interface WorkflowEditorProps {
 }
 
 type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | null };
+type CheckedDraft = Extract<DefinitionCheck, { readonly status: "checked" }>;
 
 /**
  * Edit mode of the Workflow view (authoring-ui.md AU-6, mockup `workflow-editor.html`): a
@@ -87,6 +88,12 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const stepCatalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
   const { catalogue, ports, pending } = useEditorCatalogue(draft, process.catalogue, stepCatalogue);
   const check = useDefinitionCheck(projectId, draft, base.itemId);
+  // While the next check runs, the graph's marks and the inspector keep the last answer, so they don't blink at each keystroke.
+  const [lastChecked, setLastChecked] = useState<CheckedDraft | null>(null);
+  if (check.status === "checked" && check !== lastChecked) {
+    setLastChecked(check);
+  }
+  const known = check.status === "checked" ? check : check.status === "checking" ? lastChecked : null;
   const changes = useMemo(() => workflowChanges(base.content, draft), [base.content, draft]);
   const problems = useMemo(
     () => editorProblems(draft, check.status === "checked" ? check.problems : [], { forward: (slot) => t("workflows.edit.forwardBinding", { slot }) }),
@@ -214,7 +221,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           selectedKey={selectedKey}
           problemsByKey={problemCounts}
           changedKeys={changedKeys}
-          plans={check.status === "checked" ? check.plans : null}
+          plans={known?.plans ?? null}
           onSelect={setSelectedKey}
           onBind={bind}
           canBind={canBind}
@@ -228,8 +235,11 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           <p className="app-card app-text-muted p-3 text-xs">{t("workflows.edit.selectHint")}</p>
         ) : (
           <NodeInspector
+            projectId={projectId}
             draft={draft}
             stepKey={selectedKey}
+            plan={known?.plans?.get(selectedKey) ?? null}
+            declaredInputs={known?.declaredInputs ?? null}
             catalogue={catalogue}
             ports={ports}
             problems={problems.byKey.get(selectedKey) ?? []}
