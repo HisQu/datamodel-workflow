@@ -9347,19 +9347,13 @@
           "account_role": {"$ref": "#/components/schemas/AccountRole"},
           "email": {"title": "Email", "type": "string"},
           "groups": {
-            "description": "The groups the person joins once active: installation groups from an administrator, or the invited project's own groups (F133).",
+            "description": "The groups it carries, which the person joins on accepting (GS-7). A project's group carries its project; one project at most.",
             "items": {"type": "string"},
             "title": "Groups",
             "type": "array"
-          },
-          "membership": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/InvitedMembershipBody"},
-              {"type": "null"}
-            ]
           }
         },
-        "required": ["email", "account_role", "membership"],
+        "required": ["email", "account_role"],
         "title": "InvitationBody",
         "type": "object"
       },
@@ -9385,11 +9379,6 @@
         "description": "An invitation with the names of what it offers (F133).",
         "properties": {
           "account_role": {"$ref": "#/components/schemas/AccountRole"},
-          "approves_account": {
-            "description": "An account administrator's invitation: the person waits for no approval.",
-            "title": "Approves Account",
-            "type": "boolean"
-          },
           "email": {"title": "Email", "type": "string"},
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
           "finished_at": {
@@ -9400,7 +9389,7 @@
             "title": "Finished At"
           },
           "group_ids": {
-            "description": "The groups the person joins once active (F133).",
+            "description": "The groups the person joins on accepting (GS-7).",
             "items": {"type": "string"},
             "title": "Group Ids",
             "type": "array"
@@ -9424,11 +9413,6 @@
               {"type": "null"}
             ]
           },
-          "needs_approval": {
-            "description": "The account it makes waits for an administrator (installation policy and who issued it).",
-            "title": "Needs Approval",
-            "type": "boolean"
-          },
           "project_name": {
             "anyOf": [
               {"type": "string"},
@@ -9449,11 +9433,9 @@
           "expires_at",
           "finished_at",
           "group_ids",
-          "approves_account",
           "invited_by_name",
           "project_name",
-          "group_names",
-          "needs_approval"
+          "group_names"
         ],
         "title": "InvitationOfferBody",
         "type": "object"
@@ -9477,11 +9459,6 @@
         "additionalProperties": false,
         "properties": {
           "account_role": {"$ref": "#/components/schemas/AccountRole"},
-          "approves_account": {
-            "description": "An account administrator's invitation: the person waits for no approval.",
-            "title": "Approves Account",
-            "type": "boolean"
-          },
           "email": {"title": "Email", "type": "string"},
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
           "finished_at": {
@@ -9492,7 +9469,7 @@
             "title": "Finished At"
           },
           "group_ids": {
-            "description": "The groups the person joins once active (F133).",
+            "description": "The groups the person joins on accepting (GS-7).",
             "items": {"type": "string"},
             "title": "Group Ids",
             "type": "array"
@@ -9518,8 +9495,7 @@
           "invited_at",
           "expires_at",
           "finished_at",
-          "group_ids",
-          "approves_account"
+          "group_ids"
         ],
         "title": "InvitationResponseBody",
         "type": "object"
@@ -9529,21 +9505,17 @@
         "title": "InvitationState",
         "type": "string"
       },
-      "InvitedMembershipBody": {
-        "additionalProperties": false,
-        "properties": {
-          "project_id": {"title": "Project Id", "type": "string"},
-          "role": {"$ref": "#/components/schemas/ProjectRole"}
-        },
-        "required": ["project_id", "role"],
-        "title": "InvitedMembershipBody",
-        "type": "object"
-      },
       "InvitedMembershipResponseBody": {
         "additionalProperties": false,
         "properties": {
           "project_id": {"title": "Project Id", "type": "string"},
-          "role": {"$ref": "#/components/schemas/ProjectRole"}
+          "role": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRole"},
+              {"type": "null"}
+            ],
+            "description": "Only on invitations made before groups carried them: the role whose starter group accepting joins."
+          }
         },
         "required": ["project_id", "role"],
         "title": "InvitedMembershipResponseBody",
@@ -13112,11 +13084,6 @@
         "description": "A pending invitation as its link's holder sees it before accepting: what they get once\nactive.",
         "properties": {
           "account_role": {"$ref": "#/components/schemas/AccountRole"},
-          "approves_account": {
-            "description": "An account administrator's invitation: the person waits for no approval.",
-            "title": "Approves Account",
-            "type": "boolean"
-          },
           "email": {"title": "Email", "type": "string"},
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
           "finished_at": {
@@ -13127,7 +13094,7 @@
             "title": "Finished At"
           },
           "group_ids": {
-            "description": "The groups the person joins once active (F133).",
+            "description": "The groups the person joins on accepting (GS-7).",
             "items": {"type": "string"},
             "title": "Group Ids",
             "type": "array"
@@ -13168,11 +13135,6 @@
               {"type": "null"}
             ]
           },
-          "needs_approval": {
-            "description": "The account it makes waits for an administrator (installation policy and who issued it).",
-            "title": "Needs Approval",
-            "type": "boolean"
-          },
           "project_name": {
             "anyOf": [
               {"type": "string"},
@@ -13193,11 +13155,9 @@
           "expires_at",
           "finished_at",
           "group_ids",
-          "approves_account",
           "invited_by_name",
           "project_name",
           "group_names",
-          "needs_approval",
           "holding",
           "joins",
           "kind_words"
@@ -13866,7 +13826,6 @@
             "title": "Merge Rules",
             "type": "object"
           },
-          "new_member_role": {"$ref": "#/components/schemas/ProjectRole"},
           "personal_skills_in_shared_threads": {
             "title": "Personal Skills In Shared Threads",
             "type": "boolean"
@@ -13885,7 +13844,6 @@
           "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
         },
         "required": [
-          "new_member_role",
           "merge_rules",
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",

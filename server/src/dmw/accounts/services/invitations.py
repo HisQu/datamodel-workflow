@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.access_views import offered_access
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
-from dmw.accounts.domain.groups import check_invitation_groups, may_name_in_invitation
+from dmw.accounts.domain.group_management import may_manage_group
 from dmw.accounts.domain.identifiers import InvitationId
 from dmw.accounts.domain.invitations import (
     INVITATION_STATE_MACHINE,
@@ -36,6 +36,7 @@ from dmw.accounts.domain.invitations import (
     InvitationOffer,
     InvitationPreview,
     InvitationState,
+    InvitedMembership,
 )
 from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE, SystemGroup
 from dmw.accounts.domain.permissions import (
@@ -44,7 +45,8 @@ from dmw.accounts.domain.permissions import (
     Principal,
     ProjectResource,
 )
-from dmw.accounts.domain.users import AccountEvent, AccountState, User
+from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, User
+from dmw.accounts.domain.values import invalid_value
 from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.services.invitation_authority import InvitationAuthority
 from dmw.accounts.services.shared_lookups import (
@@ -65,7 +67,8 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.credentials import Password, PasswordHash, PasswordPolicy
     from dmw.accounts.domain.groups import Group
-    from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
+    from dmw.accounts.domain.identifiers import GroupId
+    from dmw.accounts.domain.invitations import InvitationTerms
     from dmw.accounts.domain.values import DisplayName, EmailAddress
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, PasswordHasher
@@ -140,22 +143,16 @@ class InvitationService:
         self._lifetime = lifetime
 
     async def invite(self, principal: Principal, terms: InvitationTerms) -> IssuedInvitation:
-        await self._authority.require_may_manage(principal, terms.account_role, terms.membership)
-        if terms.membership is not None:
-            await existing_project(self._storage.projects, terms.membership.project_id)
-        by_account_administrator = await self._access.can(
-            principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+        """An invitation carrying groups (GS-7): a project's group carries its project, and an
+        invitation carries one project at most. Accepting joins them; nobody approves."""
+        membership = await self._carried_project(terms.groups)
+        await self._authority.require_may_manage(
+            principal, terms.account_role, membership, terms.groups
         )
-        if terms.groups:
-            # Which groups an invitation may name at all says why more plainly than the rank.
-            check_invitation_groups(
-                terms.groups,
-                {group.id: group for group in await self._storage.groups.list_by_ids(terms.groups)},
-                project_id=terms.membership.project_id if terms.membership is not None else None,
-                by_account_administrator=by_account_administrator,
-            )
+        if membership is not None:
+            await existing_project(self._storage.projects, membership.project_id)
         await self._authority.require_may_give(
-            principal, terms.account_role, terms.membership, terms.groups
+            principal, terms.account_role, membership, terms.groups
         )
         existing = await self._storage.users.find_by_email(terms.email)
         # Only an unverified pending placeholder can be claimed by accepting (`claim_invited`).
@@ -173,9 +170,9 @@ class InvitationService:
             id=InvitationId.generate(),
             email=terms.email,
             account_role=terms.account_role,
-            membership=terms.membership,
+            membership=membership,
             group_ids=terms.groups,
-            approves_account=by_account_administrator,
+            approves_account=True,
             stored_state=InvitationState.PENDING,
             invited_by=principal.user_id,
             invited_at=now,
@@ -206,38 +203,43 @@ class InvitationService:
     async def offerable_groups(
         self, principal: Principal, project_id: ProjectId | None
     ) -> list[Group]:
-        """The groups `principal` may name in an invitation, into `project_id` or into no
-        project: what the invitation forms offer (`may_name_in_invitation`)."""
+        """The groups `principal` may carry in an invitation (GS-7): the installation's groups for
+        whoever manages accounts, the project's own for whoever manages its people, each only
+        where its rank lets them manage it. Not Everyone, which is every account, nor the
+        Administrators, which the account role chooses."""
         if project_id is None:
             await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
         else:
             await self._access.require(
                 principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
             )
-        by_account_administrator = await self._access.can(
+        manages_accounts = await self._access.can(
             principal, Action.MANAGE_ACCOUNTS, InstallationResource()
         )
-        candidates = (
-            await self._storage.groups.list_installation_groups()
-            if by_account_administrator
-            else []
-        )
-        if project_id is not None:
-            candidates += await self._storage.groups.list_project_groups(project_id)
-        # Everyone is every account, and the Administrators are the account role's to choose.
-        implicit = {
-            record.group_id
-            for record in await self._storage.group_permissions.list_for(g.id for g in candidates)
-            if record.system in {SystemGroup.ADMINISTRATORS, SystemGroup.EVERYONE}
-        }
-        return [
+        state = await self._reader.whole()
+        candidates = [
             group
-            for group in candidates
-            if group.id not in implicit
-            and may_name_in_invitation(
-                group, project_id=project_id, by_account_administrator=by_account_administrator
-            )
+            for group in state.groups.values()
+            if (group.project_id is None and manages_accounts)
+            or (project_id is not None and group.project_id == project_id)
         ]
+        administrator = principal.account_role is AccountRole.ADMINISTRATOR
+        return sorted(
+            (
+                group
+                for group in candidates
+                if (record := state.permissions.get(group.id)) is not None
+                and record.system not in {SystemGroup.ADMINISTRATORS, SystemGroup.EVERYONE}
+                and may_manage_group(
+                    state,
+                    group.id,
+                    project_id=group.project_id,
+                    actor=principal.user_id,
+                    administrator=administrator,
+                )
+            ),
+            key=lambda group: group.name.key,
+        )
 
     async def preview(self, acceptance_token: SecretToken) -> InvitationPreview | InvitationState:
         """What the invitation with this token offers, for its holder before accepting: the
@@ -255,8 +257,10 @@ class InvitationService:
         holding = None
         groups = await self._reader.whole()
         if membership is not None:
-            starter = groups.system_group(
-                STARTER_GROUP_OF_ROLE[membership.role], membership.project_id
+            starter = (
+                groups.system_group(STARTER_GROUP_OF_ROLE[membership.role], membership.project_id)
+                if membership.role is not None
+                else None
             )
             joined = [group.id for group in joins] + ([starter] if starter is not None else [])
             holding = offered_access(groups, membership.project_id, joined, UserId.generate())
@@ -319,7 +323,6 @@ class InvitationService:
                         if group_id in groups
                     )
                 ),
-                needs_approval=self._onboarding.invitation_needs_approval(invitation),
             )
             for invitation in invitations
         ]
@@ -327,7 +330,7 @@ class InvitationService:
     async def revoke(self, principal: Principal, invitation_id: InvitationId) -> Invitation:
         invitation = await self._existing_invitation(invitation_id)
         await self._authority.require_may_manage(
-            principal, invitation.account_role, invitation.membership
+            principal, invitation.account_role, invitation.membership, invitation.group_ids
         )
         await self._transition(invitation, InvitationEvent.REVOKE, accepted_user_id=None)
         return await self._existing_invitation(invitation_id)
@@ -367,7 +370,8 @@ class InvitationService:
                 extra=log_fields(invitation_id=str(invitation.id)),
             )
             raise
-        if invitation.approves_account and not self._registration.status().email_delivery:
+        # No mail: the inviter vouches for the address they handed the link to (PP-D2).
+        if not self._registration.status().email_delivery:
             return AcceptedInvitation(
                 user=await self._activate_unverified(accepted.user, invitation),
                 membership=accepted.membership,
@@ -417,8 +421,8 @@ class InvitationService:
         # Its groups at once, checked a moment ago with the inviter's rights (GS-7).
         await self._onboarding.join_invited(user, invitation)
         membership = invitation.membership
-        if membership is not None:
-            # The role of an invitation is its project's starter group of that role (GS-5).
+        if membership is not None and membership.role is not None:
+            # An invitation from before groups carried them: its role's starter group (GS-5).
             await self._starter.join(
                 membership.project_id,
                 STARTER_GROUP_OF_ROLE[membership.role],
@@ -450,6 +454,20 @@ class InvitationService:
             await self._storage.invitations.finish_pending(
                 pending.id, target=InvitationState.EXPIRED, now=now, accepted_user_id=None
             )
+
+    async def _carried_project(self, group_ids: frozenset[GroupId]) -> InvitedMembership | None:
+        """The project the carried groups belong to; None for installation groups only."""
+        groups = await self._storage.groups.list_by_ids(group_ids)
+        if len(groups) != len(group_ids):
+            raise not_found(ResourceKindName.GROUP, "No group has this ID.")
+        projects = {group.project_id for group in groups if group.project_id is not None}
+        if len(projects) > 1:
+            raise invalid_value(
+                field="groups",
+                rule="one_project",
+                message="An invitation carries the groups of one project at most.",
+            )
+        return InvitedMembership(projects.pop()) if projects else None
 
     async def _existing_invitation(self, invitation_id: InvitationId) -> Invitation:
         invitation = await self._storage.invitations.find_by_id(invitation_id)

@@ -59,7 +59,6 @@ class MergeRuleBody(RequestBody):
 class ProjectRulesBody(RequestBody):
     """A project's rules, or the rules a new project starts with."""
 
-    new_member_role: ProjectRole
     merge_rules: dict[ChangeKind, MergeRuleBody] = Field(
         description="One rule per kind of change (ADR-0028)."
     )
@@ -85,7 +84,6 @@ class ProjectRulesBody(RequestBody):
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
         return cls(
-            new_member_role=settings.new_member_role,
             merge_rules={
                 kind: MergeRuleBody(
                     contributor=rule.contributor, project_administrator=rule.project_administrator
@@ -103,7 +101,7 @@ class ProjectRulesBody(RequestBody):
     def domain(self) -> ProjectSettings:
         """The rules as chosen; the retired ones are carried over by the service."""
         return ProjectSettings(
-            new_member_role=self.new_member_role,
+            new_member_role=ProjectRole.CONTRIBUTOR,
             merge_rules={
                 kind: MergeRule(
                     contributor=rule.contributor, project_administrator=rule.project_administrator

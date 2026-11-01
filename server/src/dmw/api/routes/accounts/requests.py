@@ -16,16 +16,14 @@ from dmw.accounts import (
     EmailAddress,
     GroupId,
     InvitationTerms,
-    InvitedMembership,
     ItemKindName,
     Password,
     PasswordCredentials,
     ProjectName,
-    ProjectRole,
     SecretToken,
     SessionTransport,
 )
-from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.ids import ItemId
 
 
 class RequestBody(BaseModel):
@@ -51,30 +49,19 @@ class LoginBody(RequestBody):
         )
 
 
-class InvitedMembershipBody(RequestBody):
-    project_id: str
-    role: ProjectRole
-
-
 class InvitationBody(RequestBody):
     email: str
     account_role: AccountRole
-    membership: InvitedMembershipBody | None
     groups: list[str] = Field(
         default_factory=list,
-        description="The groups the person joins once active: installation groups from an "
-        "administrator, or the invited project's own groups (F133).",
+        description="The groups it carries, which the person joins on accepting (GS-7). A "
+        "project's group carries its project; one project at most.",
     )
 
     def terms(self) -> InvitationTerms:
         return InvitationTerms(
             email=EmailAddress.parse(self.email),
             account_role=self.account_role,
-            membership=(
-                InvitedMembership(ProjectId.parse(self.membership.project_id), self.membership.role)
-                if self.membership is not None
-                else None
-            ),
             groups=frozenset(GroupId.parse(group) for group in self.groups),
         )
 

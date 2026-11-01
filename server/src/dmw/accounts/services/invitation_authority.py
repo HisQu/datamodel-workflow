@@ -40,11 +40,16 @@ class InvitationAuthority:
         principal: Principal,
         account_role: AccountRole,
         membership: InvitedMembership | None,
+        group_ids: Iterable[GroupId],
     ) -> None:
-        """Administrators manage every invitation; project administrators manage member
-        invitations into their own project. A membership always needs `manage_members` in
-        its project, which nobody holds in the installation's core (ADR-0037 D5)."""
-        if account_role is AccountRole.ADMINISTRATOR or membership is None:
+        """Inviting into a project needs managing its people (`manage_members`, which nobody
+        holds in DMW's own project, ADR-0037 D5); inviting an administrator, into no project,
+        or into an installation group needs managing accounts (GS-7)."""
+        named = list(group_ids)
+        installation = any(
+            group.project_id is None for group in await self._storage.groups.list_by_ids(named)
+        )
+        if account_role is AccountRole.ADMINISTRATOR or membership is None or installation:
             await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
         if membership is not None:
             await self._access.require(
@@ -64,7 +69,7 @@ class InvitationAuthority:
         (GS-3, GS-4); checked when sent and again when accepted (GS-7)."""
         state = await self._reader.whole()
         targets = [group_id for group_id in group_ids if group_id in state.groups]
-        if membership is not None:
+        if membership is not None and membership.role is not None:
             starter = state.system_group(
                 STARTER_GROUP_OF_ROLE[membership.role], membership.project_id
             )
@@ -87,7 +92,9 @@ class InvitationAuthority:
             raise _inviter_may_no_longer_give()
         inviting = Principal(user_id=inviter.id, account_role=inviter.account_role)
         try:
-            await self.require_may_manage(inviting, invitation.account_role, invitation.membership)
+            await self.require_may_manage(
+                inviting, invitation.account_role, invitation.membership, invitation.group_ids
+            )
             await self.require_may_give(
                 inviting, invitation.account_role, invitation.membership, invitation.group_ids
             )

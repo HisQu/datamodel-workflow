@@ -148,7 +148,10 @@ class StartedSessionBody(ResponseBody):
 
 class InvitedMembershipResponseBody(ResponseBody):
     project_id: str
-    role: ProjectRole
+    role: ProjectRole | None = Field(
+        description="Only on invitations made before groups carried them: the role whose "
+        "starter group accepting joins."
+    )
 
 
 class InvitationResponseBody(ResponseBody):
@@ -161,10 +164,7 @@ class InvitationResponseBody(ResponseBody):
     invited_at: datetime
     expires_at: datetime
     finished_at: datetime | None
-    group_ids: list[str] = Field(description="The groups the person joins once active (F133).")
-    approves_account: bool = Field(
-        description="An account administrator's invitation: the person waits for no approval."
-    )
+    group_ids: list[str] = Field(description="The groups the person joins on accepting (GS-7).")
 
     @classmethod
     def of(cls, invitation: Invitation, *, now: datetime) -> InvitationResponseBody:
@@ -186,7 +186,6 @@ class InvitationResponseBody(ResponseBody):
             expires_at=invitation.expires_at,
             finished_at=invitation.finished_at,
             group_ids=sorted(str(group) for group in invitation.group_ids),
-            approves_account=invitation.approves_account,
         )
 
 
@@ -196,10 +195,6 @@ class InvitationOfferBody(InvitationResponseBody):
     invited_by_name: str = Field(description="Empty if the inviter's account is gone.")
     project_name: str | None
     group_names: list[str]
-    needs_approval: bool = Field(
-        description="The account it makes waits for an administrator (installation policy and "
-        "who issued it)."
-    )
 
     @classmethod
     def of_offer(cls, offer: InvitationOffer, *, now: datetime) -> InvitationOfferBody:
@@ -208,7 +203,6 @@ class InvitationOfferBody(InvitationResponseBody):
             invited_by_name=offer.invited_by,
             project_name=offer.project_name,
             group_names=list(offer.group_names),
-            needs_approval=offer.needs_approval,
         )
 
 
