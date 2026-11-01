@@ -250,3 +250,229 @@ rule = "docker-labels"
 path = "tools/researchspace-config/dmw_researchspace/prepare.py"
 count = 1
 reason = "docker create of the pinned ResearchSpace image only to copy its ROOT.war out; removed in the same function. A development step, never run by a gate."
+
+# W-01 server rules, QL-R9a-1: measured at origin/v2 e0c04903c, 1 Nov 2026.
+# Corpus paging has no remaining sites after d02f2a221; the rule remains enabled.
+
+[[sites]]
+rule = "check-admission"
+path = "server/src/dmw/threads/services/mcp_calls/mcp_tool_calls.py"
+count = 1
+reason = "S-03: MCP save_output maps instance-data check failures inline; move that admission into threads/services/output_checks."
+
+[[sites]]
+rule = "config-default-copy"
+path = "tools/text-corpus/dmw_text_corpus/conversion.py"
+count = 1
+reason = "C-07/X-09: the converter retypes maximum_document_characters as MAXIMUM_DOCUMENT_CHARACTERS; obtain this server limit through configuration."
+
+[[sites]]
+rule = "merged-history"
+path = "server/src/dmw/content/services/change_sets/change_set_reads.py"
+count = 1
+reason = "CP-12: collects change-set authors until a stop commit; delegate the merged-history walk to the project-content/version-listing owner."
+
+[[sites]]
+rule = "merged-history"
+path = "server/src/dmw/content/services/process/process_repository.py"
+count = 2
+reason = "CP-12: tests reviewed membership and locates the merge introducing an item version; delegate the merged-history walk to the project-content/version-listing owner."
+
+[[sites]]
+rule = "merged-history"
+path = "server/src/dmw/content/services/process/reference_admission.py"
+count = 1
+reason = "CP-12: checks a pinned library collection against its first-parent history; delegate the merged-history walk to the project-content/version-listing owner."
+
+[[sites]]
+rule = "merged-history"
+path = "server/src/dmw/content/services/project/item_usage_reads.py"
+count = 1
+reason = "CP-12: enumerates the item versions held on main; delegate the merged-history walk to the project-content/version-listing owner."
+
+[[sites]]
+rule = "merged-history"
+path = "server/src/dmw/content/services/versions/version_labels.py"
+count = 1
+reason = "CP-12: pages main commits to update the version-label index; delegate the merged-history walk to the project-content/version-listing owner."
+
+[[sites]]
+rule = "scope-grammar"
+path = "server/src/dmw/threads/frozen_scopes/resolution.py"
+count = 25
+reason = "CP-13: the frozen-scope resolver imports and dispatches the corpus scope variants itself; B must resolve those variants behind its content facade."
+
+[[sites]]
+rule = "seed-dynamic-import"
+path = "server/seed/annual-reports/repin.py"
+count = 1
+reason = "C-09: annual-reports loads seed/processes/repin.py by file for pin reading; replace this cross-seed loader with the server's seed-code owner."
+
+[[sites]]
+rule = "seed-dynamic-import"
+path = "server/seed/library/repin.py"
+count = 1
+reason = "C-09: library loads seed/processes/repin.py by file for pin, canonical-form and blob functions; replace this cross-seed loader with the server's seed-code owner."
+
+[[sites]]
+rule = "seed-dynamic-import"
+path = "server/seed/rg/repin.py"
+count = 1
+reason = "C-09: rg loads seed/library/repin.py by file for library step repinning; replace this cross-seed loader with the server's seed-code owner."
+
+[[sites]]
+rule = "seed-dynamic-import"
+path = "server/seed/text-corpus/repin.py"
+count = 1
+reason = "C-09: text-corpus loads seed/library/repin.py by file for library step repinning; replace this cross-seed loader with the server's seed-code owner."
+
+[[sites]]
+rule = "sidecar-write"
+path = "server/src/dmw/content/git_host/connection_records.py"
+count = 2
+reason = "CP-17: serializes connection records to a temporary JSON sidecar and replaces the target; route persistence through the shared sidecar writer when introduced."
+
+[[sites]]
+rule = "sidecar-write"
+path = "server/src/dmw/content/git_host/mirror.py"
+count = 1
+reason = "CP-17: writes the mirror fetch/settings state JSON directly; route persistence through the shared sidecar writer when introduced."
+
+[[sites]]
+rule = "sidecar-write"
+path = "server/src/dmw/content/git_host/workspaces.py"
+count = 2
+reason = "CP-17: serializes workspace mounts to a temporary JSON sidecar and replaces the target; route persistence through the shared sidecar writer when introduced."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/change_sets/change_sets.py"
+count = 5
+reason = "Proposal, item-edit commit, check run, resubmit and reopen still call change-set services directly; ADR-0026-D6 moves these actions behind step commands."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/change_sets/corpus_change_sets.py"
+count = 2
+reason = "Corpus merge and scrap call corpus_change_sets directly; ADR-0026-D6 needs corpus review-step answers."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/change_sets/impact.py"
+count = 2
+reason = "Individual impact decisions and carry-forward call the impact service directly; ADR-0026-D6 moves them into corpus review steps."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/change_sets/question_imports.py"
+count = 1
+reason = "CSV question import proposes a change set through project_change_sets; ADR-0026-D6 needs the import Workflow step."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/change_sets/seed_sources.py"
+count = 1
+reason = "ADR-0027's administrator seed-source record writes converter provenance directly; retained until that source-recording command has a step adapter (ADR-0026-D6)."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/change_sets/workflow_saves.py"
+count = 1
+reason = "Save as Workflow calls threads.workflow_saving directly for selected Thread steps; ADR-0026-D6 still needs a saving command step."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/corpora.py"
+count = 3
+reason = "Corpus creation and JSON/body document imports call corpora directly; ADR-0026-D6 requires the create/import Workflow commands."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/git_host/connections.py"
+count = 2
+reason = "Source connect configures the connection and request_update schedules its update directly; ADR-0026-D6 needs source-setup/update step commands."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/git_host/hosting.py"
+count = 10
+reason = "Source creation, mount/configure/move/unmount, mirror configure/clear/fetch, archive and Git-token issuance are direct hosting/workspace/access operations; ADR-0026-D6 needs their command ownership resolved."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/git_host/source_imports.py"
+count = 2
+reason = "Cloud source import binds credentials and creates a source; archive upload writes source files. Both use source_imports directly pending ADR-0026-D6 import steps."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/project_content/process_contracts.py"
+count = 1
+reason = "POST prepare is a read-only readiness query with a structured body; it writes nothing and therefore has no step command (ADR-0026-D6 syntactic route inventory)."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/project_content/project_content.py"
+count = 1
+reason = "Idempotent open_project_content creates a new project's empty first content version for a free Thread; direct initialization pending ADR-0026-D6 command ownership."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/reviews/curation.py"
+count = 5
+reason = "Candidate propose/resolve/dismiss, term rename and unit marking call candidates/review_marks directly; ADR-0026-D6 needs curator-step answers."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/reviews/discussions.py"
+count = 5
+reason = "Comment, open/report issue, resolve and reopen write discussion records directly; ADR-0026-D6 needs discussion actions associated with their review subject step."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/reviews/history.py"
+count = 1
+reason = "ADR-0027 administrator restoration imports external review history without local approval; direct restoration remains outside a live review answer."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/reviews/review_collaboration.py"
+count = 7
+reason = "Heartbeat/leave manage transient presence; ask/decline/withdraw review requests, bulk mark and keep terms call collaboration services directly. ADR-0026-D6 still needs the durable actions bound to review steps."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/content/reviews/reviews.py"
+count = 3
+reason = "Decide and merge answer an existing review step but retain direct-service fallback for change sets without one; conflict checks call project_change_sets directly. ADR-0026-D6 needs ensured review Threads before removing these paths."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/data/datasets.py"
+count = 1
+reason = "Dataset-version export pushes through knowledge.exports directly; ADR-0026-D6 needs the release/export Workflow command."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/data/extractions.py"
+count = 3
+reason = "Open-review ensures the acceptance Thread; record_thread_output still hands facts directly to knowledge.extractions, and POST query is read-only SPARQL. ADR-0026-D6 inventories all three; only recording still needs a step command."
+
+[[sites]]
+rule = "write-route"
+path = "server/src/dmw/api/routes/data/releases.py"
+count = 2
+reason = "Create release and publish to ResearchSpace call knowledge release/publication services directly; ADR-0026-D6 needs the Release knowledge data Workflow."
+
+# Round 1: prefix-free setting names; refreshed at the merged tip before handover.
+[[sites]]
+rule = "config-default-copy"
+path = "frontend/src/features/workflows/context/stepContext.ts"
+count = 1
+reason = "C-07/X-09: ESTIMATED_CHARACTERS_PER_TOKEN repeats threads.preparation.estimated_characters_per_token for step context estimates; obtain the server's configured estimate (value-aware coverage remains SOT-04)."
+
+[[sites]]
+rule = "check-admission"
+path = "server/src/dmw/content/services/change_sets/check_runs.py"
+count = 1
+reason = "B's base_check_run cache refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5). This reads CannotRunReason.is_transient for cache freshness, not Thread output admission; distinct job, stays."

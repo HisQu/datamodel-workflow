@@ -62,7 +62,6 @@ import ast
 import os
 import re
 import sys
-import tomllib
 from collections import Counter
 from dataclasses import dataclass
 from functools import cache
@@ -71,6 +70,8 @@ from typing import TYPE_CHECKING, Final
 
 from one_owner_docker import docker_label_sites
 from one_owner_python import PYTHON_REGEX_CALLS, version_reference_sites
+from one_owner_server import SERVER_RULES
+from ratchet_baseline import Baseline, Baselined, compare
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -427,6 +428,7 @@ RULES: Final = (
         ),
         sites=docker_label_sites,
     ),
+    *(Rule(*rule) for rule in SERVER_RULES),
 )
 
 
@@ -450,35 +452,33 @@ def _files(root: Path) -> Iterator[Path]:
 
 
 def read_baseline(path: Path) -> Counter[tuple[str, str]]:
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
-    baseline: Counter[tuple[str, str]] = Counter()
-    for entry in data.get("sites", []):
-        if not entry.get("reason", "").strip():
-            message = f"{path.name}: {entry['rule']} {entry['path']} has no reason."
-            raise ValueError(message)
-        baseline[entry["rule"], entry["path"]] = entry["count"]
-    return baseline
+    entries = Baseline(path, "sites", ("rule", "path"), "count").entries
+    return Counter({(key[0], key[1]): entry.count for key, entry in entries.items()})
 
 
 def problems(found: dict[tuple[str, str], list[int]], baseline: Counter[tuple[str, str]]) -> list[str]:
     fixes = {rule.name: rule.fix for rule in RULES}
+    changes = compare(
+        {key: len(lines) for key, lines in found.items()},
+        {key: Baselined(count, "") for key, count in baseline.items()},
+    )
     result: list[str] = []
-    for (rule, path), lines in sorted(found.items()):
-        listed = baseline.get((rule, path), 0)
-        if len(lines) > listed:
-            where = ", ".join(f"{path}:{line}" for line in lines)
+    for change in sorted(changes, key=lambda change: (change.key not in found, change.key)):
+        rule, path = change.key
+        listed = change.before or 0
+        if change.after > listed:
+            where = ", ".join(f"{path}:{line}" for line in found[rule, path])
             result.append(f"[{rule}] {where}: {fixes[rule]} (baseline allows {listed}).")
-        elif len(lines) < listed:
+        elif (rule, path) in found:
             result.append(
-                f"[{rule}] {path}: {len(lines)} site(s), the baseline lists {listed}. "
+                f"[{rule}] {path}: {change.after} site(s), the baseline lists {listed}. "
                 "Lower it in scripts/one_owner_baseline.toml."
             )
-    result.extend(
-        f"[{rule}] {path}: listed in the baseline but clean. Remove it from "
-        "scripts/one_owner_baseline.toml."
-        for (rule, path) in sorted(baseline)
-        if (rule, path) not in found
-    )
+        else:
+            result.append(
+                f"[{rule}] {path}: listed in the baseline but clean. Remove it from "
+                "scripts/one_owner_baseline.toml."
+            )
     return result
 
 
