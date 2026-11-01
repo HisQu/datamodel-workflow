@@ -67,7 +67,7 @@
     "administrator": "mit Administrationsrechten",
     "by": "Eingeladen von {{name}}",
     "expires": "Gültig bis {{time}}",
-    "into": "zu {{project}} als {{role}}",
+    "into": "zu {{project}}",
     "joins": "kommt in {{groups}}",
     "needsApproval": "braucht die Freigabe der Administration",
     "revoke": "Zurückziehen",

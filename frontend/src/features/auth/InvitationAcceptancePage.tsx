@@ -70,12 +70,12 @@ function InvitationAcceptance({ linkToken }: { linkToken: string }) {
 function OfferSummary({ offer }: { offer: InvitationPreview }) {
   const { t } = useTranslation();
   const { holding } = offer;
-  // What they get, as the server works it out, in one line: what they may do there, what they
-  // curate, and every group they join.
+  // What they get, as the server works it out, a line each: the groups they join, then what
+  // those let them do there and what they curate.
   const gets = [
+    offer.joins.length === 0 ? null : t("invitation.join", { groups: offer.joins.join(", ") }),
     holding === null || holding.permissions.length === 0 ? null : t("invitation.may", { permissions: holding.permissions.map((permission) => t(`access.permissions.${permission}`)).join(", ") }),
     holding === null || holding.curatedKinds.length === 0 ? null : t("invitation.curates", { kinds: holding.curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") }),
-    offer.joins.length === 0 ? null : t("invitation.groups", { groups: offer.joins.join(", ") }),
   ].filter((part) => part !== null);
   return (
     <div className="mb-4 space-y-1 text-sm">
@@ -85,7 +85,7 @@ function OfferSummary({ offer }: { offer: InvitationPreview }) {
           : t("invitation.offerProject", { name: offer.invitedBy, project: offer.projectName })}
       </p>
       {offer.accountRole === "administrator" ? <p>{t("invitation.offerAdministrator")}</p> : null}
-      {gets.length > 0 ? <p>{gets.join(" · ")}</p> : null}
+      {gets.map((line) => <p key={line}>{line}</p>)}
       <p className="app-text-muted">{t("invitation.forEmail", { email: offer.email })}</p>
     </div>
   );

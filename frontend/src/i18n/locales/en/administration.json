@@ -63,7 +63,7 @@
     "administrator": "with administrator rights",
     "by": "Invited by {{name}}",
     "expires": "Valid until {{time}}",
-    "into": "to {{project}} as {{role}}",
+    "into": "to {{project}}",
     "joins": "joins {{groups}}",
     "needsApproval": "needs an administrator's approval",
     "revoke": "Revoke",

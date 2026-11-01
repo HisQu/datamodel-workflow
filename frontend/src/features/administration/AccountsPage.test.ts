@@ -193,7 +193,7 @@ it("says what a pending account waits for and who invited it, without an approva
   await render();
   const row = sectionTitled("Pending accounts")?.querySelector("li");
   expect(row?.textContent).toContain("Waits to confirm their email; then the account is active.");
-  expect(row?.textContent).toContain("Invited by Lena Leitung · to Fictional register as reader");
+  expect(row?.textContent).toContain("Invited by Lena Leitung · to Fictional register · joins Readers");
   expect([...row?.querySelectorAll("button") ?? []].map((button) => button.textContent)).toEqual(["Reject"]);
 });
 
@@ -214,7 +214,8 @@ it("lists open invitations with what they give, and revokes one", async () => {
   await render();
   const section = sectionTitled("Open invitations");
   expect(section?.textContent).toContain("gus@example.org");
-  expect(section?.textContent).toContain("Invited by Lena Leitung · to Fictional register as reader · joins Reviewers");
+  // Spec: an invitation is described by the groups it puts the person into, its role's starter group first (Sol critique, C10).
+  expect(section?.textContent).toContain("Invited by Lena Leitung · to Fictional register · joins Readers, Reviewers");
   expect(section?.textContent).toContain("needs an administrator's approval");
   expect(section?.textContent).toContain("Invited by Lena Leitung · with administrator rights");
   expect(section?.textContent).not.toContain("used@example.org");
