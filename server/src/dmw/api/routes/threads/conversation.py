@@ -262,7 +262,7 @@ async def search_threads(
     query: Annotated[str, Query(min_length=1, max_length=480)],
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[SearchHitBody]:
-    projects = await caller.accounts.projects.list_visible(caller.principal)
+    projects = await caller.accounts.projects.list_readable(caller.principal)
     readable = [project.id for project in projects]
     hits = await caller.threads.reads.search(readable, query, limit=limit)
     return [SearchHitBody.of(hit) for hit in hits]

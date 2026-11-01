@@ -528,6 +528,10 @@ default, and the project's Rules can change that per role. [His words](sources/j
 
 **Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
 
+**Changed (1 Nov).** With permissions revision 3, accepted by Johannes on 1 Nov, "Make and
+publish releases" is a permission of a group; the project's Administrators have it by default
+(accounts.md "Groups as permission sets").
+
 ## F18 · Permission groups
 
 **At stake.** Roles and curation are assigned person by person
@@ -548,6 +552,12 @@ several levels within the installation, and there can also be groups for certain
 [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
 **Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
+
+**Changed (1 Nov).** Permissions revision 3, accepted by Johannes on 1 Nov ("signing off the
+recommendationd on perm changes"): a group carries its own permission set, groups stand in one
+ordered list per scope that decides who manages whom, the roles become starter groups, and a
+project may switch an included installation group's permissions on or off there (PD-3 (b);
+accounts.md "Groups as permission sets").
 
 ## F19 · Four pages: Documents, Threads, Workflows, Ontology (or Datamodel)
 
@@ -3399,6 +3409,9 @@ just get people to be able to be curator and such things".
   sandbox, knowing the overall goal: industry standard, easy to focus and maintain, new users in a default group,
   invitations that carry a preset permission setup, so they "fall in their respective groups" without approval.
 - Related: F127 (adding people to RG).
+- Changed (1 Nov): permissions revision 3, accepted by Johannes, replaces the page: groups as ordered permission
+  sets, invitations from a group with no approval ("so they won't need approval obviously, if they were invited"),
+  and asking for access as one mechanism with one switch (accounts.md "Groups as permission sets", GS-7, GS-8).
 
 ### F134 · The regest page: reopened as a critique loop
 
