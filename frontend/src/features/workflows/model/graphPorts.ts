@@ -1,17 +1,18 @@
+import type { InputFill } from "../../../api/content/authoring/processAuthoringApi";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import { selectorVersionKey, type OutputPartReference, type ProcessCatalogue, type StepSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { sourceItemKind } from "./graphSources";
 import { isSourceNode, type GraphEdge, type GraphNode, type GraphPort, type PortNeed, type PortSide } from "./workflowGraph";
 import type { Binding } from "./workflowDraft";
-import { stepPorts } from "./workflowPorts";
 
 /**
  * The named ports of the graph's cards (processes.md P-14): every edge runs from a named
  * output to a named input, so a card says what it takes and what it gives. A step's ports
- * come from its definition (`stepPorts`, as the editor binds them); a source the steps
- * read has one output. Inputs filled from the band above sit on the card's top edge,
- * inputs filled by an earlier pipeline step, or by nothing, on its left edge; outputs sit
- * on the right edge of a pipeline card and on the bottom edge of an input. Pure.
+ * are those module B serves with its version (`StepSummary.ports`, as the editor binds
+ * them); a source the steps read has one output. Inputs filled from the band above sit on
+ * the card's top edge, inputs filled by an earlier pipeline step, or by nothing, on its left
+ * edge; outputs sit on the right edge of a pipeline card and on the bottom edge of an input.
+ * Pure.
  */
 
 /** A card's handle for an input slot or an output part, the same in the view and the editor. */
@@ -61,7 +62,13 @@ interface Declared {
  * from, an output is marked used or not, and parts an edge names but the definition does
  * not list (a tool that could not be read) are added, so that every edge has both ends.
  */
-export function nodePorts(nodes: readonly GraphNode[], edges: readonly GraphEdge[], catalogue: ProcessCatalogue, allOutputs: boolean): ReadonlyMap<string, readonly GraphPort[]> {
+export function nodePorts(
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[],
+  catalogue: ProcessCatalogue,
+  allOutputs: boolean,
+  fillOf: (node: GraphNode, slot: string) => InputFill | null,
+): ReadonlyMap<string, readonly GraphPort[]> {
   const into = new Map<string, GraphEdge[]>();
   const outOf = new Map<string, GraphEdge[]>();
   for (const edge of edges) {
@@ -76,7 +83,7 @@ export function nodePorts(nodes: readonly GraphNode[], edges: readonly GraphEdge
   const ports = new Map<string, readonly GraphPort[]>();
   for (const node of nodes) {
     const read = (edge: GraphEdge | undefined) => (edge === undefined ? null : (sources.get(edge.source) ?? null));
-    ports.set(node.id, portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue, allOutputs, read));
+    ports.set(node.id, portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue, allOutputs, read, (slot) => fillOf(node, slot)));
   }
   return ports;
 }
@@ -88,6 +95,7 @@ function portsOf(
   catalogue: ProcessCatalogue,
   allOutputs: boolean,
   read: (edge: GraphEdge | undefined) => GraphPort["reads"],
+  fillOf: (slot: string) => InputFill | null,
 ): GraphPort[] {
   const isStep = node.kind === "step" || node.kind === "sub_workflow";
   const ports: GraphPort[] = [];
@@ -100,12 +108,13 @@ function portsOf(
     const id = portHandle.input(input.name);
     const edge = incoming.find((candidate) => candidate.targetPort === id);
     if (!input.read || edge !== undefined) {
-      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, need: input.need, connected: edge !== undefined, reads: read(edge), bindable: !input.read });
+      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, need: input.need, connected: edge !== undefined, filledBy: fillOf(input.name), reads: read(edge), bindable: !input.read });
     }
   }
   for (const edge of incoming) {
     if (edge.targetPort !== null) {
-      add({ id: edge.targetPort, direction: "input", name: portOfHandle(edge.targetPort, "in") ?? edge.targetPort, side: inputSide(edge), kinds: [], need: "undeclared", connected: true, reads: read(edge), bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT) });
+      const name = portOfHandle(edge.targetPort, "in") ?? edge.targetPort;
+      add({ id: edge.targetPort, direction: "input", name, side: inputSide(edge), kinds: [], need: "undeclared", connected: true, filledBy: fillOf(name), reads: read(edge), bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT) });
     }
   }
   const outputSide: PortSide = node.band === "main" ? "right" : "bottom";
@@ -115,12 +124,12 @@ function portsOf(
     const id = portHandle.output(output.name);
     const connected = outgoing.some((edge) => edge.sourcePort === id);
     if (connected || allOutputs || !SHOWN_WHEN_USED.has(output.name)) {
-      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, need: null, connected, reads: holds, bindable: isStep });
+      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, need: null, connected, filledBy: null, reads: holds, bindable: isStep });
     }
   }
   for (const edge of outgoing) {
     if (edge.sourcePort !== null) {
-      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], need: null, connected: true, reads: null, bindable: isStep });
+      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], need: null, connected: true, filledBy: null, reads: null, bindable: isStep });
     }
   }
   return ports;
@@ -134,7 +143,7 @@ function portsOf(
  * names no such version.
  */
 function inputOrder(step: StepSummary, catalogue: ProcessCatalogue): Declared[] {
-  const slots = Object.entries(stepPorts(step.definition, null).inputs).map(([name, slot]): Declared => ({ name, kinds: slot.accepts, need: slot.required ? "required" : "optional", read: false }));
+  const slots = Object.entries(step.ports?.inputs ?? {}).map(([name, slot]): Declared => ({ name, kinds: slot.accepts, need: slot.required ? "required" : "optional", read: false }));
   const reads = new Map(step.selectorReads.map((read) => [read.input, catalogue.selectorValueKinds.get(selectorVersionKey(read.selector))] as const));
   const definition = step.definition;
   const sources = definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
@@ -157,8 +166,7 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
       if (node.step === null) {
         return [];
       }
-      const tool = node.step.tool === null ? null : (catalogue.tools.get(node.step.tool) ?? null);
-      const outputs = Object.entries(stepPorts(node.step.definition, tool === null ? null : tool.outputs).outputs);
+      const outputs = Object.entries(node.step.ports?.outputs ?? {});
       const isResult = ([name]: readonly [string, unknown]) => name === "result" || name === "choice";
       return [...outputs.filter(isResult), ...outputs.filter((output) => !isResult(output))].map(([name, kinds]) => ({ name, kinds, need: "optional", read: false }));
     }
@@ -178,11 +186,7 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
 function exportedKinds(inner: WorkflowDefinition, exported: OutputPartReference, catalogue: ProcessCatalogue): readonly ValueKind[] {
   const use = inner.steps.find((candidate) => candidate.key === exported.fromStep);
   const step = use?.kind === "step" ? catalogue.steps.get(use.step) : undefined;
-  if (step === undefined) {
-    return [];
-  }
-  const tool = step.tool === null ? null : (catalogue.tools.get(step.tool) ?? null);
-  return stepPorts(step.definition, tool === null ? null : tool.outputs).outputs[exported.part] ?? [];
+  return step?.ports?.outputs?.[exported.part] ?? [];
 }
 
 /** Top when the band above fills it; left when an earlier pipeline step does, or nothing. */

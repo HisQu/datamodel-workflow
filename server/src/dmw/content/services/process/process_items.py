@@ -5,7 +5,8 @@ Opening checks the item's kind, so a step's reference never opens a prompt. Reso
 `ItemSelector` turns a floating selector into the version the item has at a model
 version, and checks a pinned one belongs there; the turn records what it got (W-5).
 `is_reviewed` says whether a version was ever merged into `main` (P-5); `flatten_workflow`
-gives a Workflow version's flattened steps (P-13); `validate_definition` runs every check
+gives a Workflow version's flattened steps (P-13) and `output_parts` a step version's output
+ports, what the Workflow editor binds (F102 CP-04); `validate_definition` runs every check
 of a commit without committing (P-12); `render_skill` gives a skill's Agent Skills folder
 (P-8); `step_catalogue` lists what steps may name (W-12).
 """
@@ -21,11 +22,13 @@ from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
+from dmw.content.process.flattening import step_part_kinds
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skill_rendering import BundledToolSummary, render_skill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
 from dmw.content.process.steps import StepContent
+from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.bindings_edits import bindings_after
@@ -58,6 +61,8 @@ from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
     from dmw.content.domain.change_sets import ChangeSetRecord
@@ -66,6 +71,8 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_rules import DefinitionProblem
     from dmw.content.process.flattening import FlatWorkflow
     from dmw.content.process.skill_rendering import RenderedSkill
+    from dmw.content.process.steps import StepDefinition
+    from dmw.content.process.value_kinds import ValueKind
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.services.context import ContentContext
@@ -207,6 +214,18 @@ class ProcessItemService(ItemResolution):
                 searched_modules(self._context, version), reference, self._context.item_files
             )
         )
+
+    async def output_parts(self, step: StepDefinition) -> Mapping[str, frozenset[ValueKind]] | None:
+        """A step version's output parts and the kinds each may hold, as a Workflow binds
+        them (`step_part_kinds`, W-6); `None` while its tool does not read."""
+        pinned = step.tool_reference if isinstance(step, ToolStepDefinition) else None
+        try:
+            tool = await self.open_tool(pinned) if isinstance(pinned, VersionRef) else None
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            tool = None
+        return step_part_kinds(step, lambda _reference: tool, self._context.step_catalogue)
 
     async def run_versions(
         self, workflow: VersionRef, version: CollectionVersionRef

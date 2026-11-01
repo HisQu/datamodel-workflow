@@ -13,7 +13,7 @@ import {
 } from "../http/jsonDecoding";
 import { MODEL_USES } from "./authoring/stepCatalogueApi";
 import { decodeStepDefinition, type StepDefinition, type ToolStepDefinition } from "./authoring/stepDecoders";
-import { VALUE_KINDS, type ItemSelector, type PlaceholderSource, type Selector } from "./authoring/selectorDecoders";
+import { VALUE_KINDS, decodeInputSlot, decodeRecord, oneOf, type ItemSelector, type PlaceholderSource, type Selector } from "./authoring/selectorDecoders";
 import type {
   ArtifactSummary,
   ItemTarget,
@@ -21,6 +21,7 @@ import type {
   OutputPartReference,
   SelectorRead,
   StepKind,
+  StepPorts,
   StepSummary,
   ToolSummary,
   WorkflowStepRole,
@@ -170,7 +171,7 @@ export function decodeProcessItem(body: unknown): ProcessItem {
     return { kind: "workflow", workflow: decodeWorkflow(reference, definition, shown) };
   }
   if (kind === "step" && definition !== null) {
-    const step = decodeStep(reference, definition["definition"]);
+    const step = stepSummaryOf(reference, decodeStepDefinition(definition["definition"]), decodeStepPorts(item["ports"]));
     return { kind: "step", step: { ...step, name, description: typeof item["description"] === "string" ? item["description"] : step.description, choiceLabels: item["choice_labels"] == null ? null : readStringRecord(item, "choice_labels"), instructions: typeof item["instructions"] === "string" ? item["instructions"] : null } };
   }
   if (kind === "tool" && definition !== null) {
@@ -224,12 +225,21 @@ function decodeBindings(value: unknown, context: string): Readonly<Record<string
   );
 }
 
-function decodeStep(reference: string, value: unknown): StepSummary {
-  return stepSummaryOf(reference, decodeStepDefinition(value));
+/** A step version's ports as module B serves them with the version (W-6); `null` where none were served. */
+function decodeStepPorts(value: unknown): StepPorts | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  const ports = readObject(value, "step ports");
+  const outputs = ports["outputs"];
+  return {
+    inputs: decodeRecord(ports["inputs"], "input slots", decodeInputSlot),
+    outputs: outputs === null ? null : decodeRecord(outputs, "output parts", (kinds) => readArray(kinds, "part kinds", (kind) => oneOf(kind, VALUE_KINDS, "value kind"))),
+  };
 }
 
-/** A step version as the Workflow view reads it, from its whole definition. */
-export function stepSummaryOf(reference: string, definition: StepDefinition): StepSummary {
+/** A step version as the Workflow view reads it, from its whole definition and the ports module B serves with it. */
+export function stepSummaryOf(reference: string, definition: StepDefinition, ports: StepPorts | null): StepSummary {
   // Agent steps fill placeholders; tool steps fill tool inputs. Both use selector sources.
   const sources = definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
   return {
@@ -241,6 +251,7 @@ export function stepSummaryOf(reference: string, definition: StepDefinition): St
     selectorReads: selectorReadsOf(sources),
     proposes: definition.kind === "tool" ? proposedTarget(definition.propose) : null,
     definition,
+    ports,
   };
 }
 

@@ -95,10 +95,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   }
   const known = check.status === "checked" ? check : check.status === "checking" ? lastChecked : null;
   const changes = useMemo(() => workflowChanges(base.content, draft), [base.content, draft]);
-  const problems = useMemo(
-    () => editorProblems(draft, check.status === "checked" ? check.problems : [], { forward: (slot) => t("workflows.edit.forwardBinding", { slot }) }),
-    [draft, check, t],
-  );
+  const problems = useMemo(() => editorProblems(draft, check.status === "checked" ? check.problems : []), [draft, check]);
   const problemCounts = useMemo(() => new Map([...problems.byKey].map(([key, messages]) => [key, messages.length])), [problems]);
   const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
 
@@ -115,7 +112,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
         return;
       }
       const source = draft.steps.find((step) => step.key === from.from_step);
-      const kinds = source === undefined ? [] : (ports.get("step" in source ? source.step : source.workflow)?.outputs[from.part] ?? []);
+      const kinds = source === undefined ? [] : (ports.get("step" in source ? source.step : source.workflow)?.outputs?.[from.part] ?? []);
       const others = inputsAccepting(draft, ports, kinds).map((input) => `${input.key}.${input.slot}`);
       setMessage(t(`workflows.edit.refusals.${refusal}`, { target: `${key}.${slot}`, source: `${from.from_step}.${from.part}`, kinds: kindsText(kinds, t), others: others.length === 0 ? t("workflows.edit.noOtherInputs") : others.join(", ") }));
     },
@@ -222,6 +219,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           problemsByKey={problemCounts}
           changedKeys={changedKeys}
           plans={known?.plans ?? null}
+          inputFills={known?.inputFills ?? null}
           onSelect={setSelectedKey}
           onBind={bind}
           canBind={canBind}

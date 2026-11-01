@@ -29,8 +29,10 @@ from dmw.api.routes.content.project_content.project_bodies import (
     ItemVersionBody,
     ProjectContentBody,
     ProjectItemListingBody,
+    StepPortsBody,
 )
-from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.process import StepContent
+from dmw.content.public.project import ProcessItemVersion, ProjectItemKind
 from dmw.content.public.versioning import ChangeSetRecord
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId
@@ -223,7 +225,14 @@ async def list_document_annotation_sets(
 async def _item_version_body(
     reference: VersionRef, caller: Caller, request: Request, language: str | None
 ) -> ItemVersionBody:
-    body = ItemVersionBody.of(await caller.content.project_content.open_item(reference), language)
+    item_version = await caller.content.project_content.open_item(reference)
+    body = ItemVersionBody.of(item_version, language)
+    if isinstance(item_version, ProcessItemVersion) and isinstance(
+        item_version.content, StepContent
+    ):
+        step = item_version.content
+        parts = await caller.content.process_items.output_parts(step.definition)
+        return body.model_copy(update={"ports": StepPortsBody.of(step, parts)})
     if body.kind is not ProjectItemKind.ARTIFACT:
         return body
     return body.model_copy(update={"made_by": await _made_by(reference, caller, request)})

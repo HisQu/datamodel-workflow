@@ -124,7 +124,7 @@ describe("nodeText", () => {
 
 describe("port words (F40)", () => {
   const english = i18n.getFixedT("en");
-  const port = (overrides: Partial<GraphPort>): GraphPort => ({ id: "in:claims", direction: "input", name: "candidate_claims", side: "left", kinds: ["annotations"], need: "required", connected: true, reads: null, bindable: true, ...overrides });
+  const port = (overrides: Partial<GraphPort>): GraphPort => ({ id: "in:claims", direction: "input", name: "candidate_claims", side: "left", kinds: ["annotations"], need: "required", connected: true, filledBy: null, reads: null, bindable: true, ...overrides });
   const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set());
   const step = graph.nodes.find((node) => node.kind === "step");
   if (step === undefined) {
@@ -139,8 +139,24 @@ describe("port words (F40)", () => {
 
   it("says whether the step needs an input, and never calls an output required or optional", () => {
     expect(portFacts(port({}), english)).toBe("Required");
-    expect(portFacts(port({ need: "optional", connected: false }), english)).toBe("Optional; nothing fills it");
+    expect(portFacts(port({ need: "optional", connected: false, filledBy: "missing" }), english)).toBe("Optional; nothing fills it");
     expect(portFacts(port({ direction: "output", need: null, connected: false }), english)).toBe("no later step uses it");
+  });
+
+  // Spec: F102 CP-04: whether something fills an input is module B's to say, not the edges': a
+  // Workflow input, a default or the fork point fills it with no edge drawn.
+  it.each([
+    ["workflow_input", "Required"],
+    ["default", "Required"],
+    ["fork_point", "Required"],
+    ["missing", "Required; nothing fills it"],
+  ] as const)("reads an unbound input B says %s fills as %s", (fill, facts) => {
+    const shown = fixtureWorkflow(ANNOTATE_AND_MODEL);
+    const unbound = { ...shown, steps: shown.steps.map((use) => (use.kind === "step" && use.key === "propose" ? { ...use, inputBindings: {} } : use)) };
+    const edited = workflowGraph(unbound, fixtureCatalogue(), new Set(), { allOutputs: true, inputFills: new Map([["propose", { annotations: fill }]]) });
+    const input = edited.nodes.find((node) => node.id === "propose")?.ports.find((candidate) => candidate.name === "annotations");
+    expect(input).toMatchObject({ connected: false });
+    expect(input === undefined ? null : portFacts(input, english)).toBe(facts);
   });
 
   it("reads requiredness from the step's declared input slots", () => {

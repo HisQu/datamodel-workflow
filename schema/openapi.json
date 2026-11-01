@@ -5495,6 +5495,20 @@
             "description": "For a Workflow draft that parses and flattens: the inputs it stores once an editor gives one of them a default (WD-1+3 S4-G1). Each the draft stores whose step input it still has, as stored; then each input reading the draft would expose that none of them fills. An editor writes this list as it is and changes only an entry's `default`; null otherwise.",
             "title": "Declared Inputs"
           },
+          "input_fills": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {"$ref": "#/components/schemas/InputFill"},
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a Workflow draft that parses and flattens: what fills each input slot of each step whose version reads, by step key, then slot: an earlier step's output, the fork point, a Workflow input, a default, or nothing (`missing`); null otherwise.",
+            "title": "Input Fills"
+          },
           "plans": {
             "anyOf": [
               {
@@ -8814,6 +8828,12 @@
         "title": "InputDeclaration",
         "type": "object"
       },
+      "InputFill": {
+        "description": "What fills a step use's input slot in its Workflow, before anything runs: what the\neditor's ports say (F102 CP-04).",
+        "enum": ["step_output", "fork_point", "workflow_input", "default", "missing"],
+        "title": "InputFill",
+        "type": "string"
+      },
       "InputPurpose": {
         "description": "Why a block is in the frozen input (threads.md T-4).",
         "enum": [
@@ -9892,6 +9912,13 @@
             "description": "Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
             "title": "Name",
             "type": "string"
+          },
+          "ports": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StepPortsBody"},
+              {"type": "null"}
+            ],
+            "description": "Steps only."
           },
           "rdf": {
             "anyOf": [
@@ -18130,6 +18157,34 @@
           }
         },
         "title": "StepPlansBody",
+        "type": "object"
+      },
+      "StepPortsBody": {
+        "additionalProperties": false,
+        "description": "What a step version takes and gives in a Workflow (W-6): what an editor binds.",
+        "properties": {
+          "inputs": {
+            "additionalProperties": {"$ref": "#/components/schemas/InputSlot"},
+            "title": "Inputs",
+            "type": "object"
+          },
+          "outputs": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {"$ref": "#/components/schemas/ValueKind"},
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "Each output part with the value kinds it may hold, its response's and its tool's included; null while its tool does not read.",
+            "title": "Outputs"
+          }
+        },
+        "required": ["inputs", "outputs"],
+        "title": "StepPortsBody",
         "type": "object"
       },
       "StepProgressState": {

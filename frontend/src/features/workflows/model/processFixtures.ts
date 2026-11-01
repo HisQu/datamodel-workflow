@@ -1,10 +1,11 @@
-import type { PlaceholderSource, Selector } from "../../../api/content/authoring/selectorDecoders";
+import type { PlaceholderSource, Selector, ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import type { AgentStepDefinition, HumanStepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import type {
   ArtifactSummary,
   ItemTarget,
   NamedItem,
   ProcessCatalogue,
+  StepPorts,
   StepSummary,
   StepUse,
   SubWorkflowUse,
@@ -66,9 +67,12 @@ function human(name: string, extra: Partial<HumanStepDefinition>): HumanStepDefi
   return { kind: "human", name, description: `${name}.`, instructions: "Check them.", inputs: {}, response: { kind: "text" }, ...extra };
 }
 
+/** A step's ports as module B serves them with its version, written out: its slots, and the parts its output, response or tool gives. */
+const served = (outputs: Readonly<Record<string, readonly ValueKind[]>>, inputs: StepPorts["inputs"] = {}): StepPorts => ({ inputs, outputs });
+
 /** A plain agent step that writes text: for tests that need any step. */
 export function agentStepSummary(reference: string): StepSummary {
-  return stepSummaryOf(reference, agent(reference, {}));
+  return stepSummaryOf(reference, agent(reference, {}), served({ answer: ["text"] }));
 }
 
 function stepUse(key: string, role: StepUse["role"], step: string, extra: Partial<StepUse> = {}): StepUse {
@@ -85,6 +89,7 @@ export const STEPS: readonly StepSummary[] = [
     tool("Expand abbreviations", EXPAND_TOOL, {
       inputs: { table: selected({ kind: "item", version: 1, item: { version: "abbreviation-table@1" } }), units: subject },
     }),
+    served({ expanded: ["text_units"] }),
   ),
   stepSummaryOf(
     "step-annotate@1",
@@ -99,6 +104,7 @@ export const STEPS: readonly StepSummary[] = [
       inputs: { expanded: { accepts: ["text_units"], required: false } },
       output: { kind: "annotations", label_list_placeholder: "labels", required: true, destination: "content_change_set" },
     }),
+    served({ answer: ["text"], result: ["annotations"] }, { expanded: { accepts: ["text_units"], required: false } }),
   ),
   stepSummaryOf(
     "step-review@1",
@@ -106,6 +112,7 @@ export const STEPS: readonly StepSummary[] = [
       inputs: { annotations: { accepts: ["annotations"], required: true } },
       response: { kind: "review_output", input: "annotations", comment: "optional" },
     }),
+    served({ comment: ["text"], result: ["annotations"] }, { annotations: { accepts: ["annotations"], required: true } }),
   ),
   stepSummaryOf(
     "step-propose@1",
@@ -119,9 +126,14 @@ export const STEPS: readonly StepSummary[] = [
       inputs: { annotations: { accepts: ["annotations"], required: true }, decision: { accepts: ["annotations"], required: false } },
       output: { kind: "change_set", allowed_item_kinds: ["ontology_module"], required: true },
     }),
+    served({ answer: ["text"], result: ["change_set"] }, { annotations: { accepts: ["annotations"], required: true }, decision: { accepts: ["annotations"], required: false } }),
   ),
-  stepSummaryOf("step-check@1", tool("Run checks", RUN_CHECKS, { inputs: { change_set: bound("change_set") }, input_slots: { change_set: { accepts: ["change_set"], required: true } } })),
-  stepSummaryOf("step-assess@1", agent("Assess the result", {})),
+  stepSummaryOf(
+    "step-check@1",
+    tool("Run checks", RUN_CHECKS, { inputs: { change_set: bound("change_set") }, input_slots: { change_set: { accepts: ["change_set"], required: true } } }),
+    served({ report: ["check_report"] }, { change_set: { accepts: ["change_set"], required: true } }),
+  ),
+  stepSummaryOf("step-assess@1", agent("Assess the result", {}), served({ answer: ["text"] })),
   stepSummaryOf(
     "step-render@1",
     tool("Render the guideline", "tool-render-guideline@2", {
@@ -131,6 +143,7 @@ export const STEPS: readonly StepSummary[] = [
       },
       propose: { output: "guideline", title: "Guideline", as: { kind: "artifact", name: "Annotation guideline", item: { item: GUIDELINE_ITEM } } },
     }),
+    served({ result: ["change_set"] }),
   ),
 ];
 

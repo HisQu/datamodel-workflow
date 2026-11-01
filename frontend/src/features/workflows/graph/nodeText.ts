@@ -96,13 +96,15 @@ function portSpoken(node: GraphNode, port: GraphPort, t: TFunction): string {
 }
 
 /**
- * What a port's words do not show: whether the step needs an input and whether an edge
- * fills it, or whether a later step uses an output. In a Thread, a port's connection
- * state ("Missing", "Waiting for step 2") is a further fact the Thread view adds.
+ * What a port's words do not show: whether the step needs an input and whether nothing
+ * fills it, as module B's check says (F102 CP-04: a binding, the fork point, a Workflow input
+ * or a default fills it; unsaid where no check is at hand), or whether a later step uses an
+ * output. In a Thread, a port's connection state ("Missing", "Waiting for step 2") is a
+ * further fact the Thread view adds.
  */
 export function portFacts(port: GraphPort, t: TFunction): string {
   if (port.direction === "input") {
-    return [portNeed(port, t), port.connected ? null : t("workflows.node.port.unfilled")].filter((part) => part !== null).join("; ");
+    return [portNeed(port, t), port.filledBy === "missing" ? t("workflows.node.port.unfilled") : null].filter((part) => part !== null).join("; ");
   }
   return t(port.connected ? "workflows.node.port.used" : "workflows.node.port.unused");
 }

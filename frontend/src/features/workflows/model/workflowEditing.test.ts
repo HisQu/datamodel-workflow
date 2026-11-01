@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
-import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
+import type { StepPorts } from "../../../api/content/processDefinitions";
 import { workflowChanges, workflowGraphDiff } from "./workflowChanges";
 import { keyFromName, workflowDraft, type Binding, type WorkflowDraftAction } from "./workflowDraft";
 import { connectionAllowed } from "../graph/canvasEditing";
 import { portHandle } from "./graphPorts";
-import { bindableSources, bindRefusal, forwardBindings, inputsAccepting, stepPorts, subWorkflowPorts, type PortCatalogue } from "./workflowPorts";
+import { bindableSources, bindRefusal, inputsAccepting, subWorkflowPorts, type PortCatalogue } from "./workflowPorts";
 
 /**
  * The demo's "Analyse a chapter", built from its parts (build-plan.md, steps 12 to 14):
@@ -20,25 +20,12 @@ const GATHER = "0192f0e2-cccc-7000-8000-000000000005@g1";
 const GATHER_NEXT = "0192f0e2-cccc-7000-8000-000000000005@g2";
 const DECIDE = "0192f0e2-cccc-7000-8000-000000000006@d1";
 
-const annotate: StepDefinition = {
-  kind: "agent",
-  name: "Annotate the chapter",
-  description: "",
-  prompt: "prompt@1",
-  placeholders: {},
-  inputs: {},
-  skills: [],
-  tools: { dmw: [], item_tools: [], skill_servers: [] },
-  output: { kind: "annotations", label_list_placeholder: "labels", required: true, destination: "content_change_set" },
-  session: { mode: "isolated" },
-  context_compaction: { method: "none", version: 1, parameters: {} },
-  requirements: [],
-  limits: null,
-};
-const review: StepDefinition = { kind: "human", name: "Review", description: "", instructions: "", inputs: { annotations: { accepts: ["annotations"], required: true } }, response: { kind: "review_output", input: "annotations", comment: "optional" } };
-const propose: StepDefinition = { ...annotate, name: "Propose", output: { kind: "change_set", allowed_item_kinds: ["ontology_module"], required: true } };
-const gather: StepDefinition = { ...annotate, name: "Gather links", inputs: { annotations: { accepts: ["annotations"], required: false } }, output: { kind: "text" } };
-const decide: StepDefinition = { kind: "human", name: "Decide links", description: "", instructions: "", inputs: { links: { accepts: ["text"], required: true } }, response: { kind: "text" } };
+/** Each step's ports as module B serves them with its version (`output_part_kinds`). */
+const annotate: StepPorts = { inputs: {}, outputs: { answer: ["text"], result: ["annotations"] } };
+const review: StepPorts = { inputs: { annotations: { accepts: ["annotations"], required: true } }, outputs: { comment: ["text"], result: ["annotations"] } };
+const propose: StepPorts = { inputs: {}, outputs: { answer: ["text"], result: ["change_set"] } };
+const gather: StepPorts = { inputs: { annotations: { accepts: ["annotations"], required: false } }, outputs: { answer: ["text"] } };
+const decide: StepPorts = { inputs: { links: { accepts: ["text"], required: true } }, outputs: { comment: ["text"] } };
 
 const FIND_WORKFLOW: WorkflowContent = {
   kind: "workflow",
@@ -55,15 +42,15 @@ const FIND_WORKFLOW: WorkflowContent = {
 };
 
 const INNER: PortCatalogue = new Map([
-  [ANNOTATE, stepPorts(annotate, null)],
-  [REVIEW, stepPorts(review, null)],
-  [PROPOSE, stepPorts(propose, null)],
+  [ANNOTATE, annotate],
+  [REVIEW, review],
+  [PROPOSE, propose],
 ]);
 const PORTS: PortCatalogue = new Map([
   [FIND, subWorkflowPorts(FIND_WORKFLOW, INNER)],
-  [GATHER, stepPorts(gather, null)],
-  [GATHER_NEXT, stepPorts(gather, null)],
-  [DECIDE, stepPorts(decide, null)],
+  [GATHER, gather],
+  [GATHER_NEXT, gather],
+  [DECIDE, decide],
 ]);
 
 const BASE: WorkflowContent = {
@@ -170,11 +157,6 @@ describe("workflowPorts", () => {
   it("offers exactly the earlier parts that fit", () => {
     expect(bindableSources(withFind, PORTS, "decide_links", "links")).toEqual([{ from_step: "gather_links", part: "answer" }]);
     expect(bindableSources(withFind, PORTS, "gather_links", "annotations")).toEqual([{ from_step: "find", part: "annotations" }]);
-  });
-
-  it("flags bindings that point forward after a move", () => {
-    const moved = apply(withFind, { type: "move", key: "decide_links", before: "gather_links" });
-    expect(forwardBindings(moved)).toEqual([{ key: "decide_links", slot: "links" }]);
   });
 });
 

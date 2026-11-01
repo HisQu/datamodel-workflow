@@ -1,4 +1,4 @@
-import type { ApiSchema } from "../../apiSchema";
+import { enumMembers, type ApiSchema } from "../../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../../http/httpClient";
 import { readArray, readInteger, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../../http/jsonDecoding";
 import { readShapeViolations, type ShapeViolations } from "../mergeBlockDecoders";
@@ -6,6 +6,7 @@ import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
 import { readStepPlan, type StepPlan } from "../stepPlans";
 import { toUiError } from "../../../errors/uiError";
 import { decodeProcessItemContent, decodeWorkflowInputDeclaration, type ProcessItemContent, type WorkflowInputDeclaration } from "./processContentDecoders";
+import { decodeRecord, oneOf } from "./selectorDecoders";
 
 /**
  * The reads and checks the authoring forms need from module B (authoring-ui.md AU-3,
@@ -151,7 +152,13 @@ export interface DefinitionValidation {
   readonly plans: ReadonlyMap<string, StepPlan> | null;
   /** For the same draft: the inputs it stores once one of them has a default, as module B merges them; an editor writes this list and changes only an entry's default (WD-1+3 S4-G1). */
   readonly declaredInputs: readonly WorkflowInputDeclaration[] | null;
+  /** For the same draft: what fills each input slot of each step, by step key, then slot, as module B says (F102 CP-04). */
+  readonly inputFills: ReadonlyMap<string, Readonly<Record<string, InputFill>>> | null;
 }
+
+/** What fills a step's input slot in its Workflow: an earlier step's output, the fork point, a Workflow input, a default, or nothing. */
+export type InputFill = ApiSchema<"InputFill">;
+const INPUT_FILLS = enumMembers<InputFill>({ step_output: true, fork_point: true, workflow_input: true, default: true, missing: true });
 
 /**
  * Every problem saving `content` as item `itemId` (a new one with `null`) on top of `main`
@@ -174,6 +181,7 @@ export function validateDefinition(
       const shapes = result["shapes"];
       const plans = result["plans"];
       const declared = result["declared_inputs"];
+      const fills = result["input_fills"];
       return {
         problems: readArray(result["problems"], "problems", (value) => {
           const problem = readObject(value, "problem");
@@ -182,6 +190,10 @@ export function validateDefinition(
         shapes: shapes === undefined || shapes === null ? null : readShapeViolations(shapes),
         plans: plans === undefined || plans === null ? null : new Map(readArray(plans, "step plans", readStepPlan).map((plan) => [plan.stepKey, plan])),
         declaredInputs: declared === undefined || declared === null ? null : readArray(declared, "declared inputs", decodeWorkflowInputDeclaration),
+        inputFills:
+          fills === undefined || fills === null
+            ? null
+            : new Map(Object.entries(decodeRecord(fills, "input fills", (slots) => decodeRecord(slots, "slot fills", (fill) => oneOf(fill, INPUT_FILLS, "input fill"))))),
       };
     },
   });

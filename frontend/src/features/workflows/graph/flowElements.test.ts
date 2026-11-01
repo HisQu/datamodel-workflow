@@ -75,10 +75,11 @@ describe("flowElements", () => {
     if (annotate?.definition.kind !== "agent") {
       throw new Error("fixture changed");
     }
-    const twice = stepSummaryOf("step-annotate@1", {
-      ...annotate.definition,
-      placeholders: { ...annotate.definition.placeholders, corpus_again: annotate.definition.placeholders["corpus"] ?? { source: "input", input: "expanded" } },
-    });
+    const twice = stepSummaryOf(
+      "step-annotate@1",
+      { ...annotate.definition, placeholders: { ...annotate.definition.placeholders, corpus_again: annotate.definition.placeholders["corpus"] ?? { source: "input", input: "expanded" } } },
+      annotate.ports,
+    );
     const catalogue = { ...base, steps: new Map([...base.steps, [twice.reference, twice]]) };
     const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set(), { allOutputs: true });
     const intoAnnotate = elements(graph, true).edges.filter((edge) => edge.source === "artifact:role:corpus_description" && edge.target === "annotate");

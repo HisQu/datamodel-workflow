@@ -280,7 +280,6 @@
     "exportNameProblem": "Use a new name of lower case letters, digits and _.",
     "exportPart": "Part",
     "exports": "Exports of this Workflow",
-    "forwardBinding": "Input {{slot}} is bound to a step that is not earlier.",
     "graphLabel": "Workflow graph, edit mode",
     "inThread": "Edit in a Run…",
     "inputs": "Inputs",

@@ -133,7 +133,7 @@ describe("loadProcess", () => {
         const index = Number(/-(\d+)@/.exec(reference)?.[1]);
         return Promise.resolve(
           reference.startsWith("step-")
-            ? { kind: "step", step: stepSummaryOf(reference, toolStep(index)) }
+            ? { kind: "step", step: stepSummaryOf(reference, toolStep(index), null) }
             : { kind: "tool", tool: { reference, name: reference, outputs: {}, modelUse: "none" } },
         );
       },

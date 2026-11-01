@@ -13,6 +13,7 @@ accepted by Johannes, 27 Oct)."""
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Final
 
 from dmw.content.process.declarations.fitting import ValueSource, default_of
@@ -231,14 +232,25 @@ def _step_use_problems(
     return definition, (dict(parts) if parts is not None else None)
 
 
-def _unfilled_required_slots(
+class InputFill(StrEnum):
+    """What fills a step use's input slot in its Workflow, before anything runs: what the
+    editor's ports say (F102 CP-04)."""
+
+    STEP_OUTPUT = "step_output"
+    FORK_POINT = "fork_point"
+    WORKFLOW_INPUT = "workflow_input"
+    DEFAULT = "default"
+    MISSING = "missing"
+
+
+def slot_fills(
     use: StepUse, definition: StepDefinition, exposed: frozenset[str]
-) -> list[str]:
-    """The required slots of a step use that no binding, no declared input of the Workflow
-    and no default of the step's own declaration fills; `exposed` holds the Workflow inputs'
-    destinations. A declared input fills its slot as a binding does, and each run gives the
-    value; a default fills a slot that takes a value, as the planner reads one (`default_of`,
-    WD-1+3 D-7). A slot only a ranking reads takes an entry, so no default fills it."""
+) -> dict[str, InputFill]:
+    """What fills each slot of a step use; `exposed` holds the Workflow inputs'
+    destinations. A binding fills its slot, an earlier step's part or the fork point's; a
+    declared input fills it as a binding does, and each run gives the value; a default fills
+    a slot that takes a value, as the planner reads one (`default_of`, WD-1+3 D-7). A slot
+    only a ranking reads takes an entry, so no default fills it."""
     takes_values = value_inputs(definition)
     defaulted = frozenset(
         declaration.name
@@ -246,13 +258,28 @@ def _unfilled_required_slots(
         if declaration.name in takes_values
         and default_of(None, declaration.default)[0] is not ValueSource.MISSING
     )
+
+    def fill(slot: str) -> InputFill:
+        binding = use.input_bindings.get(slot)
+        if binding is not None:
+            fork = binding.from_step == FORK_POINT_STEP
+            return InputFill.FORK_POINT if fork else InputFill.STEP_OUTPUT
+        if f"{use.key}{DESTINATION_SEPARATOR}{slot}" in exposed:
+            return InputFill.WORKFLOW_INPUT
+        return InputFill.DEFAULT if slot in defaulted else InputFill.MISSING
+
+    return {slot: fill(slot) for slot in sorted(definition.slots())}
+
+
+def _unfilled_required_slots(
+    use: StepUse, definition: StepDefinition, exposed: frozenset[str]
+) -> list[str]:
+    """The required slots of a step use that nothing fills (`slot_fills`)."""
+    slots = definition.slots()
     return [
         slot
-        for slot, input_slot in sorted(definition.slots().items())
-        if input_slot.required
-        and slot not in use.input_bindings
-        and slot not in defaulted
-        and f"{use.key}{DESTINATION_SEPARATOR}{slot}" not in exposed
+        for slot, fill in slot_fills(use, definition, exposed).items()
+        if fill is InputFill.MISSING and slots[slot].required
     ]
 
 

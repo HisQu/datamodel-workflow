@@ -1,3 +1,4 @@
+import type { InputFill } from "../../../api/content/authoring/processAuthoringApi";
 import type { Selector, ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import type {
   ArtifactSummary,
@@ -60,6 +61,8 @@ export interface GraphPort {
   readonly need: PortNeed | null;
   /** An edge ends or starts here. An output without one is drawn hollow. */
   readonly connected: boolean;
+  /** For an input: what fills it, as module B's check of the editor's draft says (F102 CP-04); `null` where no check says. */
+  readonly filledBy: InputFill | null;
   /**
    * For an input a source fills, and a source's own output: the kind of item it reads or
    * gives (`sourceItemKind`), worded as the source's card words its type (F61), instead of
@@ -73,9 +76,14 @@ export interface GraphPort {
   readonly bindable: boolean;
 }
 
-/** `allOutputs`: every part a step gives, also an unused `answer`, as the editor binds them. */
+/**
+ * `allOutputs`: every part a step gives, also an unused `answer`, as the editor binds them;
+ * `inputFills`: what fills the inputs of the shown Workflow's steps, by step key, as module
+ * B's check of the editor's draft says.
+ */
 export interface GraphOptions {
   readonly allOutputs: boolean;
+  readonly inputFills?: ReadonlyMap<string, Readonly<Record<string, InputFill>>> | null;
 }
 
 const READ_VIEW: GraphOptions = { allOutputs: false };
@@ -276,7 +284,8 @@ export function workflowGraph(workflow: WorkflowDefinition, catalogue: ProcessCa
   };
   addLevel(builder, workflow, { prefix: "", parentId: null, depth: 0, progressPrefix: "", numberPrefix: "", ancestry: new Set([workflow.reference]) });
   const allEdges = [...edges.values()];
-  const ports = nodePorts(builder.nodes, allEdges, catalogue, options.allOutputs);
+  const fillOf = (node: GraphNode, slot: string) => (node.kind === "step" && node.inWorkflow === workflow.reference ? (options.inputFills?.get(node.stepKey)?.[slot] ?? null) : null);
+  const ports = nodePorts(builder.nodes, allEdges, catalogue, options.allOutputs, fillOf);
   return { nodes: builder.nodes.map((node) => ({ ...node, ports: ports.get(node.id) ?? [] })), edges: allEdges };
 }
 
