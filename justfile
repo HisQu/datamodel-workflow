@@ -151,7 +151,7 @@ deploy-backup:
 deploy-restore folder:
     {{deploy}} restore {{quote(folder)}}
 
-# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (FLEET_OWNER = your thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada and Konrad) and starts the commit's stack on its volumes; `--decides "<the deploy that waits on it>"` ranks it with merge gates.
+# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (FLEET_OWNER = your thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad and fictional Runs), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list and every sign-in; `--decides "<the deploy that waits on it>"` ranks it with merge gates.
 [windows]
 [positional-arguments]
 deploy-rehearse *options:

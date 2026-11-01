@@ -5,12 +5,14 @@ declares its containers (deploy_rehearsal_stack.REHEARSAL_CAPS, the fleet's F61)
 `hold`, writes an installation for `localhost` with Caddy's own CA on the host's loopback, with
 the first stack's own `deploy_setup.py`. With `--from OLD` it proves the deploy on a disposable
 copy of the deployed shape: OLD's stack starts, a world is staged on it (`--stage MODULE`, OLD's
-own `staged-over-api:` world, else Ada and Konrad), and it stops with its volumes kept; the
-commit's own `deploy_setup.py check` passes on OLD's installation, its stack starts on those
-volumes, and every person staged must sign in. Then it holds the stack for `--hours` or until
-`fleet cancel`, sampling each container's memory, and takes it down with its volumes and built
-images on every way out. Its results: summary.json, ready.json, Caddy's root certificate, the
-staged people (seed/) and the logs.
+own `staged-over-api:` world, else deploy_rehearsal_world's people and Runs), and it stops with
+its volumes kept; the commit's own `deploy_setup.py check` passes on OLD's installation, and its
+stack starts on those volumes. Its `recover` must then have written in its shape every Thread
+record OLD stored in an older one, none may be left in an older one, each staged Run's list line
+must equal its overview, and every person staged must sign in (logs/check.log). Then it holds
+the stack for `--hours` or until `fleet cancel`, sampling each container's memory, and takes it
+down with its volumes and built images on every way out. Its results: summary.json, ready.json,
+Caddy's root certificate, the staged people and Runs (seed/) and the logs.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import deploy_installation
+import deploy_rehearsal_world as world
 import deploy_setup
 from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample, tree
 from gate_runner import fleet
@@ -44,6 +47,7 @@ SAMPLE_SECONDS: Final = 30
 DEFAULT_HTTP_PORT: Final = 18080
 DEFAULT_HTTPS_PORT: Final = 18443
 SUMMARY_FILE: Final = "summary.json"
+CHECK_LOG: Final = "check.log"
 # The step's own share beside its declared containers: the image builds, which run in Docker's
 # daemon where no limit holds them, a stage's `uv sync` and world, and the step itself. Before
 # the move to the fleet's sandbox hosts the job asked 9 GB for the containers' 6.5 GB of limits
@@ -187,10 +191,14 @@ def _rehearse(
         old or new, "configure", "localhost", "internal", "--name", arguments.name,
         "--http-port", str(arguments.http_port), "--https-port", str(arguments.https_port),
     )  # fmt: skip
+    stored_before: dict[int, int] | None = None
     if old is not None:
         summary["old"] = stack.up(old)
         certificate = stack.trust_caddy(results)
         _stage(installation, arguments.stage, old, results, certificate)
+        stored_before = world.stored_shapes(stack.compose)
+        summary["stored_before"] = stored_before
+        _checked(results, f"{arguments.from_commit[:12]} stored {_by_shape(stored_before)}")
         if stack.down("old-down", volumes=False) != 0:
             message = "the old stack didn't stop; see logs/old-down.log"
             raise SandboxError(message)
@@ -199,8 +207,8 @@ def _rehearse(
         stack.setup(new, "check", "--host-only")
     summary["new"] = stack.up(new)
     stack.trust_caddy(results)
-    if old is not None:
-        summary["signed_in"] = _signed_in(installation, results / "seed")
+    if stored_before is not None:
+        summary["upgrade"] = _upgraded(stack, arguments.commit, stored_before, results)
     job = os.environ.get("FLEET_JOB", "")
     ready = {
         "origin": installation.origin(),
@@ -236,13 +244,12 @@ def _stage(
     certificate: Path,
 ) -> None:
     """A world on the old stack, its people in results/seed/accounts.json: the old commit's own
-    `staged-over-api:` world (seeds.StagedSeed's contract), or else Ada and Konrad."""
+    `staged-over-api:` world (seeds.StagedSeed's contract), or else deploy_rehearsal_world's."""
     seed_files = results / "seed"
     seed_files.mkdir()
     origin, token = installation.origin(), deploy_setup.setup_token(installation)
     if module is None:
-        people = accounts.create(origin, token)
-        (seed_files / seeds.ACCOUNTS_FILE).write_text(people.to_json(), encoding="utf-8")
+        world.stage(origin, token, seed_files)
         return
     run([tool("uv"), "sync", "--directory", "server", "--locked"], files)
     staged = seeds.StagedSeed(name=f"staged-over-api:{module}", module=module, over_api=True)
@@ -258,6 +265,53 @@ def _stage(
     if not (seed_files / seeds.ACCOUNTS_FILE).is_file():
         message = f"{module} wrote no {seeds.ACCOUNTS_FILE}; see logs/seed.log"
         raise SandboxError(message)
+
+
+def _upgraded(
+    stack: RehearsalStack, commit: str, stored_before: dict[int, int], results: Path
+) -> dict[str, object]:
+    """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread record
+    OLD stored in an older one and left none there, each staged Run's list line equals its
+    overview, and every person staged signs in."""
+    recovered, name = world.recovered(stack.compose), commit[:12]
+    shape = recovered.shape
+    _checked(results, f"{name}'s recover: {recovered.written} Threads written in shape {shape}")
+    older = sum(records for stored, records in stored_before.items() if stored < shape)
+    stored_after = world.stored_shapes(stack.compose)
+    left = sum(records for stored, records in stored_after.items() if stored < shape)
+    _checked(results, f"{name} stored {_by_shape(stored_after)}, {left} in an older shape")
+    if recovered.written != older or left:
+        message = (
+            f"recover wrote {recovered.written} of the {older} Thread records stored in a shape "
+            f"older than {shape}, and left {left} in one"
+        )
+        raise SandboxError(message)
+    seed_files = results / "seed"
+    staged_runs = (seed_files / world.RUNS_FILE).is_file()
+    runs = world.read_back(stack.installation.origin(), seed_files) if staged_runs else []
+    listed = ", ".join(runs) or "none staged"
+    _checked(results, f"each Run's list line equals its overview: {listed}")
+    signed_in = _signed_in(stack.installation, seed_files)
+    _checked(results, f"signed in: {', '.join(signed_in)}")
+    return {
+        "written": recovered.written,
+        "shape": shape,
+        "stored_after": stored_after,
+        "runs": runs,
+        "signed_in": signed_in,
+    }
+
+
+def _by_shape(stored: dict[int, int]) -> str:
+    shapes = ", ".join(f"{records} in shape {shape}" for shape, records in stored.items())
+    return f"{sum(stored.values())} Thread records ({shapes or 'none'})"
+
+
+def _checked(results: Path, line: str) -> None:
+    """One line of the upgrade's check, in the job's log and in logs/check.log."""
+    _say(f"CHECK {line}")
+    with (results / "logs" / CHECK_LOG).open("a", encoding="utf-8") as log:
+        log.write(line + "\n")
 
 
 def _signed_in(installation: deploy_installation.Installation, seed_files: Path) -> list[str]:
@@ -292,8 +346,8 @@ def _parser() -> argparse.ArgumentParser:
         sub.add_argument("--https-port", type=int, default=DEFAULT_HTTPS_PORT)
         old = "start on the volumes of OLD's stack, a world staged on it"
         sub.add_argument("--from", dest="from_commit", metavar="OLD", help=old)
-        world = "with --from: OLD's own staged-over-api world (else Ada and Konrad)"
-        sub.add_argument("--stage", type=_module, metavar="MODULE", help=world)
+        staged = "with --from: OLD's own staged-over-api world (else Ada, Konrad and Runs)"
+        sub.add_argument("--stage", type=_module, metavar="MODULE", help=staged)
         if command == "submit":
             sub.add_argument("commit", nargs="?", default="HEAD")
             sub.add_argument("--hours", type=float, default=2.0, help="the hold; 0: none")

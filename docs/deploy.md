@@ -291,11 +291,15 @@ labelled with the job and capped as the job declares to the fleet.
 **Stored data.** With `--from <deployed commit>`, the step first proves the deploy on a
 disposable copy of the deployed shape: that commit's own `deploy_setup.py` writes the
 installation, its stack starts, a world is staged on it (`--stage tests.e2e.<world>`, a
-`staged-over-api:` world of that commit's own, or else Ada and Konrad), and it stops with its
-volumes kept. Then the commit's own `deploy_setup.py check --host-only` must pass on that
-installation, its stack starts on those volumes, and every person staged must sign in. A package
-that changes stored data proves its migration so; the job fails when the new stack doesn't
-start on the old data or someone can't sign in.
+`staged-over-api:` world of that commit's own, or else Ada, Konrad and Ada's fictional Runs: a
+saved one with notes, a closed one, one waiting on its person step and one whose Workflow
+completed), and it stops with its volumes kept. Then the commit's own `deploy_setup.py check
+--host-only` must pass on that installation and its stack starts on those volumes. Its
+`recover` must log that it wrote, in its shape, every Thread record the old stack stored in an
+older one, and none may be left in an older one (both stacks' records counted by shape inside
+their own server container); each staged Run's line in the Runs list must equal its overview,
+and every person staged must sign in. A package that changes stored data proves its migration
+so; the job fails when any of these fails, and `logs/check.log` holds the check's lines.
 
 **Holding it.** Once up, the stack is held for `--hours` (default 2; 0: not at all) or until
 `fleet cancel <job>`, and each container's memory is sampled every 30 s. Clients reach it after
