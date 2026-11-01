@@ -15,6 +15,13 @@ describe("raw identifiers in visible text (P-I)", () => {
     expect(rawIdentifiers("my_research_notes Curator role instance_data_notes")).toEqual([]);
   });
 
+  it("finds a code key only as a whole token, not inside a user's name", () => {
+    // Spec: QL-R9b-3 Sol round 1; project names such as these are user content on /projects.
+    expect(rawIdentifiers("notes-instance_data-archive notes.instance_data.archive éinstance_dataé")).toEqual([]);
+    expect(rawIdentifiers("Kind: instance_data.").map(({ kind, match }) => [kind, match]))
+      .toEqual([["code-key", "instance_data"]]);
+  });
+
   it("finds the IDs the regest page showed at its Technical level, each once", () => {
     // Spec: F94, his second screenshot: "we don't want all these random ids and hashes all over the plaster".
     const shown = "Conradus cler. Constant. dioc. urn:dmw:entry:01a18288-47b6-…@9f57cdd0…\nHead urn:dmw:segment:…#head";
