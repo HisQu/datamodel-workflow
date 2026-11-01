@@ -20,7 +20,7 @@ from tests.accounts.support import (
     accounts_test_settings,
 )
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import join_project_group
+from tests.api.project_groups import join_project_group, project_group_id
 from tests.mongo_databases import leased_database
 
 if TYPE_CHECKING:
@@ -307,7 +307,8 @@ def test_member_suggestions_carry_a_name_and_a_masked_email_for_member_managers_
     administrator = _bearer(_log_in_with_bearer(client, ADMINISTRATOR_EMAIL))
     created = client.post("/api/projects", headers=administrator, json={"name": "Fictional maps"})
     project_id = created.json()["id"]
-    path = f"/api/projects/{project_id}/member-suggestions"
+    readers = project_group_id(client, administrator, project_id, SystemGroup.READERS)
+    path = f"/api/accounts/groups/{readers}/member-suggestions"
 
     suggested = client.post(path, headers=administrator, json={"query": "bo member"})
 
