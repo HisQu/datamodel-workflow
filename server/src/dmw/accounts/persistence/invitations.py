@@ -67,7 +67,7 @@ def _invitation_from(document: Document) -> Invitation:
     stored = _InvitationDocument.from_document(document)
     membership = (
         InvitedMembership(ProjectId(stored.project_id), stored.project_role)
-        if stored.project_id is not None and stored.project_role is not None
+        if stored.project_id is not None
         else None
     )
     return Invitation(

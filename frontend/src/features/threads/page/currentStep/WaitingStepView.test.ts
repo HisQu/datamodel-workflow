@@ -77,7 +77,7 @@ it("shows a memory's review to an approver who may not write, and its keep form 
 
 it("offers no owner's view of a closed Run's request: it takes no answer, and says why (W-22 slice 2)", async () => {
   await show(request({ kind: "review_memory", input: "memory" }), "closed");
-  expect(container.textContent).toBe("inputs, to read threads.refusals.closed");
+  expect(container.textContent).toBe("inputs, to read refusals.closed");
   await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput]), "closed");
-  expect(container.textContent).toBe("inputs, to read threads.refusals.closed");
+  expect(container.textContent).toBe("inputs, to read refusals.closed");
 });

@@ -23,6 +23,7 @@ from dmw.kernel.ids import ProjectId
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from dmw.accounts.domain.access_remedies import AccessAction
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import ProjectName
     from dmw.accounts.persistence.ports import AccountRecords
@@ -36,10 +37,15 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ProjectOverview:
-    """A project with the project actions the asking principal may take in it."""
+    """A project with the project actions the asking principal may take in it, and why not
+    the others (SOT-02)."""
 
     project: Project
-    permitted_actions: frozenset[Action]
+    decisions: tuple[AccessAction, ...]
+
+    @property
+    def permitted_actions(self) -> frozenset[Action]:
+        return frozenset(decision.action for decision in self.decisions if decision.allowed)
 
 
 @final
@@ -93,11 +99,14 @@ class ProjectService:
     async def _require_project_creation(self, principal: Principal, limit: int | None) -> None:
         """Raise unless the principal may create one more project. The limit is checked,
         then written: two creations at once can pass it by one (no transactions)."""
-        if not await self._access.can(principal, Action.CREATE_PROJECT, InstallationResource()):
+        refused = await self._access.refusal_details(
+            principal, Action.CREATE_PROJECT, InstallationResource()
+        )
+        if refused is not None:
             raise DmwError(
                 ErrorCode.PROJECT_CREATION_NOT_ALLOWED,
-                "This installation does not let members create projects.",
-                details={"setting": InstallationSettingName.MEMBERS_CREATE_PROJECTS.value},
+                "You may not create projects here.",
+                details=refused,
             )
         if limit is None or principal.account_role is AccountRole.ADMINISTRATOR:
             return
@@ -148,5 +157,5 @@ class ProjectService:
         project = await existing_project(self._storage.projects, project_id)
         return ProjectOverview(
             project=project,
-            permitted_actions=await self._access.permitted_actions(principal, resource),
+            decisions=tuple(await self._access.served_decisions(principal, resource)),
         )

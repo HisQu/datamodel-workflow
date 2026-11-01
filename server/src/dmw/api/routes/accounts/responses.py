@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import (
+    AccessAction,
     AccountRole,
     AccountState,
     AccountWait,
@@ -109,6 +110,10 @@ class SessionBody(ResponseBody):
     permitted_actions: list[Action]
     """The installation actions the user may take, such as `create_project`, for showing
     or hiding controls."""
+    decisions: list[AccessAction] = Field(
+        description="Each installation action: allowed, or refused with why and what would "
+        "open it (SOT-02)."
+    )
 
     @classmethod
     def of(
@@ -116,7 +121,7 @@ class SessionBody(ResponseBody):
         session: Session,
         user: User,
         token: SecretToken,
-        permitted_actions: frozenset[Action],
+        decisions: list[AccessAction],
     ) -> SessionBody:
         return cls(
             user=UserBody.of(user),
@@ -126,7 +131,8 @@ class SessionBody(ResponseBody):
             csrf_token=(
                 csrf_token_for(token) if session.transport is SessionTransport.COOKIE else None
             ),
-            permitted_actions=sorted(permitted_actions),
+            permitted_actions=sorted(decision.action for decision in decisions if decision.allowed),
+            decisions=decisions,
         )
 
 
@@ -136,19 +142,20 @@ class StartedSessionBody(ResponseBody):
     """For bearer sessions only, shown once. Cookie sessions get it as an HttpOnly cookie."""
 
     @classmethod
-    def of(
-        cls, started: StartedSession, permitted_actions: frozenset[Action]
-    ) -> StartedSessionBody:
+    def of(cls, started: StartedSession, decisions: list[AccessAction]) -> StartedSessionBody:
         is_bearer = started.session.transport is SessionTransport.BEARER
         return cls(
-            session=SessionBody.of(started.session, started.user, started.token, permitted_actions),
+            session=SessionBody.of(started.session, started.user, started.token, decisions),
             session_token=started.token.value if is_bearer else None,
         )
 
 
 class InvitedMembershipResponseBody(ResponseBody):
     project_id: str
-    role: ProjectRole
+    role: ProjectRole | None = Field(
+        description="Only on invitations made before groups carried them: the role whose "
+        "starter group accepting joins."
+    )
 
 
 class InvitationResponseBody(ResponseBody):
@@ -161,10 +168,7 @@ class InvitationResponseBody(ResponseBody):
     invited_at: datetime
     expires_at: datetime
     finished_at: datetime | None
-    group_ids: list[str] = Field(description="The groups the person joins once active (F133).")
-    approves_account: bool = Field(
-        description="An account administrator's invitation: the person waits for no approval."
-    )
+    group_ids: list[str] = Field(description="The groups the person joins on accepting (GS-7).")
 
     @classmethod
     def of(cls, invitation: Invitation, *, now: datetime) -> InvitationResponseBody:
@@ -186,7 +190,6 @@ class InvitationResponseBody(ResponseBody):
             expires_at=invitation.expires_at,
             finished_at=invitation.finished_at,
             group_ids=sorted(str(group) for group in invitation.group_ids),
-            approves_account=invitation.approves_account,
         )
 
 
@@ -196,10 +199,6 @@ class InvitationOfferBody(InvitationResponseBody):
     invited_by_name: str = Field(description="Empty if the inviter's account is gone.")
     project_name: str | None
     group_names: list[str]
-    needs_approval: bool = Field(
-        description="The account it makes waits for an administrator (installation policy and "
-        "who issued it)."
-    )
 
     @classmethod
     def of_offer(cls, offer: InvitationOffer, *, now: datetime) -> InvitationOfferBody:
@@ -208,7 +207,6 @@ class InvitationOfferBody(InvitationResponseBody):
             invited_by_name=offer.invited_by,
             project_name=offer.project_name,
             group_names=list(offer.group_names),
-            needs_approval=offer.needs_approval,
         )
 
 
@@ -321,12 +319,17 @@ class ProjectOverviewBody(ResponseBody):
     project: ProjectBody
     permitted_actions: list[Action]
     """The project actions the caller may take, for showing or hiding controls."""
+    decisions: list[AccessAction] = Field(
+        description="Each project action: allowed, or refused with why and what would open "
+        "it (SOT-02)."
+    )
 
     @classmethod
     def of(cls, overview: ProjectOverview) -> ProjectOverviewBody:
         return cls(
             project=ProjectBody.of(overview.project),
             permitted_actions=sorted(overview.permitted_actions),
+            decisions=list(overview.decisions),
         )
 
 

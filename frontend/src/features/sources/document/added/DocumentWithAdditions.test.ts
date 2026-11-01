@@ -7,13 +7,14 @@ import "../../../../i18n";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listAcceptedStatements, listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
-import { chosenProjectPermits } from "../../../../projects/projectContext";
+import { ALLOWED } from "../../../../api/access/decisionFixtures";
+import { chosenProjectDecision } from "../../../../projects/projectContext";
 import DocumentWithAdditions from "./DocumentWithAdditions";
 
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
 vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn(), listAcceptedStatements: vi.fn() }));
 vi.mock("../../../threads/live/threadLiveContext", () => ({ useLiveProject: () => null }));
-vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectPermits: vi.fn() }));
+vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectDecision: vi.fn() }));
 // Labels and terms are named by their owners; here by their keys and local names.
 vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () => null }));
 vi.mock("../../../ontology/terms/termNames", () => ({
@@ -89,7 +90,7 @@ beforeEach(() => {
   vi.mocked(listDocumentAnnotationSets).mockResolvedValue([]);
   vi.mocked(listDocumentResults).mockResolvedValue([]);
   vi.mocked(listAcceptedStatements).mockResolvedValue([]);
-  vi.mocked(chosenProjectPermits).mockReturnValue(true);
+  vi.mocked(chosenProjectDecision).mockReturnValue(ALLOWED);
   activity = "first";
 });
 afterEach(() => { act(() => { root.unmount(); }); host.remove(); });

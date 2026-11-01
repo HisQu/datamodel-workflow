@@ -41,8 +41,9 @@ from dmw.threads.protocol.progress import (
 from dmw.threads.services.thread_reads.facts import thread_facts
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
+    from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.config import ThreadsSettings
     from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
@@ -326,6 +327,9 @@ class LiveHub:
                 return
             facts = thread_facts(overview)
             commenters, proposers = await self._permitted(overview, followers)
+            comment_remedies, propose_remedies = await self._remedies(
+                overview, followers, commenters, proposers
+            )
             for connection in followers:
                 viewer = thread_viewer(
                     overview.loaded.view,
@@ -334,6 +338,8 @@ class LiveHub:
                     permissions=ViewerPermissions(
                         may_comment=connection.user_id in commenters,
                         may_propose=connection.user_id in proposers,
+                        comment_remedy=comment_remedies.get(connection.user_id),
+                        propose_remedy=propose_remedies.get(connection.user_id),
                     ),
                     serves_participants=overview.serves_participants,
                 )
@@ -356,6 +362,25 @@ class LiveHub:
         return (
             await self._permissions.may_comment(project_id, people),
             await self._permissions.may_propose(project_id, people),
+        )
+
+    async def _remedies(
+        self,
+        overview: ThreadOverview,
+        followers: Sequence[LiveConnection],
+        commenters: frozenset[UserId],
+        proposers: frozenset[UserId],
+    ) -> tuple[Mapping[UserId, AccessRemedy], Mapping[UserId, AccessRemedy]]:
+        """What would open COMMENT and PROPOSE_CHANGE for the followers who lack them, asked
+        of module A once for all of them, and only when someone lacks one."""
+        people = frozenset(connection.user_id for connection in followers)
+        lacking_comment, lacking_propose = people - commenters, people - proposers
+        if self._permissions is None or not (lacking_comment or lacking_propose):
+            return {}, {}
+        return await self._permissions.missing_remedies(
+            overview.loaded.thread.project_id,
+            lacking_comment=lacking_comment,
+            lacking_propose=lacking_propose,
         )
 
     async def _thread_state(self, thread_id: ThreadId) -> ThreadOverview | None:

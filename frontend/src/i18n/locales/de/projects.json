@@ -19,17 +19,10 @@
   "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie eines mit „Neues Projekt…“ an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
   "invitation": {
     "copyLink": "Einladungslink kopieren",
-    "email": "E-Mail-Adresse",
     "groups": "Gruppen",
     "issued": "Einladung für {{email}}, gültig bis {{expiresAt}}. Senden Sie diesen Link selbst weiter:",
     "link": "Einladungslink",
-    "noMail": "DMW verschickt noch keine E-Mails: Nach dem Einladen erhalten Sie einen Link, den Sie selbst weitergeben.",
-    "noProject": "Kein Projekt",
-    "project": "Projekt",
-    "role": "Rolle im Projekt",
-    "shownOnce": "Der Link wird nur jetzt angezeigt. Wer ihn öffnet, kann das Konto anlegen; geben Sie ihn nur der eingeladenen Person.",
-    "submit": "Einladen",
-    "titleWithoutProject": "Jemanden zu DMW einladen"
+    "shownOnce": "Der Link wird nur jetzt angezeigt. Wer ihn öffnet, kann das Konto anlegen; geben Sie ihn nur der eingeladenen Person."
   },
   "members": {
     "add": {
@@ -39,8 +32,7 @@
       "invite": "Per E-Mail einladen",
       "submit": "Hinzufügen",
       "suggestions": "Passende Konten"
-    },
-    "role": "Rolle im Projekt"
+    }
   },
   "menu": {
     "allProjects": "Alle Projekte…",
@@ -93,7 +85,6 @@
         "release_roles": "Wer Veröffentlichungen erstellen darf",
         "server_key_groups": "Wer die API-Schlüssel des Servers nutzen darf"
       },
-      "newMemberRoleHint": "Vorausgewählt, wenn jemand hinzugefügt oder eingeladen wird.",
       "otherAuthors": "Andere Autorinnen und Autoren",
       "pinningProjectOther": "Projekt {{id}}",
       "pinningProjectsDefaultsHint": "An: Ein neues Projekt beginnt mit einer leeren Liste. Niemand kann es als Bibliothek festlegen, bis seine Administration Projekte aufführt.",

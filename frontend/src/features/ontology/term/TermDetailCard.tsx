@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readOntologyTerm, type OntologyModule, type TermDetails, type TermStatement } from "../../../api/content/ontologyApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import { isAllowed } from "../../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -80,7 +81,7 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
   const ownModule = targetModuleOf(details, { kind: "addLabel", text: "", language: null }, ownModules);
   const ownTerm = ownModule !== null;
   const ownStatement = (statement: TermStatement) => targetModuleOf(details, { kind: "renameLabel", statement, text: "" }, ownModules) !== null;
-  const mayPropose = ownTerm && chosenProjectPermits(projects, "propose_change");
+  const mayPropose = ownTerm && isAllowed(chosenProjectDecision(projects, "propose_change"));
   const proposing = canPropose && mayPropose;
   const isProperty = term.kind === "object_property" || term.kind === "datatype_property" || term.kind === "annotation_property";
   const subject = { reference: term.iri, name };

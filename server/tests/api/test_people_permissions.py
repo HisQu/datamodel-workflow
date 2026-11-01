@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from dmw.accounts import Action, ProjectResource
-from dmw.api.threads_ports import AccountsPeoplePermissions
+from dmw.api.threads_people import AccountsPeoplePermissions
 from dmw.kernel.ids import ProjectId, UserId
 
 if TYPE_CHECKING:

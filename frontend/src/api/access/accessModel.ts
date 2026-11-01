@@ -96,6 +96,8 @@ export interface ListedPerson {
   readonly itemCurations: readonly ItemCuration[];
   /** The viewer may take them out of groups here. */
   readonly manageable: boolean;
+  /** For each listed group that reaches them through a group inside it: the group ids from it down to their own (GR-2). */
+  readonly paths: readonly (readonly string[])[];
 }
 
 export interface AccessPerson {
@@ -160,8 +162,8 @@ export interface PanelLine {
 export interface PersonPanel {
   readonly person: AccessPerson;
   readonly lines: readonly PanelLine[];
-  /** The groups whose people may change this person's access here. */
-  readonly managerGroupIds: readonly string[];
+  /** Who may change this person's access here, by name (Sol critique C12); `null` for an account gone since. */
+  readonly managers: readonly (string | null)[];
   readonly namedGroups: ReadonlyMap<string, NamedGroup>;
 }
 
@@ -188,7 +190,7 @@ export function decodePersonPanel(body: unknown): PersonPanel {
   return {
     person: decodeAccessPerson(readObject(panel["person"], "person")),
     lines: readArray(panel["lines"], "lines", (item) => decodeLine(readObject(item, "line"))),
-    managerGroupIds: readStringList(panel, "manager_group_ids"),
+    managers: readArray(panel["managers"], "managers", (item) => readNullableString(readObject(item, "manager"), "display_name")),
     namedGroups: decodeNamedGroups(panel),
   };
 }
@@ -225,6 +227,7 @@ function decodeListedPerson(person: JsonObject): ListedPerson {
       return { itemKind: readString(curation, "item_kind"), itemId: readString(curation, "item_id") };
     }),
     manageable: readBoolean(person, "manageable"),
+    paths: readArray(person["paths"], "paths", (path) => readArray(path, "path", (groupId) => readString({ groupId }, "groupId"))),
   };
 }
 
@@ -275,6 +278,19 @@ function decodeNamedGroup(group: JsonObject): NamedGroup {
     parentId: readNullableString(group, "parent_id"),
     projectId: readNullableString(group, "project_id"),
   };
+}
+
+/** A group every new project starts with, and what it allows (GS-5, `StarterGroupBody`). */
+export interface StarterGroup {
+  readonly system: SystemGroup;
+  readonly grants: readonly Grant[];
+}
+
+export function decodeStarterGroups(body: unknown): readonly StarterGroup[] {
+  return readArray(body, "starter groups", (item) => {
+    const group = readObject(item, "starter group");
+    return { system: readOneOf(group, "system", SYSTEM_GROUPS), grants: decodeGrants(group, "grants") };
+  });
 }
 
 /** A person as the access routes name them (`AccessPersonBody`). */

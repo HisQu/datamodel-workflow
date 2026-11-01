@@ -11,7 +11,7 @@ const LIST: AccessList = {
   projectId: "fictional-project",
   revision: 1,
   groups: [],
-  people: [{ userId: "dora", groupIds: [], itemCurations: [], manageable: false }],
+  people: [{ userId: "dora", groupIds: [], itemCurations: [], manageable: false, paths: [] }],
   includableGroupIds: [],
   givable: new Set(),
   itemKinds: [],
@@ -23,12 +23,11 @@ vi.mock("../../../api/access/accessApi", () => ({
   readAccessList: vi.fn(() => Promise.resolve(LIST)),
   readPersonPanel: vi.fn(() => new Promise(() => undefined)),
 }));
-vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn(() => Promise.resolve([])) }));
+vi.mock("../../../api/access/accessRequestsApi", () => ({ listRequestsToDecide: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 vi.mock("../projectSettingsContext", () => ({
   useProjectSettings: () => ({
-    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, permittedActions: new Set() },
-    settings: { rules: { newMemberRole: "contributor" } },
+    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, decisions: new Map() },
     permissionsChanged: () => undefined,
     settingsChanged: () => undefined,
   }),

@@ -1,6 +1,7 @@
 import { CheckIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import { isAllowed } from "../../api/access/decisions";
+import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
 import { useWorkspace } from "../../shell/workspace";
 import { appPaths } from "../../shared/routing/appPaths";
 import AppButton from "../../ui/buttons/AppButton";
@@ -22,7 +23,7 @@ export default function SentToChat({ projectId }: { projectId: string }) {
   const preparation = useThreadPreparation();
   // The permissions known are the selected project's: the reference's project may be another, open beside (Sol G1).
   const projects = useProjects();
-  const mayStart = projects.selectedProjectId === projectId && chosenProjectPermits(projects, "propose_change");
+  const mayStart = projects.selectedProjectId === projectId && isAllowed(chosenProjectDecision(projects, "propose_change"));
   const here = useHerePath();
   const takingMessages = useChatDestinations(projectId).filter((destination) => destination.takesMessages);
   const [first] = takingMessages;

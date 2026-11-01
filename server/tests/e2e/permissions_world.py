@@ -92,18 +92,11 @@ class _Api:
         token: str,
         email: str,
         *,
-        project: str | None,
-        role: str = "reader",
         groups: tuple[str, ...] = (),
         account_role: str = "member",
     ) -> str:
-        membership = None if project is None else {"project_id": project, "role": role}
-        body = {
-            "email": email,
-            "account_role": account_role,
-            "membership": membership,
-            "groups": list(groups),
-        }
+        """An invitation carrying `groups` (GS-7); a project's group carries its project."""
+        body = {"email": email, "account_role": account_role, "groups": list(groups)}
         issued = self.call("POST", "/accounts/invitations", body, status=201, token=token)
         return _text(at(issued, "acceptance_token"))
 
@@ -222,7 +215,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
     # People invited into no project, then put into groups through the group routes.
     users: dict[str, str] = {}
     for email, name in (LEAD, READER, CONTRIBUTOR, BY_GROUP, INNER_GROUP):
-        accepted = api.accept(api.invite(admin, email, project=None), name)
+        accepted = api.accept(api.invite(admin, email), name)
         assert at(accepted, "user", "state") == "active", accepted
         users[email] = _text(at(accepted, "user", "id"))
     for group_name, email in (
@@ -253,21 +246,28 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         api.invite(
             lead,
             INVITED_BY_LEAD[0],
-            project=register,
-            role="contributor",
-            groups=(groups["reviewers"],),
+            groups=(groups["contributors"], groups["reviewers"]),
         ),
         INVITED_BY_LEAD[1],
     )
     historians = groups["historians"]
-    preview = api.invite(admin, "gustav.gast@example.org", project=register, groups=(historians,))
-    api.invite(admin, "olga.oberhaupt@example.org", project=None, account_role="administrator")
+    # Into the register's Readers, with Historians, which the register includes.
+    carried = (groups["readers"], historians)
+    preview = api.invite(admin, "gustav.gast@example.org", groups=carried)
+    api.invite(admin, "olga.oberhaupt@example.org", account_role="administrator")
     to_accept = {
-        language: api.invite(
-            admin, f"ida.{language}@example.org", project=register, groups=(historians,)
-        )
+        language: api.invite(admin, f"ida.{language}@example.org", groups=carried)
         for language in ("en", "de")
     }
+
+    # The reader asks to propose changes, so the register's Access has a request to decide (GS-8).
+    api.call(
+        "POST",
+        "/accounts/access-requests",
+        {"project_id": register, "needs": "propose", "reason": "To correct the transcriptions"},
+        status=201,
+        token=api.sign_in(READER[0]),
+    )
 
     def persona(person: tuple[str, str]) -> dict[str, str]:
         return {"email": person[0], "name": person[1], "password": PASSWORD}
@@ -284,6 +284,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         "included-group": f"{access}/groups/{historians}",
         "access-panel": f"{access}?person={users[BY_GROUP[0]]}",
         "project-rules": f"/projects/{register}/settings/rules",
+        "runs": "/threads",
         "invitation": f"/invitation#token={preview}",
         **{
             f"accept-{language}": f"/invitation#token={token}"

@@ -19,8 +19,15 @@ You can give only permissions you have yourself. Running agents on the server's 
 given only by those who manage server keys, with a reason ([Server keys](/help/server-keys)).
 
 To add someone, use **Add people**: type a name or a whole email, choose the account and the
-group. If no account matches, the same field invites the email you typed; the invitation
-link shows once.
+group. If no account matches, the same field invites the email you typed into that group.
+
+To invite people who have no account yet, open a group and choose **Invite**: type one or
+several email addresses, then send. They join the group when they accept; nobody needs to
+approve them. DMW sends no email yet: each invitation's link shows once, for you to send on.
+
+Where something needs a permission you lack, it says which, who has it and who can add you,
+and **Ask for it** sends them your request. Requests you can grant show on top of **Access**:
+add the person to the group offered first, which adds least, or to another, or decline.
 
 > [!NOTE/The last administrator]
 > A project's Administrators always keep one active member. To leave, add someone else first.
@@ -46,16 +53,13 @@ the groups that have it, and who can change this person's access.
 
 The rules say:
 
-- which role new members join with;
-- who may merge their own change, per kind of change and role;
-- whether personal skills may be used in shared Runs;
+- when tools and skills with code need a second curator;
 - whether the project publishes to ResearchSpace;
 - whether DMW merges its own system changes here, such as the move to a new release of its
   process ontology. Off, the change waits for the project's curators, and no Run starts
   in the project until they merge it.
 
-Each rule shows who changed it last, when and why. **Edit…** makes them editable; saving
-needs a reason.
+Each rule shows who changed it last, when and why. Change one, give a reason, and save.
 
 ## What the installation sets {#installation}
 

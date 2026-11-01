@@ -16,7 +16,7 @@ import SourcesSidebar from "./SourcesSidebar";
 const corpusOf = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: "v1" }, segmentation: {} });
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
-  chosenProjectPermits: () => false,
+  chosenProjectDecision: () => ({ refusal: "missing_permission", concern: "viewer", remedy: null, projectId: null }),
 }));
 vi.mock("../import/useImportPreparation", () => ({ useImportPreparation: () => null }));
 vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));

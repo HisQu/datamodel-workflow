@@ -16,7 +16,7 @@ from dmw.accounts import (
     GroupName,
     ProjectRole,
 )
-from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
+from dmw.accounts.domain.invitations import InvitationTerms
 from dmw.accounts.domain.permission_sets import Permission, SystemGroup, grants_of
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.permission_groups.support import leads, may, refusal_code
@@ -52,9 +52,7 @@ async def test_only_administrators_invite_administrators(accounts: AccountsModul
     code = await refusal_code(
         accounts.invitations.invite(
             principal_of(kim),
-            InvitationTerms(
-                email=email("new.admin"), account_role=AccountRole.ADMINISTRATOR, membership=None
-            ),
+            InvitationTerms(email=email("new.admin"), account_role=AccountRole.ADMINISTRATOR),
         )
     )
 
@@ -101,15 +99,15 @@ async def test_accepting_rechecks_what_the_inviter_may_give(accounts: AccountsMo
     project = await create_project(accounts, ada, "Fictional letters")
     lea = await invite_and_accept(accounts, ada, "lea.lead")
     await leads(accounts, admin, project, lea)
+    contributors = await project_group(accounts, ada, project.id, SystemGroup.CONTRIBUTORS)
     issued = await accounts.invitations.invite(
         principal_of(lea),
         InvitationTerms(
             email=email("pia.person"),
             account_role=AccountRole.MEMBER,
-            membership=InvitedMembership(project.id, ProjectRole.CONTRIBUTOR),
+            groups=frozenset({contributors}),
         ),
     )
-    contributors = await project_group(accounts, ada, project.id, SystemGroup.CONTRIBUTORS)
     await accounts.groups.set_grants(
         admin,
         contributors,
@@ -183,7 +181,6 @@ async def test_activation_keeps_a_removal_from_an_invitations_group(
         InvitationTerms(
             email=email("pia.person"),
             account_role=AccountRole.MEMBER,
-            membership=None,
             groups=frozenset({historians.id}),
         ),
     )

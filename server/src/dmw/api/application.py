@@ -52,6 +52,7 @@ from dmw.api.routes.server_keys import SERVER_KEYS_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
 from dmw.api.server_keys_ports import AccountsServerHostAccounts
+from dmw.api.threads_people import AccountsPeoplePermissions
 from dmw.api.threads_ports import (
     AccountsAutoSettlePolicies,
     AccountsChangeSetCuration,
@@ -59,7 +60,6 @@ from dmw.api.threads_ports import (
     AccountsLibraryPinPermission,
     AccountsMemoryPermissions,
     AccountsParticipantDirectory,
-    AccountsPeoplePermissions,
     AccountsProjectReaders,
     AccountsReleasePermission,
     AccountsRemovedProjects,

@@ -11,7 +11,7 @@ import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
-import NewThreadBlocked, { NewThreadReason } from "./NewThreadBlocked";
+import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
 import ProjectInbox from "./ProjectInbox";
 import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
@@ -55,15 +55,17 @@ export default function ThreadsSidebar() {
   return (
     <div className="space-y-3 px-3 py-4">
       {newThread.status === "checking" ? null : newThread.status === "failed" ? (
-        <NewThreadBlocked status="failed" />
+        <NewThreadBlocked status="failed" decision={newThread.decision} />
       ) : (
-        // Never hidden without saying why (F107, P-B): where it can't start, it stays and says so.
+        // Never hidden without saying why (F107, P-B): where it can't start, it stays and says so;
+        // a missing permission locks it and opens what would open it (GS-8).
         <AppButton
           variant="primary"
           size="sm"
           fullWidth={true}
           onClick={newThread.start}
-          unavailable={newThread.status === "may" ? undefined : <NewThreadReason status={newThread.status} />}
+          requires={newThread.status === "notPermitted" ? newThread.decision : undefined}
+          unavailable={newThread.status === "coreReadOnly" ? <CoreReadOnlyReason /> : undefined}
         >
           <PlusIcon className="h-4 w-4" aria-hidden="true" />
           {t("threads.prepare.run.newThread")}

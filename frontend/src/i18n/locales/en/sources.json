@@ -116,7 +116,6 @@
       "submit": "Connect and run the import",
       "working": "Connecting and fetching… A large repository may take several minutes."
     },
-    "cloudNotPermitted": "Connecting a repository needs curator management in this project.",
     "corpus": "Corpus",
     "corpusName": "Corpus name",
     "files": "File or folder",
@@ -136,7 +135,6 @@
     },
     "newCorpus": "New corpus…",
     "newCorpusName": "Name of the new corpus",
-    "notPermitted": "Choose a project in which you may propose changes to import documents.",
     "openTool": "Open the tool",
     "openToolHint": "See how it works; “Ask the agent” on its page makes a new version.",
     "openWorkflow": "Open the Workflow",

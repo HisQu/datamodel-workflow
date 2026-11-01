@@ -56,7 +56,7 @@ def _member_session(world: ApiWorld) -> tuple[str, str, str]:
     invitation = world.client.post(
         "/api/accounts/invitations",
         headers=world.headers,
-        json={"email": email, "account_role": "member", "membership": None},
+        json={"email": email, "account_role": "member"},
     )
     assert invitation.status_code == 201, invitation.text
     accepted = world.client.post(

@@ -1,4 +1,5 @@
-"""Invitations: the state machine, exactly-once acceptance and expiry (FR-ACCESS-1)."""
+"""Invitations: the state machine, exactly-once acceptance and expiry (FR-ACCESS-1); what an
+invitation carries and who may send it (GS-7, invitations from a group). Fictional data only."""
 
 from __future__ import annotations
 
@@ -11,13 +12,22 @@ import pytest
 from dmw.accounts import (
     AccountRole,
     DisplayName,
+    GroupName,
+    InvitationPreview,
     InvitationState,
     InvitationTerms,
     InvitedMembership,
+    Permission,
     ProjectRole,
     SystemGroup,
 )
+from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
+from dmw.accounts.domain.identifiers import InvitationId
+from dmw.accounts.domain.invitations import Invitation
+from dmw.accounts.domain.permission_sets import grants_of
+from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.accounts.support import (
     PASSWORD,
@@ -25,11 +35,13 @@ from tests.accounts.support import (
     email,
     invite_and_accept,
     principal_of,
+    project_group,
     set_up_administrator,
 )
 
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule, IssuedInvitation, User
+    from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -38,21 +50,24 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 async def _invite(accounts: AccountsModule, inviter: User, local_part: str) -> IssuedInvitation:
     return await accounts.invitations.invite(
         principal_of(inviter),
-        InvitationTerms(email=email(local_part), account_role=AccountRole.MEMBER, membership=None),
+        InvitationTerms(email=email(local_part), account_role=AccountRole.MEMBER),
     )
 
 
-async def test_accepting_creates_the_account_in_the_starter_group_of_its_role(
+async def test_an_invitation_carrying_a_projects_group_brings_the_project_and_the_group(
     accounts: AccountsModule,
 ) -> None:
+    """GS-7: an invitation carries groups; a project's group carries its project, and
+    accepting puts the person in the group."""
     administrator = await set_up_administrator(accounts)
     project = await create_project(accounts, administrator, "Fictional letters corpus")
+    readers = await project_group(accounts, administrator, project.id, SystemGroup.READERS)
     issued = await accounts.invitations.invite(
         principal_of(administrator),
         InvitationTerms(
             email=email("bea.reader"),
             account_role=AccountRole.MEMBER,
-            membership=InvitedMembership(project.id, ProjectRole.READER),
+            groups=frozenset({readers}),
         ),
     )
 
@@ -62,14 +77,41 @@ async def test_accepting_creates_the_account_in_the_starter_group_of_its_role(
 
     assert accepted.user.email == email("bea.reader")
     assert accepted.membership is not None
-    assert accepted.membership.role is ProjectRole.READER
+    assert accepted.membership.project_id == project.id
     view = await accounts.access_lists.project_list(principal_of(administrator), project.id)
-    (readers,) = (group for group in view.access.groups if group.system is SystemGroup.READERS)
-    assert accepted.user.id in readers.members
+    (listed,) = (group for group in view.access.groups if group.group.id == readers)
+    assert listed.members == frozenset({accepted.user.id})
     (offer,) = await accounts.invitations.list_invitations(principal_of(administrator), project.id)
     assert offer.invitation.stored_state is InvitationState.ACCEPTED
     assert offer.invitation.accepted_user_id == accepted.user.id
     assert offer.project_name == "Fictional letters corpus"
+
+
+async def test_an_invitation_carries_the_groups_of_one_project_at_most(
+    accounts: AccountsModule,
+) -> None:
+    """GS-7: a project's group carries its project, so groups of two projects are refused."""
+    administrator = await set_up_administrator(accounts)
+    letters = await create_project(accounts, administrator, "Fictional letters")
+    ledgers = await create_project(accounts, administrator, "Fictional ledgers")
+    groups = frozenset(
+        {
+            await project_group(accounts, administrator, letters.id, SystemGroup.READERS),
+            await project_group(accounts, administrator, ledgers.id, SystemGroup.READERS),
+        }
+    )
+
+    with pytest.raises(DmwError) as raised:
+        await accounts.invitations.invite(
+            principal_of(administrator),
+            InvitationTerms(
+                email=email("two.projects"), account_role=AccountRole.MEMBER, groups=groups
+            ),
+        )
+
+    assert raised.value.code is ErrorCode.INVALID_VALUE
+    assert raised.value.details["rule"] == "one_project"
+    assert await accounts.invitations.list_invitations(principal_of(administrator), None) == []
 
 
 async def test_two_concurrent_acceptances_create_exactly_one_account(
@@ -158,6 +200,8 @@ async def test_one_pending_invitation_per_email_and_none_for_an_existing_account
 async def test_project_administrators_invite_only_members_into_their_own_project(
     accounts: AccountsModule,
 ) -> None:
+    """GS-7: a project's groups need managing its people; inviting into no project, an
+    administrator or into an installation group needs managing accounts."""
     administrator = await set_up_administrator(accounts)
     project = await create_project(accounts, administrator, "Fictional diaries")
     other_project = await create_project(accounts, administrator, "Fictional ledgers")
@@ -165,29 +209,159 @@ async def test_project_administrators_invite_only_members_into_their_own_project
         accounts, administrator, "hal.lead", project=project, role=ProjectRole.PROJECT_ADMINISTRATOR
     )
     lead = principal_of(project_administrator)
+    contributors = await project_group(
+        accounts, administrator, project.id, SystemGroup.CONTRIBUTORS
+    )
+    elsewhere = await project_group(accounts, administrator, other_project.id, SystemGroup.READERS)
+    staff = await accounts.groups.create(
+        principal_of(administrator),
+        GroupName("Fictional staff"),
+        project_id=None,
+        parent_id=None,
+        grants=frozenset(),
+    )
 
     await accounts.invitations.invite(
         lead,
         InvitationTerms(
             email=email("ida.new"),
             account_role=AccountRole.MEMBER,
-            membership=InvitedMembership(project.id, ProjectRole.CONTRIBUTOR),
+            groups=frozenset({contributors}),
         ),
     )
     forbidden_terms = [
-        InvitationTerms(email=email("jo.new"), account_role=AccountRole.MEMBER, membership=None),
+        InvitationTerms(email=email("jo.new"), account_role=AccountRole.MEMBER),
         InvitationTerms(
             email=email("jo.new"),
             account_role=AccountRole.ADMINISTRATOR,
-            membership=InvitedMembership(project.id, ProjectRole.READER),
+            groups=frozenset({contributors}),
         ),
         InvitationTerms(
             email=email("jo.new"),
             account_role=AccountRole.MEMBER,
-            membership=InvitedMembership(other_project.id, ProjectRole.READER),
+            groups=frozenset({elsewhere}),
+        ),
+        InvitationTerms(
+            email=email("jo.new"),
+            account_role=AccountRole.MEMBER,
+            groups=frozenset({contributors, staff.id}),
         ),
     ]
     for terms in forbidden_terms:
         with pytest.raises(DmwError) as raised:
             await accounts.invitations.invite(lead, terms)
         assert raised.value.code is ErrorCode.PERMISSION_DENIED
+
+
+async def test_the_invitation_form_offers_only_the_groups_the_inviter_may_manage(
+    accounts: AccountsModule,
+) -> None:
+    """GS-7: whoever may manage a group may invite into it; GS-3: managing a group needs it
+    strictly below one's highest group in the list. Everyone and the Administrators are no
+    invitation's to give (every account; the account role)."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, "Fictional charters")
+    coordinators = await accounts.groups.create(
+        admin,
+        GroupName("Fictional coordinators"),
+        project_id=project.id,
+        parent_id=None,
+        grants=grants_of(Permission.VIEW, Permission.MANAGE_PEOPLE),
+    )
+    staff = await accounts.groups.create(
+        admin, GroupName("Fictional staff"), project_id=None, parent_id=None, grants=frozenset()
+    )
+    starter = {
+        system: await project_group(accounts, administrator, project.id, system)
+        for system in (
+            SystemGroup.PROJECT_ADMINISTRATORS,
+            SystemGroup.CURATORS,
+            SystemGroup.CONTRIBUTORS,
+            SystemGroup.READERS,
+        )
+    }
+    listed = await accounts.access_lists.project_list(admin, project.id)
+    await accounts.group_lists.reorder(
+        admin,
+        project.id,
+        (
+            starter[SystemGroup.PROJECT_ADMINISTRATORS],
+            starter[SystemGroup.CURATORS],
+            coordinators.id,
+            starter[SystemGroup.CONTRIBUTORS],
+            starter[SystemGroup.READERS],
+        ),
+        revision=listed.access.revision,
+    )
+    mia = await invite_and_accept(accounts, administrator, "mia.coordinator")
+    await accounts.group_members.add_member(admin, coordinators.id, mia.id)
+
+    by_mia = await accounts.invitations.offerable_groups(principal_of(mia), project.id)
+    into_no_project = await accounts.invitations.offerable_groups(admin, None)
+
+    assert {group.id for group in by_mia} == {
+        starter[SystemGroup.CONTRIBUTORS],
+        starter[SystemGroup.READERS],
+    }, "only the groups below Mia's highest group"
+    offered = {group.id for group in into_no_project}
+    assert staff.id in offered
+    view = await accounts.access_lists.installation_list(admin)
+    implicit = {
+        group.group.id
+        for group in view.access.groups
+        if group.system in {SystemGroup.ADMINISTRATORS, SystemGroup.EVERYONE}
+    }
+    assert len(implicit) == 2
+    assert not offered & implicit
+    with pytest.raises(DmwError) as without_project:
+        await accounts.invitations.offerable_groups(principal_of(mia), None)
+    assert without_project.value.code is ErrorCode.PERMISSION_DENIED
+
+
+async def test_a_stored_invitation_with_a_role_joins_that_roles_starter_group(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings, clock: ControlledClock
+) -> None:
+    """An invitation made before invitations carried groups names a project and a role; it is
+    stored, never rewritten (server-db-permanent), and accepting it joins the project's
+    starter group of that role (GS-5, GS-7)."""
+    administrator = await set_up_administrator(accounts)
+    project = await create_project(accounts, administrator, "Fictional older invitations")
+    token = SecretToken.issue(TokenPurpose.INVITATION)
+    now = clock.now()
+    stored = Invitation(
+        id=InvitationId.generate(),
+        email=email("old.reader"),
+        account_role=AccountRole.MEMBER,
+        membership=InvitedMembership(project.id, ProjectRole.READER),
+        group_ids=frozenset(),
+        approves_account=False,
+        stored_state=InvitationState.PENDING,
+        invited_by=administrator.id,
+        invited_at=now,
+        expires_at=now + timedelta(days=7),
+        finished_at=None,
+        accepted_user_id=None,
+    )
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        assert await MongoAccountRecords(connection).invitations.insert(stored, token.digest())
+    # Its link and the listing name the starter group it brings, as they name a group carried
+    # (54e48bc01).
+    preview = await accounts.invitations.preview(token)
+    assert isinstance(preview, InvitationPreview)
+    assert preview.joins == ("Readers",)
+    (offer,) = await accounts.invitations.list_invitations(principal_of(administrator), project.id)
+    assert offer.group_names == ("Readers",)
+
+    accepted = await accounts.invitations.accept(
+        token, password=PASSWORD, display_name=DisplayName("Old Reader")
+    )
+
+    readers = await project_group(accounts, administrator, project.id, SystemGroup.READERS)
+    view = await accounts.access_lists.project_list(principal_of(administrator), project.id)
+    (listed,) = (group for group in view.access.groups if group.group.id == readers)
+    assert accepted.user.id in listed.members
+    contributors = next(
+        group for group in view.access.groups if group.system is SystemGroup.CONTRIBUTORS
+    )
+    assert accepted.user.id not in contributors.members

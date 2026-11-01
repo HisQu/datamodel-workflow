@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { decisionOn, unlisted, type AccessRefusal, type Decision } from "../api/access/decisions";
 import type { PermittedAction } from "../api/permittedActions";
 import type { ProjectOverview, ProjectSummary } from "../api/projectsApi";
 import type { LoadState } from "../shared/loading/useLoad";
@@ -36,7 +37,8 @@ export function useProjects(): ProjectContextValue {
   return value;
 }
 
-/** Whether the user may take `action` in the chosen project, once it has loaded. */
-export function chosenProjectPermits(context: ProjectContextValue, action: PermittedAction): boolean {
-  return context.selectedProject?.status === "loaded" && context.selectedProject.value.permittedActions.has(action);
+/** The user's decision on `action` in the chosen project (SOT-02); until it has loaded, nothing is offered. */
+export function chosenProjectDecision(context: ProjectContextValue, action: PermittedAction): Decision<AccessRefusal> {
+  const chosen = context.selectedProject;
+  return chosen?.status === "loaded" ? decisionOn(chosen.value.decisions, action, chosen.value.project.projectId) : unlisted(context.selectedProjectId);
 }

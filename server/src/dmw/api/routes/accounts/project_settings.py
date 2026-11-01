@@ -26,12 +26,13 @@ from dmw.accounts import (
     ProjectSettings,
 )
 from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.routes.accounts.access.bodies import PersonBody
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.permission_history import PersonBody, display_names, person_body
+from dmw.api.routes.accounts.permission_history import display_names, person_body
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
 from dmw.kernel.config import ChangeKind, SelfMerge
@@ -59,7 +60,6 @@ class MergeRuleBody(RequestBody):
 class ProjectRulesBody(RequestBody):
     """A project's rules, or the rules a new project starts with."""
 
-    new_member_role: ProjectRole
     merge_rules: dict[ChangeKind, MergeRuleBody] = Field(
         description="One rule per kind of change (ADR-0028)."
     )
@@ -85,7 +85,6 @@ class ProjectRulesBody(RequestBody):
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
         return cls(
-            new_member_role=settings.new_member_role,
             merge_rules={
                 kind: MergeRuleBody(
                     contributor=rule.contributor, project_administrator=rule.project_administrator
@@ -103,7 +102,7 @@ class ProjectRulesBody(RequestBody):
     def domain(self) -> ProjectSettings:
         """The rules as chosen; the retired ones are carried over by the service."""
         return ProjectSettings(
-            new_member_role=self.new_member_role,
+            new_member_role=ProjectRole.CONTRIBUTOR,
             merge_rules={
                 kind: MergeRule(
                     contributor=rule.contributor, project_administrator=rule.project_administrator
@@ -135,6 +134,9 @@ class InstallationSettingsValuesBody(RequestBody):
         description="The IDs of the installation groups every new account joins when it first "
         "becomes active (F133, built provisionally)."
     )
+    access_requests: bool = Field(
+        description="People may ask for a permission they lack where they meet the refusal (GS-8)."
+    )
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
@@ -144,6 +146,7 @@ class InstallationSettingsValuesBody(RequestBody):
             new_projects=ProjectRulesBody.of(settings.new_projects),
             deleted_project_restore_days=settings.deleted_project_restore_days,
             new_account_groups=sorted(str(group) for group in settings.new_account_groups),
+            access_requests=settings.access_requests,
         )
 
     def domain(self) -> InstallationSettings:
@@ -156,6 +159,7 @@ class InstallationSettingsValuesBody(RequestBody):
             server_key_groups=frozenset(),
             deleted_project_restore_days=self.deleted_project_restore_days,
             new_account_groups=frozenset(GroupId.parse(group) for group in self.new_account_groups),
+            access_requests=self.access_requests,
         )
 
 

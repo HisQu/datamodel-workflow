@@ -14,8 +14,9 @@ export interface Group {
   readonly parentId: string | null;
 }
 
-/** The groups the user may name in an invitation, into a project or none, as the server's
- * rule says (F133): installation groups for administrators, a project's own groups. */
+/** The groups the user may carry in an invitation (GS-7), as the server's rule says: the
+ * installation's for whoever manages accounts, and with a project its own groups, each only
+ * where the user may manage it; never Everyone or Administrators. */
 export function listInvitationGroups(projectId: string | null, signal?: AbortSignal): Promise<readonly Group[]> {
   return requestJson({
     method: "GET",

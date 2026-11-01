@@ -21,10 +21,12 @@ vi.mock("../../../projects/projectContext", () => ({
     selectedProjectId: "project",
     selectedProject: chosen.failed
       ? { status: "failed", error: { kind: "serverUnreachable" } }
-      : { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, permittedActions: new Set(chosen.mayPropose ? ["propose_change"] : []) } },
+      : { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, decisions: new Map() } },
     refreshSelectedProject: retry,
   }),
-  chosenProjectPermits: (_projects: unknown, action: string) => action === "propose_change" && chosen.mayPropose,
+  chosenProjectDecision: (_projects: unknown, action: string) => (action === "propose_change" && chosen.mayPropose
+    ? { refusal: null, concern: null, remedy: null, projectId: "project" }
+    : { refusal: "missing_permission", concern: "viewer", remedy: null, projectId: "project" }),
 }));
 vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
 vi.mock("../data/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: "u", nameOf: (id: string) => id }) }));
@@ -70,11 +72,14 @@ it("keeps New Thread in the read-only DMW core, unavailable, with the core's rea
   expect(prepare).not.toHaveBeenCalled();
 });
 
-it("says why when the person's role can't start Threads", () => {
+// Spec: GS-8: where a permission is missing, the served decision says why, not a role.
+it("says why from the served decision when the person may not start Threads", () => {
   chosen.mayPropose = false;
   show();
   const reason = host.querySelector(`[id="${newThreadButton()?.getAttribute("aria-describedby") ?? ""}"]`);
-  expect(reason?.textContent).toContain("threads.start.notPermitted");
+  expect(reason?.textContent).toContain("refusals.missing_permission");
+  act(() => { newThreadButton()?.click(); });
+  expect(prepare).not.toHaveBeenCalled();
 });
 
 it("starts a new Thread in the Thread view's preparation, as the one entry (F110)", () => {

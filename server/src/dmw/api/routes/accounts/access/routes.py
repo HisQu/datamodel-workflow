@@ -26,6 +26,7 @@ from dmw.api.routes.accounts.access.bodies import (
     GroupOrderResultBody,
     InclusionBody,
     PersonPanelBody,
+    StarterGroupBody,
 )
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -70,6 +71,18 @@ async def read_installation_access(
     principal: CurrentPrincipal, accounts: Accounts
 ) -> AccessListBody:
     return AccessListBody.of(await accounts.access_lists.installation_list(principal))
+
+
+@access_router.get(
+    "/accounts/starter-groups",
+    summary="The groups every new project starts with, and what each allows",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def read_starter_groups(
+    principal: CurrentPrincipal, accounts: Accounts
+) -> list[StarterGroupBody]:
+    del principal  # anyone signed in: it is the same for everyone
+    return [StarterGroupBody.of(starter) for starter in accounts.access_lists.starter_groups()]
 
 
 @access_router.get(

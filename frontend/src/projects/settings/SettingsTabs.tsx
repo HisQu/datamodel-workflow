@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { isAllowed } from "../../api/access/decisions";
+import { overviewDecision } from "../../api/projectsApi";
 import { RELEASE_ACTION } from "../../features/knowledgeData";
 import { appPaths } from "../../shared/routing/appPaths";
 import { usePaneRedirect } from "../../shell/workspace";
@@ -20,7 +22,7 @@ export function OpenAccessTab() {
 /** Project › Rules: the project's rules and what the installation sets (ST-1). */
 export function RulesTab() {
   const { overview, settings, settingsChanged } = useProjectSettings();
-  return <RulesSections projectId={overview.project.projectId} settings={settings} permitted={overview.permittedActions} onChanged={settingsChanged} />;
+  return <RulesSections projectId={overview.project.projectId} settings={settings} mayChange={isAllowed(overviewDecision(overview, "manage_project_settings"))} onChanged={settingsChanged} />;
 }
 
 /** Project › History: which permissions existed when (Q-67), for those who manage people. */
@@ -32,11 +34,11 @@ export function HistoryTab() {
 /** Project › General: its export (F11) and, last, the danger zone for deleting it (F121). */
 export function GeneralTab() {
   const { overview, settings } = useProjectSettings();
-  const { project, permittedActions } = overview;
+  const { project } = overview;
   return (
     <div className="max-w-4xl space-y-8">
-      <ExportSection projectId={project.projectId} canRelease={permittedActions.has(RELEASE_ACTION)} />
-      {permittedActions.has("delete_project") ? (
+      <ExportSection projectId={project.projectId} releasing={overviewDecision(overview, RELEASE_ACTION)} />
+      {isAllowed(overviewDecision(overview, "delete_project")) ? (
         <DangerZoneSection projectId={project.projectId} projectName={project.name} restoreDays={settings.installation.deletedProjectRestoreDays} />
       ) : null}
     </div>

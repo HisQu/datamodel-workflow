@@ -1,10 +1,9 @@
 """A new account's way in (F133; Johannes, 30 Oct: "new users to be put in a default group
 … invite people from a specific permissions setup … then you don't need to approve them
-anymore"; PP-D1 to PP-D3, built provisionally). An account administrator's invitation needs no
-approval; a project administrator's still does and says who invited whom into what. An
-invitation's groups are joined on accepting it (GS-7); the default groups once the account is
-active, and only then. Records stored before these existed read as before. Fictional data
-only."""
+anymore"; PP-D1 to PP-D3, built provisionally; GS-7). No invited account waits for an
+administrator, and the listing says who invited whom into what. An invitation's groups are
+joined on accepting it (GS-7); the default groups once the account is active, and only then.
+Records stored before these existed read as before. Fictional data only."""
 
 from __future__ import annotations
 
@@ -26,7 +25,6 @@ from dmw.accounts import (
     InvitationPreview,
     InvitationState,
     InvitationTerms,
-    InvitedMembership,
     ItemKindName,
     PasswordCredentials,
     Permission,
@@ -99,7 +97,6 @@ async def _invite(
     inviter: User,
     local_part: str,
     *,
-    membership: InvitedMembership | None = None,
     groups: frozenset[GroupId] = frozenset(),
 ) -> User:
     """Invite and accept; the account as acceptance left it."""
@@ -108,7 +105,6 @@ async def _invite(
         InvitationTerms(
             email=email(local_part),
             account_role=AccountRole.MEMBER,
-            membership=membership,
             groups=groups,
         ),
     )
@@ -131,13 +127,10 @@ async def test_without_mail_an_administrators_invitation_is_active_at_once_in_it
         admin, GroupName("Fictional historians"), project_id=None, parent_id=None, grants=NOTHING
     )
     project = await create_project(accounts, administrator, "Fictional register")
+    readers = await project_group(accounts, administrator, project.id, SystemGroup.READERS)
 
     invited = await _invite(
-        accounts,
-        administrator,
-        "gus.guest",
-        membership=InvitedMembership(project.id, ProjectRole.READER),
-        groups=frozenset({historians.id}),
+        accounts, administrator, "gus.guest", groups=frozenset({readers, historians.id})
     )
 
     assert invited.state is AccountState.ACTIVE
@@ -212,9 +205,8 @@ async def test_with_mail_the_invited_person_confirms_once_and_needs_no_approval(
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_a_project_administrators_invitation_still_waits_for_an_administrator(
-    accounts: AccountsModule,
-) -> None:
+async def test_the_listing_says_who_invited_whom_into_what(accounts: AccountsModule) -> None:
+    """F133: an invited account's line names who invited it, into which project and groups."""
     administrator = await set_up_administrator(accounts)
     admin = principal_of(administrator)
     project = await create_project(accounts, administrator, "Fictional register")
@@ -232,54 +224,15 @@ async def test_a_project_administrators_invitation_still_waits_for_an_administra
         parent_id=None,
         grants=NOTHING,
     )
-    staff = await accounts.groups.create(
-        admin, GroupName("Fictional staff"), project_id=None, parent_id=None, grants=NOTHING
-    )
-    membership = InvitedMembership(project.id, ProjectRole.CONTRIBUTOR)
-    # The forms offer what each may name, as the server's own rule says.
-    # A project's own groups (its starter groups among them) only into that project; the
-    # installation's groups only from an administrator (F133).
-    offered = accounts.invitations.offerable_groups
-    by_lead = await offered(principal_of(lead), project.id)
-    assert reviewers.id in {group.id for group in by_lead}
-    assert {group.project_id for group in by_lead} == {project.id}
-    assert {reviewers.id, staff.id} <= {group.id for group in await offered(admin, project.id)}
-    into_no_project = await offered(admin, None)
-    assert staff.id in {group.id for group in into_no_project}
-    assert {group.project_id for group in into_no_project} == {None}
-    with pytest.raises(DmwError) as without_project:
-        await offered(principal_of(lead), None)
-    assert without_project.value.code is ErrorCode.PERMISSION_DENIED
 
-    with pytest.raises(DmwError) as installation_group:
-        await _invite(
-            accounts, lead, "olaf.other", membership=membership, groups=frozenset({staff.id})
-        )
-    invited = await _invite(
-        accounts, lead, "pia.pending", membership=membership, groups=frozenset({reviewers.id})
-    )
+    invited = await _invite(accounts, lead, "pia.project", groups=frozenset({reviewers.id}))
 
-    assert installation_group.value.details["rule"] == "invitation_group"
-    assert invited.state is AccountState.PENDING_VERIFICATION
-    assert await accounts.onboarding.waits_for(invited) is AccountWait.APPROVAL
-    # The project's list shows them in the starter group of the invited role, not yet active.
-    people = await accounts.access_lists.project_list(principal_of(lead), project.id)
-    assert invited.id in {person.user_id for person in people.access.people}
-    assert people.people[invited.id].state is not AccountState.ACTIVE
-    assert await _group_members(accounts, admin, reviewers) == {"Pia Pending"}, (
-        "the invitation's groups are joined on accepting (GS-7)"
-    )
     offer = (await accounts.invitations.offers_accepted_by(admin, [invited.id]))[invited.id]
     assert (offer.invited_by, offer.project_name, offer.group_names) == (
         "Lena Lead",
         "Fictional register",
         ("Fictional reviewers",),
     )
-    assert not offer.invitation.approves_account
-    assert offer.needs_approval
-
-    approved = await accounts.users.approve(admin, invited.id)
-    assert approved.state is AccountState.ACTIVE
 
 
 @pytest.mark.mongo_integration
@@ -361,27 +314,26 @@ async def test_an_invitations_preview_says_what_its_account_will_hold(
         replace(await _installed(accounts, admin), new_account_groups=frozenset({everyone.id})),
         reason="Fictional: everyone starts here.",
     )
+    readers = await project_group(accounts, administrator, project.id, SystemGroup.READERS)
     issued = await accounts.invitations.invite(
         admin,
         InvitationTerms(
             email=email("gus.guest"),
             account_role=AccountRole.MEMBER,
-            membership=InvitedMembership(project.id, ProjectRole.READER),
-            groups=frozenset({historians.id}),
+            groups=frozenset({readers, historians.id}),
         ),
     )
 
     preview = await accounts.invitations.preview(issued.acceptance_token)
 
-    # Invited as a reader, the included group adds proposing and curating its kind.
+    # Carrying Readers, the included group adds proposing and curating its kind.
     assert isinstance(preview, InvitationPreview)
     assert preview.holding is not None
     assert preview.holding.grants == grants_of(Permission.VIEW, Permission.PROPOSE) | {
         Grant(Permission.CURATE, kind)
     }
-    readers = await project_group(accounts, administrator, project.id, SystemGroup.READERS)
     assert preview.holding.groups == (readers, historians.id)
-    assert preview.joins == ("Fictional everyone", "Fictional historians")
+    assert preview.joins == ("Fictional everyone", "Fictional historians", "Readers")
 
 
 @pytest.mark.mongo_integration
@@ -397,12 +349,13 @@ async def test_a_finished_invitations_link_tells_its_holder_only_its_state(
     administrator = await set_up_administrator(accounts)
     admin = principal_of(administrator)
     project = await create_project(accounts, administrator, "Fictional register")
+    readers = await project_group(accounts, administrator, project.id, SystemGroup.READERS)
     issued = await accounts.invitations.invite(
         admin,
         InvitationTerms(
             email=email("fay.finished"),
             account_role=AccountRole.MEMBER,
-            membership=InvitedMembership(project.id, ProjectRole.READER),
+            groups=frozenset({readers}),
         ),
     )
     match finished:
@@ -432,9 +385,7 @@ async def test_the_server_takes_up_a_database_of_records_from_before_by_itself(
     admin = principal_of(administrator)
     await accounts.invitations.invite(
         admin,
-        InvitationTerms(
-            email=email("old.invite"), account_role=AccountRole.MEMBER, membership=None
-        ),
+        InvitationTerms(email=email("old.invite"), account_role=AccountRole.MEMBER),
     )
     await accounts.installation_settings.change(
         admin,

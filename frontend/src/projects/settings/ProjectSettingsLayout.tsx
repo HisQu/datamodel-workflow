@@ -1,7 +1,7 @@
 import { Fragment, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useParams } from "react-router";
-import { readProject } from "../../api/projectsApi";
+import { overviewDecision, readProject } from "../../api/projectsApi";
 import { readProjectSettings } from "../../api/settingsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -35,7 +35,7 @@ export default function ProjectSettingsLayout() {
 
   if (project.status !== "loaded") return <LoadStatus state={project} loadingLabel={t("common.loading")} onRetry={reloadProject} />;
   if (settings.status !== "loaded") return <LoadStatus state={settings} loadingLabel={t("common.loading")} onRetry={reloadSettings} />;
-  const { project: summary, permittedActions } = project.value;
+  const summary = project.value.project;
   const context: ProjectSettingsContext = {
     overview: project.value,
     settings: settings.value,
@@ -50,7 +50,7 @@ export default function ProjectSettingsLayout() {
         pages={[
           { path: appPaths.projectSettingsAccess(summary.projectId), label: t("projects.settings.tabs.access") },
           { path: appPaths.projectSettingsRules(summary.projectId), label: t("projects.settings.tabs.rules") },
-          ...(permittedActions.has("manage_members") ? [{ path: appPaths.projectSettingsHistory(summary.projectId), label: t("projects.settings.tabs.history") }] : []),
+          { path: appPaths.projectSettingsHistory(summary.projectId), label: t("projects.settings.tabs.history"), requires: overviewDecision(project.value, "manage_members") },
           { path: appPaths.projectSettingsGeneral(summary.projectId), label: t("projects.settings.tabs.general") },
         ]}
       />

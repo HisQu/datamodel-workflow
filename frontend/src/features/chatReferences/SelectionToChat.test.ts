@@ -12,7 +12,7 @@ const open = vi.hoisted(() => vi.fn());
 vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ open }) }));
 // Whether the viewer may start Threads in the project, as the project context answers it.
 const permits = vi.hoisted(() => ({ start: true, selected: "fictional" }));
-vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: permits.selected }), chosenProjectPermits: () => permits.start }));
+vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: permits.selected }), chosenProjectDecision: () => ({ refusal: permits.start ? null : "missing_permission", concern: permits.start ? null : "viewer", remedy: null, projectId: null }) }));
 vi.mock("../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }), useHerePath: () => "/documents/fictional@1" }));
 
 /** A Thread's composer open in this window, as the Thread view mounts it. */

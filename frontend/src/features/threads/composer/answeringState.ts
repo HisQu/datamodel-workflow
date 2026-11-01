@@ -26,8 +26,8 @@ export interface ComposerFacts {
 
 export type ComposerAvailability =
   | { readonly canWrite: true }
-  /** `savedNotHost`: only the host appends while saved; others fork (T-8). `noCommentPermission`: module A lets the viewer read, not write. */
-  | { readonly canWrite: false; readonly reason: "closed" | "savedNotHost" | "noCommentPermission" };
+  /** `savedNotHost`: only the host appends while saved; others fork (T-8). `missingPermission`: module A lets the viewer read, not write; its remedy says who can change that (GS-8). */
+  | { readonly canWrite: false; readonly reason: "closed" | "savedNotHost" | "missingPermission" };
 
 /** Why the agent will not answer a message at once; one it takes now needs no word. */
 export type AgentOutlook =
@@ -60,9 +60,9 @@ export function describeComposer(facts: ComposerFacts): ComposerOutlook {
   return { availability: { canWrite: true }, agentOutlook: agentOutlookOf(facts, agentBusy), agentBusy };
 }
 
-function unavailable(posting: ActionDecision): "closed" | "savedNotHost" | "noCommentPermission" {
+function unavailable(posting: ActionDecision): "closed" | "savedNotHost" | "missingPermission" {
   if (posting.refusal === "saved_not_host") return "savedNotHost";
-  return posting.refusal === "no_comment_permission" ? "noCommentPermission" : "closed";
+  return posting.refusal === "missing_permission" ? "missingPermission" : "closed";
 }
 
 function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook | null {

@@ -219,34 +219,3 @@ def check_approved(named: frozenset[GroupId], approved: frozenset[GroupId]) -> N
             message="Only groups an account administrator approved for the server's keys "
             "can be named; ask one to approve the group in the installation's settings.",
         )
-
-
-def may_name_in_invitation(
-    group: Group, *, project_id: ProjectId | None, by_account_administrator: bool
-) -> bool:
-    """An invitation names installation groups only when an account administrator sends it,
-    and a project's own groups only when it invites into that project (F133)."""
-    if group.project_id is None:
-        return by_account_administrator
-    return group.project_id == project_id
-
-
-def check_invitation_groups(
-    group_ids: Iterable[GroupId],
-    found: Mapping[GroupId, Group],
-    *,
-    project_id: ProjectId | None,
-    by_account_administrator: bool,
-) -> None:
-    """Refuse a group an invitation may not name (`may_name_in_invitation`)."""
-    for group_id in group_ids:
-        group = found.get(group_id)
-        if group is None or not may_name_in_invitation(
-            group, project_id=project_id, by_account_administrator=by_account_administrator
-        ):
-            raise invalid_value(
-                field="groups",
-                rule="invitation_group",
-                message="An invitation names the installation's groups, from an administrator, "
-                "or the own groups of the project it invites into.",
-            )

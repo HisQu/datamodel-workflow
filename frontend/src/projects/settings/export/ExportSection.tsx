@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { isAllowed, type Decision } from "../../../api/access/decisions";
 import { listReleases } from "../../../api/knowledgeData/releasesApi";
 import type { ReleaseSummary } from "../../../api/knowledgeData/releaseDecoders";
 import ReleaseButton from "../../../features/knowledgeData/releases/ReleaseButton";
@@ -21,18 +22,18 @@ import Section from "../../../ui/forms/Section";
  * greyed out, and the release is the download. Hidden from someone who can't release while
  * there is none (P-B, W-09c); loading and errors still show.
  */
-export default function ExportSection({ projectId, canRelease }: { projectId: string; canRelease: boolean }) {
+export default function ExportSection({ projectId, releasing }: { projectId: string; releasing: Decision }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listReleases(projectId, signal), [projectId]);
   const releases = useLoad(load);
   const { refresh } = releases;
   useEffect(() => onReleasesChanged(refresh), [refresh]);
-  if (!canRelease && releases.state.status === "loaded" && releases.state.value.length === 0) return null;
+  if (!isAllowed(releasing) && releases.state.status === "loaded" && releases.state.value.length === 0) return null;
   return (
     <Section title={t("projects.settings.export.title")} hint={t("projects.settings.export.hint")}>
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="app-title flex-1 text-sm font-semibold">{t("projects.settings.export.latestRelease")}</h4>
-        <ReleaseButton projectId={projectId} canRelease={canRelease} />
+        <ReleaseButton projectId={projectId} decision={releasing} />
       </div>
       <LatestRelease releases={releases} />
       <div className="py-3 opacity-60" aria-disabled="true">

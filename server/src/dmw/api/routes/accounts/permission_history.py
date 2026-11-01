@@ -22,7 +22,7 @@ from dmw.accounts import (
     ProjectRuleName,
 )
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.accounts.access.bodies import GrantBody, OverrideBody
+from dmw.api.routes.accounts.access.bodies import GrantBody, OverrideBody, PersonBody
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
@@ -40,11 +40,6 @@ _RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
     404: problem_response_documentation("`resource_not_found`: no such project."),
 }
-
-
-class PersonBody(ResponseBody):
-    user_id: str
-    display_name: str | None = Field(description="None if the account no longer exists.")
 
 
 class HistoryGroupBody(ResponseBody):

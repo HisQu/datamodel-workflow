@@ -8,7 +8,7 @@ import Field from "./Field";
 
 interface ReasonedChangeFormProps<T> {
   value: T;
-  /** Whether the user may change it: then an "Edit" button turns the fields editable. */
+  /** Whether the user may change it: then the fields are editable, and a change starts the draft. */
   mayChange: boolean;
   /** Draws the fields; without `onChange` they are read-only. */
   children: (value: T, onChange?: (value: T) => void) => ReactNode;
@@ -18,8 +18,8 @@ interface ReasonedChangeFormProps<T> {
 
 /**
  * Settings that change only with a reason, as the permission history records them
- * (accounts.md ST-1): read-only until "Edit", then the fields, a required reason,
- * and Save or Cancel.
+ * (accounts.md ST-1): for whoever may change them the fields are editable as they stand, and
+ * the first change starts the draft with its required reason, Save and Cancel (Sol critique C7).
  */
 export default function ReasonedChangeForm<T>({ value, mayChange, children, onSave }: ReasonedChangeFormProps<T>) {
   const { t } = useTranslation();
@@ -29,12 +29,7 @@ export default function ReasonedChangeForm<T>({ value, mayChange, children, onSa
   const pending = state.status === "submitting";
 
   if (draft === null) {
-    return (
-      <div className="space-y-3">
-        {children(value)}
-        {mayChange ? <AppButton variant="secondary" size="sm" onClick={() => { setDraft(value); }}>{t("common.settings.edit")}</AppButton> : null}
-      </div>
-    );
+    return <div className="space-y-3">{children(value, mayChange ? setDraft : undefined)}</div>;
   }
   const close = () => {
     setDraft(null);

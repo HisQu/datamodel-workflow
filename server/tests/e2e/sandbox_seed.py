@@ -29,10 +29,12 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from dmw.accounts import AccountState
+from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
 from dmw.api.application import create_app
 from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, load_settings
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, UrllibTransport
+from tests.api.project_groups import starter_group_in
 from tests.api.threads_setup import EMAIL, PASSWORD, SERVER_ORIGIN
 from tests.content.mongo_support import SETUP_TOKEN
 from tests.support import at
@@ -78,7 +80,7 @@ class Account:
 
 @dataclass(frozen=True, slots=True)
 class Membership:
-    """A project an invited person joins on accepting, in a role."""
+    """A project an invited person joins on accepting: its starter group of `role` (GS-5)."""
 
     project_id: str
     role: ProjectRole
@@ -110,17 +112,22 @@ def approved_member(
     administrator: DmwApiClient, person: Person, member_of: Membership | None = None
 ) -> Account:
     """`person` invited by a signed-in administrator, accepted and approved: a member who can
-    sign in, and a member of `member_of`'s project in its role when given."""
+    sign in, and in `member_of`'s project the starter group of its role when given (GS-7)."""
     password = _new_password()
-    membership: JsonValue = (
-        None
+    groups: list[JsonValue] = (
+        []
         if member_of is None
-        else {"project_id": member_of.project_id, "role": member_of.role.value}
+        else [
+            starter_group_in(
+                administrator.json("GET", f"/projects/{member_of.project_id}/access"),
+                STARTER_GROUP_OF_ROLE[member_of.role],
+            )
+        ]
     )
     invitation = administrator.json(
         "POST",
         "/accounts/invitations",
-        json_body={"email": person.email, "account_role": "member", "membership": membership},
+        json_body={"email": person.email, "account_role": "member", "groups": groups},
     )
     acceptance: JsonValue = {
         "acceptance_token": text_at(invitation, "acceptance_token"),

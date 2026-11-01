@@ -1,8 +1,12 @@
 import React, { useId, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type { Decision } from "../../api/access/decisions";
+import { requirementOf } from "../feedback/requirement";
 import AnchoredTooltip from "../overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../overlays/useAnchoredTooltip";
 import { buttonClassName, type ButtonSize, type ButtonVariant } from "../styles/buttonStyles";
 import { classNames } from "../styles/classNames";
+import LockedButton from "./LockedButton";
 
 interface AppButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -14,9 +18,29 @@ interface AppButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
    * focus, and to screen readers through `aria-describedby`.
    */
   unavailable?: ReactNode;
+  /**
+   * The served decision the action needs (SOT-02, accounts.md GS-8): refused about where things
+   * are, the button isn't shown; about the person or what must happen first, it is unavailable
+   * with why, and a permission one lacks opens BlockedState with Ask.
+   */
+  requires?: Decision;
 }
 
-export default function AppButton({
+export default function AppButton({ requires, ...props }: AppButtonProps) {
+  return requires === undefined || requires.refusal === null ? <PlainAppButton {...props} /> : <RefusedAppButton decision={requires} {...props} />;
+}
+
+function RefusedAppButton({ decision, variant = "secondary", size = "md", fullWidth = false, className, ...props }: Omit<AppButtonProps, "requires"> & { decision: Decision }) {
+  const { t } = useTranslation();
+  const requirement = requirementOf(t, decision);
+  if (!requirement.shown) return null;
+  if (requirement.blocked !== null) {
+    return <LockedButton decision={requirement.blocked} className={classNames(buttonClassName(variant, size), fullWidth && "w-full", className)} {...props} />;
+  }
+  return <PlainAppButton variant={variant} size={size} fullWidth={fullWidth} className={className} {...props} unavailable={requirement.reason} />;
+}
+
+function PlainAppButton({
   variant = "secondary",
   size = "md",
   fullWidth = false,
@@ -24,7 +48,7 @@ export default function AppButton({
   type = "button",
   unavailable,
   ...props
-}: AppButtonProps) {
+}: Omit<AppButtonProps, "requires">) {
   const look = classNames(buttonClassName(variant, size), fullWidth && "w-full", className);
   if (unavailable !== undefined && unavailable !== null && unavailable !== false) {
     return <UnavailableButton type={type} className={look} reason={unavailable} {...props} />;

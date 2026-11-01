@@ -31,6 +31,7 @@ class InstallationSettingName(StrEnum):
     SERVER_KEY_GROUPS = "server_key_groups"
     DELETED_PROJECT_RESTORE_DAYS = "deleted_project_restore_days"
     NEW_ACCOUNT_GROUPS = "new_account_groups"
+    ACCESS_REQUESTS = "access_requests"
 
 
 DEFAULT_DELETED_PROJECT_RESTORE_DAYS: Final = 30
@@ -62,6 +63,11 @@ class InstallationSettings:
     Keycloak's and Atlassian's default groups (Johannes, 30 Oct: "new users to be put in a
     default group"; F133, built provisionally). Existing accounts keep their groups (PP-D3).
     None at the first start, and in records made before the setting existed."""
+    access_requests: bool = True
+    """People may ask for a permission they lack where they meet the refusal (GS-8; Johannes,
+    1 Nov: "one unified way … turned on/off as a feature by just switching a single boolean").
+    On at the first start and in records made before the setting existed (PV3-5). Off,
+    refusals still say what is missing and who decides."""
 
     @classmethod
     def from_configuration(cls, settings: AccountsSettings) -> Self:

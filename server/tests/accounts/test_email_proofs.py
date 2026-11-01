@@ -60,7 +60,7 @@ async def _invited_placeholder(
     """A pending seed placeholder and an invitation token for its email."""
     actor = await placeholder_in(accounts, admin, "pending")
     issued = await accounts.invitations.invite(
-        admin, InvitationTerms(email=actor.email, account_role=AccountRole.MEMBER, membership=None)
+        admin, InvitationTerms(email=actor.email, account_role=AccountRole.MEMBER)
     )
     return actor, issued.acceptance_token
 
@@ -116,7 +116,7 @@ async def test_an_email_proof_never_carries_across_an_invitation_claim(
         actor = await placeholder_in(accounts, admin, "pending")
         issued = await accounts.invitations.invite(
             admin,
-            InvitationTerms(email=actor.email, account_role=AccountRole.MEMBER, membership=None),
+            InvitationTerms(email=actor.email, account_role=AccountRole.MEMBER),
         )
         await accounts.registration.request_verification(actor.email, CLIENT_ADDRESS)
         link = token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))

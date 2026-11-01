@@ -1,4 +1,4 @@
-import type { ListedGroup, SystemGroup } from "../../../api/access/accessModel";
+import type { ListedGroup, ListedPerson, SystemGroup } from "../../../api/access/accessModel";
 
 /**
  * Moving a group in its scope's list (accounts.md GS-3): one drag, or "Move above…" from the
@@ -58,6 +58,16 @@ export function restoredPosition(current: readonly string[], groupId: string, fo
   const next = former.slice(former.indexOf(groupId) + 1).find((id) => rest.includes(id));
   const at = next === undefined ? rest.length : rest.indexOf(next);
   return [...rest.slice(0, at), groupId, ...rest.slice(at)];
+}
+
+/**
+ * The groups inside `groupId` through which it reaches a person, down to their own, as the
+ * server's `paths` say (GR-2, Sol critique C11); `null` for its own member or someone it doesn't
+ * reach. Its members' list and the people list say "via" with them.
+ */
+export function viaGroups(people: readonly ListedPerson[], userId: string, groupId: string): readonly string[] | null {
+  const path = people.find((person) => person.userId === userId)?.paths.find((chain) => chain[0] === groupId);
+  return path === undefined || path.length < 2 ? null : path.slice(1);
 }
 
 /** The group's id and the ids of every group inside it, in list order. */
