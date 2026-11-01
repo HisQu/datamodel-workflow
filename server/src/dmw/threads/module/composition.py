@@ -75,6 +75,7 @@ from dmw.threads.services.turns.project_restores import ProjectRestores
 from dmw.threads.services.turns.runner import Runner
 from dmw.threads.services.turns.runner_parts import RunnerParts
 from dmw.threads.services.turns.sessions import SessionPolicy
+from dmw.threads.services.turns.turn_access import TurnAccess
 from dmw.threads.services.turns.turn_results import TurnResults
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
@@ -96,6 +97,7 @@ if TYPE_CHECKING:
         MemoryPermissions,
         ParticipantDirectory,
         PeoplePermissions,
+        ProjectReaders,
         ReleasePermission,
         ReleasePublisher,
         RemovedProjects,
@@ -124,6 +126,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     now: Callable[[], datetime],
     server_version: str,
     memory_permissions: MemoryPermissions,
+    project_readers: ProjectReaders,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
     result_curation: ResultCuration | None = None,
@@ -141,6 +144,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     storage = ThreadsStorage(connection)
     log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     screening = SecretScreening(settings.secret_patterns)
+    results = TurnResults(storage, log, screening, events=events, now=now)
+    access = TurnAccess(project_readers, storage, results, events)
     capabilities = CapabilityChecker(
         content,
         content.capability_vocabulary,
@@ -151,6 +156,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     source_inputs = SourceInputs(
         content,
         storage,
+        access=access,
         directory=Path(settings.tools.upload_directory).parent / "source-inputs",
         maximum_units=settings.tools.maximum_scope_units,
         knowledge=accepted_instance_data,
@@ -196,7 +202,6 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             removed_projects=removed_projects,
         )
     )
-    results = TurnResults(storage, log, screening, events=events, now=now)
     tool_uploads = ToolUploads(
         storage,
         directory=Path(settings.tools.upload_directory),
@@ -287,6 +292,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
         maximum_upload_bytes=settings.tools.maximum_upload_bytes,
         results=results,
+        access=access,
         now=now,
         removed_projects=removed_projects,
     )

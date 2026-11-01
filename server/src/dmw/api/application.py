@@ -60,6 +60,7 @@ from dmw.api.threads_ports import (
     AccountsMemoryPermissions,
     AccountsParticipantDirectory,
     AccountsPeoplePermissions,
+    AccountsProjectReaders,
     AccountsReleasePermission,
     AccountsRemovedProjects,
     AccountsResultCuration,
@@ -238,6 +239,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 auto_settle=AccountsAutoSettlePolicies(accounts),
                 # A deleted project's batches and source updates start nothing (F121).
                 removed_projects=AccountsRemovedProjects(accounts),
+                project_readers=AccountsProjectReaders(accounts),
                 # The release Workflow's built-in steps act through D, as A permits (K-12).
                 releases=KnowledgeDataReleases(data.knowledge),
                 release_permission=AccountsReleasePermission(accounts),

@@ -15,9 +15,11 @@ from dmw.content.versioning.pygit2_store import Pygit2VersionStore
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads import TurnOutcome
+from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.frozen_scopes.models import FrozenScope
 from dmw.threads.frozen_scopes.service import SourceInputs
+from dmw.threads.services.turns.turn_access import TurnAccess
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, expand_tool, tool_step, use, workflow
@@ -28,6 +30,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.threads import LoadedThread
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -120,8 +123,13 @@ async def test_three_thousand_units_freeze_and_page_at_exact_versions(
 
 async def test_limits_unknown_and_unbound_scopes(processes_world: World, tmp_path: Path) -> None:
     world = processes_world
+    threads = world.threads
     sources = SourceInputs(
-        world.content, world.threads.storage, directory=tmp_path / "small-scopes", maximum_units=0
+        world.content,
+        threads.storage,
+        access=TurnAccess(world.project_readers, threads.storage, threads.results, world.events),
+        directory=tmp_path / "small-scopes",
+        maximum_units=0,
     )
     with pytest.raises(DmwError) as limit:
         await sources.freeze(selector({"corpus": "bound"}), world.bindings)
@@ -146,10 +154,8 @@ async def test_limits_unknown_and_unbound_scopes(processes_world: World, tmp_pat
         await world.threads.source_inputs.texts(frozen, ("urn:fictional:outside",))
 
 
-async def test_workflow_scope_is_recorded_and_only_its_running_connector_can_read(
-    processes_world: World,
-) -> None:
-    world = processes_world
+async def _scope_thread(world: World) -> LoadedThread:
+    """A Thread whose one tool step reads the bound corpus as a frozen scope, `units`."""
     proposal = Proposal(world)
     tool = await proposal.add(expand_tool())
     step = await proposal.add(
@@ -165,7 +171,7 @@ async def test_workflow_scope_is_recorded_and_only_its_running_connector_can_rea
     )
     pipeline = await proposal.add(workflow([use("scope", step)]))
     version = await proposal.merge()
-    loaded = await world.threads.starts.start(
+    return await world.threads.starts.start(
         project_id=world.project_id,
         title="Fictional corpus scope",
         workflow=VersionRef.parse(pipeline),
@@ -174,6 +180,13 @@ async def test_workflow_scope_is_recorded_and_only_its_running_connector_can_rea
         actor=world.host,
         client_key="scope-start",
     )
+
+
+async def test_workflow_scope_is_recorded_and_only_its_running_connector_can_read(
+    processes_world: World,
+) -> None:
+    world = processes_world
+    loaded = await _scope_thread(world)
     async with connected(world, features=[TOOL_RUNS, "source_inputs/1"]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
@@ -203,6 +216,37 @@ async def test_workflow_scope_is_recorded_and_only_its_running_connector_can_rea
         with pytest.raises(DmwError):
             await world.threads.source_inputs.allowed(turn_id, world.connector_id, "units")
         assert await world.upload_tokens.authenticate(str(at(access, "token"))) is None
+
+
+async def test_a_source_read_after_the_hosts_access_ended_is_refused_and_ends_the_turn(
+    processes_world: World,
+) -> None:
+    """SOT-01b: the token issued at the send no longer reads once its host may not."""
+    world = processes_world
+    loaded = await _scope_thread(world)
+    sources = world.threads.source_inputs
+    async with connected(world, features=[TOOL_RUNS, "source_inputs/1"]) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        turn_id = TurnId.parse(str(at(start, "turn_id")))
+        token = str(at(start, "source_read", "token"))
+        await sources.allowed(turn_id, world.connector_id, "units")  # a reader reads as today
+
+        world.project_readers.ended.add(world.host)
+        with pytest.raises(DmwError) as refused:
+            await sources.allowed(turn_id, world.connector_id, "units")
+    reason = {"reason": "project_access_ended"}
+    assert (refused.value.code, refused.value.details) == (ErrorCode.PERMISSION_DENIED, reason)
+    assert await world.upload_tokens.authenticate(token) is None, "its token is revoked"
+    entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+    (finished,) = (e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload))
+    assert finished.problem is not None
+    assert (finished.outcome, finished.problem.code, finished.problem.details) == (
+        TurnOutcome.FAILED,
+        "permission_denied",
+        reason,
+    )
 
 
 async def test_composable_segments_items_and_terms(processes_world: World) -> None:

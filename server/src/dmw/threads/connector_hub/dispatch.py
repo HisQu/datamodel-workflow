@@ -77,6 +77,7 @@ if TYPE_CHECKING:
         SessionTokens,
         ToolUploadTokens,
     )
+    from dmw.threads.services.turns.turn_access import TurnAccess
     from dmw.threads.services.turns.turn_results import TurnResults
 
 
@@ -87,6 +88,7 @@ _CALLER_RUNNING: Final = frozenset({TurnState.DISPATCHED, TurnState.RUNNING})
 @final
 class TurnSender:
     __slots__ = (
+        "_access",
         "_events",
         "_hub",
         "_maximum_upload_bytes",
@@ -115,10 +117,12 @@ class TurnSender:
         upload_url: str,
         maximum_upload_bytes: int,
         results: TurnResults,
+        access: TurnAccess,
         now: Callable[[], datetime],
         removed_projects: RemovedProjects | None = None,
     ) -> None:
         self._removed_projects = removed_projects
+        self._access = access
         self._hub = hub
         self._storage = storage
         self._tokens = tokens
@@ -211,8 +215,10 @@ class TurnSender:
         first: bool,
     ) -> None:
         # Every send passes here, a retry and a reconnect's too: nothing goes out for a
-        # deleted project until a restore (F121).
-        if await self._project_removed(turn.project_id):
+        # deleted project until a restore (F121), nor once the host may no longer read it.
+        if await self._project_removed(turn.project_id) or await self._access.ended(
+            turn.turn_id, sent_before=not first
+        ):
             return
         now = self._now()
         if isinstance(request, ToolTurnRequestedPayload):

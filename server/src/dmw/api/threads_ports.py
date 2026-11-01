@@ -251,6 +251,24 @@ class AccountsRemovedProjects:
 
 
 @final
+class AccountsProjectReaders:
+    """`read_project` for a connector turn's host while they are still active: removed from
+    the project, without the group that gave them a role, or the project adopted as the DMW
+    core, their turn ends (ADR-0037 D5)."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def may_read(self, project_id: ProjectId, user: UserId) -> bool:
+        principal = await self._accounts.users.active_principal(user)
+        return principal is not None and await self._accounts.access.can(
+            principal, Action.READ_PROJECT, ProjectResource(project_id)
+        )
+
+
+@final
 class AccountsPeoplePermissions:
     """Module A's facts about people in a project's Runs, as the routes ask them: comment and
     proposal rights, and curating a change set review's items (ADR-0026-D7)."""

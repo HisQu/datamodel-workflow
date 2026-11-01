@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import closing
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -55,18 +55,26 @@ FROZEN_SCOPE_SELECTORS: Final = frozenset(
 """The selectors whose value is a frozen scope (`source_read` pages its units)."""
 
 
+class RunningTurnAccess(Protocol):
+    """Ends a turn whose host may no longer read its project (`services.turns.turn_access`)."""
+
+    async def ended(self, turn_id: TurnId, *, sent_before: bool) -> bool: ...
+
+
 class SourceInputs:
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators, then the rest by keyword
         self,
         content: ContentModule,
         storage: ThreadsStorage,
         *,
+        access: RunningTurnAccess,
         directory: Path,
         maximum_units: int = 200_000,
         knowledge: AcceptedInstanceDataReads | None = None,
     ) -> None:
         self._content = content
         self._storage = storage
+        self._access = access
         self._directory = directory.resolve()
         self._maximum_units = maximum_units
         self._knowledge = knowledge
@@ -176,6 +184,13 @@ class SourceInputs:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No running tool turn of this connector reads that input.",
+            )
+        # The token was issued at the send; whether its host may still read is asked now.
+        if await self._access.ended(turn_id, sent_before=True):
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "The turn's host may no longer read this project.",
+                details={"reason": "project_access_ended"},
             )
         return request, request.run.inputs[input_name].value
 

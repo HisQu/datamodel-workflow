@@ -843,7 +843,9 @@ up to 128 frozen references. `POST <url>/<input>` with `{"units":[reference,…]
 only cache misses, at most 128 requested units and 4 MiB of text per response. A unit is
 at most 1 MiB. Every requested reference must belong to that input's immutable manifest,
 including references beyond the current response's byte budget. The service checks the
-assigned connector, dispatched/running turn, input selector provenance and bindings.
+assigned connector, dispatched/running turn, input selector provenance and bindings, and
+asks module A whether the turn's host may still read the project; once not, the read is
+refused and the turn ends (threads.md T-11).
 
 Local departure from E-8: this slice reuses the existing turn-scoped upload grant for
 the read URL. It expires and is revoked by the existing turn lifecycle; a new dispatch
