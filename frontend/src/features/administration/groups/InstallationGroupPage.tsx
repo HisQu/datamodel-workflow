@@ -28,7 +28,7 @@ export default function InstallationGroupPage() {
   const group = list.groups.find((listed) => listed.groupId === groupId);
   const back = appPaths.administrationGroups();
   return (
-    <div className="max-w-6xl">
+    <>
       <GroupScreen
         list={list}
         groupId={groupId}
@@ -44,6 +44,6 @@ export default function InstallationGroupPage() {
           <p>{t("access.deleteInstallationExplained")}</p>
         </ConfirmAction>
       ) : null}
-    </div>
+    </>
   );
 }

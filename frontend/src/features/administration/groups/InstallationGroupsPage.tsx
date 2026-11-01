@@ -28,7 +28,7 @@ export default function InstallationGroupsPage() {
   const list = state.value;
   const namer = groupNamer(t, list);
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <GroupList
         list={list}
         namer={namer}

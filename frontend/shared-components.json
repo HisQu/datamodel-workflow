@@ -152,11 +152,6 @@
     },
     {
       "check": "page-width",
-      "file": "features/administration/GroupsPage.tsx",
-      "reason": "The group tree and its administration forms share a private max-w-4xl page root. CP-09's PageFrame in ui/layout takes that framing while the group hierarchy stays here."
-    },
-    {
-      "check": "page-width",
       "file": "features/administration/InstallationSettingsPage.tsx",
       "reason": "The loaded installation-settings form chooses max-w-4xl at its root. CP-09's PageFrame in ui/layout replaces that form-page width and spacing."
     },
@@ -264,11 +259,6 @@
       "check": "page-width",
       "file": "projects/list/AllProjectsPage.tsx",
       "reason": "All projects uses max-w-2xl and local padding for the project list and create action. CP-09's PageFrame in ui/layout replaces that root's independently selected list-page width."
-    },
-    {
-      "check": "page-width",
-      "file": "projects/settings/ProjectSettingsPage.tsx",
-      "reason": "The project's settings, members, rules and danger zone share a max-w-4xl root with private spacing. CP-09's PageFrame in ui/layout takes this settings-page width and outer padding."
     },
     {
       "check": "page-width",
@@ -509,6 +499,11 @@
       "check": "request-lifecycle",
       "file": "serverStatus/NewerBuildNotice.tsx",
       "reason": "The visible tab checks for a newer served app build every five minutes and on focus, alongside the app-build event listener. NewerBuildNotice and serverStatus/appBuild own that update-notice policy; reusable request/poll lifecycle belongs in shared/loading/ under CP-07."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "ui/feedback/UndoNotice.tsx",
+      "reason": "The undo notice leaves ten seconds after its message changes and makes no request. UndoNotice owns this display clock, as ReviewWorking and TurnControls own theirs; requests stay with shared/loading/useLoad and shared/state/useSubmission."
     }
   ],
   "checks": [
