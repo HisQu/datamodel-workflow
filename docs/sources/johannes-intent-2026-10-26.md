@@ -2259,3 +2259,12 @@ groups, curators by kind, a combined-check panel):
 Right after, about 02:59:
 
 > it just needs to be as simple and intuitive as possible, The less actions it needs to get what you want the better
+
+To the orchestrator, 1 Nov, about 03:13, quoting its question "Do invited people need approval? I recommend a
+setting, with no approval by default.":
+
+> i also answered that previously already, you need to be ble  to invite people from a permission setting context so they get autoassigned that permission group so they won't need approval obviously, if they were invited
+
+Quoting "ask to contribute":
+
+> what do you mena by that?
