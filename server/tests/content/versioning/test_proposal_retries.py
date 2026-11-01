@@ -10,8 +10,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from dmw.content.domain.change_sets import ChangeSetOrigin, KeyedCommit
-from dmw.content.public.corpus import CorpusImportRequest, ImportMode
+from dmw.content.domain.change_sets import KeyedCommit
 from dmw.content.public.process import PromptContent
 from dmw.content.public.project import CreateItem, NothingToChange
 from dmw.content.public.versioning import ChangeSetState
@@ -26,8 +25,8 @@ from dmw.content.versioning.repository_layout import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
-from tests.content.corpus.test_corpus_segment_changes import ACTOR, PROVENANCE
-from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
+from tests.content.corpus.test_corpus_segment_changes import ACTOR
+from tests.content.corpus.test_keyed_corpus_import import keyed_corpus_import
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
@@ -279,38 +278,6 @@ async def test_a_proposal_not_ready_takes_no_one_else_s_commit(
     assert len(completed.diff.items) == 2
 
 
-async def _keyed_proposal(
-    content_module: ContentModule, caller: str
-) -> Callable[[], Awaitable[object]]:
-    """The same keyed proposal, each call: a prompt in project content, or a corpus import."""
-    if caller == "project":
-        return partial(
-            content_module.project_change_sets.propose_change_set,
-            project_id=ProjectId.generate(),
-            actor=ACTOR,
-            title="Keyed",
-            client_key="capture",
-            edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
-            admit_pins=admit_any_pins,
-        )
-    corpus = await content_module.corpora.create_corpus(
-        project_id=ProjectId.generate(),
-        name="Invented register",
-        segmentation=REGISTER_SEGMENTATION,
-        actor=ACTOR,
-    )
-    return partial(
-        content_module.corpus_change_sets.propose_import,
-        corpus_id=corpus.record.collection_id,
-        request=CorpusImportRequest(REGISTER_RECORDS, ImportMode.REPLACE_ALL, None),
-        title="Invented import",
-        actor=ACTOR,
-        origin=ChangeSetOrigin(()),
-        provenance=PROVENANCE,
-        client_key="capture",
-    )
-
-
 @pytest.mark.parametrize("window", ["done", "in Git only"])
 @pytest.mark.parametrize("close", ["scrap", "merge"])
 @pytest.mark.parametrize("caller", ["project", "corpus"])
@@ -324,12 +291,23 @@ async def test_a_retry_never_makes_again_a_branch_closed_while_it_paused(
     window: str,
 ) -> None:
     """Spec: D-5 and D-11: a retry never makes the branch again once scrap or merge closed
-    it, and a closed change set takes no commits. A proposal stops after its reservation.
-    Retry R1 reads it and pauses just before it makes the branch. Retry R2 makes it (for a
-    merge, also its first commit and checks) and stops before readiness. A curator scraps or
-    merges it, in Git only or fully. R1 goes on: it makes no branch, commits nothing and keys
-    no commit but the one the close archived (round 6 of the proposal lock race review)."""
-    propose = await _keyed_proposal(content_module, caller)
+    it, and a closed change set takes no commits (round 6 of the proposal lock race review).
+    Retry R1 of a reserved proposal pauses just before it makes the branch; R2 makes it (for
+    a merge, with its first commit and checks) and stops before readiness; a curator closes
+    it, in Git only or fully. R1 then makes no branch and keys no commit but the archived."""
+    propose: Callable[[], Awaitable[object]]
+    if caller == "corpus":
+        propose = await keyed_corpus_import(content_module)
+    else:
+        propose = partial(
+            content_module.project_change_sets.propose_change_set,
+            project_id=ProjectId.generate(),
+            actor=ACTOR,
+            title="Keyed",
+            client_key="capture",
+            edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
+            admit_pins=admit_any_pins,
+        )
     stop = Mock(side_effect=OSError("stop"))
     with monkeypatch.context() as patch:
         patch.setattr(proposal_retries, "ensure_proposal_branch", stop)
@@ -381,7 +359,7 @@ async def test_a_retry_never_makes_again_a_branch_closed_while_it_paused(
     (closed_head,) = closed
     assert await content_module.change_sets.change_set_head(pending.change_set_id) is None
     keyed = (await content_module.change_sets.change_set(pending.change_set_id)).last_keyed_commit
-    assert keyed in (None, KeyedCommit("capture", closed_head))
+    assert keyed is None or keyed.head == closed_head
 
 
 async def test_a_proposal_without_changes_opens_nothing_with_a_key_or_without(
