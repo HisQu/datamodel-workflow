@@ -306,9 +306,14 @@ def up(installation: Installation) -> int:
     return compose(installation, ["up", "--build", "--detach", "--wait", "--remove-orphans"])
 
 
-def print_setup_token(installation: Installation) -> int:
+def setup_token(installation: Installation) -> str:
+    """The installation's first-administrator setup token; empty once the setup is closed."""
     configuration = tomllib.loads(installation.server_configuration.read_text(encoding="utf-8"))
-    token = configuration.get("accounts", {}).get("first_administrator_setup_token", "")
+    return str(configuration.get("accounts", {}).get("first_administrator_setup_token", ""))
+
+
+def print_setup_token(installation: Installation) -> int:
+    token = setup_token(installation)
     if not token:
         _say("The setup is closed: accounts.first_administrator_setup_token is empty.")
         return 1

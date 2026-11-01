@@ -2250,3 +2250,37 @@ parent model turn) upstream to pingdotgg/t3code:
 
 > a Sol Subagent that has to respect the contribution rules
 > -> and you can try to lend a helpign hand to the process improver thread to come up with a robust design
+
+To the orchestrator, 1 Nov, about 02:58, after seeing the permissions redesign (five tabs, fixed roles for people and
+groups, curators by kind, a combined-check panel):
+
+> ok where do i set permissions for what all members in a certai ngroup get and priority of groupos who is over who. It eneds to be at least as gooed as discords permission ssstem, but preferably better than teamspeaks
+
+Right after, about 02:59:
+
+> it just needs to be as simple and intuitive as possible, The less actions it needs to get what you want the better
+
+To the orchestrator, 1 Nov, about 03:13, quoting its question "Do invited people need approval? I recommend a
+setting, with no approval by default.":
+
+> i also answered that previously already, you need to be ble  to invite people from a permission setting context so they get autoassigned that permission group so they won't need approval obviously, if they were invited
+
+Quoting "ask to contribute":
+
+> what do you mena by that?
+
+About 03:16, after the orchestrator explained "Ask for access" (a blocked person sees why, and asks with one click;
+the project's administrators grant it by picking a group):
+
+> II that is built, than only if there is a single source of truth and not like spread all over the palce for every single location where that could occur and single fixes. If built right it should be one unified way of getting this oin so it can be turned on/off as a feature by just switching a single boolean somewhere and not have custom code all over the place
+
+About 03:17:
+
+> single source of truth design overall could be improved i feel
+
+About 03:54, answering the orchestrator's three numbered items on permissions revision 3 (1: sign off the model as
+a whole, with its spec and ADR changes, built in slices with the stored model and its migration first; 2: PD-3 (b),
+a project narrows an installation group per permission, "as in the installation", "on here" or "off here"; 3: the
+deploy doesn't wait for the redesign):
+
+> signing off the recommendationd on perm changes
