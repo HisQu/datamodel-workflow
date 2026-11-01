@@ -89,8 +89,9 @@ def create(origin: str, setup_token: str) -> Accounts:
     return Accounts(administrator=administrator, historian=historian, historian_id=historian_id)
 
 
-def add_member(origin: str, accounts: Accounts, project_name: str, role: str) -> None:
-    """Konrad joins the project in that role."""
+def add_member(origin: str, accounts: Accounts, project_name: str, system_group: str) -> None:
+    """Konrad joins the project's own group of that `system` value (permissions revision 3: a
+    project's roles became its starter groups, and a person joins a group, not a role)."""
     token = session_token(origin, accounts.administrator)
     projects = api(origin, "GET", "/projects", None, token)
     found = [
@@ -102,8 +103,21 @@ def add_member(origin: str, accounts: Accounts, project_name: str, role: str) ->
         message = f"the seed made no single project named {project_name}"
         raise SandboxError(message)
     project_id = text_at(found[0], "id")
-    member = {"user_id": accounts.historian_id, "role": role}
-    api(origin, "POST", f"/projects/{project_id}/members", member, token)
+    access = api(origin, "GET", f"/projects/{project_id}/access", None, token)
+    listed = access.get("groups", []) if isinstance(access, dict) else []
+    groups = [
+        group
+        for group in listed
+        if isinstance(group, dict)
+        and group.get("system") == system_group
+        and group.get("project_id") == project_id
+    ]
+    if len(groups) != 1:
+        message = f"{project_name} has no single own group {system_group}"
+        raise SandboxError(message)
+    group_id = text_at(groups[0], "group_id")
+    member = {"user_id": accounts.historian_id}
+    api(origin, "POST", f"/accounts/groups/{group_id}/members", member, token)
 
 
 def session_token(origin: str, account: Account) -> str:
