@@ -86,11 +86,32 @@ def _write(root: Path, relative: str, text: str) -> None:
             "ENABLED = False\n",
             1,
         ),
+        (  # A leaf two settings share names neither; a tool's own timeout stays its own.
+            "config-default-copy",
+            "tools/fictional/upload.py",
+            "ACCOUNTS_EMAIL_REQUEST_TIMEOUT_SECONDS = 10\n",
+            "REQUEST_TIMEOUT_SECONDS = 10\n",
+            1,
+        ),
+        (  # A two-word leaf is too generic to name its one setting alone.
+            "config-default-copy",
+            "tools/fictional/fetch.py",
+            "DATA_RESEARCHSPACE_TIMEOUT_SECONDS = 30\n",
+            "TIMEOUT_SECONDS = 30\n",
+            1,
+        ),
         (
             "sidecar-write",
             "server/src/dmw/content/git_host/connection_records.py",
             "staged.replace(path)\n",
             'text = text.replace("old", "new")\n',
+            1,
+        ),
+        (  # Only `Path.replace(target)` takes one positional argument.
+            "sidecar-write",
+            "server/src/dmw/content/git_host/connection_records.py",
+            "staged.replace(path)\n",
+            "when = when.replace(tzinfo=UTC)\ntext = text.replace(*pair)\n",
             1,
         ),
         (
@@ -131,7 +152,10 @@ def test_a_past_site_is_refused_and_its_look_alike_is_allowed(
         "server/src/dmw/kernel/configuration_defaults.toml",
         "[content.corpus]\nmaximum_document_characters = 1000000\n"
         "[threads.preparation]\nestimated_characters_per_token = 4\n"
-        "[threads.memories]\nenabled = true\n",
+        "[threads.memories]\nenabled = true\n"
+        "[accounts.email]\nrequest_timeout_seconds = 10\n"
+        "[content.hosting]\nrequest_timeout_seconds = 10\n"
+        "[data.researchspace]\ntimeout_seconds = 30\n",
     )
     _write(tmp_path, relative, look_alike)
     assert not {key for key in check.find(tmp_path) if key[0] == rule}
