@@ -20,9 +20,17 @@ from dmw.accounts.domain.group_management import (
     newly_given,
     scope_list,
 )
-from dmw.accounts.domain.permission_sets import SystemGroup
-from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
+from dmw.accounts.domain.permission_sets import PERMISSION_ACTIONS, SystemGroup
+from dmw.accounts.domain.permissions import (
+    ACTION_RESOURCE_KINDS,
+    Action,
+    InstallationResource,
+    ItemResource,
+    ProjectResource,
+    ResourceKind,
+)
 from dmw.kernel.action_decisions import ActionDecision, PermissionRefusal
+from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -32,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_sets import Grant
     from dmw.accounts.domain.permission_state import PermissionState
+    from dmw.accounts.domain.permissions import Resource
     from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.ids import ProjectId, UserId
 
@@ -61,6 +70,46 @@ class Person:
     user_id: UserId
     administrator: bool
     """In the installation's Administrators."""
+
+
+def lacks(
+    state: PermissionState, person: Person, grant: Grant, project: ProjectFacts | None
+) -> bool:
+    """Whether `assess` refuses them some action for lack of exactly this grant, in the project
+    or at the installation: what a request may ask for. An installation's administrator lacks
+    no installation permission, yet may lack Propose or Curate in a project."""
+    subject = Subject(
+        user_id=person.user_id, administrator=person.administrator, installation=False
+    )
+    installation = state.installation_holdings(person.user_id)
+    for action in PERMISSION_ACTIONS.get(grant.permission, frozenset()):
+        kind = ACTION_RESOURCE_KINDS[action]
+        resource: Resource
+        if kind is ResourceKind.INSTALLATION:
+            resource = InstallationResource()
+        elif project is None:
+            continue
+        elif kind is ResourceKind.PROJECT:
+            resource = ProjectResource(project.project_id)
+        elif grant.kind is not None:
+            # Any item of the kind: one item's own curators don't make the kind's.
+            resource = ItemResource(project.project_id, grant.kind, ItemId.generate())
+        else:
+            continue
+        in_project = project if kind is not ResourceKind.INSTALLATION else None
+        decision = assess(
+            subject,
+            action,
+            resource,
+            project=in_project,
+            project_holdings=None
+            if in_project is None
+            else state.project_holdings(person.user_id, in_project.project_id),
+            installation_holdings=installation,
+        )
+        if decision.refusal is not None and decision.refusal.missing == grant:
+            return True
+    return False
 
 
 def reads_project(state: PermissionState, person: Person, project: ProjectFacts) -> bool:

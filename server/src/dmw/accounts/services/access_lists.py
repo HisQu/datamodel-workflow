@@ -57,8 +57,8 @@ class PersonPanelView:
     user: User
     groups: Mapping[GroupId, Group]
     managers: tuple[User, ...]
-    """The active people in the panel's manager groups, the person aside: who may change
-    their access here (C12)."""
+    """The active people in the panel's manager groups, which rank above the person's own: who
+    may change their access here (C12)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -135,7 +135,7 @@ class AccessListService:
             managers=tuple(
                 account
                 for account in await self._storage.users.list_joinable()
-                if account.id in reached and account.id != user.id
+                if account.id in reached
             ),
         )
 

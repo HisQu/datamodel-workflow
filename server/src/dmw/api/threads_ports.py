@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
     from datetime import timedelta
 
-    from dmw.accounts import AccountsModule, GitHubRepositoryWriter, Principal, ScopedTokenGrant
+    from dmw.accounts import AccountsModule, GitHubRepositoryWriter, ScopedTokenGrant
     from dmw.content import ContentModule
     from dmw.content.public.project import ItemLocation, PreparedRelease
     from dmw.content.public.reviews import ReviewDecisionKind
@@ -47,7 +47,6 @@ if TYPE_CHECKING:
         Publication,
         VersionRequest,
     )
-    from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.ids import AgentSessionKey, ProjectId, ThreadId, UserId
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
@@ -265,88 +264,6 @@ class AccountsProjectReaders:
         return principal is not None and await self._accounts.access.can(
             principal, Action.READ_PROJECT, ProjectResource(project_id)
         )
-
-
-@final
-class AccountsPeoplePermissions:
-    """Module A's facts about people in a project's Runs, as the routes ask them: comment and
-    proposal rights, and curating a change set review's items (ADR-0026-D7)."""
-
-    __slots__ = ("_accounts", "_content")
-
-    def __init__(self, accounts: AccountsModule, content: ContentModule) -> None:
-        self._accounts = accounts
-        self._content = content
-
-    async def may_comment(
-        self, project_id: ProjectId, people: Collection[UserId]
-    ) -> frozenset[UserId]:
-        return await self._permitted(Action.COMMENT, project_id, people)
-
-    async def may_propose(
-        self, project_id: ProjectId, people: Collection[UserId]
-    ) -> frozenset[UserId]:
-        return await self._permitted(Action.PROPOSE_CHANGE, project_id, people)
-
-    async def missing_remedies(
-        self,
-        project_id: ProjectId,
-        *,
-        lacking_comment: Collection[UserId],
-        lacking_propose: Collection[UserId],
-    ) -> tuple[Mapping[UserId, AccessRemedy], Mapping[UserId, AccessRemedy]]:
-        refused: dict[Principal, list[Action]] = {}
-        for user_id in {*lacking_comment, *lacking_propose}:
-            principal = await self._accounts.users.active_principal(user_id)
-            if principal is not None:
-                refused[principal] = [
-                    action
-                    for action, lacking in (
-                        (Action.COMMENT, lacking_comment),
-                        (Action.PROPOSE_CHANGE, lacking_propose),
-                    )
-                    if user_id in lacking
-                ]
-        remedies = await self._accounts.access.people_remedies(project_id, refused)
-        return (
-            {
-                user_id: found[Action.COMMENT]
-                for user_id, found in remedies.items()
-                if Action.COMMENT in found
-            },
-            {
-                user_id: found[Action.PROPOSE_CHANGE]
-                for user_id, found in remedies.items()
-                if Action.PROPOSE_CHANGE in found
-            },
-        )
-
-    async def _permitted(
-        self, action: Action, project_id: ProjectId, people: Collection[UserId]
-    ) -> frozenset[UserId]:
-        found: set[UserId] = set()
-        for user_id in people:
-            principal = await self._accounts.users.active_principal(user_id)
-            if principal is not None and await self._accounts.access.can(
-                principal, action, ProjectResource(project_id)
-            ):
-                found.add(user_id)
-        return frozenset(found)
-
-    async def curating(
-        self, project_id: ProjectId, people: Collection[UserId], items: Sequence[ItemLocation]
-    ) -> frozenset[UserId]:
-        found: set[UserId] = set()
-        for user_id in people:
-            principal = await self._accounts.users.active_principal(user_id)
-            if principal is None:
-                continue
-            caller = ContentCaller(
-                principal=principal, accounts=self._accounts, content=self._content
-            )
-            if await caller.coverage_of(project_id, items):
-                found.add(user_id)
-        return frozenset(found)
 
 
 @final

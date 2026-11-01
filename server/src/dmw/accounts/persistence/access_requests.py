@@ -173,23 +173,5 @@ class AccessRequestRepository:
             },
         )
 
-    async def reopen(self, request_id: AccessRequestId, *, decided_by: UserId) -> bool:
-        """Undo a grant whose joining failed: back to pending, if it is still that grant."""
-        return await self._collection.update_one(
-            {
-                "_id": request_id.value,
-                "stored_state": AccessRequestState.GRANTED.value,
-                "decided_by": decided_by.value,
-            },
-            {
-                "$set": {
-                    "stored_state": AccessRequestState.PENDING.value,
-                    "decided_by": None,
-                    "decided_at": None,
-                    "granted_through": None,
-                }
-            },
-        )
-
     async def delete_all_in(self, project_id: ProjectId) -> int:
         return await self._collection.delete_many({"project_id": project_id.value})

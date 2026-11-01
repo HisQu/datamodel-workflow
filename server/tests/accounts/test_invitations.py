@@ -13,6 +13,7 @@ from dmw.accounts import (
     AccountRole,
     DisplayName,
     GroupName,
+    InvitationPreview,
     InvitationState,
     InvitationTerms,
     InvitedMembership,
@@ -344,6 +345,13 @@ async def test_a_stored_invitation_with_a_role_joins_that_roles_starter_group(
     )
     async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
         assert await MongoAccountRecords(connection).invitations.insert(stored, token.digest())
+    # Its link and the listing name the starter group it brings, as they name a group carried
+    # (54e48bc01).
+    preview = await accounts.invitations.preview(token)
+    assert isinstance(preview, InvitationPreview)
+    assert preview.joins == ("Readers",)
+    (offer,) = await accounts.invitations.list_invitations(principal_of(administrator), project.id)
+    assert offer.group_names == ("Readers",)
 
     accepted = await accounts.invitations.accept(
         token, password=PASSWORD, display_name=DisplayName("Old Reader")

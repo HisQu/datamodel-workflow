@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.access_remedies import Person, served
 from dmw.accounts.domain.assessment import ProjectFacts, Subject, assess
 from dmw.accounts.domain.groups import GroupCurationReference
-from dmw.accounts.domain.permission_sets import PERMISSION_OF_ACTION, Grant, Permission
+from dmw.accounts.domain.permission_sets import Grant, Permission
 from dmw.accounts.domain.permissions import (
     ACTION_RESOURCE_KINDS,
     Action,
@@ -133,29 +133,37 @@ class AccessControl:
     async def people_remedies(
         self, project_id: ProjectId, refused: Mapping[Principal, Sequence[Action]]
     ) -> dict[UserId, dict[Action, AccessRemedy]]:
-        """What would open each person's refused project actions, over one read: for the
-        viewer sections module C sends many followers at once."""
-        wanted = {
-            action: Grant(PERMISSION_OF_ACTION[action])
-            for actions in refused.values()
-            for action in actions
-        }
+        """What would open each person's refused project actions, over one read of the
+        state: for the viewer sections module C sends many followers at once. Each remedy is
+        for the grant `assess` says is missing, as the REST read serves it."""
+        state = await self._reader.whole()
+        resource = ProjectResource(project_id)
+        missing: dict[Principal, dict[Action, Grant]] = {}
+        for principal, actions in refused.items():
+            decisions = await self._assessed(
+                principal, [(action, resource) for action in actions], project_id, state
+            )
+            missing[principal] = {
+                decision.action: decision.refusal.missing
+                for decision in decisions
+                if decision.refusal is not None and decision.refusal.missing is not None
+            }
         named = await self._remedies.named(
             (
                 Person(
                     user_id=principal.user_id,
                     administrator=principal.account_role is AccountRole.ADMINISTRATOR,
                 )
-                for principal in refused
+                for principal in missing
             ),
-            wanted.values(),
+            {grant for grants in missing.values() for grant in grants.values()},
             project=await self.project_facts(project_id),
         )
         return {
             principal.user_id: {
-                action: named[principal.user_id][wanted[action]] for action in actions
+                action: named[principal.user_id][grant] for action, grant in grants.items()
             }
-            for principal, actions in refused.items()
+            for principal, grants in missing.items()
             if principal.user_id in named
         }
 
