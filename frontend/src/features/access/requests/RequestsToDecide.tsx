@@ -82,18 +82,18 @@ function RequestRow({ decidable, projectId, namer, onDecided }: RequestRowProps)
   // Groups by the list's names, DMW's own in the reader's language (Sol critique C2).
   const groupName = (offer: RequestOffer) => namer.name(offer.groupId, offer.name);
   return (
-    // Wide: the request, then what granting adds and the actions on one line. Narrow: each on its
-    // own line, the request first (Sol critique C1).
-    <li className="app-card grid gap-2 px-4 py-2 text-sm lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3">
+    // The request on its own line, then what granting adds and the actions, at every width and in
+    // every language, so a long request or a long group name never squeezes it (Sol critique C1).
+    <li className="app-card grid gap-2 px-4 py-2 text-sm">
       <p className="min-w-0">
         <span className="font-semibold">{requesterName}</span>
         {` ${t("access.requests.asks", { permission: needText(t, request.needs) })}`}
         {request.reason === "" ? null : <span className="app-text-muted">{` · ${t("access.requests.reason", { reason: request.reason })}`}</span>}
       </p>
-      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+      <div className="flex flex-wrap items-center gap-2">
       {least === undefined ? null : (
         <>
-          <span className="app-text-muted w-full text-xs lg:w-auto">{adds(least)}</span>
+          <span className="app-text-muted text-xs">{adds(least)}</span>
           <AppButton variant="primary" size="sm" disabled={pending} onClick={() => { grant(least); }}>{t("access.addTo", { group: groupName(least) })}</AppButton>
         </>
       )}
@@ -119,7 +119,7 @@ function RequestRow({ decidable, projectId, namer, onDecided }: RequestRowProps)
         {t("access.requests.decline")}
       </AppButton>
       </div>
-      {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="lg:col-span-2" /> : null}
+      {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
     </li>
   );
 }
