@@ -115,11 +115,11 @@ def sidecar_write_sites(path: Path) -> Iterator[int]:
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
             continue
-        # `Path.replace(target)` takes one positional argument; `str.replace` two, and
-        # `datetime.replace` keywords.
+        # `Path.replace(target)` takes one argument, by position or as `target=`; `str.replace`
+        # two, and `datetime.replace` other keywords.
         one_target = (
             len(node.args) == 1 and not node.keywords and not isinstance(node.args[0], ast.Starred)
-        )
+        ) or (not node.args and [keyword.arg for keyword in node.keywords] == ["target"])
         replace = node.func.attr == "replace" and (
             one_target or getattr(node.func.value, "id", None) == "os"
         )
