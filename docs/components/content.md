@@ -451,6 +451,13 @@ proposals are marked complete too. A transient Git lock conflict may be retried 
 same key. Permission checks still run at each HTTP or MCP call. This uses the creation
 path itself; an origin lookup would leave a race between lookup and creation.
 
+A change set whose keyed proposal is not ready takes no commit but the proposal's own
+first write; another writer's commit on it gets `content_version_conflict` (HTTP 409) with
+`proposal_ready: false`. An edit that would change nothing adds no commit and never
+reaches this rule. A retry admits the proposal's first write only while the change set,
+read again, is open for commits, and never makes its branch again once scrap or merge
+closed it. The process ontology move leaves such a change set to its proposal's retry.
+
 ### D-12 · Triple-level diff
 
 The diff of a change set compares the merge base of `main` and the change-set head with
