@@ -22,6 +22,16 @@ if TYPE_CHECKING:
 SMALL_CHANGE_LINES: Final = 100  # D2: a code change under this many hand-written lines is L1
 INTEGRATION_REF: Final = "origin/v2"
 SERVER_SOURCE: Final = PurePosixPath("server/src/dmw")
+# Seed data no mirrored folder reaches, and the end-to-end test that loads it: the library's
+# process shapes and questions run as the semantic gate only there (PG-3, PG-5, ADR-0021; S5's
+# finding at e11ebfec8, 31 Oct 2026).
+SEED_TESTS: Final = (
+    ("server/seed/library/items/shapes/", "tests/seeding/test_process_checks_gate.py"),
+    (
+        "server/seed/library/items/competency-questions/",
+        "tests/seeding/test_process_checks_gate.py",
+    ),
+)
 # A justfile line or recipe naming the gate, verify (`_verify` too), the static checks or workers.
 GATE_WORDS: Final = re.compile(
     rf"(?<![\w-])_?(gate|verify|check[-_]leaves|CHECK_WORKERS|{CHECK_RECIPE}|"
@@ -196,19 +206,25 @@ def _names_the_gate(line: str) -> bool:
 
 
 def _focused_tests(paths: list[str], server_tests: frozenset[str]) -> tuple[str, ...]:
-    """Changed test modules, and the test folders that mirror changed server modules."""
+    """Changed test modules, the test folders that mirror changed server modules, and the tests
+    of changed seed data (SEED_TESTS)."""
     folders = {str(PurePosixPath(test).parent) for test in server_tests}
     mirrored = folders & {
         f"tests/{PurePosixPath(path).parent.relative_to(SERVER_SOURCE)}"
         for path in paths
         if PurePosixPath(path).is_relative_to(SERVER_SOURCE) and path.endswith(".py")
     }
-    modules = {
+    changed = {
         test
         for path in paths
         if (test := path.removeprefix("server/")) in server_tests
         and PurePosixPath(test).name.startswith("test_")
-        and not any(test.startswith(f"{folder}/") for folder in mirrored)
+    }
+    seeded = {test for path in paths for seed, test in SEED_TESTS if path.startswith(seed)}
+    modules = {
+        test
+        for test in changed | seeded
+        if test in server_tests and not any(test.startswith(f"{folder}/") for folder in mirrored)
     }
     return tuple(sorted(mirrored | modules))
 
@@ -337,6 +353,12 @@ def plan_text(found: Classification) -> str:
         lines.append("  An editorial-only ontology change is not told apart yet.")
     if found.floor:
         lines.append(f"  At least L2, a dependency change: {_listed(found.floor)}")
+    # Why a seeded test is in the focused lane, which no path of the change names (Sol r3).
+    lines += [
+        f"  Focused {test}: it loads the changed {seed}"
+        for seed, test in SEED_TESTS
+        if test in found.focused_tests and any(file.path.startswith(seed) for file in change.files)
+    ]
     lines += [
         f"What {found.level.name} asks:",
         *(f"  {aspect}: {phrases[found.level]}." for aspect, phrases in DEPTHS.items()),
