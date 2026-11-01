@@ -10,7 +10,7 @@ import ReviewRequests from "./ReviewRequests";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ askForReview: vi.fn(), declineReviewRequest: vi.fn(), withdrawReviewRequest: vi.fn() }));
-vi.mock("../../../api/curatorsApi", () => ({ listCuratorAssignments: vi.fn().mockResolvedValue([]) }));
+vi.mock("../../../api/access/accessApi", () => ({ listItemReviewers: vi.fn().mockResolvedValue([]) }));
 
 const UNIT: ReviewUnit = { key: "unit-1", kind: "conversation", digest: "d", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0 };
 const REQUEST: ReviewRequest = {

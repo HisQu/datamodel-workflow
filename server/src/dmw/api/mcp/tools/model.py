@@ -4,7 +4,7 @@ version, read in parts."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, Self, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, Self, override
 
 from pydantic import Field, JsonValue
 
@@ -26,8 +26,6 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.content.public.project import Edge, OntologyTerm
-
-LISTING_PAGE: Final = 200
 
 
 class OntologyModuleVersion(McpToolSchema):
@@ -375,39 +373,35 @@ class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
         wanted = min(arguments.limit, context.settings.maximum_search_results)
         needle = (arguments.query or "").casefold()
         cards: list[QuestionCard] = []
-        offset = 0
-        while len(cards) < wanted:
-            page = await project_content.list_items(version, offset=offset, limit=LISTING_PAGE)
-            for item in page.items:
-                if item.kind is not ProjectItemKind.COMPETENCY_QUESTION or len(cards) >= wanted:
-                    continue
-                opened = await project_content.open_item(item.reference)
-                if not isinstance(opened, CompetencyQuestionVersion):
-                    continue
-                question = opened.content
-                if arguments.tags and not set(arguments.tags) & set(question.tags):
-                    continue
-                if needle and needle not in question.question.casefold():
-                    continue
-                cards.append(
-                    QuestionCard(
-                        question_ref=str(item.reference),
-                        question=question.question,
-                        tags=list(question.tags),
-                        sparql=question.sparql if arguments.include_sparql else None,
-                        example_answer=question.example_answer,
-                        expected_result=(
-                            question.expected_result.model_dump(mode="json")
-                            if question.expected_result is not None
-                            else None
-                        ),
-                        inference=question.inference.value,
-                        graph=question.graph.value,
-                        test_data=question.test_data,
-                    )
+        async for item in project_content.iter_items(version):
+            if item.kind is not ProjectItemKind.COMPETENCY_QUESTION:
+                continue
+            opened = await project_content.open_item(item.reference)
+            if not isinstance(opened, CompetencyQuestionVersion):
+                continue
+            question = opened.content
+            if arguments.tags and not set(arguments.tags) & set(question.tags):
+                continue
+            if needle and needle not in question.question.casefold():
+                continue
+            cards.append(
+                QuestionCard(
+                    question_ref=str(item.reference),
+                    question=question.question,
+                    tags=list(question.tags),
+                    sparql=question.sparql if arguments.include_sparql else None,
+                    example_answer=question.example_answer,
+                    expected_result=(
+                        question.expected_result.model_dump(mode="json")
+                        if question.expected_result is not None
+                        else None
+                    ),
+                    inference=question.inference.value,
+                    graph=question.graph.value,
+                    test_data=question.test_data,
                 )
-            offset += len(page.items)
-            if not page.items or offset >= page.total_item_count:
+            )
+            if len(cards) >= wanted:
                 break
         return ToolResult(
             output=QuestionsOutput(content_version=str(version), questions=cards),

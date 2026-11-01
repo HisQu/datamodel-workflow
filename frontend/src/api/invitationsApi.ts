@@ -1,3 +1,4 @@
+import { PERMISSIONS, type Permission } from "./access/accessModel";
 import { ACCOUNT_ROLES, type AccountRole } from "./accountsApi";
 import { addProcessTerms, readProcessTerms, type ProcessTerms } from "./content/processTermWords";
 import { enumMembers, type ApiSchema } from "./apiSchema";
@@ -56,11 +57,11 @@ export interface InvitationOffer {
 export interface InvitationPreview extends InvitationOffer {
   /** In the invited project; `null` without one. */
   readonly holding: {
-    /** The strongest of the invitation's role and its groups'. */
-    readonly role: ProjectRole;
-    /** The groups that give that role. */
-    readonly roleThrough: readonly string[];
+    /** What they may do there, Curate aside (accounts.md GS-2), in screen order. */
+    readonly permissions: readonly Permission[];
     readonly curatedKinds: readonly string[];
+    /** The groups that give something there, by name. */
+    readonly groups: readonly string[];
   } | null;
   /** Every group they join, the default ones included. */
   readonly joins: readonly string[];
@@ -143,12 +144,11 @@ function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {
 }
 
 function decodeOfferedHolding(holding: JsonObject): NonNullable<InvitationPreview["holding"]> {
-  const role = readOneOf(holding, "role", PROJECT_ROLES);
-  const sources = readArray(holding["sources"], "offered sources", (item) => readObject(item, "offered source"));
+  const granted = new Set(readArray(holding["grants"], "offered grants", (item) => readOneOf(readObject(item, "offered grant"), "permission", PERMISSIONS)));
   return {
-    role,
-    roleThrough: sources.filter((source) => source["role"] === role).map((source) => readString(source, "name")),
+    permissions: PERMISSIONS.filter((permission) => permission !== "curate" && granted.has(permission)),
     curatedKinds: readStringList(holding, "curated_kinds"),
+    groups: readStringList(holding, "groups"),
   };
 }
 

@@ -16,6 +16,8 @@ import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft";
 import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches";
 import { APP_SECTIONS } from "../shell/appSections";
 import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
+import { ALLOWED_BY, BLOCKS, PERMISSIONS, SYSTEM_GROUPS } from "../api/access/accessModel";
+import { PROJECT_PERMISSIONS_BY_CATEGORY } from "../features/access/model/permissionCatalogue";
 import { TURN_STATES } from "../api/threads/threadDecoders";
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
 import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";
@@ -148,6 +150,12 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "workflows.node.kinds": ["sub_workflow", "artifact", "unreadable"],
   "workflows.view.displays": PROCESS_DISPLAYS,
   "permissionHistory.changes": PERMISSION_CHANGES,
+  "access.permissions": PERMISSIONS,
+  "access.short": PERMISSIONS,
+  "access.systemGroups": SYSTEM_GROUPS,
+  "access.blocks": BLOCKS,
+  "access.allowedBy": ALLOWED_BY,
+  "access.categories": PROJECT_PERMISSIONS_BY_CATEGORY.map(({ category }) => category),
   "permissionHistory.roles": ["reader", "contributor", "project_administrator"],
   "ontologyViewer.termKinds": TERM_KINDS,
   "ontologyViewer.restrictions.axioms": RESTRICTION_AXIOMS,

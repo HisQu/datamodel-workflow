@@ -1,6 +1,6 @@
 import { useCallback, useId, useState } from "react";
-import { listInstallationGroups } from "../../api/groupsApi";
 import { useTranslation } from "react-i18next";
+import { readAccessList } from "../../api/access/accessApi";
 import { changeInstallationSettings, readInstallationSettings, type InstallationSettings, type InstallationSettingsRecord } from "../../api/settingsApi";
 import ProjectRulesFields from "../../projects/settings/rules/ProjectRulesFields";
 import GroupChoiceField from "../../projects/settings/groups/GroupChoiceField";
@@ -16,9 +16,11 @@ import Section from "../../ui/forms/Section";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 
 /**
- * `/administration/installation` (accounts.md ST-1): what members may do beyond their
- * project roles, and the rules a new project starts with; each project then chooses within
- * them. Every change needs a reason; the list below says who changed what, when and why.
+ * `/administration/installation` (accounts.md ST-1): how many projects one person may
+ * create, whether a creator curates, the groups new accounts join, how long a deleted project
+ * can be restored, and the rules a new project starts with. Who may create projects and use
+ * the server's keys are group permissions now (Administration › Groups, GS-2). Every change
+ * needs a reason; the list below says who changed what, when and why.
  */
 export default function InstallationSettingsPage() {
   const { t } = useTranslation();
@@ -53,16 +55,12 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
   const limitId = useId();
   const restoreDaysId = useId();
   const readOnly = onChange === undefined;
-  const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
+  const loadGroups = useCallback((signal: AbortSignal) => readAccessList(null, signal), []);
   const { state: groups } = useLoad(loadGroups);
-  const installationGroups = groups.status === "loaded" ? groups.value : [];
+  // People's own groups: DMW's own ones hold everyone or are joined otherwise.
+  const installationGroups = groups.status === "loaded" ? groups.value.groups.filter((group) => group.system === null) : [];
   return (
     <div className="space-y-4 text-sm">
-      <OptionLabel>
-        <input type="checkbox" checked={settings.membersCreateProjects} disabled={readOnly}
-          onChange={(event) => { onChange?.({ ...settings, membersCreateProjects: event.target.checked }); }} />
-        {t("administration.installation.membersCreateProjects")}
-      </OptionLabel>
       <Field id={limitId} label={t("administration.installation.memberProjectLimit")} hint={t("administration.installation.memberProjectLimitHint")} layout="inline">
         {(control) => (
           <input {...control} type="number" min={1} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`} disabled={readOnly}
@@ -79,13 +77,9 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
         {t("administration.installation.creatorCurates")}
       </OptionLabel>
       <GroupChoiceField legend={t("administration.installation.newAccountGroups")} hint={t("administration.installation.newAccountGroupsHint")}
-        none={t("administration.installation.serverKeyGroupsNone")} groupIds={settings.newAccountGroups}
-        groups={installationGroups} offered={null}
+        none={t("administration.installation.noGroups")} groupIds={settings.newAccountGroups}
+        groups={installationGroups}
         onChange={readOnly ? undefined : (newAccountGroups) => { onChange({ ...settings, newAccountGroups }); }} />
-      <GroupChoiceField legend={t("administration.installation.serverKeyGroups")} hint={t("administration.installation.serverKeyGroupsHint")}
-        none={t("administration.installation.serverKeyGroupsNone")} groupIds={settings.serverKeyGroups}
-        groups={installationGroups} offered={null}
-        onChange={readOnly ? undefined : (serverKeyGroups) => { onChange({ ...settings, serverKeyGroups }); }} />
       <Field id={restoreDaysId} label={t("administration.installation.deletedProjectRestoreDays")} hint={t("administration.installation.deletedProjectRestoreDaysHint")} layout="inline">
         {(control) => (
           <DaysInput control={control} days={settings.deletedProjectRestoreDays} disabled={readOnly}
@@ -95,7 +89,7 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
       <div className="space-y-2">
         <p className="app-title font-semibold">{t("administration.installation.newProjects")}</p>
         <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
-        <ProjectRulesFields rules={settings.newProjects} serverKeyGroups={{ groups: installationGroups, approved: new Set(settings.serverKeyGroups) }} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
+        <ProjectRulesFields rules={settings.newProjects} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
       </div>
     </div>
   );

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ListedAccount } from "../../../api/accountAdministrationApi";
-import { addGroupMember, removeGroupMember, type GroupWithMembers } from "../../../api/groupsApi";
+import { addGroupMember, removeGroupMember } from "../../../api/access/accessApi";
+import type { ListedGroup } from "../../../api/access/accessModel";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { groupPathName } from "../../../projects/settings/groups/groupNames";
+import type { GroupNamer } from "../../access/model/groupNames";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { accountStatus } from "./accountStatus";
@@ -15,7 +16,9 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_CONTROL_CLASS } from "../../../ui/styl
 
 interface AccountsTableProps {
   accounts: readonly ListedAccount[];
-  groups: readonly GroupWithMembers[];
+  /** The installation's groups people are put into: every one but Everyone. */
+  groups: readonly ListedGroup[];
+  namer: GroupNamer;
   onChanged: () => void;
 }
 
@@ -25,7 +28,7 @@ interface AccountsTableProps {
  * administrator changes in place (F133, as GitHub's organisation people list). Passwordless
  * historical actors show as history only.
  */
-export default function AccountsTable({ accounts, groups, onChanged }: AccountsTableProps) {
+export default function AccountsTable({ accounts, groups, namer, onChanged }: AccountsTableProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState("");
   const wanted = filter.trim().toLocaleLowerCase();
@@ -49,7 +52,7 @@ export default function AccountsTable({ accounts, groups, onChanged }: AccountsT
             </tr>
           </thead>
           <tbody className="app-divide-y">
-            {shown.map((account) => <AccountRow key={account.userId} account={account} groups={groups} onChanged={onChanged} />)}
+            {shown.map((account) => <AccountRow key={account.userId} account={account} groups={groups} namer={namer} onChanged={onChanged} />)}
           </tbody>
         </table>
       )}
@@ -59,15 +62,17 @@ export default function AccountsTable({ accounts, groups, onChanged }: AccountsT
 
 interface AccountRowProps {
   account: ListedAccount;
-  groups: readonly GroupWithMembers[];
+  groups: readonly ListedGroup[];
+  namer: GroupNamer;
   onChanged: () => void;
 }
 
-function AccountRow({ account, groups, onChanged }: AccountRowProps) {
+function AccountRow({ account, groups, namer, onChanged }: AccountRowProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [adding, setAdding] = useState("");
-  const isIn = (group: GroupWithMembers) => group.members.some((member) => member.userId === account.userId);
+  const isIn = (group: ListedGroup) => group.memberIds.includes(account.userId);
+  const pathName = (group: ListedGroup) => namer.path(pathOf(group, groups));
   const joined = groups.filter(isIn);
   const others = groups.filter((group) => !isIn(group));
   const change = (work: () => Promise<void>) => {
@@ -90,9 +95,9 @@ function AccountRow({ account, groups, onChanged }: AccountRowProps) {
         <div className="flex flex-wrap items-center gap-1">
           {joined.map((group) => (
             <span key={group.groupId} className="inline-flex items-center gap-0.5">
-              <Chip>{groupPathName(group, groups)}</Chip>
+              <Chip>{pathName(group)}</Chip>
               {active ? (
-                <AppButton variant="ghost" size="sm" disabled={state.status === "submitting"} aria-label={t("administration.accounts.takeOut", { group: group.name })}
+                <AppButton variant="ghost" size="sm" disabled={state.status === "submitting"} aria-label={t("administration.accounts.takeOut", { group: namer.name(group.groupId) })}
                   onClick={() => { change(() => removeGroupMember(group.groupId, account.userId)); }}>×</AppButton>
               ) : null}
             </span>
@@ -107,7 +112,7 @@ function AccountRow({ account, groups, onChanged }: AccountRowProps) {
                     if (groupId !== "") change(() => addGroupMember(groupId, account.userId));
                   }}>
                   <option value="">{t("administration.accounts.addToGroup")}</option>
-                  {others.map((group) => <option key={group.groupId} value={group.groupId}>{groupPathName(group, groups)}</option>)}
+                  {others.map((group) => <option key={group.groupId} value={group.groupId}>{pathName(group)}</option>)}
                 </select>
               )}
             </Field>
@@ -117,4 +122,14 @@ function AccountRow({ account, groups, onChanged }: AccountRowProps) {
       </td>
     </tr>
   );
+}
+
+/** The ids from the outermost group around it down to the group itself. */
+function pathOf(group: ListedGroup, groups: readonly ListedGroup[]): readonly string[] {
+  const byId = new Map(groups.map((listed) => [listed.groupId, listed]));
+  const ids = [group.groupId];
+  for (let parent = group.parentId === null ? undefined : byId.get(group.parentId); parent !== undefined && !ids.includes(parent.groupId); parent = parent.parentId === null ? undefined : byId.get(parent.parentId)) {
+    ids.unshift(parent.groupId);
+  }
+  return ids;
 }

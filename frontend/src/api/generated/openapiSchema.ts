@@ -182,11 +182,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The installation's groups with their members (administrators) */
-        get: operations["list_installation_groups_api_accounts_groups_get"];
+        /** The installation's groups, first on top, with what each allows and whom it reaches */
+        get: operations["read_installation_access_api_accounts_groups_get"];
         put?: never;
-        /** Create an installation group, at the top or inside another (administrators) */
+        /** Make an installation group, at the bottom of the list or inside another */
         post: operations["create_installation_group_api_accounts_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/groups/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder the installation's groups; only groups below your highest move */
+        put: operations["reorder_installation_groups_api_accounts_groups_order_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -201,11 +218,48 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Rename a group, or move an installation group */
+        /** Rename a group, or move an installation group into another or to the top */
         put: operations["change_group_api_accounts_groups__group_id__put"];
         post?: never;
-        /** Remove a group, its members and the roles projects give it */
+        /** Remove a group, its members and every project's inclusion of it */
         delete: operations["delete_group_api_accounts_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/groups/{group_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set what a group allows; the server's keys need a reason */
+        put: operations["set_group_grants_api_accounts_groups__group_id__grants_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/groups/{group_id}/member-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accounts to put into a group, matching what was typed (for its managers)
+         * @description Active accounts not in the group yet, whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.
+         */
+        post: operations["suggest_group_members_api_accounts_groups__group_id__member_suggestions_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2519,8 +2573,60 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Everyone with a role here, where it comes from, and what each may do (F133) */
-        get: operations["list_people_with_access_api_projects__project_id__access_get"];
+        /** The project's groups, first on top, and its people (anyone who reads it) */
+        get: operations["read_project_access_api_projects__project_id__access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/access/included/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Include an installation group here, or change what it switches on or off here */
+        put: operations["include_group_api_projects__project_id__access_included__group_id__put"];
+        post?: never;
+        /** Stop including an installation group here */
+        delete: operations["exclude_group_api_projects__project_id__access_included__group_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/access/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder the project's groups; only groups below your highest move */
+        put: operations["reorder_project_groups_api_projects__project_id__access_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/access/people/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One person's access here: each permission, and what gives it or would */
+        get: operations["read_person_access_api_projects__project_id__access_people__user_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3209,23 +3315,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{project_id}/grantable-groups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The groups the project could give a role (for those who manage members) */
-        get: operations["list_grantable_groups_api_projects__project_id__grantable_groups_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/projects/{project_id}/groups": {
         parameters: {
             query?: never;
@@ -3233,47 +3322,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The groups the project gives a role, and its own groups */
-        get: operations["list_project_groups_api_projects__project_id__groups_get"];
+        get?: never;
         put?: never;
-        /** Create one of the project's own groups */
+        /** Make one of the project's own groups, at the bottom of its list */
         post: operations["create_project_group_api_projects__project_id__groups_post"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/groups/{group_id}/curation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set the item kinds a group curates in the project (those who manage curators) */
-        put: operations["set_group_curation_api_projects__project_id__groups__group_id__curation_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/groups/{group_id}/role": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Give a group a role in the project, or change it */
-        put: operations["give_group_role_api_projects__project_id__groups__group_id__role_put"];
-        post?: never;
-        /** Take a group's role in the project away */
-        delete: operations["take_group_role_api_projects__project_id__groups__group_id__role_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3416,62 +3469,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{project_id}/member-suggestions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Accounts to add, matching what was typed (for those who may manage members)
-         * @description Active accounts that are not members yet, whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.
-         */
-        post: operations["suggest_members_api_projects__project_id__member_suggestions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The project's members */
-        get: operations["list_members_api_projects__project_id__members_get"];
-        put?: never;
-        /** Add an existing account as a member */
-        post: operations["add_member_api_projects__project_id__members_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/members/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Change a member's role */
-        put: operations["change_member_role_api_projects__project_id__members__user_id__put"];
-        post?: never;
-        /** Remove a member and their curator assignments */
-        delete: operations["remove_member_api_projects__project_id__members__user_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/projects/{project_id}/memories": {
         parameters: {
             query?: never;
@@ -3567,7 +3564,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Who held which role and curation in the project at a time */
+        /** What each person held in the project at a time, and who curated single items */
         get: operations["read_permissions_at_api_projects__project_id__permissions_get"];
         put?: never;
         post?: never;
@@ -3589,6 +3586,23 @@ export interface paths {
         put?: never;
         /** Release accepted results: the first release creates the project's dataset, later ones are its next versions */
         post: operations["create_release_api_projects__project_id__releases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who may review changes to one item now (anyone who reads the project) */
+        get: operations["read_item_reviewers_api_projects__project_id__reviewers_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4888,6 +4902,65 @@ export interface components {
              */
             items: components["schemas"]["AcceptedResultBody"][];
         };
+        /** AccessListBody */
+        AccessListBody: {
+            /**
+             * Givable
+             * @description What the viewer may switch on here.
+             */
+            givable: components["schemas"]["Permission"][];
+            /**
+             * Groups
+             * @description First on top.
+             */
+            groups: components["schemas"]["ListedGroupBody"][];
+            /**
+             * Includable Group Ids
+             * @description Installation groups the project could include (for those who manage it).
+             */
+            includable_group_ids: string[];
+            /**
+             * Item Kinds
+             * @description Every kind Curate can name.
+             */
+            item_kinds: string[];
+            /**
+             * Named Groups
+             * @description Every group the list names, for paths and names: listed, includable and the groups inside them.
+             */
+            named_groups: components["schemas"]["GroupNameBody"][];
+            /** Named People */
+            named_people: components["schemas"]["AccessPersonBody"][];
+            /** People */
+            people: components["schemas"]["ListedPersonBody"][];
+            /**
+             * Project Id
+             * @description None for the installation's list.
+             */
+            project_id: string | null;
+            /**
+             * Revision
+             * @description Send it back with a new order.
+             */
+            revision: number;
+        };
+        /** AccessPersonBody */
+        AccessPersonBody: {
+            /**
+             * Active
+             * @description False: the account can't sign in, so it may do nothing.
+             */
+            active: boolean;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Email
+             * @description Shown to those who may read the project, as people lists do.
+             */
+            email: string;
+            /** User Id */
+            user_id: string;
+        };
         /**
          * AccessRemedy
          * @description What would open a refused action, where the refusal is a permission the viewer lacks.
@@ -4920,17 +4993,6 @@ export interface components {
          * @enum {string}
          */
         AccessSetting: "allow" | "deny";
-        /** AccessSourceBody */
-        AccessSourceBody: {
-            /** Curated Kinds */
-            curated_kinds: string[];
-            /** Group Id */
-            group_id: string;
-            /** Name */
-            name: string;
-            /** @description None: the group only curates here. */
-            role: components["schemas"]["ProjectRole"] | null;
-        };
         /** AccountBody */
         AccountBody: {
             account_role: components["schemas"]["AccountRole"];
@@ -5355,6 +5417,12 @@ export interface components {
             /** Types */
             types?: string[] | null;
         };
+        /**
+         * AllowedBy
+         * @description Sources that are none of the person's groups.
+         * @enum {string}
+         */
+        AllowedBy: "every_signed_in_person" | "administrators" | "item_curator";
         /**
          * AnchorImpact
          * @enum {string}
@@ -5922,6 +5990,12 @@ export interface components {
             /** Vita */
             vita: string;
         };
+        /**
+         * Block
+         * @description What stops an action whatever anyone holds.
+         * @enum {string}
+         */
+        Block: "project_not_active" | "not_deletable" | "dmw_core";
         /** BooleanExpectedResult */
         BooleanExpectedResult: {
             /**
@@ -7707,6 +7781,13 @@ export interface components {
              */
             operation: "create";
         };
+        /** CreatedGroupBody */
+        CreatedGroupBody: {
+            /** Group Id */
+            group_id: string;
+            /** Name */
+            name: string;
+        };
         /** CurationDecision */
         CurationDecision: {
             /**
@@ -9341,6 +9422,36 @@ export interface components {
             /** Types */
             types: string[];
         };
+        /** GrantBody */
+        GrantBody: {
+            /**
+             * Item Kind
+             * @description For `curate`, the item kind; None for every other permission.
+             */
+            item_kind?: string | null;
+            permission: components["schemas"]["Permission"];
+        };
+        /** GrantChoiceBody */
+        GrantChoiceBody: {
+            /** Item Kind */
+            item_kind?: string | null;
+            permission: components["schemas"]["Permission"];
+        };
+        /** GrantSourceBody */
+        GrantSourceBody: {
+            /** Group Id */
+            group_id: string;
+            /**
+             * Here
+             * @description Switched on by this project for an included group.
+             */
+            here: boolean;
+            /**
+             * Path
+             * @description From the giving group down to the person's own group.
+             */
+            path: string[];
+        };
         /**
          * GraphReceipt
          * @description What the target received of one graph, so the backward direction can tell later
@@ -9368,23 +9479,6 @@ export interface components {
             /** Triples */
             triples: number;
         };
-        /** GroupBody */
-        GroupBody: {
-            /** Group Id */
-            group_id: string;
-            /** Name */
-            name: string;
-            /**
-             * Parent Id
-             * @description The installation group it sits in.
-             */
-            parent_id: string | null;
-            /**
-             * Project Id
-             * @description The project of a project group; None for an installation group.
-             */
-            project_id: string | null;
-        };
         /** GroupChangeBody */
         GroupChangeBody: {
             /** Name */
@@ -9394,53 +9488,65 @@ export interface components {
         };
         /** GroupCreationBody */
         GroupCreationBody: {
+            /**
+             * Grants
+             * @description Its set; a new group usually starts from a starter's.
+             */
+            grants?: components["schemas"]["GrantChoiceBody"][];
             /** Name */
             name: string;
-            /** Parent Id */
+            /**
+             * Parent Id
+             * @description An installation group to sit in.
+             */
             parent_id?: string | null;
         };
-        /** GroupCurationBody */
-        GroupCurationBody: {
+        /** GroupGrantsBody */
+        GroupGrantsBody: {
             /**
-             * Kinds
-             * @description Every item kind the group curates; none takes it.
+             * Grants
+             * @description The group's whole set from now on.
              */
-            kinds: string[];
+            grants: components["schemas"]["GrantChoiceBody"][];
+            /**
+             * Reason
+             * @description Needed when it switches on the server's keys (spending).
+             */
+            reason?: string | null;
         };
         /** GroupMemberBody */
         GroupMemberBody: {
             /** User Id */
             user_id: string;
         };
-        /** GroupPersonBody */
-        GroupPersonBody: {
-            /** Display Name */
-            display_name: string;
-            /** User Id */
-            user_id: string;
-        };
-        /** GroupRoleBody */
-        GroupRoleBody: {
-            role: components["schemas"]["ProjectRole"];
-        };
-        /** GroupWithMembersBody */
-        GroupWithMembersBody: {
+        /** GroupNameBody */
+        GroupNameBody: {
             /** Group Id */
             group_id: string;
-            /** Members */
-            members: components["schemas"]["GroupPersonBody"][];
             /** Name */
             name: string;
-            /**
-             * Parent Id
-             * @description The installation group it sits in.
-             */
+            /** Parent Id */
             parent_id: string | null;
-            /**
-             * Project Id
-             * @description The project of a project group; None for an installation group.
-             */
+            /** Project Id */
             project_id: string | null;
+        };
+        /** GroupOrderBody */
+        GroupOrderBody: {
+            /**
+             * Group Ids
+             * @description The whole list, first on top.
+             */
+            group_ids: string[];
+            /**
+             * Revision
+             * @description The revision the list was read at.
+             */
+            revision: number;
+        };
+        /** GroupOrderResultBody */
+        GroupOrderResultBody: {
+            /** Revision */
+            revision: number;
         };
         /**
          * GtaComponent
@@ -9486,9 +9592,13 @@ export interface components {
             item_kind: string;
             user: components["schemas"]["PersonBody"];
         };
-        /** HeldRoleBody */
-        HeldRoleBody: {
-            role: components["schemas"]["ProjectRole"];
+        /** HeldGrantsBody */
+        HeldGrantsBody: {
+            /**
+             * Grants
+             * @description What they held in the project then.
+             */
+            grants: components["schemas"]["GrantBody"][];
             user: components["schemas"]["PersonBody"];
         };
         /** HistoricalActor */
@@ -10108,6 +10218,19 @@ export interface components {
              */
             to_approve: boolean;
         };
+        /** InclusionBody */
+        InclusionBody: {
+            /**
+             * Overrides
+             * @description What the project switches on or off for this group.
+             */
+            overrides?: components["schemas"]["OverrideChoiceBody"][];
+            /**
+             * Reason
+             * @description Needed when it switches on the server's keys (spending).
+             */
+            reason?: string | null;
+        };
         /**
          * IncomingHostOfferBody
          * @description What waits for the signed-in user to decide, with what it is about: an offer of the
@@ -10259,19 +10382,12 @@ export interface components {
              * @description None: no limit.
              */
             member_project_limit: number | null;
-            /** Members Create Projects */
-            members_create_projects: boolean;
             /**
              * New Account Groups
              * @description The IDs of the installation groups every new account joins when it first becomes active (F133, built provisionally).
              */
             new_account_groups: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
-            /**
-             * Server Key Groups
-             * @description The IDs of the installation groups account administrators approved for the server's paid API keys; projects name only these (Q-SK-1, built provisionally).
-             */
-            server_key_groups: string[];
         };
         /**
          * InstanceDataFacts
@@ -10681,6 +10797,13 @@ export interface components {
             /** Approved By */
             approved_by: string[];
             item: components["schemas"]["ItemLocationBody"];
+        };
+        /** ItemCurationBody */
+        ItemCurationBody: {
+            /** Item Id */
+            item_id: string;
+            /** Item Kind */
+            item_kind: string;
         };
         /** ItemDiffBody */
         ItemDiffBody: {
@@ -11156,6 +11279,80 @@ export interface components {
             /** Iri */
             iri: string;
         };
+        /** ListedGroupBody */
+        ListedGroupBody: {
+            /**
+             * Effective
+             * @description What the group gives in this scope.
+             */
+            effective: components["schemas"]["GrantBody"][];
+            /**
+             * Fixed
+             * @description What can't be switched off here.
+             */
+            fixed: components["schemas"]["GrantBody"][];
+            /**
+             * Grants
+             * @description The group's own set; for an installation group, the installation's.
+             */
+            grants: components["schemas"]["GrantBody"][];
+            /** Group Id */
+            group_id: string;
+            /**
+             * Manageable
+             * @description The viewer may change it, its set and its members.
+             */
+            manageable: boolean;
+            /**
+             * Member Ids
+             * @description The people put into it themselves.
+             */
+            member_ids: string[];
+            /** Name */
+            name: string;
+            /**
+             * Overrides
+             * @description In a project, what it switched on or off for this installation group.
+             */
+            overrides: components["schemas"]["OverrideBody"][];
+            /**
+             * Parent Id
+             * @description The installation group it sits in.
+             */
+            parent_id: string | null;
+            /**
+             * People Ids
+             * @description Everyone it reaches: its members and those of the groups inside it. Empty for Everyone, which is every account.
+             */
+            people_ids: string[];
+            /**
+             * Project Id
+             * @description None for an installation group.
+             */
+            project_id: string | null;
+            /** @description Which of DMW's own groups it is, if any. */
+            system: components["schemas"]["SystemGroup"] | null;
+        };
+        /** ListedPersonBody */
+        ListedPersonBody: {
+            /**
+             * Group Ids
+             * @description The groups of the list that reach them, highest first.
+             */
+            group_ids: string[];
+            /**
+             * Item Curations
+             * @description Items they curate on their own.
+             */
+            item_curations: components["schemas"]["ItemCurationBody"][];
+            /**
+             * Manageable
+             * @description The viewer may take them out of groups here.
+             */
+            manageable: boolean;
+            /** User Id */
+            user_id: string;
+        };
         /** LivenessReport */
         LivenessReport: {
             /**
@@ -11274,15 +11471,6 @@ export interface components {
             /** Stdio */
             stdio: boolean;
         };
-        /**
-         * MemberAdditionBody
-         * @description An account found through the member suggestions.
-         */
-        MemberAdditionBody: {
-            role: components["schemas"]["ProjectRole"];
-            /** User Id */
-            user_id: string;
-        };
         /** MemberCheck */
         MemberCheck: {
             /** Extraction */
@@ -11326,10 +11514,6 @@ export interface components {
             /** Statement */
             statement: number | null;
         };
-        /** MemberRoleBody */
-        MemberRoleBody: {
-            role: components["schemas"]["ProjectRole"];
-        };
         /**
          * MemberSuggestionQueryBody
          * @description What was typed in the add-member field. In a body, not the URL, so names and
@@ -11338,15 +11522,6 @@ export interface components {
         MemberSuggestionQueryBody: {
             /** Query */
             query: string;
-        };
-        /** MemberUserBody */
-        MemberUserBody: {
-            /** Display Name */
-            display_name: string;
-            /** Email */
-            email: string;
-            /** Id */
-            id: string;
         };
         /**
          * MemoryAction
@@ -11762,18 +11937,19 @@ export interface components {
         };
         /**
          * OfferedHoldingBody
-         * @description What an invitation's account will hold in the invited project (F133).
+         * @description What an invitation's account will hold in the invited project (F133): through the
+         *     starter group of its role and its groups (permissions revision 3).
          */
         OfferedHoldingBody: {
             /** Curated Kinds */
             curated_kinds: string[];
-            /** @description The strongest of the invitation's role and its groups'. */
-            role: components["schemas"]["ProjectRole"];
+            /** Grants */
+            grants: components["schemas"]["GrantBody"][];
             /**
-             * Sources
-             * @description The groups that give a role or curation.
+             * Groups
+             * @description The groups that give something there, by name.
              */
-            sources: components["schemas"]["AccessSourceBody"][];
+            groups: string[];
         };
         /** OfferedModel */
         OfferedModel: {
@@ -11982,6 +12158,29 @@ export interface components {
          */
         OutputKind: "text" | "annotations" | "instance_data" | "change_set";
         /**
+         * Override
+         * @description What a project does with one grant of an installation group it includes (PD-3 (b),
+         *     accepted 1 Nov 2026): switch it on there, or off there. Without an override the grant is
+         *     as the installation sets it.
+         * @enum {string}
+         */
+        Override: "on" | "off";
+        /** OverrideBody */
+        OverrideBody: {
+            /** Item Kind */
+            item_kind?: string | null;
+            /** @description `on`: switched on here; `off`: switched off here. */
+            override: components["schemas"]["Override"];
+            permission: components["schemas"]["Permission"];
+        };
+        /** OverrideChoiceBody */
+        OverrideChoiceBody: {
+            /** Item Kind */
+            item_kind?: string | null;
+            override: components["schemas"]["Override"];
+            permission: components["schemas"]["Permission"];
+        };
+        /**
          * OverrideRouteKind
          * @enum {string}
          */
@@ -12053,6 +12252,22 @@ export interface components {
          * @enum {string}
          */
         PairingTicketState: "pending" | "used" | "superseded" | "expired";
+        /** PanelLineBody */
+        PanelLineBody: {
+            /** Allowed */
+            allowed: boolean;
+            /** @description A source that is none of their groups. */
+            allowed_by: components["schemas"]["AllowedBy"] | null;
+            grant: components["schemas"]["GrantBody"];
+            refusal: components["schemas"]["RefusalBody"] | null;
+            /** Sources */
+            sources: components["schemas"]["GrantSourceBody"][];
+            /**
+             * With It
+             * @description Groups here that give it, for a line they lack.
+             */
+            with_it: string[];
+        };
         /** ParentWorkflowBody */
         ParentWorkflowBody: {
             /** Name */
@@ -12178,10 +12393,16 @@ export interface components {
             mode: "per_item";
         };
         /**
+         * Permission
+         * @description The thirteen permissions, in five categories (permissions revision 3, R3-2).
+         * @enum {string}
+         */
+        Permission: "view" | "propose" | "curate" | "release" | "server_keys" | "manage_people" | "change_rules" | "delete_project" | "create_projects" | "manage_accounts" | "manage_server_keys" | "change_installation" | "restore_projects";
+        /**
          * PermissionChange
          * @enum {string}
          */
-        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "group_curation_changed" | "project_deleted" | "project_restored" | "project_purged";
+        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "group_curation_changed" | "project_deleted" | "project_restored" | "project_purged" | "group_made" | "group_changed" | "group_removed" | "group_grants_changed" | "group_member_added" | "group_member_removed" | "group_included" | "group_overrides_changed" | "group_excluded" | "group_order_changed";
         /** PermissionEventBody */
         PermissionEventBody: {
             /** @description None for an event rebuilt from old records. */
@@ -12204,8 +12425,18 @@ export interface components {
              * @description For a group's curation: the kinds it curates from then on.
              */
             curated_kinds?: string[] | null;
+            /**
+             * Grants
+             * @description For a group made or its set changed: its set from then on.
+             */
+            grants?: components["schemas"]["GrantBody"][] | null;
             /** @description For a group's role (F18) or curation (F133): the group and its name then. */
             group?: components["schemas"]["HistoryGroupBody"] | null;
+            /**
+             * Group Order
+             * @description For a reorder: the list from then on, first on top.
+             */
+            group_order?: string[] | null;
             /** Id */
             id: string;
             /**
@@ -12215,6 +12446,11 @@ export interface components {
             item_id: string | null;
             /** Item Kind */
             item_kind: string | null;
+            /**
+             * Overrides
+             * @description For an installation group the project included: what it switched on or off.
+             */
+            overrides?: components["schemas"]["OverrideBody"][] | null;
             /**
              * Reason
              * @description Why the rules were changed; empty for a project's first rules.
@@ -12226,41 +12462,6 @@ export interface components {
             /** @description None for a rule change. */
             user: components["schemas"]["PersonBody"] | null;
         };
-        /**
-         * PersonAccessBody
-         * @description A person with access to the project: what they hold, from where, and what they may do
-         *     there now (F133). The web app shows these as they come.
-         */
-        PersonAccessBody: {
-            /** @description Anything but active: they hold their access and may do nothing until active. */
-            account_state: components["schemas"]["AccountState"];
-            /**
-             * Actions
-             * @description What they may do in the project now.
-             */
-            actions: components["schemas"]["Action"][];
-            /**
-             * Curated Kinds
-             * @description The kinds they curate, their own and groups'.
-             */
-            curated_kinds: string[];
-            /** Last Project Administrator */
-            last_project_administrator: boolean;
-            /** @description None: only groups give them access. */
-            own_role: components["schemas"]["ProjectRole"] | null;
-            /** @description The strongest of their own role and their groups'. */
-            role: components["schemas"]["ProjectRole"];
-            /** Single Item Curations */
-            single_item_curations: number;
-            /**
-             * Sources
-             * @description The groups reaching them that give a role or curation here.
-             */
-            sources: components["schemas"]["AccessSourceBody"][];
-            user: components["schemas"]["MemberUserBody"];
-            /** @description What a pending account waits for. */
-            waits_for: components["schemas"]["AccountWait"] | null;
-        };
         /** PersonBody */
         PersonBody: {
             /**
@@ -12270,6 +12471,19 @@ export interface components {
             display_name: string | null;
             /** User Id */
             user_id: string;
+        };
+        /** PersonPanelBody */
+        PersonPanelBody: {
+            /** Lines */
+            lines: components["schemas"]["PanelLineBody"][];
+            /**
+             * Manager Group Ids
+             * @description The groups whose people may change this person's access here.
+             */
+            manager_group_ids: string[];
+            /** Named Groups */
+            named_groups: components["schemas"]["GroupNameBody"][];
+            person: components["schemas"]["AccessPersonBody"];
         };
         /** PersonalInstructionFile */
         PersonalInstructionFile: {
@@ -12744,7 +12958,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /** Details */
@@ -13025,40 +13239,6 @@ export interface components {
              */
             start_with_dmw_library: boolean;
         };
-        /** ProjectGroupBody */
-        ProjectGroupBody: {
-            /**
-             * Curated Kinds
-             * @description The item kinds the group curates here.
-             */
-            curated_kinds: string[];
-            /** Group Id */
-            group_id: string;
-            /**
-             * Members
-             * @description The people put into the group themselves.
-             */
-            members: components["schemas"]["GroupPersonBody"][];
-            /** Name */
-            name: string;
-            /**
-             * Parent Id
-             * @description The installation group it sits in.
-             */
-            parent_id: string | null;
-            /**
-             * People Reached
-             * @description Everyone the role and curation reach: the members and those of the groups inside it.
-             */
-            people_reached: components["schemas"]["GroupPersonBody"][];
-            /**
-             * Project Id
-             * @description The project of a project group; None for an installation group.
-             */
-            project_id: string | null;
-            /** @description None: a group that holds no role here, its own or one that only curates. */
-            role: components["schemas"]["ProjectRole"] | null;
-        };
         /** ProjectItemEntryBody */
         ProjectItemEntryBody: {
             /** Item Id */
@@ -13083,13 +13263,6 @@ export interface components {
             /** Version */
             version: string;
         };
-        /** ProjectMemberBody */
-        ProjectMemberBody: {
-            /** Last Project Administrator */
-            last_project_administrator: boolean;
-            role: components["schemas"]["ProjectRole"];
-            user: components["schemas"]["MemberUserBody"];
-        };
         /** ProjectOverviewBody */
         ProjectOverviewBody: {
             /** Permitted Actions */
@@ -13103,15 +13276,26 @@ export interface components {
              * Format: date-time
              */
             at: string;
-            /** Curations */
+            /**
+             * Curations
+             * @description Curators of single items then.
+             */
             curations: components["schemas"]["HeldCurationBody"][];
             /**
+             * Everyone
+             * @description What every account held there then.
+             */
+            everyone: components["schemas"]["GrantBody"][];
+            /**
+             * Held
+             * @description Person by person, through their groups.
+             */
+            held: components["schemas"]["HeldGrantsBody"][];
+            /**
              * Item Curators
-             * @description With item_kind and item_id: the members who curated that item then.
+             * @description With item_kind and item_id: who could review that item then.
              */
             item_curators: components["schemas"]["PersonBody"][] | null;
-            /** Roles */
-            roles: components["schemas"]["HeldRoleBody"][];
         };
         /**
          * ProjectRole
@@ -13150,16 +13334,6 @@ export interface components {
             pinning_projects: string[] | null;
             /** Publish To Researchspace */
             publish_to_researchspace: boolean;
-            /**
-             * Release Roles
-             * @description The project roles that may make releases (F17, built provisionally).
-             */
-            release_roles: components["schemas"]["ProjectRole"][];
-            /**
-             * Server Key Groups
-             * @description The IDs of the groups whose members run agent turns here on the server's paid API keys; only groups the installation approved (MA-C4, Q-SK-1, built provisionally).
-             */
-            server_key_groups: string[];
         };
         /** ProjectSettingsBody */
         ProjectSettingsBody: {
@@ -13970,6 +14144,13 @@ export interface components {
              * @constant
              */
             version: 1;
+        };
+        /** RefusalBody */
+        RefusalBody: {
+            /** @description What stops it whatever anyone holds. */
+            block: components["schemas"]["Block"] | null;
+            /** @description The grant it needs. */
+            missing: components["schemas"]["GrantBody"] | null;
         };
         /**
          * RefusalConcern
@@ -16304,6 +16485,13 @@ export interface components {
              */
             kind: "system";
         };
+        /**
+         * SystemGroup
+         * @description Groups DMW makes and keeps: the installation's two, and each project's starter groups
+         *     (the former roles, R3-2). Other groups are people's own.
+         * @enum {string}
+         */
+        SystemGroup: "administrators" | "everyone" | "project_administrators" | "curators" | "contributors" | "readers";
         Tag: string;
         /**
          * TaggedExamples
@@ -19698,7 +19886,7 @@ export interface operations {
             };
         };
     };
-    list_installation_groups_api_accounts_groups_get: {
+    read_installation_access_api_accounts_groups_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -19713,7 +19901,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupWithMembersBody"][];
+                    "application/json": components["schemas"]["AccessListBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -19746,8 +19934,18 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19787,7 +19985,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupBody"];
+                    "application/json": components["schemas"]["CreatedGroupBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -19820,7 +20018,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19830,13 +20028,98 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    reorder_installation_groups_api_accounts_groups_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupOrderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOrderResultBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -19867,13 +20150,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["GroupBody"];
-                };
+                content?: never;
             };
             /** @description No valid session: `authentication_required`. */
             401: {
@@ -19905,7 +20186,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19915,13 +20196,14 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -19984,7 +20266,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19994,13 +20276,194 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    set_group_grants_api_accounts_groups__group_id__grants_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupGrantsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    suggest_group_members_api_accounts_groups__group_id__member_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberSuggestionQueryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSuggestionBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `rate_limited`: wait and try again. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -20067,7 +20530,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20077,13 +20540,14 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -20147,7 +20611,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20157,13 +20621,14 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -20517,7 +20982,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupBody"][];
+                    "application/json": components["schemas"]["GroupNameBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -31337,7 +31802,7 @@ export interface operations {
             };
         };
     };
-    list_people_with_access_api_projects__project_id__access_get: {
+    read_project_access_api_projects__project_id__access_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -31354,7 +31819,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PersonAccessBody"][];
+                    "application/json": components["schemas"]["AccessListBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -31377,7 +31842,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_not_found`: project, account or member. */
+            /** @description `resource_not_found`: group, project or account. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -31387,13 +31852,359 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    include_group_api_projects__project_id__access_included__group_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InclusionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    exclude_group_api_projects__project_id__access_included__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    reorder_project_groups_api_projects__project_id__access_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupOrderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOrderResultBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_person_access_api_projects__project_id__access_people__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonPanelBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -35159,168 +35970,6 @@ export interface operations {
             };
         };
     };
-    list_grantable_groups_api_projects__project_id__grantable_groups_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GroupBody"][];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: group, project or account. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    list_project_groups_api_projects__project_id__groups_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectGroupBody"][];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: group, project or account. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
     create_project_group_api_projects__project_id__groups_post: {
         parameters: {
             query?: never;
@@ -35342,7 +35991,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupBody"];
+                    "application/json": components["schemas"]["CreatedGroupBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -35375,7 +36024,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -35385,91 +36034,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    set_group_curation_api_projects__project_id__groups__group_id__curation_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-                group_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GroupCurationBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: group, project or account. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `invalid_value`: an item kind's format, a project's group elsewhere, or no change. */
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -35477,170 +36042,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    give_group_role_api_projects__project_id__groups__group_id__role_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-                group_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GroupRoleBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: group, project or account. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    take_group_role_api_projects__project_id__groups__group_id__role_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-                group_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: group, project or account. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists`: a group of that name here, or the person in it already. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -36416,413 +36817,6 @@ export interface operations {
             };
             /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    suggest_members_api_projects__project_id__member_suggestions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberSuggestionQueryBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountSuggestionBody"][];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: project, account or member. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description `rate_limited`: wait and try again. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    list_members_api_projects__project_id__members_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectMemberBody"][];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: project, account or member. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    add_member_api_projects__project_id__members_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberAdditionBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectMemberBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: project, account or member. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists`, or `last_project_administrator`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    change_member_role_api_projects__project_id__members__user_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberRoleBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectMemberBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: project, account or member. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists`, or `last_project_administrator`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    remove_member_api_projects__project_id__members__user_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: project, account or member. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists`, or `last_project_administrator`. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -37785,6 +37779,91 @@ export interface operations {
                 };
             };
             /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_item_reviewers_api_projects__project_id__reviewers_get: {
+        parameters: {
+            query: {
+                item_kind: string;
+                item_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessPersonBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: group, project or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: a group of that name here, or the person in it already; `group_order_conflict`: the list changed meanwhile; `last_administrator`, `last_project_administrator`: the group needs another active member first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission the scope can't hold, a fixed grant, a missing reason for the server's keys, a nesting or an order that breaks the rules. */
             422: {
                 headers: {
                     [name: string]: unknown;

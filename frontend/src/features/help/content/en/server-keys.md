@@ -1,8 +1,8 @@
 # Server keys
 
 Server keys let people work from the browser, without a connector on their PC: their agents
-run on API keys the server holds. Account administrators decide which groups may use them,
-projects choose among those groups, and each key has a monthly budget.
+run on API keys the server holds. Who may use them is a group permission that only those who
+manage server keys give, and each key has a monthly budget.
 
 ## Add a key {#add-a-key}
 
@@ -21,22 +21,22 @@ the server sets `[vault] key_encryption_key_file` in its configuration.
 
 ## Who may use them {#who-may-use-them}
 
-Account administrators decide which groups may spend the keys, as the large providers'
-organization settings do; each project then chooses among those groups:
+Spending the keys is the permission **Run agents on the server's API keys**, switched on for
+a group. Only those who manage server keys and budgets switch it on, and they give a reason;
+from then on, the group's managers decide who is in it:
 
-1. An account administrator creates a group under **Administration › Groups**, such as
-   "Server key users", and adds the people.
-2. Under **Administration › Installation**, they tick that group under **Groups that may use
-   the server's paid API keys**. Unticking it later stops it at once, in every project.
-3. A project administrator ticks the group in the project's **Settings › Rules**, under **Who
-   may use the server's API keys**. Only approved groups can be chosen there.
+1. On an installation group under **Administration › Groups**, such as "Historians", it
+   applies in every project that includes the group. On one of a project's own groups, under
+   the project's **Settings › Access**, it applies in that project.
+2. Switching it off stops it at once.
 
 Each of them gets a **DMW server** among their connectors and can put Runs live on it.
 Everyone else runs on their own PC's connector. In a shared Run, each person's messages
-run as their own: on a DMW server, a participant outside the approved groups is refused and
-runs on their own connector instead.
+run as their own: on a DMW server, a participant without the permission is refused and runs
+on their own connector instead.
 
-A person keeps access to the DMW server while at least one project allows their group.
+A person keeps access to the DMW server while at least one of their groups gives them the
+permission somewhere.
 
 ## See the spend at the providers {#provider-spend}
 

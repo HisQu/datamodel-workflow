@@ -371,6 +371,10 @@ RULES: Final = (
             "frontend/src/features/threads/list/ThreadRowActions.tsx",
             # Renaming a Thread: its new title only (F68).
             "frontend/src/features/threads/hosting/RenameThreadDialog.tsx",
+            "frontend/src/features/access/group/NewGroupDialog.tsx",  # A group's name (GS-1).
+            "frontend/src/features/access/group/RenameGroupDialog.tsx",  # Its new name.
+            "frontend/src/features/access/group/CurateKindsDialog.tsx",  # Kinds it curates.
+            "frontend/src/features/access/changes/ReasonDialog.tsx",  # Why its keys (GS-4).
             # Full-size readers of a text, which start no work (WA-11).
             "frontend/src/ui/content/source/SourceView.tsx",
             "frontend/src/ui/content/source/SourceDiff.tsx",

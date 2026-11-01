@@ -61,25 +61,27 @@ describe("an invitation (F-11)", () => {
     });
   });
 
-  it("reads what a pending link gets, the role through the groups that give it, and nothing for a finished one", () => {
+  it("reads what a pending link gets, its permissions with Curate apart, and nothing for a finished one", () => {
     const pending = {
       state: "pending",
       preview: {
         ...OFFER,
         holding: {
-          role: "contributor",
-          sources: [
-            { group_id: "fictional-historians", name: "Historians", role: "contributor", curated_kinds: ["tool"] },
-            { group_id: "fictional-reviewers", name: "Reviewers", role: null, curated_kinds: ["step"] },
+          grants: [
+            { permission: "propose", item_kind: null },
+            { permission: "view", item_kind: null },
+            { permission: "curate", item_kind: "step" },
+            { permission: "curate", item_kind: "tool" },
           ],
           curated_kinds: ["step", "tool"],
+          groups: ["Contributors", "Historians"],
         },
         joins: ["Everyone", "Historians"],
         kind_words: NO_WORDS,
       },
     } satisfies ApiSchema<"InvitationLinkBody">;
     const decoded = decodeInvitationLink(pending);
-    expect(decoded.preview?.holding).toEqual({ role: "contributor", roleThrough: ["Historians"], curatedKinds: ["step", "tool"] });
+    expect(decoded.preview?.holding).toEqual({ permissions: ["view", "propose"], curatedKinds: ["step", "tool"], groups: ["Contributors", "Historians"] });
     expect(decoded.preview?.joins).toEqual(["Everyone", "Historians"]);
     expect(decodeInvitationLink({ state: "revoked", preview: null } satisfies ApiSchema<"InvitationLinkBody">)).toEqual({ state: "revoked", preview: null });
   });

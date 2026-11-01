@@ -11,20 +11,24 @@ lehnen Sie sie ab. Jemanden in ein einzelnes Projekt einzuladen geschieht in des
 
 ## Gruppen {#groups}
 
-Legen Sie Gruppen einmal an und geben Sie ihnen Rollen in Projekten, damit Berechtigungen
-nicht Person für Person vergeben werden. Eine Gruppe kann in einer anderen liegen; ihre
-Mitglieder zählen dann auch als Mitglieder der äußeren Gruppe.
+Die Gruppen der Installation, in einer geordneten Liste: **Administrierende** immer oben,
+**Alle** (jedes Konto) immer zuletzt. Eine Gruppe hält Berechtigungen der Installation, etwa
+**Projekte anlegen**, und Projektberechtigungen, die sie in jedes Projekt mitbringt, das sie
+aufnimmt. Eine Gruppe kann in einer anderen liegen; ihre Mitglieder haben dann auch die
+Berechtigungen der äußeren Gruppe, und sie wandert mit ihr. Wer in „Administrierende“ kommt,
+administriert die Installation.
 
 ## Serverschlüssel {#server-keys}
 
 API-Schlüssel, die der Server für Menschen ohne Connector nutzt, jeder mit einem
-Monatsbudget, und was die Anbieter als ausgegeben zählen. Wer sie nutzen darf, steht in den
-Einstellungen jedes Projekts. Wie man es einrichtet: [Serverschlüssel](/help/server-keys).
+Monatsbudget, und was die Anbieter als ausgegeben zählen. Wer sie nutzen darf, ist eine
+Berechtigung von Gruppen. Wie man es einrichtet: [Serverschlüssel](/help/server-keys).
 
 ## Installation {#installation}
 
-- Wer Projekte anlegen darf und wie viele jedes Mitglied anlegen darf.
+- Wie viele Projekte jede Person anlegen darf.
 - Ob die Person, die ein Projekt anlegt, es zunächst kuratiert.
+- Die Gruppen, in die neue Konten kommen.
 - Die Regeln, mit denen neue Projekte beginnen.
 
 Jede Änderung braucht eine Begründung, und die Liste der Änderungen zeigt, wer sie gemacht
