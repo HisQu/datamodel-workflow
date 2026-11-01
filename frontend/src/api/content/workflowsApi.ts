@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { requestJson, withQuery } from "../http/httpClient";
+import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
 
@@ -30,8 +30,6 @@ export interface WorkflowSummary {
   readonly runsInProject: boolean;
   /** What it takes to start (ADR-0032 D3, F28): declared, or derived from its steps. */
   readonly inputs: readonly WorkflowInputSummary[];
-  /** The data types it exports (ADR-0032 D3), so a view can offer the Workflows that make what it needs. */
-  readonly outputTypes: readonly DataTypeRef[];
   /** The job a shipped Workflow does, so the app finds it without its name or ID (ADR-0031 D3); `null` for any other. */
   readonly purpose: WorkflowPurpose | null;
   /** The library project it comes from; `null` for the project's own. */
@@ -129,7 +127,6 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
           const input = readObject(value, "Workflow input");
           return { label: readString(input, "label"), accepts: readArray(input["accepts"], "accepted types", readTypeRef), required: readBoolean(input, "required") };
         }),
-        outputTypes: readArray(workflow["outputs"], "Workflow outputs", (output) => readArray(readObject(output, "Workflow output")["produces"], "produced types", readTypeRef)).flat(),
         purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
         library: workflow["library"] === undefined ? null : readNullableString(workflow, "library"),
         fromBasis: workflow["from_basis"] === true,
@@ -144,6 +141,21 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
       };
     }),
   };
+}
+
+/**
+ * The Workflows module B would start at one model version (its commit; the latest with `null`)
+ * from nothing at hand that give the wanted data type or a subclass of it (`prepare`'s
+ * `wanted_output`, ADR-0032 D3, D7): their `VersionRef`s. A view offers these; B fits. Writes nothing.
+ */
+export function listWorkflowsGiving(projectId: string, commit: string | null, wanted: string, signal?: AbortSignal): Promise<ReadonlySet<string>> {
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(projectId)}/content/prepare`,
+    body: jsonBody({ version: commit, wanted_output: { type: wanted } }),
+    signal,
+    decodeResponse: (body) => new Set(readArray(readObject(body, "preparation")["workflows"], "prepared Workflows", (item) => readString(readObject(item, "prepared Workflow"), "reference"))),
+  });
 }
 
 function readGeneralWorkflow(general: JsonObject): GeneralWorkflow {

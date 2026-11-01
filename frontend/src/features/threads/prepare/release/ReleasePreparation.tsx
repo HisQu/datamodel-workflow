@@ -2,10 +2,11 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { processTerm } from "../../../../api/content/processTerms";
-import { listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
+import { listWorkflows, listWorkflowsGiving, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useProjects } from "../../../../projects/projectContext";
 import { useLoad } from "../../../../shared/loading/useLoad";
+import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
@@ -25,18 +26,25 @@ const RELEASE_TYPE = processTerm("Release");
 /** A project without content has no Workflows yet. */
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
 
+/** The listed Workflows module B would start from nothing at hand that give a release or a kind of one. */
+async function releasingWorkflows(projectId: string, signal: AbortSignal): Promise<WorkflowListing> {
+  const listing = await listWorkflows(projectId, null, signal);
+  const giving = await listWorkflowsGiving(projectId, parseCollectionVersionRef(listing.version)?.commit ?? null, RELEASE_TYPE, signal);
+  return { ...listing, workflows: listing.workflows.filter((workflow) => giving.has(workflow.reference)) };
+}
+
 /**
  * "Release…" (K-12, F2, Johannes 27 Oct): releasing is a Workflow run in a Thread. The view
- * offers the project's Workflows that export a release, the DMW library's "Release the
- * knowledge data" first, and Start opens its Thread, whose steps ask what, the metadata and
- * where, then a review before the release is made.
+ * offers the Workflows module B would start that give a release, the DMW library's "Release
+ * the knowledge data" first, and Start opens its Thread, whose steps ask what, the metadata
+ * and where, then a review before the release is made.
  */
 export default function ReleasePreparation({ intent, requestKey, onStarted }: PreparationViewProps<ReleaseIntent>) {
   const { t } = useTranslation();
   const { projectId } = intent;
   const projects = useProjects();
   const permitted = mayRelease(projects, projectId);
-  const load = useCallback((signal: AbortSignal) => (permitted ? listWorkflows(projectId, null, signal) : NO_CONTENT_YET), [projectId, permitted]);
+  const load = useCallback((signal: AbortSignal) => (permitted ? releasingWorkflows(projectId, signal) : NO_CONTENT_YET), [projectId, permitted]);
   const { state: listing, reload } = useLoad(load);
   const [picked, setPicked] = useState<string | null>(null);
   const { state: submission, submit } = useSubmission();
@@ -49,7 +57,7 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
     );
   }
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
-  const releasing = (listing.value?.workflows ?? []).filter((workflow) => workflow.outputTypes.some((type) => type.type === RELEASE_TYPE));
+  const releasing = listing.value?.workflows ?? [];
   if (listing.value === null || releasing.length === 0) {
     return (
       <StatusMessage tone="info" title={t("threads.prepare.release.noWorkflowTitle")}>
