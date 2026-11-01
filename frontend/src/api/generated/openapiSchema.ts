@@ -14571,7 +14571,7 @@ export interface components {
          * ReviewActionName
          * @enum {string}
          */
-        ReviewActionName: "approve" | "request_changes" | "scrap" | "merge" | "resubmit";
+        ReviewActionName: "approve" | "request_changes" | "scrap" | "merge" | "resubmit" | "edit" | "request_review";
         /**
          * ReviewAnswerBody
          * @description A curator's answer to a `review_change_set` step (ADR-0026-D2).
@@ -14626,8 +14626,6 @@ export interface components {
         ReviewListEntryBody: {
             /** Caller Approved Head */
             caller_approved_head: boolean;
-            /** Caller Can Decide */
-            caller_can_decide: boolean;
             change_set: components["schemas"]["ChangeSetBody"];
             check_status: components["schemas"]["CheckStatus"] | null;
             /** Conflict Counts */
