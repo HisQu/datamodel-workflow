@@ -34,7 +34,8 @@ const browser = await chromium.launch({ headless: true, ...(chromiumPath ? { exe
 const found = new Map();
 const broken = [];
 // What each English page showed, said when a check fails: a page read before it showed its route
-// (an error boundary's notice, a sign-in) has no raw IDs either (batch 24, 1 Nov 2026).
+// (an error boundary's notice, a sign-in, another tab's pane) has no raw IDs either (batch 24, 1
+// Nov 2026).
 const shown = new Map();
 let consoleErrors = [];
 try {
@@ -58,16 +59,20 @@ try {
       if (shots !== undefined) await page.screenshot({ path: path.join(shots, `${name}-${language}.png`), fullPage: true });
       // What a person reads: the rendered text, and the values of the fields shown. A copy
       // control's value is the exact ID on purpose (CP-02) and is left out.
-      const text = await page.evaluate(() => {
+      const { text, panes } = await page.evaluate(() => {
         for (const copied of document.querySelectorAll("[data-copy-value]")) copied.remove();
-        return [
-          document.body.innerText,
-          ...[...document.querySelectorAll("input, textarea")].filter((field) => field.checkVisibility()).map((field) => field.value),
-        ].join("\n");
+        return {
+          text: [
+            document.body.innerText,
+            ...[...document.querySelectorAll("input, textarea")].filter((field) => field.checkVisibility()).map((field) => field.value),
+          ].join("\n"),
+          // The workspace's tabs and panes, below the top bar (AppShell), for a failure's report.
+          panes: (document.querySelector(".app-tabs") ?? document.body).innerText,
+        };
       });
       if (language === "en") {
         found.set(name, rawIdentifiers(text));
-        shown.set(name, { address: page.url().slice(origin.length), text, errors: consoleErrors });
+        shown.set(name, { address: page.url().slice(origin.length), panes, errors: consoleErrors });
       }
     }
     await context.close();
@@ -86,8 +91,8 @@ if (options.includes("--list")) {
 const failures = [...broken.map((error) => `page error ${error}`), ...compareWithBaseline(byKey, baseline)];
 for (const failure of failures) console.error(failure);
 if (failures.length > 0) {
-  for (const [name, { address, text, errors }] of shown) {
-    const excerpt = text.replace(/\s+/g, " ").trim().slice(0, 300);
+  for (const [name, { address, panes, errors }] of shown) {
+    const excerpt = panes.replace(/\s+/g, " ").trim().slice(0, 600);
     console.error(`${name} showed ${address}: "${excerpt}"${errors.map((error) => `\n  console error: ${error.slice(0, 300)}`).join("")}`);
   }
 }
