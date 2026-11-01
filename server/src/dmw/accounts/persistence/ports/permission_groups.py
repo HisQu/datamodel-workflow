@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId
-    from dmw.accounts.domain.permission_migration import MigrationReport
+    from dmw.accounts.domain.installation_groups import MigrationReport
     from dmw.accounts.domain.permission_sets import Grant, GrantSet, Override
     from dmw.accounts.domain.permission_state import GroupInclusion, GroupOrder, GroupPermissions
     from dmw.kernel.ids import ProjectId, UserId
@@ -87,10 +87,6 @@ class GroupOrderRecords(Protocol):
 
 
 class PermissionMigrationRecordsPort(Protocol):
-    async def applied(self, name: str) -> MigrationReport | None:
-        """The report of the migration if it ran to its end."""
-        ...
-
     async def applied_at(self, name: str) -> datetime | None:
         """When the migration ran to its end; None if it hasn't."""
         ...

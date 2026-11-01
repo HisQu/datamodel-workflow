@@ -15,10 +15,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Self
 
-from dmw.accounts.domain.permissions import Action
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.config import ChangeKind, SelfMerge
 
@@ -76,11 +74,11 @@ class ProjectSettings:
     default: every project, by whoever can read the library."""
     release_roles: frozenset[ProjectRole]
     """Retired (permissions revision 3): the roles that could make releases before groups
-    did (F17). Kept as stored, for the migration's proof; nobody changes it."""
+    did (F17). Kept as stored; nothing reads it, nobody changes it."""
     server_key_groups: frozenset[GroupId]
     """Retired (permissions revision 3): the groups that ran agent turns here on the server's
-    keys before a group's own grant did (MA-C4). Kept as stored, for the migration's proof;
-    nobody changes it."""
+    keys before a group's own grant did (MA-C4). Kept as stored; nothing reads it, nobody
+    changes it."""
     installation_merges_system_changes: bool
     """The installation merges the system change it proposes here, such as a move to a new
     DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
@@ -106,19 +104,6 @@ class ProjectSettings:
             # Groups are records, which the first start has none of.
             server_key_groups=frozenset(),
             installation_merges_system_changes=defaults.installation_merges_system_changes,
-        )
-
-    def rule_roles(self) -> Mapping[Action, frozenset[ProjectRole]]:
-        """The roles each ruled action's rule names (`permissions.RULED_ACTIONS`)."""
-        return MappingProxyType({Action.MAKE_RELEASE: self.release_roles})
-
-    def rule_groups(
-        self, approved_server_key_groups: frozenset[GroupId]
-    ) -> Mapping[Action, frozenset[GroupId]]:
-        """The groups each group-ruled action's rule names (`permissions.GROUP_RULED_ACTIONS`),
-        as far as the installation approved them: a withdrawn approval counts at once."""
-        return MappingProxyType(
-            {Action.USE_SERVER_KEYS: self.server_key_groups & approved_server_key_groups}
         )
 
     def admits_pins_from(self, project_id: ProjectId) -> bool:

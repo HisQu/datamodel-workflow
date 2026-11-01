@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Self
 
-from dmw.accounts.domain.legacy_permissions import MemberPermissions
 from dmw.accounts.domain.project_settings import ProjectSettings
 
 if TYPE_CHECKING:
@@ -82,9 +81,6 @@ class InstallationSettings:
             # Groups are records, which the first start has none of.
             server_key_groups=frozenset(),
         )
-
-    def member_permissions(self) -> MemberPermissions:
-        return MemberPermissions(create_projects=self.members_create_projects)
 
     def changed_settings(self, other: InstallationSettings) -> frozenset[InstallationSettingName]:
         """The settings in which `other` differs from these."""

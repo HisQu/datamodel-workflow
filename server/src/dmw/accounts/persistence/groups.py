@@ -1,5 +1,5 @@
-"""Permission groups (F18): the groups, who is in each, and the roles and curation projects
-give them (F133)."""
+"""Permission groups (F18): the groups and who is in each; and the roles and curation projects
+gave them before groups as permission sets (F133), kept as stored."""
 
 from __future__ import annotations
 
@@ -9,15 +9,8 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.accounts.domain.groups import Group, GroupCuration, GroupGrant, GroupMember, GroupName
-from dmw.accounts.domain.identifiers import (
-    GroupCurationId,
-    GroupGrantId,
-    GroupId,
-    GroupMembershipId,
-)
-from dmw.accounts.domain.projects import ProjectRole
-from dmw.accounts.domain.values import ItemKindName
+from dmw.accounts.domain.groups import Group, GroupMember, GroupName
+from dmw.accounts.domain.identifiers import GroupId, GroupMembershipId
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -86,24 +79,6 @@ class _GroupMemberDocument(StoredDocument):
     user_id: uuid.UUID
     added_by: uuid.UUID
     added_at: datetime
-
-
-class _GroupGrantDocument(StoredDocument):
-    id: uuid.UUID = Field(alias="_id")
-    project_id: uuid.UUID
-    group_id: uuid.UUID
-    role: ProjectRole
-    granted_by: uuid.UUID
-    granted_at: datetime
-
-
-class _GroupCurationDocument(StoredDocument):
-    id: uuid.UUID = Field(alias="_id")
-    project_id: uuid.UUID
-    group_id: uuid.UUID
-    kinds: list[str]
-    granted_by: uuid.UUID
-    granted_at: datetime
 
 
 def _group_document(group: Group) -> _GroupDocument:
@@ -219,126 +194,26 @@ def _member_from(document: Document) -> GroupMember:
 
 
 class GroupGrantRepository:
+    """The roles projects gave groups before groups as permission sets: kept as stored, read by
+    nothing, removed with their project at its purge."""
+
     __slots__ = ("_collection",)
 
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, grant: GroupGrant) -> bool:
-        """True if written; false if the project gives the group a role already."""
-        document = _GroupGrantDocument(
-            id=GroupGrantId.generate().value,
-            project_id=grant.project_id.value,
-            group_id=grant.group_id.value,
-            role=grant.role,
-            granted_by=grant.granted_by.value,
-            granted_at=grant.granted_at,
-        )
-        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
-
-    async def change_role(
-        self, project_id: ProjectId, group_id: GroupId, role: ProjectRole
-    ) -> bool:
-        return await self._collection.update_one(
-            {"project_id": project_id.value, "group_id": group_id.value},
-            {"$set": {"role": role.value}},
-        )
-
-    async def list_for_project(self, project_id: ProjectId) -> list[GroupGrant]:
-        return await self._list({"project_id": project_id.value})
-
-    async def list_for_groups(self, group_ids: Iterable[GroupId]) -> list[GroupGrant]:
-        return await self._list({"group_id": {"$in": [group_id.value for group_id in group_ids]}})
-
-    async def delete(self, project_id: ProjectId, group_id: GroupId) -> bool:
-        return await self._collection.delete_one(
-            {"project_id": project_id.value, "group_id": group_id.value}
-        )
-
     async def delete_all_in(self, project_id: ProjectId) -> int:
         return await self._collection.delete_many({"project_id": project_id.value})
-
-    async def _list(self, query: Document) -> list[GroupGrant]:
-        documents = await self._collection.find_many(
-            query, sort=(("granted_at", SortDirection.ASCENDING),), limit=None
-        )
-        return [_grant_from(document) for document in documents]
-
-
-def _grant_from(document: Document) -> GroupGrant:
-    stored = _GroupGrantDocument.from_document(document)
-    return GroupGrant(
-        project_id=ProjectId(stored.project_id),
-        group_id=GroupId(stored.group_id),
-        role=stored.role,
-        granted_by=UserId(stored.granted_by),
-        granted_at=stored.granted_at,
-    )
 
 
 class GroupCurationRepository:
+    """The kinds projects let groups curate before groups as permission sets: kept as stored,
+    read by nothing, removed with their project at its purge."""
+
     __slots__ = ("_collection",)
 
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def put(self, curation: GroupCuration) -> None:
-        """Write the kinds the group curates in the project, replacing any it had."""
-        kinds = sorted(kind.name for kind in curation.kinds)
-        if await self._collection.update_one(
-            {"project_id": curation.project_id.value, "group_id": curation.group_id.value},
-            {"$set": {"kinds": kinds}},
-        ):
-            return
-        document = _GroupCurationDocument(
-            id=GroupCurationId.generate().value,
-            project_id=curation.project_id.value,
-            group_id=curation.group_id.value,
-            kinds=kinds,
-            granted_by=curation.granted_by.value,
-            granted_at=curation.granted_at,
-        )
-        if await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED:
-            return
-        # Another request wrote the first record in between: this change replaces its kinds.
-        await self._collection.update_one(
-            {"project_id": curation.project_id.value, "group_id": curation.group_id.value},
-            {"$set": {"kinds": kinds}},
-        )
-
-    async def find(self, project_id: ProjectId, group_id: GroupId) -> GroupCuration | None:
-        document = await self._collection.find_one(
-            {"project_id": project_id.value, "group_id": group_id.value}
-        )
-        return None if document is None else _curation_from(document)
-
-    async def list_for_project(self, project_id: ProjectId) -> list[GroupCuration]:
-        return await self._list({"project_id": project_id.value})
-
-    async def list_for_groups(self, group_ids: Iterable[GroupId]) -> list[GroupCuration]:
-        return await self._list({"group_id": {"$in": [group_id.value for group_id in group_ids]}})
-
-    async def delete(self, project_id: ProjectId, group_id: GroupId) -> bool:
-        return await self._collection.delete_one(
-            {"project_id": project_id.value, "group_id": group_id.value}
-        )
-
     async def delete_all_in(self, project_id: ProjectId) -> int:
         return await self._collection.delete_many({"project_id": project_id.value})
-
-    async def _list(self, query: Document) -> list[GroupCuration]:
-        documents = await self._collection.find_many(
-            query, sort=(("granted_at", SortDirection.ASCENDING),), limit=None
-        )
-        return [_curation_from(document) for document in documents]
-
-
-def _curation_from(document: Document) -> GroupCuration:
-    stored = _GroupCurationDocument.from_document(document)
-    return GroupCuration(
-        project_id=ProjectId(stored.project_id),
-        group_id=GroupId(stored.group_id),
-        kinds=frozenset(ItemKindName(kind) for kind in stored.kinds),
-        granted_by=UserId(stored.granted_by),
-        granted_at=stored.granted_at,
-    )

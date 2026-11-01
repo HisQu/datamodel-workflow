@@ -23,7 +23,7 @@ from dmw.accounts import (
     User,
     build_accounts_module,
 )
-from dmw.accounts.domain.permission_mapping import MIGRATION_NAME
+from dmw.accounts.domain.installation_groups import MIGRATION_NAME
 from dmw.accounts.domain.permission_sets import (
     INSTALLATION_PERMISSIONS,
     Permission,
