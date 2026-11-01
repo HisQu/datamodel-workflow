@@ -62,14 +62,12 @@ and whether a connector or scoped token authenticates.
   curator curates only that item. Scopes add up; none overrides another (Q-29). Item kinds
   are names owned by B; A stores them as validated slugs and never interprets them.
 - **Principal:** an authenticated user: user ID and account role.
-- **Permission check:** `can(principal, action, resource, project_access, member_permissions)
-  -> bool` is one pure function over typed values. `Action` is an enum; `resource` is the
-  installation, a project, or an item (project, kind, item ID). `project_access` is the
-  principal's project role and curation scopes in that project, read from the repositories by
-  `AccessControl`; `member_permissions` are the installation's, given exactly for an
-  installation question. Each action applies to exactly one resource kind; a mismatch is a
-  defect and raises. Its successor `assess` ([GS-6](#gs-6--one-decision-with-its-reason))
-  answers the same questions over groups and says why; the migration proves both agree.
+- **Permission check:** `AccessControl.can(principal, action, resource)` and `require`,
+  answered by the pure `assess` ([GS-6](#gs-6--one-decision-with-its-reason)) over what one
+  question needs (`PermissionReader.for_person`). `Action` is an enum; `resource` is the
+  installation, a project, or an item (project, kind, item ID). Each action applies to exactly
+  one resource kind; a mismatch is a defect and raises. The check before groups as permission
+  sets (`can` over roles, `domain/legacy_permissions.py`) is kept only for the move's proof.
 
 | Action | Resource | Allowed for |
 |---|---|---|
@@ -130,19 +128,20 @@ tag `accounts`.
 | Log out | session → ended | `authentication_required` | no (ending twice: `illegal_state_transition`) |
 | Invite | `InvitationTerms` (email, account role, optional project and role) → invitation and acceptance token | `permission_denied`, `resource_not_found`, `resource_already_exists` | no |
 | List / revoke invitations | project or installation | `permission_denied`, `illegal_state_transition` | revoke: no |
-| Accept invitation | token, password, name → user (and membership) | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
+| Accept invitation | token, password, name → user, in the starter group of the invited role | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
 | List / disable / enable users | administrator only | `permission_denied`, `illegal_state_transition` | no |
-| Create, list, read projects | name → project (creator becomes project administrator and, by default, curator of every item kind) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
-| Add, change, remove member | user, role → member, marked if they are the last project administrator (F12); only an active account is added (`resource_not_found` otherwise) | `resource_already_exists`, `last_project_administrator` | no |
+| Create, list, read projects | name → project with its starter groups (creator in Administrators and, by default, Curators) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
+| `groups` · `group_members` · `group_lists` | make, change, remove a group and set its grants · put a person in or out · reorder a list, include a group with overrides (GS-1 to GS-4) | `permission_denied`, `invalid_value`, `resource_already_exists`, `last_project_administrator`, `last_administrator`, `group_order_conflict` | no |
+| `access_lists` | a project's or the installation's list, one person's access panel | `permission_denied`, `resource_not_found` | yes |
 | `members.suggest` | principal, project, typed text → accounts to add: ID, name and masked email (F15) | `permission_denied`, `rate_limited` | yes; needs `manage_members` |
-| Assign, list, remove curators | user, scope | `resource_already_exists`, `resource_not_found` | no |
+| Assign, list, remove item curators | user, one item | `resource_already_exists`, `resource_not_found`, `invalid_value` (a whole kind is a group's Curate) | no |
 | `can`, `require`, permitted actions | principal, action, resource | `permission_denied` | yes |
-| `access.covering_grants` | principal, item → their curator assignments and groups' curation that let them review it now (F133) | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
+| `access.covering_grants` | principal, item → their curation of the item and the groups that let them curate its kind now (F133) | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
 | `registration.status` · `register` | → mode, and whether mail is delivered · email, password, name, mail language → nothing (202) | `self_registration_closed`, `rate_limited`, `invalid_value` | no; the same answer whether or not the email has an account |
 | `registration.request_verification` · `confirm_verification` | email → nothing · token → user | `rate_limited` · `email_link_invalid` | confirm: once per link |
 | `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session ends | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
 | `users.list_pending` · `approve` · `reject` | administrator, user → user (approval mails its owner) | `permission_denied`, `illegal_state_transition` | no |
-| `permission_history.history` · `permissions_at` | principal, project (, time) → events · roles and curations then | `permission_denied`, `resource_not_found` | yes; needs `manage_members` |
+| `permission_history.history` · `permissions_at` | principal, project (, time) → events · each person's grants, Everyone's and the item curators then | `permission_denied`, `resource_not_found` | yes; needs `manage_members` |
 | `connector_pairing.start` | `DeviceDescription` (public key, label, platform, version) → device code, user code, interval | `invalid_value`, `configuration_invalid` (no public origin) | no |
 | `connector_pairing.look_up` · `approve` · `deny` | principal, user code → authorization; approve → `ConnectorDevice` | `resource_not_found`, `illegal_state_transition`, `connector_limit_reached` | no; decided at most once |
 | `connector_pairing.poll` | device code → `pending`, `slow_down`, `approved` (with connector ID), `denied`, `expired` | `resource_not_found` | yes |
@@ -628,8 +627,9 @@ who … at least as gooed as discords permission ssstem, but preferably better t
 "as simple and intuitive as possible, The less actions it needs to get what you want the
 better". The design, with its research and screens, is in the redesign record (permissions
 revision 3, R3-0 to R3-10). It replaces the roles, the role grants of groups (GR-3), group
-curation (GP-1), the release rule (F17) and the server-key rule (MA-C4) once module A switches
-to `assess`; until then the sections below them say what applies.
+curation (GP-1), the release rule (F17) and the server-key rule (MA-C4). Module A switched to
+`assess` in slice 2 ([GS-11](#gs-11--the-state-of-the-build)); the sections on those below say
+what applied before.
 
 **The rule** (on screen once per list): people may do whatever any of their groups allows;
 the order only decides who manages whom: managers manage the groups below their highest one.
@@ -768,14 +768,54 @@ own database and writes nothing.
 ### GS-11 · The state of the build
 
 Built in slices on `wt/permissions-r3`. Slice 1: the stored model, `assess`, the migration, its
-proof and the dry run; `can()` still decides and nothing applies the migration on a server.
-Next: the switch (start-up migration, `can()` answered by `assess`, group writes), the
-screens, invitations and asking for access.
+proof and the dry run.
+
+Slice 2, the switch:
+
+- **Start-up.** Module A's one-time preparation (`services/start_up.py`) makes the
+  installation's account, then applies the move. The move compares first and writes nothing
+  if any answer would differ: the server then refuses to start, failing closed. It records
+  every group, member and inclusion it made as history events, each once.
+- **Decisions.** `AccessControl` answers every check with `assess`; `permitted_actions` and
+  the review decision's covering grants (Q-67) come from it. The project list is the
+  projects one's groups let one view; administrators see every active project.
+- **Changes** (`services/permission_groups/`): groups, members, each scope's order (written
+  whole against its revision) and inclusions with overrides, behind one guard. The guard asks
+  the scope's manage permission, the rank (GS-3), then the grant check over the effective
+  delta (GS-4), then the invariants. A new project gets its starter groups; an invitation's
+  role is its starter group, joined on accepting. The routes: `GET /api/accounts/groups`,
+  `GET /api/projects/{p}/access`, `GET …/access/people/{u}`, `PUT …/access/order`, `PUT`/`DELETE
+  …/access/included/{g}`, `POST /api/projects/{p}/groups` and `/api/accounts/groups`, and per
+  group `PUT`/`DELETE /api/accounts/groups/{g}`, `PUT …/grants`, `POST`/`DELETE …/members`.
+- **Choices made in the build** (provisional, reversible):
+  - The installation's Administrators are the accounts whose role is administrator. That role
+    stays the one owner, which sessions carry. Putting someone into or out of the group
+    changes it. Everyone and Administrators take no groups inside them.
+  - Records of the old model stay stored and decide nothing: own memberships, group roles,
+    group curation and kind-wide assignments. Item curators stay.
+  - The release rule, the server-key rule, the installation's approvals and "members create
+    projects" leave the forms and the API. Their stored values are carried over unchanged, for
+    the move's proof only. `new_member_role` remains as the default starter group for
+    invitations until invitations from a group (GS-7) replace it.
+  - A group isn't made with the server's keys on; that takes a change with a reason. The
+    installation's own account doesn't count as the active administrator the installation
+    keeps.
+  - `permissions_at` answers from the group events after the move and from the role events
+    before it. Both give each person's grants.
+- **Removed** with the switch: `GroupService` and its routes, `GroupAccess` outside the
+  proof, the people fold (`holdings.py`, `project_access.py`), and the member routes and
+  bodies. The member service keeps only account suggestions; the old check moved to
+  `domain/legacy_permissions.py` and `services/legacy/`. Both go once every installation has
+  moved.
+
+Next: invitations from a group (GS-7), asking for access with one decision shape for every
+module (GS-8, SOT-02's third slice), and the screens' walk.
 
 ## Groups (F18, built provisionally, awaiting acceptance)
 
 Superseded by [Groups as permission sets](#groups-as-permission-sets-permissions-revision-3)
-at the switch: roles given to groups become inclusions and project groups' grants.
+since the switch (slice 2): roles given to groups became inclusions and project groups' grants.
+The routes below are gone.
 
 Johannes, 27 Oct: groups that users fall into, set up once, so permissions are not given
 person by person; administrators create groups for the installation and a project gives a
@@ -825,7 +865,7 @@ may act, so it is built provisionally (`rule:provisional-builds`).
 
 ## As built: groups as the permission setup (F133, built provisionally, awaiting acceptance)
 
-Superseded at the switch by [Groups as permission sets](#groups-as-permission-sets-permissions-revision-3):
+Superseded since the switch (slice 2) by [Groups as permission sets](#groups-as-permission-sets-permissions-revision-3):
 group curation becomes the Curate permission (GS-2), default groups become Everyone and each
 group's "new accounts join" flag, and invitations follow GS-7.
 
