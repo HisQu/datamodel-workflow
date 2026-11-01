@@ -110,8 +110,8 @@ afterEach(async () => {
 const render = async () => { await act(async () => { root.render(createElement(AccountsPage)); await Promise.resolve(); }); };
 /** The table's rows: an account's first cell names it in a paragraph; an invitation's is its address. */
 const tableRows = () => [...container.querySelectorAll("tbody tr")];
-const accountRows = () => tableRows().filter((row) => row.querySelector("td p") !== null);
-const invitationRows = () => tableRows().filter((row) => row.querySelector("td p") === null);
+const accountRows = () => tableRows().filter((row) => row.querySelector("td:first-child p") !== null);
+const invitationRows = () => tableRows().filter((row) => row.querySelector("td:first-child p") === null);
 const button = (name: string, within: ParentNode = container) => [...within.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
 const showOnly = (filter: string) => act(async () => { button(filter)?.click(); await Promise.resolve(); });
 
@@ -234,7 +234,7 @@ it("says in all accounts what a pending account waits for, as its row comes from
 it("lists open invitations with what they give, and revokes one", async () => {
   invitations = [
     offer(),
-    offer({ id: "fictional-ina", email: "ina@example.org", account_role: "administrator", membership: null, group_names: [] }),
+    offer({ id: "fictional-ina", email: "ina@example.org", account_role: "administrator", membership: null, project_name: null, group_names: [] }),
     offer({ id: "fictional-used", email: "used@example.org", state: "accepted" }),
   ];
   await render();

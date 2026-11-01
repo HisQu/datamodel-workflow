@@ -76,7 +76,7 @@ describe("requires", () => {
     expect([...container.querySelectorAll("a")].map((link) => link.textContent)).toEqual(["Access"]);
     const history = container.querySelector('[aria-disabled="true"]');
     expect(history?.textContent).toBe("History");
-    expect(container.textContent).toContain("You need “Manage people and groups below this one”");
+    expect(container.textContent).toContain("You need “Manage people and groups below your highest group”");
     expect(container.textContent).not.toContain("Hidden");
   });
 });
