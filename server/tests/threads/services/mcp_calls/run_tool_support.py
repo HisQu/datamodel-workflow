@@ -15,6 +15,7 @@ from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import VersionRef
 from tests.support import FakePins, at
 from tests.threads.process_support import Proposal, expand_tool, guideline_tool, use, workflow
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -99,12 +100,12 @@ async def tool_thread(
 
 async def reached(world: World, start: object, state: str = "running") -> TurnId:
     turn_id = TurnId.parse(str(at(start, "turn_id")))
-    for _ in range(100):
+
+    async def observed() -> TurnId | None:
         turn = await world.threads.storage.turns.find(turn_id)
-        if turn is not None and turn.state.value == state:
-            break
-        await asyncio.sleep(0.02)
-    return turn_id
+        return turn_id if turn is not None and turn.state.value == state else None
+
+    return await wait_until(observed, f"turn {turn_id} to be {state}")
 
 
 async def tool_context(world: World, loaded: LoadedThread, key: AgentSessionKey) -> ToolContext:

@@ -69,11 +69,12 @@ SEED_SECONDS: Final = 1200
 
 @dataclass(frozen=True, slots=True)
 class SeededProject:
-    """A project one of the repo's seed recipes makes, and Konrad's role in it."""
+    """A project one of the repo's seed recipes makes, and the project group Konrad joins there:
+    one of DMW's own groups, named by its `system` value (permissions revision 3)."""
 
     recipe: str
     project: str
-    historian_role: str
+    historian_group: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,8 +120,10 @@ RECIPES: Final[dict[str, SeedRecipe]] = {
     "rg-texts": ApiSeed(
         name="rg-texts",
         projects=(
-            SeededProject(recipe="seed-rg", project="RG", historian_role="contributor"),
-            SeededProject(recipe="seed-text-corpus", project="texts", historian_role="contributor"),
+            SeededProject(recipe="seed-rg", project="RG", historian_group="contributors"),
+            SeededProject(
+                recipe="seed-text-corpus", project="texts", historian_group="contributors"
+            ),
         ),
         rg_source=RG_SOURCE,
     ),
@@ -244,7 +247,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
                 run_seed_command(
                     [*argv, "--password-stdin"], stack.files, stack.logs, environment, password
                 )
-                add_member(stack.origin, accounts, seeded.project, seeded.historian_role)
+                add_member(stack.origin, accounts, seeded.project, seeded.historian_group)
             stack.stop_app()
     if not (seed_files / ACCOUNTS_FILE).is_file():
         message = f"{recipe.name}'s staging wrote no {ACCOUNTS_FILE}; see logs/seed.log"
