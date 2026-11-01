@@ -1,9 +1,10 @@
 """A new account's way in (F133; Johannes, 30 Oct: "new users to be put in a default group
 … invite people from a specific permissions setup … then you don't need to approve them
 anymore"; PP-D1 to PP-D3, built provisionally). An account administrator's invitation needs no
-approval; a project administrator's still does and says who invited whom into what. New
-accounts join the default groups and their invitation's groups once active, and only then.
-Records stored before these existed read as before. Fictional data only."""
+approval; a project administrator's still does and says who invited whom into what. An
+invitation's groups are joined on accepting it (GS-7); the default groups once the account is
+active, and only then. Records stored before these existed read as before. Fictional data
+only."""
 
 from __future__ import annotations
 
@@ -193,7 +194,8 @@ async def test_with_mail_the_invited_person_confirms_once_and_needs_no_approval(
             )
         assert pending.value.code is ErrorCode.ACCOUNT_PENDING
         assert pending.value.details["waits_for"] == AccountWait.CONFIRM_EMAIL.value
-        assert await _group_members(accounts, admin, historians) == set()
+        # The invitation's groups are joined on accepting (GS-7), before the account may sign in.
+        assert await _group_members(accounts, admin, historians) == {"Gus Guest"}
 
         confirmed = await accounts.registration.confirm_verification(
             token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
@@ -258,6 +260,9 @@ async def test_a_project_administrators_invitation_still_waits_for_an_administra
     people = await accounts.access_lists.project_list(principal_of(lead), project.id)
     assert invited.id in {person.user_id for person in people.access.people}
     assert people.people[invited.id].state is not AccountState.ACTIVE
+    assert await _group_members(accounts, admin, reviewers) == {"Pia Pending"}, (
+        "the invitation's groups are joined on accepting (GS-7)"
+    )
     offer = (await accounts.invitations.offers_accepted_by(admin, [invited.id]))[invited.id]
     assert (offer.invited_by, offer.project_name, offer.group_names) == (
         "Lena Lead",
@@ -267,8 +272,8 @@ async def test_a_project_administrators_invitation_still_waits_for_an_administra
     assert not offer.invitation.approves_account
     assert offer.needs_approval
 
-    await accounts.users.approve(admin, invited.id)
-    assert await _group_members(accounts, admin, reviewers) == {"Pia Pending"}
+    approved = await accounts.users.approve(admin, invited.id)
+    assert approved.state is AccountState.ACTIVE
 
 
 @pytest.mark.mongo_integration
