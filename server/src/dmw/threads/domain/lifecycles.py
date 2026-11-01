@@ -68,7 +68,9 @@ class TurnEvent(StrEnum):
     DISPATCH = "dispatch"
     REJECTED_RETRIABLE = "rejected_retriable"
     ACCEPTED = "accepted"
-    REJECTED_FINAL = "rejected_final"
+    SERVER_FAILED = "server_failed"
+    """The server ends a turn no connector started: a final rejection, access ended, a run
+    its connector cannot start (N1, accepted 1 Nov)."""
     CANCEL = "cancel"
     FINISHED_COMPLETED = "finished_completed"
     FINISHED_FAILED = "finished_failed"
@@ -82,7 +84,8 @@ TURN_STATE_MACHINE: Final = StateMachine[TurnState, TurnEvent](
         Transition(TurnState.QUEUED, TurnEvent.DISPATCH, TurnState.DISPATCHED),
         Transition(TurnState.DISPATCHED, TurnEvent.REJECTED_RETRIABLE, TurnState.QUEUED),
         Transition(TurnState.DISPATCHED, TurnEvent.ACCEPTED, TurnState.RUNNING),
-        Transition(TurnState.DISPATCHED, TurnEvent.REJECTED_FINAL, TurnState.FAILED),
+        Transition(TurnState.QUEUED, TurnEvent.SERVER_FAILED, TurnState.FAILED),
+        Transition(TurnState.DISPATCHED, TurnEvent.SERVER_FAILED, TurnState.FAILED),
         Transition(TurnState.QUEUED, TurnEvent.CANCEL, TurnState.CANCELLED),
         Transition(TurnState.DISPATCHED, TurnEvent.CANCEL, TurnState.CANCELLING),
         Transition(TurnState.RUNNING, TurnEvent.CANCEL, TurnState.CANCELLING),
@@ -95,8 +98,9 @@ TURN_STATE_MACHINE: Final = StateMachine[TurnState, TurnEvent](
         Transition(TurnState.CANCELLING, TurnEvent.ORPHAN_TIMEOUT, TurnState.FAILED),
     ],
 )
-"""threads.md, Turn. A `turn.finished` for a turn still `dispatched` is applied as
-`accepted`, then finished (connector-protocol.md, Delivery)."""
+"""threads.md, Turn. Its guards and the facts beside it are `turn_control.decide`'s; a final
+write stores only the end of the path to it, so a `turn.finished` for a turn still
+`dispatched` ends as if `accepted`, then finished (connector-protocol.md, Delivery)."""
 
 
 class StepProgressState(StrEnum):

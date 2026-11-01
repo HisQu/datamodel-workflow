@@ -130,7 +130,7 @@ class TurnMessages:
                 ):
                     await publish_state_changed(parts.events, parts.storage.threads, turn.thread_id)
             return
-        failed = await self._move(turn, TurnEvent.REJECTED_FINAL, {})
+        failed = await self._move(turn, TurnEvent.SERVER_FAILED, {})
         if failed is None:
             return
         error = error_from_problem(rejection.problem)
