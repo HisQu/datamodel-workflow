@@ -14,17 +14,17 @@ import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import { ChangeSetStepContext, COMMIT_ONLY } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
-import { incompleteLanguages } from "../../processAuthoring/draft/bilingualTexts";
+import { formLanguages, incompleteLanguages, translatedText } from "../../processAuthoring/draft/bilingualTexts";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import ItemTextFields from "../../processAuthoring/draft/ItemTextFields";
 import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot } from "../../processAuthoring/draft/itemEdits";
 import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
-import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
+import { useDefinitionCheck, type DefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
 import { workflowChanges } from "../model/workflowChanges";
-import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { isStepUse, settledInputs, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
 import ExportsPanel from "./ExportsPanel";
@@ -59,6 +59,7 @@ interface WorkflowEditorProps {
 }
 
 type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | null };
+type CheckedDraft = Extract<DefinitionCheck, { readonly status: "checked" }>;
 
 /**
  * Edit mode of the Workflow view (authoring-ui.md AU-6, mockup `workflow-editor.html`): a
@@ -66,7 +67,7 @@ type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | nu
  * server as it changes, and added to a change set like every other draft.
  */
 export default function WorkflowEditor({ projectId, base, process, options, density, onClose, carry = null }: WorkflowEditorProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
   const aboutId = useId();
   const [draft, setDraft] = useState<WorkflowContent>(base.content);
@@ -87,6 +88,12 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const stepCatalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
   const { catalogue, ports, pending } = useEditorCatalogue(draft, process.catalogue, stepCatalogue);
   const check = useDefinitionCheck(projectId, draft, base.itemId);
+  // While the next check runs, the graph's marks and the inspector keep the last answer, so they don't blink at each keystroke.
+  const [lastChecked, setLastChecked] = useState<CheckedDraft | null>(null);
+  if (check.status === "checked" && check !== lastChecked) {
+    setLastChecked(check);
+  }
+  const known = check.status === "checked" ? check : check.status === "checking" ? lastChecked : null;
   const changes = useMemo(() => workflowChanges(base.content, draft), [base.content, draft]);
   const problems = useMemo(
     () => editorProblems(draft, check.status === "checked" ? check.problems : [], { forward: (slot) => t("workflows.edit.forwardBinding", { slot }) }),
@@ -96,8 +103,8 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
 
   const dispatch = useCallback((action: WorkflowDraftAction) => {
-    setDraft((current) => workflowDraft(current, action));
-  }, []);
+    setDraft((current) => settledInputs(workflowDraft(current, action), base.content));
+  }, [base.content]);
 
   const bind = useCallback(
     (key: string, slot: string, from: Binding) => {
@@ -186,15 +193,15 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   };
 
   return (
-    <div className="space-y-3">
+    <div className="app-workflow-editor space-y-3">
       <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-[12rem] flex-1">
           {[
             t("workflows.edit.status", { version: shortReference("version", base.reference) }),
             t("authoring.definition.changes", { count: changes.length }),
             t("workflows.edit.problems", { count: problems.count }),
           ].join(" · ")}
-          {!dirty ? ` · ${t("workflows.edit.saved")}` : ` · ${t("workflows.edit.notSaved")}`}
+          {dirty ? ` · ${t("workflows.edit.notSaved")}` : sessionChangeSetId === null ? null : ` · ${t("workflows.edit.saved")}`}
         </span>
         {pending > 0 ? <LoadingIndicator label={t("workflows.edit.reading")} /> : null}
         <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); dispatchCarry({ type: "discarded", opened: base.content }); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
@@ -214,7 +221,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           selectedKey={selectedKey}
           problemsByKey={problemCounts}
           changedKeys={changedKeys}
-          plans={check.status === "checked" ? check.plans : null}
+          plans={known?.plans ?? null}
           onSelect={setSelectedKey}
           onBind={bind}
           canBind={canBind}
@@ -222,14 +229,17 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           onDropItem={add}
         />
       </Suspense>
-      <div className="grid gap-3 lg:grid-cols-[20rem_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="app-workflow-editor-columns">
         <StepPicker projectId={projectId} selfItemId={base.itemId} onAdd={add} onNewStep={() => { openStepForm(null, null); }} />
         {selectedKey === null ? (
           <p className="app-card app-text-muted p-3 text-xs">{t("workflows.edit.selectHint")}</p>
         ) : (
           <NodeInspector
+            projectId={projectId}
             draft={draft}
             stepKey={selectedKey}
+            plan={known?.plans?.get(selectedKey) ?? null}
+            declaredInputs={known?.declaredInputs ?? null}
             catalogue={catalogue}
             ports={ports}
             problems={problems.byKey.get(selectedKey) ?? []}
@@ -251,7 +261,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           </section>
         </div>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="app-workflow-editor-pair">
         <DefinitionPanel content={draft} base={base.content} check={check} />
         <AddToChangeSet
           ref={connectSaver}
@@ -267,7 +277,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
         />
       </div>
       {drawer === null ? null : (
-        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
+        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: translatedText(drawer.base.definition.translations, formLanguages(i18n.resolvedLanguage)[0], { field: "name" }) ?? drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
           {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2), and copies the Workflows on the way. */}
           <ChangeSetStepContext.Provider value={COMMIT_ONLY}>
             <DerivationRootContext.Provider value={null}>

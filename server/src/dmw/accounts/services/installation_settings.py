@@ -7,6 +7,7 @@ history holding the whole set afterwards; the newest record is in force.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import check_installation_groups
@@ -103,7 +104,17 @@ class InstallationSettingsService:
         """Replace the settings, with a reason. Refuses a change that changes nothing."""
         await self._access.require(principal, Action.MANAGE_INSTALLATION, InstallationResource())
         reason = checked_reason(reason)
-        changed = (await self._installed.current()).changed_settings(settings)
+        current = await self._installed.current()
+        # Groups decide these now (permissions revision 3): Everyone's "Create projects", and
+        # a group's own "Run agents on the server's API keys". The stored values stay as they
+        # were, for the migration's proof only.
+        settings = replace(
+            settings,
+            members_create_projects=current.members_create_projects,
+            server_key_groups=current.server_key_groups,
+            new_projects=settings.new_projects.with_retired_from(current.new_projects),
+        )
+        changed = current.changed_settings(settings)
         if not changed:
             raise invalid_value(
                 field="settings", rule="changed", message="The settings already have these values."

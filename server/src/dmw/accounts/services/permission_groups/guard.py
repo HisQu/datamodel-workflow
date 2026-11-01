@@ -23,13 +23,14 @@ from dmw.accounts.domain.permission_state import (
     PermissionState,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
-from dmw.accounts.domain.users import AccountRole, AccountState
+from dmw.accounts.domain.users import AccountKind, AccountRole, AccountState
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
     not_found,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import ProjectAccessChanged
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -42,12 +43,13 @@ if TYPE_CHECKING:
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_reader import PermissionReader
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, UserId
 
 
 @final
 class GroupGuard:
-    __slots__ = ("_access", "_clock", "_reader", "_storage")
+    __slots__ = ("_access", "_clock", "_events", "_reader", "_storage")
 
     def __init__(
         self,
@@ -56,11 +58,36 @@ class GroupGuard:
         reader: PermissionReader,
         access: AccessControl,
         clock: Clock,
+        events: EventBus,
     ) -> None:
+        self._events = events
         self._storage = storage
         self._reader = reader
         self._access = access
         self._clock = clock
+
+    async def access_changed(
+        self,
+        state: PermissionState,
+        group_id: GroupId,
+        *,
+        in_project: ProjectId | None = None,
+        people: frozenset[UserId] | None = None,
+    ) -> None:
+        """Tell other modules whose access through the group may have changed, and where
+        (SOT-01c): `people` given, or everyone the group reaches; `in_project`, or the
+        group's own project, or every project for an installation group."""
+        if people is None and system_of(state, group_id) is not SystemGroup.EVERYONE:
+            people = state.people_in(group_id)
+        group = state.groups.get(group_id)
+        project = in_project if in_project is not None else (group.project_id if group else None)
+        await self._events.publish(
+            ProjectAccessChanged(
+                user_ids=people,
+                project_ids=frozenset({project}) if project is not None else None,
+                at=self._clock.now(),
+            )
+        )
 
     async def require_scope(self, principal: Principal, project_id: ProjectId | None) -> None:
         if project_id is None:
@@ -90,7 +117,11 @@ class GroupGuard:
             return
         others = state.members.get(group_id, frozenset()) - {leaving}
         users = await self._storage.users.find_by_ids(others)
-        if not any(user.state is AccountState.ACTIVE for user in users.values()):
+        # The installation's own account signs nobody in, so it keeps nothing running.
+        if not any(
+            user.state is AccountState.ACTIVE and user.kind is not AccountKind.INSTALLATION
+            for user in users.values()
+        ):
             raise DmwError(
                 ErrorCode.LAST_ADMINISTRATOR
                 if system is SystemGroup.ADMINISTRATORS

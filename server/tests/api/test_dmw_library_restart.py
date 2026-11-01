@@ -5,7 +5,7 @@ library is published again. MongoDB; the shipped library and a fictional adminis
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
@@ -22,6 +22,7 @@ from tests.content.versioning.test_change_set_routes import (
     PASSWORD,
     _project_with_reader,
 )
+from tests.seeding.clock import seed_clock
 from tests.seeding.in_process import TestClientTransport
 
 if TYPE_CHECKING:
@@ -120,7 +121,7 @@ def test_a_refused_load_reports_its_reason_and_the_seed_stops_without_waiting(
             api = DmwApiClient(TestClientTransport(client))
             api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
             with (
-                patch("dmw.seeding.api_client.time.sleep", side_effect=AssertionError("slept")),
+                seed_clock(sleep=Mock(side_effect=AssertionError("slept"))),
                 pytest.raises(SeedingFailedError, match=reason),
             ):
                 api.wait_for_dmw_library(seconds=0)

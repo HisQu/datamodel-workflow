@@ -6,8 +6,9 @@
 groups around them, the project's inclusions of those, and their item curations; every
 permission check uses it.
 
-The installation's Administrators are the accounts whose role is administrator (one owner,
-the account, which sessions carry); Everyone is every account. Neither has member records.
+The installation's Administrators are the accounts whose role is administrator, the
+installation's own included (one owner, the account, which sessions carry); Everyone is every
+account. Neither has member records.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_state import GroupPermissions
     from dmw.accounts.domain.projects import CurationScope
+    from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.kernel.ids import ProjectId, UserId
 
@@ -45,10 +47,10 @@ class PermissionReader:
         permissions = await storage.group_permissions.list_all()
         administrators = _administrators(permissions)
         if administrators is not None:
+            installation = await storage.users.find_installation()
+            accounts = [*await storage.users.list_all(), *([installation] if installation else [])]
             members[administrators] = frozenset(
-                user.id
-                for user in await storage.users.list_all()
-                if user.account_role is AccountRole.ADMINISTRATOR
+                user.id for user in accounts if user.account_role is AccountRole.ADMINISTRATOR
             )
         return PermissionState(
             groups={group.id: group for group in groups},
@@ -118,6 +120,22 @@ class PermissionReader:
             if (holdings := state.project_holdings(user.id, project_id)).holders(view)
             and holdings.holders(grant)
         )
+
+    async def kind_curators(self, project_id: ProjectId) -> dict[ItemKindName, frozenset[UserId]]:
+        """For each item kind a group lets someone curate in the project, who: with View there,
+        as the permission check counts them."""
+        state = await self.whole()
+        view = Grant(Permission.VIEW)
+        curators: dict[ItemKindName, set[UserId]] = {}
+        for user in await self._storage.users.list_all():
+            holdings = state.project_holdings(user.id, project_id)
+            if not holdings.holders(view):
+                continue
+            for holding in holdings.holdings:
+                for grant in holding.grants:
+                    if grant.permission is Permission.CURATE and grant.kind is not None:
+                        curators.setdefault(grant.kind, set()).add(user.id)
+        return {kind: frozenset(users) for kind, users in curators.items()}
 
     async def viewable_projects(self, user_id: UserId) -> frozenset[ProjectId]:
         """The projects where the person may view, through any of their groups: the project

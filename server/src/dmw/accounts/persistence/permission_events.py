@@ -227,6 +227,24 @@ class PermissionEventRepository:
         if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
 
+    async def insert_once(self, event: PermissionEvent) -> bool:
+        """Insert an event with an identifier derived from what it records; False if it is
+        recorded already (a move to groups run again after it stopped part way)."""
+        try:
+            await self.insert(event)
+        except DmwError:
+            return False
+        return True
+
+    async def installation_group_events(self) -> list[PermissionEvent]:
+        """The changes of installation groups themselves, which every project sees."""
+        documents = await self._collection.find_many(
+            {"project_id": None, "change": {"$in": sorted(GROUP_SET_CHANGES)}},
+            sort=(("_id", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_event_from(document) for document in documents]
+
     async def list_for(self, project_id: ProjectId, *, limit: int | None) -> list[PermissionEvent]:
         """The project's events in recorded order; with `limit`, the newest that many."""
         if limit is None:

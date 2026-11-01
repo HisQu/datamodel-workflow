@@ -24,6 +24,7 @@ from dmw.accounts.domain.users import AccountKind, AccountRole, AccountState, Us
 from dmw.accounts.domain.values import DisplayName, EmailAddress, ProjectName
 from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import ProjectAccessChanged
 from dmw.kernel.ids import UserId
 
 if TYPE_CHECKING:
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.permission_groups.starter import StarterGroups
     from dmw.accounts.services.projects import ProjectService
     from dmw.accounts.services.sessions import SessionService, StartedSession
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId
 
 INSTALLATION_NAME: Final = "DMW"
@@ -43,9 +45,9 @@ INSTALLATION_EMAIL: Final = "installation@dmw.invalid"
 
 @final
 class InstallationService:
-    __slots__ = ("_clock", "_projects", "_sessions", "_starter", "_storage")
+    __slots__ = ("_clock", "_events", "_projects", "_sessions", "_starter", "_storage")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the module's services, by keyword
         self,
         *,
         storage: AccountRecords,
@@ -53,7 +55,9 @@ class InstallationService:
         projects: ProjectService,
         starter: StarterGroups,
         clock: Clock,
+        events: EventBus,
     ) -> None:
+        self._events = events
         self._storage = storage
         self._sessions = sessions
         self._projects = projects
@@ -120,7 +124,15 @@ class InstallationService:
         account = await self.account()
         name = ProjectName(INSTALLATION_NAME)
         project_id = holding_the_library
-        if project_id is None or not await self._storage.projects.adopt(project_id, name):
+        adopted = project_id is not None and await self._storage.projects.adopt(project_id, name)
+        if adopted and project_id is not None:
+            # Only DMW's updates change it from now on: everyone's work there ends (SOT-01c).
+            await self._events.publish(
+                ProjectAccessChanged(
+                    user_ids=None, project_ids=frozenset({project_id}), at=self._clock.now()
+                )
+            )
+        if project_id is None or not adopted:
             created = await self._projects.create(await self.principal(), name)
             await self._storage.projects.adopt(created.id, name)
             project_id = created.id

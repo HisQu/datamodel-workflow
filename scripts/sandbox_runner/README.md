@@ -58,7 +58,8 @@ with Playwright's call log, `server.log`,
   one. Its person, `locale` (default `de-DE`) and window (`width` 1280, `height` 1000) pick its
   browser context; later segments with the same go on where it left off.
 - **Actions:** `goto` (a path, or `@name` from the seed's pages), `click` and `hover` (a text, or
-  `true` with a `selector`), `fill`, `press`, `wait`. One per object; `wait` beside one pauses
+  `true` with a `selector`), `fill`, `select` (an option of a `<select>`, by its text), `press`,
+  `wait`. One per object; `wait` beside one pauses
   after it; any may add `shot` (the file is `<shot>.png`), `full` (the window grows to the
   tallest scrolling pane first) and `dump` (the page's controls). The options are in the header
   of [`frontend/scripts/sandbox/drive.ts`](../../frontend/scripts/sandbox/drive.ts), the format's

@@ -13,7 +13,12 @@ import uuid
 from typing import TYPE_CHECKING, Final
 
 from dmw.accounts.domain.groups import Group, GroupName
-from dmw.accounts.domain.identifiers import GroupId
+from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
+from dmw.accounts.domain.permission_history import (
+    GroupChangeRecord,
+    PermissionChange,
+    PermissionEvent,
+)
 from dmw.accounts.domain.permission_sets import (
     ROLE_PRESETS,
     STARTER_GROUP_OF_ROLE,
@@ -53,6 +58,76 @@ def derived_id[Identifier: TypedIdentifier](kind: type[Identifier], seed: str) -
     value = (value & ~(0xF << 76)) | (0x7 << 76)  # version 7
     value = (value & ~(0x3 << 62)) | (0x2 << 62)  # RFC 4122 variant
     return kind(uuid.UUID(int=value))
+
+
+def baseline_events(
+    state: PermissionState, *, actor: UserId, at: datetime
+) -> list[PermissionEvent]:
+    """What the move made, as history events: each group with its set, each member, each
+    inclusion, so the permission history replays from the move (Q-67). Each has an identifier
+    derived from what it records, so a run stopped part way records each once."""
+    events: list[PermissionEvent] = []
+
+    def event(
+        seed: str,
+        project_id: ProjectId | None,
+        change: PermissionChange,
+        record: GroupChangeRecord,
+        user_id: UserId | None = None,
+    ) -> PermissionEvent:
+        return PermissionEvent(
+            id=derived_id(PermissionEventId, f"baseline/{seed}"),
+            project_id=project_id,
+            change=change,
+            user_id=user_id,
+            membership=None,
+            curation=None,
+            settings=None,
+            actor=actor,
+            at=at,
+            reconstructed=True,
+            group_change=record,
+        )
+
+    for group in state.groups.values():
+        grants = state.own_grants(group.id)
+        events.append(
+            event(
+                f"group/{group.id}",
+                group.project_id,
+                PermissionChange.GROUP_MADE,
+                GroupChangeRecord(
+                    group_id=group.id,
+                    group_name=group.name.text,
+                    parent_id=group.parent_id,
+                    grants=grants,
+                ),
+            )
+        )
+        events.extend(
+            event(
+                f"member/{group.id}/{user_id}",
+                group.project_id,
+                PermissionChange.GROUP_MEMBER_ADDED,
+                GroupChangeRecord(group_id=group.id, group_name=group.name.text),
+                user_id,
+            )
+            for user_id in sorted(state.members.get(group.id, frozenset()), key=str)
+        )
+    for (project_id, group_id), inclusion in state.inclusions.items():
+        events.append(
+            event(
+                f"inclusion/{project_id}/{group_id}",
+                project_id,
+                PermissionChange.GROUP_INCLUDED,
+                GroupChangeRecord(
+                    group_id=group_id,
+                    group_name=state.groups[group_id].name.text,
+                    overrides=inclusion.overrides,
+                ),
+            )
+        )
+    return events
 
 
 def upward_closed(roles: frozenset[ProjectRole]) -> bool:

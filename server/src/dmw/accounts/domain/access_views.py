@@ -159,6 +159,33 @@ def person_panel(
     return PersonPanel(user_id=user_id, lines=lines, managers=_managers(state, project_id, user_id))
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OfferedAccess:
+    """What someone not in any group yet would hold in a project once in these groups: an
+    invitation's offer (F133)."""
+
+    grants: GrantSet
+    groups: tuple[GroupId, ...]
+    """The groups that give something there, highest first."""
+
+
+def offered_access(
+    state: PermissionState, project_id: ProjectId, group_ids: Iterable[GroupId], newcomer: UserId
+) -> OfferedAccess:
+    """`newcomer` is an identifier nobody has, put into the groups for the fold."""
+    joined = state
+    for group_id in group_ids:
+        if group_id in state.groups:
+            joined = joined.with_member(group_id, newcomer)
+    holdings = joined.project_holdings(newcomer, project_id)
+    order = scope_list(joined, project_id)
+    giving = {holding.group_id for holding in holdings.holdings}
+    return OfferedAccess(
+        grants=frozenset(grant for holding in holdings.holdings for grant in holding.grants),
+        groups=tuple(group_id for group_id in order if group_id in giving),
+    )
+
+
 def panel_grants(curatable_kinds: Iterable[ItemKindName]) -> tuple[Grant, ...]:
     """The lines of a project panel: every project permission, Curate once per item kind."""
     return (

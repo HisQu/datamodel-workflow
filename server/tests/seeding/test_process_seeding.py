@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import shutil
 from typing import TYPE_CHECKING, Final
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pygit2
 import pytest
@@ -26,6 +26,7 @@ from dmw.seeding import (
 from tests.seed.annual_reports_files import CHECKLIST_ITEM_ID, REPLACED_BY_PREPARED
 from tests.seed.annual_reports_files import SEED_DIRECTORY as ANNUAL_REPORTS_DIRECTORY
 from tests.seed.seed_files import SEED_DIRECTORY
+from tests.seeding.clock import seed_clock
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ def test_a_failed_library_load_stops_the_client_before_its_deadline() -> None:
         200, b'{"state":"failed","project_id":null,"reason":"A curator must review the load."}'
     )
     with (
-        patch("dmw.seeding.api_client.time.sleep", side_effect=AssertionError("slept")),
+        seed_clock(sleep=Mock(side_effect=AssertionError("slept"))),
         pytest.raises(SeedingFailedError, match="A curator must review the load"),
     ):
         DmwApiClient(transport).wait_for_dmw_library(seconds=0)
@@ -64,10 +65,7 @@ def test_a_loading_library_keeps_polling_until_installed_or_the_deadline(
         if installed
         else loading,
     ]
-    with (
-        patch("dmw.seeding.api_client.time.monotonic", side_effect=[0, 0, 10]),
-        patch("dmw.seeding.api_client.time.sleep"),
-    ):
+    with seed_clock(monotonic=Mock(side_effect=[0, 0, 10]), sleep=Mock()):
         api = DmwApiClient(transport)
         if installed:
             api.wait_for_dmw_library(seconds=10)

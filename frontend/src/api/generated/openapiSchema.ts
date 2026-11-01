@@ -4976,6 +4976,33 @@ export interface components {
             user_id: string;
         };
         /**
+         * AccessRemedy
+         * @description What would open a refused action, where the refusal is a permission the viewer lacks.
+         *     Only module A fills it, cut to what the viewer may read.
+         */
+        AccessRemedy: {
+            /**
+             * Can Request
+             * @description Whether the viewer may ask for it here.
+             */
+            can_request: boolean;
+            /**
+             * Deciders
+             * @description The people who can grant it.
+             */
+            deciders: string[];
+            /**
+             * Holders
+             * @description The groups that hold it.
+             */
+            holders: string[];
+            /**
+             * Needs
+             * @description The missing grant, as module A names it.
+             */
+            needs: string;
+        };
+        /**
          * AccessSetting
          * @enum {string}
          */
@@ -8193,8 +8220,13 @@ export interface components {
         /** DefinitionValidationResultBody */
         DefinitionValidationResultBody: {
             /**
+             * Declared Inputs
+             * @description For a Workflow draft that parses and flattens: the inputs it stores once an editor gives one of them a default (WD-1+3 S4-G1). Each the draft stores whose step input it still has, as stored; then each input reading the draft would expose that none of them fills. An editor writes this list as it is and changes only an entry's `default`; null otherwise.
+             */
+            declared_inputs?: components["schemas"]["WorkflowInputDeclaration"][] | null;
+            /**
              * Plans
-             * @description For a Workflow draft without problems that flattens: each flat step's plan before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
+             * @description For a Workflow draft that parses and flattens: each flat step's plan before anything ran, as module B plans the saved version, problems or not (WD-1+3 D-6); null otherwise, when nothing is known about its steps.
              */
             plans?: components["schemas"]["StepPlanBody"][] | null;
             /** Problems */
@@ -14200,7 +14232,7 @@ export interface components {
          * @description What a refusal is about, so the web knows whether to offer the action at all.
          * @enum {string}
          */
-        RefusalConcern: "viewer" | "run";
+        RefusalConcern: "viewer" | "prerequisite" | "state";
         /** RegistrationBody */
         RegistrationBody: {
             /** Display Name */
@@ -18835,16 +18867,28 @@ export interface components {
             /** Workflow */
             workflow: string | null;
         };
-        /** ViewerAction */
+        /**
+         * ViewerAction
+         * @description One action of the Run and whether this person may take it now. `target` is the open
+         *     turn's ID, the waiting request's entry number, or a step key.
+         */
         ViewerAction: {
             action: components["schemas"]["ViewerActionName"];
-            /** @description What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own. */
+            /**
+             * Allowed
+             * @description Set from `refusal`, never on its own.
+             * @default true
+             */
+            allowed: boolean;
+            /** @description What the refusal is about: set from `refusal`, never on its own. */
             concern?: components["schemas"]["RefusalConcern"] | null;
             /** @description Why it is not open to this person now; `None` when it is. */
             refusal?: components["schemas"]["ActionRefusal"] | null;
+            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
              * Target
-             * @description The open turn's ID, the waiting request's entry number, or a step key.
+             * @description What the action is for, where a view offers it more than once.
              */
             target?: string | null;
         };
@@ -18852,7 +18896,7 @@ export interface components {
          * ViewerActionName
          * @enum {string}
          */
-        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many";
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many" | "fork" | "save_as_workflow";
         /**
          * WaitKind
          * @enum {string}

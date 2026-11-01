@@ -270,6 +270,13 @@ class PermissionMigrationRecords:
             renamed_groups=tuple(GroupId(value) for value in stored.renamed_groups),
         )
 
+    async def applied_at(self, name: str) -> datetime | None:
+        """When the migration ran to its end; None if it hasn't."""
+        document = await self._collection.find_one({"_id": name})
+        if document is None:
+            return None
+        return _PermissionMigrationDocument.from_document(document).applied_at
+
     async def mark_applied(self, name: str, report: MigrationReport, *, at: datetime) -> bool:
         """True if this run marked it; false if one did before."""
         document = _PermissionMigrationDocument(

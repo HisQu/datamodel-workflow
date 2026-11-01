@@ -16,6 +16,7 @@ from collections import Counter
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.accounts.domain.group_history import group_permissions_at
 from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.permission_history import (
     AccountStateChange,
@@ -29,6 +30,8 @@ from dmw.accounts.domain.permission_history import (
     ProjectPermissions,
     permissions_at,
 )
+from dmw.accounts.domain.permission_mapping import MIGRATION_NAME
+from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import ProjectEvent
 from dmw.accounts.services.shared_lookups import existing_project
@@ -84,10 +87,25 @@ class PermissionHistoryService:
     async def permissions_at(
         self, principal: Principal, project_id: ProjectId, at: datetime
     ) -> ProjectPermissions:
-        """Who held which role and curation in the project at `at`."""
+        """What each person held in the project at `at`, and who curated single items: from
+        the group events once the move to groups as permission sets ran, from the role events
+        before it."""
         await self._require_may_read(principal, project_id)
-        events = await self._storage.permission_events.list_for(project_id, limit=None)
-        return permissions_at(project_id, events, at)
+        storage = self._storage
+        events = await storage.permission_events.list_for(project_id, limit=None)
+        moved = await storage.permission_migrations.applied_at(MIGRATION_NAME)
+        if moved is None or at < moved:
+            return permissions_at(project_id, events, at)
+        installation = await storage.permission_events.installation_group_events()
+        everyone = next(
+            (
+                record.group_id
+                for record in await storage.group_permissions.list_all()
+                if record.system is SystemGroup.EVERYONE
+            ),
+            None,
+        )
+        return group_permissions_at(project_id, [*events, *installation], at, everyone=everyone)
 
     async def _require_may_read(self, principal: Principal, project_id: ProjectId) -> None:
         await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))

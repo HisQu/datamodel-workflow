@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.assessment import ProjectFacts, Subject, assess
 from dmw.accounts.domain.groups import GroupMember
-from dmw.accounts.domain.permission_mapping import MIGRATION_NAME
+from dmw.accounts.domain.permission_mapping import MIGRATION_NAME, baseline_events
 from dmw.accounts.domain.permission_migration import LegacyPermissions, MigrationReport, migrate
 from dmw.accounts.domain.permission_sets import Grant, Permission, SystemGroup
 from dmw.accounts.domain.permissions import (
@@ -353,6 +353,8 @@ class PermissionMigration:
             await storage.group_inclusions.insert(inclusion)
         for order in state.orders.values():
             await storage.group_orders.insert(order)
+        for event in baseline_events(state, actor=actor, at=at):
+            await storage.permission_events.insert_once(event)
 
     async def _accounts(self) -> list[User]:
         """Every account: people's and the installation's own."""

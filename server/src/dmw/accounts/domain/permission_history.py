@@ -13,12 +13,20 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.accounts.domain.permission_sets import (
+    ROLE_PRESETS,
+    Grant,
+    GrantSet,
+    Override,
+    Permission,
+    curating,
+)
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
-    from dmw.accounts.domain.permission_sets import Grant, GrantSet, Override
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CurationScope, ProjectRole
     from dmw.accounts.domain.users import AccountState
@@ -196,26 +204,37 @@ class HeldCuration:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ProjectPermissions:
-    """The permissions of one project as they stood at one time."""
+    """The permissions of one project as they stood at one time: what each person held there,
+    and who curated single items. Everyone's grants count for every account, so they are
+    given apart (`everyone`), not person by person."""
 
     project_id: ProjectId
     at: datetime
-    roles: Mapping[UserId, ProjectRole]
+    held: Mapping[UserId, GrantSet]
     curations: tuple[HeldCuration, ...]
+    everyone: GrantSet = frozenset()
 
     def curators_of(self, item_kind: ItemKindName, item_id: ItemId) -> frozenset[UserId]:
-        """Members whose scopes covered the item then (scopes add up, Q-29)."""
-        return frozenset(
+        """Who could review the item then: Curate for its kind or the item itself, with View
+        (scopes add up, Q-29)."""
+        view = Grant(Permission.VIEW)
+        curate = Grant(Permission.CURATE, item_kind)
+        viewing = {user_id for user_id, grants in self.held.items() if view in grants}
+        by_kind = {user_id for user_id in viewing if curate in self.held[user_id]}
+        by_item = {
             held.user_id
             for held in self.curations
-            if held.user_id in self.roles and held.scope.covers(item_kind, item_id)
-        )
+            if held.user_id in viewing and held.scope.covers(item_kind, item_id)
+        }
+        return frozenset(by_kind | by_item)
 
 
 def permissions_at(
     project_id: ProjectId, events: Iterable[PermissionEvent], at: datetime
 ) -> ProjectPermissions:
-    """Replay the project's events up to and including `at`, in recorded order."""
+    """Replay the project's role and curation events up to and including `at`, in recorded
+    order: the history before groups as permission sets. A role held is its preset's grants,
+    a kind-wide curation Curate for that kind (the migration's mapping)."""
     roles: dict[UserId, ProjectRole] = {}
     curations: dict[CuratorAssignmentId, HeldCuration] = {}
     for event in sorted(events, key=lambda event: event.id.value):
@@ -237,9 +256,17 @@ def permissions_at(
             case PermissionChange.CURATION_REVOKED:
                 if event.curation is not None:
                     curations.pop(event.curation.assignment_id, None)
+    held: dict[UserId, GrantSet] = {}
+    for user_id, role in roles.items():
+        kinds = {
+            curation.scope.item_kind
+            for curation in curations.values()
+            if curation.user_id == user_id and curation.scope.item_id is None
+        }
+        held[user_id] = ROLE_PRESETS[role] | curating(kinds)
     return ProjectPermissions(
         project_id=project_id,
         at=at,
-        roles=roles,
-        curations=tuple(curations.values()),
+        held=held,
+        curations=tuple(c for c in curations.values() if c.scope.item_id is not None),
     )

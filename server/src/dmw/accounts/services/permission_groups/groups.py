@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId
 
 
@@ -60,7 +61,7 @@ _WITHOUT_MEMBERS = frozenset({SystemGroup.EVERYONE})
 class PermissionGroupService:
     __slots__ = ("_access", "_clock", "_guard", "_history", "_reader", "_storage")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the module's services, by keyword
         self,
         *,
         storage: AccountRecords,
@@ -68,13 +69,16 @@ class PermissionGroupService:
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
+        events: EventBus,
     ) -> None:
         self._storage = storage
         self._reader = reader
         self._access = access
         self._clock = clock
         self._history = history
-        self._guard = GroupGuard(storage=storage, reader=reader, access=access, clock=clock)
+        self._guard = GroupGuard(
+            storage=storage, reader=reader, access=access, clock=clock, events=events
+        )
 
     # ------------------------------------------------------------- the groups
 
@@ -94,6 +98,7 @@ class PermissionGroupService:
         if project_id is not None:
             await existing_project(self._storage.projects, project_id)
         check_grants_fit(grants, project_id=project_id, system=None)
+        check_reason(grants, None)  # the server's keys go on afterwards, with a reason
         state = await self._reader.whole()
         now = self._clock.now()
         group = Group(
@@ -162,6 +167,8 @@ class PermissionGroupService:
             raise name_taken()
         if not await self._storage.groups.replace(changed):
             raise group_not_found()
+        if parent_id != current.parent_id:
+            await self._guard.access_changed(state, group_id)
         await self._history.group_recorded(
             current.project_id,
             PermissionChange.GROUP_CHANGED,
@@ -191,6 +198,7 @@ class PermissionGroupService:
         await self._storage.group_members.delete_all_in(group_id)
         await self._storage.group_permissions.delete(group_id)
         await self._storage.groups.delete(group_id)
+        await self._guard.access_changed(state, group_id)
         await self._history.group_recorded(
             group.project_id,
             PermissionChange.GROUP_REMOVED,
@@ -221,6 +229,7 @@ class PermissionGroupService:
         await self._storage.group_permissions.set_grants(
             group_id, grants, changed_by=principal.user_id, changed_at=self._clock.now()
         )
+        await self._guard.access_changed(state, group_id)
         await self._history.group_recorded(
             group.project_id,
             PermissionChange.GROUP_GRANTS_CHANGED,

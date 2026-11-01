@@ -32,6 +32,7 @@ from dmw.seeding.loader_change_sets import (
     pin_title,
 )
 from dmw.seeding.process_seed import read_process_seed
+from dmw.seeding.project_curators import curate_seeded_kinds
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
 if TYPE_CHECKING:
@@ -297,22 +298,7 @@ def _make_curator(
     seeded = {kind.value for kind in seed.curated_kinds}
     if seed.corpus is not None:
         seeded.add(CORPUS_CURATION_KIND)
-    return _assign_missing_kinds(api, project_id, user, seeded)
-
-
-def _assign_missing_kinds(
-    api: DmwApiClient, project_id: str, user: SignedInUser, kinds: set[str]
-) -> tuple[str, ...]:
-    """Make `user` curator of each of `kinds` they do not curate yet; the kinds added."""
-    curated = {
-        assignment.item_kind
-        for assignment in api.curator_assignments(project_id)
-        if assignment.user_id == user.id and assignment.item_id is None
-    }
-    missing = sorted(kinds - curated)
-    for kind in missing:
-        api.assign_curator(project_id, user.id, kind)
-    return tuple(missing)
+    return curate_seeded_kinds(api, project_id, user, seeded)
 
 
 def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> CorpusSeedReport:
@@ -462,7 +448,7 @@ def _retire(
             removed_kinds.add(retired.kind.value)
     if not edits:
         return ()
-    curated_kinds_added = _assign_missing_kinds(api, project_id, user, removed_kinds)
+    curated_kinds_added = curate_seeded_kinds(api, project_id, user, removed_kinds)
     title = change_set_title(seed.name, "retire the items it no longer ships")
     proposed = api.propose_change_set(project_id, title, edits)
     merge_loader_change_set(api, proposed.change_set.change_set_id, f"{title}.")
