@@ -1235,11 +1235,17 @@ export type ViewerActionName =
   | "leave_workflow"
   | "resume_workflow"
   | "switch_workflow"
-  | "run_on_many";
+  | "run_on_many"
+  | "fork"
+  | "save_as_workflow";
+/**
+ * Set from `refusal`, never on its own.
+ */
+export type Allowed = boolean;
 /**
  * What a refusal is about, so the web knows whether to offer the action at all.
  */
-export type RefusalConcern = "viewer" | "run";
+export type RefusalConcern = "viewer" | "state";
 /**
  * Why an action is not open to a person now; the web says it, and where it can be done.
  */
@@ -1257,7 +1263,23 @@ export type ActionRefusal =
   | "step_not_skippable"
   | "step_already_ran";
 /**
- * The open turn's ID, the waiting request's entry number, or a step key.
+ * Whether the viewer may ask for it here.
+ */
+export type CanRequest = boolean;
+/**
+ * The people who can grant it.
+ */
+export type Deciders = string[];
+/**
+ * The groups that hold it.
+ */
+export type Holders = string[];
+/**
+ * The missing grant, as module A names it.
+ */
+export type Needs = string;
+/**
+ * What the action is for, where a view offers it more than once.
  */
 export type Target = string | null;
 export type Actions = ViewerAction[];
@@ -2726,17 +2748,36 @@ export interface ChoiceMade {
 export interface ThreadViewer {
   actions?: Actions;
 }
+/**
+ * One action of the Run and whether this person may take it now. `target` is the open
+ * turn's ID, the waiting request's entry number, or a step key.
+ */
 export interface ViewerAction {
   action: ViewerActionName;
+  allowed?: Allowed;
   /**
-   * What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own.
+   * What the refusal is about: set from `refusal`, never on its own.
    */
   concern?: RefusalConcern | null;
   /**
    * Why it is not open to this person now; `None` when it is.
    */
   refusal?: ActionRefusal | null;
+  /**
+   * What would open it, on a viewer refusal about a missing permission (module A only).
+   */
+  remedy?: AccessRemedy | null;
   target?: Target;
+}
+/**
+ * What would open a refused action, where the refusal is a permission the viewer lacks.
+ * Only module A fills it, cut to what the viewer may read.
+ */
+export interface AccessRemedy {
+  can_request: CanRequest;
+  deciders: Deciders;
+  holders: Holders;
+  needs: Needs;
 }
 /**
  * Ephemeral: kept in memory only; the result is the entry.
