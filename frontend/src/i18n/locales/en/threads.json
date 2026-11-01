@@ -608,13 +608,13 @@
     "no_active_workflow": "This Run follows no Workflow now.",
     "no_comment_permission": "You can read this project's Runs but not write in them. Its administrators can give you access.",
     "no_propose_permission": "Running it on your PC needs permission to propose changes in this project. Its administrators can give you access.",
-    "not_host": "Only the Run's host can do this.",
+    "not_host": "Only the Run's host can do this. Take over the Run to do it yourself.",
     "not_own_route": "This runs on your own agent: take over the Run to run it.",
     "request_waiting": "A person step is waiting for its answer. Answer it first.",
-    "saved_not_host": "This Run is saved: only its host can do this until it is live again.",
+    "saved_not_host": "This Run is saved: only its host can do this until it is live again. Take over the Run to do it yourself.",
     "step_already_ran": "The Workflow runs only to a step that hasn't run yet.",
     "step_not_skippable": "This step can't be skipped now.",
-    "turn_open": "The agent is working. Wait for it or stop it."
+    "turn_open": "Wait until the agent has finished."
   },
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "routeNotReady": {
