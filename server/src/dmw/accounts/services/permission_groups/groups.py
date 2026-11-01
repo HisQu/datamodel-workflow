@@ -137,11 +137,16 @@ class PermissionGroupService:
         self, principal: Principal, group_id: GroupId, *, name: GroupName, parent_id: GroupId | None
     ) -> Group:
         """Rename a group, or move an installation group into another or to the top. A move
-        must be allowed at both places, and gives its people the new parent's set."""
+        must be allowed at both places, and gives its people the new parent's set. DMW's own
+        groups keep their names, which the screens show in each person's language (PV3-8)."""
         state = await self._reader.whole()
         current = existing_group(state, group_id)
         await self._guard.require_scope(principal, current.project_id)
         require_rank(state, principal, group_id, project_id=current.project_id)
+        if system_of(state, group_id) is not None and name.key != current.name.key:
+            raise invalid_value(
+                field="name", rule="system_group", message="DMW's own groups keep their names."
+            )
         changed = Group(
             id=current.id,
             name=name,

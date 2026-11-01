@@ -305,3 +305,16 @@ async def test_the_reviewers_of_an_item_are_who_may_review_it_now(
     ids = {user.id for user in reviewers}
     assert rob.id in ids
     assert dora.id not in ids
+
+
+async def test_dmws_own_groups_keep_their_names(accounts: AccountsModule) -> None:
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    project = await create_project(accounts, ada, "Fictional letters")
+    readers = await starter(accounts, admin, project.id, SystemGroup.READERS)
+
+    code = await refusal_code(
+        accounts.groups.change(admin, readers, name=GroupName("Fictional guests"), parent_id=None)
+    )
+
+    assert code is ErrorCode.INVALID_VALUE
