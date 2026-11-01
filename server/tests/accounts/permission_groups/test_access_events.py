@@ -89,3 +89,22 @@ async def test_disabling_an_account_ends_its_access_everywhere(heard: _Heard) ->
 
     [event] = heard.events
     assert (event.user_ids, event.project_ids) == (frozenset({pia.id}), None)
+
+
+async def test_an_item_curators_change_says_who_and_where(heard: _Heard) -> None:
+    from dmw.accounts.domain.projects import CurationScope  # noqa: PLC0415
+    from dmw.kernel.ids import ItemId  # noqa: PLC0415
+
+    accounts = heard.accounts
+    ada = await set_up_administrator(accounts)
+    project = await create_project(accounts, ada, "Fictional letters")
+    dora = await invite_and_accept(accounts, ada, "dora.contributor", project=project)
+    kind = min(TEST_CURATABLE_ITEM_KINDS, key=str)
+    heard.events.clear()
+
+    await accounts.curators.assign(
+        principal_of(ada), project.id, dora.id, CurationScope(kind, ItemId.generate())
+    )
+
+    [event] = heard.events
+    assert (event.user_ids, event.project_ids) == (frozenset({dora.id}), frozenset({project.id}))

@@ -6,16 +6,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.group_management import may_manage_person
 from dmw.accounts.domain.permissions import Action, InstallationResource, Principal
 from dmw.accounts.domain.users import (
     ACCOUNT_STATE_MACHINE,
     PENDING_ACCOUNT_STATES,
     AccountEvent,
     AccountKind,
+    AccountRole,
     AccountState,
 )
 from dmw.accounts.email.messages import EmailTemplate
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
+from dmw.accounts.services.permission_groups.guard import outranked
 from dmw.accounts.services.registration import account_email
 from dmw.accounts.services.shared_lookups import apply_account_event, existing_user
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -31,7 +34,9 @@ if TYPE_CHECKING:
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.email_links import WebAppLinks
     from dmw.accounts.services.onboarding import AccountOnboarding
+    from dmw.accounts.services.permission_groups.guard import GroupGuard
     from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.sessions import SessionService
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import UserId
@@ -71,10 +76,12 @@ class UserAdministrationService:
         "_clock",
         "_companion_revoker",
         "_events",
+        "_guard",
         "_history",
         "_links",
         "_onboarding",
         "_outbox",
+        "_reader",
         "_sessions",
         "_users",
     )
@@ -91,10 +98,14 @@ class UserAdministrationService:
         onboarding: AccountOnboarding,
         events: EventBus,
         clock: Clock,
+        reader: PermissionReader,
+        guard: GroupGuard,
         companion_revoker: Callable[[UserId], Awaitable[None]] | None = None,
     ) -> None:
         self._onboarding = onboarding
         self._events = events
+        self._reader = reader
+        self._guard = guard
         self._clock = clock
         self._companion_revoker = companion_revoker
         self._history = history
@@ -170,6 +181,16 @@ class UserAdministrationService:
                 "You may not disable your own account.",
                 details={"action": Action.MANAGE_ACCOUNTS.value, "reason": "own_account"},
             )
+        state = await self._reader.whole()
+        if not may_manage_person(
+            state,
+            user_id,
+            project_id=None,
+            actor=principal.user_id,
+            administrator=principal.account_role is AccountRole.ADMINISTRATOR,
+        ):
+            raise outranked()
+        await self._guard.keep_on_leaving_everywhere(state, user_id)
         disabled = await self._apply_to_user_id(principal, user_id, AccountEvent.DISABLE)
         await self._access_ended(user_id)
         await self._sessions.revoke_all_of(user_id)

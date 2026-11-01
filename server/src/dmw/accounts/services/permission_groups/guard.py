@@ -47,6 +47,9 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
 
 
+_KEPT_ACTIVE = frozenset({SystemGroup.ADMINISTRATORS, SystemGroup.PROJECT_ADMINISTRATORS})
+
+
 @final
 class GroupGuard:
     __slots__ = ("_access", "_clock", "_events", "_reader", "_storage")
@@ -88,6 +91,14 @@ class GroupGuard:
                 at=self._clock.now(),
             )
         )
+
+    async def keep_on_leaving_everywhere(self, state: PermissionState, user_id: UserId) -> None:
+        """Before an account stops being active: the installation keeps an active
+        administrator, and each project's Administrators a direct active member (GS-3)."""
+        for group_id, members in state.members.items():
+            system = system_of(state, group_id)
+            if user_id in members and system in _KEPT_ACTIVE:
+                await self.keep_an_active_member(state, group_id, system, leaving=user_id)
 
     async def require_scope(self, principal: Principal, project_id: ProjectId | None) -> None:
         if project_id is None:
@@ -173,9 +184,18 @@ def require_givable(
     after: PermissionState,
     people: Iterable[UserId],
     principal: Principal,
+    *,
+    joining: bool = False,
 ) -> None:
+    """Refuse a change that gives someone a permission the actor may not give (GS-4);
+    `joining`: it only puts people into groups."""
     missing = ungivable(
-        before, after, people, actor=principal.user_id, administrator=is_administrator(principal)
+        before,
+        after,
+        people,
+        actor=principal.user_id,
+        administrator=is_administrator(principal),
+        joining=joining,
     )
     if missing:
         raise DmwError(
