@@ -1,5 +1,6 @@
-"""A fictional installation for the permissions pages (F133), staged through the real HTTP API
-of a running DMW stack, for `just sandbox walk` (S7) and the critique rounds' screenshots.
+"""A fictional installation for the permissions pages (F133; groups as permission sets,
+permissions revision 3), staged through the real HTTP API of a running DMW stack, for
+`just sandbox walk` (S7) and the critique rounds' screenshots.
 
     python -m tests.e2e.permissions_world --sandbox-stage
 
@@ -111,6 +112,80 @@ class _Api:
         return self.call("POST", "/accounts/invitations/acceptance", body, status=201)
 
 
+def _grants(*permissions: str, curating: list[str] | tuple[str, ...] = ()) -> list[object]:
+    return [
+        *({"permission": permission} for permission in permissions),
+        *({"permission": "curate", "item_kind": kind} for kind in curating),
+    ]
+
+
+def _rules_and_groups(api: _Api, admin: str, register: str) -> tuple[str, str, str]:
+    """One rule changed with a reason; Historians (and Student assistants inside it), included
+    in the register; the register's Reviewers; Contributors who release; Newcomers, whom new
+    accounts join. Historians, Student assistants and Reviewers, by ID."""
+    settings_path = f"/projects/{register}/settings"
+    project_settings = api.call("GET", settings_path, token=admin)
+    kinds = [_text(kind) for kind in each(project_settings, "curatable_item_kinds")]
+    # One rule changed with a reason, beside the ones still at the installation's defaults.
+    rules = at(project_settings, "rules")
+    assert isinstance(rules, dict)
+    merge_rules = at(rules, "merge_rules")
+    assert isinstance(merge_rules, dict)
+    stricter = {"contributor": "never", "project_administrator": "never"}
+    reviewed = {**rules, "merge_rules": {**merge_rules, "executable": stricter}}
+    rule_change = {"rules": reviewed, "reason": "Every tool gets a second look."}
+    api.call("PUT", settings_path, rule_change, token=admin)
+
+    def group(name: str, parent: str | None = None, given: list[object] | None = None) -> str:
+        body = {"name": name, "parent_id": parent, "grants": given or []}
+        created = api.call("POST", "/accounts/groups", body, status=201, token=admin)
+        return _text(at(created, "group_id"))
+
+    historians = group("Historians", given=_grants("view", "propose", curating=kinds[:2]))
+    assistants = group("Student assistants", historians)
+    newcomers = group("Newcomers")
+    made = api.call(
+        "POST",
+        f"/projects/{register}/groups",
+        {"name": "Reviewers", "grants": _grants(curating=kinds[2:3])},
+        status=201,
+        token=admin,
+    )
+    reviewers = _text(at(made, "group_id"))
+    # The register includes Historians: its grants apply there, and reach Student assistants.
+    api.call(
+        "PUT",
+        f"/projects/{register}/access/included/{historians}",
+        {"overrides": [], "reason": None},
+        status=204,
+        token=admin,
+    )
+    # Contributors release too: their starter group gets Releases.
+    access = api.call("GET", f"/projects/{register}/access", token=admin)
+    (contributors,) = (
+        _text(at(listed, "group_id"))
+        for listed in each(access, "groups")
+        if at(listed, "system") == "contributors"
+    )
+    api.call(
+        "PUT",
+        f"/accounts/groups/{contributors}/grants",
+        {"grants": _grants("view", "propose", "release"), "reason": None},
+        status=204,
+        token=admin,
+    )
+    # New accounts join "Newcomers" from now on (GP-3), with a reason as every change.
+    records = each(api.call("GET", "/accounts/installation-settings", token=admin))
+    settings = at(records[-1], "settings")
+    assert isinstance(settings, dict)
+    change = {
+        "settings": {**settings, "new_account_groups": [newcomers]},
+        "reason": "New accounts start in Newcomers.",
+    }
+    api.call("PUT", "/accounts/installation-settings", change, token=admin)
+    return historians, assistants, reviewers
+
+
 def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
     """The installation, then the personas and pages a walk uses."""
     administrator = {
@@ -128,46 +203,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         )
     )
     api.call("POST", "/projects", {"name": "Letters of Sonstwo"}, status=201, token=admin)
-    settings_path = f"/projects/{register}/settings"
-    project_settings = api.call("GET", settings_path, token=admin)
-    kinds = [_text(kind) for kind in each(project_settings, "curatable_item_kinds")]
-    # One rule changed with a reason, beside the ones still at the installation's defaults.
-    rules = at(project_settings, "rules")
-    assert isinstance(rules, dict)
-    released = {**rules, "release_roles": ["contributor", "project_administrator"]}
-    rule_change = {"rules": released, "reason": "Contributors release too."}
-    api.call("PUT", settings_path, rule_change, token=admin)
-
-    def group(name: str, parent: str | None = None) -> str:
-        created = api.call(
-            "POST", "/accounts/groups", {"name": name, "parent_id": parent}, status=201, token=admin
-        )
-        return _text(at(created, "group_id"))
-
-    historians = group("Historians")
-    assistants = group("Student assistants", historians)
-    everyone = group("Everyone")
-    reviewers = _text(
-        at(
-            api.call(
-                "POST",
-                f"/projects/{register}/groups",
-                {"name": "Reviewers"},
-                status=201,
-                token=admin,
-            ),
-            "group_id",
-        )
-    )
-    # New accounts join "Everyone" from now on (GP-3), with a reason as every change.
-    records = each(api.call("GET", "/accounts/installation-settings", token=admin))
-    settings = at(records[-1], "settings")
-    assert isinstance(settings, dict)
-    change = {
-        "settings": {**settings, "new_account_groups": [everyone]},
-        "reason": "Everyone starts in the group Everyone.",
-    }
-    api.call("PUT", "/accounts/installation-settings", change, token=admin)
+    historians, assistants, reviewers = _rules_and_groups(api, admin, register)
 
     roles = {LEAD: "project_administrator", READER: "reader", CONTRIBUTOR: "contributor"}
     users: dict[str, str] = {}
@@ -191,27 +227,6 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
             status=204,
             token=admin,
         )
-    api.call(
-        "PUT",
-        f"/projects/{register}/groups/{historians}/role",
-        {"role": "contributor"},
-        status=204,
-        token=admin,
-    )
-    api.call(
-        "PUT",
-        f"/projects/{register}/groups/{historians}/curation",
-        {"kinds": kinds[:2]},
-        status=204,
-        token=admin,
-    )
-    api.call(
-        "PUT",
-        f"/projects/{register}/groups/{reviewers}/curation",
-        {"kinds": kinds[2:3]},
-        status=204,
-        token=admin,
-    )
 
     sign_up = {
         "email": SIGNED_UP[0],
