@@ -134,16 +134,32 @@ def test_a_dry_run_asks_lords_without_apply_and_sets_aside_what_it_would_take_ba
     assert (tree / name).exists()
 
 
+def draft_in_the_tree(tree: Path) -> None:
+    (tree / "draft.txt").write_text("another agent's draft\n", encoding="utf-8")
+
+
+def earlier_one_in_retired(tree: Path) -> None:
+    """Where the tree's owner file would go, an earlier package's is left (Sol r1 S1)."""
+    retired = tree.parent.parent / "wt-retired"
+    retired.mkdir()
+    (retired / "pkg.owner.toml").write_text('owner = "an earlier package"\n', encoding="utf-8")
+
+
 # Spec: the orchestrator's choice B (2 Nov 2026): a refused retire changes nothing, above all the
 # one `wt new` runs on its way through another agent's merged, expired tree (retire_expired):
-# Lords is asked only its dry run, and its copies stay with the draft that kept the tree.
+# whether a guard keeps the tree or its things can't move where they go, Lords is asked only its
+# dry run, and its copies stay.
+@pytest.mark.parametrize("obstacle", [draft_in_the_tree, earlier_one_in_retired])
 def test_a_refused_retire_leaves_lords_copies_also_on_its_way_through_another_tree(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    obstacle: Callable[[Path], None],
 ) -> None:
     tree = made(worktrees, shared)
     (tree.parent / "pkg.owner.toml").write_text('expires = "2026-10-01"\n', encoding="utf-8")
     lords_copy(tree, shared, ".lords")
-    (tree / "draft.txt").write_text("another agent's draft\n", encoding="utf-8")
+    obstacle(tree)
     lords = FakeLords(planned=((".lords", "remove"),))
     monkeypatch.setattr(LORDS, "capture", lords)
 
@@ -151,7 +167,7 @@ def test_a_refused_retire_leaves_lords_copies_also_on_its_way_through_another_tr
 
     assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
     assert (tree / ".lords" / "role-coder.md").is_file()
-    assert (tree / "draft.txt").is_file()
+    assert (tree / "notes.txt").is_file()
 
 
 # Spec: Lords' Q10 (its exit 0 is the ledger at that moment; DMW's guards, right before the move,
