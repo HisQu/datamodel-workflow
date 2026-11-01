@@ -6015,6 +6015,12 @@ export interface components {
             /** Unit Keys */
             unit_keys: string[];
         };
+        /**
+         * BulkRefusal
+         * @description Why a unit is not marked in bulk.
+         * @enum {string}
+         */
+        BulkRefusal: "not_a_change" | "finding" | "open_candidate" | "failing_check";
         /** BundledArtifact */
         BundledArtifact: {
             artifact: components["schemas"]["ItemSelector"];
@@ -14790,6 +14796,8 @@ export interface components {
             added_count: number;
             /** Added Triples */
             added_triples: string[];
+            /** @description Why it isn't marked OK in bulk at this head; null: it may be (CU-9). */
+            bulk_refusal: components["schemas"]["BulkRefusal"] | null;
             change: components["schemas"]["UnitChange"] | null;
             /** Digest */
             digest: string;

@@ -10,9 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.content.candidates.model import CandidateState
 from dmw.content.discussions.model import DiscussionSubject, SubjectKind
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.marks import (
     MarkHistoryEntry,
     MarkVerdict,
@@ -28,16 +30,18 @@ from dmw.content.reviews.units import (
     review_units,
     units_by_key,
 )
+from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.content.conflicts.model import ConflictFinding
     from dmw.content.discussions.model import CommentId
+    from dmw.content.reviews.bulk import BulkRefusal
     from dmw.content.reviews.marks import MarkView
     from dmw.content.reviews.units import ReviewUnit
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
@@ -65,6 +69,8 @@ class UnitsAndMarks:
     head: GitObjectId
     units: tuple[ReviewUnit, ...]
     marks: tuple[MarkView, ...]
+    bulk_refusals: Mapping[str, BulkRefusal]
+    """By unit key, why a unit isn't marked OK in bulk; one not listed may be (CU-9)."""
 
 
 @final
@@ -93,11 +99,28 @@ class ReviewMarkService:
         self._review_requests = review_requests
 
     async def units_and_marks(self, change_set_id: ChangeSetId) -> UnitsAndMarks:
-        head, units = await self.units(change_set_id)
+        state = await self.review_state(change_set_id)
+        head, units = state.head, state.units
         await self._context.records.ensure_ready()
         marks = await self._context.records.review_marks.list_for(change_set_id)
         return UnitsAndMarks(
-            head=head, units=units, marks=current_marks(marks, units_by_key(units), head)
+            head=head,
+            units=units,
+            marks=current_marks(marks, units_by_key(units), head),
+            bulk_refusals=await self.bulk_refusals(change_set_id, state, units),
+        )
+
+    async def bulk_refusals(
+        self, change_set_id: ChangeSetId, state: ReviewUnitsState, units: Sequence[ReviewUnit]
+    ) -> Mapping[str, BulkRefusal]:
+        """Which of `units` aren't marked OK in bulk at `state`'s head, and why: what the
+        units read serves and what the bulk command refuses with, from one rule."""
+        candidates = await self._context.records.term_candidates.list_for(change_set_id)
+        return bulk_mark_refusals(
+            units,
+            findings=state.findings,
+            check_results=state.check_results,
+            open_candidate_terms={c.term for c in candidates if c.state is CandidateState.OPEN},
         )
 
     async def units(self, change_set_id: ChangeSetId) -> tuple[GitObjectId, tuple[ReviewUnit, ...]]:
@@ -105,11 +128,12 @@ class ReviewMarkService:
         return state.head, state.units
 
     async def review_state(self, change_set_id: ChangeSetId) -> ReviewUnitsState:
-        """The units at the head, with the findings and check results they came from."""
+        """The units at the head, with the findings and check results they came from: all
+        read at the base and head captured once, so they belong to the head they name."""
         versions = await self._project_change_sets.compared_versions(change_set_id)
-        view = await self._project_change_sets.change_set_view(change_set_id)
         records = self._context.records
         conflict_check = await records.conflict_checks.latest_for(change_set_id, versions.head)
+        check_run = await records.check_runs.latest_for(change_set_id, versions.head)
         collection_id = versions.collection_id
         base_model = await self._ontology.model_graph(
             CollectionVersionRef(collection_id, versions.base)
@@ -117,13 +141,13 @@ class ReviewMarkService:
         head_model = await self._ontology.model_graph(
             CollectionVersionRef(collection_id, versions.head)
         )
-        touched = set(await self._project_change_sets.touched_items(change_set_id))
         codec = self._context.item_files.rdf
 
         def read() -> tuple[list[ModuleDiff], list[OtherItemChange]]:
             store = self._context.open_store(collection_id)
             base_files = {f.location: f.file.blob for f in list_item_files(store, versions.base)}
             head_files = {f.location: f.file.blob for f in list_item_files(store, versions.head)}
+            touched = set(touched_items(store, versions.base, versions.head))
             modules: list[ModuleDiff] = []
             others: list[OtherItemChange] = []
             for item in touched:
@@ -147,7 +171,6 @@ class ReviewMarkService:
             return modules, others
 
         modules, others = await in_worker_thread(read)
-        check_run = view.check_run
         findings = conflict_check.outcome.findings if conflict_check is not None else ()
         check_results = check_run.results if check_run is not None else ()
         units = review_units(
