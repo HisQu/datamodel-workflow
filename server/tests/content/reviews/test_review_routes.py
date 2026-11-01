@@ -133,7 +133,7 @@ def test_a_reader_proposes_duplicates_and_a_scrapped_change_set_takes_no_more(
     """Spec: SOT-02 slice 1b: proposing a possible duplicate needs COMMENT, which a reader
     has; once its change set is scrapped, proposals take no more decisions, as served."""
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
-    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
+    curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
     core: dict[str, object] = {"kind": "ontology_module", "name": "Fictional core", "turtle": CORE}
     proposals = f"/api/projects/{project_id}/content/change-sets"
     base = client.post(
