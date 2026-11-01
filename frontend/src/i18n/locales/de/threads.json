@@ -641,8 +641,7 @@
     "titleMatch": "Titel"
   },
   "start": {
-    "coreReadOnly": "Dies ist DMWs eigenes Projekt. Vorerst kann es nur gelesen werden, deshalb lässt sich hier nichts starten. Beginnen Sie Ihre Arbeit in <projects>einem Ihrer Projekte</projects>.",
-    "notPermitted": "Für einen neuen Durchlauf braucht Ihre Rolle in diesem Projekt das Recht, Änderungen vorzuschlagen. Eine Projektadministration kann Ihre Rolle ändern."
+    "coreReadOnly": "Dies ist DMWs eigenes Projekt. Vorerst kann es nur gelesen werden, deshalb lässt sich hier nichts starten. Beginnen Sie Ihre Arbeit in <projects>einem Ihrer Projekte</projects>."
   },
   "status": {
     "approval": {

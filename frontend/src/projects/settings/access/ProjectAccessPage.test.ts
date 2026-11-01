@@ -11,7 +11,7 @@ const LIST: AccessList = {
   projectId: "fictional-project",
   revision: 1,
   groups: [],
-  people: [{ userId: "dora", groupIds: [], itemCurations: [], manageable: false }],
+  people: [{ userId: "dora", groupIds: [], itemCurations: [], manageable: false, paths: [] }],
   includableGroupIds: [],
   givable: new Set(),
   itemKinds: [],

@@ -1,4 +1,4 @@
-import type { ListedGroup, SystemGroup } from "../../../api/access/accessModel";
+import type { ListedGroup, ListedPerson, SystemGroup } from "../../../api/access/accessModel";
 
 /**
  * Moving a group in its scope's list (accounts.md GS-3): one drag, or "Move above…" from the
@@ -61,15 +61,13 @@ export function restoredPosition(current: readonly string[], groupId: string, fo
 }
 
 /**
- * Whom a group reaches through a group inside it, by the list (GR-2): for a person, the
- * innermost listed group inside it that holds them; `null` for its own member, or where the
- * group they are in isn't listed. Its members' screen and the people list say "via" with it.
+ * The groups inside `groupId` through which it reaches a person, down to their own, as the
+ * server's `paths` say (GR-2, Sol critique C11); `null` for its own member or someone it doesn't
+ * reach. Its members' list and the people list say "via" with them.
  */
-export function innerGroupOf(groups: readonly ListedGroup[], groupId: string): (userId: string) => string | null {
-  const outer = groups.find((group) => group.groupId === groupId);
-  const inside = new Set(blockOf(groups, groupId).filter((id) => id !== groupId));
-  const innermostFirst = groups.filter((group) => inside.has(group.groupId)).reverse();
-  return (userId) => (outer?.memberIds.includes(userId) === true ? null : innermostFirst.find((group) => group.memberIds.includes(userId))?.groupId ?? null);
+export function viaGroups(people: readonly ListedPerson[], userId: string, groupId: string): readonly string[] | null {
+  const path = people.find((person) => person.userId === userId)?.paths.find((chain) => chain[0] === groupId);
+  return path === undefined || path.length < 2 ? null : path.slice(1);
 }
 
 /** The group's id and the ids of every group inside it, in list order. */

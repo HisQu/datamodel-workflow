@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { isAllowed } from "../../../api/access/decisions";
+import { isAllowed, type Decision } from "../../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import type { RunIntent } from "./threadIntent";
 import { useThreadPreparation } from "./useThreadPreparation";
@@ -14,6 +14,8 @@ export type NewThreadStatus = "may" | "checking" | "failed" | "coreReadOnly" | "
 
 export interface NewThread {
   readonly status: NewThreadStatus;
+  /** The served decision on starting one (`propose_change`), which says why where it's refused (GS-8). */
+  readonly decision: Decision;
   /** Opens the Thread view in preparation, where the Workflow is chosen (WA-11, F110). */
   readonly start: () => void;
   /** The same, in place of the current page, as `/threads` becomes a new Thread's draft (F108). */
@@ -29,6 +31,7 @@ export function useNewThread(projectId: string | null): NewThread {
   const projects = useProjects();
   const preparation = useThreadPreparation();
   const chosen = projects.selectedProject;
+  const decision = chosenProjectDecision(projects, "propose_change");
   const status: NewThreadStatus =
     projectId === null || chosen === null || chosen.status === "loading"
       ? "checking"
@@ -36,13 +39,14 @@ export function useNewThread(projectId: string | null): NewThread {
         ? "failed"
         : chosen.value.project.installationOwned
         ? "coreReadOnly"
-        : isAllowed(chosenProjectDecision(projects, "propose_change"))
+        : isAllowed(decision)
           ? "may"
           : "notPermitted";
   return useMemo(() => {
     const intent: RunIntent | null = projectId === null ? null : { kind: "run", projectId, returnTo: null, workflow: null, entries: [], corpusVersion: null };
     return {
       status,
+      decision,
       start: () => {
         if (intent !== null) preparation.prepare(intent);
       },
@@ -50,5 +54,5 @@ export function useNewThread(projectId: string | null): NewThread {
         if (intent !== null) preparation.prepare(intent, { inPlace: true });
       },
     };
-  }, [status, projectId, preparation]);
+  }, [status, decision, projectId, preparation]);
 }

@@ -96,6 +96,8 @@ export interface ListedPerson {
   readonly itemCurations: readonly ItemCuration[];
   /** The viewer may take them out of groups here. */
   readonly manageable: boolean;
+  /** For each listed group that reaches them through a group inside it: the group ids from it down to their own (GR-2). */
+  readonly paths: readonly (readonly string[])[];
 }
 
 export interface AccessPerson {
@@ -225,6 +227,7 @@ function decodeListedPerson(person: JsonObject): ListedPerson {
       return { itemKind: readString(curation, "item_kind"), itemId: readString(curation, "item_id") };
     }),
     manageable: readBoolean(person, "manageable"),
+    paths: readArray(person["paths"], "paths", (path) => readArray(path, "path", (groupId) => readString({ groupId }, "groupId"))),
   };
 }
 
