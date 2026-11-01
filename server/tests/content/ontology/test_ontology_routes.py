@@ -11,13 +11,13 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
+from tests.api.project_groups import curate_kind
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
-    _assign_curator,
     _project_with_reader,
 )
 from tests.fictional_ontologies import (
@@ -56,7 +56,7 @@ def _merged_model(client: TestClient) -> tuple[str, dict[str, str], str]:
     reader's headers; the merged commit."""
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     for kind in ITEM_KINDS:
-        _assign_curator(client, administrator, project_id, administrator_id, kind)
+        curate_kind(client, administrator, project_id, administrator_id, kind)
     proposed = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,

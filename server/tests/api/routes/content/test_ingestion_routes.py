@@ -62,18 +62,20 @@ def test_corpus_change_sets_are_read_in_the_project_and_unknown_ones_are_not_fou
         headers=administrator,
     )
     assert missing.status_code == 404
-    curators_path = f"/api/projects/{corpus['project_id']}/curators"
     administrator_id = _user_id(client, administrator)
-    curations = client.get(curators_path, headers=administrator).json()
-    assert {"user_id": administrator_id, "item_kind": "corpus", "item_id": None}.items() <= next(
-        curation for curation in curations if curation["item_kind"] == "corpus"
-    ).items(), "the project's creator curates its corpora (creator_curates)"
-    again = client.post(
-        curators_path,
+    access = client.get(f"/api/projects/{corpus['project_id']}/access", headers=administrator)
+    (curators,) = (group for group in access.json()["groups"] if group["system"] == "curators")
+    assert administrator_id in curators["member_ids"]
+    assert {"permission": "curate", "item_kind": "corpus"} in curators["effective"], (
+        "the project's creator curates its corpora through Curators (creator_curates)"
+    )
+    # A whole kind is curated through a group; a curator assignment names one item.
+    kind_wide = client.post(
+        f"/api/projects/{corpus['project_id']}/curators",
         headers=administrator,
         json={"user_id": administrator_id, "item_kind": "corpus", "item_id": None},
     )
-    assert again.status_code == 409, again.text
+    assert kind_wide.status_code == 422, kind_wide.text
 
 
 def _user_id(client: TestClient, headers: dict[str, str]) -> str:

@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.accounts import SystemGroup
+from tests.api.project_groups import join_project_group
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.source_control.live_git import (
     commit_file,
@@ -112,12 +114,13 @@ def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
         path = f"/api/corpora/{corpus}/source-imports"
         files = _tar({"Briefe/Größe 1.txt": b"eins\n", "Briefe/zwei.md": b"# zwei\n"})
         contributor = second_user(live)
-        added = live.api.post(
-            f"/api/projects/{live.project_id}/members",
-            headers=live.administrator,
-            json={"user_id": own_user_id(live, contributor), "role": "contributor"},
+        join_project_group(
+            live.api,
+            live.administrator,
+            live.project_id,
+            SystemGroup.CONTRIBUTORS,
+            own_user_id(live, contributor),
         )
-        assert added.status_code == 201, added.text
 
         first_by_contributor = live.api.post(
             path, params={"workflow": WORKFLOW}, headers={**contributor, **TAR}, content=files

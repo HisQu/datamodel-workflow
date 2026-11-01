@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.api.library_extraction import connected_connector, extractions, library_thread, prepare
+from tests.api.project_groups import curate_kind, stop_curating_kind
 from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.routes.data.test_instance_data_routes import (
     PREFIX_LINES,
     _ok,
-    _ok_list,
     _problems,
     _statement,
 )
@@ -189,15 +189,8 @@ def _assert_knowledge_inbox(world: ApiWorld, revision: dict[str, JsonValue]) -> 
         world.client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=world.headers)
     )
     assert len(each(inbox, "knowledge_data", "waiting_for_me")) == 2
-    for assignment in _ok_list(
-        world.client.get(f"/api/projects/{world.project_id}/curators", headers=world.headers)
-    ):
-        if at(assignment, "item_kind") == "knowledge_data":
-            removed = world.client.delete(
-                f"/api/projects/{world.project_id}/curators/{at(assignment, 'id')}",
-                headers=world.headers,
-            )
-            assert removed.status_code == 204
+    # The creator curates every kind through Curators (creator_curates); not this one now.
+    stop_curating_kind(world.client, world.headers, world.project_id, "knowledge_data")
     own = _ok(
         world.client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=world.headers)
     )
@@ -208,14 +201,7 @@ def _assert_knowledge_inbox(world: ApiWorld, revision: dict[str, JsonValue]) -> 
         "bo.knowledge-curator@example.invalid",
         {"project_id": world.project_id, "role": "contributor"},
     )
-    _ok(
-        world.client.post(
-            f"/api/projects/{world.project_id}/curators",
-            headers=world.headers,
-            json={"user_id": curator, "item_kind": "knowledge_data", "item_id": None},
-        ),
-        201,
-    )
+    curate_kind(world.client, world.headers, world.project_id, curator, "knowledge_data")
     waiting = _ok(
         world.client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=curator_headers)
     )

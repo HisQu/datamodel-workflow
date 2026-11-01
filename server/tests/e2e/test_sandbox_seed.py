@@ -1,5 +1,6 @@
 """The sandbox's staged worlds (tests/e2e/sandbox_seed.py): the people a world makes can sign in
-with what its files say, in the project role the world gave them."""
+with what its files say, in the starter group of the project role the world gave them
+(permissions revision 3, GS-5)."""
 
 from __future__ import annotations
 
@@ -41,7 +42,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 
-def test_people_made_over_the_api_sign_in_as_members_in_their_roles(tmp_path: Path) -> None:
+def test_people_made_over_the_api_sign_in_in_their_roles_groups(tmp_path: Path) -> None:
     settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(create_app(settings)) as client:
@@ -52,11 +53,11 @@ def test_people_made_over_the_api_sign_in_as_members_in_their_roles(tmp_path: Pa
             konrad = approved_member(admin, KONRAD, Membership(project, ProjectRole.CONTRIBUTOR))
 
             assert signed_in(api, konrad).signed_in_user().id == konrad.user_id
-            roles = {
-                text_at(member, "user", "id"): at(member, "role")
-                for member in each(admin.json("GET", f"/projects/{project}/members"))
-            }
-            assert roles[konrad.user_id] == "contributor"
+            access = admin.json("GET", f"/projects/{project}/access")
+            (contributors,) = (
+                group for group in each(access, "groups") if at(group, "system") == "contributors"
+            )
+            assert konrad.user_id in each(contributors, "member_ids")
     finally:
         release_test_database(settings)
 

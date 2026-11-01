@@ -15,6 +15,7 @@ from dmw.accounts import (
     InvitationTerms,
     InvitedMembership,
     ProjectRole,
+    SystemGroup,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
@@ -41,7 +42,9 @@ async def _invite(accounts: AccountsModule, inviter: User, local_part: str) -> I
     )
 
 
-async def test_accepting_creates_the_account_and_the_membership(accounts: AccountsModule) -> None:
+async def test_accepting_creates_the_account_in_the_starter_group_of_its_role(
+    accounts: AccountsModule,
+) -> None:
     administrator = await set_up_administrator(accounts)
     project = await create_project(accounts, administrator, "Fictional letters corpus")
     issued = await accounts.invitations.invite(
@@ -60,10 +63,9 @@ async def test_accepting_creates_the_account_and_the_membership(accounts: Accoun
     assert accepted.user.email == email("bea.reader")
     assert accepted.membership is not None
     assert accepted.membership.role is ProjectRole.READER
-    members = await accounts.members.list_members(principal_of(administrator), project.id)
-    assert {member.user.id: member.role for member in members}[accepted.user.id] is (
-        ProjectRole.READER
-    )
+    view = await accounts.access_lists.project_list(principal_of(administrator), project.id)
+    (readers,) = (group for group in view.access.groups if group.system is SystemGroup.READERS)
+    assert accepted.user.id in readers.members
     (offer,) = await accounts.invitations.list_invitations(principal_of(administrator), project.id)
     assert offer.invitation.stored_state is InvitationState.ACCEPTED
     assert offer.invitation.accepted_user_id == accepted.user.id

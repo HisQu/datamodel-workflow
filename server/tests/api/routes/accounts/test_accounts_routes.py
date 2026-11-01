@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from dmw.api.problem_responses import PROBLEM_JSON_MEDIA_TYPE
 from dmw.api.request_ids import REQUEST_ID_HEADER
@@ -19,6 +20,7 @@ from tests.accounts.support import (
     accounts_test_settings,
 )
 from tests.api.account_signup import verify_and_approve
+from tests.api.project_groups import join_project_group, project_group_id
 from tests.mongo_databases import leased_database
 
 if TYPE_CHECKING:
@@ -305,7 +307,8 @@ def test_member_suggestions_carry_a_name_and_a_masked_email_for_member_managers_
     administrator = _bearer(_log_in_with_bearer(client, ADMINISTRATOR_EMAIL))
     created = client.post("/api/projects", headers=administrator, json={"name": "Fictional maps"})
     project_id = created.json()["id"]
-    path = f"/api/projects/{project_id}/member-suggestions"
+    readers = project_group_id(client, administrator, project_id, SystemGroup.READERS)
+    path = f"/api/accounts/groups/{readers}/member-suggestions"
 
     suggested = client.post(path, headers=administrator, json={"query": "bo member"})
 
@@ -322,10 +325,9 @@ def test_member_suggestions_carry_a_name_and_a_masked_email_for_member_managers_
         status=403,
         code="permission_denied",
     )
-    added = client.post(
-        f"/api/projects/{project_id}/members",
-        headers=administrator,
-        json={"user_id": suggested.json()[0]["user_id"], "role": "reader"},
+    project = f"/api/projects/{project_id}"
+    assert client.get(project, headers=_bearer(member_token)).status_code == 403
+    join_project_group(
+        client, administrator, project_id, SystemGroup.READERS, suggested.json()[0]["user_id"]
     )
-    assert added.status_code == 201, added.text
-    assert added.json()["last_project_administrator"] is False
+    assert client.get(project, headers=_bearer(member_token)).status_code == 200
