@@ -38,10 +38,14 @@ GATE_WORDS: Final = re.compile(
     rf"{VISIBLE_IDS_RECIPE}|{packaged_install.RECIPE})(?![\w-])"
 )
 # Added lines that lock (as DMW spells it), start or gather tasks, append conditionally, run a
-# transaction or count atomically (§4.2).
+# transaction or count atomically (§4.2), or move Git refs in a transaction: update-ref and the
+# store's update_references, a ref's lock and its wait, an archive ref, a compare-and-set head
+# (S4's wt/proposal-lock-race planned L2 for want of these, 1 Nov 2026).
 CONCURRENCY_WORDS: Final = re.compile(
     r"asyncio\.Lock|\bR?Lock\(|Semaphore\(|create_task\(|asyncio\.gather|TaskGroup|"
-    r"expected_last|with_transaction|start_session|find_one_and_update|\$inc|retry_limit"
+    r"expected_(?:last|head)|with_transaction|start_session|find_one_and_update|\$inc|retry_limit|"
+    r"update[-_]ref|\.transaction\(|"
+    r"(?i:ref[-_ ]?lock|archive[-_ ]?ref|locked by another|while[-_]locked)"
 )
 
 
