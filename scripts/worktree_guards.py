@@ -6,8 +6,9 @@ reflogs keep add nothing to origin/v2 (merged by content), its index and its tre
 repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
 files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
 It lets pass the commits the owner file records as proofs, and refuses while a link in another
-worktree leads into the tree (WT-L). Lords Command takes back its own copies before these guards
-run (worktree_lords.py, PI-13); what looks like one of them but stays still refuses.
+worktree leads into the tree (WT-L). A retire runs them first with what Lords Command would take
+back set aside, and again once it took it (worktree_lords.py, PI-13); what looks like one of
+Lords' copies but stays still refuses.
 A purge that stopped part way is finished under the same guards, with only removed tracked files
 let pass; once its tree is gone, `purge_remains` guards what is left.
 """
@@ -289,12 +290,12 @@ def scratch_hint(package: str) -> str:
 
 def lords_hint(paths: list[str]) -> str:
     """Why what looks like Lords Command's copies among `paths` stays: only Lords knows which are
-    its own (WT-L, two Sol rounds), and it takes back only those, before the guards."""
+    its own (WT-L, two Sol rounds), and it takes back only those."""
     if not any(path.startswith(LORDS_PATHS) or path in LORDS_FILES for path in paths):
         return ""
     return (
-        "\n(`lords uninstall --place` takes back only Lords' own copies, as it wrote them, and"
-        " retire runs it first: a person decides on these)"
+        "\n(`lords uninstall --place`, which retire runs, takes back only Lords' own copies as it"
+        " wrote them: a person decides on these)"
     )
 
 
@@ -370,8 +371,8 @@ def retirement(
 ) -> tuple[Path, list[Path], int]:
     """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
     before a retire moves it, and again before a purge removes it. A purge that stopped part way
-    removed tracked files, so then those may be missing, and nothing else may differ. A retire's
-    dry run sets aside the ignored paths Lords would take back first (worktree_lords.py)."""
+    removed tracked files, so then those may be missing, and nothing else may differ. Before Lords
+    acts, a retire sets aside the ignored paths it would take back (worktree_lords.py)."""
     tree, branch = root / package, f"wt/{package}"
     if purge_stopped and not os.path.lexists(tree):
         purge_remains(repository, root, package)

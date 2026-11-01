@@ -2,7 +2,7 @@
 
 A package worktree is `.local/wt/<package>` beside the shared checkout (the worktree on branch v2),
 on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` has Lords Command take
-back its own copies first (worktree_lords.py), then moves the tree to
+back its own copies (worktree_lords.py) once the guards pass without them, and moves the tree to
 `.local/wt-retired`, keeping its branch, only when nothing in it can be lost and no link in another
 worktree leads into it (worktree_guards.py; a link inside a nested install,
 `node_modules/a/node_modules/x`, isn't searched: `npm link` writes no deeper). A commit only a
@@ -154,21 +154,26 @@ def remove(path: Path) -> None:
 def guarded(
     repository: Path, root: Path, package: str, *, act: bool
 ) -> tuple[Path, list[Path], int]:
-    """The tree in `root`, what beside it goes too, and their size, once Lords has taken back its
-    own copies and every guard has passed. It runs while the tree is in .local/wt, the only place
-    Lords takes it from (worktree_lords.py); a dry run's guards set aside what Lords would take."""
+    """The tree in `root`, what beside it goes too, and their size, once every guard has passed
+    on the tree as Lords would leave it and, to act, once Lords took back its own copies and the
+    guards passed again right before the move. It runs while the tree is in .local/wt, the only
+    place Lords takes it from (worktree_lords.py). Lords acts only after the first guards, so a
+    refused retire changes nothing, also on its way through another agent's tree (`on_the_way`)."""
     tree = root / package
     refuse_links([tree])  # Lords is never pointed through a link
-    taken = worktree_lords.take_back(tree, apply=act)
+    taken = worktree_lords.take_back(tree, apply=False)
     if taken and not act:
         print(f"Lords would take back {', '.join(sorted(taken))} first.")  # noqa: T201
+    checked = retirement(repository, root, package, set_aside=taken)
+    if not act:
+        return checked
+    worktree_lords.take_back(tree, apply=True)
+    # Lords' exit 0 is its ledger at that moment (its Q3 T9): the guards see what it left.
     try:
-        return retirement(repository, root, package, set_aside=frozenset() if act else taken)
-    except Refused as refusal:
-        if not (act and taken):
-            raise
+        return retirement(repository, root, package)
+    except Refused as refusal:  # something came into the tree while Lords took its copies back
         again = f"lords sync --repo {worktree_lords.REPOSITORY} --place {tree} --apply"
-        message = f"{refusal}\n(Lords took back its copies first: `{again}` puts them back)"
+        message = f"{refusal}\n(Lords took back its copies just before: `{again}` puts them back)"
         raise Refused(message) from refusal
 
 
