@@ -1843,7 +1843,7 @@ export const serverToBrowserSchema: object = {
     },
     "RefusalConcern": {
       "description": "What a refusal is about, so the web knows whether to offer the action at all.",
-      "enum": ["viewer", "state"],
+      "enum": ["viewer", "prerequisite", "state"],
       "title": "RefusalConcern",
       "type": "string"
     },

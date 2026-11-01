@@ -13976,7 +13976,7 @@ export interface components {
          * @description What a refusal is about, so the web knows whether to offer the action at all.
          * @enum {string}
          */
-        RefusalConcern: "viewer" | "state";
+        RefusalConcern: "viewer" | "prerequisite" | "state";
         /** RegistrationBody */
         RegistrationBody: {
             /** Display Name */

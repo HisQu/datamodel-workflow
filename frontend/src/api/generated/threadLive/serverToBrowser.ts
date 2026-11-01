@@ -1245,7 +1245,7 @@ export type Allowed = boolean;
 /**
  * What a refusal is about, so the web knows whether to offer the action at all.
  */
-export type RefusalConcern = "viewer" | "state";
+export type RefusalConcern = "viewer" | "prerequisite" | "state";
 /**
  * Why an action is not open to a person now; the web says it, and where it can be done.
  */
