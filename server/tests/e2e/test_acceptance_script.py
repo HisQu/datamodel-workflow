@@ -18,33 +18,35 @@ from tests.api.library_extraction import connected_connector
 from tests.api.routes.threads.test_threads_routes import _rpc
 from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
 from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.e2e.acceptance_demo import (
+    attach,
+    entries,
+    eventually,
+    merge,
+    next_start,
+    payloads,
+    proposed_change_set,
+    seed_demo,
+    start_run,
+)
 from tests.e2e.acceptance_script import (
     ANNOTATE_PROMPT,
     GUIDELINE_WORKFLOW,
     MODELLING_WORKFLOW,
     OFFICES,
     ONTOLOGY,
-    PETITIONS,
     annotate,
     ask_to_change_the_process,
-    attach,
     check_report,
     confirm_annotations,
-    entries,
     fork_onto_newest,
-    merge,
-    next_start,
-    payloads,
     propose_model_change,
-    proposed_change_set,
     render_guideline,
     revise_model_change,
-    seed_demo,
-    start_run,
     start_unreviewed_tool,
     statuses,
 )
-from tests.seed.seed_files import GUIDELINE_ITEM_ID
+from tests.seed.seed_files import GUIDELINE_ITEM_ID, PETITIONS
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -54,7 +56,7 @@ if TYPE_CHECKING:
     from starlette.testclient import WebSocketTestSession
 
     from tests.api.threads_setup import ApiWorld
-    from tests.e2e.acceptance_script import Demo
+    from tests.e2e.acceptance_demo import Demo
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -78,7 +80,7 @@ def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
 
 def _modelled(demo: Demo, connector: WebSocketTestSession) -> str:
     """Script step 4 up to the checks: a modelling Run on the entry; its ID."""
-    thread = start_run(demo, MODELLING_WORKFLOW, "Model Ortwin's entry")
+    thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Model Ortwin's entry")
     annotate(demo, connector, attach(demo, thread, connector))
     confirm_annotations(demo, thread)
     propose = next_start(connector)
@@ -108,14 +110,14 @@ def test_run_a_the_v1_workflow_is_seeded_shown_and_run_as_processes(api_world: A
     guideline_before = demo.reference(GUIDELINE_ITEM_ID)
 
     with connected_connector(api_world) as connector:
-        guideline_run = start_run(demo, GUIDELINE_WORKFLOW, "Build the guideline")
+        guideline_run = start_run(demo, demo.reference(GUIDELINE_WORKFLOW), "Build the guideline")
         render_guideline(connector, attach(demo, guideline_run, connector))
         change_set = proposed_change_set(demo, guideline_run)
         open_sets = demo.api.change_sets(demo.project_id, state="open")
         assert change_set in {item.change_set_id for item in open_sets}, "it waits in Reviews"
         merge(demo, change_set, "The guideline reads right.")
         assert demo.reference(GUIDELINE_ITEM_ID) != guideline_before
-        modelling = start_run(demo, MODELLING_WORKFLOW, "Annotate Ortwin's entry")
+        modelling = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Annotate Ortwin's entry")
         annotate(demo, connector, attach(demo, modelling, connector))
         confirm_annotations(demo, modelling)
         assert at(next_start(connector), "step_key") == "propose"
@@ -189,6 +191,7 @@ def test_run_c_the_agent_changes_the_process_and_the_next_run_uses_it(
         demo.post(
             f"/threads/{unreviewed}/attach", {"connector_id": demo.world.connector_id}, status=200
         )
+        problems = eventually(lambda: payloads(demo, unreviewed, "problem"))
 
     (turn,) = [
         turn
@@ -198,6 +201,5 @@ def test_run_c_the_agent_changes_the_process_and_the_next_run_uses_it(
     assert at(turn, "versions_used", "prompt") == prompt_after
     assert OFFICES in str(at(turn, "input"))
     assert len(entries(demo, thread)) == original, "the original Run is unchanged"
-    problems = payloads(demo, unreviewed, "problem")
     assert [at(problem, "problem", "code") for problem in problems] == ["tool_not_reviewed"]
     assert payloads(demo, unreviewed, "turn_requested") == [], "nothing ran"
