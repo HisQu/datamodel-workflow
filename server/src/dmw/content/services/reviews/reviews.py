@@ -104,9 +104,9 @@ class ReviewService:
         second_reviewer_required: bool = True,
         merge_blocks: bool = True,
     ) -> ReviewView:
-        """The review page. With `caller`, their coverage of executable items they wrote
-        does not count where four eyes apply (R-2). Without `merge_blocks`, for a reader that
-        will not show them, the head is not compared with its base (R-3)."""
+        """The review page. `caller_covered`: the touched items `caller` curates, module A's
+        answer; what of it counts is the rules' (R-2). Without `merge_blocks`, for a reader
+        that will not show them, the head is not compared with its base (R-3)."""
         view = await self._project_change_sets.change_set_view(change_set_id)
         head = view.diff.head
         records = self._context.records
@@ -116,8 +116,6 @@ class ReviewService:
         restrictions = await self._restrictions(
             change_set_id, second_reviewer_required=second_reviewer_required
         )
-        if caller is not None:
-            caller_covered = counted_coverage(caller_covered, caller, restrictions=restrictions)
         findings, blocks = await head_findings(
             self._context, view, conflict_check, with_merge_blocks=merge_blocks
         )
@@ -126,7 +124,7 @@ class ReviewService:
             conflict_check=conflict_check,
             decisions=tuple(reversed(decisions)),
             summary=review_summary(
-                touched, decisions, head, caller_covered=caller_covered, restrictions=restrictions
+                touched, decisions, head, caller, curates=caller_covered, restrictions=restrictions
             ),
             open_findings=findings,
             maximum_comment_characters=self._context.maximum_comment_characters,
