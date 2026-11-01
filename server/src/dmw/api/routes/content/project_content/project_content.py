@@ -231,7 +231,10 @@ async def _item_version_body(
         item_version.content, StepContent
     ):
         step = item_version.content
-        parts = await caller.content.process_items.output_parts(step.definition)
+        try:
+            parts = await caller.content.process_items.output_parts(step.definition)
+        except DmwError:  # its tool's version no longer reads: the step does, its parts unknown
+            parts = None
         return body.model_copy(update={"ports": StepPortsBody.of(step, parts)})
     if body.kind is not ProjectItemKind.ARTIFACT:
         return body
