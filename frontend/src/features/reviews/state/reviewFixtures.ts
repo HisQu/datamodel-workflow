@@ -10,6 +10,7 @@ const CONCERNS: Readonly<Record<ReviewRefusal, RefusalConcern>> = {
   change_set_state: "state",
   curates_none: "viewer",
   missing_permission: "viewer",
+  step_not_answerable: "state",
   approvals_missing: "prerequisite",
   merge_blocked: "prerequisite",
 };

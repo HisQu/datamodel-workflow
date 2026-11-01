@@ -1,10 +1,13 @@
 """What the caller may do on a review now (reviews.md R-1 to R-3, SOT-02 slice 1). Pure: the
-review B computed and module A's permission, given as a value, in; decisions out.
+review B computed, and module A's permission and module C's review step given as values, in;
+decisions out.
 
-Each action is refused by the rule its command refuses from, so an offer and its command
-never disagree: the change set's state first, then who the caller is, then what must happen
-first. Four eyes limits what an approval counts for, not who decides: deciding follows the
-items the caller curates; merging, what their coverage counts for (`caller_can_merge`).
+Each action is refused by the first rule its command refuses from, in the command's order, so
+an offer and its command never disagree: merge's empty change set; C's review step, when one
+decides the change set; who the caller is (coverage, A's permission); the change set's state;
+then what must happen first. Four eyes limits what an approval counts for, not who decides:
+deciding follows the items the caller curates; merging, what their coverage counts for
+(`caller_can_merge`).
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from dmw.kernel.action_decisions import (
     DecisionRefusal,
     PermissionRefusal,
     RefusalConcern,
+    StepRefusal,
 )
 
 if TYPE_CHECKING:
@@ -41,7 +45,7 @@ class ReviewRefusal(DecisionRefusal):
     """Why a review action is not open to the caller now."""
 
     NOTHING_TO_REVIEW = "nothing_to_review"
-    """The change set changes no item: it is only scrapped (R-1)."""
+    """The change set changes no item: there is nothing to merge (R-1)."""
     CHANGE_SET_STATE = "change_set_state"
     """The change set's state doesn't take it: decisions wait for an open change set, a
     resubmission for one sent back, and nothing decides a merged or scrapped one."""
@@ -52,7 +56,8 @@ class ReviewRefusal(DecisionRefusal):
     head (R-2)."""
     MERGE_BLOCKED = "merge_blocked"
     """The head is inconsistent or adds shapes violations, and no acknowledgement merges it
-    (R-3); also while what blocks it was not read."""
+    (R-3). Also while what blocks it was not read: conservative, not the command's own
+    refusal, a contract choice built provisionally."""
 
     @property
     @override
@@ -66,17 +71,21 @@ class ReviewRefusal(DecisionRefusal):
                 return RefusalConcern.PREREQUISITE
 
 
-class ReviewAction(ActionDecision[ReviewActionName, ReviewRefusal | PermissionRefusal]):
-    """One review action and whether the caller may take it now; a permission module A
-    refuses carries A's code."""
+class ReviewAction(
+    ActionDecision[ReviewActionName, ReviewRefusal | PermissionRefusal | StepRefusal]
+):
+    """One review action and whether the caller may take it now; a refusal that is module A's
+    permission or module C's review step carries its owner's code."""
 
 
-def review_actions(view: ReviewView, *, may_propose: bool) -> list[ReviewAction]:
+def review_actions(
+    view: ReviewView, *, may_propose: bool, answering: StepRefusal | None
+) -> list[ReviewAction]:
     """`may_propose`: module A's PROPOSE_CHANGE in the change set's project, which a
-    resubmission needs, and the scrapping of a change set that changes nothing (R-1)."""
+    resubmission needs, and the scrapping of a change set that changes nothing (R-1).
+    `answering`: module C's refusal of the Run's review step the decisions answer through."""
     state = view.change_set.record.state
     touched = bool(view.change_set.diff.items)
-    unreviewed = None if touched else ReviewRefusal.NOTHING_TO_REVIEW
     curating = None if view.summary.caller_curates else ReviewRefusal.CURATES_NONE
     proposing = None if may_propose else PermissionRefusal.MISSING_PERMISSION
     blocks = view.merge_blocks
@@ -84,17 +93,15 @@ def review_actions(view: ReviewView, *, may_propose: bool) -> list[ReviewAction]
         None if view.summary.caller_can_merge else ReviewRefusal.APPROVALS_MISSING,
         None if blocks is not None and not blocks.any else ReviewRefusal.MERGE_BLOCKED,
     )
-    name = ReviewActionName
+    scrapping = curating if touched else proposing
+    empty = None if touched else ReviewRefusal.NOTHING_TO_REVIEW
+    name, event = ReviewActionName, ChangeSetEvent
     return [
-        _decided(name.APPROVE, unreviewed, _taken(state, None), curating),
-        _decided(
-            name.REQUEST_CHANGES, unreviewed, _taken(state, ChangeSetEvent.SEND_BACK), curating
-        ),
-        _decided(
-            name.SCRAP, _taken(state, ChangeSetEvent.SCRAP), curating if touched else proposing
-        ),
-        _decided(name.MERGE, unreviewed, _taken(state, ChangeSetEvent.MERGE), curating, *merging),
-        _decided(name.RESUBMIT, _taken(state, ChangeSetEvent.RESUBMIT), proposing),
+        _decided(name.APPROVE, answering, curating, _taken(state, None)),
+        _decided(name.REQUEST_CHANGES, answering, curating, _taken(state, event.SEND_BACK)),
+        _decided(name.SCRAP, answering, scrapping, _taken(state, event.SCRAP)),
+        _decided(name.MERGE, empty, answering, curating, _taken(state, event.MERGE), *merging),
+        _decided(name.RESUBMIT, proposing, _taken(state, event.RESUBMIT)),
     ]
 
 
@@ -110,7 +117,7 @@ def _taken(state: ChangeSetState, event: ChangeSetEvent | None) -> ReviewRefusal
 
 
 def _decided(
-    action: ReviewActionName, *refusals: ReviewRefusal | PermissionRefusal | None
+    action: ReviewActionName, *refusals: ReviewRefusal | PermissionRefusal | StepRefusal | None
 ) -> ReviewAction:
     """Refused by the first rule that refuses, in the order the module says."""
     first = next((refusal for refusal in refusals if refusal is not None), None)

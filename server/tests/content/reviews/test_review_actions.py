@@ -24,7 +24,10 @@ async def _offered(
     curates: frozenset[ItemLocation],
 ) -> dict[str, str | None]:
     review = await content.reviews.review_view(change_set, caller_covered=curates, caller=caller)
-    return {action.action: action.refusal for action in review_actions(review, may_propose=True)}
+    return {
+        action.action: action.refusal
+        for action in review_actions(review, may_propose=True, answering=None)
+    }
 
 
 @pytest.mark.asyncio

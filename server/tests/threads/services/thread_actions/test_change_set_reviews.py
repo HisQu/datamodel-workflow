@@ -14,6 +14,7 @@ import pytest
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState
 from dmw.content.services.reviews.reviews import ReviewService
+from dmw.kernel.action_decisions import StepRefusal
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
@@ -410,6 +411,7 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
     assert elsewhere.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION, (
         "a route decides only the change set it names"
     )
+    assert await reviews.subject_refusal(change_set_id) is None, "the step waits"
 
     entry = await reviews.answer_subject(
         change_set_id,
@@ -435,6 +437,8 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
             actor=curator,
         )
     assert refused.value.details["review_thread_id"] == str(loaded.thread.thread_id)
+    served = await reviews.subject_refusal(change_set_id)
+    assert served is StepRefusal.STEP_NOT_ANSWERABLE, "served as the route refuses it"
     assert (
         await reviews.answer_subject(
             ChangeSetId.generate(),

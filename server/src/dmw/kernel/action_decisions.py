@@ -71,6 +71,19 @@ class PermissionRefusal(DecisionRefusal):
         return RefusalConcern.VIEWER
 
 
+class StepRefusal(DecisionRefusal):
+    """Module C's refusal, served by B's review decisions, which a Run's step answers
+    (ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B
+    may not import C; built provisionally, awaiting acceptance."""
+
+    STEP_NOT_ANSWERABLE = "step_not_answerable"
+
+    @property
+    @override
+    def concern(self) -> RefusalConcern:
+        return RefusalConcern.STATE
+
+
 class AccessRemedy(BaseModel):
     """What would open a refused action, where the refusal is a permission the viewer lacks.
     Only module A fills it, cut to what the viewer may read."""

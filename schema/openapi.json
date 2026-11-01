@@ -15572,7 +15572,7 @@
       },
       "ReviewAction": {
         "additionalProperties": false,
-        "description": "One review action and whether the caller may take it now; a permission module A\nrefuses carries A's code.",
+        "description": "One review action and whether the caller may take it now; a refusal that is module A's\npermission or module C's review step carries its owner's code.",
         "properties": {
           "action": {"$ref": "#/components/schemas/ReviewActionName"},
           "allowed": {
@@ -15592,6 +15592,7 @@
             "anyOf": [
               {"$ref": "#/components/schemas/ReviewRefusal"},
               {"$ref": "#/components/schemas/PermissionRefusal"},
+              {"$ref": "#/components/schemas/StepRefusal"},
               {"type": "null"}
             ],
             "description": "Why it is not open to this person now; `None` when it is.",
@@ -18224,6 +18225,12 @@
       "StepProgressState": {
         "enum": ["not_due", "due", "in_progress", "done", "failed", "skipped"],
         "title": "StepProgressState",
+        "type": "string"
+      },
+      "StepRefusal": {
+        "description": "Module C's refusal, served by B's review decisions, which a Run's step answers\n(ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B\nmay not import C; built provisionally, awaiting acceptance.",
+        "enum": ["step_not_answerable"],
+        "title": "StepRefusal",
         "type": "string"
       },
       "StepRouteBody": {

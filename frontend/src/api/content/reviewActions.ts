@@ -9,8 +9,8 @@ import { REFUSAL_CONCERNS } from "../threads/threadDecoders";
  */
 
 export type ReviewActionName = ApiSchema<"ReviewActionName">;
-/** Why module B refuses a review action, or module A's code for a permission the caller lacks. */
-export type ReviewRefusal = ApiSchema<"ReviewRefusal"> | ApiSchema<"PermissionRefusal">;
+/** Why module B refuses a review action; module A's code for a permission the caller lacks; module C's for its review step. */
+export type ReviewRefusal = ApiSchema<"ReviewRefusal"> | ApiSchema<"PermissionRefusal"> | ApiSchema<"StepRefusal">;
 
 export interface ReviewAction {
   readonly action: ReviewActionName;
@@ -27,6 +27,7 @@ const REVIEW_REFUSALS = enumMembers<ReviewRefusal>({
   approvals_missing: true,
   merge_blocked: true,
   missing_permission: true,
+  step_not_answerable: true,
 });
 
 export function readReviewAction(value: unknown): ReviewAction {

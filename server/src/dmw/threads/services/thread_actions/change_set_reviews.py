@@ -20,8 +20,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.reviews import ReviewDecisionKind, ThreadAnswer
+from dmw.kernel.action_decisions import StepRefusal
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.domain.action_rules import closed_refusal
 from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.domain.entries import (
     ChangeSetReviewAnswer,
@@ -31,7 +33,6 @@ from dmw.threads.domain.entries import (
     ReleaseAnswer,
     user_author,
 )
-from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.thread_actions.conversation import HUMAN_INPUT_KEY_PREFIX
 from dmw.threads.services.thread_log.log import EntryDraft
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ChangeSetId, ThreadId, UserId
     from dmw.kernel.refs import GitObjectId
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.path_types import OpenHumanStep
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -206,8 +208,8 @@ class ChangeSetReviewAnswers:
         if subject is None:
             return None
         loaded = await self._context.runner.load(subject.thread_id)
-        waiting = loaded.view.open_human_step
-        if waiting is None or waiting.step_key != subject.step_key:
+        waiting = _waiting_step(loaded, subject.step_key)
+        if waiting is None:
             raise DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
                 "The change set's review step is not waiting for an answer; open its Thread.",
@@ -224,6 +226,18 @@ class ChangeSetReviewAnswers:
             actor=actor,
             change_set_id=change_set_id,
         )
+
+    async def subject_refusal(self, change_set_id: ChangeSetId) -> StepRefusal | None:
+        """Why the change set's review takes no answer in the Thread step that decides it now,
+        as `answer_subject` and the open request refuse it; `None` when it does, or when no
+        Thread step decides it. B's served review decisions take it as a value."""
+        subject = await self._context.content.review_subjects.find(change_set_id)
+        if subject is None:
+            return None
+        loaded = await self._context.runner.load(subject.thread_id)
+        if _waiting_step(loaded, subject.step_key) is None or closed_refusal(loaded.view):
+            return StepRefusal.STEP_NOT_ANSWERABLE
+        return None
 
     async def _append_answer(
         self, thread_id: ThreadId, answers_entry: int, draft: EntryDraft
@@ -346,7 +360,7 @@ def _open_review_request(loaded: LoadedThread, answers_entry: int) -> HumanStepR
     """The waiting `review_change_set` request `answers_entry` names. Anyone who may answer
     reviews answers while the Thread is saved; a closed Thread is read-only."""
     view = loaded.view
-    if view.state is ThreadState.CLOSED:
+    if closed_refusal(view):
         raise DmwError(
             ErrorCode.THREAD_NOT_LIVE,
             "The Thread is closed; its review can no longer be answered.",
@@ -367,6 +381,12 @@ def _open_review_request(loaded: LoadedThread, answers_entry: int) -> HumanStepR
             details={"entry_number": answers_entry},
         )
     return request.payload
+
+
+def _waiting_step(loaded: LoadedThread, step_key: str) -> OpenHumanStep | None:
+    """The Run's step `step_key`, if it waits for its answer now."""
+    waiting = loaded.view.open_human_step
+    return waiting if waiting is not None and waiting.step_key == step_key else None
 
 
 def _producing_step(loaded: LoadedThread, request: HumanStepRequestedPayload) -> str | None:
