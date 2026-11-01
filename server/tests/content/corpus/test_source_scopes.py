@@ -42,9 +42,7 @@ async def _register(content_module: ContentModule) -> CollectionVersionRef:
 
 
 @pytest.mark.asyncio
-async def test_whole_version_walks_ignore_the_admitted_page_size(
-    content_module: ContentModule,
-) -> None:
+async def test_small_pages_hide_no_keys_or_items(content_module: ContentModule) -> None:
     """Spec: SOT-10a: a two-entry page hides neither later keys nor project items."""
     version = await _register(content_module)
     found = await content_module.corpora.find_document_by_key(version, "1/3")
