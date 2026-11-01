@@ -10,13 +10,7 @@
           "shot": "annotated-host-en-wide",
           "wait": 3000
         },
-        {
-          "dump": true,
-          "full": true,
-          "goto": "@ready",
-          "shot": "ready-host-en-wide",
-          "wait": 3000
-        },
+        {"dump": true, "full": true, "goto": "@ready", "shot": "ready-host-en-wide", "wait": 3000},
         {
           "dump": true,
           "full": true,
@@ -24,68 +18,26 @@
           "shot": "closed-host-en-wide",
           "wait": 3000
         },
-        {
-          "dump": true,
-          "full": true,
-          "goto": "@left",
-          "shot": "left-host-en-wide",
-          "wait": 3000
-        },
-        {
-          "dump": true,
-          "full": true,
-          "goto": "@busy",
-          "shot": "busy-host-en-wide",
-          "wait": 3000
-        }
+        {"dump": true, "full": true, "goto": "@left", "shot": "left-host-en-wide", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@busy", "shot": "busy-host-en-wide", "wait": 3000}
       ],
       "as": "administrator",
       "locale": "en-GB"
     },
     {
       "actions": [
-        {
-          "full": true,
-          "goto": "@annotated",
-          "shot": "annotated-host-de-wide",
-          "wait": 3000
-        },
-        {
-          "full": true,
-          "goto": "@ready",
-          "shot": "ready-host-de-wide",
-          "wait": 3000
-        },
-        {
-          "full": true,
-          "goto": "@closed",
-          "shot": "closed-host-de-wide",
-          "wait": 3000
-        },
-        {
-          "full": true,
-          "goto": "@busy",
-          "shot": "busy-host-de-wide",
-          "wait": 3000
-        }
+        {"full": true, "goto": "@annotated", "shot": "annotated-host-de-wide", "wait": 3000},
+        {"full": true, "goto": "@ready", "shot": "ready-host-de-wide", "wait": 3000},
+        {"full": true, "goto": "@closed", "shot": "closed-host-de-wide", "wait": 3000},
+        {"full": true, "goto": "@busy", "shot": "busy-host-de-wide", "wait": 3000}
       ],
       "as": "administrator",
       "locale": "de-DE"
     },
     {
       "actions": [
-        {
-          "full": true,
-          "goto": "@closed",
-          "shot": "closed-host-en-narrow",
-          "wait": 3000
-        },
-        {
-          "full": true,
-          "goto": "@annotated",
-          "shot": "annotated-host-en-narrow",
-          "wait": 3000
-        }
+        {"full": true, "goto": "@closed", "shot": "closed-host-en-narrow", "wait": 3000},
+        {"full": true, "goto": "@annotated", "shot": "annotated-host-en-narrow", "wait": 3000}
       ],
       "as": "administrator",
       "locale": "en-GB",
@@ -114,54 +66,24 @@
           "shot": "busy-contributor-en-wide",
           "wait": 3000
         },
-        {
-          "full": true,
-          "goto": "@annotated",
-          "shot": "annotated-contributor-en-wide",
-          "wait": 3000
-        }
+        {"full": true, "goto": "@annotated", "shot": "annotated-contributor-en-wide", "wait": 3000}
       ],
       "as": "contributor",
       "locale": "en-GB"
     },
     {
       "actions": [
-        {
-          "full": true,
-          "goto": "@ready",
-          "shot": "ready-contributor-de-wide",
-          "wait": 3000
-        },
-        {
-          "full": true,
-          "goto": "@closed",
-          "shot": "closed-contributor-de-wide",
-          "wait": 3000
-        },
-        {
-          "full": true,
-          "goto": "@busy",
-          "shot": "busy-contributor-de-wide",
-          "wait": 3000
-        }
+        {"full": true, "goto": "@ready", "shot": "ready-contributor-de-wide", "wait": 3000},
+        {"full": true, "goto": "@closed", "shot": "closed-contributor-de-wide", "wait": 3000},
+        {"full": true, "goto": "@busy", "shot": "busy-contributor-de-wide", "wait": 3000}
       ],
       "as": "contributor",
       "locale": "de-DE"
     },
     {
       "actions": [
-        {
-          "full": true,
-          "goto": "@ready",
-          "shot": "ready-contributor-en-narrow",
-          "wait": 3000
-        },
-        {
-          "full": true,
-          "goto": "@busy",
-          "shot": "busy-contributor-en-narrow",
-          "wait": 3000
-        }
+        {"full": true, "goto": "@ready", "shot": "ready-contributor-en-narrow", "wait": 3000},
+        {"full": true, "goto": "@busy", "shot": "busy-contributor-en-narrow", "wait": 3000}
       ],
       "as": "contributor",
       "locale": "en-GB",
@@ -176,36 +98,21 @@
           "shot": "ready-reader-en-wide",
           "wait": 3000
         },
-        {
-          "full": true,
-          "goto": "@closed",
-          "shot": "closed-reader-en-wide",
-          "wait": 3000
-        }
+        {"full": true, "goto": "@closed", "shot": "closed-reader-en-wide", "wait": 3000}
       ],
       "as": "reader",
       "locale": "en-GB"
     },
     {
       "actions": [
-        {
-          "full": true,
-          "goto": "@ready",
-          "shot": "ready-reader-de-wide",
-          "wait": 3000
-        }
+        {"full": true, "goto": "@ready", "shot": "ready-reader-de-wide", "wait": 3000}
       ],
       "as": "reader",
       "locale": "de-DE"
     },
     {
       "actions": [
-        {
-          "full": true,
-          "goto": "@ready",
-          "shot": "ready-reader-de-narrow",
-          "wait": 3000
-        }
+        {"full": true, "goto": "@ready", "shot": "ready-reader-de-narrow", "wait": 3000}
       ],
       "as": "reader",
       "locale": "de-DE",
@@ -213,10 +120,7 @@
     },
     {
       "actions": [
-        {
-          "goto": "@ready",
-          "wait": 3000
-        },
+        {"goto": "@ready", "wait": 3000},
         {
           "exact": true,
           "hover": "Run",
@@ -231,25 +135,15 @@
           "shot": "ready-contributor-switch-en-wide",
           "wait": 800
         },
-        {
-          "click": "Change step",
-          "exact": true,
-          "role": "button",
-          "wait": 800
-        },
+        {"click": "Change step", "exact": true, "role": "button", "wait": 800},
         {
           "hover": "/^Skip/",
           "role": "menuitem",
           "shot": "ready-contributor-skip-en-wide",
           "wait": 800
         },
-        {
-          "press": "Escape"
-        },
-        {
-          "goto": "@busy",
-          "wait": 3000
-        },
+        {"press": "Escape"},
+        {"goto": "@busy", "wait": 3000},
         {
           "exact": true,
           "hover": "Cancel",
@@ -257,12 +151,7 @@
           "shot": "busy-contributor-cancel-en-wide",
           "wait": 800
         },
-        {
-          "click": "Take over",
-          "exact": true,
-          "role": "button",
-          "wait": 800
-        },
+        {"click": "Take over", "exact": true, "role": "button", "wait": 800},
         {
           "exact": true,
           "hover": "Take over",
@@ -276,10 +165,7 @@
     },
     {
       "actions": [
-        {
-          "goto": "@ready",
-          "wait": 3000
-        },
+        {"goto": "@ready", "wait": 3000},
         {
           "exact": true,
           "hover": "Ausführen",
@@ -287,16 +173,8 @@
           "shot": "ready-contributor-run-de-wide",
           "wait": 800
         },
-        {
-          "goto": "@busy",
-          "wait": 3000
-        },
-        {
-          "click": "Übernehmen",
-          "exact": true,
-          "role": "button",
-          "wait": 800
-        },
+        {"goto": "@busy", "wait": 3000},
+        {"click": "Übernehmen", "exact": true, "role": "button", "wait": 800},
         {
           "exact": true,
           "hover": "Übernehmen",
@@ -310,10 +188,7 @@
     },
     {
       "actions": [
-        {
-          "goto": "@ready",
-          "wait": 3000
-        },
+        {"goto": "@ready", "wait": 3000},
         {
           "exact": true,
           "hover": "Take over",
@@ -327,10 +202,7 @@
     },
     {
       "actions": [
-        {
-          "goto": "@ready",
-          "wait": 3000
-        },
+        {"goto": "@ready", "wait": 3000},
         {
           "exact": true,
           "hover": "Übernehmen",
