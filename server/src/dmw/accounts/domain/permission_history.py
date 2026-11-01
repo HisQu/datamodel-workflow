@@ -13,6 +13,15 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.accounts.domain.permission_sets import (
+    ROLE_PRESETS,
+    Grant,
+    GrantSet,
+    Override,
+    Permission,
+    curating,
+)
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import datetime
@@ -44,6 +53,22 @@ class PermissionChange(StrEnum):
     PROJECT_RESTORED = "project_restored"
     PROJECT_PURGED = "project_purged"
     """The project's data was erased for good."""
+    # Groups as permission sets (permissions revision 3, accepted by Johannes on 1 Nov 2026).
+    # An installation group's own changes have no project: every project including it sees them.
+    GROUP_MADE = "group_made"
+    GROUP_CHANGED = "group_changed"
+    """Renamed, or moved into another installation group or to the top."""
+    GROUP_REMOVED = "group_removed"
+    GROUP_GRANTS_CHANGED = "group_grants_changed"
+    """The group's own set, from then on."""
+    GROUP_MEMBER_ADDED = "group_member_added"
+    GROUP_MEMBER_REMOVED = "group_member_removed"
+    GROUP_INCLUDED = "group_included"
+    """The project included an installation group, with its overrides there."""
+    GROUP_OVERRIDES_CHANGED = "group_overrides_changed"
+    GROUP_EXCLUDED = "group_excluded"
+    GROUP_ORDER_CHANGED = "group_order_changed"
+    """A scope's list, from then on; it decides management only."""
 
 
 LIFECYCLE_CHANGES: Final = frozenset(
@@ -54,6 +79,21 @@ LIFECYCLE_CHANGES: Final = frozenset(
     }
 )
 """The changes a project's lifecycle records (F121)."""
+
+GROUP_SET_CHANGES: Final = frozenset(
+    {
+        PermissionChange.GROUP_MADE,
+        PermissionChange.GROUP_CHANGED,
+        PermissionChange.GROUP_REMOVED,
+        PermissionChange.GROUP_GRANTS_CHANGED,
+        PermissionChange.GROUP_MEMBER_ADDED,
+        PermissionChange.GROUP_MEMBER_REMOVED,
+        PermissionChange.GROUP_INCLUDED,
+        PermissionChange.GROUP_OVERRIDES_CHANGED,
+        PermissionChange.GROUP_EXCLUDED,
+    }
+)
+"""The changes of groups as permission sets that carry a `GroupChangeRecord`."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -93,12 +133,28 @@ class GroupCurationRecord:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class GroupChangeRecord:
+    """What a group event of permissions revision 3 says: the group, its name and parent then,
+    and, as the change has them, its set or the project's overrides from then on, and the
+    reason given (the server's keys need one)."""
+
+    group_id: GroupId
+    group_name: str
+    parent_id: GroupId | None = None
+    grants: GrantSet | None = None
+    overrides: Mapping[Grant, Override] | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PermissionEvent:
-    """One grant, revocation or rule change in one project. Immutable once recorded."""
+    """One grant, revocation or rule change in one project, or in the installation's groups.
+    Immutable once recorded."""
 
     id: PermissionEventId
     """A UUIDv7: events sort in the order they were recorded."""
-    project_id: ProjectId
+    project_id: ProjectId | None
+    """None for a change of an installation group itself (permissions revision 3)."""
     change: PermissionChange
     user_id: UserId | None
     """Whose permission changed; None for a rule change, which concerns everyone."""
@@ -113,6 +169,10 @@ class PermissionEvent:
     curations only; what groups held is in these events (F18 seam)."""
     group_curation: GroupCurationRecord | None = None
     """For `GROUP_CURATION_CHANGED`."""
+    group_change: GroupChangeRecord | None = None
+    """For the group changes of permissions revision 3."""
+    order: tuple[GroupId, ...] | None = None
+    """For `GROUP_ORDER_CHANGED`."""
     actor: UserId | None
     """Who made the change; None only for events reconstructed from older records."""
     at: datetime
@@ -144,26 +204,39 @@ class HeldCuration:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ProjectPermissions:
-    """The permissions of one project as they stood at one time."""
+    """The permissions of one project as they stood at one time: what each person held there,
+    and who curated single items. Everyone's grants count for every account, so they are
+    given apart (`everyone`), not person by person."""
 
     project_id: ProjectId
     at: datetime
-    roles: Mapping[UserId, ProjectRole]
+    held: Mapping[UserId, GrantSet]
     curations: tuple[HeldCuration, ...]
+    everyone: GrantSet = frozenset()
 
     def curators_of(self, item_kind: ItemKindName, item_id: ItemId) -> frozenset[UserId]:
-        """Members whose scopes covered the item then (scopes add up, Q-29)."""
-        return frozenset(
+        """Who could review the item then: Curate for its kind or the item itself, with View
+        (scopes add up, Q-29)."""
+        view = Grant(Permission.VIEW)
+        curate = Grant(Permission.CURATE, item_kind)
+        people = set(self.held) | {curation.user_id for curation in self.curations}
+        held = {user_id: self.held.get(user_id, frozenset()) | self.everyone for user_id in people}
+        viewing = {user_id for user_id, grants in held.items() if view in grants}
+        by_kind = {user_id for user_id in viewing if curate in held[user_id]}
+        by_item = {
             held.user_id
             for held in self.curations
-            if held.user_id in self.roles and held.scope.covers(item_kind, item_id)
-        )
+            if held.user_id in viewing and held.scope.covers(item_kind, item_id)
+        }
+        return frozenset(by_kind | by_item)
 
 
 def permissions_at(
     project_id: ProjectId, events: Iterable[PermissionEvent], at: datetime
 ) -> ProjectPermissions:
-    """Replay the project's events up to and including `at`, in recorded order."""
+    """Replay the project's role and curation events up to and including `at`, in recorded
+    order: the history before groups as permission sets. A role held is its preset's grants,
+    a kind-wide curation Curate for that kind (the migration's mapping)."""
     roles: dict[UserId, ProjectRole] = {}
     curations: dict[CuratorAssignmentId, HeldCuration] = {}
     for event in sorted(events, key=lambda event: event.id.value):
@@ -185,9 +258,17 @@ def permissions_at(
             case PermissionChange.CURATION_REVOKED:
                 if event.curation is not None:
                     curations.pop(event.curation.assignment_id, None)
+    held: dict[UserId, GrantSet] = {}
+    for user_id, role in roles.items():
+        kinds = {
+            curation.scope.item_kind
+            for curation in curations.values()
+            if curation.user_id == user_id and curation.scope.item_id is None
+        }
+        held[user_id] = ROLE_PRESETS[role] | curating(kinds)
     return ProjectPermissions(
         project_id=project_id,
         at=at,
-        roles=roles,
-        curations=tuple(curations.values()),
+        held=held,
+        curations=tuple(c for c in curations.values() if c.scope.item_id is not None),
     )

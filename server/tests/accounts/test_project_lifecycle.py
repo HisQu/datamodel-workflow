@@ -19,7 +19,9 @@ from dmw.accounts import (
     TokenScope,
 )
 from dmw.accounts.domain.project_lifecycle import ProjectEvent
+from dmw.accounts.persistence.groups import GROUPS_COLLECTION_NAME
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
+from dmw.accounts.persistence.permission_groups import GROUP_PERMISSIONS_COLLECTION_NAME
 from dmw.accounts.persistence.projects import (
     MEMBERSHIPS_COLLECTION_NAME,
     PROJECTS_COLLECTION_NAME,
@@ -275,10 +277,15 @@ async def test_a_purge_waits_for_the_restore_period_and_can_be_finished_after_a_
     assert [listed.state for listed in await lifecycle.deleted_projects(admin)] == [
         ProjectState.PURGED
     ]
-    # A's own records of the project are gone; its record and history stay.
+    # A's own records of the project are gone, its groups first; its record and history stay.
     async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
-        memberships = connection.document_collection(MEMBERSHIPS_COLLECTION_NAME)
-        assert await memberships.count({"project_id": project.id.value}) == 0
+        for name in (
+            GROUPS_COLLECTION_NAME,
+            GROUP_PERMISSIONS_COLLECTION_NAME,
+            MEMBERSHIPS_COLLECTION_NAME,
+        ):
+            records = connection.document_collection(name)
+            assert await records.count({"project_id": project.id.value}) == 0, name
         events = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
         lifecycle_events = await events.find_many(
             {"project_id": project.id.value, "change": {"$regex": "^project_(deleted|purged)$"}},

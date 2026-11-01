@@ -3,12 +3,12 @@ reach the agent as a block of their own in that step's turn, never as the sessio
 message, so a later step in the same session doesn't inherit them. A talk, a run of the
 reviewed step, sends them again where its session opens fresh. The turn records the pin it
 sent. A connector that hasn't agreed `step_instructions/1` is sent no such turn: it fails
-before any contact. Through the real path over a disposable MongoDB with a fake connector;
+before any contact. The server's own host (server keys) announces the feature, so it is sent
+them (S2-D1). Through the real path over a disposable MongoDB with a fake connector;
 fictional content only."""
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -36,8 +36,9 @@ from tests.threads.batch_support import (
     turn_requests,
 )
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, annotation_step
-from tests.threads.hub_support import connected
+from tests.threads.hub_support import connected, server_host_features
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
@@ -117,6 +118,21 @@ async def test_an_isolated_session_opens_with_the_runs_instructions_too(world: W
     assert turn.versions_used.step_instructions == str(careful)
 
 
+async def test_the_servers_own_host_is_sent_a_steps_own_instructions(world: World) -> None:
+    """Spec: S2-D1, the product lead 31 Oct: the server's own host is of the server's release
+    and renders a step's own instructions; the hub sends them to a connection announcing what
+    that host's handshake announces, instead of refusing it as an older connector."""
+    loaded, _careful = await _started(world, ("careful",))
+    features = await server_host_features()
+
+    async with connected(world, features=features) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = started_turns(socket)[0]
+
+    assert InputPurpose.STEP_INSTRUCTIONS in [purpose for purpose, _text in _blocks(start)]
+
+
 async def test_a_connector_without_the_feature_is_sent_no_turn_with_step_instructions(
     world: World,
 ) -> None:
@@ -125,11 +141,11 @@ async def test_a_connector_without_the_feature_is_sent_no_turn_with_step_instruc
 
     async with connected(world) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
-        await asyncio.sleep(0.5)
-        assert socket.of_type("turn.start") == []
+        finished = await wait_until(
+            lambda: _finished_turn(world, thread_id), "the refused turn's end in the Thread's log"
+        )
+        assert socket.of_type("turn.start") == [], "refused before anything is sent"
 
-    entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
-    finished = next(e.payload for e in entries if isinstance(e.payload, TurnFinishedPayload))
     assert finished.outcome.value == "failed"
     assert finished.problem is not None
     assert finished.problem.code == "agent_unavailable"
@@ -189,6 +205,12 @@ async def _talk(world: World, thread_id: ThreadId, client_key: str) -> TurnReque
     )
     assert isinstance(entry.payload, TurnRequestedPayload)
     return entry.payload
+
+
+async def _finished_turn(world: World, thread_id: ThreadId) -> TurnFinishedPayload | None:
+    """The Thread's first turn end, once its log holds one."""
+    entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
+    return next((e.payload for e in entries if isinstance(e.payload, TurnFinishedPayload)), None)
 
 
 def _blocks(start: dict[str, object]) -> list[tuple[str, str]]:

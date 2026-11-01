@@ -14,9 +14,9 @@ const statement = (number: number, spans: [number, number, string][]): InstanceS
   evidence: spans.map(([start, end, quote]) => ({ segment: "d1@aaa#x", segmentIri: "", start, end, quote })),
 });
 
-it("places each accepted statement in the part that holds its words, in reading order, and only parts with statements", () => {
+it("places each accepted statement in the part that holds most of its words, in reading order, and only parts with statements", () => {
   // Spec: F94 / F64: a regest shows what was added when there is something; Daniel's viewer
-  // lists a source text's statements in reading order, its number from the part's own name.
+  // lists a source text's statements in reading order.
   const parts = regestParts(segments, [{
     source: "t1#4",
     model: "c1@commit1",
@@ -26,7 +26,7 @@ it("places each accepted statement in the part that holds its words, in reading 
       statement(3, [[0, 16, "Ortwin Fabelmann"]]),
     ],
   }]);
-  expect(parts.map((part) => [part.segmentPath, part.position])).toEqual([["head", null], ["subentry.1", 1]]);
-  expect(parts[1]?.statements.map((placed) => placed.quotes)).toEqual([["Provided", "altar"], ["altar of Nirgendheim"]]);
-  expect(parts[1]?.statements[0]).toMatchObject({ key: "t1#4#2", source: "t1#4", modelCommit: "commit1" });
+  expect([...parts.keys()]).toEqual(["head", "subentry.1"]);
+  expect(parts.get("subentry.1")?.map((placed) => placed.key)).toEqual(["t1#4#2", "t1#4#1"]);
+  expect(parts.get("subentry.1")?.[0]).toMatchObject({ source: "t1#4", modelCommit: "commit1" });
 });

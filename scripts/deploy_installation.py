@@ -77,10 +77,12 @@ class Installation:
         """The installation's front; Caddy for one written before the choice existed."""
         return Front(self.variables().get("DEPLOY_FRONT", Front.CADDY))
 
-    def compose(self) -> list[str]:
+    def compose(self, root: Path = REPOSITORY_ROOT) -> list[str]:
+        """The compose command line, with the compose files (and so the images' build contexts)
+        of the tree at `root`: this checkout, or a commit's files a rehearsal stages."""
         command = ["docker", "compose", "--env-file", str(self.environment_file)]
         for name in (*COMPOSE_FILES, FRONT_FILES[self.front()]):
-            command += ["--file", str(REPOSITORY_ROOT / name)]
+            command += ["--file", str(root / name)]
         return command
 
     def origin(self) -> str:

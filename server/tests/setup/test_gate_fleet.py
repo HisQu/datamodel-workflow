@@ -8,7 +8,7 @@ from __future__ import annotations
 import importlib
 import shutil
 import subprocess
-import time
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -392,12 +392,20 @@ def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
 ) -> None:
     memory = importlib.import_module("gate_runner.memory")
     # The host's rise: the start minus the lowest sample, its containers and other work in it.
-    readings = iter([20.0, 17.5, 12.25, 15.0])
-    monkeypatch.setattr(memory, "available_memory_gb", lambda: next(readings, 15.0))
+    readings = [20.0, 17.5, 12.25, 15.0]
+    sampled = threading.Event()
+
+    def available_memory_gb() -> float:
+        if readings:
+            return readings.pop(0)
+        sampled.set()  # every reading taken: the sampler has seen the lowest
+        return 15.0
+
+    monkeypatch.setattr(memory, "available_memory_gb", available_memory_gb)
     monkeypatch.setattr(memory, "SAMPLE_SECONDS", 0.01)
 
     with memory.memory_sampled(cgroup=None):
-        time.sleep(0.2)
+        assert sampled.wait(5)
 
     assert "7.8 GB peak rise" in capsys.readouterr().out
 

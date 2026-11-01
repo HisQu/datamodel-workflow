@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { CandidateView, ReviewUnit } from "../../../api/content/curationApi";
+import type { BulkRefusal, CandidateView, ReviewUnit } from "../../../api/content/curationApi";
 import { outlineRows } from "../outline/reviewOutline";
 import { EX, fictionalReview } from "../state/reviewFixtures";
 import { bulkKeepableCandidates, bulkMarkableRows } from "./bulkSelection";
 
-function term(name: string, itemId = "core"): ReviewUnit {
+function term(name: string, bulkRefusal: BulkRefusal | null = null, itemId = "core"): ReviewUnit {
   return {
     key: `term:${EX}${name}`,
     kind: "term",
@@ -16,6 +16,7 @@ function term(name: string, itemId = "core"): ReviewUnit {
     removedTriples: [],
     addedCount: 1,
     removedCount: 0,
+    bulkRefusal,
   };
 }
 
@@ -24,14 +25,12 @@ function candidate(name: string, total: number, state: "open" | "resolved" = "op
 }
 
 describe("bulk decisions", () => {
-  it("offers only units I curate with nothing open about them", () => {
-    // Monk has a conflict finding (fixture), Abbey a possible duplicate, Grange's module fails a check.
-    const units = [term("Abbey"), term("Monk"), term("Priory"), term("Grange", "shapes"), { ...term("Cell"), kind: "affected" as const }];
-    const review = fictionalReview({
-      checks: { checkRunId: "run", status: "fail", results: [{ checkId: "shapes@b", kind: "shacl", status: "fail", title: null, summary: "", findingMessages: [], findingCount: 1, ruleSet: null }], processResults: null },
-      summary: { coverage: [], uncovered: [], callerCovered: [{ kind: "ontology_module", itemId: "core" }, { kind: "shapes", itemId: "shapes" }], callerCanMerge: false },
-    });
-    const rows = outlineRows({ review, units, marks: [], candidates: [candidate("Abbey", 0.3)], viewer: "ada", viewerCanEdit: true, language: "en" });
+  // Spec: SOT-02 slice 1c: module B serves each unit's bulk eligibility; the web adds only my own filters (items I
+  // curate, my mark). Abbey's open possible duplicate keeps it out whether the proposals have loaded or not.
+  it.each<[string, readonly CandidateView[]]>([["loaded", [candidate("Abbey", 0.3)]], ["still loading", []]])("offers only units B allows that I curate, proposals %s", (_, candidates) => {
+    const units = [term("Abbey", "open_candidate"), term("Monk", "finding"), term("Priory"), term("Grange", null, "elsewhere"), { ...term("Cell", "not_a_change"), kind: "affected" as const }];
+    const review = fictionalReview({ summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "ontology_module", itemId: "core" }], callerCovered: [] } });
+    const rows = outlineRows({ review, units, marks: [], candidates, viewer: "ada", viewerCanEdit: true, language: "en" });
 
     expect(bulkMarkableRows(rows, review).map((row) => row.key)).toEqual([`term:${EX}Priory`]);
   });

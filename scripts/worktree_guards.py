@@ -5,6 +5,9 @@ reflogs keep add nothing to origin/v2 (merged by content), its index and its tre
 (index flags can't hide an edit) with nothing ignored but build folders, it holds no other
 repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
 files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
+It lets pass the commits the owner file records as proofs, and refuses while a link in another
+worktree leads into the tree (WT-L). Lords Command's copies still refuse: only Lords knows
+which are its own, so they go with its `uninstall --place`, asked of its owner (PI-13).
 A purge that stopped part way is finished under the same guards, with only removed tracked files
 let pass; once its tree is gone, `purge_remains` guards what is left.
 """
@@ -12,8 +15,10 @@ let pass; once its tree is gone, `purge_remains` guards what is left.
 from __future__ import annotations
 
 import os
+import re
 import stat
 import subprocess
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -48,6 +53,13 @@ REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
 # A folder holding these is a git repository, a bare one without a working tree too. Compared
 # casefolded: on Windows `head` is a repository's HEAD; elsewhere the match only refuses more.
 BARE_REPOSITORY: Final = frozenset({"head", "objects", "refs"})
+# Inside a build folder, links sit in its packages and scoped packages (`npm link`), so a search
+# for links into a retiring tree looks there and no deeper.
+SCOPED_PACKAGE: Final = "@"
+COMMIT_ID: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+# Where Lords Command renders into a checkout, named in a refusal only (lords_hint).
+LORDS_PATHS: Final = (".lords/", ".claude/skills/")
+LORDS_FILES: Final = frozenset({"CLAUDE.local.md", "AGENTS.override.md"})
 
 
 class Refused(Exception):  # noqa: N818 - the refusal is the message
@@ -198,6 +210,60 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
     return Contents(found, size + sum(path.stat().st_size for path in loose), files)
 
 
+def links_into(registered: dict[Path, Registration], tree: Path) -> list[str]:
+    """Links in other worktrees that lead into `tree` or to a folder holding it: an install one
+    borrows from it, such as PK-4+5's `frontend/node_modules` junction into permissions-page (31
+    Oct 2026), or a package `npm link` put in an install. Every folder but `.git` is searched; a
+    build folder's packages and scoped packages are looked at, never into (Sol r1 and r2 on WT-L):
+    `npm link` writes no deeper. One that can't be read refuses."""
+    inside = Path(os.path.realpath(tree))
+    found: list[str] = []
+    # Each folder with whether it lies in a build folder: there only scoped packages are opened.
+    stack = [(other, False) for other in registered if other != tree and other.is_dir()]
+    while stack:
+        folder, built = stack.pop()
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    path = Path(entry.path)
+                    if is_link(path):
+                        target = Path(os.path.realpath(path))
+                        if target.is_relative_to(inside) or inside.is_relative_to(target):
+                            found.append(str(path))
+                    elif not entry.is_dir(follow_symlinks=False) or entry.name == ".git":
+                        continue
+                    elif not built:
+                        stack.append((path, entry.name in BUILD_FOLDERS))
+                    elif entry.name.startswith(SCOPED_PACKAGE) and folder.name in BUILD_FOLDERS:
+                        stack.append((path, True))
+        except OSError as error:
+            message = f"another worktree can't be searched for links into {tree}: {error}"
+            raise Refused(message) from error
+    return sorted(found)
+
+
+def recorded_proofs(owner_file: Path) -> frozenset[str]:
+    """The commits the package's owner file records as proofs, each a `[[proofs]]` table with its
+    full `commit` and a `reason`: red checks and the like, which only a reflog keeps on purpose.
+    None without the file; a proof without its full commit or a reason refuses."""
+    if not owner_file.is_file():
+        return frozenset()
+    try:
+        proofs = tomllib.loads(owner_file.read_text(encoding="utf-8")).get("proofs", [])
+    except (OSError, ValueError) as error:  # TOMLDecodeError is a ValueError
+        message = f"{owner_file.name} can't be read for its proofs ({error})"
+        raise Refused(message) from error
+    if not isinstance(proofs, list) or not all(
+        isinstance(proof, dict)
+        and COMMIT_ID.fullmatch(str(proof.get("commit", "")))
+        and str(proof.get("reason", "")).strip()
+        for proof in proofs
+    ):
+        message = f"{owner_file.name}: each [[proofs]] needs its full commit and a reason"
+        raise Refused(message)
+    return frozenset(str(proof["commit"]) for proof in proofs)
+
+
 def dropped_work(repository: Path, tree: Path | None, branch: str) -> list[str]:
     """Commits only the branch's or the worktree's reflog keeps, with changes origin/v2 lacks."""
     tip = git(repository, "rev-parse", branch).strip()
@@ -218,6 +284,16 @@ def scratch_hint(package: str) -> str:
     """Where a package's own notes and logs belong, so they move with it (`just wt new` says so)."""
     return (
         f"\n(notes, scratch and logs belong in {package}.scratch or {package}.logs beside the tree)"
+    )
+
+
+def lords_hint(paths: list[str]) -> str:
+    """Where Lords Command's copies go, when some of `paths` look like them: only Lords knows
+    which are its own (WT-L, two Sol rounds), so this names its command and moves nothing."""
+    if not any(path.startswith(LORDS_PATHS) or path in LORDS_FILES for path in paths):
+        return ""
+    return (
+        "\n(Lords' copies go with `lords uninstall --place <tree>`, asked of Lords' owner as PI-13)"
     )
 
 
@@ -247,16 +323,22 @@ def outside_build_folders(tree: Path) -> list[str]:
     return outside
 
 
-def refuse_unlanded(repository: Path, tree: Path | None, branch: str) -> None:
-    """Refuse a branch with changes origin/v2 lacks, also in commits only a reflog keeps."""
+def refuse_unlanded(
+    repository: Path, tree: Path | None, branch: str, owner_file: Path | None = None
+) -> None:
+    """Refuse a branch with changes origin/v2 lacks, also in commits only a reflog keeps, but for
+    those its owner file records as proofs."""
     if not merged(repository, branch):
         message = (
             f"{branch} adds changes {INTEGRATION_REF} lacks (fetch first if it was just pushed)"
         )
         raise Refused(message)
     if dropped := dropped_work(repository, tree, branch):
-        message = f"reflogs keep commits {INTEGRATION_REF} lacks:\n  " + "\n  ".join(dropped)
-        raise Refused(message)
+        proofs = recorded_proofs(owner_file) if owner_file is not None else frozenset()
+        if kept := [commit for commit in dropped if commit not in proofs]:
+            message = f"reflogs keep commits {INTEGRATION_REF} lacks:\n  " + "\n  ".join(kept)
+            hint = "\n(a proof kept on purpose: a [[proofs]] in its owner file, commit and reason)"
+            raise Refused(message + hint)
 
 
 def purge_remains(repository: Path, root: Path, package: str) -> None:
@@ -271,7 +353,7 @@ def purge_remains(repository: Path, root: Path, package: str) -> None:
         message = "put beside after the purge removed the tree:\n  " + "\n  ".join(map(str, beside))
         raise Refused(message)
     if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
-        refuse_unlanded(repository, None, branch)
+        refuse_unlanded(repository, None, branch, root / f"{package}.owner.toml")
 
 
 def retirement(
@@ -307,7 +389,7 @@ def retirement(
     if not registered_here(repository, tree):
         message = f"{tree}/.git isn't its own: another repository's or another worktree's"
         raise Refused(message)
-    refuse_unlanded(repository, tree, branch)
+    refuse_unlanded(repository, tree, branch, root / f"{package}.owner.toml")
     if not succeeds(tree, "diff-index", "--cached", "--quiet", "HEAD", "--"):
         staged = git(tree, "diff-index", "--cached", "--name-only", "HEAD", "--").split()
         message = "staged changes, which only the index holds:\n  " + "\n  ".join(staged)
@@ -328,7 +410,7 @@ def retirement(
             raise Refused(message + scratch_hint(package))
     if outside := outside_build_folders(tree):
         message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
-        raise Refused(message + scratch_hint(package))
+        raise Refused(message + lords_hint(outside) + scratch_hint(package))
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
         raise Refused(message)
@@ -336,4 +418,9 @@ def retirement(
     if contents.found:
         message = "what a delete must not touch:\n  " + "\n  ".join(contents.found[:10])
         raise Refused(message)
+    # Last: it reads every other worktree, so a tree another guard refuses never pays for it
+    # (`retire_expired` tries one candidate after another; Sol r2 on WT-L).
+    if borrowed := links_into(registered, tree):
+        message = "links in other worktrees lead into it (remove them first):\n  "
+        raise Refused(message + "\n  ".join(borrowed))
     return tree, beside, contents.size

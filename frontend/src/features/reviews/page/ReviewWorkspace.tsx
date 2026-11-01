@@ -7,7 +7,6 @@ import { getReviewDiscussion } from "../../../api/content/discussionsApi";
 import { listReviewRequests } from "../../../api/content/reviewCollaborationApi";
 import { getReview } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -22,7 +21,7 @@ import DownloadMenu from "../decide/DownloadMenu";
 import FocusPane from "../focus/FocusPane";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
-import type { DecisionAction } from "../state/decisionRules";
+import { allows, type DecisionAction } from "../state/decisionRules";
 import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
@@ -65,7 +64,6 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const language = i18n.resolvedLanguage ?? "en";
   const [search, setSearch] = usePaneQuery();
   const redirect = usePaneRedirect();
-  const projects = useProjects();
   const loadReview = useCallback((signal: AbortSignal) => getReview(changeSetId, signal), [changeSetId]);
   const loadDiscussion = useCallback((signal: AbortSignal) => getReviewDiscussion(changeSetId, signal), [changeSetId]);
   const loadUnits = useCallback((signal: AbortSignal) => getUnits(changeSetId, signal), [changeSetId]);
@@ -107,9 +105,21 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   }, [review, discussion, units, candidates, requests]);
 
   const unitsValue = units.state.status === "loaded" ? units.state.value : null;
+  // The bulk offer and its submit belong to one head: while the units and the review name different heads, the
+  // offer waits and both are read again, once for each pair of heads.
+  const unitsHead = unitsValue?.head ?? null;
+  const { refresh: refreshReview } = review;
+  const { refresh: refreshUnits } = units;
+  useEffect(() => {
+    if (head !== null && unitsHead !== null && head !== unitsHead) {
+      refreshReview();
+      refreshUnits();
+    }
+  }, [head, unitsHead, refreshReview, refreshUnits]);
   const listing = candidates.state.status === "loaded" ? candidates.state.value : null;
   const changeSetOpen = loaded !== null && (loaded.changeSet.state === "open" || loaded.changeSet.state === "sent_back");
-  const canEdit = changeSetOpen && chosenProjectPermits(projects, "propose_change");
+  // Decided by module B on the change set's own project, not on the one chosen above.
+  const canEdit = loaded !== null && allows(loaded, "edit");
   const inputs = useMemo(
     () =>
       loaded === null || unitsValue === null
@@ -123,7 +133,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const row = rows.find((entry) => entry.key === current) ?? rows[0];
   const presence = useReviewPresence(changeSetId, row?.key ?? null, head, reloadAll);
   const presentAt = useCallback((key: string) => othersAt(presence.present, key, people.currentUserId, people.nameOf), [presence.present, people]);
-  const covered = new Set(loaded?.summary.callerCovered.map((item) => item.itemId) ?? []);
+  const covered = new Set(loaded?.summary.callerCurates.map((item) => item.itemId) ?? []);
   const canMark = row !== undefined && changeSetOpen && (row.unit.items.length === 0 || row.unit.items.some((item) => covered.has(item.itemId)));
   const mine = rows.filter((entry) => entry.unit.items.some((item) => covered.has(item.itemId)));
   const unmarked = mine.filter((entry) => entry.myMark !== "ok").length;
@@ -392,7 +402,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               othersHere={presentAt(row.key)}
               canEdit={canEdit}
               canMark={canMark}
-              canMarkInBulk={changeSetOpen && mine.length > 0}
+              canMarkInBulk={changeSetOpen && mine.length > 0 && unitsHead === head}
               technical={page.technical}
               editing={editing}
               noteInput={noteInput}
@@ -429,7 +439,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               canEdit={canEdit}
               canMark={canMark}
               requests={requests.state.status === "loaded" ? requests.state.value : []}
-              canAsk={changeSetOpen && chosenProjectPermits(projects, "comment")}
+              canAsk={allows(value, "request_review")}
               onEdit={setEditing}
               onDiscussionChanged={discussion.refresh}
               onRequestsChanged={requests.refresh}

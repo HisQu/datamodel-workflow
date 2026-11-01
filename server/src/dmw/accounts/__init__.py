@@ -13,6 +13,8 @@ it; the API checks permissions before calling them.
 
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.system_clock import SystemClock
+from dmw.accounts.domain.access_views import ListedGroup, OfferedAccess
+from dmw.accounts.domain.assessment import AccessDecision, AccessRefusal, AllowedBy, Block
 from dmw.accounts.domain.avatars import (
     AVATAR_LIMIT_TEXT,
     AVATAR_MAXIMUM_BYTES,
@@ -85,17 +87,14 @@ from dmw.accounts.domain.permission_history import (
     PermissionEvent,
     ProjectPermissions,
 )
+from dmw.accounts.domain.permission_sets import Grant, Override, Permission, SystemGroup
 from dmw.accounts.domain.permissions import (
-    RULED_ACTIONS,
     Action,
     InstallationResource,
     ItemResource,
-    MemberPermissions,
     Principal,
-    ProjectAccess,
     ProjectResource,
     Resource,
-    can,
 )
 from dmw.accounts.domain.preferences import (
     AutoSettleAfter,
@@ -109,14 +108,12 @@ from dmw.accounts.domain.preferences import (
     WorkflowGraphDensity,
     WorkflowGraphLayout,
 )
-from dmw.accounts.domain.project_access import AccessSource, PersonAccess, PersonHolding
 from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
 from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
 from dmw.accounts.domain.projects import (
     CurationScope,
     CuratorAssignment,
     Project,
-    ProjectMember,
     ProjectRole,
 )
 from dmw.accounts.domain.scoped_tokens import (
@@ -157,6 +154,7 @@ from dmw.accounts.external_connections.service import (
     provider_display_name,
 )
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine, ProjectDataPurger
+from dmw.accounts.services.access_lists import AccessListView, PersonPanelView
 from dmw.accounts.services.companion_identity import (
     CompanionApp,
     CompanionIdentityService,
@@ -177,9 +175,9 @@ from dmw.accounts.services.connector_pairing import (
     StartedDeviceAuthorization,
 )
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
-from dmw.accounts.services.groups import GroupService, GroupView, ProjectGroup
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
+from dmw.accounts.services.permission_migration import PermissionGroupsDryRun
 from dmw.accounts.services.project_settings import ProjectRules, RuleChange
 from dmw.accounts.services.projects import ProjectOverview
 from dmw.accounts.services.registration import Registration, RegistrationStatus
@@ -201,10 +199,11 @@ __all__ = [
     "AVATAR_MAXIMUM_BYTES",
     "DELETED_PROJECT_RESTORE_DAYS_RANGE",
     "REASON_MAXIMUM_LENGTH",
-    "RULED_ACTIONS",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
-    "AccessSource",
+    "AccessDecision",
+    "AccessListView",
+    "AccessRefusal",
     "AccountRole",
     "AccountState",
     "AccountStateChange",
@@ -212,11 +211,13 @@ __all__ = [
     "AccountWait",
     "AccountsModule",
     "Action",
+    "AllowedBy",
     "AuthenticatedConnector",
     "AuthenticatedSession",
     "AutoSettleAfter",
     "AvatarMediaType",
     "AvatarPicture",
+    "Block",
     "ClientAddress",
     "Clock",
     "CompanionActorAlias",
@@ -257,11 +258,10 @@ __all__ = [
     "FavouriteWorkflowChange",
     "FileToWrite",
     "GitHubRepositoryWriter",
+    "Grant",
     "Group",
     "GroupId",
     "GroupName",
-    "GroupService",
-    "GroupView",
     "HeldCuration",
     "InstallationResource",
     "InstallationSettingName",
@@ -279,30 +279,30 @@ __all__ = [
     "IssuedScopedToken",
     "ItemKindName",
     "ItemResource",
-    "MemberPermissions",
+    "ListedGroup",
     "MembershipGrant",
     "MergeRule",
     "MessageLocale",
+    "OfferedAccess",
     "OidcEngine",
+    "Override",
     "PairingTicket",
     "PairingTicketHolder",
     "PairingTicketId",
     "PairingTicketState",
     "Password",
     "PasswordCredentials",
+    "Permission",
     "PermissionChange",
     "PermissionEvent",
     "PermissionEventId",
-    "PersonAccess",
-    "PersonHolding",
+    "PermissionGroupsDryRun",
+    "PersonPanelView",
     "PersonalMemoryPolicy",
     "Principal",
     "Project",
-    "ProjectAccess",
     "ProjectDataPurger",
     "ProjectDeletion",
-    "ProjectGroup",
-    "ProjectMember",
     "ProjectName",
     "ProjectOverview",
     "ProjectPermissions",
@@ -343,6 +343,7 @@ __all__ = [
     "StartedDeviceAuthorization",
     "StartedSession",
     "SystemClock",
+    "SystemGroup",
     "TokenScope",
     "TokenScopeFilter",
     "User",
@@ -354,7 +355,6 @@ __all__ = [
     "WorkflowGraphLayout",
     "avatar_too_large",
     "build_accounts_module",
-    "can",
     "connector_signing_input",
     "csrf_token_for",
     "csrf_token_matches",

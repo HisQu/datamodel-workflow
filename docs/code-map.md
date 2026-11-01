@@ -23,11 +23,14 @@ Owner: DMW server.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
       - **`ports/`** Ports for the app records of accounts and projects: named operations with A's domain records in and out. How a store encodes them is its adapter's business (`../*.py` over MongoDB). A uniqueness the store keeps (an email, a first administrator, one membership) comes back as a named outcome, never as the store's own result.
     - **`services/`** Use cases of accounts and projects. Each takes the acting `Principal` and checks its permission through `AccessControl` before it reads or writes anything else.
+      - **`legacy/`** The permission check before groups as permission sets (permissions revision 3), kept only for the migration's proof; remove it once every installation has applied `permission_groups_r3`.
+      - **`permission_groups/`** Changes of groups as permission sets (permissions revision 3): groups, members, and each scope's list with the installation groups projects include, on one shared guard.
   - **`api/`** The HTTP API: the FastAPI application over the modules.
     - **`mcp/`** The MCP endpoint over Streamable HTTP (mcp-endpoint.md) and the framework every MCP tool is built on.
       - **`tools/`** The MCP endpoint's tools, one module per tool group, and the registry of all of them (mcp-endpoint.md, Tools).
     - **`routes/`** Route packages of the HTTP API, one per module.
       - **`accounts/`** HTTP routes of accounts and projects (module A): `/api/accounts/...`, `/api/projects/...`, and `/api/dmw-library`, the library the projects pin.
+        - **`access/`** Groups as permission sets (permissions revision 3): the lists, the access panel and the changes of groups.
       - **`connectors/`** Routes of connectors: pairing by device authorization and managing connectors (module A's records; connector-protocol.md, Pairing), and the connectors' WebSocket (module C's hub).
       - **`content/`** HTTP routes of project content (module B): corpora, references to exact versions, the project's content and its ontology, its change sets, their reviews, and comments and issues.
         - **`change_sets/`** Routes of change sets: project and corpus change sets, imports, saved Workflows, impact and term alignments.
@@ -37,7 +40,7 @@ Owner: DMW server.
         - **`versions/`** Routes of version labels (ADR-0033, built provisionally, awaiting acceptance).
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
-      - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. A package of its own, beside the content routes, because the catalogue names the MCP endpoint's tools, whose package imports content route bodies.
+      - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove.
       - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4, built provisionally, awaiting acceptance). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
       - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15).
   - **`content/`** Project content (module B). Spec: docs/components/content.md. *Owner: B Project content.*
@@ -221,9 +224,12 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `content-public-only-outside` | protected | Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132) |
 | `threads-internals-private` | protected | Threads (C): other code imports only the package itself, never its submodules |
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
+| `transfer-adapters-skip-thread-storage` | forbidden | Threads' transfer adapters (source reads, tool uploads) take an admitted tool turn; they don't read Thread turns or entries from storage |
 | `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |
 | `threads-services-layers` | layers | Threads' services: use cases on the shared wiring and tool turns, on turns, on the Thread log |
 | `api-route-independence` | independence | Route packages never import one another; shared dependencies and bodies live under dmw.api (S4's import cycle, 5851464e5) |
+| `api-initializer-route-boundary` | forbidden | The API package initializer never imports routes |
+| `api-support-route-boundary` | forbidden | API support modules never import routes; application composes routers |
 | `api-content-routes-layers` | layers | Content routes: review on change sets, on the project content and corpus routes, on shared bodies |
 | `kernel-layers` | layers | Shared kernel: modules import only layers below them, down to errors and digests |
 | `http-framework-only-in-api` | forbidden | FastAPI, Starlette and uvicorn are used only by the API and the entry point |
@@ -242,12 +248,33 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 
 Source and check: ESLint `dmw/layer-order` over `frontend/layers.json`.
 
-The web app's top-level folders under src/, highest layer first. app/ is the composition root: it imports the rest, and only main.tsx imports it. The other folders may import each other for now. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).
+The web app's top-level folders under src/, highest layer first. app/ composes features, projects and shell; those import the shared jobs below them. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).
 
 | Layer | Folders |
 |---|---|
-| 2 | `app/` |
-| 1 | `api/`, `errors/`, `features/`, `i18n/`, `projects/`, `serverStatus/`, `session/`, `shared/`, `shell/`, `theme/`, `ui/`, `vite-env.d.ts/` |
+| 3 | `app/` |
+| 2 | `features/`, `projects/`, `shell/` |
+| 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `theme/`, `ui/`, `vite-env.d.ts/` |
+
+Baseline: 13 imports against the order, each with its reason. It only shrinks.
+
+| File | Imports | Reason |
+|---|---|---|
+| `api/connectorStatus.test.ts` | `features/` | import { catalogueNote, joinedNotes, omittedNote } from "../features/connectors/management/catalogueNote"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/authoring/processContentDecoders.test.ts` | `features/` | import { itemEditAt } from "../../../features/processAuthoring/draft/itemEdits"; import { workflowDraft } from "../../../features/workflows/model/workflowDraft"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/authoring/stepCatalogueApi.test.ts` | `features/` | import { selectorChoices } from "../../../features/processAuthoring/steps/selectorChoices"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/authoring/stepDecoders.test.ts` | `features/` | import { newStepDefinition, stepContentOf } from "../../../features/processAuthoring/steps/stepDefinitions"; import { itemEditAt } from "../../../features/processAuthoring/draft/itemEdits"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/historicalReview.test.ts` | `features/` | import HistoricalDecisions from "../../features/reviews/page/HistoricalDecisions"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/content/processItemsApi.test.ts` | `features/` | import { newStepDefinition } from "../../features/processAuthoring/steps/stepDefinitions"; move the shared bindings below features or move this caller to the feature layer. |
+| `api/invitationsApi.test.ts` | `features/` | import { itemKindText } from "../features/workflows/inputCards/typeWords"; move the shared bindings below features or move this caller to the feature layer. |
+| `errors/ErrorNotice.test.ts` | `projects/` | import { ProjectContext, type ProjectContextValue } from "../projects/projectContext"; move the shared bindings below features or move this caller to the feature layer. |
+| `errors/ErrorNotice.tsx` | `features/` | import { useIssueReport } from "../features/issueReports/issueReportContext"; move the shared bindings below features or move this caller to the feature layer. |
+| `errors/ErrorNotice.tsx` | `projects/` | import { ProjectContext } from "../projects/projectContext"; move the shared bindings below features or move this caller to the feature layer. |
+| `i18n/locales.test.ts` | `features/` | import type { ClosedAuthorizationState } from "../features/connectors/pairing/pairingFlow"; import { SEGMENTATION_TEMPLATES } from "../features/sources/import/corpusImport"; import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft"; import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches"; import type { AgentOutlook } from "../features/threads/composer/answeringState"; import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus"; import { STEP_STATE_WORDS } from "../features/threads/status/stepStateWords"; import { PROFILE_PAGES } from "../features/profile/profilePages"; import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay"; import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields"; import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthoring/steps/stepDefinitions"; import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs"; import { NEW_ITEMS } from "../features/workflows/library/newItems"; import { BIND_REFUSALS } from "../features/workflows/model/workflowPorts"; move the shared bindings below features or move this caller to the feature layer. |
+| `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
+| `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
+
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 427 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

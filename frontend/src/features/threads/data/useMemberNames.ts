@@ -1,17 +1,19 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { listProjectMembers, type ProjectMember } from "../../../api/projectsApi";
+import { listProjectPeople } from "../../../api/access/accessApi";
+import type { AccessPerson } from "../../../api/access/accessModel";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 
 export interface MemberNames {
-  readonly members: readonly ProjectMember[];
+  /** Everyone the project's groups reach (accounts.md GS-1). */
+  readonly members: readonly AccessPerson[];
   /** The member's display name; "you" for the signed-in user; a short ID if unknown. */
   readonly nameOf: (userId: string) => string;
   readonly currentUserId: string | null;
 }
 
-const noMembers = (): Promise<readonly ProjectMember[]> => Promise.resolve([]);
+const noMembers = (): Promise<readonly AccessPerson[]> => Promise.resolve([]);
 
 /**
  * Names for the user IDs entries carry (authors, hosts, offers). A member list that fails
@@ -22,7 +24,7 @@ export function useMemberNames(projectId: string | null): MemberNames {
   const { session } = useSession();
   const currentUserId = session.status === "signedIn" ? session.session.account.userId : null;
   const load = useCallback(
-    (signal: AbortSignal) => (projectId === null ? noMembers() : listProjectMembers(projectId, signal)),
+    (signal: AbortSignal) => (projectId === null ? noMembers() : listProjectPeople(projectId, signal)),
     [projectId],
   );
   const { state } = useLoad(load);

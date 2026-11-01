@@ -2,8 +2,12 @@
 
 A package worktree is `.local/wt/<package>` beside the shared checkout (the worktree on branch v2),
 on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` moves one to
-`.local/wt-retired`, keeping its branch, only when nothing in it can be lost (worktree_guards.py);
-`purge` removes what was retired before the retention, after the same guards again, so what they
+`.local/wt-retired`, keeping its branch, only when nothing in it can be lost and no link in another
+worktree leads into it (worktree_guards.py; a link inside a nested install,
+`node_modules/a/node_modules/x`, isn't searched: `npm link` writes no deeper). A commit only a
+reflog keeps on purpose, such as a red check, passes as a `[[proofs]]` table in the owner file,
+with its full `commit` and a `reason`. `purge` removes what was retired before the retention,
+after the same guards again, so what they
 can't see stays recoverable until then. Every `new` and `retire --yes` also retires one package
 merged and past its owner file's date, and purges one that is due, so nobody has to run either
 (`on_the_way`). A mark beside each retired tree names its stage and
@@ -27,10 +31,8 @@ import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 import tomllib
 from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -42,7 +44,6 @@ from worktree_guards import (
     beside_of,
     git,
     ignored,
-    is_link,
     merged,
     refuse_links,
     retirement,
@@ -52,6 +53,7 @@ from worktree_guards import (
 )
 from worktree_leftovers import left_behind
 from worktree_lock import acting
+from worktree_marks import Stage, read_mark, write_mark
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -74,20 +76,6 @@ GIT_RULES: Final = (".gitignore", ".gitattributes")
 LOCK_FILE: Final = "wt.lock"
 # How long a command waits for another's to end before it refuses.
 LOCK_WAIT_SECONDS: Final = 600
-
-
-class Stage(StrEnum):
-    """A retired package's state, in its mark with the date it began."""
-
-    RETIRING = "retiring"
-    """Moving aside; if it stopped, `retire` finishes it."""
-    RETIRED = "retired"
-    """Aside; `purge` removes it once the retention has passed."""
-    PURGING = "purging"
-    """Being removed after its guards passed; if it stopped, `purge` finishes it."""
-
-
-MARK_TEXT: Final = re.compile(r"(retiring|retired|purging) (\d{4}-\d{2}-\d{2})")
 
 
 def today() -> datetime.date:
@@ -141,31 +129,6 @@ def new(repository: Path, package: str, owner: str, expires: datetime.date) -> N
         f" {package}.scratch or {package}.logs beside it, which retire moves along; a file of"
         " yours left inside the tree, ignored or not, stops its retire."
     )
-
-
-def read_mark(mark: Path) -> tuple[Stage, datetime.date] | None:
-    """The mark's stage and date; None for a link, a folder, a file that can't be read or text
-    `retire` didn't write, which is never shown."""
-    try:
-        if is_link(mark) or not mark.is_file():
-            return None
-        found = MARK_TEXT.fullmatch(mark.read_text(encoding="utf-8", errors="replace").strip())
-        return (Stage(found[1]), datetime.date.fromisoformat(found[2])) if found else None
-    except (OSError, ValueError):
-        return None
-
-
-def write_mark(mark: Path, stage: Stage, since: datetime.date) -> None:
-    """Replace the mark whole: a write that fails leaves the stage it had. The draft is a new
-    file under a random name beside it, never an existing one (a hard link could lead out)."""
-    descriptor, name = tempfile.mkstemp(dir=mark.parent, prefix=f".{mark.name}.")
-    draft = Path(name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(f"{stage} {since.isoformat()}\n")
-        draft.replace(mark)
-    finally:
-        draft.unlink(missing_ok=True)
 
 
 def remove(path: Path) -> None:

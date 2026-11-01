@@ -226,7 +226,7 @@ class AccountsAutoSettlePolicies:
             inactive_for = after.inactive_for
             if principal is None or inactive_for is None:
                 continue
-            projects = await self._accounts.projects.list_visible(principal)
+            projects = await self._accounts.projects.list_readable(principal)
             policies.append(
                 AutoSettlePolicy(
                     user_id=user_id,
@@ -248,6 +248,22 @@ class AccountsRemovedProjects:
 
     async def is_removed(self, project_id: ProjectId) -> bool:
         return await self._accounts.projects.is_removed(project_id)
+
+
+@final
+class AccountsProjectReaders:
+    """`read_project` for a connector turn's host while they are still active."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def may_read(self, project_id: ProjectId, user: UserId) -> bool:
+        principal = await self._accounts.users.active_principal(user)
+        return principal is not None and await self._accounts.access.can(
+            principal, Action.READ_PROJECT, ProjectResource(project_id)
+        )
 
 
 @final

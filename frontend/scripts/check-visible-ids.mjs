@@ -7,12 +7,14 @@
 //
 //   node scripts/check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]
 //
-// The plan names the session cookie and the pages: `{"cookie": "name=value", "pages": [[name, path]]}`.
+// The plan names the session cookie and the pages, each with a piece of its own fictional data it
+// shows once its content is there: `{"cookie": "name=value", "pages": [[name, path, shows]]}`.
 /* global document -- the functions passed to page.evaluate and page.waitForFunction run in the page */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { abortedByNetworkChange, NETWORK_CHANGED } from "./networkChange.mjs";
 import { compareWithBaseline, rawIdentifiers } from "./visibleIds.mjs";
 
 const BASELINE = path.join(path.dirname(fileURLToPath(import.meta.url)), "visible-ids-baseline.json");
@@ -33,15 +35,54 @@ const chromiumPath = process.env.CHECK_CHROMIUM;
 const browser = await chromium.launch({ headless: true, ...(chromiumPath ? { executablePath: chromiumPath } : {}) });
 const found = new Map();
 const broken = [];
+// What each English page showed, said when a check fails: a page read before it showed its route
+// (an error boundary's notice, a sign-in, another tab's pane) has no raw IDs either (batch 24, 1
+// Nov 2026).
+const shown = new Map();
+let consoleErrors = [];
+// Pages whose render loads a host network change aborted: their reading counts for nothing (D3).
+// The world runs this with its browser in a network namespace of its own where the host can make
+// one (scripts/browser_namespace.py), and then none are.
+const unsteady = [];
+// Set for each page as it is read, by its loads' failures.
+let networkChanged;
+// Pages that never showed what the plan says they show: read before their content (a blank shell,
+// an error notice, a sign-in), so no raw IDs there says nothing (batches 24 and 31, 1 Nov 2026).
+const unshown = [];
+const SHOWN_TIMEOUT = 15000;
 try {
   for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
     await context.addCookies([{ name: cookieName, value: cookieValue, url: origin }]);
     const page = await context.newPage();
     page.on("pageerror", (error) => { broken.push(`${language}: ${error.message}`); });
-    for (const [name, address] of plan.pages) {
-      await page.goto(origin + address);
-      await page.waitForLoadState("networkidle");
+    page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
+    page.on("requestfailed", (request) => { if (abortedByNetworkChange(request)) networkChanged = true; });
+    for (const [name, address, shows] of plan.pages) {
+      consoleErrors = [];
+      networkChanged = false;
+      try {
+        await page.goto(origin + address);
+        await page.waitForLoadState("networkidle");
+      } catch (error) {
+        // A navigation a network change aborted is this page's NETWORK CHANGED, not the check's end.
+        if (!String(error).includes(NETWORK_CHANGED)) throw error;
+        networkChanged = true;
+      }
+      // Its own data in a visible tab's frame (the tab's sidebar and page, TabHost), not in the top
+      // bar or a tab title, where an earlier page's name stays.
+      try {
+        await page.waitForFunction(
+          (expected) =>
+            [...document.querySelectorAll(".app-tabs .app-main")]
+              .filter((main) => main.getBoundingClientRect().width > 0)
+              .some((main) => (main.parentElement ?? main).innerText.replace(/\s+/g, " ").includes(expected)),
+          shows,
+          { timeout: SHOWN_TIMEOUT },
+        );
+      } catch {
+        unshown.push(`${language} ${name}: "${shows}" never showed within ${String(SHOWN_TIMEOUT / 1000)} s`);
+      }
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
       try {
         await page.waitForFunction(() => document.querySelector(".app-loading-indicator") === null, null, { timeout: 15000 });
@@ -52,14 +93,22 @@ try {
       if (shots !== undefined) await page.screenshot({ path: path.join(shots, `${name}-${language}.png`), fullPage: true });
       // What a person reads: the rendered text, and the values of the fields shown. A copy
       // control's value is the exact ID on purpose (CP-02) and is left out.
-      const text = await page.evaluate(() => {
+      const { text, panes } = await page.evaluate(() => {
         for (const copied of document.querySelectorAll("[data-copy-value]")) copied.remove();
-        return [
-          document.body.innerText,
-          ...[...document.querySelectorAll("input, textarea")].filter((field) => field.checkVisibility()).map((field) => field.value),
-        ].join("\n");
+        return {
+          text: [
+            document.body.innerText,
+            ...[...document.querySelectorAll("input, textarea")].filter((field) => field.checkVisibility()).map((field) => field.value),
+          ].join("\n"),
+          // The workspace's tabs and panes, below the top bar (AppShell), for a failure's report.
+          panes: (document.querySelector(".app-tabs") ?? document.body).innerText,
+        };
       });
-      if (language === "en") found.set(name, rawIdentifiers(text));
+      if (networkChanged) unsteady.push(`${language} ${name}`);
+      if (language === "en") {
+        found.set(name, rawIdentifiers(text));
+        shown.set(name, { address: page.url().slice(origin.length), panes, errors: consoleErrors });
+      }
     }
     await context.close();
   }
@@ -74,7 +123,18 @@ for (const [name, uses] of found) {
 if (options.includes("--list")) {
   for (const [key, uses] of byKey) console.log(`${key}: ${uses.map((use) => `"${use.context}"`).join("; ")}`);
 }
-const failures = [...broken.map((error) => `page error ${error}`), ...compareWithBaseline(byKey, baseline)];
+const failures = [
+  ...broken.map((error) => `page error ${error}`),
+  ...unsteady.map((page) => `NETWORK CHANGED ${page}: a host network change aborted this page's loads (${NETWORK_CHANGED})`),
+  ...unshown.map((page) => `NOT SHOWN ${page}`),
+  ...compareWithBaseline(byKey, baseline),
+];
 for (const failure of failures) console.error(failure);
+if (failures.length > 0) {
+  for (const [name, { address, panes, errors }] of shown) {
+    const excerpt = panes.replace(/\s+/g, " ").trim().slice(0, 600);
+    console.error(`${name} showed ${address}: "${excerpt}"${errors.map((error) => `\n  console error: ${error.slice(0, 300)}`).join("")}`);
+  }
+}
 console.log(`${String(found.size)} pages read, ${String([...byKey.values()].flat().length)} raw IDs, ${String(failures.length)} failures.`);
 process.exit(failures.length === 0 ? 0 : 1);

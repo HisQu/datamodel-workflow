@@ -6,6 +6,11 @@ import { expect, it, vi } from "vitest";
 import AddToChangeSet from "../../../processAuthoring/draft/AddToChangeSet";
 import UnsavedDraftGuard from "../../../processAuthoring/draft/UnsavedDraftGuard";
 import { useUnsavedDraft } from "../../../processAuthoring/draft/useUnsavedDraft";
+import { requireProcessTerms } from "../../../../api/content/processTermWords";
+import { processTerm } from "../../../../api/content/processTerms";
+import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
+import { UiErrorException } from "../../../../errors/uiError";
+import { listedWorkflow } from "../../../workflows/list/workflowListFixtures";
 import AuthorPreparation from "./AuthorPreparation";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -16,9 +21,15 @@ vi.mock("../../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
-    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
+    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, inputs: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
   }),
+  listWorkflowsGiving: vi.fn().mockResolvedValue(new Set()),
 }));
+// The served class of a prompt (`GET /content/process-terms`); other kinds wait for none here.
+vi.mock("../../../../api/content/processTermWords", async (original) => {
+  const prompt = (await import("../../../../api/content/processTerms")).processTerm("Prompt");
+  return { ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: (kind: string) => (kind === "prompt" ? prompt : null) };
+});
 vi.mock("../../../../api/threads/threadsApi", async () => ({
   newClientKey: () => "fresh-key",
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", projection: { open_human_step: { request_entry: 2, step_key: "edit" } }, detail: { steps: [{ step_key: "edit", progress: "due", display_state: "ready" }] } }),
@@ -130,6 +141,34 @@ it("offers only the message to the agent for an edit asked for in a Thread", asy
     expect(container.textContent).not.toContain("threads.prepare.author.byHand");
     expect(container.querySelector("textarea")).not.toBeNull();
     expect(button(container, "threads.prepare.run.start")).toBeTruthy();
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});
+
+// Spec: F37 and the intent map, "New …" offers the Workflows that make that kind of item: those module B would start
+// that give a prompt, not every Workflow without a purpose, such as one that releases knowledge data.
+// A failed read of the kinds' classes is a failed load to retry, never "no Workflows" (SOT-03b, Sol round 4).
+it("offers for a new prompt the Workflows module B would start that make one, after a retry of a failed read (SOT-03b)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const listing = { version: "project@model", workflows: [listedWorkflow("Release the knowledge data"), listedWorkflow("Draft a prompt")] };
+  vi.mocked(listWorkflows).mockResolvedValueOnce(listing).mockResolvedValueOnce(listing);
+  vi.mocked(requireProcessTerms).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  vi.mocked(listWorkflowsGiving).mockResolvedValueOnce(new Set(["Draft a prompt@1"]));
+  const intent = { kind: "author", projectId: "fictional-project", returnTo: null, itemKind: "prompt", draft: null, name: "" } as const;
+  const router = createMemoryRouter([
+    { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-5", onStarted: () => undefined })) },
+  ], { initialEntries: ["/prepare"] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.textContent).not.toContain("threads.prepare.author.how");
+    await act(async () => { button(container, "errors.retry").click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.textContent).toContain("Draft a prompt");
+    expect(container.textContent).not.toContain("Release the knowledge data");
+    expect(listWorkflowsGiving).toHaveBeenCalledWith("fictional-project", "project@model", processTerm("Prompt"), expect.anything());
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();

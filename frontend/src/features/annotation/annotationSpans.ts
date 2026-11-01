@@ -54,17 +54,19 @@ export function hasValidAnnotationSpan<T extends AnnotationEntityLike>(
  * 
  * @param text the text that should be split into segments based on the provided annotation spans
  * @param annotations the annotation spans that should be used to split the text into segments
+ * @param extraBoundaries further offsets to split at, such as where evidence for a statement starts and ends
  * @returns the resulting overlap-aware segments of the text with corresponding start and end indices, text slice
  */
 export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
   text: string,
-  annotations: readonly SpannedAnnotationEntity<T>[]
+  annotations: readonly SpannedAnnotationEntity<T>[],
+  extraBoundaries: readonly number[] = []
 ): Array<AnnotationTextSegment<T>> {
   if (!text) {
     return [];
   }
 
-  const boundaries = new Set<number>([0, text.length]);
+  const boundaries = new Set<number>([0, text.length, ...extraBoundaries.filter((offset) => offset > 0 && offset < text.length)]);
   annotations.forEach((annotation) => {
     boundaries.add(annotation.start);
     boundaries.add(annotation.end);

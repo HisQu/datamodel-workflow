@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 import { CONFLICT_LEVELS, type Review } from "../../../api/content/reviewDecoders";
 import { rerunConflictCheck } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
+import { allows } from "../state/decisionRules";
 import ConflictRowView from "./ConflictRowView";
 import { useConflictTermNames } from "./conflictTermNames";
 import { conflictRows } from "./conflictRows";
@@ -28,7 +28,6 @@ export default function ConflictsPanel({
 }) {
   const { t } = useTranslation();
   const headingId = useId();
-  const projects = useProjects();
   const rerun = useSubmission();
   const check = review.conflictCheck;
   const termNames = useConflictTermNames(check);
@@ -37,7 +36,7 @@ export default function ConflictsPanel({
     <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 id={headingId} className="app-title flex-1 text-base font-semibold">{t("reviews.conflicts.title")}</h3>
-        {chosenProjectPermits(projects, "propose_change") ? (
+        {allows(review, "rerun_conflict_check") ? (
           <AppButton
             size="xs"
             variant="ghost"

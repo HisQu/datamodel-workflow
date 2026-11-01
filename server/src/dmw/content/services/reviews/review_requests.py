@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, NoReturn, final
 
-from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.domain.change_sets import STATES_THAT_TAKE_COMMITS
 from dmw.content.reviews.requests import (
     ReviewRequest,
     ReviewRequestEvent,
@@ -30,7 +30,6 @@ if TYPE_CHECKING:
 
 MAXIMUM_NOTE_CHARACTERS: Final = 2000
 MAXIMUM_REQUESTED_UNITS: Final = 200
-_REVIEWABLE: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
 
 
 @final
@@ -52,7 +51,7 @@ class ReviewRequestService:
     ) -> ReviewRequest:
         """Ask `asked` to look at the change set, or at `unit_keys` of it."""
         record = await self._change_sets.change_set(change_set_id)
-        if record.state not in _REVIEWABLE:
+        if record.state not in STATES_THAT_TAKE_COMMITS:  # reviewed while it takes commits
             raise DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
                 f"A change set that is {record.state.value} is not reviewed any more.",

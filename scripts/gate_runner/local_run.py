@@ -14,6 +14,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import docker_labels
 import mongo_search
 import pinned_versions
 from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
@@ -91,7 +92,11 @@ def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int
         if results is None:
             results = snapshots / f"{snapshot.name}.results"
             remove_tree(results)
-        return gate(unit, snapshot, results, GateRun.new(), dry_run=dry_run)
+        gate_run = GateRun.new()
+        # Whatever the run starts puts the run's labels on what it creates, a test's containers
+        # made through product code too (docker_labels.py).
+        with docker_labels.exported(gate_run.labels):
+            return gate(unit, snapshot, results, gate_run, dry_run=dry_run)
 
 
 def windows_leftovers(*, remove: bool) -> None:
@@ -316,8 +321,7 @@ def visible_ids(checkout: Path, docker: str, gate_run: GateRun, phases: PhaseLog
     failure: BaseException | None = None
     try:
         with phases.phase(VISIBLE_IDS_RECIPE) as phase:
-            command = [tool("just"), f"stack_labels={gate_run.stack_labels}", VISIBLE_IDS_RECIPE]
-            run(command, checkout, phase=phase)
+            run([tool("just"), VISIBLE_IDS_RECIPE], checkout, phase=phase)
     except BaseException as error:
         failure = error
         raise

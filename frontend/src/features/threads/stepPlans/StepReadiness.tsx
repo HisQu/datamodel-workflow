@@ -14,6 +14,7 @@ const PRODUCER_WORD: Partial<Readonly<Record<StepDisplayState, string>>> = {
   needs_input: "needs",
   input: "input",
   approval: "waitingForApproval",
+  offline: "offline",
   slot: "waiting",
   queued: "queued",
   running: "running",

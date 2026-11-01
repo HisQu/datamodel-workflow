@@ -641,8 +641,9 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
 - **The workspace comes with the project (SC-2).** Creating a project creates its one
   workspace in the same request. Module B owns it (`GitRepositoryHost.ensure_workspace`,
   idempotent); the composition root calls it after module A has created the project. A
-  project made earlier, or one whose workspace could not be created then, gets it when a
-  member's connector connects. No person creates or sees a workspace in the web app, and
+  project made earlier, or one whose workspace could not be created then, gets it when the
+  connector of a person who may read it connects (`list_readable`; the DMW core waits for an
+  administrator's, ADR-0037 D5). No person creates or sees a workspace in the web app, and
   the route that created one on first use (`PUT /api/projects/{id}/workspace`) is gone;
   `GET` describes it.
 - **Tools get their files per run, pinned and recorded** (ADR-0022, "Project workspace and

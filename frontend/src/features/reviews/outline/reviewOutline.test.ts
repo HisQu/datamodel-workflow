@@ -18,16 +18,17 @@ function termUnit(name: string, type: string): ReviewUnit {
     addedTriples: [`<${EX}${name}> ${TYPE} <http://www.w3.org/2002/07/owl#${type}> .`, `<${EX}${name}> ${LABEL} "${name} label"@en .`],
     removedTriples: [],
     addedCount: 2,
+    bulkRefusal: null,
     removedCount: 0,
   };
 }
 
 const UNITS: readonly ReviewUnit[] = [
-  { key: "conversation", kind: "conversation", digest: "c", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0 },
+  { key: "conversation", kind: "conversation", digest: "c", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null },
   termUnit("Abbey", "Class"),
   termUnit("Monk", "Class"),
   termUnit("livesIn", "ObjectProperty"),
-  { key: "affected:example", kind: "affected", digest: "a", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0 },
+  { key: "affected:example", kind: "affected", digest: "a", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null },
 ];
 
 const ABBEY_CANDIDATE = {

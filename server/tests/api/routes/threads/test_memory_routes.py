@@ -9,11 +9,13 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY
 from dmw.api.threads_ports import AccountsMemoryPermissions
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
+from tests.api.project_groups import join_project_group, leave_project_group
 from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.routes.threads.test_threads_routes import (
     _problem_code,
@@ -308,12 +310,16 @@ def test_cleanup_tools_use_the_catalogues_current_permission_rule(
         _administers, permission, ProjectId.parse(world.project_id), UserId.generate()
     ), "missing accounts cannot run cleanup"
     if role == "project_administrator":
-        _ok(
-            world.client.put(
-                f"/api/projects/{world.project_id}/members/{user_id}",
-                headers=world.headers,
-                json={"role": "contributor"},
-            )
+        # From the project's Administrators into its Contributors.
+        join_project_group(
+            world.client, world.headers, world.project_id, SystemGroup.CONTRIBUTORS, user_id
+        )
+        leave_project_group(
+            world.client,
+            world.headers,
+            world.project_id,
+            SystemGroup.PROJECT_ADMINISTRATORS,
+            user_id,
         )
         assert not world.client.portal.call(
             _administers, permission, ProjectId.parse(world.project_id), UserId.parse(user_id)

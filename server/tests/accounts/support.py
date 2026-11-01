@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
@@ -33,12 +34,42 @@ from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.mongo_databases import TEST_MONGO_URL, leased_database
 from tests.support import settings_with_local_configuration
 
+
+def signal_acquire_attempt(
+    permit: asyncio.Lock | asyncio.Semaphore, monkeypatch: pytest.MonkeyPatch
+) -> tuple[asyncio.Event, asyncio.Event]:
+    """Signal attempted and completed acquisition while preserving the real permit's semantics."""
+    attempted = asyncio.Event()
+    acquired = asyncio.Event()
+    acquire = permit.acquire
+
+    async def acquire_with_signal() -> bool:
+        attempted.set()
+        result = await acquire()
+        acquired.set()
+        return result
+
+    monkeypatch.setattr(permit, "acquire", acquire_with_signal)
+    return attempted, acquired
+
+
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, EmailSender, Project, RenderedEmail, User
+    import pytest
+
+    from dmw.accounts import (
+        AccountsModule,
+        EmailSender,
+        GroupId,
+        Project,
+        RenderedEmail,
+        SystemGroup,
+        User,
+    )
     from dmw.kernel.config import DmwSettings
+    from dmw.kernel.ids import ProjectId
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 SETUP_TOKEN: Final = "fictional-setup-token-0123456789abcdef"  # noqa: S105 - fictional
@@ -212,6 +243,24 @@ async def invite_and_accept(
 
 async def create_project(accounts: AccountsModule, administrator: User, name: str) -> Project:
     return await accounts.projects.create(principal_of(administrator), ProjectName(name))
+
+
+async def project_group(
+    accounts: AccountsModule, viewer: User, project_id: ProjectId, system: SystemGroup
+) -> GroupId:
+    """The project's starter group `system` (GS-5), as its access list names it to `viewer`."""
+    view = await accounts.access_lists.project_list(principal_of(viewer), project_id)
+    (group_id,) = (listed.group.id for listed in view.access.groups if listed.system is system)
+    return group_id
+
+
+async def join_project_group(
+    accounts: AccountsModule, actor: User, project_id: ProjectId, system: SystemGroup, person: User
+) -> None:
+    """Put `person` into the project's starter group `system`, as `actor` (people join a project
+    through its groups, permissions revision 3)."""
+    group_id = await project_group(accounts, actor, project_id, system)
+    await accounts.group_members.add_member(principal_of(actor), group_id, person.id)
 
 
 async def log_in(

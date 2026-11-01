@@ -1,10 +1,9 @@
 import type { ReviewUnit } from "../../../api/content/curationApi";
 import type { ReviewRequest } from "../../../api/content/reviewCollaborationApi";
-import type { CuratorAssignment } from "../../../api/curatorsApi";
 
 /**
  * Review requests on the review page (curation-ui.md CU-10), pure: which requests concern
- * the unit in focus, and who curates which of its items, so the person asking sees whom a
+ * the unit in focus, and who may review which of its items, so the person asking sees whom a
  * request can hand the unit to. A request itself grants nothing.
  */
 
@@ -16,12 +15,12 @@ export function requestsForUnit(requests: readonly ReviewRequest[], unit: Review
   return requests.filter((request) => request.unitKeys.length === 0 || request.unitKeys.includes(unit.key));
 }
 
-/** The IDs of the unit's items `userId` curates: by kind, or one item. */
-export function curatedItemIds(assignments: readonly CuratorAssignment[], userId: string, items: ReviewUnit["items"]): readonly string[] {
-  const mine = assignments.filter((assignment) => assignment.userId === userId);
-  return items
-    .filter((item) => mine.some((assignment) => assignment.itemKind === item.kind && (assignment.itemId === null || assignment.itemId === item.itemId)))
-    .map((item) => item.itemId);
+/** Who may review each of the unit's items, as the server answers it per item: item ID → user IDs. */
+export type ItemReviewers = ReadonlyMap<string, readonly string[]>;
+
+/** The IDs of the unit's items `userId` may review now. */
+export function reviewableItemIds(reviewers: ItemReviewers, userId: string, items: ReviewUnit["items"]): readonly string[] {
+  return items.filter((item) => reviewers.get(item.itemId)?.includes(userId) === true).map((item) => item.itemId);
 }
 
 /** Open requests first, newest first within each state. */

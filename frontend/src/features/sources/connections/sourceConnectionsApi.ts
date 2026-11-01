@@ -1,7 +1,7 @@
 import { requestJson } from "../../../api/http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString } from "../../../api/http/jsonDecoding";
 import { readThread } from "../../../api/threads/threadsApi";
-import { listProjectMembers } from "../../../api/projectsApi";
+import { listProjectPeople } from "../../../api/access/accessApi";
 import { readStringList } from "../../../api/content/contentDecoders";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { latestUpdateRequest, type UpdateThread } from "./connectionState";
@@ -45,7 +45,7 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
       const source = readObject(value, "source");
       return { id: readString(source, "repository_id"), name: readString(source, "name"), remote: readNullableString(source, "upstream_remote") };
     }),
-  }), listProjectMembers(projectId, signal)]);
+  }), listProjectPeople(projectId, signal)]);
   const lists = await Promise.all(sources.map(async (source) => {
     const connections = await requestJson({
       method: "GET", path: connectionPath(source.id), signal,

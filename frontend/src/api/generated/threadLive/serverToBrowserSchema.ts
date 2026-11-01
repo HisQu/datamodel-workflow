@@ -2,6 +2,37 @@
 
 export const serverToBrowserSchema: object = {
   "$defs": {
+    "AccessRemedy": {
+      "additionalProperties": false,
+      "description": "What would open a refused action, where the refusal is a permission the viewer lacks.\nOnly module A fills it, cut to what the viewer may read.",
+      "properties": {
+        "can_request": {
+          "description": "Whether the viewer may ask for it here.",
+          "title": "Can Request",
+          "type": "boolean"
+        },
+        "deciders": {
+          "description": "The people who can grant it.",
+          "items": {"type": "string"},
+          "title": "Deciders",
+          "type": "array"
+        },
+        "holders": {
+          "description": "The groups that hold it.",
+          "items": {"type": "string"},
+          "title": "Holders",
+          "type": "array"
+        },
+        "needs": {
+          "description": "The missing grant, as module A names it.",
+          "title": "Needs",
+          "type": "string"
+        }
+      },
+      "required": ["needs", "holders", "deciders", "can_request"],
+      "title": "AccessRemedy",
+      "type": "object"
+    },
     "ActionRefusal": {
       "description": "Why an action is not open to a person now; the web says it, and where it can be done.",
       "enum": [
@@ -1157,10 +1188,14 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "A tool run the agent asked for (`run_tool`) that has not finished (W2-6).",
       "properties": {
+        "display_state": {
+          "$ref": "#/$defs/StepDisplayState",
+          "description": "What it shows, by the same rule as the open turn (D2-6), at read time."
+        },
         "request_entry": {"title": "Request Entry", "type": "integer"},
         "turn_id": {"title": "Turn Id", "type": "string"}
       },
-      "required": ["turn_id", "request_entry"],
+      "required": ["turn_id", "request_entry", "display_state"],
       "title": "OpenRun",
       "type": "object"
     },
@@ -1586,9 +1621,42 @@ export const serverToBrowserSchema: object = {
       "title": "ProjectedStep",
       "type": "object"
     },
+    "ProjectedToolRun": {
+      "additionalProperties": false,
+      "description": "A tool run an agent's `run_tool` call asked for in a step's latest attempt.",
+      "properties": {
+        "display_state": {
+          "anyOf": [
+            {"$ref": "#/$defs/StepDisplayState"},
+            {"type": "null"}
+          ],
+          "description": "By C's one turn rule while open (D2-6); done or failed once finished; at read time.\n`None` for a run left open on the path a fork came from: not finished here (`left_open`)."
+        },
+        "finished_entry": {
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Finished Entry"
+        },
+        "left_open": {"default": false, "title": "Left Open", "type": "boolean"},
+        "request_entry": {"title": "Request Entry", "type": "integer"},
+        "tool": {"description": "The tool version it runs.", "title": "Tool", "type": "string"},
+        "tool_name": {"title": "Tool Name", "type": "string"},
+        "turn_id": {"title": "Turn Id", "type": "string"}
+      },
+      "required": ["turn_id", "request_entry", "tool", "tool_name", "display_state"],
+      "title": "ProjectedToolRun",
+      "type": "object"
+    },
     "ProjectedTurn": {
       "additionalProperties": false,
       "properties": {
+        "display_state": {
+          "$ref": "#/$defs/StepDisplayState",
+          "description": "What it shows, by C's one turn rule (`turn_display_state`; WD-4 L-2a, D2-6): worked out\nat read time from its record and waits, never stored."
+        },
         "executor": {
           "$ref": "#/$defs/TurnExecutor",
           "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
@@ -1624,7 +1692,8 @@ export const serverToBrowserSchema: object = {
         "step_key",
         "request_entry",
         "requested_at",
-        "state"
+        "state",
+        "display_state"
       ],
       "title": "ProjectedTurn",
       "type": "object"
@@ -1774,7 +1843,7 @@ export const serverToBrowserSchema: object = {
     },
     "RefusalConcern": {
       "description": "What a refusal is about, so the web knows whether to offer the action at all.",
-      "enum": ["viewer", "run"],
+      "enum": ["viewer", "prerequisite", "state"],
       "title": "RefusalConcern",
       "type": "string"
     },
@@ -2064,6 +2133,18 @@ export const serverToBrowserSchema: object = {
           "description": "Where it starts.",
           "title": "Request Entry",
           "type": "integer"
+        },
+        "tool_runs": {
+          "description": "The tool runs its agent asked for (`run_tool`), open ones first, then in the order\nasked (WD-4 L-2a, L2-C2), within the same `DETAIL_VALUES`.",
+          "items": {"$ref": "#/$defs/ProjectedToolRun"},
+          "title": "Tool Runs",
+          "type": "array"
+        },
+        "tool_runs_omitted": {
+          "default": 0,
+          "description": "Its tool runs left out once the detail carries `DETAIL_VALUES`.",
+          "title": "Tool Runs Omitted",
+          "type": "integer"
         }
       },
       "required": ["request_entry"],
@@ -2104,6 +2185,7 @@ export const serverToBrowserSchema: object = {
         "needs_input",
         "input",
         "approval",
+        "offline",
         "slot",
         "queued",
         "running",
@@ -4328,15 +4410,22 @@ export const serverToBrowserSchema: object = {
     },
     "ViewerAction": {
       "additionalProperties": false,
+      "description": "One action of the Run and whether this person may take it now. `target` is the open\nturn's ID, the waiting request's entry number, or a step key.",
       "properties": {
         "action": {"$ref": "#/$defs/ViewerActionName"},
+        "allowed": {
+          "default": true,
+          "description": "Set from `refusal`, never on its own.",
+          "title": "Allowed",
+          "type": "boolean"
+        },
         "concern": {
           "anyOf": [
             {"$ref": "#/$defs/RefusalConcern"},
             {"type": "null"}
           ],
           "default": null,
-          "description": "What the refusal is about (`ActionRefusal.concern`): set from `refusal`, never on its own."
+          "description": "What the refusal is about: set from `refusal`, never on its own."
         },
         "refusal": {
           "anyOf": [
@@ -4346,13 +4435,21 @@ export const serverToBrowserSchema: object = {
           "default": null,
           "description": "Why it is not open to this person now; `None` when it is."
         },
+        "remedy": {
+          "anyOf": [
+            {"$ref": "#/$defs/AccessRemedy"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What would open it, on a viewer refusal about a missing permission (module A only)."
+        },
         "target": {
           "anyOf": [
             {"type": "string"},
             {"type": "null"}
           ],
           "default": null,
-          "description": "The open turn's ID, the waiting request's entry number, or a step key.",
+          "description": "What the action is for, where a view offers it more than once.",
           "title": "Target"
         }
       },
@@ -4382,7 +4479,9 @@ export const serverToBrowserSchema: object = {
         "leave_workflow",
         "resume_workflow",
         "switch_workflow",
-        "run_on_many"
+        "run_on_many",
+        "fork",
+        "save_as_workflow"
       ],
       "title": "ViewerActionName",
       "type": "string"

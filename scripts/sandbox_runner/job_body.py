@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from browser_namespace import NamespaceError, isolated
 from gate_runner import fleet
 from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.local_run import prepare_snapshot
@@ -36,6 +37,9 @@ if TYPE_CHECKING:
 
 # Relative to frontend/, where its playwright-core is installed.
 DRIVER: Final = "scripts/sandbox/drive.ts"
+# This tool's driver and every file of its own it imports: a walk lays them over an app's files
+# at another commit, which may lack them (Sol r1, 1 Nov 2026; test_sandbox_driver.py).
+DRIVER_FILES: Final = (DRIVER, "scripts/networkChange.mjs")
 SUMMARY_FILE: Final = "summary.json"
 WALK_RESULT_FILE: Final = "walk.json"
 # A step's outcomes that end it with exit 0.
@@ -94,14 +98,20 @@ def run_step(
     summary_file: Path, summary: dict[str, object], deadline_minutes: int, body: Callable[[], str]
 ) -> int:
     """One step under its deadline: `body` returns its outcome, a failure becomes one, and the
-    summary is written on every exit; 0 for an outcome in SUCCEEDED."""
+    summary is written on every exit; 0 for an outcome in SUCCEEDED. An error the tool didn't
+    expect goes on after the summary names it (its traceback goes to the step's stderr, which
+    the job's results don't keep)."""
     stop_at(deadline_minutes)
     started = time.monotonic()
     try:
         summary["outcome"] = body()
-    except (SandboxError, GateError, JobStopped) as error:
+    except (SandboxError, GateError, JobStopped, NamespaceError) as error:
         summary["outcome"] = f"failed: {error}"
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
+    except Exception as error:
+        summary["outcome"] = f"failed unexpectedly: {type(error).__name__}: {error}"
+        print(f"\nSANDBOX FAILED UNEXPECTEDLY: {type(error).__name__}: {error}", flush=True)
+        raise
     finally:
         stop_at(0)
         summary["seconds"] = round(time.monotonic() - started)
@@ -113,13 +123,14 @@ def run_step(
 @contextlib.contextmanager
 def prepared_app(app_commit: str, *, browser: bool) -> Iterator[Path]:
     """A snapshot slot holding the app's files at its commit, its packages installed (and the
-    headless browser, for a walk), and this tool's walk driver among them, so the driver loads
-    the app's own playwright-core."""
+    headless browser, for a walk), and this tool's walk driver among them (DRIVER_FILES), so the
+    driver loads the app's own playwright-core."""
     with claimed_snapshot(fleet.HOST_SNAPSHOTS.expanduser()) as files:
         prepare_snapshot(files, app_commit)
-        driver = files / "frontend" / DRIVER
-        driver.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / "frontend" / DRIVER, driver)
+        for name in DRIVER_FILES:
+            staged = files / "frontend" / name
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "frontend" / name, staged)
         run([tool("uv"), "sync", "--directory", "server", "--locked"], files)
         install_node_packages(files)
         if browser:
@@ -209,15 +220,18 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> di
     }
     started = time.monotonic()
     driver: Service | None = None
-    try:
-        log = stack.logs / f"drive-{walk.name}.log"
-        # The browser's own stderr in the walk's log too: a stall shows what Chromium said (D2b).
-        environment = {**os.environ, "DEBUG": "pw:browser"}
-        driver = Service(argv, stack.files / "frontend", environment, log)
-        code = driver.wait()
-    finally:
-        if driver is not None:
-            driver.stop()
+    # The browser in a network namespace of its own, out of reach of the host's changes (D3).
+    with isolated(argv, stack.web_port) as (command, network):
+        record["browser_network"] = network
+        try:
+            log = stack.logs / f"drive-{walk.name}.log"
+            # The browser's stderr in the walk's log too: a stall shows what Chromium said (D2b).
+            environment = {**os.environ, "DEBUG": "pw:browser"}
+            driver = Service(command, stack.files / "frontend", environment, log)
+            code = driver.wait()
+        finally:
+            if driver is not None:
+                driver.stop()
     record["seconds"] = round(time.monotonic() - started)
     record["outcome"] = "passed" if code == 0 else "failed"
     walked_file = out / WALK_RESULT_FILE

@@ -71,6 +71,16 @@ def test_the_embedding_version_of_the_justfile_is_the_one_tools_are_built_with()
     assert declared[1] == embedding["version"]
 
 
+def test_the_connector_reserves_every_first_party_wheel_name_from_the_index() -> None:
+    """A name tools pin that is missing here could resolve from a package index (SOT-05)."""
+    wheels = tomllib.loads(_read("scripts/tool_wheels.toml"))["packages"]
+    source = _read("connector/src/tools/python/localWheelSources.ts")
+    reserved = re.search(r"^const firstPartyNames = \[([^\]]*)\];$", source, re.MULTILINE)
+
+    assert reserved is not None
+    assert sorted(re.findall(r'"([^"]+)"', reserved[1])) == sorted(p["name"] for p in wheels)
+
+
 # ---------------------------------------------------------------- versions.toml
 
 

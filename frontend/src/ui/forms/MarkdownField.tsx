@@ -8,9 +8,10 @@ type MarkdownView = "write" | "preview";
 
 /**
  * A Markdown text with a preview of how participants and agents will read it. `labelHidden`
- * where a section title above already names it.
+ * where a section title above already names it; `lang` where the text is in a given language;
+ * `placeholder` what readers see while it is empty.
  */
-export default function MarkdownField({ label, labelHidden = false, value, rows, onChange }: { label: string; labelHidden?: boolean; value: string; rows: number; onChange: (value: string) => void }) {
+export default function MarkdownField({ label, labelHidden = false, lang, placeholder, value, rows, onChange }: { label: string; labelHidden?: boolean; lang?: string; placeholder?: string; value: string; rows: number; onChange: (value: string) => void }) {
   const { t } = useTranslation();
   const [view, setView] = useState<MarkdownView>("write");
   return (
@@ -25,11 +26,18 @@ export default function MarkdownField({ label, labelHidden = false, value, rows,
       header={labelHidden ? null : <span className={FORM_LABEL_WITH_SPACING_CLASS}>{label}</span>}
     >
       {view === "preview" ? (
-        <div className="app-surface-muted min-h-24 rounded p-3">
-          {value.trim() === "" ? <p className="app-text-muted text-sm">{t("authoring.markdown.empty")}</p> : <MarkdownRenderer content={value} className="app-markdown text-sm" />}
+        <div lang={lang} className="app-surface-muted min-h-24 rounded p-3">
+          {/* Empty, it previews what readers see meanwhile, where that is given (WD-1+3 4c, Sol r2 C3). */}
+          {value.trim() !== "" ? (
+            <MarkdownRenderer content={value} className="app-markdown text-sm" />
+          ) : placeholder !== undefined && placeholder.trim() !== "" ? (
+            <MarkdownRenderer content={placeholder} className="app-markdown app-text-muted text-sm" />
+          ) : (
+            <p className="app-text-muted text-sm">{t("authoring.markdown.empty")}</p>
+          )}
         </div>
       ) : (
-        <textarea aria-label={label} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`} rows={rows} value={value} onChange={(event) => { onChange(event.target.value); }} />
+        <textarea aria-label={label} lang={lang} placeholder={placeholder} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`} rows={rows} value={value} onChange={(event) => { onChange(event.target.value); }} />
       )}
     </Tabs>
   );

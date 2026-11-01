@@ -4,7 +4,7 @@ T-13, T-14, T-15)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -53,7 +53,6 @@ RECENT_WORKFLOWS_LIMIT: Final = 10
 class ThreadOverview:
     loaded: LoadedThread
     connector_online: bool
-    open_turn: TurnRecord | None
     serves_participants: bool
     """The attached connector also runs other participants' turns (a server host); a PC's
     runs only its host's (FR-THREAD-4 as amended by R2)."""
@@ -61,9 +60,27 @@ class ThreadOverview:
     """Messages that wait until their sender holds the Thread, by entry number (T-6)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread was imported as a saved example run, not run here."""
-    waiting: tuple[TurnRecord, ...] = ()
-    """The open turn and its agent's tool runs (`run_tool`) that wait for their tool's
-    approval on the host's PC or for a free slot there (TR-B1-01, X-2, connector.md TA-6)."""
+    open_records: Mapping[str, TurnRecord] = field(default_factory=dict)
+    """The records of its open turn and of its agent's open tool runs (`run_tool`), by turn
+    ID, from one read (WD-4 L-2a): what each one's display state is read from. A turn whose
+    record isn't written yet has none."""
+
+    @property
+    def open_turn(self) -> TurnRecord | None:
+        """The open turn's record; `None` without an open turn or while it is written."""
+        open_turn = self.loaded.view.open_turn
+        return None if open_turn is None else self.open_records.get(open_turn.turn_id)
+
+    @property
+    def waiting(self) -> tuple[TurnRecord, ...]:
+        """The open turn and its agent's tool runs that wait for their tool's approval on the
+        host's PC or for a free slot there (TR-B1-01, X-2, connector.md TA-6), oldest first."""
+        return tuple(
+            sorted(
+                (record for record in self.open_records.values() if record.wait is not None),
+                key=lambda record: record.created_at,
+            )
+        )
 
     @property
     def run_skips(self) -> Mapping[str, tuple[str, ...]]:
@@ -135,15 +152,17 @@ class ThreadReads:
 
     async def overview(self, thread_id: ThreadId) -> ThreadOverview:
         loaded = await self._context.runner.load(thread_id)
-        attached = loaded.view.attached_connector
-        open_turn = (
-            await self._context.storage.turns.find(TurnId.parse(loaded.view.open_turn.turn_id))
-            if loaded.view.open_turn is not None
-            else None
-        )
         view = loaded.view
-        # A result entry closes its turn before its record is final (`TurnResults._record`).
-        open_ids = () if view.open_turn is None else (view.open_turn.turn_id,)
+        attached = view.attached_connector
+        # The path says which turns are open: a result entry closes its turn before its record
+        # is final (`TurnResults._record`). Their records come in one read.
+        open_ids = {
+            *view.open_called_runs,
+            *([] if view.open_turn is None else [view.open_turn.turn_id]),
+        }
+        records = await self._context.storage.turns.find_many(
+            [TurnId.parse(turn_id) for turn_id in sorted(open_ids)]
+        )
         serves_participants = await self._context.runner.route_sharing.serves_participants(view)
         return ThreadOverview(
             loaded=loaded,
@@ -151,17 +170,12 @@ class ThreadReads:
                 attached is not None
                 and self._context.presence.is_online(ConnectorId.parse(attached))
             ),
-            open_turn=open_turn,
             serves_participants=serves_participants,
             waiting_for_sender=waiting_for_sender(
                 view.uncovered_messages, host=view.host, serves_participants=serves_participants
             ),
             imported_example=await self._context.storage.imports.find(thread_id),
-            waiting=tuple(
-                turn
-                for turn in await self._context.storage.turns.list_waiting([thread_id])
-                if str(turn.turn_id) in {*view.open_called_runs, *open_ids}
-            ),
+            open_records={str(record.turn_id): record for record in records},
         )
 
     async def step_plans(

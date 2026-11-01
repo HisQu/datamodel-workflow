@@ -231,6 +231,30 @@ def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
     assert found.focused_tests == ("tests/content/versions", "tests/setup/test_gate.py")
 
 
+# Spec: the orchestrator, 31 Oct 2026, from S5: slice 2's tip e11ebfec8 changed the library's
+# process shapes and questions (2364db3ab), and its focused lane ran no test that loads them. A
+# change to them selects the semantic gate's end-to-end test (PG-3, PG-5, ADR-0021), and the plan
+# says why (Sol r3); other seed data selects nothing by this rule.
+def test_a_library_shape_or_question_selects_the_semantic_gates_test() -> None:
+    witness = (
+        "server/seed/library/items/competency-questions/pcq-4-pins-of-deprecated-items.json",
+        "server/seed/library/items/shapes/dmw-process-shapes.ttl",
+    )
+    tracked = frozenset({"tests/seeding/test_process_checks_gate.py"})
+    for path in witness:
+        found = levels.classify(change((path, 1)), RULES, tracked)
+        assert found.focused_tests == ("tests/seeding/test_process_checks_gate.py",)
+        reason = "Focused tests/seeding/test_process_checks_gate.py: it loads the changed"
+        assert f"{reason} {path.rsplit('/', 1)[0]}/" in levels.plan_text(found)
+    other = levels.classify(change(("server/seed/rg/items/rg-tools.ttl", 1)), RULES, tracked)
+    assert other.focused_tests == ()
+
+
+def test_every_seed_test_exists() -> None:
+    tests = {test for _seed, test in levels.SEED_TESTS}
+    assert [test for test in tests if not (REPOSITORY / "server" / test).is_file()] == []
+
+
 def test_every_plain_path_in_the_table_exists() -> None:
     plain = [glob for globs in TABLE.values() for glob in globs if "*" not in glob]
     assert [glob for glob in plain if not (REPOSITORY / glob).exists()] == []

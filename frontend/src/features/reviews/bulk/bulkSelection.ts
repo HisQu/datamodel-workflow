@@ -3,32 +3,18 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 
 /**
- * What the page offers to decide in bulk (curation-ui.md CU-9), pure. The server checks
- * the same rules and refuses a selection with anything else; this only keeps the offer
- * honest, so the list a curator confirms is the list that runs.
+ * What the page offers to decide in bulk (curation-ui.md CU-9), pure. Module B serves each
+ * unit's eligibility with the units, from the rule its bulk command refuses by, so the list
+ * a curator confirms is the list that runs.
  */
 
 /**
- * Term and item units I curate and have not marked OK, with no finding above `info`, no
- * open candidate proposal, and no check of their items that failed or could not run; a
- * question that is not checked asks nothing of a reviewer.
+ * Units module B marks OK in bulk at this head (its `bulk_refusal`: no finding above `info`, no open possible
+ * duplicate, no failing check), that I curate and have not marked OK.
  */
 export function bulkMarkableRows(rows: readonly OutlineRow[], review: Review): readonly OutlineRow[] {
-  const covered = new Set(review.summary.callerCovered.map((item) => item.itemId));
-  const failing = new Set(
-    [...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])]
-      .filter((result) => result.status === "fail" || result.status === "cannot_run")
-      .map((result) => result.checkId.split("@")[0] ?? result.checkId),
-  );
-  return rows.filter(
-    (row) =>
-      (row.unit.kind === "term" || row.unit.kind === "item") &&
-      row.myMark !== "ok" &&
-      row.openCandidates === 0 &&
-      (row.level === null || row.level === "info") &&
-      row.unit.items.some((item) => covered.has(item.itemId)) &&
-      !row.unit.items.some((item) => failing.has(item.itemId)),
-  );
+  const covered = new Set(review.summary.callerCurates.map((item) => item.itemId));
+  return rows.filter((row) => row.unit.bulkRefusal === null && row.myMark !== "ok" && row.unit.items.some((item) => covered.has(item.itemId)));
 }
 
 /** Open proposals scored below the bulk threshold: probably no duplicates. */

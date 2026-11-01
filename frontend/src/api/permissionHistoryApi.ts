@@ -15,8 +15,9 @@ import { PROJECT_RULE_NAMES, type ProjectRuleName } from "./settingsApi";
 import { PROJECT_ROLES, type ProjectRole } from "./projectsApi";
 
 /**
- * Which project permissions existed when (Q-67): grants and revocations of memberships, roles
- * and curations, and rule changes with their reason (ST-1), for project administrators. Routes:
+ * Which project permissions existed when (Q-67): changes of groups, their sets, members,
+ * inclusions and order (GS-1 to GS-3), the grants of before the switch, and rule changes with
+ * their reason (ST-1), for those who manage the project's people. Routes:
  * `server/src/dmw/api/routes/accounts/permission_history.py`.
  */
 
@@ -36,6 +37,16 @@ export const PERMISSION_CHANGES = enumMembers<PermissionChange>({
   project_deleted: true,
   project_restored: true,
   project_purged: true,
+  group_made: true,
+  group_changed: true,
+  group_removed: true,
+  group_grants_changed: true,
+  group_member_added: true,
+  group_member_removed: true,
+  group_included: true,
+  group_overrides_changed: true,
+  group_excluded: true,
+  group_order_changed: true,
 });
 
 export interface PermissionEvent {
@@ -54,6 +65,8 @@ export interface PermissionEvent {
   readonly reconstructed: boolean;
   /** For a rules record: the rules it set or changed, and why (empty for the first). */
   readonly rules: { readonly changed: readonly ProjectRuleName[]; readonly reason: string } | null;
+  /** Why, for a change that needed a reason: switching on the server's keys (GS-4). */
+  readonly reason: string | null;
   /** For a group's role (F18) or curation (F133): the group, named as it was then. */
   readonly group: { readonly groupId: string; readonly name: string } | null;
   /** For a group's curation: the kinds it curates from then on; empty once taken. */
@@ -92,6 +105,7 @@ function decodeEvent(event: JsonObject): PermissionEvent {
             changed: readArray(changedRules, "changed rules", (name) => readOneOf({ name }, "name", PROJECT_RULE_NAMES)),
             reason: readNullableString(event, "reason") ?? "",
           },
+    reason: readNullableString(event, "reason"),
     group: decodeGroup(event["group"]),
     curatedKinds: event["curated_kinds"] === null || event["curated_kinds"] === undefined ? null : readStringList(event, "curated_kinds"),
   };

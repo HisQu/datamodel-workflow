@@ -28,7 +28,14 @@ const accounts: User[] = [
   registration,
   account("fictional-c", "Clara", "rejected"),
 ];
-const historians = { group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null, members: [{ user_id: "fictional-z", display_name: "Zoe" }] };
+const historians: ApiSchema<"ListedGroupBody"> = {
+  group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null, system: null, grants: [], overrides: [], effective: [], fixed: [],
+  member_ids: ["fictional-z"], people_ids: ["fictional-z"], manageable: true,
+};
+const installationGroups: ApiSchema<"AccessListBody"> = {
+  project_id: null, revision: 1, groups: [historians], people: [], includable_group_ids: [], givable: [], item_kinds: [],
+  named_groups: [{ group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null }], named_people: [],
+};
 const offer = (overrides: Partial<Offer> = {}): Offer => ({
   id: "fictional-i", email: "gus@example.org", account_role: "member", membership: { project_id: "fictional-p", role: "reader" }, state: "pending",
   invited_by: "fictional-l", invited_at: at, expires_at: "2026-11-05T08:00:00Z", finished_at: null, group_ids: [], approves_account: false,
@@ -72,7 +79,7 @@ beforeEach(async () => {
     }
     if (path.endsWith("/accounts/invitations")) return Response.json(invitations);
     if (path.endsWith("/accounts/groups/fictional-g/members")) return new Response(null, { status: 204 });
-    if (path.endsWith("/accounts/groups")) return Response.json([historians]);
+    if (path.endsWith("/accounts/groups")) return Response.json(installationGroups);
     throw new Error(`Unexpected test request: ${path}`);
   }));
   container = document.createElement("div");
@@ -129,6 +136,21 @@ it("shows each account's groups, and only active accounts can be put into one", 
   expect(requests).toContain("POST /api/accounts/groups/fictional-g/members");
 });
 
+// Spec: putting someone into Administrators makes them an administrator (GS-1); the server
+// changes the account, so the table reads the accounts again, not only the groups (Sol round 4, R6).
+it("shows the account as the server has it after a group change", async () => {
+  listed = listed.map((account) => account.id === "fictional-e" ? { ...account, state: "active" } : account);
+  await render();
+  const select = accountRows()[4]?.querySelector("select");
+  listed = listed.map((account) => account.id === "fictional-e" ? { ...account, account_role: "administrator" } : account);
+  await act(async () => {
+    if (select) { select.value = "fictional-g"; select.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(accountRows()[4]?.textContent).toContain(i18n.t("profile.accountRoles.administrator"));
+});
+
 it("filters the accounts by name or email", async () => {
   await render();
   const filter = accountSection().querySelector("input[type=search]");
@@ -171,7 +193,7 @@ it("says what a pending account waits for and who invited it, without an approva
   await render();
   const row = sectionTitled("Pending accounts")?.querySelector("li");
   expect(row?.textContent).toContain("Waits to confirm their email; then the account is active.");
-  expect(row?.textContent).toContain("Invited by Lena Leitung · to Fictional register as reader");
+  expect(row?.textContent).toContain("Invited by Lena Leitung · to Fictional register · joins Readers");
   expect([...row?.querySelectorAll("button") ?? []].map((button) => button.textContent)).toEqual(["Reject"]);
 });
 
@@ -192,9 +214,12 @@ it("lists open invitations with what they give, and revokes one", async () => {
   await render();
   const section = sectionTitled("Open invitations");
   expect(section?.textContent).toContain("gus@example.org");
-  expect(section?.textContent).toContain("Invited by Lena Leitung · to Fictional register as reader · joins Reviewers");
+  // Spec: an invitation is described by the groups it puts the person into, its role's starter group first (Sol critique, C10).
+  expect(section?.textContent).toContain("Invited by Lena Leitung · to Fictional register · joins Readers, Reviewers");
   expect(section?.textContent).toContain("needs an administrator's approval");
-  expect(section?.textContent).toContain("Invited by Lena Leitung · with administrator rights");
+  // An administrator's invitation is named by the group too: the installation's Administrators (Sol critique round 2, C10).
+  expect(section?.textContent).toContain("Invited by Lena Leitung · joins Administrators");
+  expect(section?.textContent).not.toContain("administrator rights");
   expect(section?.textContent).not.toContain("used@example.org");
   const revoke = [...(section?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "Revoke");
   await act(async () => { revoke?.click(); await Promise.resolve(); });

@@ -11,12 +11,14 @@ from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBo
 from dmw.api.routes.content.reviews.merge_block_bodies import ShapeViolationsBody
 from dmw.content.public.process import (
     SELECTOR_MODELS,
+    InputFill,
     ModelUse,
     SelectorKind,
     ToolInput,
     ToolParameter,
     ToolResource,
     ValueKind,
+    WorkflowInputDeclaration,
 )
 
 if TYPE_CHECKING:
@@ -29,9 +31,9 @@ if TYPE_CHECKING:
         CatalogueTool,
         DefinitionProblem,
         StepCatalogueListing,
-        StepPlan,
     )
     from dmw.content.public.reviews import ShapeViolations
+    from dmw.content.public.services import DraftWorkflow
 
 
 class _Body(BaseModel):
@@ -80,9 +82,23 @@ class DefinitionValidationResultBody(_Body):
     )
     plans: list[StepPlanBody] | None = Field(
         default=None,
-        description="For a Workflow draft without problems that flattens: each flat step's plan "
-        "before anything ran, as module B plans the saved version (WD-1+3 D-6); null otherwise, "
-        "when nothing is known about its steps.",
+        description="For a Workflow draft that parses and flattens: each flat step's plan "
+        "before anything ran, as module B plans the saved version, problems or not (WD-1+3 "
+        "D-6); null otherwise, when nothing is known about its steps.",
+    )
+    declared_inputs: list[WorkflowInputDeclaration] | None = Field(
+        default=None,
+        description="For a Workflow draft that parses and flattens: the inputs it stores once "
+        "an editor gives one of them a default (WD-1+3 S4-G1). Each the draft stores whose step "
+        "input it still has, as stored; then each input reading the draft would expose that "
+        "none of them fills. An editor writes this list as it is and changes only an entry's "
+        "`default`; null otherwise.",
+    )
+    input_fills: dict[str, dict[str, InputFill]] | None = Field(
+        default=None,
+        description="For a Workflow draft that parses and flattens: what fills each input slot "
+        "of each step whose version reads, by step key, then slot: an earlier step's output, "
+        "the fork point, a Workflow input, a default, or nothing (`missing`); null otherwise.",
     )
 
     @classmethod
@@ -90,10 +106,11 @@ class DefinitionValidationResultBody(_Body):
         cls,
         problems: list[DefinitionProblem],
         shapes: ShapeViolations | None = None,
-        plans: tuple[StepPlan, ...] | None = None,
+        draft: DraftWorkflow | None = None,
         language: str | None = None,
     ) -> Self:
-        """`language`: the plans' input labels in it, where the draft's steps have them (P-21)."""
+        """`draft`: a Workflow draft's plans and the inputs it would store; `language`: the
+        plans' input labels in it, where the draft's steps have them (P-21)."""
         return cls(
             valid=not problems,
             problems=[
@@ -106,7 +123,13 @@ class DefinitionValidationResultBody(_Body):
                 for problem in problems
             ],
             shapes=ShapeViolationsBody.of(shapes) if shapes is not None else None,
-            plans=None if plans is None else [StepPlanBody.of(plan, language) for plan in plans],
+            plans=None
+            if draft is None
+            else [StepPlanBody.of(plan, language) for plan in draft.plans],
+            declared_inputs=None if draft is None else list(draft.declared_inputs),
+            input_fills=None
+            if draft is None
+            else {key: dict(fills) for key, fills in draft.input_fills.items()},
         )
 
 

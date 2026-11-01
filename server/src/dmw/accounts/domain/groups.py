@@ -250,13 +250,3 @@ def check_invitation_groups(
                 message="An invitation names the installation's groups, from an administrator, "
                 "or the own groups of the project it invites into.",
             )
-
-
-def check_grantable(group: Group, project_id: ProjectId) -> None:
-    """A project group is given roles in its own project only."""
-    if group.project_id is not None and group.project_id != project_id:
-        raise invalid_value(
-            field="group_id",
-            rule="project_group_elsewhere",
-            message="A project's own group can be given a role in that project only.",
-        )

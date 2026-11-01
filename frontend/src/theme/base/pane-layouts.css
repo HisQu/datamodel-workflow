@@ -1,0 +1,89 @@
+/*
+ * Layouts that follow their pane's width, not the window's: a view beside others is narrow at any
+ * window size (as the graph view since T1-5). Below its breakpoint each one stacks.
+ */
+
+/* The Workflow editor: the step picker, the selected step and the Workflow's own panels side by side
+   where its pane has room; the selected step beside the picker, the Workflow's panels below them, in
+   a middle-sized pane. */
+.app-workflow-editor {
+  container: workflow-editor / inline-size;
+}
+
+/* Stacked, one column as wide as the pane: a wide child, such as the stored file's preview,
+   scrolls inside its own card instead of pushing the column past the pane's edge. */
+.app-workflow-editor-columns,
+.app-workflow-editor-pair {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container workflow-editor (min-width: 44rem) {
+  .app-workflow-editor-columns {
+    grid-template-columns: 18rem minmax(0, 1fr);
+  }
+
+  .app-workflow-editor-columns > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .app-workflow-editor-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container workflow-editor (min-width: 72rem) {
+  .app-workflow-editor-columns {
+    grid-template-columns: 20rem repeat(2, minmax(0, 1fr));
+  }
+
+  .app-workflow-editor-columns > :nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+/* A text in both languages: side by side where the field has room for two, else stacked (VF-D-03). */
+.app-bilingual {
+  container: bilingual / inline-size;
+}
+
+.app-bilingual-columns {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@container bilingual (min-width: 30rem) {
+  .app-bilingual-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A choice's key and its label in both languages: one row each, under the columns' names, where the
+   field has room; stacked, each label naming its language, where it hasn't (WD-1+3 taste round). */
+.app-choice-row {
+  display: grid;
+  gap: 0.25rem 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+
+.app-choice-head {
+  display: none;
+}
+
+
+@container bilingual (min-width: 30rem) {
+  .app-choice-row {
+    grid-template-columns: minmax(6rem, 9rem) repeat(2, minmax(0, 1fr)) auto;
+  }
+
+  .app-choice-head {
+    display: grid;
+  }
+
+  /* The columns' names stand above the rows; each field's own would repeat them. */
+  .app-choice-row .app-choice-cell > label {
+    display: none;
+  }
+}

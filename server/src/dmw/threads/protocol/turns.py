@@ -4,6 +4,7 @@ are in `progress.py` (connector-protocol.md, Messages; threads.md T-4, T-5, T-12
 from __future__ import annotations
 
 from enum import StrEnum
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import ConfigDict, Field, StringConstraints, model_validator
@@ -83,6 +84,12 @@ class InputPurpose(StrEnum):
 
 STEP_INSTRUCTIONS_FEATURE: Final = "step_instructions/1"
 """The connector takes `InputPurpose.STEP_INSTRUCTIONS` blocks (WD-1+3 D-2)."""
+
+INPUT_PURPOSE_FEATURES: Final = MappingProxyType(
+    {InputPurpose.STEP_INSTRUCTIONS: STEP_INSTRUCTIONS_FEATURE}
+)
+"""Input purposes added after the protocol's base, each with the feature that versions it: a
+block of one goes only to a connector that agreed its feature."""
 
 
 class AgentRoute(ProtocolModel):

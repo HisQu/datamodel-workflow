@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
+from tests.api.project_groups import curate_kind
 from tests.content.conflicts.test_conflict_check import CORE
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -18,7 +19,6 @@ from tests.content.mongo_support import (
 )
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
-    _assign_curator,
     _project_with_reader,
 )
 from tests.fictional_ontologies import PREFIXES
@@ -45,7 +45,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
 
 def test_a_member_is_asked_to_look_and_finds_it_in_their_inbox(client: TestClient) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
-    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
+    curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
     proposed = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,
@@ -64,8 +64,8 @@ def test_a_member_is_asked_to_look_and_finds_it_in_their_inbox(client: TestClien
         },
     ).json()
     change_set = f"/api/content/change-sets/{proposed['change_set']['change_set_id']}"
-    members = client.get(f"/api/projects/{project_id}/members", headers=administrator).json()
-    reader_id = next(m["user"]["id"] for m in members if m["user"]["id"] != administrator_id)
+    access = client.get(f"/api/projects/{project_id}/access", headers=administrator).json()
+    (reader_id,) = {p["user_id"] for p in access["people"]} - {administrator_id}
 
     _assert_problem(
         client.post(

@@ -26,6 +26,7 @@ from dmw.threads.domain.workflow_event_entries import CarriedOutput, WorkflowEve
 from tests.threads.batch_support import planned_batch, settle, with_entries
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.services.turns.test_lifecycle_runs import DEPRECATED, RETIRED
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -250,6 +251,44 @@ async def test_the_first_steps_input_is_given_at_the_switch_which_withdraws_a_wa
     view = (await world.threads.runner.load(thread_id)).view
     assert view.open_human_step is None
     assert waiting in view.superseded_requests
+
+
+async def test_a_retired_workflow_is_neither_offered_nor_switched_to(
+    processes_world: World,
+) -> None:
+    """Switching to follow a Workflow is new work, as a fork is (PG-6; provisional, SOT-03b):
+    once the one the options offered is retired, they don't list it and a switch is refused."""
+    world = processes_world
+    drafting, reviewing, _, version = await _workflows(world)
+    thread_id = (await _started(world, drafting, version)).thread.thread_id
+    await world.threads.conversation.record_human_input(
+        thread_id,
+        answers_entry=await _asked(world, thread_id, "write"),
+        comment="Fictional notes",
+        choice=None,
+        result=None,
+        client_key="notes",
+        actor=world.host,
+    )
+    content = await world.content.process_items.open_workflow(VersionRef.parse(reviewing))
+    retiring = Proposal(world)
+    for lifecycle in (DEPRECATED, RETIRED):
+        ended = content.model_copy(update={"lifecycle": lifecycle})
+        await retiring.replace(VersionRef.parse(reviewing).item_id, ended)
+    await retiring.merge()
+
+    options = await world.threads.switches.options(thread_id, workflow=None, carried={}, values={})
+    assert reviewing not in {str(item.entry.reference) for item in options.preparation.workflows}
+    with pytest.raises(DmwError) as refused:
+        await world.threads.switches.switch(
+            thread_id,
+            workflow=VersionRef.parse(reviewing),
+            carried={},
+            values={},
+            expected_last_entry=(await world.threads.runner.load(thread_id)).view.last_number,
+            actor=world.host,
+        )
+    assert refused.value.code is ErrorCode.ITEM_RETIRED
 
 
 async def test_a_batch_items_thread_keeps_its_batchs_workflow(world: World) -> None:

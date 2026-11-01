@@ -7,6 +7,7 @@ Docker: `check --host-only`."""
 from __future__ import annotations
 
 import importlib
+import os
 import shutil
 import subprocess
 import sys
@@ -17,13 +18,17 @@ from uuid import uuid4
 
 import pytest
 
+from tests.support import clear_dmw_environment
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 deploy_setup: Final = importlib.import_module("deploy_setup")
 deploy_installation: Final = importlib.import_module("deploy_installation")
+docker_labels: Final = importlib.import_module("docker_labels")
 DOMAIN: Final = "dmw.example.org"
 WEB_ADDRESS: Final = "127.0.0.1:3012"
+BACKUP_PROOF_OWNER: Final = "pi8-backup-mount"
 
 
 def _configure(directory: Path, *arguments: str) -> int:
@@ -151,14 +156,16 @@ def test_the_front_is_one_choice(tmp_path: Path) -> None:
 def backup_restore_volumes() -> Iterator[tuple[str, str]]:
     docker = shutil.which("docker")
     assert docker is not None, "Docker CLI is required for the real-volume backup proof"
-    prefix = f"pi8-backup-mount-{uuid4().hex}"
+    # The proof's own owner label, or the gate run's labels when a gate runs it.
+    labels = docker_labels.label_arguments(docker_labels.owned(BACKUP_PROOF_OWNER))
+    prefix = f"{BACKUP_PROOF_OWNER}-{uuid4().hex}"
     names = (f"{prefix}-backup", f"{prefix}-restore")
     created: list[str] = []
     try:
         for name in names:
             volume = f"{name}_server-data"
             subprocess.run(  # noqa: S603 - unique test-owned named volume
-                [docker, "volume", "create", "--label", "dmw.owner=pi8-backup-mount", volume],
+                [docker, "volume", "create", *labels, volume],
                 check=True,
                 timeout=30,
             )
@@ -181,8 +188,9 @@ def test_backup_and_restore_preserve_server_files_and_replace_old_files(
     # _compose_config_passes stands in for mongodump, dropDatabase and mongorestore execs.
     monkeypatch.setattr(deploy_setup, "compose", lambda *_: 0)
     image = deploy_setup.pinned_versions.load().images["mongo"].reference
+    labels = docker_labels.label_arguments(docker_labels.owned(BACKUP_PROOF_OWNER))
     docker = ["docker", "run", "--rm", "--network", "none"]
-    docker.extend(["--memory", "128m", "--cpus", "1", "--label", "dmw.owner=pi8-backup-mount"])
+    docker.extend(["--memory", "128m", "--cpus", "1", *labels])
     installations = [deploy_installation.Installation(tmp_path / name) for name in ("a", "b")]
     seeds = (
         "mkdir /fixture/nested && printf 'alpha\\n' > /fixture/note.txt"
@@ -219,3 +227,62 @@ def test_backup_and_restore_preserve_server_files_and_replace_old_files(
         timeout=60,
     )
     assert restored.stdout == "./nested\n./nested/item.txt\n./note.txt\nalpha\nbeta\n"
+
+
+# Spec: the orchestrator, 31 Oct 2026, from batch 19's merge gate (dmw-gate-server-seeding-
+# 76f4c7a3-ab8b, stopped under F61): the one-shot containers a backup and a restore start carry the
+# deploy's owner label, and inside a gate run the run's labels instead, so the test above leaves
+# no container without them on a host where a declared step runs.
+@pytest.mark.parametrize(
+    ("exported", "expected"),
+    [
+        ("", {"dmw.owner=deploy-backup"}),
+        (
+            "dmw.owner=gate dmw.gate-run=dmw-gate-0000abcd fleet.job=fictional-job",
+            {"dmw.owner=gate", "dmw.gate-run=dmw-gate-0000abcd", "fleet.job=fictional-job"},
+        ),
+    ],
+)
+def test_the_backups_containers_carry_the_deploys_label_or_the_gate_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exported: str, expected: set[str]
+) -> None:
+    monkeypatch.setenv(docker_labels.ENVIRONMENT_VARIABLE, exported)
+    monkeypatch.setattr(deploy_setup, "compose", lambda *_: 0)
+    started: list[list[str]] = []
+
+    def run(command: list[str], *_arguments: object, **_options: object) -> object:
+        if command[:2] == ["docker", "run"]:
+            started.append(command)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(deploy_setup.subprocess, "run", run)
+    installation = deploy_installation.Installation(tmp_path)
+    installation.environment_file.write_text("DEPLOY_NAME=fictional\n", encoding="utf-8")
+
+    assert deploy_setup.backup(installation) == 0
+    [backup] = (tmp_path / "backups").iterdir()
+    assert deploy_setup.restore(installation, backup) == 0
+    labels = [
+        {command[index + 1] for index, word in enumerate(command) if word == "--label"}
+        for command in started
+    ]
+    assert labels == [expected, expected]
+
+
+# Spec: the gate's labels reach what a test creates. Every test starts by clearing the DMW_
+# environment (conftest's isolated_environment); batch 19's merge gate (07511685c) failed
+# because that also cleared the gate's export, so the backup proof's containers went unlabelled.
+def test_clearing_the_dmw_environment_keeps_the_gates_docker_labels(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    exported = "dmw.owner=gate fleet.job=fictional-job"
+    monkeypatch.setenv(docker_labels.ENVIRONMENT_VARIABLE, exported)
+    monkeypatch.setenv("DMW_FICTIONAL__SETTING", "true")
+
+    clear_dmw_environment(monkeypatch)
+
+    assert "DMW_FICTIONAL__SETTING" not in os.environ
+    assert docker_labels.owned(BACKUP_PROOF_OWNER) == {
+        "dmw.owner": "gate",
+        "fleet.job": "fictional-job",
+    }

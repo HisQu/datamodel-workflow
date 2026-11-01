@@ -1,0 +1,71 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { AccessList } from "../../../api/access/accessModel";
+import i18n from "../../../i18n";
+import ProjectAccessPage from "./ProjectAccessPage";
+
+const LIST: AccessList = {
+  projectId: "fictional-project",
+  revision: 1,
+  groups: [],
+  people: [{ userId: "dora", groupIds: [], itemCurations: [], manageable: false }],
+  includableGroupIds: [],
+  givable: new Set(),
+  itemKinds: [],
+  namedGroups: new Map(),
+  namedPeople: new Map([["dora", { userId: "dora", displayName: "Dora Fiktiv", email: "dora@example.org", active: true }]]),
+};
+
+vi.mock("../../../api/access/accessApi", () => ({
+  readAccessList: vi.fn(() => Promise.resolve(LIST)),
+  readPersonPanel: vi.fn(() => new Promise(() => undefined)),
+}));
+vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn(() => Promise.resolve([])) }));
+vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
+vi.mock("../projectSettingsContext", () => ({
+  useProjectSettings: () => ({
+    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, permittedActions: new Set() },
+    settings: { rules: { newMemberRole: "contributor" } },
+    permissionsChanged: () => undefined,
+    settingsChanged: () => undefined,
+  }),
+}));
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => { await Promise.resolve(); root.unmount(); });
+  container.remove();
+});
+
+async function open(address: string) {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: [address] }, createElement(Routes, null, createElement(Route, { path: "/access", element: createElement(ProjectAccessPage) }))));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+}
+const pressed = () => [...container.querySelectorAll("button[aria-pressed]")].filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent);
+
+// Spec: on a narrow screen a Groups / People switch keeps one column (PV3-7); a person's panel,
+// opened by a click or by its address, shows in People with its close control (Sol critique C1).
+it("opens on People with the person's panel when the address names a person", async () => {
+  await open("/access?person=dora");
+  expect(pressed()).toEqual([i18n.t("access.people")]);
+  expect(container.querySelector(`button[aria-label="${i18n.t("access.panel.close")}"]`)).not.toBeNull();
+});
+
+it("opens on Groups without a person", async () => {
+  await open("/access");
+  expect(pressed()).toEqual([i18n.t("access.groups")]);
+});

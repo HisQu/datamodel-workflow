@@ -84,14 +84,23 @@ def _change_settings(client: TestClient) -> None:
     _assert_problem(client.get(installation_path, headers=reader), 403, "permission_denied")
     [first_start] = client.get(installation_path, headers=administrator).json()
     assert first_start["actor"] is None
-    closed = {**first_start["settings"], "members_create_projects": False}
+    uncurated = {**first_start["settings"], "creator_curates": False}
     records = client.put(
         installation_path,
         headers=administrator,
-        json={"settings": closed, "reason": "Projects are set up by the office."},
+        json={"settings": uncurated, "reason": "Curators are chosen by the office."},
     )
     assert records.status_code == 200, records.text
-    assert records.json()[-1]["changed"] == ["members_create_projects"]
+    assert records.json()[-1]["changed"] == ["creator_curates"]
+    # Who creates projects is Everyone's "Create projects" (GS-10), set on the group.
+    groups = client.get("/api/accounts/groups", headers=administrator).json()["groups"]
+    (everyone,) = (group["group_id"] for group in groups if group["system"] == "everyone")
+    closed = client.put(
+        f"/api/accounts/groups/{everyone}/grants",
+        headers=administrator,
+        json={"grants": [], "reason": None},
+    )
+    assert closed.status_code == 204, closed.text
     refused = client.post("/api/projects", headers=reader, json={"name": "Fictional ledger"})
     _assert_problem(refused, 403, "project_creation_not_allowed")
 

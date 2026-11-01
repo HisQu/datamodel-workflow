@@ -702,7 +702,7 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 | `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
 | `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
 | `POST …/versions/{n}/exports` | `propose_change` (Q-76) |
-| `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `make_release`: the roles the project's rule `release_roles` names, by default project administrators (F17, built provisionally, awaiting acceptance; accounts.md ST-1) |
+| `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `make_release`: the roles the project's rule `release_roles` names, by default project administrators (F17, built provisionally, awaiting acceptance; accounts.md ST-1); after the switch to groups as permission sets, the group permission "Make and publish releases" (accounts.md GS-2) |
 | `GET /projects/{p}/releases` (each release with its newest publication and whether it is live) · `GET /projects/{p}/knowledge-data/researchspace` · `GET /knowledge-data/researchspace` | `read_project` (the last: any signed-in user) |
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
 
@@ -1050,9 +1050,11 @@ a result through one rule (`principal_curates`), the same for the routes and the
   (ADR-0026 Q8, Johannes: no deprecated route beside the steps).
 - A decided result with no subject (decided before this) stays history: nothing opens for it.
 
-**Web app.** A document's page shows "Added to this document": module B's content annotation
-sets and D's annotation results through `AnnotationSetView`, then D's instance-data results,
-each with its state; accepted first, proposals and closed results behind one toggle. A term's
+**Web app.** A document's page shows its text once, part by part (O-1; layout built provisionally,
+awaiting the orchestrator's decision): the spans of one annotation set on it (module B's content
+sets or D's annotation results, v1's span view), and beside each part the statements accepted on
+that version, each once (`DocumentParts`, `PartStatements`, `StatementSummary`). A statement and
+its words highlight each other; accepted first, proposals and closed results behind one toggle. A term's
 usage on the Data model ends with "In the data", by state. The Instances list page is gone: the
 review inbox lists what waits; its old address opens the inbox. A result keeps its page at
 `/data-model/instances/<thread>/<entry>` (NFR-16) and shows in its one view (`ResultView`:

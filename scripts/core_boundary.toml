@@ -33,7 +33,7 @@ patterns = ['\bfco\b', 'hisqu\.de', '\brg\b', '\bannual-reports\b', '\btext-corp
 # Exact line only: this does not exempt any other code in the file.
 [[exceptions]]
 path = "connector/src/tools/python/localWheelSources.ts"
-line = 'const firstPartyNames = ["embedding", "dmw-annual-reports", "dmw-text-corpus"];'
+line = 'const firstPartyNames = ["embedding", "dmw-text-corpus", "dmw-annual-reports", "dmw-rg"];'
 reason = "Follow-up: configurable local wheel reservations, preserving fail-closed installs."
 
 [[exceptions]]

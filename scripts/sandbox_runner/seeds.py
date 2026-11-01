@@ -217,7 +217,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
     match recipe:
         case StagedSeed(over_api=False):
             environment = {**stack.server_environment(), SEED_OUT_VARIABLE: str(seed_files)}
-            run_seed_command(recipe.command, stack, environment, None)
+            run_seed_command(recipe.command, stack.files, stack.logs, environment, None)
         case StagedSeed(over_api=True):
             stack.start_app()
             environment = {
@@ -226,7 +226,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
                 "SANDBOX_SETUP_TOKEN": stack.setup_token,
                 SEED_OUT_VARIABLE: str(seed_files),
             }
-            run_seed_command(recipe.command, stack, environment, None)
+            run_seed_command(recipe.command, stack.files, stack.logs, environment, None)
             stack.stop_app()
         case ApiSeed(projects=projects):
             stack.start_app()
@@ -241,7 +241,9 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
             for seeded in projects:
                 argv = [just, seeded.recipe, accounts.administrator.email, seeded.project]
                 password = accounts.administrator.password + "\n"
-                run_seed_command([*argv, "--password-stdin"], stack, environment, password)
+                run_seed_command(
+                    [*argv, "--password-stdin"], stack.files, stack.logs, environment, password
+                )
                 add_member(stack.origin, accounts, seeded.project, seeded.historian_role)
             stack.stop_app()
     if not (seed_files / ACCOUNTS_FILE).is_file():
@@ -251,16 +253,17 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
 
 
 def run_seed_command(
-    argv: list[str], stack: Stack, environment: dict[str, str], stdin_text: str | None
+    argv: list[str], files: Path, logs: Path, environment: dict[str, str], stdin_text: str | None
 ) -> None:
-    """One seed command in the app's files, with all it starts: stopped together when it runs
-    past SEED_SECONDS or the job stops, so nothing of it outlives the stack."""
-    with (stack.logs / "seed.log").open("a", encoding="utf-8") as sink:
+    """One seed command in the app's `files`, logged to `logs`/seed.log, with all it starts:
+    stopped together when it runs past SEED_SECONDS or the job stops, so nothing of it outlives
+    the stack (a deploy rehearsal's too, scripts/deploy_rehearse.py)."""
+    with (logs / "seed.log").open("a", encoding="utf-8") as sink:
         sink.write(f"\n$ {' '.join(argv)}\n")
         sink.flush()
         process = subprocess.Popen(  # noqa: S603 - the repo's own seed commands
             argv,
-            cwd=stack.files,
+            cwd=files,
             env=environment,
             stdin=subprocess.PIPE,
             stdout=sink,

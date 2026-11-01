@@ -6,19 +6,23 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.group_management import may_manage_person
 from dmw.accounts.domain.permissions import Action, InstallationResource, Principal
 from dmw.accounts.domain.users import (
     ACCOUNT_STATE_MACHINE,
     PENDING_ACCOUNT_STATES,
     AccountEvent,
     AccountKind,
+    AccountRole,
     AccountState,
 )
 from dmw.accounts.email.messages import EmailTemplate
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
+from dmw.accounts.services.permission_groups.guard import outranked
 from dmw.accounts.services.registration import account_email
 from dmw.accounts.services.shared_lookups import apply_account_event, existing_user
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import ProjectAccessChanged
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable
@@ -26,11 +30,15 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.users import User
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.ports.identity import UserRecords
+    from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.email_links import WebAppLinks
     from dmw.accounts.services.onboarding import AccountOnboarding
+    from dmw.accounts.services.permission_groups.guard import GroupGuard
     from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.sessions import SessionService
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import UserId
 
 
@@ -65,11 +73,15 @@ def _check(user: User, event: AccountEvent) -> None:
 class UserAdministrationService:
     __slots__ = (
         "_access",
+        "_clock",
         "_companion_revoker",
+        "_events",
+        "_guard",
         "_history",
         "_links",
         "_onboarding",
         "_outbox",
+        "_reader",
         "_sessions",
         "_users",
     )
@@ -84,9 +96,17 @@ class UserAdministrationService:
         links: WebAppLinks,
         history: PermissionHistoryService,
         onboarding: AccountOnboarding,
+        events: EventBus,
+        clock: Clock,
+        reader: PermissionReader,
+        guard: GroupGuard,
         companion_revoker: Callable[[UserId], Awaitable[None]] | None = None,
     ) -> None:
         self._onboarding = onboarding
+        self._events = events
+        self._reader = reader
+        self._guard = guard
+        self._clock = clock
         self._companion_revoker = companion_revoker
         self._history = history
         self._users = users
@@ -146,6 +166,7 @@ class UserAdministrationService:
     async def reject(self, principal: Principal, user_id: UserId) -> User:
         await self._require_administrator(principal)
         rejected = await self._apply_to_user_id(principal, user_id, AccountEvent.REJECT)
+        await self._access_ended(user_id)
         self._outbox.submit(
             account_email(rejected, EmailTemplate.ACCOUNT_REJECTED, self._links.page(SIGN_IN_PAGE))
         )
@@ -160,7 +181,18 @@ class UserAdministrationService:
                 "You may not disable your own account.",
                 details={"action": Action.MANAGE_ACCOUNTS.value, "reason": "own_account"},
             )
+        state = await self._reader.whole()
+        if not may_manage_person(
+            state,
+            user_id,
+            project_id=None,
+            actor=principal.user_id,
+            administrator=principal.account_role is AccountRole.ADMINISTRATOR,
+        ):
+            raise outranked()
+        await self._guard.keep_on_leaving_everywhere(state, user_id)
         disabled = await self._apply_to_user_id(principal, user_id, AccountEvent.DISABLE)
+        await self._access_ended(user_id)
         await self._sessions.revoke_all_of(user_id)
         if self._companion_revoker is not None:
             # Ends the account's sign-ins to companion apps; a failure is recorded and retried.
@@ -184,6 +216,14 @@ class UserAdministrationService:
         changed = await apply_account_event(self._users, user, event)
         await self._history.account_changed(changed, user.state, actor=principal.user_id)
         return changed
+
+    async def _access_ended(self, user_id: UserId) -> None:
+        """Whatever the account could do anywhere ends with it (SOT-01c)."""
+        await self._events.publish(
+            ProjectAccessChanged(
+                user_ids=frozenset({user_id}), project_ids=None, at=self._clock.now()
+            )
+        )
 
     async def notification_preference(self, principal: Principal) -> bool:
         await self._require_administrator(principal)

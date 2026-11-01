@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from tests.api.account_signup import verify_and_approve
+from tests.api.project_groups import curate_kind
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
@@ -105,14 +106,7 @@ def curated(world: ApiWorld) -> tuple[str, str, dict[str, str]]:
     administrator = str(
         at(ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
     )
-    ok(
-        client.post(
-            f"/api/projects/{world.project_id}/curators",
-            headers=world.headers,
-            json={"user_id": administrator, "item_kind": "label_list", "item_id": None},
-        ),
-        201,
-    )
+    curate_kind(client, world.headers, world.project_id, administrator, "label_list")
     add_acceptance_workflow(client, world.headers, world.project_id, administrator)
     decide_in_review(client, world.headers, source)
     reader, _ = member(

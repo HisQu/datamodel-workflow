@@ -128,6 +128,12 @@ class ErrorCode(Enum):
     LAST_PROJECT_ADMINISTRATOR = ErrorCodeSpecification(
         "last_project_administrator", HTTPStatus.CONFLICT, "Last project administrator"
     )
+    LAST_ADMINISTRATOR = ErrorCodeSpecification(
+        "last_administrator", HTTPStatus.CONFLICT, "Last active administrator"
+    )
+    GROUP_ORDER_CONFLICT = ErrorCodeSpecification(
+        "group_order_conflict", HTTPStatus.CONFLICT, "Group order changed meanwhile"
+    )
     FIRST_ADMINISTRATOR_SETUP_CLOSED = ErrorCodeSpecification(
         "first_administrator_setup_closed",
         HTTPStatus.CONFLICT,

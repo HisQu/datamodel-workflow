@@ -2,11 +2,10 @@ import { useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
-import { actionAvailable, callerCanDecide, offeredActions, primaryAction, type DecisionAction } from "../state/decisionRules";
+import { actionAvailable, curatesNone, offeredActions, primaryAction, servedAction, type DecisionAction } from "../state/decisionRules";
 import { blockingCount, type ReviewPageEvent, type ReviewPageState } from "../state/reviewPageState";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import DecisionForm from "./DecisionForm";
@@ -41,9 +40,8 @@ export default function DecisionBar({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
-  const projects = useProjects();
   const submission = useSubmission();
-  const actions = offeredActions(review, chosenProjectPermits(projects, "propose_change"));
+  const actions = offeredActions(review);
   const [pending, setPending] = useState<DecisionAction | null>(null);
   // A key asks for an action; open its form once per request (state adjusted while rendering).
   const [answered, setAnswered] = useState(requested);
@@ -62,9 +60,10 @@ export default function DecisionBar({
   const open = openCount;
   const busy = submission.state.status === "submitting";
   const uncovered = review.summary.uncovered.length;
-  const mergeReason = review.mergeBlocks.blocked
-    ? t("reviews.mergeBlocks.explanation")
-    : !review.summary.callerCanMerge ? t("reviews.merge.waiting", { count: uncovered }) : undefined;
+  // Merge says the reason its command refuses with first (module B's order).
+  const mergeRefusal = servedAction(review, "merge")?.refusal;
+  const mergeReason =
+    mergeRefusal === "merge_blocked" ? t("reviews.mergeBlocks.explanation") : mergeRefusal === "approvals_missing" ? t("reviews.merge.waiting", { count: uncovered }) : undefined;
 
   return (
     <section className="app-card sticky top-0 z-10 space-y-2 p-3 shadow-md" aria-label={t("reviews.decisions.barLabel")}>
@@ -99,7 +98,7 @@ export default function DecisionBar({
           ))}
         </div>
       </div>
-      {!callerCanDecide(review) ? <p className="app-text-muted text-sm">{t("reviews.decisions.notCurator")}</p> : null}
+      {curatesNone(review) ? <p className="app-text-muted text-sm">{t("reviews.decisions.notCurator")}</p> : null}
       {pending !== null && actions.includes(pending) && actionAvailable(pending, review, state) ? (
         <DecisionForm
           key={`${pending}:${review.head}`}

@@ -11,6 +11,7 @@
   "selection": "Ausgewählter Text",
   "sentTo": "Im Chat von {{threads}}",
   "show": "Anzeigen",
+  "statements": "Aussagen",
   "waiting": "Wartet: kein offener Durchlauf nimmt Nachrichten an",
   "withFork": "Forken Sie diesen Durchlauf, um sie mit Ihrer ersten Nachricht zu senden."
 }

@@ -1,8 +1,9 @@
 # Extracted data and releases
 
 Extraction Workflows turn documents into data that fits the data model. A document shows
-what was added to it under **Added to this document**, and a term on the **Data model** shows
-its uses **In the data**, each result with its state.
+what was added to it on its text: annotations as labelled marks, and beside each part the
+statements accepted on it. A term on the **Data model** shows its uses **In the data**, each
+result with its state.
 
 ## Accept extracted data {#accept}
 

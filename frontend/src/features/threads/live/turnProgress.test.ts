@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TurnProgressMessage, TurnSnapshotMessage } from "../../../api/threads/liveMessages";
-import { applyTurnProgress, applyTurnSnapshot } from "./turnProgress";
+import { applyTurnProgress, applyTurnSnapshot, NO_PROGRESS, retiredTurns, withTurnProgress, withTurnSnapshot } from "./turnProgress";
 
 const TURN = "0192f0c6-2222-7000-8000-000000000001";
 
@@ -56,5 +56,38 @@ describe("the embedding model a tool's run fetches before its work (V-4)", () =>
       model_download: { kind: "model_download", received_bytes: 512_000_000, finished: false },
     };
     expect(applyTurnSnapshot(null, snapshot)?.modelBytes).toBe(512_000_000);
+  });
+});
+
+// Spec: WD-4 L-2a, R3-2 (b); Sol design review r0, F6: an agent turn and the tool run it asked for report at once, and
+// neither wipes the other; a view ends with its turn, by its result entry or by module C's state.
+describe("the progress of several open turns", () => {
+  const AGENT = "0192f0c6-2222-7000-8000-00000000000a";
+  const thread = "0192f0c6-3333-7000-8000-000000000001";
+  const said: TurnProgressMessage = { type: "turn_progress", thread_id: thread, turn_id: AGENT, progress_sequence: 1, events: [{ kind: "message_delta", message_index: 0, text: "Reading the entry" }] };
+  const fetched: TurnSnapshotMessage = {
+    type: "turn_snapshot",
+    thread_id: thread,
+    turn_id: TURN,
+    progress_sequence: 2,
+    messages: [],
+    tool_calls: [],
+    model_download: { kind: "model_download", received_bytes: 512_000_000, finished: false },
+  };
+
+  it("keeps each turn's view apart, whichever reports last", () => {
+    const both = withTurnProgress(withTurnSnapshot(NO_PROGRESS, fetched), said);
+    expect(both.get(AGENT)?.messages).toEqual(["Reading the entry"]);
+    expect(both.get(TURN)?.modelBytes).toBe(512_000_000);
+    const later = withTurnProgress(both, workProgress(3, 2, 5));
+    expect(later.get(AGENT)?.messages).toEqual(["Reading the entry"]);
+    expect(later.get(TURN)?.work).toEqual({ done: 2, total: 5 });
+  });
+
+  it("drops a turn's view once its result arrives, or once the state no longer names it open", () => {
+    const both = withTurnProgress(withTurnSnapshot(NO_PROGRESS, fetched), said);
+    expect([...retiredTurns(both, new Set([TURN])).keys()]).toEqual([AGENT]);
+    expect([...retiredTurns(both, new Set(), new Set([TURN])).keys()]).toEqual([TURN]);
+    expect(retiredTurns(both, new Set(), new Set([TURN, AGENT]))).toBe(both);
   });
 });

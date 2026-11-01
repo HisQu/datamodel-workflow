@@ -9,6 +9,9 @@
     "bindingAdded": "Verbindung {{target}} ← {{source}}",
     "bindingChanged": "Verbindung {{target}}: {{before}} → {{after}}",
     "bindingRemoved": "Verbindung {{target}} ← {{source}}",
+    "defaultAdded": "Standardwert {{target}} = {{value}}",
+    "defaultChanged": "Standardwert {{target}}: {{before}} → {{after}}",
+    "defaultRemoved": "Standardwert {{target}} = {{value}}",
     "exportAdded": "Export {{name}} ← {{source}}",
     "exportChanged": "Export {{name}}: {{before}} → {{after}}",
     "exportRemoved": "Export {{name}} ← {{source}}",
@@ -19,7 +22,8 @@
     "stepMoved": "{{key}} verschoben",
     "stepRemoved": "Schritt {{key}}",
     "stepRepinned": "{{key}} fixiert",
-    "subWorkflowAdded": "Unter-Workflow {{key}} ({{role}}):"
+    "subWorkflowAdded": "Unter-Workflow {{key}} ({{role}}):",
+    "textsChanged": "Name oder Beschreibung"
   },
   "context": {
     "access": {
@@ -254,6 +258,9 @@
     "wholeDataModel": "das ganze Datenmodell"
   },
   "edit": {
+    "about": "Allgemein",
+    "aboutDescription": "Beschreibung",
+    "aboutName": "Name",
     "addExport": "Exportieren",
     "addInput": "+ Eingabe",
     "addInputNamed": "{{name}} als Eingabe hinzufügen",
@@ -265,6 +272,7 @@
     "changedChip": "geändert",
     "changes": "Änderungen in diesem Entwurf",
     "close": "Editor schließen",
+    "defaultValue": "Standardwert",
     "discard": "Verwerfen",
     "discarded": "Der Entwurf ist wieder auf der Ausgangsversion.",
     "editStep": "Schritt bearbeiten…",
@@ -272,7 +280,6 @@
     "exportNameProblem": "Einen neuen Namen aus Kleinbuchstaben, Ziffern und _ wählen.",
     "exportPart": "Teil",
     "exports": "Exporte dieses Workflows",
-    "forwardBinding": "Eingang {{slot}} ist mit einem Schritt verbunden, der nicht früher kommt.",
     "graphLabel": "Workflow-Graph, Bearbeitung",
     "inThread": "Im Durchlauf bearbeiten…",
     "inputs": "Eingänge",

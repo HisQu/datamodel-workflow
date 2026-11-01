@@ -99,12 +99,10 @@ class ContentCaller:
         if await access.can(self.principal, Action.READ_PROJECT, resource):
             return
         libraries = self.content.project_libraries
-        for project in await self.accounts.projects.list_visible(self.principal):
-            if project.id == record.project_id or not await access.can(
-                self.principal, Action.READ_PROJECT, ProjectResource(project.id)
+        for project in await self.accounts.projects.list_readable(self.principal):
+            if project.id != record.project_id and await libraries.may_reference(
+                project.id, reference
             ):
-                continue
-            if await libraries.may_reference(project.id, reference):
                 return
         await self.accounts.access.require(self.principal, Action.READ_PROJECT, resource)
 
