@@ -9,6 +9,7 @@ import importlib
 import os
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import threading
@@ -23,6 +24,16 @@ if TYPE_CHECKING:
 
 browser_namespace: ModuleType = importlib.import_module("browser_namespace")
 PAGE: Final = b"A fictional page"
+SAID: Final = "The browser's network: "
+# A run in a process of its own, its relay's folder in `short`, its driver waiting until a signal
+# stops it, so only the test's SIGTERM ends it (Sol r5).
+STOPPED_RUN: Final = (
+    "import sys; sys.path.insert(0, sys.argv[1]); import browser_namespace; "
+    "browser_namespace.SHORT_FOLDER = sys.argv[2]; "
+    "sys.exit(browser_namespace.main("
+    "['run', '--port', '8080', '--', sys.executable, '-c', 'import signal; signal.pause()']))"
+)
+STOP_SECONDS: Final = 30
 
 
 class _Page(BaseHTTPRequestHandler):
@@ -64,29 +75,41 @@ def test_a_driver_reaches_the_app_at_its_origin_and_the_run_says_how(
 
     assert (code, _Page.served) == (0, ["/"])
     said = capfd.readouterr().err
-    assert (
-        "The browser's network: its own namespace." in said
-        or "The browser's network: the host's (no namespace: " in said
-    ), said
+    assert f"{SAID}its own namespace." in said or f"{SAID}the host's (no namespace: " in said, said
 
 
 # Spec: Sol r1 on the visible-ids namespace (R2, 1 Nov 2026): a gate stopped while its check runs
-# sends SIGTERM, and the run unwinds, so its relay's socket folder doesn't stay behind.
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM ends a Windows process outright")
-def test_a_stopped_run_leaves_no_relay_folder(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The relay's folder in one of the test's own, as short as the module's: a socket path holds
-    # at most 107 bytes, which pytest's tmp_path on a fleet host outgrows.
-    short = Path(tempfile.mkdtemp(prefix="dmw-nst-", dir=browser_namespace.SHORT_FOLDER))
-    monkeypatch.setattr(browser_namespace, "SHORT_FOLDER", str(short))
-    stop = threading.Timer(2, os.kill, (os.getpid(), signal.SIGTERM))
-    stop.start()
-    try:
-        with pytest.raises(SystemExit) as stopped:
-            browser_namespace.run([sys.executable, "-c", "import time; time.sleep(5)"], 8080)
-        left = sorted(entry.name for entry in short.iterdir())
-    finally:
-        stop.cancel()
-        shutil.rmtree(short, ignore_errors=True)
+# sends SIGTERM to the check's process group, and the run unwinds, so its relay's socket folder
+# doesn't stay behind. The run is a process of its own, stopped once it has said it runs, so the
+# signal never reaches pytest (Sol r3 and r4).
+def test_a_stopped_run_leaves_no_relay_folder() -> None:
+    if sys.platform == "win32":
+        pytest.skip("Windows has no process-group SIGTERM")
+    else:  # mypy checks each platform's branch only where it runs (os.killpg)
+        # Its folder in one of the test's own, as short as the module's: a socket path holds at
+        # most 107 bytes, which pytest's tmp_path on a fleet host outgrows.
+        short = Path(tempfile.mkdtemp(prefix="dmw-nst-", dir=browser_namespace.SHORT_FOLDER))
+        scripts = str(browser_namespace.THIS_SCRIPT.parent)
+        try:
+            # The context closes the child's stderr and waits for it, also when the test fails.
+            with subprocess.Popen(  # noqa: S603 - this test's own command
+                [sys.executable, "-c", STOPPED_RUN, scripts, str(short)],
+                stderr=subprocess.PIPE,
+                text=True,
+                start_new_session=True,
+            ) as run:
+                try:
+                    assert run.stderr is not None
+                    said = run.stderr.readline()
+                    if run.poll() is None:
+                        os.killpg(run.pid, signal.SIGTERM)
+                    code = run.wait(timeout=STOP_SECONDS)
+                    left = sorted(entry.name for entry in short.iterdir())
+                finally:
+                    if run.poll() is None:
+                        os.killpg(run.pid, signal.SIGKILL)
+        finally:
+            shutil.rmtree(short, ignore_errors=True)
 
-    assert stopped.value.code == 128 + signal.SIGTERM
-    assert left == []
+        assert said.startswith(SAID), said
+        assert (code, left) == (128 + signal.SIGTERM, [])
