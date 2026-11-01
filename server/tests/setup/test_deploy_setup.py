@@ -7,6 +7,7 @@ Docker: `check --host-only`."""
 from __future__ import annotations
 
 import importlib
+import os
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,8 @@ from typing import TYPE_CHECKING, Final
 from uuid import uuid4
 
 import pytest
+
+from tests.support import clear_dmw_environment
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -264,3 +267,22 @@ def test_the_backups_containers_carry_the_deploys_label_or_the_gate_runs(
         for command in started
     ]
     assert labels == [expected, expected]
+
+
+# Spec: the gate's labels reach what a test creates. Every test starts by clearing the DMW_
+# environment (conftest's isolated_environment); batch 19's merge gate (07511685c) failed
+# because that also cleared the gate's export, so the backup proof's containers went unlabelled.
+def test_clearing_the_dmw_environment_keeps_the_gates_docker_labels(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    exported = "dmw.owner=gate fleet.job=fictional-job"
+    monkeypatch.setenv(docker_labels.ENVIRONMENT_VARIABLE, exported)
+    monkeypatch.setenv("DMW_FICTIONAL__SETTING", "true")
+
+    clear_dmw_environment(monkeypatch)
+
+    assert "DMW_FICTIONAL__SETTING" not in os.environ
+    assert docker_labels.owned(BACKUP_PROOF_OWNER) == {
+        "dmw.owner": "gate",
+        "fleet.job": "fictional-job",
+    }
