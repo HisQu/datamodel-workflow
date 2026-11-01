@@ -69,6 +69,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.project_libraries import SearchedModules
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -289,9 +290,10 @@ class ProcessItemService(ItemResolution):
         `main`, split as the merge splits them (reviews.md R-3); `None` for an item that is
         no process item, a project with no content yet, or a draft that changes the project's
         pins: the checks read `main`'s, so only the review checks new ones. Only for a draft
-        `validate_definition` found no problem in. A draft of an item `main` doesn't hold,
-        such as a library's Workflow edited in the project, is checked as the copy saving it
-        derives (ADR-0037), a new item: never as the library item in a second module."""
+        `validate_definition` found no problem in. A draft of an item a pinned library holds
+        and the project doesn't, such as a library's Workflow edited in the project, is
+        checked as the copy saving it derives (ADR-0037), a new item: never as the library
+        item in a second module. Any other draft keeps its ID, as its save does."""
         collection = await self._project_content.find_project_content(project_id)
         if collection is None:
             return None
@@ -309,9 +311,12 @@ class ProcessItemService(ItemResolution):
             )
             if draft is None:
                 return None
-            if not any(
-                store.read_file(head, path) is not None
-                for path in item_paths(draft.content.item_kind, item_id)
+            if _library_item(
+                searched_modules(
+                    self._context, CollectionVersionRef(collection.collection_id, head), store
+                ),
+                draft.content.item_kind,
+                item_id,
             ):
                 draft = draft_version(
                     content,
@@ -470,3 +475,13 @@ def _wrong_kind(reference: VersionRef, kind: ProjectItemKind) -> DmwError:
         f"No {kind.value.replace('_', ' ')} version matches this reference.",
         details={"resource_kind": "item_version", "reference": str(reference)},
     )
+
+
+def _library_item(modules: SearchedModules, kind: ProjectItemKind, item_id: ItemId) -> bool:
+    """Whether the item is a pinned library's, not the project's own: saved in the project,
+    it is derived as a copy (T-2, Sol r2)."""
+    version, store = modules.own
+    own = any(
+        store.read_file(version.commit, path) is not None for path in item_paths(kind, item_id)
+    )
+    return not own and modules.stored_item((kind,), item_id) is not None

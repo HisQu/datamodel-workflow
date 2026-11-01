@@ -67,10 +67,31 @@ describe("a Workflow default given in the editor", () => {
     expect(workflowChanges(wired, edited)).toEqual([]);
   });
 
-  it("drops a stored input a wire now fills", () => {
+  it("drops an input this session stored once a wire fills it, also from a list a check behind (Sol r1, r2)", () => {
+    const opened: WorkflowContent = {
+      ...OPENED,
+      steps: [...OPENED.steps, { key: "third", role: "main", step: CHECK, start: "automatic", input_bindings: { draft: { from_step: "first", part: "result" } } }],
+    };
+    const edits: readonly WorkflowDraftAction[] = [
+      { type: "setDefault", destination: "first.draft", value: "A.", declared: DECLARED },
+      { type: "unbind", key: "third", slot: "draft" },
+      { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } },
+      // B's list from after the unbind and before the wire: it still lists `second.draft` open.
+      { type: "setDefault", destination: "third.draft", value: "C.", declared: [...DECLARED, input("third.draft")] },
+    ];
+    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), opened), opened);
+    expect(edited.declared_inputs).toEqual([input("first.draft", "A."), input("third.draft", "C.")]);
+  });
+
+  it("keeps an input the opened version stored when it is wired and the wire is taken back (Sol r2)", () => {
     const stored: WorkflowContent = { ...OPENED, declared_inputs: [input("first.draft", "A."), input("second.draft")] };
-    const bound = workflowDraft(stored, { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } });
-    expect(bound.declared_inputs).toEqual([input("first.draft", "A.")]);
+    const edits: readonly WorkflowDraftAction[] = [
+      { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } },
+      { type: "unbind", key: "second", slot: "draft" },
+    ];
+    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), stored), stored);
+    expect(edited).toEqual(stored);
+    expect(workflowChanges(stored, edited)).toEqual([]);
   });
 
   it("keeps newer edits when B's list is a check behind the draft (Sol r1)", () => {
