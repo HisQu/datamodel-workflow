@@ -29,7 +29,7 @@ describe("bulk decisions", () => {
     const units = [term("Abbey"), term("Monk"), term("Priory"), term("Grange", "shapes"), { ...term("Cell"), kind: "affected" as const }];
     const review = fictionalReview({
       checks: { checkRunId: "run", status: "fail", results: [{ checkId: "shapes@b", kind: "shacl", status: "fail", title: null, summary: "", findingMessages: [], findingCount: 1, ruleSet: null }], processResults: null },
-      summary: { coverage: [], uncovered: [], callerCovered: [{ kind: "ontology_module", itemId: "core" }, { kind: "shapes", itemId: "shapes" }], callerCanMerge: false },
+      summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "ontology_module", itemId: "core" }, { kind: "shapes", itemId: "shapes" }], callerCovered: [] },
     });
     const rows = outlineRows({ review, units, marks: [], candidates: [candidate("Abbey", 0.3)], viewer: "ada", viewerCanEdit: true, language: "en" });
 

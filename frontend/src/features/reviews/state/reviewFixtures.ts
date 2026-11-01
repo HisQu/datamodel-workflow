@@ -1,7 +1,26 @@
-import type { ConflictFinding, Review } from "../../../api/content/reviewDecoders";
+import type { ConflictFinding, Review, ReviewAction, ReviewActionName, ReviewRefusal } from "../../../api/content/reviewDecoders";
+import type { RefusalConcern } from "../../../api/threads/liveMessages";
 
 /** Fictional review data for tests of the review page. */
 export const EX = "http://example.invalid/fictional#";
+
+const CONCERNS: Readonly<Record<ReviewRefusal, RefusalConcern>> = {
+  nothing_to_review: "state",
+  change_set_state: "state",
+  curates_none: "viewer",
+  missing_permission: "viewer",
+  approvals_missing: "prerequisite",
+  merge_blocked: "prerequisite",
+};
+
+/** Module B's decisions as the server serves them: open, but for the refusals named; resubmit waits for a send-back. */
+export function servedActions(refusals: Partial<Record<ReviewActionName, ReviewRefusal | null>> = {}): readonly ReviewAction[] {
+  const refused: Partial<Record<ReviewActionName, ReviewRefusal | null>> = { resubmit: "change_set_state", ...refusals };
+  return (["approve", "request_changes", "scrap", "merge", "resubmit"] as const).map((action) => {
+    const refusal = refused[action] ?? null;
+    return { action, refusal, concern: refusal === null ? null : CONCERNS[refusal] };
+  });
+}
 
 export function termUsedFinding(itemId: string, level: ConflictFinding["level"]): ConflictFinding {
   return {
@@ -52,7 +71,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       termLabels: {},
     },
     decisions: [],
-    summary: { coverage: [], uncovered: [], callerCovered: [{ kind: "ontology_module", itemId: "core" }], callerCanMerge: true },
+    summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "ontology_module", itemId: "core" }], callerCovered: [{ kind: "ontology_module", itemId: "core" }] },
     openFindings: {
       checkRunMissing: false,
       failingCheckIds: [],
@@ -65,6 +84,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
     },
     maximumCommentCharacters: 10000,
     mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] } },
+    actions: servedActions(),
     ...overrides,
   };
 }
@@ -75,7 +95,7 @@ export function fictionalBlockedReview(): Review {
     checkId: "shapes@b", checkTitle: "Fictional shapes",
     finding: { message: "Name a diocese.", focus: `<${EX}Benefice>`, rule: null, severity: "violation" as const },
   };
-  return fictionalReview({ mergeBlocks: {
+  return fictionalReview({ actions: servedActions({ merge: "merge_blocked" }), mergeBlocks: {
     blocked: true, inconsistencyCheckIds: ["consistency"],
     shapeViolations: {
       introduced: [violation],

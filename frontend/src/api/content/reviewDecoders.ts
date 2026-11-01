@@ -9,6 +9,8 @@ import {
   readString,
   type JsonObject,
 } from "../http/jsonDecoding";
+import type { RefusalConcern } from "../threads/liveMessages";
+import { REFUSAL_CONCERNS } from "../threads/threadDecoders";
 import { readStringList } from "./contentDecoders";
 import { readFindingMessage, readMergeBlocks, type MergeBlocks } from "./mergeBlockDecoders";
 import { readTermLabel, type TermLabel } from "./ontologyApi";
@@ -61,6 +63,37 @@ const TERM_CHANGE_KINDS = enumMembers<TermChangeKind>({
 const FINDING_KINDS = enumMembers<FindingKind>({ term_used: true, unused_term_changed: true, check_regressed: true, possible_duplicate: true });
 const DECISION_KINDS = enumMembers<DecisionKind>({ approve: true, request_changes: true, scrap: true, merge: true });
 const FILE_CHANGE_KINDS = enumMembers<FileChangeKind>({ added: true, modified: true, removed: true });
+
+export type ReviewActionName = ApiSchema<"ReviewActionName">;
+/** Why module B refuses a review action, or module A's code for a permission the caller lacks. */
+export type ReviewRefusal = ApiSchema<"ReviewRefusal"> | ApiSchema<"PermissionRefusal">;
+
+/** One review action as module B decides it for the caller (SOT-02): the rule its command refuses from. */
+export interface ReviewAction {
+  readonly action: ReviewActionName;
+  /** `null` when the caller may take it now. */
+  readonly refusal: ReviewRefusal | null;
+  readonly concern: RefusalConcern | null;
+}
+
+const REVIEW_ACTIONS = enumMembers<ReviewActionName>({ approve: true, request_changes: true, scrap: true, merge: true, resubmit: true });
+const REVIEW_REFUSALS = enumMembers<ReviewRefusal>({
+  nothing_to_review: true,
+  change_set_state: true,
+  curates_none: true,
+  approvals_missing: true,
+  merge_blocked: true,
+  missing_permission: true,
+});
+
+function readReviewAction(value: unknown): ReviewAction {
+  const action = readObject(value, "review action");
+  return {
+    action: readOneOf(action, "action", REVIEW_ACTIONS),
+    refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", REVIEW_REFUSALS),
+    concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
+  };
+}
 
 export interface ItemLocation {
   readonly kind: ItemKind;
@@ -198,8 +231,10 @@ export interface Decision {
 export interface ReviewSummary {
   readonly coverage: readonly { readonly item: ItemLocation; readonly approvedBy: readonly string[] }[];
   readonly uncovered: readonly ItemLocation[];
+  /** The changed items the caller curates: what they may decide on and mark. */
+  readonly callerCurates: readonly ItemLocation[];
+  /** What the caller's approval counts for: four eyes takes out their own executable items (R-2). */
   readonly callerCovered: readonly ItemLocation[];
-  readonly callerCanMerge: boolean;
 }
 
 /** The Thread step that decides a change set (ADR-0031 D4); `null` for one made outside any Workflow. */
@@ -233,6 +268,8 @@ export interface Review {
   /** The longest comment or reason a decision takes: the server's `content.maximum_comment_characters`. */
   readonly maximumCommentCharacters: number;
   readonly mergeBlocks: MergeBlocks;
+  /** What the caller may do now, and why not, as module B decides it. */
+  readonly actions: readonly ReviewAction[];
 }
 
 export function readItemLocation(value: unknown): ItemLocation {
@@ -431,13 +468,14 @@ export function readReview(value: unknown): Review {
         return { item: readItemLocation(coverage["item"]), approvedBy: readStringList(coverage, "approved_by") };
       }),
       uncovered: readArray(summary["uncovered"], "uncovered items", readItemLocation),
-      callerCovered: readArray(summary["caller_covered"], "caller's items", readItemLocation),
-      callerCanMerge: readBoolean(summary, "caller_can_merge"),
+      callerCurates: readArray(summary["caller_curates"], "caller's items", readItemLocation),
+      callerCovered: readArray(summary["caller_covered"], "caller's counted items", readItemLocation),
     },
     openFindings: readOpenFindings(body["open_findings"]),
     maximumCommentCharacters: readInteger(body, "maximum_comment_characters"),
     proposerName: body["proposer_name"] === undefined ? null : readNullableString(body, "proposer_name"),
     mergeBlocks: readMergeBlocks(body["merge_blocks"]),
+    actions: readArray(body["actions"], "review actions", readReviewAction),
   };
 }
 

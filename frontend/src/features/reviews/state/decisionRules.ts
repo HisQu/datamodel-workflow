@@ -1,10 +1,9 @@
-import type { Review } from "../../../api/content/reviewDecoders";
-import type { DecisionRequestKind } from "../../../api/content/reviewsApi";
+import type { Review, ReviewAction, ReviewActionName } from "../../../api/content/reviewDecoders";
 import type { BumpChoices } from "../../versions/merge/versionConfirmation";
 import { mergeReady, type ReviewPageState } from "./reviewPageState";
 
 /** What the caller can do on a review: decide on the head (R-1), merge it (R-2), or resubmit. */
-export type DecisionAction = DecisionRequestKind | "merge" | "resubmit";
+export type DecisionAction = ReviewActionName;
 
 /** What the caller types when deciding. */
 export interface DecisionInput {
@@ -16,29 +15,28 @@ export interface DecisionInput {
   readonly bumps: BumpChoices;
 }
 
-/** Whether the caller curates a changed item and the change set still takes decisions. */
-export function callerCanDecide(review: Review): boolean {
-  const state = review.changeSet.state;
-  return review.summary.callerCovered.length > 0 && (state === "open" || state === "sent_back");
+const BAR_ORDER: readonly DecisionAction[] = ["resubmit", "request_changes", "approve", "merge", "scrap"];
+
+/** Module B's decision on the action for the caller; `undefined` when it isn't served. */
+export function servedAction(review: Review, action: DecisionAction): ReviewAction | undefined {
+  return review.actions.find((served) => served.action === action);
 }
 
-/** The actions offered to the caller, in the order the decision bar shows them. */
-export function offeredActions(review: Review, mayPropose: boolean): readonly DecisionAction[] {
-  const state = review.changeSet.state;
-  const actions: DecisionAction[] = [];
-  if (state === "sent_back" && mayPropose) {
-    actions.push("resubmit");
-  }
-  if (callerCanDecide(review)) {
-    actions.push("request_changes", "approve");
-  }
-  if (state === "open" && review.summary.callerCovered.length > 0) {
-    actions.push("merge");
-  }
-  if (callerCanDecide(review)) {
-    actions.push("scrap");
-  }
-  return actions;
+/**
+ * The actions the bar shows, in its order: those the caller may take, and those that wait for something first
+ * (P-B: unavailable, with why). One the change set's state refuses isn't shown; one refused for who the caller is
+ * isn't either, and "curates none" is said once, under the bar (`curatesNone`).
+ */
+export function offeredActions(review: Review): readonly DecisionAction[] {
+  return BAR_ORDER.filter((action) => {
+    const served = servedAction(review, action);
+    return served !== undefined && (served.refusal === null || served.concern === "prerequisite");
+  });
+}
+
+/** Whether the server refuses the caller a decision because they curate none of the changed items. */
+export function curatesNone(review: Review): boolean {
+  return review.actions.some((served) => served.refusal === "curates_none");
 }
 
 /** Request changes, scrap and merge say why (FR-VERSION-3); an approval may. */
@@ -48,16 +46,10 @@ export function commentRequired(action: DecisionAction): boolean {
 
 /** Whether the action can be started now, before anything is typed. */
 export function actionAvailable(action: DecisionAction, review: Review, state: ReviewPageState): boolean {
-  switch (action) {
-    case "approve":
-    case "request_changes":
-      return review.changeSet.state === "open";
-    case "merge":
-      return mergeReady(review, { ...state, acknowledged: true });
-    case "scrap":
-    case "resubmit":
-      return true;
+  if (action === "merge") {
+    return mergeReady(review, { ...state, acknowledged: true });
   }
+  return servedAction(review, action)?.refusal === null;
 }
 
 /** Whether the action can be sent with what was typed: a needed comment, and for a merge the acknowledgement and its note. */
@@ -74,7 +66,7 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
   return true;
 }
 
-/** A blocked head leads with send-back; an uncovered item I curate leads with approval before merge. */
+/** A blocked head leads with send-back; an uncovered item my approval counts for leads with approval before merge. */
 export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState): DecisionAction | null {
   if (review.mergeBlocks.blocked && actions.includes("request_changes") && actionAvailable("request_changes", review, state)) {
     return "request_changes";

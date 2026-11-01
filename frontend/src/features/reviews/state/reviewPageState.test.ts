@@ -6,7 +6,7 @@ import {
   mergeReady,
   reviewPageReducer,
 } from "./reviewPageState";
-import { EX, fictionalBlockedReview, fictionalReview as review } from "./reviewFixtures";
+import { EX, fictionalBlockedReview, fictionalReview as review, servedActions } from "./reviewFixtures";
 
 describe("review page state", () => {
   // Spec: R-3: neither approval nor acknowledgement overrides a server block.
@@ -35,15 +35,14 @@ describe("review page state", () => {
     expect(blockingCount(review({ openFindings: { ...review().openFindings, uncheckedQuestionIds: ["q1@a", "q2@a"] } }))).toBe(3);
   });
 
-  it("never offers a merge to a caller who cannot merge or on a closed change set", () => {
+  it("never offers a merge the server refuses the caller", () => {
     const state = reviewPageReducer(
       reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" }),
       { type: "acknowledgementChanged", acknowledged: true },
     );
-    const notCovering = review({ summary: { coverage: [], uncovered: [], callerCovered: [], callerCanMerge: false } });
 
-    expect(mergeReady(notCovering, state)).toBe(false);
-    expect(mergeReady(review({ changeSet: { ...review().changeSet, state: "sent_back" } }), state)).toBe(false);
+    expect(mergeReady(review({ actions: servedActions({ merge: "curates_none" }) }), state)).toBe(false);
+    expect(mergeReady(review({ actions: servedActions({ merge: "change_set_state" }) }), state)).toBe(false);
   });
 });
 

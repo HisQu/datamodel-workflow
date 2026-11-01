@@ -126,7 +126,7 @@ export function unitLevel(unit: ReviewUnit, review: Review): ConflictLevel | nul
 }
 
 export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
-  const covered = new Set(inputs.review.summary.callerCovered.map((item) => item.itemId));
+  const covered = new Set(inputs.review.summary.callerCurates.map((item) => item.itemId));
   return inputs.units.map((unit) => {
     const marks = inputs.marks.filter((mark) => mark.unitKey === unit.key && mark.current);
     const mine = marks.find((mark) => mark.reviewer === inputs.viewer);
