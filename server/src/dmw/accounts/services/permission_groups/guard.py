@@ -23,7 +23,7 @@ from dmw.accounts.domain.permission_state import (
     PermissionState,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
-from dmw.accounts.domain.users import AccountRole, AccountState
+from dmw.accounts.domain.users import AccountKind, AccountRole, AccountState
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -90,7 +90,11 @@ class GroupGuard:
             return
         others = state.members.get(group_id, frozenset()) - {leaving}
         users = await self._storage.users.find_by_ids(others)
-        if not any(user.state is AccountState.ACTIVE for user in users.values()):
+        # The installation's own account signs nobody in, so it keeps nothing running.
+        if not any(
+            user.state is AccountState.ACTIVE and user.kind is not AccountKind.INSTALLATION
+            for user in users.values()
+        ):
             raise DmwError(
                 ErrorCode.LAST_ADMINISTRATOR
                 if system is SystemGroup.ADMINISTRATORS

@@ -10,6 +10,7 @@ import pytest
 
 from dmw.accounts.domain.assessment import AllowedBy, Block, ProjectFacts, Subject, assess
 from dmw.accounts.domain.identifiers import GroupId
+from dmw.accounts.domain.legacy_permissions import PROJECT_ROLE_ACTIONS
 from dmw.accounts.domain.permission_mapping import derived_id, upward_closed
 from dmw.accounts.domain.permission_sets import (
     PERMISSION_ACTIONS,
@@ -22,7 +23,6 @@ from dmw.accounts.domain.permission_sets import (
 )
 from dmw.accounts.domain.permission_state import Holding, ProjectHoldings
 from dmw.accounts.domain.permissions import (
-    PROJECT_ROLE_ACTIONS,
     Action,
     InstallationResource,
     ItemResource,

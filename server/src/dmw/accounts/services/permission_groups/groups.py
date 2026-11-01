@@ -94,6 +94,7 @@ class PermissionGroupService:
         if project_id is not None:
             await existing_project(self._storage.projects, project_id)
         check_grants_fit(grants, project_id=project_id, system=None)
+        check_reason(grants, None)  # the server's keys go on afterwards, with a reason
         state = await self._reader.whole()
         now = self._clock.now()
         group = Group(

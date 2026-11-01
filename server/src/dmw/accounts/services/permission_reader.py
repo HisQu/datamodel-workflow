@@ -6,8 +6,9 @@
 groups around them, the project's inclusions of those, and their item curations; every
 permission check uses it.
 
-The installation's Administrators are the accounts whose role is administrator (one owner,
-the account, which sessions carry); Everyone is every account. Neither has member records.
+The installation's Administrators are the accounts whose role is administrator, the
+installation's own included (one owner, the account, which sessions carry); Everyone is every
+account. Neither has member records.
 """
 
 from __future__ import annotations
@@ -46,10 +47,10 @@ class PermissionReader:
         permissions = await storage.group_permissions.list_all()
         administrators = _administrators(permissions)
         if administrators is not None:
+            installation = await storage.users.find_installation()
+            accounts = [*await storage.users.list_all(), *([installation] if installation else [])]
             members[administrators] = frozenset(
-                user.id
-                for user in await storage.users.list_all()
-                if user.account_role is AccountRole.ADMINISTRATOR
+                user.id for user in accounts if user.account_role is AccountRole.ADMINISTRATOR
             )
         return PermissionState(
             groups={group.id: group for group in groups},
