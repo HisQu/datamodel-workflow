@@ -83,7 +83,7 @@ def test_a_missing_permission_carries_what_module_a_says_would_open_it() -> None
     """Spec: GS-8 and SOT-02 slice 3. A permission the reader lacks is module A's one refusal,
     `missing_permission`, about the viewer, with A's remedy; the Run's own refusals carry none."""
     remedy = AccessRemedy(
-        needs="comment", holders=["Contributors"], deciders=["Ada Fictional"], can_request=True
+        needs="view", holders=["Contributors"], deciders=["Ada Fictional"], can_request=True
     )
     view = fold_path(_live_with_open_turn().entries, OUTLINE, first_own_number=1)
     permissions = ViewerPermissions(may_comment=False, may_propose=True, comment_remedy=remedy)

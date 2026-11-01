@@ -326,7 +326,7 @@ class _OnlyHostComments:
 
 
 _ASK_THE_HOST = AccessRemedy(
-    needs="comment", holders=["Contributors"], deciders=["Host Fictional"], can_request=True
+    needs="view", holders=["Contributors"], deciders=["Host Fictional"], can_request=True
 )
 
 

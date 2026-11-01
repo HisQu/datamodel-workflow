@@ -6,6 +6,7 @@ may give only what its actor may give. Pure: no database. Fictional names only."
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -16,8 +17,6 @@ from dmw.accounts.domain.group_management import (
     scope_list,
     ungivable,
 )
-from dmw.accounts.domain.groups import Group, GroupName
-from dmw.accounts.domain.identifiers import GroupId
 from dmw.accounts.domain.permission_sets import (
     INSTALLATION_PERMISSIONS,
     Grant,
@@ -28,67 +27,22 @@ from dmw.accounts.domain.permission_sets import (
 )
 from dmw.accounts.domain.permission_state import (
     GroupInclusion,
-    GroupOrder,
-    GroupPermissions,
-    PermissionState,
 )
 from dmw.accounts.domain.values import ItemKindName
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
+from tests.accounts.permission_groups.state_builder import ACTOR, AT, ScopeBuilder
 
-AT = datetime(2026, 11, 1, tzinfo=UTC)
-ACTOR = UserId.generate()
+if TYPE_CHECKING:
+    from dmw.accounts.domain.identifiers import GroupId
+
 TOOL = ItemKindName("tool")
 
 
-class _Scope:
-    """Builds one state: groups with their sets, members and orders."""
-
-    def __init__(self) -> None:
-        self.state = PermissionState(
-            groups={}, permissions={}, members={}, inclusions={}, orders={}
-        )
-
-    def group(
-        self,
-        name: str,
-        *grants: Permission,
-        project: ProjectId | None = None,
-        parent: GroupId | None = None,
-        system: SystemGroup | None = None,
-        people: tuple[UserId, ...] = (),
-    ) -> GroupId:
-        group = Group(
-            id=GroupId.generate(),
-            name=GroupName(name),
-            project_id=project,
-            parent_id=parent,
-            created_by=ACTOR,
-            created_at=AT,
-        )
-        self.state = self.state.with_group(
-            group,
-            GroupPermissions(
-                group_id=group.id,
-                project_id=project,
-                system=system,
-                grants=grants_of(*grants),
-                changed_by=ACTOR,
-                changed_at=AT,
-            ),
-        ).with_members(group.id, people)
-        return group.id
-
-    def order(self, project: ProjectId | None, *group_ids: GroupId) -> None:
-        self.state = self.state.with_order(
-            GroupOrder(project_id=project, group_ids=group_ids, revision=1)
-        )
-
-
-def _project_with_ranks() -> tuple[_Scope, ProjectId, dict[str, GroupId], dict[str, UserId]]:
+def _project_with_ranks() -> tuple[ScopeBuilder, ProjectId, dict[str, GroupId], dict[str, UserId]]:
     project = ProjectId.generate()
     people = {name: UserId.generate() for name in ("ada", "lea", "rob", "tim")}
-    scope = _Scope()
+    scope = ScopeBuilder()
     groups = {
         "administrators": scope.group(
             "Administrators",
@@ -166,7 +120,7 @@ def test_taking_someone_out_needs_their_highest_group_below_ones_own() -> None:
 
 
 def test_the_installation_list_pins_its_ends_and_keeps_children_below_parents() -> None:
-    scope = _Scope()
+    scope = ScopeBuilder()
     everyone = scope.group("Everyone", system=SystemGroup.EVERYONE)
     historians = scope.group("Historians")
     administrators = scope.group("Administrators", system=SystemGroup.ADMINISTRATORS)
@@ -200,7 +154,7 @@ def test_a_reorder_moves_only_groups_below_ones_highest() -> None:
 
 
 def test_a_reorder_keeps_a_child_right_below_its_parent() -> None:
-    scope = _Scope()
+    scope = ScopeBuilder()
     historians = scope.group("Historians")
     students = scope.group("Students", parent=historians)
     editors = scope.group("Editors")
@@ -279,7 +233,7 @@ def test_what_someone_holds_already_is_no_new_grant() -> None:
 
 
 def test_an_included_groups_off_here_takes_its_grant_away_in_that_project_only() -> None:
-    scope = _Scope()
+    scope = ScopeBuilder()
     historian = UserId.generate()
     historians = scope.group("Historians", Permission.VIEW, Permission.PROPOSE, people=(historian,))
     here, elsewhere = ProjectId.generate(), ProjectId.generate()
@@ -304,7 +258,7 @@ def test_an_included_groups_off_here_takes_its_grant_away_in_that_project_only()
 
 
 def test_installation_permissions_are_held_through_installation_groups_only() -> None:
-    scope = _Scope()
+    scope = ScopeBuilder()
     project = ProjectId.generate()
     person = UserId.generate()
     scope.group("Creators", Permission.CREATE_PROJECTS, people=(person,))
@@ -321,7 +275,6 @@ def test_installation_permissions_are_held_through_installation_groups_only() ->
 
 
 def test_a_past_curator_may_view_through_everyone() -> None:
-    from datetime import UTC, datetime  # noqa: PLC0415 - this test's own clock
 
     from dmw.accounts.domain.permission_history import ProjectPermissions  # noqa: PLC0415
     from dmw.kernel.ids import ItemId  # noqa: PLC0415
@@ -339,7 +292,6 @@ def test_a_past_curator_may_view_through_everyone() -> None:
 
 
 def test_a_past_item_curator_in_no_group_may_view_through_everyone() -> None:
-    from datetime import UTC, datetime  # noqa: PLC0415 - this test's own clock
 
     from dmw.accounts.domain.identifiers import CuratorAssignmentId  # noqa: PLC0415
     from dmw.accounts.domain.permission_history import (  # noqa: PLC0415

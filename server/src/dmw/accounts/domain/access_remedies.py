@@ -149,7 +149,8 @@ def offered_groups(
     decider: Person,
 ) -> tuple[Offer, ...]:
     """The groups among `holders` the decider may put the requester into, the one that adds
-    least first (least privilege), then in the list's order."""
+    least first (least privilege); of two that add as much, the one lower in the list, which
+    ranks groups."""
     offers: list[tuple[int, Offer]] = []
     for index, group_id in enumerate(holders):
         if requester in state.members.get(group_id, frozenset()):
@@ -168,7 +169,7 @@ def offered_groups(
             for scoped in added
         ):
             offers.append((index, Offer(group_id=group_id, adds=added)))
-    ranked = sorted(offers, key=lambda offer: (len(offer[1].adds), offer[0]))
+    ranked = sorted(offers, key=lambda offer: (len(offer[1].adds), -offer[0]))
     return tuple(offer for _, offer in ranked)
 
 
