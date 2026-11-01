@@ -133,6 +133,9 @@ class InstallationSettingsValuesBody(RequestBody):
         description="The IDs of the installation groups every new account joins when it first "
         "becomes active (F133, built provisionally)."
     )
+    access_requests: bool = Field(
+        description="People may ask for a permission they lack where they meet the refusal (GS-8)."
+    )
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
@@ -142,6 +145,7 @@ class InstallationSettingsValuesBody(RequestBody):
             new_projects=ProjectRulesBody.of(settings.new_projects),
             deleted_project_restore_days=settings.deleted_project_restore_days,
             new_account_groups=sorted(str(group) for group in settings.new_account_groups),
+            access_requests=settings.access_requests,
         )
 
     def domain(self) -> InstallationSettings:
@@ -154,6 +158,7 @@ class InstallationSettingsValuesBody(RequestBody):
             server_key_groups=frozenset(),
             deleted_project_restore_days=self.deleted_project_restore_days,
             new_account_groups=frozenset(GroupId.parse(group) for group in self.new_account_groups),
+            access_requests=self.access_requests,
         )
 
 

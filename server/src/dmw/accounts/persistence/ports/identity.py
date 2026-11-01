@@ -64,6 +64,10 @@ class UserRecords(Protocol):
         a seed's placeholder, nor the installation's."""
         ...
 
+    async def list_joinable(self) -> list[User]:
+        """Every account `find_joinable` finds, by email."""
+        ...
+
     async def find_suggestions(
         self, query: SuggestionQuery, *, excluding: Iterable[UserId], limit: int
     ) -> list[User]:

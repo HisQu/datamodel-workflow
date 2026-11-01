@@ -13,6 +13,7 @@ it; the API checks permissions before calling them.
 
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.system_clock import SystemClock
+from dmw.accounts.domain.access_remedies import AccessAction
 from dmw.accounts.domain.access_views import ListedGroup, OfferedAccess
 from dmw.accounts.domain.assessment import AccessDecision, AccessRefusal, AllowedBy, Block
 from dmw.accounts.domain.avatars import (
@@ -201,6 +202,7 @@ __all__ = [
     "REASON_MAXIMUM_LENGTH",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
+    "AccessAction",
     "AccessDecision",
     "AccessListView",
     "AccessRefusal",

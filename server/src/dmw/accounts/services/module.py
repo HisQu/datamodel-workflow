@@ -17,6 +17,7 @@ from dmw.accounts.external_connections import ExternalConnections, build_externa
 from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.services.access_control import AccessControl
 from dmw.accounts.services.access_lists import AccessListService
+from dmw.accounts.services.access_requests.remedies import AccessRemedies
 from dmw.accounts.services.avatars import AvatarService
 from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
 from dmw.accounts.services.companion_login import CompanionLoginService
@@ -196,6 +197,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         projects=storage.projects,
         users=storage.users,
         curator_assignments=storage.curator_assignments,
+        remedies=AccessRemedies(reader, users=storage.users, installed=installed),
     )
     legacy_access = LegacyAccessControl(
         storage.memberships,

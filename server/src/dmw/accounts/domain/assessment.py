@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from dmw.accounts.domain.permission_sets import (
     ADMINISTRATOR_ACTIONS_IN_EVERY_PROJECT,
@@ -34,6 +34,7 @@ from dmw.accounts.domain.permissions import (
     resource_kind_of,
 )
 from dmw.accounts.domain.project_lifecycle import ProjectState
+from dmw.kernel.action_decisions import DecisionRefusal, PermissionRefusal, RefusalConcern
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -61,12 +62,19 @@ class ProjectFacts:
     """DMW's own project: never deleted, changed only by DMW's updates (ADR-0037 D5)."""
 
 
-class Block(StrEnum):
-    """What stops an action whatever anyone holds."""
+class Block(DecisionRefusal):
+    """What stops an action whatever anyone holds: module A's own refusal codes, which only
+    it serves (SOT-02 slice 3). A missing grant is the kernel's `PermissionRefusal`."""
 
     PROJECT_NOT_ACTIVE = "project_not_active"
     NOT_DELETABLE = "not_deletable"
     DMW_CORE = "dmw_core"
+
+    @property
+    @override
+    def concern(self) -> RefusalConcern:
+        """Where the project is, not who the person is: the action isn't offered."""
+        return RefusalConcern.STATE
 
 
 class AllowedBy(StrEnum):
@@ -87,6 +95,11 @@ class AccessRefusal:
     def __post_init__(self) -> None:
         if (self.block is None) is (self.missing is None):
             raise _defect(reason="A refusal is a block or a missing grant, exactly one.")
+
+    @property
+    def code(self) -> Block | PermissionRefusal:
+        """The code every module serves (SOT-02): the block, or a missing permission."""
+        return self.block if self.block is not None else PermissionRefusal.MISSING_PERMISSION
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

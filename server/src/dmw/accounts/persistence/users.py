@@ -249,6 +249,13 @@ class UserRepository:
         document = await self._collection.find_one({"_id": user_id.value, **_may_join_projects()})
         return _user_from(_UserDocument.from_document(document)) if document is not None else None
 
+    async def list_joinable(self) -> list[User]:
+        """Every account that may be added to a project (`_may_join_projects`), by email."""
+        documents = await self._collection.find_many(
+            _may_join_projects(), sort=(("email", SortDirection.ASCENDING),), limit=None
+        )
+        return [_user_from(_UserDocument.from_document(document)) for document in documents]
+
     async def find_suggestions(
         self, query: SuggestionQuery, *, excluding: Iterable[UserId], limit: int
     ) -> list[User]:
