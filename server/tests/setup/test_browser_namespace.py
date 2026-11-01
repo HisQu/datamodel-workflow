@@ -25,12 +25,13 @@ if TYPE_CHECKING:
 browser_namespace: ModuleType = importlib.import_module("browser_namespace")
 PAGE: Final = b"A fictional page"
 SAID: Final = "The browser's network: "
-# A run in a process of its own, its relay's folder in `short`, its driver sleeping until stopped.
+# A run in a process of its own, its relay's folder in `short`, its driver waiting until a signal
+# stops it, so only the test's SIGTERM ends it (Sol r5).
 STOPPED_RUN: Final = (
     "import sys; sys.path.insert(0, sys.argv[1]); import browser_namespace; "
     "browser_namespace.SHORT_FOLDER = sys.argv[2]; "
     "sys.exit(browser_namespace.main("
-    "['run', '--port', '8080', '--', sys.executable, '-c', 'import time; time.sleep(30)']))"
+    "['run', '--port', '8080', '--', sys.executable, '-c', 'import signal; signal.pause()']))"
 )
 STOP_SECONDS: Final = 30
 
@@ -89,23 +90,25 @@ def test_a_stopped_run_leaves_no_relay_folder() -> None:
         # most 107 bytes, which pytest's tmp_path on a fleet host outgrows.
         short = Path(tempfile.mkdtemp(prefix="dmw-nst-", dir=browser_namespace.SHORT_FOLDER))
         scripts = str(browser_namespace.THIS_SCRIPT.parent)
-        run = subprocess.Popen(  # noqa: S603 - this test's own command
-            [sys.executable, "-c", STOPPED_RUN, scripts, str(short)],
-            stderr=subprocess.PIPE,
-            text=True,
-            start_new_session=True,
-        )
         try:
-            assert run.stderr is not None
-            said = run.stderr.readline()
-            if run.poll() is None:
-                os.killpg(run.pid, signal.SIGTERM)
-            code = run.wait(timeout=STOP_SECONDS)
-            left = sorted(entry.name for entry in short.iterdir())
+            # The context closes the child's stderr and waits for it, also when the test fails.
+            with subprocess.Popen(  # noqa: S603 - this test's own command
+                [sys.executable, "-c", STOPPED_RUN, scripts, str(short)],
+                stderr=subprocess.PIPE,
+                text=True,
+                start_new_session=True,
+            ) as run:
+                try:
+                    assert run.stderr is not None
+                    said = run.stderr.readline()
+                    if run.poll() is None:
+                        os.killpg(run.pid, signal.SIGTERM)
+                    code = run.wait(timeout=STOP_SECONDS)
+                    left = sorted(entry.name for entry in short.iterdir())
+                finally:
+                    if run.poll() is None:
+                        os.killpg(run.pid, signal.SIGKILL)
         finally:
-            if run.poll() is None:
-                os.killpg(run.pid, signal.SIGKILL)
-                run.wait()
             shutil.rmtree(short, ignore_errors=True)
 
         assert said.startswith(SAID), said
