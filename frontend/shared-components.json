@@ -399,6 +399,116 @@
       "check": "request-lifecycle",
       "file": "session/SessionProvider.tsx",
       "reason": "Session bootstrap creates a private controller while the session machine is checking, then dispatches found, missing or failed. shared/loading/useLoad should own that read and cancellation; SessionProvider keeps the session state machine and CSRF synchronization."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/changeSets/ChangeSetPicker.tsx",
+      "reason": "After the change-set choices load, an empty available list produces a private noOpenChangeSets paragraph. EmptyState size=small in ui/feedback replaces it; the picker keeps its existing/new change-set choice and loading state."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/discussion/DiscussionPanel.tsx",
+      "reason": "The discussion is empty only when both its comments and issues are empty, then returns an extra-small discussion.empty paragraph. EmptyState size=small in ui/feedback replaces that combined-empty branch; issue and comment rendering stays here."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/memories/MemoryCatalogue.tsx",
+      "reason": "The loaded memory catalogue renders memories.empty in its own paragraph before the nonempty list. EmptyState in ui/feedback replaces that loaded-empty presentation while the catalogue keeps its memory controls and refresh lifecycle."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/ontology/browse/TermSearch.tsx",
+      "reason": "A successful term search with no results renders a padded search.none paragraph inside the dropdown. EmptyState in ui/feedback takes the same text and padding; term selection and the dropdown stay with TermSearch."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/ontology/term/TermStatementList.tsx",
+      "reason": "The statement section returns emptyText only when stored statements and staged additions are empty and no new editor is open. EmptyState in ui/feedback replaces the paragraph under that same compound guard, preserving the in-progress statement editor."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/processAuthoring/similar/SimilarItemsPanel.tsx",
+      "reason": "The loaded similar-items panel renders a small status paragraph when its item list is empty. EmptyState size=small in ui/feedback replaces that message, preserving its status announcement and the panel's retry control."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/processAuthoring/similar/UseInWorkflow.tsx",
+      "reason": "The use-in-Workflow dialog renders noWorkflows after its Workflow choices load empty. EmptyState in ui/feedback replaces that paragraph inside ModalShell; the dialog retains its item name and choice actions."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/reviews/bulk/BulkDecisions.tsx",
+      "reason": "Bulk review says nothing is available only when both markable and keepable lists are empty. EmptyState in ui/feedback replaces that compound-empty paragraph; the two decision checklists remain with BulkDecisions."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/reviews/conflicts/ConflictsPanel.tsx",
+      "reason": "A completed conflict check with no findings renders a private conflicts.none paragraph, separate from the not-run message. EmptyState in ui/feedback replaces the no-findings branch while conflict reruns and level grouping stay here."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/reviews/context/ReviewRequests.tsx",
+      "reason": "The review-request list renders requests.none when the shown list is empty and the request form is closed. EmptyState in ui/feedback replaces that paragraph under the same guard; opening the form must still suppress it."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/sources/connections/SourceConnections.tsx",
+      "reason": "Loaded source connections show connections.empty in a private paragraph; a separate early return hides the section from readers who cannot add a connection. EmptyState in ui/feedback replaces only the visible empty-list message, preserving that permission guard."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/sources/sidebar/SourcesSidebar.tsx",
+      "reason": "The sidebar says allHidden only when corpora were loaded but none are shown. EmptyState size=small in ui/feedback replaces the padded paragraph beside ShownCorporaChoice; the visibility choice remains the next action."
+    },
+    {
+      "check": "empty-state",
+      "file": "features/workflowSaving/SaveAsWorkflowDialog.tsx",
+      "reason": "The save-as-Workflow dialog renders workflowSaving.nothing after its candidate entries load empty. EmptyState in ui/feedback replaces that paragraph while the dialog keeps its fields and candidate selection."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/batches/BatchPage.tsx",
+      "reason": "A three-second interval refreshes the batch only in planned, running or paused states. shared/loading/ should own reusable polling lifecycle around the existing useLoad refresh; BatchPage keeps the active-state policy and batch controls."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/connectors/setup/useConnectorSetup.ts",
+      "reason": "useRefreshWhile owns the visibility-aware interval reused by setup and the PC list, with fast waiting and slower idle periods. Move this reusable polling helper to shared/loading/ in CP-07; connector setup keeps the guide phase and polling frequency decisions."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/importProposals/ReviewWorking.tsx",
+      "reason": "The one-second interval updates elapsed seconds in the impact-review working message and makes no request. ReviewWorking owns this display clock; shared/loading/useLoad remains the owner of HTTP request lifetimes, so this named UI-clock exception stays."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/sources/connections/SourceConnections.tsx",
+      "reason": "The connection list refreshes its useLoad result every five seconds while the document is visible. shared/loading/ should own that reusable poll scheduling in CP-07; SourceConnections keeps its visibility policy, connection statuses and update action."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/sources/import/ImportRunStatus.tsx",
+      "reason": "Import handoff polls every three seconds while visible until a Thread or failure settles the wait. shared/loading/ should own reusable polling around useLoad; ImportRunStatus keeps the settle condition and consume-once onStarted handoff."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/composer/TurnControls.tsx",
+      "reason": "Elapsed updates its local clock each second to display time since the turn was requested or began waiting for a slot. TurnControls owns that display clock; cancellation already uses shared/state/useSubmission, and shared/loading/useLoad owns data reads."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/hosting/HostingLine.tsx",
+      "reason": "OwnHosting refreshes connector and automatic-host facts every fifteen seconds while the Thread is not live and the document is visible. shared/loading/ should own reusable polling around useLoad; HostingLine retains the live-state policy and host choice."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "features/threads/hosting/RefreshFactsButton.tsx",
+      "reason": "After its useSubmission action succeeds, the button reloads route options every three seconds, at most twenty times, until a newer connector report arrives. shared/loading/ should own reusable bounded polling; RefreshFactsButton retains its report-arrival and reload-limit decisions."
+    },
+    {
+      "check": "request-lifecycle",
+      "file": "serverStatus/NewerBuildNotice.tsx",
+      "reason": "The visible tab checks for a newer served app build every five minutes and on focus, alongside the app-build event listener. NewerBuildNotice and serverStatus/appBuild own that update-notice policy; reusable request/poll lifecycle belongs in shared/loading/ under CP-07."
     }
   ],
   "checks": [
