@@ -205,6 +205,12 @@
     },
     "permission_denied": {
       "message": "Your role does not allow this in this project. Ask a project administrator if you need it.",
+      "reasons": {
+        "project_access_ended": {
+          "message": "The turn ended because its host may no longer read this project. A project administrator can give the access back.",
+          "title": "The host lost access to this project"
+        }
+      },
       "title": "Not allowed"
     },
     "permission_profile_unknown": {

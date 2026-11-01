@@ -45,13 +45,17 @@ COMPLETION_WAIT_SECONDS: Final = 30
 
 
 @pytest.fixture
-def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
+def api_world(tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[ApiWorld]:
     settings = mongo_test_settings(
         tmp_path,
         extra_configuration=(
             f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
         ),
     )
+    if limit := getattr(request, "param", None):
+        settings = settings.model_copy(
+            update={"content": settings.content.model_copy(update={"maximum_listed_items": limit})}
+        )
     try:
         with TestClient(create_app(settings)) as client:
             yield build_api_world(client)
@@ -106,6 +110,17 @@ def _started_turn(world: ApiWorld, connector: WebSocketTestSession) -> dict[str,
     start = receive_until(connector, "turn.start")["payload"]
     assert isinstance(start, dict)
     return start
+
+
+@pytest.mark.parametrize("api_world", [100], indirect=True)
+def test_mcp_key_lookup_below_the_old_page_size(api_world: ApiWorld) -> None:
+    """Spec: SOT-10a: a bound key resolves when maximum_listed_items is below 200."""
+    with connected_connector(api_world) as connector:
+        start = _started_turn(api_world, connector)
+        token = str(at(start, "mcp", "token"))
+        read = _tool(api_world, token, "read_source_text", {"reference": "1/1"})
+        assert read["isError"] is False, read
+        assert at(read, "structuredContent", "text") == ENTRY
 
 
 def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) -> None:

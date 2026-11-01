@@ -353,7 +353,7 @@ An agent reviews a change set, or answers the review of its own, without the rev
 | `search_corpus` | B `corpus_search.search([corpus version], query, segment type, limit)` behind the `CorpusSearch` port: MongoDB Search by default, SQLite FTS5 in light mode (D-16), each index built on first use from the document blobs and reused for unchanged blobs | yes |
 | `search_ontology_terms`, `read_ontology_slice` | B `ontology.search_terms`, `ontology.slice(content version, IRIs, depth, walk)` over the canonical RDF items (content D-9) and the schema graph (D-15) | yes |
 | `select_ontology_slice` | B `term_alignments.trigger_properties(content version)`, then `ontology.select_slice(content version, request, triggers)` (content D-19) | yes |
-| `read_competency_questions` | B `project_content.list_items` and `open_item` for competency questions, filtered | filter only |
+| `read_competency_questions` | B `project_content.iter_items` in listing order and `open_item` for competency questions, filtered | filter only |
 | `search_threads`, `read_thread_entries` | C `search.search_threads`, `threads.read_entries` | in C |
 | `propose_change_set` | B `project_change_sets.propose_change_set` and `commit_item_edits`, with `ReplaceItem.expected_version` and a new `PatchRdfItem` edit | the two edit changes |
 | `run_checks` | B `project_change_sets.run_checks` | no |
@@ -474,8 +474,8 @@ methods, and a library would bring a session layer DMW does not use.
   `patch_rdf`, `remove`, as in `POST /content/change-sets/{id}/commits`), so one concept
   has one shape. `description` is stored on the change set it opens and returned as
   `change_set.description` by the HTTP API (RGC-18); adding a commit keeps it.
-- `read_source_text` resolves a document key by paging through the corpus version's
-  listing: module B has no lookup by key yet.
+- `read_source_text` resolves a document key through B's `corpora.find_document_by_key`,
+  which pages the corpus version's listing by `content.maximum_listed_items`.
 - A call is recorded only when the session has an open turn; a call refused with
   `no_active_turn` has no turn to belong to. Refused calls of an open turn are recorded
   with their problem code.

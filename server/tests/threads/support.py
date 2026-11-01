@@ -54,7 +54,7 @@ from tests.threads.fictional_threads import (
     one_step_workflow,
 )
 from tests.threads.knowledge_support import FakeKnowledgeIntake
-from tests.threads.removed_projects import FakeRemovedProjects
+from tests.threads.removed_projects import FakeProjectReaders, FakeRemovedProjects
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
@@ -221,6 +221,7 @@ class World:
     curation: FakeCuration
     memory_permissions: FakeMemoryPermissions
     removed_projects: FakeRemovedProjects
+    project_readers: FakeProjectReaders
     project_id: ProjectId
     host: UserId
     connector_id: ConnectorId
@@ -251,6 +252,7 @@ class World:
             result_curation=self.curation,
             memory_permissions=self.memory_permissions,
             removed_projects=self.removed_projects,
+            project_readers=self.project_readers,
         )
 
     def settings(self) -> ThreadSettings:
@@ -349,6 +351,7 @@ async def build_world(
         curation = FakeCuration()
         memory_permissions = FakeMemoryPermissions()
         removed_projects = FakeRemovedProjects()
+        project_readers = FakeProjectReaders()
         connector_id = ConnectorId.generate()
         identity.connectors[connector_id] = host
         threads = build_threads_module(
@@ -369,6 +372,7 @@ async def build_world(
             result_curation=curation,
             memory_permissions=memory_permissions,
             removed_projects=removed_projects,
+            project_readers=project_readers,
         )
         await threads.ensure_storage_ready()
         return World(
@@ -384,6 +388,7 @@ async def build_world(
             curation=curation,
             memory_permissions=memory_permissions,
             removed_projects=removed_projects,
+            project_readers=project_readers,
             project_id=project_id,
             host=host,
             connector_id=connector_id,
