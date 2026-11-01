@@ -2277,3 +2277,10 @@ the project's administrators grant it by picking a group):
 About 03:17:
 
 > single source of truth design overall could be improved i feel
+
+About 03:54, answering the orchestrator's three numbered items on permissions revision 3 (1: sign off the model as
+a whole, with its spec and ADR changes, built in slices with the stored model and its migration first; 2: PD-3 (b),
+a project narrows an installation group per permission, "as in the installation", "on here" or "off here"; 3: the
+deploy doesn't wait for the redesign):
+
+> signing off the recommendationd on perm changes
