@@ -70,6 +70,7 @@ from typing import TYPE_CHECKING, Final
 
 from one_owner_docker import docker_label_sites
 from one_owner_python import PYTHON_REGEX_CALLS, version_reference_sites
+from one_owner_server import SERVER_RULES
 from ratchet_baseline import Baseline, Baselined, compare
 
 if TYPE_CHECKING:
@@ -427,6 +428,7 @@ RULES: Final = (
         ),
         sites=docker_label_sites,
     ),
+    *(Rule(*rule) for rule in SERVER_RULES),
 )
 
 

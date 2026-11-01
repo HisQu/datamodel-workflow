@@ -1,0 +1,181 @@
+"""W-01's server ownership patterns; check_one_owner owns traversal and baseline policy.
+
+Line patterns carry the original ratchet's deliberately narrow syntactic witnesses.
+Write routes are inventoried, including step adapters: ADR-0026-D6 requires each write
+to act through a step command or have a reason, and syntax alone cannot prove delegation.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+import tomllib
+from functools import cache
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    type Sites = Callable[[Path], Iterator[int]]
+
+
+def _lines(pattern: str) -> Sites:
+    compiled = re.compile(pattern)
+
+    def sites(path: Path) -> Iterator[int]:
+        if path.suffix == ".py":
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if not line.lstrip().startswith("#") and compiled.search(line):
+                    yield number
+
+    return sites
+
+
+def _tree(path: Path) -> ast.Module | None:
+    if path.suffix != ".py":
+        return None
+    try:
+        return ast.parse(path.read_bytes(), filename=str(path))
+    except SyntaxError:
+        return None  # The server's syntax checks own malformed Python.
+
+
+def corpus_paging_sites(path: Path) -> Iterator[int]:
+    """A list_documents call in a loop or comprehension, counted once per source line."""
+    tree = _tree(path)
+    loops = (ast.For, ast.AsyncFor, ast.While, ast.ListComp, ast.SetComp, ast.GeneratorExp)
+    lines = (
+        {
+            node.lineno
+            for loop in ast.walk(tree)
+            if isinstance(loop, loops)
+            for node in ast.walk(loop)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "list_documents"
+        }
+        if tree is not None
+        else set()
+    )
+    yield from sorted(lines)
+
+
+@cache
+def _setting_names(repository: Path) -> frozenset[str]:
+    defaults = repository / "server/src/dmw/kernel/configuration_defaults.toml"
+
+    def keys(table: dict[str, object]) -> Iterator[str]:
+        for key, value in table.items():
+            if isinstance(value, dict):
+                yield from keys(value)
+            else:
+                yield key.upper()
+
+    return frozenset(keys(tomllib.loads(defaults.read_text(encoding="utf-8"))))
+
+
+_UPPER_CONSTANT: Final = re.compile(
+    r"^\s*(?:export\s+)?(?:const\s+)?((?:MAXIMUM|MINIMUM|MAX|MIN|DEFAULT)_[A-Z0-9_]+)"
+    r"\s*(?::[^=]+)?=",
+    re.MULTILINE,
+)
+
+
+def config_default_copy_sites(path: Path) -> Iterator[int]:
+    if path.suffix not in {".py", ".ts", ".tsx", ".mjs"}:
+        return
+    repository = next(
+        (
+            folder
+            for folder in path.parents
+            if (folder / "server/src/dmw/kernel/configuration_defaults.toml").is_file()
+        ),
+        None,
+    )
+    if repository is not None:
+        names = _setting_names(repository)
+        text = path.read_text(encoding="utf-8")
+        for match in _UPPER_CONSTANT.finditer(text):
+            if match[1] in names:
+                yield text.count("\n", 0, match.start(1)) + 1
+
+
+def write_route_sites(path: Path) -> Iterator[int]:
+    tree = _tree(path)
+    if tree is not None:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and any(
+                isinstance(decorator, ast.Call)
+                and isinstance(decorator.func, ast.Attribute)
+                and decorator.func.attr in {"post", "put", "patch", "delete"}
+                for decorator in node.decorator_list
+            ):
+                yield node.lineno
+
+
+# These tuples become the check's existing Rule type; there is no parallel runner.
+SERVER_RULES: Final = (
+    (
+        "check-admission",
+        ("server/src",),
+        ("server/src/dmw/threads/services/output_checks/",),
+        "admit an output through services/output_checks/ (S-03)",
+        _lines(r"\b(?:model_problems|cannot_run_reason)\("),
+    ),
+    (
+        "merged-history",
+        ("server/src",),
+        (
+            "server/src/dmw/content/versioning/",
+            "server/src/dmw/content/services/project/project_content.py",
+            "server/src/dmw/content/services/change_sets/collection_versions.py",
+        ),
+        "read merged versions through the project-content or version-listing service (CP-12)",
+        _lines(r"\bfirst_parent_history\("),
+    ),
+    (
+        "scope-grammar",
+        ("server/src",),
+        ("server/src/dmw/content/",),
+        "ask B to resolve the source scope; only B reads the scope variants (CP-13)",
+        _lines(
+            r"\b(?:Corpus|Documents|Except|Intersection|Items|Metadata|SegmentRefs|Segments|Terms|Union)Scope\b"
+        ),
+    ),
+    (
+        "corpus-paging",
+        ("server/src/dmw/api",),
+        (),
+        "ask the corpus owner for what you need in one call; never page a corpus in a loop",
+        corpus_paging_sites,
+    ),
+    (
+        "config-default-copy",
+        ("tools", "frontend/src", "connector/src"),
+        (),
+        "read the setting from configuration_defaults.toml through the server (C-07, X-09)",
+        config_default_copy_sites,
+    ),
+    (
+        "sidecar-write",
+        ("server/src/dmw/content/git_host",),
+        (),
+        "write a git host sidecar through one persistence helper (CP-17)",
+        _lines(r"\.write_bytes\(|\b(?:os|temporary)\.replace\("),
+    ),
+    (
+        "seed-dynamic-import",
+        ("server/seed",),
+        (),
+        "a seed is data; load its code through the server's own loader (C-09)",
+        _lines(r"\bspec_from_file_location\("),
+    ),
+    (
+        "write-route",
+        ("server/src/dmw/api/routes/content", "server/src/dmw/api/routes/data"),
+        (),
+        "act through the step command (ADR-0026-D6), or list why the route writes beside it",
+        write_route_sites,
+    ),
+)
