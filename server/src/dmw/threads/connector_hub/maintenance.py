@@ -61,7 +61,8 @@ class HubMaintenance:
     async def sweep(self) -> None:
         await self._save_threads_after_grace()
         await self._fail_orphans()
-        await self._parts.results.recover(kept_only=True)
+        for thread_id in await self._parts.results.recover(kept_only=True):
+            await self._parts.runner.advance(thread_id)
         await self._send_again()
         await self._dispatch_queued()
 

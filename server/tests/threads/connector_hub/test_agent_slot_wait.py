@@ -295,7 +295,8 @@ async def test_a_waiting_turn_cancelled_while_its_failure_is_written_ends_as_wri
 ) -> None:
     """Spec: threads.md, Turn: a turn's result is decided once, on its record, before its
     entry; the final state follows that entry. Sol (turn order, R1-3): a participant cancels a
-    queued turn whose failure (its host may no longer read the project) is being written."""
+    queued turn whose failure the server is writing (outside the turn's delivery lane, as an
+    orphan's or a revoked connector's is)."""
     thread_id = await _free_thread(world)
     async with connected(world) as socket:
         queued = await _waiting(world, socket, thread_id)
@@ -305,15 +306,14 @@ async def test_a_waiting_turn_cancelled_while_its_failure_is_written_ends_as_wri
                 await world.threads.conversation.cancel_turn(thread_id, queued.turn_id, world.host)
 
         _before_its_result(monkeypatch, queued.turn_id, cancel)
-        world.project_readers.ended.add(world.host)
-        with contextlib.suppress(DmwError):
-            await world.threads.connector_hub.dispatch_thread(thread_id)
+        lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
+        await world.threads.results.fail(queued, lost)
     failed = await _record(world, str(queued.turn_id), TurnState.FAILED)
     (result,) = await _results(world, thread_id)
     assert failed.finished_entry is not None
     assert (result.outcome, result.provider_contact) == (TurnOutcome.FAILED, ProviderContact.NONE)
     assert result.problem is not None
-    assert result.problem.code == "permission_denied"
+    assert result.problem.code == "turn_interrupted"
 
 
 async def test_a_final_rejection_whose_result_is_not_written_is_recorded_at_startup(

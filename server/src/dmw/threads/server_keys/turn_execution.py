@@ -43,9 +43,12 @@ if TYPE_CHECKING:
 
 
 class TurnChannel(Protocol):
-    """How a turn speaks to the hub: one connector message at a time."""
+    """How a turn speaks to the hub: one connector message at a time; an answer to the
+    turn's `turn.start` names it (`in_reply_to`), as a connector's does."""
 
-    async def send(self, message_type: str, payload: dict[str, JsonValue]) -> None: ...
+    async def send(
+        self, message_type: str, payload: dict[str, JsonValue], *, in_reply_to: str | None = None
+    ) -> None: ...
 
 
 @dataclass(slots=True)

@@ -138,6 +138,9 @@ _TAKE_OVER = Lease(LeaseStep.TAKE_OVER, FencingToken(8), LATER)
         ),
         pytest.param(_claimed(completion=_run()), _TAKE_OVER, id="take-over-a-kept-result"),
         pytest.param(
+            _claimed(lease_token=FencingToken(9)), _TAKE_OVER, id="take-over-with-an-older-token"
+        ),
+        pytest.param(
             _turn(runs_on_server=True, completion=_run(TurnOutcome.CANCELLED)),
             Lease(LeaseStep.CLAIM, FencingToken(9), LATER),
             id="claim-a-cancelled-turn",

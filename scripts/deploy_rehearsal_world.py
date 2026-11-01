@@ -5,10 +5,12 @@ rehearsal with `--from` proves the Runs list on the data the deployed commit wro
 
 On the old stack: Ada and Konrad (sandbox_runner.accounts), and Ada's project of fictional Runs,
 one of each kind the Runs list shows: a saved Run with notes, a closed one, a Workflow Run that
-waits on its person step, and one whose Workflow completed. On the new stack: each Run's list
-line equals its overview. On either: the stored Thread and turn records by shape, counted
-inside the stack's own server container with its own settings, and on the new one what its
-`recover` wrote (its log). Fictional data only; standard library only, as the deploy scripts.
+waits on its person step, one whose Workflow completed, and one with two reply turns on no
+connector, one cancelled and one queued, so turn records are stored. On the new stack: each
+Run's list line equals its overview. On either: the stored Thread and turn records by shape,
+counted inside the stack's own server container with its own settings, and on the new one what
+its `recover` wrote (its log). Fictional data only; standard library only, as the deploy
+scripts.
 """
 
 from __future__ import annotations
@@ -175,8 +177,35 @@ def _staged_runs(session: _Session) -> dict[str, object]:
     }
     session.call("POST", f"/threads/{completed}/human-inputs", answer)
     _until_completed(session, completed)
-    runs = {"saved": saved, "closed": closed, "waiting": waiting, "completed": completed}
-    return {"project": project, "runs": runs}
+    turns = _start(session, project, "turns", None, latest)
+    cancelled = _reply_turn(session, turns, 0)
+    session.call("POST", f"/threads/{turns}/turns/{cancelled}/cancel")
+    staged_turns = [cancelled, _reply_turn(session, turns, 1)]
+    runs = {
+        "saved": saved,
+        "closed": closed,
+        "waiting": waiting,
+        "completed": completed,
+        "turns": turns,
+    }
+    return {"project": project, "runs": runs, "turns": staged_turns}
+
+
+def _reply_turn(session: _Session, thread_id: str, number: int) -> str:
+    """A reply turn to a fictional question, queued on no connector: its turn record is the
+    old stack's shape. A message the runner already answers with a turn needs no request."""
+    question = {
+        "text": f"A fictional question {number}?",
+        "mentions": [],
+        "client_message_id": f"rehearsal-question-{number}",
+    }
+    session.call("POST", f"/threads/{thread_id}/messages", question)
+    open_turn = _at(session.call("GET", f"/threads/{thread_id}"), "facts", "detail", "open_turn")
+    if isinstance(open_turn, dict) and isinstance(open_turn.get("turn_id"), str):
+        return str(open_turn["turn_id"])
+    request = {"kind": "reply", "client_request_id": f"rehearsal-reply-{number}"}
+    requested = session.call("POST", f"/threads/{thread_id}/turns", request)
+    return accounts.text_at(requested, "payload", "turn_id")
 
 
 def _start(session: _Session, project: str, name: str, workflow: str | None, version: str) -> str:

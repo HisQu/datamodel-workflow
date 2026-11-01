@@ -137,11 +137,16 @@ class ServerTurnRunner:
                     "retriable": False,
                     "problem": _problem(admitted, message_id),
                 },
+                in_reply_to=message_id,
             )
             return
         key, payer = admitted
         reserved = turn.limits.maximum_tool_rounds + 1
-        await channel.send("turn.accepted", {"turn_id": turn.turn_id, "attempt": turn.attempt})
+        await channel.send(
+            "turn.accepted",
+            {"turn_id": turn.turn_id, "attempt": turn.attempt},
+            in_reply_to=message_id,
+        )
         started_at = self._now()
         execution = _Execution(
             turn=turn,

@@ -271,6 +271,7 @@ def _lease(turn: TurnRecord, lease: Lease, now: datetime) -> TurnDecision:
         case LeaseStep.TAKE_OVER if (
             turn.state in _CLAIMED_STATES
             and turn.lease_token is not None
+            and lease.token > turn.lease_token
             and turn.lease_expires_at is not None
             and turn.lease_expires_at <= now
         ):

@@ -53,7 +53,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ConnectorId
+    from dmw.kernel.ids import ConnectorId, ThreadId
     from dmw.threads.domain.turn_control import KeepSource
     from dmw.threads.domain.turn_record import TurnCompletion, TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
@@ -284,13 +284,13 @@ class TurnResults:
         if waiting is not None:
             waiting.set()
 
-    async def recover(self, *, kept_only: bool = False) -> None:
+    async def recover(self, *, kept_only: bool = False) -> list[ThreadId]:
         """Complete what a stop or a failed write left: each record whose entry is in the log
-        gets its final write, each kept result is delivered. At startup every unfinished
-        record is read; a final one with neither an entry nor a kept result is left as it is
-        and reported, never given a result (Q-4). `kept_only`: the kept results alone, for
-        each maintenance sweep."""
-        completed = 0
+        gets its final write, each kept result is delivered; the Threads whose turns it
+        completed, to go on from them. At startup every unfinished record is read; a final
+        one with neither an entry nor a kept result is left as it is and reported, never given
+        a result (Q-4). `kept_only`: the kept results alone, for each maintenance sweep."""
+        completed: list[ThreadId] = []
         unresolved: list[str] = []
         for turn in await self._storage.turns.unfinished(kept_only=kept_only):
             try:
@@ -302,11 +302,11 @@ class TurnResults:
                 )
                 continue
             if delivered is not None:
-                completed += 1
+                completed.append(turn.thread_id)
             elif turn.state.is_final:
                 unresolved.append(str(turn.turn_id))
         if completed:
-            _logger.info("%s turn results completed after a stop", completed)
+            _logger.info("%s turn results completed after a stop", len(completed))
         if unresolved:
             _logger.warning(
                 "%s final turn records have no result entry and no kept result; they are left "
@@ -314,6 +314,7 @@ class TurnResults:
                 len(unresolved),
                 ", ".join(unresolved),
             )
+        return list(dict.fromkeys(completed))
 
     async def finished_entry(self, turn_id: TurnId, *, within_seconds: float) -> int | None:
         """The number of the turn's result entry once it is recorded, waiting at most
