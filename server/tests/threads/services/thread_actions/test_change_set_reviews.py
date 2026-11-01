@@ -395,6 +395,11 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
     change_set_id = ChangeSetId.parse(change_set.change_set_id)
     waiting = (await world.threads.runner.load(loaded.thread.thread_id)).view.open_human_step
     assert waiting is not None
+    # As a rerun leaves it: an earlier change set's subject still names the step, which now
+    # waits on another change set.
+    earlier = ChangeSetId.generate()
+    subjects = world.content.review_subjects
+    await subjects.claim(earlier, thread_id=loaded.thread.thread_id, step_key=waiting.step_key)
     with pytest.raises(DmwError) as elsewhere:
         await reviews.answer(
             loaded.thread.thread_id,
@@ -406,11 +411,12 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
             ),
             idempotency_key="human-input:route-other",
             actor=curator,
-            change_set_id=ChangeSetId.generate(),
+            change_set_id=earlier,
         )
     assert elsewhere.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION, (
         "a route decides only the change set it names"
     )
+    assert await reviews.subject_refusal(earlier) is StepRefusal.STEP_NOT_ANSWERABLE
     assert await reviews.subject_refusal(change_set_id) is None, "the step waits"
 
     entry = await reviews.answer_subject(
