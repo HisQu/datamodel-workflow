@@ -286,6 +286,30 @@ class CorpusService:
             )
         )
 
+    async def find_document_by_key(
+        self, corpus_version: CollectionVersionRef, key: str
+    ) -> DocumentVersion | None:
+        """Find a listed key at this version, opening only the matching document."""
+        await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
+
+        def find() -> VersionRef | None:
+            store = self._context.open_store(corpus_version.collection_id)
+            page_size = self._context.maximum_listed_items
+            offset = 0
+            while True:
+                page = list_documents(
+                    store, corpus_version=corpus_version, offset=offset, limit=page_size
+                )
+                for entry in page.documents:
+                    if entry.key == key:
+                        return entry.reference
+                offset += len(page.documents)
+                if not page.documents or offset >= page.total_document_count:
+                    return None
+
+        reference = await in_worker_thread(find)
+        return None if reference is None else await self.open_document(reference)
+
     async def search_entries(  # noqa: PLR0913 - one version and the page's terms
         self,
         corpus_version: CollectionVersionRef,

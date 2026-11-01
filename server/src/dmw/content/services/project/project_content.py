@@ -157,6 +157,19 @@ class ProjectContentService:
 
         return await in_worker_thread(read_page)
 
+    async def iter_items(self, version: CollectionVersionRef) -> AsyncIterator[ProjectItemEntry]:
+        """Every entry in listing order, in pages admitted by this service."""
+        offset = 0
+        while True:
+            page = await self.list_items(
+                version, offset=offset, limit=self._context.maximum_listed_items
+            )
+            for entry in page.items:
+                yield entry
+            offset += len(page.items)
+            if not page.items or offset >= page.total_item_count:
+                return
+
     async def iter_item_references(
         self, version: CollectionVersionRef, kind: ProjectItemKind
     ) -> AsyncIterator[VersionRef]:

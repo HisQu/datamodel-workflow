@@ -29,7 +29,6 @@ if TYPE_CHECKING:
     from dmw.content.public.process import RenderedSkill
     from dmw.threads import TurnSkill
 
-LISTING_PAGE: Final = 200
 SKILL_FILE: Final = "SKILL.md"
 PROCESS_KINDS: Final = tuple(kind for kind in ProjectItemKind if kind.is_process_definition)
 
@@ -266,26 +265,17 @@ class ListProcessItems(TypedTool[ListProcessItemsInput]):
         version = _content_version(context)
         kinds = frozenset(arguments.kinds or PROCESS_KINDS) & frozenset(PROCESS_KINDS)
         needle = (arguments.text or "").casefold()
-        items: list[ProcessItemSummary] = []
-        offset = 0
-        while True:
-            page = await context.content.project_content.list_items(
-                version, offset=offset, limit=LISTING_PAGE
+        items = [
+            ProcessItemSummary(
+                kind=entry.kind.value,
+                item_id=str(entry.item_id),
+                name=entry.name,
+                reference=str(entry.reference),
+                version=str(entry.reference.version),
             )
-            items.extend(
-                ProcessItemSummary(
-                    kind=entry.kind.value,
-                    item_id=str(entry.item_id),
-                    name=entry.name,
-                    reference=str(entry.reference),
-                    version=str(entry.reference.version),
-                )
-                for entry in page.items
-                if entry.kind in kinds and needle in entry.name.casefold()
-            )
-            offset += len(page.items)
-            if not page.items or offset >= page.total_item_count:
-                break
+            async for entry in context.content.project_content.iter_items(version)
+            if entry.kind in kinds and needle in entry.name.casefold()
+        ]
         return ToolResult(
             output=ListProcessItemsOutput(content_version=str(version), items=items),
             recorded_arguments={
