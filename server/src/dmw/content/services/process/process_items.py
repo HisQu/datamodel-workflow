@@ -30,7 +30,7 @@ from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.bindings_edits import bindings_after
 from dmw.content.project.edit_operations import CreateItem
-from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
@@ -53,6 +53,7 @@ from dmw.content.services.process.run_versions import flatten_in, run_reads, run
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -69,7 +70,7 @@ if TYPE_CHECKING:
     from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
-    from dmw.kernel.ids import ItemId, ProjectId, UserId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -288,7 +289,9 @@ class ProcessItemService(ItemResolution):
         `main`, split as the merge splits them (reviews.md R-3); `None` for an item that is
         no process item, a project with no content yet, or a draft that changes the project's
         pins: the checks read `main`'s, so only the review checks new ones. Only for a draft
-        `validate_definition` found no problem in."""
+        `validate_definition` found no problem in. A draft of an item `main` doesn't hold,
+        such as a library's Workflow edited in the project, is checked as the copy saving it
+        derives (ADR-0037), a new item: never as the library item in a second module."""
         collection = await self._project_content.find_project_content(project_id)
         if collection is None:
             return None
@@ -296,18 +299,34 @@ class ProcessItemService(ItemResolution):
 
         def checked() -> tuple[GitObjectId, ProcessItemVersion] | None:
             head = store.read_reference(self._context.main_branch)
+            if head is None:
+                return None
             draft = draft_version(
                 content,
                 item_id=item_id,
                 codec=self._context.item_files,
                 blob_id_of=store.blob_id_of,
             )
-            if head is None or draft is None:
+            if draft is None:
+                return None
+            if not any(
+                store.read_file(head, path) is not None
+                for path in item_paths(draft.content.item_kind, item_id)
+            ):
+                draft = draft_version(
+                    content,
+                    item_id=ItemId.generate(),
+                    codec=self._context.item_files,
+                    blob_id_of=store.blob_id_of,
+                )
+            if draft is None:
                 return None
             stored = bindings_at(
                 self._context, CollectionVersionRef(collection.collection_id, head), store
             )
-            after = bindings_after(stored, [CreateItem(draft.content, item_id=item_id)])
+            after = bindings_after(
+                stored, [CreateItem(draft.content, item_id=draft.reference.item_id)]
+            )
             if after.second or after.bindings != (None if stored is None else stored.bindings):
                 return None
             return head, draft
