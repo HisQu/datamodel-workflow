@@ -142,13 +142,28 @@ it("judges a saved Thread's LLM on the PC that offers it", async () => {
   expect(container.textContent).not.toContain("no longer offers");
 });
 
+const startStep = { stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } } as unknown as StepPlan;
+
 // Spec: Sol R1 S1 with W-07: the start form says the default once; a step only where it has its own LLM.
 it("says nothing on a start step that runs with the start's default but its host's button", async () => {
   const value = { projectId: "p", workflow: "w@1", contentVersion: "c@1", draft: { connectorId: "pc-b", route: modelA, stepRoutes: {} }, onDraftChange: () => undefined, disabled: false };
-  const step = { stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } } as unknown as StepPlan;
-  await render(createElement(StartRoutesContext.Provider, { value }, createElement(StartStepRoute, { plan: step })));
+  await render(createElement(StartRoutesContext.Provider, { value }, createElement(StartStepRoute, { plan: startStep })));
 
   expect(container.textContent).toBe("Own LLM for this step");
+});
+
+// Spec: R2-01 (SOT-06a) with CP-11: a step's own LLM picked while listed stays chosen once its ready agent lists no LLMs, since the server still runs it.
+it("keeps a start step's own LLM its agent no longer lists, as the server answers it", async () => {
+  const listsNone = { connectorId: "pc-b", state: "active", name: "Fictional PC B", device: { label: "Fictional PC B" }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [], reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([listsNone]);
+  // As the server: it answers the step's route the question names, offered or not; an unnamed one it can't.
+  vi.mocked(listStartRouteOptions).mockImplementation((question) => Promise.resolve("annotate" in (question.routes?.step_routes ?? {}) ? served(null) : { ...served(null), options: [] }));
+  const draft = { connectorId: "pc-b", route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, stepRoutes: { annotate: modelA } } as const;
+  await render(createElement(StartRoutesContext.Provider, { value: { projectId: "p", workflow: "w@1", contentVersion: "c@1", draft, onDraftChange: () => undefined, disabled: false } }, createElement(StartStepRoute, { plan: startStep })));
+
+  expect(container.textContent).toContain("model-a");
+  expect(container.textContent).not.toContain("no longer offers");
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
 });
 
 // Spec: Sol R2 S1: the row alone owns whether the picker is open; Cancel brings the step's button back.
