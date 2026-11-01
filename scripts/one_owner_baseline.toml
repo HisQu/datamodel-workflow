@@ -463,3 +463,34 @@ rule = "write-route"
 path = "server/src/dmw/api/routes/data/releases.py"
 count = 2
 reason = "Create release and publish to ResearchSpace call knowledge release/publication services directly; ADR-0026-D6 needs the Release knowledge data Workflow."
+
+# Round 1: prefix-free setting names, refreshed against origin/v2 e0c04903c.
+[[sites]]
+rule = "config-default-copy"
+path = "frontend/src/features/workflows/context/stepContext.ts"
+count = 1
+reason = "C-07/X-09: ESTIMATED_CHARACTERS_PER_TOKEN repeats threads.preparation.estimated_characters_per_token for step context estimates; obtain the server's configured estimate (value-aware coverage remains SOT-04)."
+
+[[sites]]
+rule = "config-default-copy"
+path = "tools/annual-reports/dmw_ar/fetch.py"
+count = 1
+reason = "Independent downloader timeout: TIMEOUT_SECONDS bounds annual-report PDF fetches, not data.researchspace.timeout_seconds, which bounds ResearchSpace preparation. Same leaf spelling, separate runtime and job; stays."
+
+[[sites]]
+rule = "config-default-copy"
+path = "tools/text-corpus/dmw_text_corpus/fetch.py"
+count = 1
+reason = "Independent downloader timeout: TIMEOUT_SECONDS bounds pinned example-text downloads, not data.researchspace.timeout_seconds. Same leaf spelling, separate runtime and job; stays."
+
+[[sites]]
+rule = "config-default-copy"
+path = "tools/researchspace-config/dmw_researchspace/identity.py"
+count = 1
+reason = "CLIENT_ID identifies ResearchSpace's local Hydra OIDC client; accounts.external_connections.github.client_id identifies a GitHub OAuth application. Different identities with the same leaf name; stays."
+
+[[sites]]
+rule = "config-default-copy"
+path = "tools/rg/dmw_rg/upload.py"
+count = 1
+reason = "REQUEST_TIMEOUT_SECONDS bounds Repertorium Germanicum upload requests in a standalone client. The server's identically named email, GitHub, hosting, LLM route, spend and export settings bound different requests; this client timeout stays."

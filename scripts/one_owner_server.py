@@ -65,18 +65,20 @@ def corpus_paging_sites(path: Path) -> Iterator[int]:
 def _setting_names(repository: Path) -> frozenset[str]:
     defaults = repository / "server/src/dmw/kernel/configuration_defaults.toml"
 
-    def keys(table: dict[str, object]) -> Iterator[str]:
+    def keys(table: dict[str, object], prefix: str = "") -> Iterator[str]:
         for key, value in table.items():
             if isinstance(value, dict):
-                yield from keys(value)
+                yield from keys(value, prefix + key.upper() + "_")
             else:
-                yield key.upper()
+                yield prefix + key.upper()
+                if "_" in key:  # Generic leaves (PATH, KIND, ENABLED) need their full path.
+                    yield key.upper()
 
     return frozenset(keys(tomllib.loads(defaults.read_text(encoding="utf-8"))))
 
 
 _UPPER_CONSTANT: Final = re.compile(
-    r"^\s*(?:export\s+)?(?:const\s+)?((?:MAXIMUM|MINIMUM|MAX|MIN|DEFAULT)_[A-Z0-9_]+)"
+    r"^\s*(?:export\s+)?(?:const\s+)?([A-Z][A-Z0-9_]*)"
     r"\s*(?::[^=]+)?=",
     re.MULTILINE,
 )
