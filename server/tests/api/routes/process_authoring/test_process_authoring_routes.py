@@ -152,13 +152,14 @@ def test_a_draft_is_validated_without_being_saved(client: TestClient) -> None:
     )
 
     assert before_content.status_code == 200, before_content.text
-    # A draft other than a Workflow has no step plans (WD-1+3 D-6).
+    # A draft other than a Workflow has no step plans or input fills (WD-1+3 D-6, F102 CP-04).
     assert before_content.json() == {
         "valid": True,
         "problems": [],
         "shapes": None,
         "plans": None,
         "declared_inputs": None,
+        "input_fills": None,
     }
     assert proposed.status_code == 201, proposed.text
     assert valid.status_code == 200, valid.text
@@ -168,6 +169,7 @@ def test_a_draft_is_validated_without_being_saved(client: TestClient) -> None:
         "shapes": None,
         "plans": None,
         "declared_inputs": None,
+        "input_fills": None,
     }
     assert dangling.status_code == 200, dangling.text
     assert not dangling.json()["valid"]

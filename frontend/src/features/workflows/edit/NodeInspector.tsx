@@ -27,8 +27,10 @@ interface NodeInspectorProps {
   declaredInputs: readonly WorkflowInputDeclaration[] | null;
   catalogue: ProcessCatalogue;
   ports: PortCatalogue;
-  /** Problems the server or the editor found on this step. */
+  /** Problems module B's check found on this step. */
   problems: readonly string[];
+  /** The bindings B's check refuses, as `<step key>.<slot>` (`editorProblems`). */
+  refusedBindings: ReadonlySet<string>;
   dispatch: (action: WorkflowDraftAction) => void;
   onEditStep: (reference: string) => void;
   onAskAgent: (reference: string, name: string, kind: "step" | "workflow") => void;
@@ -44,7 +46,7 @@ const DEFAULT_CHOICE = "default";
  * ask, remove. A default is given with the field a Run's start gives that input's value with
  * (WD-1+3 S4-G1), where module B plans the input as taking a value.
  */
-export default function NodeInspector({ projectId, draft, stepKey, plan, declaredInputs, catalogue, ports, problems, dispatch, onEditStep, onAskAgent }: NodeInspectorProps) {
+export default function NodeInspector({ projectId, draft, stepKey, plan, declaredInputs, catalogue, ports, problems, refusedBindings, dispatch, onEditStep, onAskAgent }: NodeInspectorProps) {
   const { t } = useTranslation();
   const headingId = useId();
   /** The input whose "Default value" the person chose and has given no value yet. */
@@ -104,7 +106,9 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
             const defaultable = planned !== null && planned.takesValue && (stored !== undefined || declaredInputs?.some((declaration) => declaration.destination === destination) === true);
             const showsDefault = bound === undefined && (hasDefault || choosingDefault === destination);
             const value = bound !== undefined ? `${bound.from_step}${SOURCE_SEPARATOR}${bound.part}` : showsDefault ? DEFAULT_CHOICE : "";
-            const valid = bound === undefined || offered.some((source) => source.from_step === bound.from_step && source.part === bound.part);
+            // B's check judges a binding, the fork point's too (F102 CP-04); the menu only offers what a drag would bind.
+            const valid = !refusedBindings.has(destination);
+            const offeredNow = bound === undefined || offered.some((source) => source.from_step === bound.from_step && source.part === bound.part);
             return (
               <div key={slot} className="space-y-1">
               <Field
@@ -136,7 +140,7 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
                   >
                     <option value="">{t("workflows.edit.unbound")}</option>
                     {defaultable || hasDefault ? <option value={DEFAULT_CHOICE}>{t("workflows.edit.defaultValue")}</option> : null}
-                    {valid ? null : <option value={value}>{t("workflows.edit.invalidBinding", { source: value })}</option>}
+                    {offeredNow ? null : <option value={value}>{valid ? value.replace(SOURCE_SEPARATOR, " · ") : t("workflows.edit.invalidBinding", { source: value })}</option>}
                     {offered.map((source) => (
                       <option key={`${source.from_step}.${source.part}`} value={`${source.from_step}${SOURCE_SEPARATOR}${source.part}`}>
                         {source.from_step} · {source.part}

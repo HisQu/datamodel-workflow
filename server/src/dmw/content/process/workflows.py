@@ -16,7 +16,8 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Final, Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
+from pydantic_core import InitErrorDetails
 
 from dmw.content.process.declarations.model import DeclaredWorkflowInputs
 from dmw.content.process.definition_values import (
@@ -136,7 +137,7 @@ class WorkflowContent(DefinitionModel):
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:
         earlier: set[str] = set()
-        for step in self.steps:
+        for index, step in enumerate(self.steps):
             if step.key in earlier:
                 message = f"step key '{step.key}' is used twice"
                 raise ValueError(message)
@@ -147,7 +148,14 @@ class WorkflowContent(DefinitionModel):
                         f"step '{step.key}' binds input '{slot}' to '{binding.from_step}', "
                         "which is not an earlier step"
                     )
-                    raise ValueError(message)
+                    # At the binding, so an editor marks the step that holds it (AU-6).
+                    details = InitErrorDetails(
+                        type="value_error",
+                        loc=("steps", index, "input_bindings", slot),
+                        input=binding.from_step,
+                        ctx={"error": ValueError(message)},
+                    )
+                    raise ValidationError.from_exception_data(type(self).__name__, [details])
             earlier.add(step.key)
         for name, export in self.exports.items():
             if export.from_step not in earlier:

@@ -11,6 +11,7 @@ from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBo
 from dmw.api.routes.content.reviews.merge_block_bodies import ShapeViolationsBody
 from dmw.content.public.process import (
     SELECTOR_MODELS,
+    InputFill,
     ModelUse,
     SelectorKind,
     ToolInput,
@@ -93,6 +94,12 @@ class DefinitionValidationResultBody(_Body):
         "none of them fills. An editor writes this list as it is and changes only an entry's "
         "`default`; null otherwise.",
     )
+    input_fills: dict[str, dict[str, InputFill]] | None = Field(
+        default=None,
+        description="For a Workflow draft that parses and flattens: what fills each input slot "
+        "of each step whose version reads, by step key, then slot: an earlier step's output, "
+        "the fork point, a Workflow input, a default, or nothing (`missing`); null otherwise.",
+    )
 
     @classmethod
     def of(
@@ -120,6 +127,9 @@ class DefinitionValidationResultBody(_Body):
             if draft is None
             else [StepPlanBody.of(plan, language) for plan in draft.plans],
             declared_inputs=None if draft is None else list(draft.declared_inputs),
+            input_fills=None
+            if draft is None
+            else {key: dict(fills) for key, fills in draft.input_fills.items()},
         )
 
 

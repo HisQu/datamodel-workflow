@@ -50,6 +50,7 @@ def test_a_first_label_list_validates_without_creating_project_content(client: T
         "shapes": None,
         "plans": None,
         "declared_inputs": None,
+        "input_fills": None,
     }
     assert client.get(f"/api/projects/{project}/content", headers=headers).status_code == 404
 
