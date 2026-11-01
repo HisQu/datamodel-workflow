@@ -22,6 +22,7 @@ from tests.accounts.support import (
 from tests.api.account_signup import verify_and_approve
 from tests.api.project_groups import join_project_group, project_group_id
 from tests.mongo_databases import leased_database
+from tests.support import at
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -170,11 +171,11 @@ def test_member_creating_a_project_where_it_is_off_is_403_problem(tmp_path: Path
     body = _assert_problem(response, status=403, code="project_creation_not_allowed")
     # The one refusal shape (GS-8): what is missing, about whom, and what would open it.
     details = body["details"]
-    assert details["action"] == "create_project"
-    assert details["refusal"] == "missing_permission"
-    assert details["concern"] == "viewer"
-    assert details["remedy"]["needs"] == "create_projects"
-    assert details["remedy"]["deciders"] == [], "an installation permission names nobody"
+    assert at(details, "action") == "create_project"
+    assert at(details, "refusal") == "missing_permission"
+    assert at(details, "concern") == "viewer"
+    assert at(details, "remedy", "needs") == "create_projects"
+    assert at(details, "remedy", "deciders") == [], "an installation permission names nobody"
 
 
 def test_accepting_an_invitation_twice_is_409_problem(client: TestClient) -> None:

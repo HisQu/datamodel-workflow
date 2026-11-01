@@ -12,7 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
+from tests.api.account_signup import signed_in_invitee
+from tests.api.project_groups import project_group_id
 from tests.api.threads_setup import (
     ENTRY,
     SERVER_ORIGIN,
@@ -437,3 +440,31 @@ def test_revoking_the_connector_closes_its_socket_and_ends_its_tokens(api_world:
     assert at(thread, "facts", "state") == "saved"
     listed = world.client.get("/api/connectors", headers=world.headers).json()
     assert listed[0]["status"]["online"] is False
+
+
+def test_a_reader_is_told_what_opens_the_runs_actions_that_need_proposing(
+    api_world: ApiWorld,
+) -> None:
+    """GS-8: module C serves A's refusal, `missing_permission`, with A's remedy: a reader may
+    not fork the Run or save it as a Workflow, which need Propose, and is told who could give
+    it. The world's project has no administrator of its own, so the installation's is named."""
+    world = api_world
+    readers = project_group_id(world.client, world.headers, world.project_id, SystemGroup.READERS)
+    reader, _ = signed_in_invitee(
+        world.client, world.headers, "bo.reader@example.invalid", "Bo Reader", [readers]
+    )
+
+    overview = world.client.get(f"/api/threads/{world.thread_id}", headers=reader)
+
+    assert overview.status_code == 200, overview.text
+    actions = {
+        at(action, "action"): action for action in each(overview.json(), "viewer", "actions")
+    }
+    for name in ("fork", "save_as_workflow"):
+        assert at(actions[name], "refusal") == "missing_permission", name
+        assert at(actions[name], "remedy") == {
+            "needs": "propose",
+            "holders": ["Administrators", "Contributors"],
+            "deciders": ["Ada Fictional"],
+            "can_request": True,
+        }, name
