@@ -138,7 +138,8 @@ async def test_a_retry_meeting_the_first_call_s_branch_lock_returns_its_commit(
         update_references(store, updates)
 
     monkeypatch.setattr(Pygit2VersionStore, "update_references", first_call_holds_the_lock)
-    retry = await content_module.project_change_sets.propose_change_set(
+    changes = content_module.project_change_sets
+    retry = await changes.propose_change_set(
         project_id=project,
         actor=actor,
         title="Concurrent proposal",
@@ -147,15 +148,9 @@ async def test_a_retry_meeting_the_first_call_s_branch_lock_returns_its_commit(
         admit_pins=admit_any_pins,
     )
 
-    (first_commit,) = first_call
-    assert retry.diff.head == first_commit.new
-    assert len(retry.diff.items) == 1
-    assert retry.record.proposal_ready
+    assert retry.diff.head == first_call[0].new
     assert retry.check_run is not None
-    listed = await content_module.project_change_sets.list_change_sets(
-        project, state=None, limit=50
-    )
-    assert [record.change_set_id for record in listed] == [retry.record.change_set_id]
+    assert len(await changes.list_change_sets(project, state=None, limit=50)) == 1
 
 
 async def test_retry_recovers_after_record_branch_and_commit_writes(

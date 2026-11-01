@@ -31,8 +31,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
 
-# Git waits 100 ms for a ref lock by default (`core.filesRefLockTimeout`); a writer holds
-# one only for a compare-and-swap read and a ref write.
 _LOCKED_ATTEMPTS: Final = 10
 _LOCKED_RETRY_SECONDS: Final = 0.01
 
@@ -128,7 +126,8 @@ async def commit_initial(
 
 async def _tried_while_locked[ResultT](work: Callable[[], Awaitable[ResultT]]) -> ResultT:
     """`work`, tried again while another writer holds or just moved a ref it moves; the
-    conflict stands after about 100 ms, git's own wait for a ref lock."""
+    conflict stands after about 100 ms, git's own wait for a ref lock
+    (`core.filesRefLockTimeout`)."""
     for _attempt in range(_LOCKED_ATTEMPTS - 1):
         try:
             return await work()
