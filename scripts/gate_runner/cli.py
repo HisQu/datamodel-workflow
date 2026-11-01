@@ -60,7 +60,10 @@ def parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--reason", help="with --raise: why the change asks more than its paths")
     parser.add_argument(
-        "--tests", nargs="+", metavar="PATH", help="server test paths; no other lane"
+        "--tests",
+        nargs="+",
+        metavar="PATH",
+        help="server test paths, one fleet job; no other lane but those of --stages",
     )
     parser.add_argument(
         "--stages",
