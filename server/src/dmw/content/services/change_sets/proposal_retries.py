@@ -10,26 +10,34 @@ commits knows whether anyone else committed since.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState, KeyedCommit
 from dmw.content.services.context import in_worker_thread
-from dmw.content.versioning.branch_operations import first_commit_after
+from dmw.content.versioning.branch_operations import commit_on_branch, first_commit_after
 from dmw.content.versioning.ports import ReferenceUpdate
-from dmw.content.versioning.repository_layout import change_set_branch_reference
+from dmw.content.versioning.repository_layout import (
+    ChangeSetArchiveOutcome,
+    change_set_archive_reference,
+    change_set_branch_reference,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
+    from dmw.content.versioning.ports import CommitDescription, TreeChange
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
+
+_LOCKED_ATTEMPTS: Final = 10
+_LOCKED_RETRY_SECONDS: Final = 0.01
 
 
 async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
@@ -78,13 +86,20 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
 
 
 async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecord) -> None:
-    if record.proposal_ready or record.state is not ChangeSetState.OPEN:
+    """Make a pending proposal's branch at its base unless it exists or was closed: scrap
+    and merge close it in Git, leaving an archive ref, before they write the record."""
+    current = await _open_for_commits(context, record)
+    if current is None or current.proposal_ready:
         return
 
     def create_branch() -> None:
         store = context.open_store(record.collection_id)
         branch = change_set_branch_reference(record.change_set_id)
-        if store.read_reference(branch) is not None:
+        archives = (
+            change_set_archive_reference(record.change_set_id, outcome)
+            for outcome in ChangeSetArchiveOutcome
+        )
+        if any(store.read_reference(name) is not None for name in (branch, *archives)):
             return
         try:
             store.update_references(
@@ -97,59 +112,83 @@ async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecor
             ):
                 raise
 
-    for attempt in range(10):
-        try:
-            await in_worker_thread(create_branch)
-        except DmwError as error:
-            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT or attempt == 9:
-                raise
-            await asyncio.sleep(0.01)
-        else:
-            return
+    await _tried_while_locked(lambda: in_worker_thread(create_branch))
+
+
+@dataclass(frozen=True, slots=True)
+class FirstCommit:
+    """What a proposal's first commit writes; a keyed proposal's change set takes no other
+    commit before it is ready (`ChangeSetRecord.require_takes_commits`)."""
+
+    changes: Sequence[TreeChange]
+    description: CommitDescription
 
 
 async def commit_initial(
-    context: ContentContext, record: ChangeSetRecord, commit: Callable[[], GitObjectId] | None
-) -> None:
-    """Make the proposal's first commit with `commit` while its branch is at its base,
-    unless an earlier call made it before a stop, or a concurrent one makes it first (it
-    holds the branch's lock meanwhile, so this tries again); then mark the proposal ready."""
+    context: ContentContext, record: ChangeSetRecord, commit: FirstCommit | None
+) -> GitObjectId | None:
+    """The branch's head once the proposal's first commit is made: `commit` on the branch
+    at its base (`None`: nothing to commit), unless an earlier call made it before a stop,
+    or a concurrent one makes it first (it holds the branch's lock meanwhile, so this tries
+    again). `None` if the branch is closed."""
     store = context.open_store(record.collection_id)
     branch = change_set_branch_reference(record.change_set_id)
 
-    def commit_or_find() -> GitObjectId | None:
-        head = store.read_reference(branch)
-        return commit() if head == record.base_commit and commit is not None else head
+    async def commit_or_find() -> GitObjectId | None:
+        admitted = commit is not None and await _open_for_commits(context, record) is not None
+        first = commit if admitted else None
 
-    for attempt in range(10):
+        def write() -> GitObjectId | None:
+            head = store.read_reference(branch)
+            if head != record.base_commit or first is None:
+                return head
+            return commit_on_branch(
+                store,
+                branch=branch,
+                expected_head=record.base_commit,
+                changes=first.changes,
+                description=first.description,
+            )
+
+        return await in_worker_thread(write)
+
+    return await _tried_while_locked(commit_or_find)
+
+
+async def _open_for_commits(
+    context: ContentContext, record: ChangeSetRecord
+) -> ChangeSetRecord | None:
+    """The change set read again now, if it is still open for commits: only then may its
+    branch be made or its first commit written; a caller's record may predate a close."""
+    current = await context.records.change_sets.find(record.change_set_id)
+    return current if current is not None and current.open_for_commits else None
+
+
+async def _tried_while_locked[ResultT](work: Callable[[], Awaitable[ResultT]]) -> ResultT:
+    """`work`, tried again while another writer holds or just moved a ref it moves; the
+    conflict stands after about 100 ms, git's own wait for a ref lock
+    (`core.filesRefLockTimeout`)."""
+    for _attempt in range(_LOCKED_ATTEMPTS - 1):
         try:
-            head = await in_worker_thread(commit_or_find)
+            return await work()
         except DmwError as error:
-            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT or attempt == 9:
+            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
                 raise
-            await asyncio.sleep(0.01)
-        else:
-            if head is not None:
-                await complete_proposal(context, record, own_head=None, head=head)
-            return
+        await asyncio.sleep(_LOCKED_RETRY_SECONDS)
+    return await work()
 
 
 async def complete_proposal(
-    context: ContentContext,
-    record: ChangeSetRecord,
-    *,
-    own_head: GitObjectId | None,
-    head: GitObjectId,
+    context: ContentContext, record: ChangeSetRecord, *, head: GitObjectId
 ) -> None:
-    """Mark the proposal ready. Its key's first keyed write is `own_head`, the commit the
-    caller made; if an earlier or a concurrent call made it, the first commit after the
-    base on `head`'s line, never a head someone committed since."""
-    if own_head is None:
-        own_head = await in_worker_thread(
-            lambda: first_commit_after(
-                context.open_store(record.collection_id), base=record.base_commit, head=head
-            )
+    """Mark the proposal ready. Its key's first keyed write is the first commit after the
+    base on `head`'s line, whichever call made it, never a head someone committed since;
+    the base if none changed anything."""
+    own_head = await in_worker_thread(
+        lambda: first_commit_after(
+            context.open_store(record.collection_id), base=record.base_commit, head=head
         )
+    )
     keyed = None if record.client_key is None else KeyedCommit(record.client_key, own_head)
     await _rewrite(
         context,

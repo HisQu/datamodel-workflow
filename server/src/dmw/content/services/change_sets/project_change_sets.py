@@ -35,6 +35,8 @@ from dmw.content.services.change_sets.edit_planning import (
 )
 from dmw.content.services.change_sets.project_change_set_reads import ProjectChangeSetReads
 from dmw.content.services.change_sets.proposal_retries import (
+    FirstCommit,
+    commit_initial,
     complete_proposal,
     ensure_proposal_branch,
     record_keyed_commit,
@@ -210,26 +212,22 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         view = await self.change_set_view(record.change_set_id)
         if view.record.proposal_ready:
             return view
-        own_head: GitObjectId | None = None
         if record.state is ChangeSetState.OPEN and view.diff.head == record.base_commit:
             plan = await self._planned(
                 record.collection_id, record.base_commit, edits, admit_pins, admit_kinds
             )
-            try:
-                own_head = await self._commit_plan(record, record.base_commit, plan, actor)
-                own_head = own_head or record.base_commit
-            except DmwError as error:
-                if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
-                    raise
-                # A concurrent retry may have committed the same proposal first.
-                head = await self._change_sets.change_set_head(record.change_set_id)
-                if head is None or head == record.base_commit:
-                    raise
+            # Locations first: every committed item can be found by its bare reference (D-3).
+            await self._context.records.item_locations.register(
+                record.collection_id, plan.created_item_ids
+            )
+            description = CommitDescription(message=plan.message, author=actor)
+            first = FirstCommit(plan.changes, description) if plan.changes else None
+            await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
         if view.diff.head != record.base_commit and view.check_run is None:
             await self.run_checks(record.change_set_id)
             view = await self.change_set_view(record.change_set_id)
-        await complete_proposal(self._context, view.record, own_head=own_head, head=view.diff.head)
+        await complete_proposal(self._context, view.record, head=view.diff.head)
         return await self.change_set_view(record.change_set_id)
 
     async def commit_item_edits(  # noqa: PLR0913 - one commit, by keyword

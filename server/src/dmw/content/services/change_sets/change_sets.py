@@ -20,7 +20,6 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import (
     CHANGE_SET_STATE_MACHINE,
-    STATES_THAT_TAKE_COMMITS,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -147,14 +146,10 @@ class ChangeSetService:
         changes: Sequence[TreeChange],
         description: CommitDescription,
     ) -> GitObjectId:
-        """Add a commit on `expected_head`; a moved, merged or scrapped branch conflicts."""
+        """Add a commit on `expected_head`; a moved, merged or scrapped branch conflicts, as
+        does a proposal not ready yet (its first write is `proposal_retries.commit_initial`)."""
         record = await self.change_set(change_set_id)
-        if record.state not in STATES_THAT_TAKE_COMMITS:
-            raise DmwError(
-                ErrorCode.CONTENT_VERSION_CONFLICT,
-                f"A change set that is {record.state.value} takes no commits.",
-                details={"change_set_id": str(change_set_id), "state": record.state.value},
-            )
+        record.require_takes_commits()
         return await in_worker_thread(
             lambda: commit_on_branch(
                 self._context.open_store(record.collection_id),

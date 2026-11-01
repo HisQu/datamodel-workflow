@@ -376,7 +376,8 @@ class ProcessOntologyUpgrade:
                 project_id, state=state, limit=self._context.maximum_listed_items
             ):
                 head = await self._change_sets.change_set_head(record.change_set_id)
-                if head is None:
+                # A proposal not ready takes only its own first write; its retry finishes it.
+                if head is None or not record.proposal_ready:
                     continue
                 version = CollectionVersionRef(record.collection_id, head)
                 touched, _ = await in_worker_thread(partial(self._touched, record))

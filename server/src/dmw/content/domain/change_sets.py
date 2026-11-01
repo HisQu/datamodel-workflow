@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
@@ -144,4 +145,25 @@ class ChangeSetRecord:
             revision=self.revision + 1,
             merge=merge if merge is not None else self.merge,
             history=(*self.history, entry),
+        )
+
+    @property
+    def open_for_commits(self) -> bool:
+        """Open or sent back; a proposal's own first write needs only this (D-11)."""
+        return self.state in STATES_THAT_TAKE_COMMITS
+
+    def require_takes_commits(self) -> None:
+        """`CONTENT_VERSION_CONFLICT` unless it is open for commits and its proposal is
+        ready: until then it takes only its proposal's own first write (D-11)."""
+        if self.open_for_commits and self.proposal_ready:
+            return
+        taking = "an unfinished proposal" if self.open_for_commits else self.state.value
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            f"A change set that is {taking} takes no commits.",
+            details={
+                "change_set_id": str(self.change_set_id),
+                "state": self.state.value,
+                "proposal_ready": self.proposal_ready,
+            },
         )
