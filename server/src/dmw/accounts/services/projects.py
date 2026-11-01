@@ -1,6 +1,6 @@
-"""Projects: create, list and read. The creator becomes the first project administrator
-and, where the installation says so, curator of every item kind (`creator_curates`); the
-project's first rules are the installation's defaults (ST-1).
+"""Projects: create, list and read. A new project starts with its starter groups; its creator
+joins Administrators and, where the installation says so, Curators (`creator_curates`, GS-5).
+The project's first rules are the installation's defaults (ST-1).
 
 Administrators create projects without a limit; members as the installation's settings
 allow (J-1, ST-1).
@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.installation_settings import InstallationSettingName
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import REMOVED_PROJECT_STATES, ProjectState
-from dmw.accounts.domain.projects import CurationScope, Membership, Project, ProjectRole
+from dmw.accounts.domain.projects import Project
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -24,14 +24,13 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.domain.values import ItemKindName, ProjectName
+    from dmw.accounts.domain.values import ProjectName
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
-    from dmw.accounts.services.curators import CuratorService
-    from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
-    from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.permission_groups.starter import StarterGroups
+    from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.project_settings import ProjectSettingsService
 
 
@@ -45,17 +44,7 @@ class ProjectOverview:
 
 @final
 class ProjectService:
-    __slots__ = (
-        "_access",
-        "_clock",
-        "_curatable_kinds",
-        "_curators",
-        "_group_access",
-        "_history",
-        "_installed",
-        "_rules",
-        "_storage",
-    )
+    __slots__ = ("_access", "_clock", "_installed", "_reader", "_rules", "_starter", "_storage")
 
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
@@ -63,23 +52,18 @@ class ProjectService:
         storage: AccountRecords,
         access: AccessControl,
         clock: Clock,
-        history: PermissionHistoryService,
-        curators: CuratorService,
         installed: InstalledSettings,
         rules: ProjectSettingsService,
-        group_access: GroupAccess,
-        curatable_kinds: frozenset[ItemKindName],
+        starter: StarterGroups,
+        reader: PermissionReader,
     ) -> None:
-        self._group_access = group_access
         self._storage = storage
         self._access = access
         self._clock = clock
-        self._history = history
-        self._curators = curators
         self._installed = installed
         self._rules = rules
-        # The kinds module B's and D's items have; A never interprets them.
-        self._curatable_kinds = curatable_kinds
+        self._starter = starter
+        self._reader = reader
 
     async def create(
         self, principal: Principal, name: ProjectName, *, starts_with_dmw_library: bool = True
@@ -98,34 +82,12 @@ class ProjectService:
         )
         if not await self._storage.projects.insert(project):
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new project ID is not unique.")
-        # Without transactions this is a second write. If it fails, the project has no
-        # member, and an administrator, who manages every project, adds one.
-        await self._storage.memberships.insert(
-            Membership(
-                project_id=project.id,
-                user_id=principal.user_id,
-                role=ProjectRole.PROJECT_ADMINISTRATOR,
-                added_by=principal.user_id,
-                added_at=now,
-            )
-        )
-        await self._history.membership_granted(
-            project.id,
-            principal.user_id,
-            ProjectRole.PROJECT_ADMINISTRATOR,
-            actor=principal.user_id,
+        # So that every kind has a curator from the start, the creator may join Curators; the
+        # merge rules say whether they may merge their own changes (ADR-0028-D7).
+        await self._starter.make(
+            project.id, creator=principal.user_id, creator_curates=installation.creator_curates
         )
         await self._rules.record_new_project(project.id, actor=principal.user_id)
-        # So that every kind has a curator from the start; the merge rules say whether the
-        # creator may merge their own changes (ADR-0028-D7).
-        if installation.creator_curates:
-            for item_kind in sorted(self._curatable_kinds, key=lambda kind: kind.name):
-                await self._curators.grant(
-                    project.id,
-                    principal.user_id,
-                    CurationScope(item_kind, None),
-                    actor=principal.user_id,
-                )
         return project
 
     async def _require_project_creation(self, principal: Principal, limit: int | None) -> None:
@@ -151,16 +113,12 @@ class ProjectService:
 
     async def list_visible(self, principal: Principal) -> list[Project]:
         """Every active project for administrators; for everyone else, the active projects
-        they are a member of or one of their groups holds a role in (F18). A deleted project
-        is in no one's list (F121)."""
+        one of their groups lets them view. A deleted project is in no one's list (F121)."""
         active = {ProjectState.ACTIVE}
         if principal.account_role is AccountRole.ADMINISTRATOR:
             return await self._storage.projects.list_in_states(active)
-        own = await self._storage.memberships.project_ids_of(principal.user_id)
-        through_groups = await self._group_access.project_ids_of(principal.user_id)
-        return await self._storage.projects.list_in_states(
-            active, list(dict.fromkeys(own + through_groups))
-        )
+        viewable = await self._reader.viewable_projects(principal.user_id)
+        return await self._storage.projects.list_in_states(active, sorted(viewable, key=str))
 
     async def is_removed(self, project_id: ProjectId) -> bool:
         """Whether the project is deleted, being purged or purged (F121), for work other

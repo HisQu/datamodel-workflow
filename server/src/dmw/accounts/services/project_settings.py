@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import check_approved
+from dmw.accounts.domain.permission_sets import Grant, Permission
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import (
     ProjectRuleName,
@@ -34,9 +35,9 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.services.access_control import AccessControl
-    from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.rules_in_force import RulesInForce
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, UserId
@@ -70,9 +71,9 @@ class ProjectSettingsService:
         "_access",
         "_curatable_kinds",
         "_events",
-        "_group_access",
         "_history",
         "_installed",
+        "_reader",
         "_rules_in_force",
         "_storage",
     )
@@ -85,11 +86,11 @@ class ProjectSettingsService:
         history: PermissionHistoryService,
         installed: InstalledSettings,
         rules: RulesInForce,
-        group_access: GroupAccess,
+        reader: PermissionReader,
         curatable_kinds: frozenset[ItemKindName],
         events: EventBus,
     ) -> None:
-        self._group_access = group_access
+        self._reader = reader
         self._rules_in_force = rules
         self._events = events
         self._curatable_kinds = tuple(sorted(curatable_kinds, key=lambda kind: kind.name))
@@ -160,11 +161,7 @@ class ProjectSettingsService:
         where DMW is built (ADR-0037 D1; decided by Johannes 2026-10-27). In every other
         project it is no exception. The caller has checked access to the project."""
         installation = await self._storage.users.find_installation()
-        members = {
-            membership.user_id
-            for membership in await self._storage.memberships.list_for_project(project_id)
-        }
-        members |= await self._group_access.people_with_roles(project_id)
+        members = set(await self._reader.holders_in(project_id, Grant(Permission.VIEW)))
         if installation is not None:
             if deciding == installation.id:
                 dmw = await self._storage.projects.find_installation_owned()

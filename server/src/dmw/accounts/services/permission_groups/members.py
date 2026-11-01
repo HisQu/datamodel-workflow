@@ -1,0 +1,168 @@
+"""`GroupMemberService`: put people into groups and take them out (permissions revision 3,
+GS-3 and GS-4; accepted by Johannes on 1 Nov 2026).
+
+The installation's Administrators are the accounts whose role is administrator: putting
+someone in or out changes their role. Everyone is every account and has no members to change.
+Taking someone out needs their highest group in the list below the actor's; the installation
+keeps an active administrator, each project an active member in its Administrators.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, final
+
+from dmw.accounts.domain.group_management import (
+    may_manage_person,
+)
+from dmw.accounts.domain.groups import GroupMember
+from dmw.accounts.domain.permission_history import PermissionChange
+from dmw.accounts.domain.permission_sets import (
+    SystemGroup,
+)
+from dmw.accounts.domain.permissions import Action
+from dmw.accounts.domain.users import AccountKind, AccountRole
+from dmw.accounts.domain.values import invalid_value
+from dmw.accounts.services.permission_groups.guard import (
+    GroupGuard,
+    already_member,
+    existing_group,
+    group_record,
+    is_administrator,
+    outranked,
+    require_givable,
+    require_rank,
+    system_of,
+)
+from dmw.accounts.services.shared_lookups import (
+    ResourceKindName,
+    existing_user,
+    not_found,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from dmw.accounts.domain.identifiers import GroupId
+    from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.persistence.ports import AccountRecords
+    from dmw.accounts.ports import Clock
+    from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.permission_reader import PermissionReader
+    from dmw.kernel.ids import UserId
+
+
+_UNCHANGEABLE_SETS = frozenset({SystemGroup.ADMINISTRATORS})
+_WITHOUT_MEMBERS = frozenset({SystemGroup.EVERYONE})
+
+
+@final
+class GroupMemberService:
+    __slots__ = ("_access", "_clock", "_guard", "_history", "_reader", "_storage")
+
+    def __init__(
+        self,
+        *,
+        storage: AccountRecords,
+        reader: PermissionReader,
+        access: AccessControl,
+        clock: Clock,
+        history: PermissionHistoryService,
+    ) -> None:
+        self._storage = storage
+        self._reader = reader
+        self._access = access
+        self._clock = clock
+        self._history = history
+        self._guard = GroupGuard(storage=storage, reader=reader, access=access, clock=clock)
+
+    # ------------------------------------------------------------ the members
+
+    async def add_member(self, principal: Principal, group_id: GroupId, user_id: UserId) -> None:
+        """Put a person into a group: someone who manages it may, if the group gives nothing
+        they may not give (GS-4)."""
+        state = await self._reader.whole()
+        group = existing_group(state, group_id)
+        system = system_of(state, group_id)
+        await self._guard.require_scope(principal, group.project_id)
+        require_rank(state, principal, group_id, project_id=group.project_id)
+        if system in _WITHOUT_MEMBERS:
+            raise invalid_value(
+                field="group_id", rule="everyone", message="Everyone is every account already."
+            )
+        user = (
+            await existing_user(self._storage.users, user_id)
+            if group.project_id is None
+            else await self._storage.users.find_joinable(user_id)
+        )
+        if user is None:
+            raise not_found(
+                ResourceKindName.ACCOUNT, "No active account has this ID. Invite them instead."
+            )
+        if user_id in state.members.get(group_id, frozenset()):
+            raise already_member()
+        require_givable(state, state.with_member(group_id, user_id), (user_id,), principal)
+        if system is SystemGroup.ADMINISTRATORS:
+            changed = await self._storage.users.change_account_role(
+                user_id, expected=AccountRole.MEMBER, target=AccountRole.ADMINISTRATOR
+            )
+            if changed is None:
+                raise already_member()
+        else:
+            await self._storage.group_members.insert(
+                GroupMember(
+                    group_id=group_id,
+                    user_id=user_id,
+                    added_by=principal.user_id,
+                    added_at=self._clock.now(),
+                )
+            )
+        await self._history.group_recorded(
+            group.project_id,
+            PermissionChange.GROUP_MEMBER_ADDED,
+            group_record(group),
+            actor=principal.user_id,
+            user_id=user_id,
+        )
+
+    async def remove_member(self, principal: Principal, group_id: GroupId, user_id: UserId) -> None:
+        """Take a person out of a group. Their highest group in the list must be below the
+        actor's; the installation keeps an active administrator, each project an active
+        member in its Administrators, and the installation's account its place."""
+        state = await self._reader.whole()
+        group = existing_group(state, group_id)
+        system = system_of(state, group_id)
+        await self._guard.require_scope(principal, group.project_id)
+        require_rank(state, principal, group_id, project_id=group.project_id)
+        if not may_manage_person(
+            state,
+            user_id,
+            project_id=group.project_id,
+            actor=principal.user_id,
+            administrator=is_administrator(principal),
+        ):
+            raise outranked()
+        if user_id not in state.members.get(group_id, frozenset()):
+            raise not_found(ResourceKindName.GROUP_MEMBER, "This person is not in the group.")
+        user = await existing_user(self._storage.users, user_id)
+        if user.kind is AccountKind.INSTALLATION:
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "The installation's own account keeps its place.",
+                details={"action": Action.MANAGE_MEMBERS.value, "reason": "installation"},
+            )
+        await self._guard.keep_an_active_member(state, group_id, system, leaving=user_id)
+        if system is SystemGroup.ADMINISTRATORS:
+            changed = await self._storage.users.change_account_role(
+                user_id, expected=AccountRole.ADMINISTRATOR, target=AccountRole.MEMBER
+            )
+            if changed is None:
+                raise not_found(ResourceKindName.GROUP_MEMBER, "This person is not in the group.")
+        elif not await self._storage.group_members.delete(group_id, user_id):
+            raise not_found(ResourceKindName.GROUP_MEMBER, "This person is not in the group.")
+        await self._history.group_recorded(
+            group.project_id,
+            PermissionChange.GROUP_MEMBER_REMOVED,
+            group_record(group),
+            actor=principal.user_id,
+            user_id=user_id,
+        )

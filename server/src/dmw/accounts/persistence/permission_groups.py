@@ -20,7 +20,10 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
-    from dmw.kernel.persistence.documents import DocumentCollection
+    from collections.abc import Iterable, Mapping
+
+    from dmw.accounts.domain.permission_sets import GrantSet
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 GROUP_PERMISSIONS_COLLECTION_NAME: Final = "accounts_group_permissions"
 GROUP_INCLUSIONS_COLLECTION_NAME: Final = "accounts_group_inclusions"
@@ -99,9 +102,36 @@ class GroupPermissionsRepository:
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
+    async def set_grants(
+        self, group_id: GroupId, grants: GrantSet, *, changed_by: UserId, changed_at: datetime
+    ) -> bool:
+        """Store the group's new set; False if it has no record."""
+        return await self._collection.update_one(
+            {"_id": group_id.value},
+            {
+                "$set": {
+                    "grants": sorted(str(grant) for grant in grants),
+                    "changed_by": changed_by.value,
+                    "changed_at": changed_at,
+                }
+            },
+        )
+
     async def list_all(self) -> list[GroupPermissions]:
+        return await self._list({})
+
+    async def list_for(self, group_ids: Iterable[GroupId]) -> list[GroupPermissions]:
+        return await self._list({"_id": {"$in": [group_id.value for group_id in group_ids]}})
+
+    async def delete(self, group_id: GroupId) -> bool:
+        return await self._collection.delete_one({"_id": group_id.value})
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        return await self._collection.delete_many({"project_id": project_id.value})
+
+    async def _list(self, query: Document) -> list[GroupPermissions]:
         documents = await self._collection.find_many(
-            {}, sort=(("_id", SortDirection.ASCENDING),), limit=None
+            query, sort=(("_id", SortDirection.ASCENDING),), limit=None
         )
         return [
             _permissions_from(_GroupPermissionsDocument.from_document(document))
@@ -127,9 +157,49 @@ class GroupInclusionRepository:
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
+    async def set_overrides(
+        self, project_id: ProjectId, group_id: GroupId, overrides: Mapping[Grant, Override]
+    ) -> bool:
+        """Store the project's overrides of the group; False if it doesn't include it."""
+        return await self._collection.update_one(
+            {"_id": _inclusion_id(project_id, group_id)},
+            {"$set": {"overrides": {str(grant): value for grant, value in overrides.items()}}},
+        )
+
     async def list_all(self) -> list[GroupInclusion]:
+        return await self._list({})
+
+    async def list_for_project(self, project_id: ProjectId) -> list[GroupInclusion]:
+        return await self._list({"project_id": project_id.value})
+
+    async def list_for_groups(
+        self, project_id: ProjectId, group_ids: Iterable[GroupId]
+    ) -> list[GroupInclusion]:
+        """The project's inclusions of these groups."""
+        return await self._list(
+            {
+                "project_id": project_id.value,
+                "group_id": {"$in": [group_id.value for group_id in group_ids]},
+            }
+        )
+
+    async def list_of_groups(self, group_ids: Iterable[GroupId]) -> list[GroupInclusion]:
+        """Every project's inclusions of these groups."""
+        return await self._list({"group_id": {"$in": [group_id.value for group_id in group_ids]}})
+
+    async def delete(self, project_id: ProjectId, group_id: GroupId) -> bool:
+        return await self._collection.delete_one({"_id": _inclusion_id(project_id, group_id)})
+
+    async def delete_all_of(self, group_id: GroupId) -> int:
+        """Every project's inclusion of the group, when it is removed."""
+        return await self._collection.delete_many({"group_id": group_id.value})
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        return await self._collection.delete_many({"project_id": project_id.value})
+
+    async def _list(self, query: Document) -> list[GroupInclusion]:
         documents = await self._collection.find_many(
-            {}, sort=(("_id", SortDirection.ASCENDING),), limit=None
+            query, sort=(("_id", SortDirection.ASCENDING),), limit=None
         )
         return [
             _inclusion_from(_GroupInclusionDocument.from_document(document))
@@ -152,11 +222,33 @@ class GroupOrderRepository:
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
+    async def replace(self, order: GroupOrder) -> bool:
+        """Store the scope's new list if it is still at the revision before `order`'s; False
+        if someone reordered it meanwhile, so two reorders never interleave (GS-3)."""
+        return await self._collection.update_one(
+            {"_id": _scope_key(order.project_id), "revision": order.revision - 1},
+            {
+                "$set": {
+                    "group_ids": [group_id.value for group_id in order.group_ids],
+                    "revision": order.revision,
+                }
+            },
+        )
+
+    async def find(self, project_id: ProjectId | None) -> GroupOrder | None:
+        document = await self._collection.find_one({"_id": _scope_key(project_id)})
+        return (
+            None if document is None else _order_from(_GroupOrderDocument.from_document(document))
+        )
+
     async def list_all(self) -> list[GroupOrder]:
         documents = await self._collection.find_many(
             {}, sort=(("_id", SortDirection.ASCENDING),), limit=None
         )
         return [_order_from(_GroupOrderDocument.from_document(document)) for document in documents]
+
+    async def delete(self, project_id: ProjectId) -> bool:
+        return await self._collection.delete_one({"_id": _scope_key(project_id)})
 
 
 class PermissionMigrationRecords:

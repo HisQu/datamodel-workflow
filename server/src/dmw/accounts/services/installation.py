@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.permissions import Principal
-from dmw.accounts.domain.projects import Membership, ProjectRole
 from dmw.accounts.domain.sessions import (
     Authentication,
     AuthenticationMethod,
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.sessions import Session
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
-    from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.permission_groups.starter import StarterGroups
     from dmw.accounts.services.projects import ProjectService
     from dmw.accounts.services.sessions import SessionService, StartedSession
     from dmw.kernel.ids import ProjectId
@@ -43,7 +43,7 @@ INSTALLATION_EMAIL: Final = "installation@dmw.invalid"
 
 @final
 class InstallationService:
-    __slots__ = ("_clock", "_history", "_projects", "_sessions", "_storage")
+    __slots__ = ("_clock", "_projects", "_sessions", "_starter", "_storage")
 
     def __init__(
         self,
@@ -51,13 +51,13 @@ class InstallationService:
         storage: AccountRecords,
         sessions: SessionService,
         projects: ProjectService,
-        history: PermissionHistoryService,
+        starter: StarterGroups,
         clock: Clock,
     ) -> None:
         self._storage = storage
         self._sessions = sessions
         self._projects = projects
-        self._history = history
+        self._starter = starter
         self._clock = clock
 
     async def account(self) -> User:
@@ -128,26 +128,8 @@ class InstallationService:
         return project_id
 
     async def _administer(self, project_id: ProjectId, account: User) -> None:
-        """Make the installation a project administrator of its project, as it would be had
-        it created the project."""
-        membership = await self._storage.memberships.find(project_id, account.id)
-        if membership is None:
-            await self._storage.memberships.insert(
-                Membership(
-                    project_id=project_id,
-                    user_id=account.id,
-                    role=ProjectRole.PROJECT_ADMINISTRATOR,
-                    added_by=account.id,
-                    added_at=self._clock.now(),
-                )
-            )
-            await self._history.membership_granted(
-                project_id, account.id, ProjectRole.PROJECT_ADMINISTRATOR, actor=account.id
-            )
-        elif membership.role is not ProjectRole.PROJECT_ADMINISTRATOR:
-            await self._storage.memberships.change_role(
-                project_id, account.id, ProjectRole.PROJECT_ADMINISTRATOR
-            )
-            await self._history.project_role_changed(
-                project_id, account.id, ProjectRole.PROJECT_ADMINISTRATOR, actor=account.id
-            )
+        """Put the installation into its project's Administrators, as it would be had it
+        created the project."""
+        await self._starter.join(
+            project_id, SystemGroup.PROJECT_ADMINISTRATORS, account.id, actor=account.id
+        )

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.groups import check_approved
+from dmw.accounts.domain.groups import check_installation_groups
 from dmw.accounts.domain.installation_settings import (
     DELETED_PROJECT_RESTORE_DAYS_RANGE,
     InstallationSettingName,
@@ -22,9 +22,9 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.persistence.ports.history import PermissionEventRecords
+    from dmw.accounts.persistence.ports.projects import GroupRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
-    from dmw.accounts.services.group_access import GroupAccess
     from dmw.kernel.ids import UserId
 
 
@@ -75,7 +75,7 @@ class InstalledSettings:
 class InstallationSettingsService:
     """Reading and changing the installation's settings: administrators only."""
 
-    __slots__ = ("_access", "_events", "_group_access", "_installed")
+    __slots__ = ("_access", "_events", "_groups", "_installed")
 
     def __init__(
         self,
@@ -83,12 +83,12 @@ class InstallationSettingsService:
         installed: InstalledSettings,
         events: PermissionEventRecords,
         access: AccessControl,
-        group_access: GroupAccess,
+        groups: GroupRecords,
     ) -> None:
         self._installed = installed
         self._events = events
         self._access = access
-        self._group_access = group_access
+        self._groups = groups
 
     async def history(
         self, principal: Principal, *, limit: int
@@ -116,11 +116,10 @@ class InstallationSettingsService:
                 f"{DELETED_PROJECT_RESTORE_DAYS_RANGE.start} to "
                 f"{DELETED_PROJECT_RESTORE_DAYS_RANGE.stop - 1} days.",
             )
-        await self._group_access.require_approvable(settings.server_key_groups)
-        await self._group_access.require_installation_groups(
-            settings.new_account_groups, field="new_account_groups"
-        )
-        check_approved(settings.new_projects.server_key_groups, settings.server_key_groups)
+        named = list(settings.new_account_groups)
+        if named:
+            found = {group.id: group for group in await self._groups.list_by_ids(named)}
+            check_installation_groups(named, found, field="new_account_groups")
         await self._installed.record(
             settings, changed=changed, reason=reason, actor=principal.user_id
         )

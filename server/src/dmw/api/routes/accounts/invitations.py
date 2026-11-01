@@ -20,12 +20,12 @@ from dmw.accounts import (
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.process_term_words import ProcessTermsBody
+from dmw.api.routes.accounts.access.bodies import GroupNameBody
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.groups import GroupBody
 from dmw.api.routes.accounts.requests import (
     InvitationAcceptanceBody,
     InvitationBody,
@@ -163,11 +163,11 @@ async def list_invitations(
 )
 async def list_invitation_groups(
     principal: CurrentPrincipal, accounts: Accounts, project_id: str | None = None
-) -> list[GroupBody]:
+) -> list[GroupNameBody]:
     groups = await accounts.invitations.offerable_groups(
         principal, ProjectId.parse(project_id) if project_id is not None else None
     )
-    return [GroupBody.of(group) for group in groups]
+    return [GroupNameBody.of(group) for group in groups]
 
 
 @invitations_router.post(

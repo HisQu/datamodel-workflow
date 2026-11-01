@@ -20,6 +20,7 @@ from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.permission_history import (
     AccountStateChange,
     CurationGrant,
+    GroupChangeRecord,
     GroupCurationRecord,
     GroupRoleRecord,
     MembershipGrant,
@@ -36,6 +37,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.project_lifecycle import ProjectTransition
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
@@ -169,6 +171,26 @@ class PermissionHistoryService:
             actor=actor,
         )
 
+    async def group_recorded(
+        self,
+        project_id: ProjectId | None,
+        change: PermissionChange,
+        record: GroupChangeRecord,
+        *,
+        actor: UserId,
+        user_id: UserId | None = None,
+    ) -> None:
+        """A change of groups as permission sets: in a project, or (`project_id` None) of an
+        installation group itself, which every project including it sees."""
+        await self._record(project_id, change, user_id, group_change=record, actor=actor)
+
+    async def order_recorded(
+        self, project_id: ProjectId | None, group_ids: tuple[GroupId, ...], *, actor: UserId
+    ) -> None:
+        await self._record(
+            project_id, PermissionChange.GROUP_ORDER_CHANGED, None, order=group_ids, actor=actor
+        )
+
     async def project_lifecycle_recorded(
         self, project_id: ProjectId, transition: ProjectTransition
     ) -> None:
@@ -269,7 +291,7 @@ class PermissionHistoryService:
 
     async def _record(  # noqa: PLR0913 - one event, by keyword
         self,
-        project_id: ProjectId,
+        project_id: ProjectId | None,
         change: PermissionChange,
         user_id: UserId | None,
         *,
@@ -279,6 +301,8 @@ class PermissionHistoryService:
         settings: ProjectSettingsChange | None = None,
         group: GroupRoleRecord | None = None,
         group_curation: GroupCurationRecord | None = None,
+        group_change: GroupChangeRecord | None = None,
+        order: tuple[GroupId, ...] | None = None,
         at: datetime | None = None,
     ) -> None:
         event = PermissionEvent(
@@ -294,6 +318,8 @@ class PermissionHistoryService:
             reconstructed=actor is None,
             group=group,
             group_curation=group_curation,
+            group_change=group_change,
+            order=order,
         )
         try:
             await self._storage.permission_events.insert(event)

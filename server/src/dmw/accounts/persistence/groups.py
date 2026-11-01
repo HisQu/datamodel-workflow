@@ -142,6 +142,9 @@ class GroupRepository:
         document = await self._collection.find_one({"_id": group_id.value})
         return None if document is None else _GroupDocument.from_document(document).domain()
 
+    async def list_all(self) -> list[Group]:
+        return await self._list({})
+
     async def list_installation_groups(self) -> list[Group]:
         return await self._list({"project_id": None})
 

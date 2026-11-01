@@ -1,0 +1,151 @@
+"""`AccessListService`: what the access screens read (permissions revision 3, R3-3; accepted by
+Johannes on 1 Nov 2026): a project's or the installation's ordered list of groups, its people,
+and one person's access panel, whose answers are the permission check's own (`assess`).
+
+Anyone who may read a project sees its list and its people (GR-4); the installation's list is
+for those who manage accounts. What the viewer may manage or give is marked, so screens offer
+only that; the writes check it again (`PermissionGroupService`).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.accounts.domain.access_views import Viewer, access_list, panel_grants, person_panel
+from dmw.accounts.domain.permission_sets import PERMISSION_ACTIONS
+from dmw.accounts.domain.permissions import (
+    Action,
+    InstallationResource,
+    ItemResource,
+    Principal,
+    ProjectResource,
+)
+from dmw.accounts.domain.users import AccountRole
+from dmw.accounts.services.shared_lookups import existing_project, existing_user
+from dmw.kernel.ids import ItemId
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from dmw.accounts.domain.access_views import AccessList, PersonPanel
+    from dmw.accounts.domain.assessment import AccessDecision
+    from dmw.accounts.domain.groups import Group
+    from dmw.accounts.domain.identifiers import GroupId
+    from dmw.accounts.domain.permission_sets import Grant
+    from dmw.accounts.domain.users import User
+    from dmw.accounts.domain.values import ItemKindName
+    from dmw.accounts.persistence.ports import AccountRecords
+    from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.permission_reader import PermissionReader
+    from dmw.kernel.ids import ProjectId, UserId
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AccessListView:
+    access: AccessList
+    groups: Mapping[GroupId, Group]
+    """Every group the list names: listed, includable, and the groups inside them."""
+    people: Mapping[UserId, User]
+    item_kinds: tuple[ItemKindName, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PersonPanelView:
+    panel: PersonPanel
+    user: User
+    groups: Mapping[GroupId, Group]
+
+
+@final
+class AccessListService:
+    __slots__ = ("_access", "_curatable_kinds", "_reader", "_storage")
+
+    def __init__(
+        self,
+        *,
+        storage: AccountRecords,
+        reader: PermissionReader,
+        access: AccessControl,
+        curatable_kinds: frozenset[ItemKindName],
+    ) -> None:
+        self._storage = storage
+        self._reader = reader
+        self._access = access
+        self._curatable_kinds = curatable_kinds
+
+    async def project_list(self, principal: Principal, project_id: ProjectId) -> AccessListView:
+        """The project's groups, first on top, and its people. Needs `read_project`."""
+        resource = ProjectResource(project_id)
+        await self._access.require(principal, Action.READ_PROJECT, resource)
+        await existing_project(self._storage.projects, project_id)
+        may_manage = await self._access.can(principal, Action.MANAGE_MEMBERS, resource)
+        return await self._view(principal, project_id, may_manage=may_manage)
+
+    async def installation_list(self, principal: Principal) -> AccessListView:
+        """The installation's groups, Administrators on top and Everyone last."""
+        await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
+        return await self._view(principal, None, may_manage=True)
+
+    async def person_panel(
+        self, principal: Principal, project_id: ProjectId, user_id: UserId
+    ) -> PersonPanelView:
+        """Every project permission of one person, with the groups and paths that give it or
+        would (R3-2). Needs `read_project`."""
+        await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
+        user = await existing_user(self._storage.users, user_id)
+        subject = Principal(user_id=user.id, account_role=user.account_role)
+        grants = panel_grants(self._curatable_kinds)
+        answers = await self._access.decide_in_project(
+            subject,
+            project_id,
+            [(_asked_action(grant), _asked_resource(project_id, grant)) for grant in grants],
+        )
+        decisions: dict[Grant, AccessDecision] = dict(zip(grants, answers, strict=True))
+        state = await self._reader.whole(item_curations_in=project_id)
+        return PersonPanelView(
+            panel=person_panel(state, project_id, user.id, decisions),
+            user=user,
+            groups=state.groups,
+        )
+
+    async def _view(
+        self, principal: Principal, project_id: ProjectId | None, *, may_manage: bool
+    ) -> AccessListView:
+        state = await self._reader.whole(item_curations_in=project_id)
+        users = {user.id: user for user in await self._storage.users.list_all()}
+        viewer = Viewer(
+            user_id=principal.user_id,
+            administrator=principal.account_role is AccountRole.ADMINISTRATOR,
+            may_manage=may_manage,
+        )
+        listed = access_list(state, project_id, viewer, accounts=users)
+        named = _named_people(listed)
+        return AccessListView(
+            access=listed,
+            groups=state.groups,
+            people={user_id: users[user_id] for user_id in named if user_id in users},
+            item_kinds=tuple(sorted(self._curatable_kinds, key=str)),
+        )
+
+
+def _named_people(listed: AccessList) -> Iterable[UserId]:
+    for group in listed.groups:
+        yield from group.members
+        yield from group.people
+    for person in listed.people:
+        yield person.user_id
+
+
+def _asked_action(grant: Grant) -> Action:
+    """One action of the permission: every action of a permission is decided alike."""
+    return min(PERMISSION_ACTIONS[grant.permission], key=lambda action: action.value)
+
+
+def _asked_resource(project_id: ProjectId, grant: Grant) -> ProjectResource | ItemResource:
+    """Curate is asked about an item of its kind that nobody curates on their own, so the
+    answer is the kind's."""
+    if grant.kind is not None:
+        return ItemResource(project_id=project_id, item_kind=grant.kind, item_id=ItemId.generate())
+    return ProjectResource(project_id)

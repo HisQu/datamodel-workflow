@@ -384,6 +384,16 @@ class UserRepository:
         )
         return _user_from(_UserDocument.from_document(document)) if document is not None else None
 
+    async def change_account_role(
+        self, user_id: UserId, *, expected: AccountRole, target: AccountRole
+    ) -> User | None:
+        """Move from `expected` to `target`; None if the account's role is not `expected` now."""
+        document = await self._collection.find_one_and_update(
+            {"_id": user_id.value, "account_role": expected.value},
+            {"$set": {"account_role": target.value}},
+        )
+        return _user_from(_UserDocument.from_document(document)) if document is not None else None
+
     async def set_sign_up_notifications(self, user_id: UserId, *, enabled: bool) -> User:
         document = await self._collection.find_one_and_update(
             {"_id": user_id.value}, {"$set": {"notify_sign_ups": enabled}}
