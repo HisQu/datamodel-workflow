@@ -62,6 +62,13 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
     )
+    parser.add_argument(
+        "--stages",
+        nargs="+",
+        metavar="LANE",
+        help=f"stage lanes ({', '.join(plan.STAGE_LANES)}), each a fleet job; no other check "
+        "beside --tests",
+    )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
     parser.add_argument(
         "--workers",
@@ -281,6 +288,7 @@ def requested(arguments: argparse.Namespace) -> plan.Request:
         purpose=purpose,
         decides=arguments.decides,
         tests=tuple(posix_test(test) for test in arguments.tests or ()),
+        stages=tuple(dict.fromkeys(arguments.stages or ())),
         workers=arguments.workers,
         clean=arguments.clean,
     )
