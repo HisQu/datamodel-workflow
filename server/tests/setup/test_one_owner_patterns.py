@@ -114,6 +114,13 @@ def _write(root: Path, relative: str, text: str) -> None:
             "when = when.replace(tzinfo=UTC)\ntext = text.replace(*pair)\n",
             1,
         ),
+        (  # ... or its one argument by name.
+            "sidecar-write",
+            "server/src/dmw/content/git_host/connection_records.py",
+            "staged.replace(target=path)\n",
+            "when = when.replace(tzinfo=UTC)\n",
+            1,
+        ),
         (
             "seed-dynamic-import",
             "server/seed/fictional/repin.py",
