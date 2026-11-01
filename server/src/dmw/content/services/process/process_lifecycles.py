@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_files import lifecycle_field, parse_definition
-from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState, lifecycle_of
+from dmw.content.process.lifecycle import ItemLifecycle, lifecycle_of
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
@@ -115,10 +115,10 @@ class ProcessLifecycleService:
     async def require_runnable(
         self, pins: Sequence[tuple[ProjectItemKind, VersionRef]], *, scope: RunScope
     ) -> tuple[PinnedState, ...]:
-        """The states of what the work runs; `ITEM_WITHDRAWN` if any is withdrawn, and for
-        new work `ITEM_RETIRED` if any is retired."""
+        """The states of what the work runs, refused by each state's own rule: `ITEM_WITHDRAWN`
+        if any may not keep running, and for new work `ITEM_RETIRED` if any starts none."""
         states = await self.states_at_main(pins)
-        withdrawn = [s for s in states if s.lifecycle.state is LifecycleState.WITHDRAWN]
+        withdrawn = [s for s in states if not s.lifecycle.state.keeps_running]
         if withdrawn:
             raise _refusal(
                 ErrorCode.ITEM_WITHDRAWN,
@@ -126,7 +126,7 @@ class ProcessLifecycleService:
                 "was withdrawn as wrong or unsafe, so nothing runs it any more, in this "
                 "Thread or any other. Its results are listed for re-review (PCQ-9).",
             )
-        retired = [s for s in states if s.lifecycle.state is LifecycleState.RETIRED]
+        retired = [s for s in states if not s.lifecycle.state.starts_new_work]
         if retired and scope is RunScope.NEW_WORK:
             raise _refusal(
                 ErrorCode.ITEM_RETIRED,
@@ -137,8 +137,8 @@ class ProcessLifecycleService:
         return states
 
     async def starts_new_work(self, workflow: VersionRef, version: CollectionVersionRef) -> bool:
-        """Whether a new Thread may start on the Workflow at content version `version`, as
-        `require_workflow_startable` checks it: by each pinned state's own rule."""
+        """Whether `require_workflow_startable` lets new work start on the Workflow at
+        content version `version`: what a start offers."""
         states = await self.states_at_main(await self._pins(workflow, version))
         return all(state.lifecycle.state.starts_new_work for state in states)
 
