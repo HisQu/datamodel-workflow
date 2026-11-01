@@ -217,6 +217,16 @@
         "reason": "import { useIssueReport } from \"../features/issueReports/issueReportContext\"; export these bindings from features/issueReports/index.ts."
       },
       {
+        "file": "features/annotation/AnnotationSetView.test.ts",
+        "imports": "features/items",
+        "reason": "vi.mock(\"../items/ItemReferenceName\") mocks ItemReferenceName; export ItemReferenceName from features/items/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/annotation/AnnotationSetView.test.ts",
+        "imports": "features/sources",
+        "reason": "vi.mock(\"../sources/document/useSourceDocument\") mocks useSourceDocument; vi.mock(\"../sources/document/DocumentVersionName\") mocks DocumentVersionName; export useSourceDocument, DocumentVersionName from features/sources/index.ts and mock that public entry."
+      },
+      {
         "file": "features/annotation/AnnotationSetView.tsx",
         "imports": "features/items",
         "reason": "import ItemReferenceName from \"../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
@@ -262,9 +272,19 @@
         "reason": "import ABoxView from \"../knowledgeData/abox/ABoxView\"; import { assembleResults } from \"../knowledgeData/abox/aboxViewModel\"; export these bindings from features/knowledgeData/index.ts."
       },
       {
+        "file": "features/batches/StartBatchDialog.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../profile/preferences/userPreferences\") mocks useUserPreferences, changePreferences; export useUserPreferences, changePreferences from features/profile/index.ts and mock that public entry."
+      },
+      {
         "file": "features/batches/StartBatchDialog.tsx",
         "imports": "features/threads",
         "reason": "import LlmPicker from \"../threads/llmChoice/LlmPicker\"; import { withoutEffort } from \"../threads/llmChoice/llmOptions\"; import { useLlmChoices } from \"../threads/llmChoice/useLlmChoices\"; import { optionOf, settingsWithChoice, type TurnRoute } from \"../threads/hosting/routeChoices\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/chatReferences/SelectionToChat.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../threads/prepare\") mocks useThreadPreparation, useHerePath; export useThreadPreparation, useHerePath from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/chatReferences/SentToChat.tsx",
@@ -302,6 +322,11 @@
         "reason": "import { routeChoicesOf } from \"../../threads/hosting/routeChoices\"; export these bindings from features/threads/index.ts."
       },
       {
+        "file": "features/discussion/DiscussionPanel.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
+      },
+      {
         "file": "features/discussion/DiscussionPanel.tsx",
         "imports": "features/threads",
         "reason": "import { useMemberNames } from \"../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
@@ -320,6 +345,11 @@
         "file": "features/help/HelpMenu.tsx",
         "imports": "features/issueReports",
         "reason": "import { useIssueReport } from \"../issueReports/issueReportContext\"; export these bindings from features/issueReports/index.ts."
+      },
+      {
+        "file": "features/help/opening/helpOpening.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../../profile/preferences/userPreferences\") mocks useUserPreferences; export useUserPreferences from features/profile/index.ts and mock that public entry."
       },
       {
         "file": "features/help/opening/helpOpening.ts",
@@ -350,6 +380,11 @@
         "file": "features/issueReports/IssueReportProvider.test.ts",
         "imports": "features/help",
         "reason": "import HelpMenu from \"../help/HelpMenu\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/issueReports/IssueReportProvider.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../profile/preferences/userPreferences\") mocks useUserPreferences; export useUserPreferences from features/profile/index.ts and mock that public entry."
       },
       {
         "file": "features/items/ItemPage.tsx",
@@ -422,6 +457,11 @@
         "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; export these bindings from features/sources/index.ts."
       },
       {
+        "file": "features/knowledgeData/extractions/LineageNotice.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
+      },
+      {
         "file": "features/knowledgeData/extractions/LineageNotice.tsx",
         "imports": "features/threads",
         "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
@@ -445,6 +485,11 @@
         "file": "features/knowledgeData/releases/ReleaseButton.tsx",
         "imports": "features/threads",
         "reason": "import { useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/knowledgeData/releases/ReleasePage.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/knowledgeData/releases/ReleasePage.tsx",
@@ -482,6 +527,11 @@
         "reason": "import { decidedResultOf } from \"../../threads/entries/humanStepResponse\"; import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
       },
       {
+        "file": "features/knowledgeData/results/ResultPicker.test.ts",
+        "imports": "features/sources",
+        "reason": "vi.mock(\"../../sources/document/useSourceDocument\") mocks useDocumentName; export useDocumentName from features/sources/index.ts and mock that public entry."
+      },
+      {
         "file": "features/knowledgeData/results/ResultPicker.tsx",
         "imports": "features/sources",
         "reason": "import { useDocumentName } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
@@ -495,6 +545,11 @@
         "file": "features/memories/MemorySavedBody.tsx",
         "imports": "features/threads",
         "reason": "import { ToolCallBody } from \"../threads/entries/TurnEntries\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/memories/keep/KeepAsMemory.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/prepare\") mocks useThreadPreparation; export useThreadPreparation from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/memories/keep/KeepAsMemory.tsx",
@@ -593,6 +648,16 @@
       },
       {
         "file": "features/ontology/term/TermInPlaceEditing.test.ts",
+        "imports": "features/changeSets",
+        "reason": "vi.mock(\"../../changeSets/ChangeSetPicker\") mocks ChangeSetPicker; export ChangeSetPicker from features/changeSets/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/ontology/term/TermInPlaceEditing.test.ts",
+        "imports": "features/discussion",
+        "reason": "vi.mock(\"../../discussion/DiscussionPanel\") mocks DiscussionPanel; export DiscussionPanel from features/discussion/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/ontology/term/TermInPlaceEditing.test.ts",
         "imports": "features/threads",
         "reason": "import { startEdit } from \"../../threads/prepare/startCommands\"; export these bindings from features/threads/index.ts."
       },
@@ -625,6 +690,11 @@
         "file": "features/processAuthoring/authoringRoundTrip.test.ts",
         "imports": "features/changeSets",
         "reason": "import type { CommitBuilder } from \"../changeSets/changeSetChoice\"; export these bindings from features/changeSets/index.ts."
+      },
+      {
+        "file": "features/processAuthoring/authoringRoundTrip.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../threads/prepare\") mocks useThreadPreparation, useHerePath; export useThreadPreparation, useHerePath from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/processAuthoring/capabilities/CapabilityOverridesForm.tsx",
@@ -742,6 +812,16 @@
         "reason": "import { orderedLabels } from \"../../ontology/viewer/ontologyModel\"; export these bindings from features/ontology/index.ts."
       },
       {
+        "file": "features/reviews/context/ContextPane.test.ts",
+        "imports": "features/discussion",
+        "reason": "vi.mock(\"../../discussion/DiscussionPanel\") mocks DiscussionPanel; export DiscussionPanel from features/discussion/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/reviews/context/ContextPane.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
+      },
+      {
         "file": "features/reviews/context/ContextPane.tsx",
         "imports": "features/discussion",
         "reason": "import DiscussionPanel from \"../../discussion/DiscussionPanel\"; export these bindings from features/discussion/index.ts."
@@ -780,6 +860,11 @@
         "file": "features/reviews/focus/ItemUnit.tsx",
         "imports": "features/workflows",
         "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/reviews/inbox/InboxView.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/reviews/inbox/InboxView.tsx",
@@ -822,6 +907,11 @@
         "reason": "import { RDFS_LABEL } from \"../../ontology/proposals/termPatches\"; export these bindings from features/ontology/index.ts."
       },
       {
+        "file": "features/reviews/page/DecisionForm.test.ts",
+        "imports": "features/versions",
+        "reason": "vi.mock(\"../../versions/merge/useVersionPlan\") mocks useVersionPlan; vi.mock(\"../../versions/merge/MergeVersionFields\") mocks MergeVersionFields; export useVersionPlan, MergeVersionFields from features/versions/index.ts and mock that public entry."
+      },
+      {
         "file": "features/reviews/page/DecisionForm.tsx",
         "imports": "features/items",
         "reason": "import { ItemNameContext } from \"../../items/itemNameContext\"; export these bindings from features/items/index.ts."
@@ -847,6 +937,11 @@
         "reason": "import { useItemVersionPair } from \"../../items/changes/useItemVersionPair\"; import FieldChangeList from \"../../items/changes/FieldChangeList\"; export these bindings from features/items/index.ts."
       },
       {
+        "file": "features/reviews/page/ReviewHeader.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
+      },
+      {
         "file": "features/reviews/page/ReviewHeader.tsx",
         "imports": "features/changeSets",
         "reason": "import { readableChangeSetTitle } from \"../../changeSets/changeSetTitle\"; export these bindings from features/changeSets/index.ts."
@@ -855,6 +950,11 @@
         "file": "features/reviews/page/ReviewHeader.tsx",
         "imports": "features/threads",
         "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/reviews/page/ReviewWorkspace.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/reviews/page/ReviewWorkspace.tsx",
@@ -937,6 +1037,11 @@
         "reason": "import type { ThreadDisplayStatus } from \"../../threads/status/threadStatus\"; export these bindings from features/threads/index.ts."
       },
       {
+        "file": "features/sources/document/DocumentAtVersion.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/prepare\") mocks useThreadPreparation; export useThreadPreparation from features/threads/index.ts and mock that public entry."
+      },
+      {
         "file": "features/sources/document/DocumentAtVersion.tsx",
         "imports": "features/threads",
         "reason": "import { useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
@@ -948,8 +1053,18 @@
       },
       {
         "file": "features/sources/document/added/AnnotationSetEdit.test.ts",
+        "imports": "features/changeSets",
+        "reason": "vi.mock(\"../../../changeSets/ChangeSetPicker\") mocks ChangeSetPicker; export ChangeSetPicker from features/changeSets/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/sources/document/added/AnnotationSetEdit.test.ts",
         "imports": "features/processAuthoring",
         "reason": "import { DraftGuardContext } from \"../../../processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/AnnotationSetEdit.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../../threads/prepare/author/editStep\") mocks useStepBeforeThread; export useStepBeforeThread from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/sources/document/added/AnnotationSetEdit.tsx",
@@ -970,6 +1085,21 @@
         "file": "features/sources/document/added/AnnotationSetEdit.tsx",
         "imports": "features/threads",
         "reason": "import { useStepBeforeThread } from \"../../../threads/prepare/author/editStep\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/sources/document/added/DocumentWithAdditions.test.ts",
+        "imports": "features/annotation",
+        "reason": "vi.mock(\"../../../annotation/useLabelListNames\") mocks useLabelListNames; export useLabelListNames from features/annotation/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/sources/document/added/DocumentWithAdditions.test.ts",
+        "imports": "features/ontology",
+        "reason": "vi.mock(\"../../../ontology/terms/termNames\") mocks useTermCards, useTermName, termName; export useTermCards, useTermName, termName from features/ontology/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/sources/document/added/DocumentWithAdditions.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../../threads/live/threadLiveContext\") mocks useLiveProject; export useLiveProject from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/sources/document/added/DocumentWithAdditions.tsx",
@@ -1020,6 +1150,16 @@
         "file": "features/sources/import/CloudImportForm.tsx",
         "imports": "features/help",
         "reason": "import HelpArticleLink from \"../../help/HelpArticleLink\"; export these bindings from features/help/index.ts."
+      },
+      {
+        "file": "features/sources/import/ImportForms.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../../profile/preferences/userPreferences\") mocks useUserPreferences; export useUserPreferences from features/profile/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/sources/import/ImportForms.test.ts",
+        "imports": "features/workflows",
+        "reason": "vi.mock(\"../../workflows/data/processCatalogue\") mocks loadProcess; export loadProcess from features/workflows/index.ts and mock that public entry."
       },
       {
         "file": "features/sources/import/ImportWorkflowField.tsx",
@@ -1097,6 +1237,16 @@
         "reason": "import { ENTRY_BODY_ATTRIBUTE } from \"../../memories/keep/selectionPassages\"; export these bindings from features/memories/index.ts."
       },
       {
+        "file": "features/threads/entries/HumanInputBody.test.ts",
+        "imports": "features/items",
+        "reason": "vi.mock(\"../../items/ItemReferenceName\") mocks ItemReferenceName; export ItemReferenceName from features/items/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/entries/HumanInputBody.test.ts",
+        "imports": "features/sources",
+        "reason": "vi.mock(\"../../sources/document/useSourceDocument\") mocks useSourceDocument; vi.mock(\"../../sources/document/DocumentVersionName\") mocks DocumentVersionName; export useSourceDocument, DocumentVersionName from features/sources/index.ts and mock that public entry."
+      },
+      {
         "file": "features/threads/entries/HumanStepEntries.tsx",
         "imports": "features/annotation",
         "reason": "import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from \"../../annotation/annotationEditing\"; import AnnotationSetView from \"../../annotation/AnnotationSetView\"; import { useAnnotationSetEditing } from \"../../annotation/useAnnotationSetEditing\"; export these bindings from features/annotation/index.ts."
@@ -1120,6 +1270,16 @@
         "file": "features/threads/entries/LogEventEntries.tsx",
         "imports": "features/versions",
         "reason": "import BoundVersions from \"../../versions/labels/BoundVersions\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/entries/RankedToolResults.test.ts",
+        "imports": "features/ontology",
+        "reason": "vi.mock(\"../../ontology/terms/termNames\") mocks termName, useProjectTermCards; export termName, useProjectTermCards from features/ontology/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/entries/ReviewTalkAnswer.test.ts",
+        "imports": "features/annotation",
+        "reason": "vi.mock(\"../../annotation/AnnotationSetView\") mocks AnnotationSetView; export AnnotationSetView from features/annotation/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/entries/ReviewTalkGuard.test.ts",
@@ -1177,6 +1337,11 @@
         "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; import { segmentDisplayName } from \"../../sources/document/documentNames\"; export these bindings from features/sources/index.ts."
       },
       {
+        "file": "features/threads/entries/ToolValuePreview.test.ts",
+        "imports": "features/sources",
+        "reason": "vi.mock(\"../../sources/document/useSourceDocument\") mocks useDocumentName; export useDocumentName from features/sources/index.ts and mock that public entry."
+      },
+      {
         "file": "features/threads/entries/TurnEntries.tsx",
         "imports": "features/annotation",
         "reason": "import AnnotationSetView from \"../../annotation/AnnotationSetView\"; export these bindings from features/annotation/index.ts."
@@ -1215,6 +1380,11 @@
         "file": "features/threads/entries/useApprovalPage.ts",
         "imports": "features/connectors",
         "reason": "import { useRefreshWhile } from \"../../connectors/setup/useConnectorSetup\"; import { isAnotherPc, readThisPcMark, type ThisPcMark } from \"../../connectors/thisPc/thisPc\"; export these bindings from features/connectors/index.ts."
+      },
+      {
+        "file": "features/threads/hosting/HostingChoiceForm.test.ts",
+        "imports": "features/connectors",
+        "reason": "vi.mock(\"../../connectors/setup/ConnectorSetupButton\") mocks ConnectorSetupButton; export ConnectorSetupButton from features/connectors/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/hosting/HostingChoiceForm.test.ts",
@@ -1272,6 +1442,16 @@
         "reason": "import { changePreferences, useUserPreferences } from \"../../profile/preferences/userPreferences\"; export these bindings from features/profile/index.ts."
       },
       {
+        "file": "features/threads/llmChoice/RunsWithCard.test.ts",
+        "imports": "features/connectors",
+        "reason": "vi.mock(\"../../connectors/setup/ConnectorSetupButton\") mocks ConnectorSetupButton; export ConnectorSetupButton from features/connectors/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/llmChoice/RunsWithCard.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../../profile/preferences/userPreferences\") mocks useUserPreferences, changePreferences; export useUserPreferences, changePreferences from features/profile/index.ts and mock that public entry."
+      },
+      {
         "file": "features/threads/llmChoice/RunsWithCard.tsx",
         "imports": "features/connectors",
         "reason": "import ConnectorSetupButton from \"../../connectors/setup/ConnectorSetupButton\"; export these bindings from features/connectors/index.ts."
@@ -1307,6 +1487,16 @@
         "reason": "import KeepAsMemory from \"../../memories/keep/KeepAsMemory\"; import ThreadMemories from \"../../memories/ThreadMemories\"; import { agentMemorySave } from \"../../memories/agentSave\"; import { memoryUnderReview } from \"../../memories/memoryUnderReview\"; export these bindings from features/memories/index.ts."
       },
       {
+        "file": "features/threads/page/currentStep/CurrentStep.test.ts",
+        "imports": "features/versions",
+        "reason": "vi.mock(\"../../../versions/workflowEdit/WorkflowEditButtons\") mocks WorkflowEditButtons; export WorkflowEditButtons from features/versions/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/page/currentStep/CurrentStep.test.ts",
+        "imports": "features/workflows",
+        "reason": "vi.mock(\"../../../workflows/inputCards/itemFacts\") mocks useItemFacts; export useItemFacts from features/workflows/index.ts and mock that public entry."
+      },
+      {
         "file": "features/threads/page/currentStep/CurrentStep.tsx",
         "imports": "features/versions",
         "reason": "import WorkflowEditButtons from \"../../../versions/workflowEdit/WorkflowEditButtons\"; export these bindings from features/versions/index.ts."
@@ -1318,8 +1508,18 @@
       },
       {
         "file": "features/threads/page/currentStep/EditStepView.test.ts",
+        "imports": "features/changeSets",
+        "reason": "vi.mock(\"../../../changeSets/changeSetChoice\") mocks commitToChangeSet; export commitToChangeSet from features/changeSets/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/page/currentStep/EditStepView.test.ts",
         "imports": "features/processAuthoring",
         "reason": "import { ChangeSetStepContext } from \"../../../processAuthoring/draft/changeSetStep\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/EditStepView.test.ts",
+        "imports": "features/workflows",
+        "reason": "vi.mock(\"../../../workflows/edit/WorkflowEditMode\") mocks WorkflowEditMode; export WorkflowEditMode from features/workflows/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/page/currentStep/EditStepView.tsx",
@@ -1350,6 +1550,16 @@
         "file": "features/threads/page/currentStep/EntryQuestion.tsx",
         "imports": "features/workflows",
         "reason": "import InputCard from \"../../../workflows/inputCards/InputCard\"; import { plannedCardFacts } from \"../../../workflows/inputCards/inputCardFacts\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/page/currentStep/WaitingStepView.test.ts",
+        "imports": "features/memories",
+        "reason": "vi.mock(\"../../../memories/steps/KeepMemoryStep\") mocks KeepMemoryStep; vi.mock(\"../../../memories/steps/ReviewMemoryStep\") mocks ReviewMemoryStep; export KeepMemoryStep, ReviewMemoryStep from features/memories/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/page/currentStep/WaitingStepView.test.ts",
+        "imports": "features/reviews",
+        "reason": "vi.mock(\"../../../reviews/page/ReviewWorkspace\") mocks ReviewWorkspace; export ReviewWorkspace from features/reviews/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/page/currentStep/WaitingStepView.tsx",
@@ -1413,8 +1623,28 @@
       },
       {
         "file": "features/threads/prepare/ThreadPreparationPage.test.ts",
+        "imports": "features/changeSets",
+        "reason": "vi.mock(\"../../changeSets/changeSetChoice\") mocks commitToChangeSet; export commitToChangeSet from features/changeSets/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/prepare/ThreadPreparationPage.test.ts",
         "imports": "features/processAuthoring",
         "reason": "import { ChangeSetStepContext } from \"../../processAuthoring/draft/changeSetStep\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/ThreadPreparationPage.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../../profile/preferences/userPreferences\") mocks useUserPreferences, changePreferences; export useUserPreferences, changePreferences from features/profile/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/prepare/ThreadPreparationPage.test.ts",
+        "imports": "features/sources",
+        "reason": "vi.mock(\"../../sources/corpus/corpusSelectionContext\") mocks useCorpusSelection; export useCorpusSelection from features/sources/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/prepare/author/AuthorPreparation.test.ts",
+        "imports": "features/changeSets",
+        "reason": "vi.mock(\"../../../changeSets/ChangeSetPicker\") mocks ChangeSetPicker; vi.mock(\"../../../changeSets/changeSetChoice\") mocks commitToChangeSet; export ChangeSetPicker, commitToChangeSet from features/changeSets/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/prepare/author/AuthorPreparation.test.ts",
@@ -1425,6 +1655,11 @@
         "file": "features/threads/prepare/author/AuthorPreparation.tsx",
         "imports": "features/processAuthoring",
         "reason": "import { ChangeSetStepContext, type ChangeSetStep } from \"../../../processAuthoring/draft/changeSetStep\"; import { DraftGuardContext } from \"../../../processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/author/editStep.test.ts",
+        "imports": "features/changeSets",
+        "reason": "vi.mock(\"../../../changeSets/changeSetChoice\") mocks commitToChangeSet; export commitToChangeSet from features/changeSets/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/prepare/author/editStep.test.ts",
@@ -1470,6 +1705,21 @@
         "file": "features/threads/prepare/run/EarlierRuns.tsx",
         "imports": "features/versions",
         "reason": "import { labelOf, useVersionLabels } from \"../../../versions/labels/useVersionLabels\"; import VersionLabelText from \"../../../versions/labels/VersionLabelText\"; export these bindings from features/versions/index.ts."
+      },
+      {
+        "file": "features/threads/prepare/run/RunPreparation.test.ts",
+        "imports": "features/connectors",
+        "reason": "vi.mock(\"../../../connectors/setup/ConnectorSetupButton\") mocks ConnectorSetupButton; export ConnectorSetupButton from features/connectors/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/prepare/run/RunPreparation.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../../../profile/preferences/userPreferences\") mocks useUserPreferences, changePreferences; export useUserPreferences, changePreferences from features/profile/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/prepare/run/RunPreparation.test.ts",
+        "imports": "features/sources",
+        "reason": "vi.mock(\"../../../sources/corpus/corpusSelectionContext\") mocks useCorpusSelection; export useCorpusSelection from features/sources/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/prepare/run/RunPreparation.tsx",
@@ -1520,6 +1770,16 @@
         "file": "features/threads/runGraph/RunGraphPage.tsx",
         "imports": "features/workflows",
         "reason": "import type { LoadedProcess } from \"../../workflows/data/processCatalogue\"; import ProcessView from \"../../workflows/view/ProcessView\"; import { useProcessViewChoices } from \"../../workflows/view/useProcessViewChoices\"; export these bindings from features/workflows/index.ts."
+      },
+      {
+        "file": "features/threads/stepPlans/PlannedInputsList.test.ts",
+        "imports": "features/knowledgeData",
+        "reason": "vi.mock(\"../../knowledgeData/results/ResultPicker\") mocks ResultPicker; export ResultPicker from features/knowledgeData/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/threads/stepPlans/PlannedInputsList.test.ts",
+        "imports": "features/workflows",
+        "reason": "vi.mock(\"../../workflows/inputCards/itemFacts\") mocks useItemFacts; export useItemFacts from features/workflows/index.ts and mock that public entry."
       },
       {
         "file": "features/threads/stepPlans/PlannedInputsList.tsx",
@@ -1642,6 +1902,11 @@
         "reason": "import { readToolInterface } from \"../../processAuthoring/steps/useToolInterface\"; export these bindings from features/processAuthoring/index.ts."
       },
       {
+        "file": "features/workflows/graph/GraphLegend.test.ts",
+        "imports": "features/help",
+        "reason": "vi.mock(\"../../help/content/en/glossary.md?raw\") reads raw glossary text; export raw glossary text from features/help/index.ts and mock that public entry."
+      },
+      {
         "file": "features/workflows/graph/GraphLegend.tsx",
         "imports": "features/help",
         "reason": "import { helpSection } from \"../../help/content/helpContent\"; import { helpLanguageOf } from \"../../help/content/helpLanguage\"; export these bindings from features/help/index.ts."
@@ -1702,9 +1967,29 @@
         "reason": "import { resolveVersionLabels } from \"../../versions/labels/useVersionLabels\"; export these bindings from features/versions/index.ts."
       },
       {
+        "file": "features/workflows/library/WorkflowLibrary.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../../profile/preferences/userPreferences\") mocks useUserPreferences, changePreferences; export useUserPreferences, changePreferences from features/profile/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/workflows/library/WorkflowsIndexPage.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/prepare\") mocks useThreadPreparation, useHerePath; export useThreadPreparation, useHerePath from features/threads/index.ts and mock that public entry."
+      },
+      {
         "file": "features/workflows/library/WorkflowsIndexPage.tsx",
         "imports": "features/threads",
         "reason": "import { useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/library/listLoadFailure.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/prepare\") mocks useThreadPreparation, useHerePath; export useThreadPreparation, useHerePath from features/threads/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/workflows/list/WorkflowGroupList.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../../profile/preferences/userPreferences\") mocks useUserPreferences, changePreferences; export useUserPreferences, changePreferences from features/profile/index.ts and mock that public entry."
       },
       {
         "file": "features/workflows/list/WorkflowGroupList.test.ts",
@@ -1727,9 +2012,24 @@
         "reason": "import { onThreadListChanged } from \"../../threads/data/threadListEvents\"; export these bindings from features/threads/index.ts."
       },
       {
+        "file": "features/workflows/page/WorkflowActions.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/prepare\") mocks useThreadPreparation; export useThreadPreparation from features/threads/index.ts and mock that public entry."
+      },
+      {
         "file": "features/workflows/page/WorkflowActions.tsx",
         "imports": "features/threads",
         "reason": "import { editIntent, useThreadPreparation, type EditWay } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
+      },
+      {
+        "file": "features/workflows/page/WorkflowPage.test.ts",
+        "imports": "features/profile",
+        "reason": "vi.mock(\"../../profile/preferences/userPreferences\") mocks useUserPreferences; export useUserPreferences from features/profile/index.ts and mock that public entry."
+      },
+      {
+        "file": "features/workflows/page/WorkflowPage.test.ts",
+        "imports": "features/threads",
+        "reason": "vi.mock(\"../../threads/prepare/author/EditAddressRedirect\") mocks EditAddressRedirect; export EditAddressRedirect from features/threads/index.ts and mock that public entry."
       },
       {
         "file": "features/workflows/page/WorkflowPage.tsx",
@@ -1800,6 +2100,11 @@
         "file": "projects/settings/ProjectSettingsPage.tsx",
         "imports": "features/knowledgeData",
         "reason": "import { RELEASE_ACTION } from \"../../features/knowledgeData/releases/releasePermission\"; export these bindings from features/knowledgeData/index.ts."
+      },
+      {
+        "file": "projects/settings/export/ExportSection.test.ts",
+        "imports": "features/knowledgeData",
+        "reason": "vi.mock(\"../../../features/knowledgeData/releases/ReleaseButton\") mocks ReleaseButton; vi.mock(\"../../../features/knowledgeData/releases/ReleaseDownloads\") mocks ReleaseDownloads; export ReleaseButton, ReleaseDownloads from features/knowledgeData/index.ts and mock that public entry."
       },
       {
         "file": "projects/settings/export/ExportSection.tsx",
