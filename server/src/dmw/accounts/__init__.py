@@ -180,6 +180,7 @@ from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.groups import GroupService, GroupView, ProjectGroup
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
+from dmw.accounts.services.permission_migration import PermissionGroupsDryRun
 from dmw.accounts.services.project_settings import ProjectRules, RuleChange
 from dmw.accounts.services.projects import ProjectOverview
 from dmw.accounts.services.registration import Registration, RegistrationStatus
@@ -293,6 +294,7 @@ __all__ = [
     "PermissionChange",
     "PermissionEvent",
     "PermissionEventId",
+    "PermissionGroupsDryRun",
     "PersonAccess",
     "PersonHolding",
     "PersonalMemoryPolicy",

@@ -223,3 +223,23 @@ budgets per key, and added the provider spend reader to the admin page.
 - **This ADR, with the NFR-6 wording** (night): "3. accept". NFR-6 now reads: keys the
   server holds are stored encrypted, never readable back, and never in logs, Threads or
   exports.
+
+## Amendment (1 Nov 2026): key use is a group permission
+
+Accepted by Johannes on 1 Nov 2026 with permissions revision 3 ("signing off the
+recommendationd on perm changes", [his words](../sources/johannes-intent-2026-10-26.md);
+accounts.md, "Groups as permission sets").
+
+- **D3a becomes a permission.** "Run agents on the server's API keys" is one of a group's
+  permissions, installation group or project group. The installation's approval list and the
+  project's rule `server_key_groups` give way to one rule: only holders of "Manage server keys
+  and budgets" give or take it, with a reason. Once they put it on a group, that group's
+  managers choose who is in it, as Johannes put it on 28 Oct: "only users that were added in
+  the project settings to a group of people who are allowed to use paid server tokens with the
+  servers API keys can use the Server". Spending stays with administrators (Q-SK-1).
+- **Use** still needs the person to view the project, and is still not an administrator's as
+  such. A server host exists for each person who may use the keys in a project, as before.
+- **The migration** switches it on for each group a project named and the installation
+  approved, in that project only; nobody gains or loses key use (accounts.md GS-10).
+- **The diagram** (Decision): "approves groups" and "Project rule server_key_groups" read,
+  after the switch, "gives the permission to a group" and "the group's members".
