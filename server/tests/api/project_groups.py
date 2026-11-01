@@ -111,3 +111,23 @@ def stop_curating_kind(
         json={"grants": kept, "reason": None},
     )
     assert changed.status_code == 204, changed.text
+
+
+def curates(
+    client: httpx2.Client, headers: dict[str, str], project_id: str, user_id: str, kind: str
+) -> bool:
+    """Whether one of the project's groups that reach `user_id` gives Curate for `kind`."""
+    access = client.get(f"/api/projects/{project_id}/access", headers=headers)
+    assert access.status_code == 200, access.text
+    reaching = {
+        str(group_id)
+        for person in each(access.json(), "people")
+        if at(person, "user_id") == user_id
+        for group_id in each(person, "group_ids")
+    }
+    return any(
+        at(grant, "permission") == "curate" and at(grant, "item_kind") == kind
+        for group in each(access.json(), "groups")
+        if at(group, "group_id") in reaching
+        for grant in each(group, "effective")
+    )

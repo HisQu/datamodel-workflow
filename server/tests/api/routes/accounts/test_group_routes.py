@@ -4,7 +4,7 @@ their groups allows, and every change is in the permission history. Fictional pe
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,8 +31,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 OUTSIDER_EMAIL = "cy.fictional@example.invalid"
-VIEW_AND_PROPOSE = [{"permission": "view"}, {"permission": "propose"}]
-NO_OVERRIDES = {"overrides": [], "reason": None}
+VIEW_AND_PROPOSE: Final = [{"permission": "view"}, {"permission": "propose"}]
+NO_OVERRIDES: Final[dict[str, object]] = {"overrides": [], "reason": None}
 
 
 def test_a_project_includes_groups_and_their_grants_reach_the_groups_inside(

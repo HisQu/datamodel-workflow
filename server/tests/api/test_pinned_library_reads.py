@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api import application
+from tests.api.project_groups import curate_kind, curates
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -53,10 +54,11 @@ def _merged(
     client: TestClient,
     headers: dict[str, str],
     project_id: str,
+    curator_id: str,
     edits: list[dict[str, JsonValue]],
 ) -> dict[str, JsonValue]:
-    """Propose and merge, as the project's creator: it curates every kind through Curators
-    (`creator_curates`)."""
+    """Propose and merge; `curator_id` (whom `headers` signs in) curates each kind the change
+    touches, through a group, where none of their groups lets them yet."""
     proposed = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         json={"title": "Fictional change", "edits": edits},
@@ -64,6 +66,10 @@ def _merged(
     )
     assert proposed.status_code == 201, proposed.text
     view: dict[str, JsonValue] = proposed.json()
+    for kind in {str(item["kind"]) for item in proposed.json()["items"]}:
+        # A project's creator curates every kind already, through Curators (creator_curates).
+        if not curates(client, headers, project_id, curator_id, kind):
+            curate_kind(client, headers, project_id, curator_id, kind)
     change_set = proposed.json()["change_set"]["change_set_id"]
     merged = client.post(
         f"/api/content/change-sets/{change_set}/merge",
@@ -75,7 +81,7 @@ def _merged(
 
 
 def _read_through_the_pin(client: TestClient) -> None:
-    project_id, administrator, _, reader = _project_with_reader(client)
+    project_id, administrator, administrator_id, reader = _project_with_reader(client)
     created = client.post(
         "/api/projects", json={"name": "Fictional library"}, headers=administrator
     )
@@ -89,6 +95,7 @@ def _read_through_the_pin(client: TestClient) -> None:
         client,
         administrator,
         library_id,
+        administrator_id,
         [_bindings("library", {}), {"operation": "create", "content": prompt}],
     )
     [reference] = [at(item, "new") for item in each(view, "items") if at(item, "kind") == "prompt"]
@@ -97,7 +104,7 @@ def _read_through_the_pin(client: TestClient) -> None:
 
     library = client.get(f"/api/projects/{library_id}/content", headers=administrator).json()
     pin = _bindings("project", {library_id: library["latest_version"]})
-    _merged(client, administrator, project_id, [pin])
+    _merged(client, administrator, project_id, administrator_id, [pin])
 
     draft = client.post(
         f"/api/projects/{library_id}/content/change-sets",
