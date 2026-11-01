@@ -12,12 +12,18 @@ from dmw.content.public.process import PromptContent
 from dmw.content.public.project import CreateItem, NothingToChange
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets.proposal_retries import scrap_unchanged
+from dmw.content.versioning.pygit2_store import Pygit2VersionStore
+from dmw.content.versioning.repository_layout import repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.content import ContentModule
+    from dmw.content.versioning.ports import ReferenceUpdate
+    from dmw.kernel.config import ContentSettings
     from tests.content.in_memory_records import InMemoryContentRecords
 
 pytestmark = pytest.mark.asyncio
@@ -98,6 +104,58 @@ async def test_concurrent_retries_open_one_change_set(content_module: ContentMod
         )
         == 1
     )
+
+
+async def test_a_retry_meeting_the_first_call_s_branch_lock_returns_its_commit(
+    content_module: ContentModule,
+    content_settings: ContentSettings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec: content.md D-11: concurrent proposals with one client key open one change set,
+    and Git admits one initial commit. A retry whose commit meets the branch lock of the
+    first call, which commits the same proposal while the head is still the base, returns
+    the change set with that call's commit and adds none of its own."""
+    project, actor = ProjectId.generate(), UserId.generate()
+    collection = await content_module.project_content.open_project_content(project, actor)
+    repository = repository_directory(
+        content_settings.repositories_root_directory, collection.collection_id
+    )
+    update_references = Pygit2VersionStore.update_references
+    first_call: list[ReferenceUpdate] = []
+
+    def first_call_holds_the_lock(
+        store: Pygit2VersionStore, updates: Sequence[ReferenceUpdate]
+    ) -> None:
+        commit = updates[0]
+        lock = repository / f"{commit.name.text}.lock"
+        if commit.name.text.startswith("refs/heads/change-sets/") and commit.expected is not None:
+            if not first_call:  # It plans the same commit and holds the lock to make it.
+                first_call.append(commit)
+                lock.touch(exist_ok=False)
+            elif lock.exists():  # Its commit lands; it lets go of the lock.
+                lock.unlink()
+                update_references(store, first_call)
+        update_references(store, updates)
+
+    monkeypatch.setattr(Pygit2VersionStore, "update_references", first_call_holds_the_lock)
+    retry = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        actor=actor,
+        title="Concurrent proposal",
+        client_key="capture",
+        edits=[CreateItem(PromptContent(kind="prompt", name="Only once", text="Fictional"))],
+        admit_pins=admit_any_pins,
+    )
+
+    (first_commit,) = first_call
+    assert retry.diff.head == first_commit.new
+    assert len(retry.diff.items) == 1
+    assert retry.record.proposal_ready
+    assert retry.check_run is not None
+    listed = await content_module.project_change_sets.list_change_sets(
+        project, state=None, limit=50
+    )
+    assert [record.change_set_id for record in listed] == [retry.record.change_set_id]
 
 
 async def test_retry_recovers_after_record_branch_and_commit_writes(
