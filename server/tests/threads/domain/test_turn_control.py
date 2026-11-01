@@ -32,6 +32,7 @@ from dmw.threads.domain.turn_control import (
     Requeue,
     ServerEnd,
     StartReply,
+    TurnCommand,
     Verdict,
     decide,
 )
@@ -45,6 +46,7 @@ OTHER_PC = ConnectorId(uuid.UUID("019a4000-0000-7000-8000-0000000000a2"))
 START = "019a4000-0000-7000-8000-0000000000b1"
 OLDER_START = "019a4000-0000-7000-8000-0000000000b0"
 NEWER_START = "019a4000-0000-7000-8000-0000000000b2"
+LATER = NOW + timedelta(seconds=30)
 
 
 def _turn(state: TurnState = TurnState.QUEUED, **changes: object) -> TurnRecord:
@@ -74,6 +76,15 @@ def _turn(state: TurnState = TurnState.QUEUED, **changes: object) -> TurnRecord:
     return replace(turn, **changes)  # type: ignore[arg-type]  # a test's own fields
 
 
+def _claimed(state: TurnState = TurnState.DISPATCHED, **changes: object) -> TurnRecord:
+    """A built-in turn claimed with token 7, whose lease ran out a second ago."""
+    lease: dict[str, object] = {
+        "lease_token": FencingToken(7),
+        "lease_expires_at": NOW - timedelta(seconds=1),
+    }
+    return _turn(state, runs_on_server=True, connector_id=None, **{**lease, **changes})
+
+
 def _run(outcome: TurnOutcome = TurnOutcome.FAILED) -> ToolRunOutcome:
     return ToolRunOutcome(
         outcome=outcome,
@@ -95,50 +106,101 @@ def _contact(turn: TurnRecord) -> ProviderContact | None:
     return turn.completion.provider_contact if turn.completion is not None else None
 
 
-# ---------------------------------------------------------------- sends, T-11
-
-
-def test_a_first_offer_dispatches_and_names_its_frame() -> None:
-    decision = decide(_turn(), Offer(PC, 1, resend=False, start_message=START), NOW)
-    assert decision.verdict is Verdict.APPLIED
-    record = decision.record
-    assert (record.state, record.connector_id, record.last_start) == (
-        TurnState.DISPATCHED,
-        PC,
-        START,
-    )
-    assert record.dispatched_at == NOW
+_RESEND = Offer(PC, 1, resend=True, start_message=NEWER_START)
+_TAKE_OVER = Lease(LeaseStep.TAKE_OVER, FencingToken(8), LATER)
 
 
 @pytest.mark.parametrize(
-    ("turn", "why"),
+    ("turn", "command"),
     [
-        (_turn(TurnState.RUNNING, accepted_at=NOW), "the connector answered already"),
-        (_turn(TurnState.DISPATCHED, connector_id=OTHER_PC), "it went to another connector"),
-        (_turn(attempt=2, connector_id=PC), "a rejection queued the next attempt"),
-        (_turn(TurnState.DISPATCHED, completion=_run()), "its result is kept"),
-        (_turn(TurnState.CANCELLING), "it is being cancelled"),
+        pytest.param(_turn(TurnState.RUNNING, accepted_at=NOW), _RESEND, id="resend-answered"),
+        pytest.param(
+            _turn(TurnState.DISPATCHED, connector_id=OTHER_PC), _RESEND, id="resend-moved"
+        ),
+        pytest.param(_turn(attempt=2, connector_id=PC), _RESEND, id="resend-requeued"),
+        pytest.param(_turn(TurnState.DISPATCHED, completion=_run()), _RESEND, id="resend-kept"),
+        pytest.param(_turn(TurnState.CANCELLING), _RESEND, id="resend-cancelling"),
+        pytest.param(
+            _turn(TurnState.DISPATCHED),
+            Requeue(StartReply(PC, 1, OLDER_START), WaitKind.SLOT),
+            id="rejection-of-an-older-start",
+        ),
+        pytest.param(
+            _turn(TurnState.DISPATCHED),
+            Requeue(StartReply(PC, 1, None), WaitKind.SLOT),
+            id="rejection-naming-no-start",
+        ),
+        pytest.param(_claimed(lease_expires_at=LATER), _TAKE_OVER, id="take-over-a-live-lease"),
+        pytest.param(
+            _claimed(TurnState.CANCELLING, lease_token=None, lease_expires_at=None),
+            _TAKE_OVER,
+            id="take-over-a-null-lease",
+        ),
+        pytest.param(_claimed(completion=_run()), _TAKE_OVER, id="take-over-a-kept-result"),
+        pytest.param(
+            _turn(runs_on_server=True, completion=_run(TurnOutcome.CANCELLED)),
+            Lease(LeaseStep.CLAIM, FencingToken(9), LATER),
+            id="claim-a-cancelled-turn",
+        ),
+        pytest.param(
+            _claimed(lease_token=FencingToken(8)),
+            Keep(_run(TurnOutcome.COMPLETED), FromHolder(FencingToken(7))),
+            id="keep-by-a-superseded-holder",
+        ),
+        pytest.param(
+            _claimed(lease_token=FencingToken(8), completion=_run()),
+            Keep(_run(TurnOutcome.COMPLETED), FromHolder(FencingToken(7))),
+            id="keep-by-a-superseded-holder-after-the-result",
+        ),
+        pytest.param(
+            _claimed(lease_token=FencingToken(8)),
+            Lease(LeaseStep.RENEW, FencingToken(7), LATER),
+            id="renew-by-a-superseded-holder",
+        ),
+        pytest.param(
+            _turn(TurnState.RUNNING),
+            Keep(_run(TurnOutcome.COMPLETED), FromConnector(OTHER_PC)),
+            id="result-from-another-connector",
+        ),
+        pytest.param(_turn(), Keep(_run(), ServerEnd(sent_only=True)), id="orphan-never-sent"),
+        pytest.param(
+            _turn(TurnState.CANCELLING, accepted_at=NOW),
+            Keep(_run(TurnOutcome.CANCELLED), ServerEnd(never_started=True)),
+            id="unknown-answer-after-an-acceptance",
+        ),
     ],
 )
-def test_a_resend_read_earlier_sends_nothing_once_the_record_moved_on(
-    turn: TurnRecord, why: str
+def test_a_command_the_record_no_longer_allows_writes_nothing(
+    turn: TurnRecord, command: TurnCommand
 ) -> None:
-    """R4-5: a resend read before a cancel, an acceptance or a requeue sends no `turn.start`."""
-    decision = decide(turn, Offer(PC, 1, resend=True, start_message=NEWER_START), NOW)
-    assert decision.verdict is Verdict.REFUSED, why
+    """R4-5: a resend read before a cancel, an acceptance or a requeue sends nothing, and a
+    null lease is no claim. The refused-attempt replay: an answer to an older start moves
+    nothing. ADR-0026 option A: a holder whose claim was taken over keeps nothing. A server
+    end needs its evidence on the record."""
+    assert decide(turn, command, NOW).verdict is Verdict.REFUSED
 
 
-def test_a_resend_before_any_answer_keeps_the_turn_and_names_the_newer_frame() -> None:
-    sent = _turn(TurnState.DISPATCHED, dispatched_at=NOW - timedelta(minutes=2))
-    decision = decide(sent, Offer(PC, 1, resend=True, start_message=NEWER_START), NOW)
+# ---------------------------------------------------------------- sends and their answers
+
+
+@pytest.mark.parametrize(
+    ("turn", "offer"),
+    [
+        (_turn(), Offer(PC, 1, resend=False, start_message=NEWER_START)),
+        (_turn(TurnState.DISPATCHED), _RESEND),
+    ],
+    ids=["first", "again before an answer"],
+)
+def test_an_offer_dispatches_and_names_its_frame(turn: TurnRecord, offer: Offer) -> None:
+    decision = decide(turn, offer, NOW)
+    record = decision.record
     assert decision.verdict is Verdict.APPLIED
-    assert (decision.record.state, decision.record.last_start) == (
+    assert (record.state, record.connector_id, record.last_start, record.dispatched_at) == (
         TurnState.DISPATCHED,
+        PC,
         NEWER_START,
+        NOW,
     )
-
-
-# ---------------------------------------------------------------- answers to a start
 
 
 def test_an_acceptance_runs_the_turn_and_ends_its_wait() -> None:
@@ -165,13 +227,8 @@ def test_an_acceptance_after_the_result_or_a_cancel_starts_nothing_and_cancels(
     assert decision.cancel_at == PC
 
 
-def test_only_an_answer_to_the_newest_start_queues_the_next_attempt() -> None:
-    """The refused-attempt replay: a rejection of an earlier `turn.start` moves nothing."""
+def test_a_retriable_answer_to_the_newest_start_queues_the_next_attempt() -> None:
     sent = _turn(TurnState.DISPATCHED, waiting_for_slot_since=NOW - timedelta(minutes=3))
-    older = Requeue(StartReply(PC, 1, OLDER_START), WaitKind.SLOT)
-    assert decide(sent, older, NOW).verdict is Verdict.REFUSED
-    uncorrelated = Requeue(StartReply(PC, 1, None), WaitKind.SLOT)
-    assert decide(sent, uncorrelated, NOW).verdict is Verdict.REFUSED
     decision = decide(sent, Requeue(StartReply(PC, 1, START), WaitKind.SLOT), NOW)
     assert (decision.record.state, decision.record.attempt) == (TurnState.QUEUED, 2)
     assert decision.record.waiting_for_slot_since == NOW - timedelta(minutes=3), "since first"
@@ -208,13 +265,7 @@ def test_a_sent_turn_is_cancelled_at_its_connector() -> None:
 
 
 def test_a_claimed_built_in_turn_keeps_its_claim_when_cancelled() -> None:
-    claimed = _turn(
-        TurnState.DISPATCHED,
-        runs_on_server=True,
-        connector_id=None,
-        lease_token=FencingToken(7),
-        lease_expires_at=NOW + timedelta(seconds=20),
-    )
+    claimed = _claimed(lease_expires_at=LATER)
     decision = decide(claimed, Cancel("participant", _run()), NOW)
     assert decision.record.state is TurnState.CANCELLING
     assert (decision.record.lease_token, decision.cancel_at) == (FencingToken(7), None)
@@ -223,45 +274,16 @@ def test_a_claimed_built_in_turn_keeps_its_claim_when_cancelled() -> None:
 # ---------------------------------------------------------------- built-in claims (D5)
 
 
-def _claimed(state: TurnState = TurnState.DISPATCHED, **changes: object) -> TurnRecord:
-    lease: dict[str, object] = {
-        "lease_token": FencingToken(7),
-        "lease_expires_at": NOW - timedelta(seconds=1),
-    }
-    return _turn(state, runs_on_server=True, connector_id=None, **{**lease, **changes})
-
-
-def test_only_a_lease_that_ran_out_is_taken_over() -> None:
-    """R4-5 P1: a null lease is no claim, and a kept result is delivered, never run again."""
-    take_over = Lease(LeaseStep.TAKE_OVER, FencingToken(8), NOW + timedelta(seconds=30))
-    taken = decide(_claimed(), take_over, NOW)
-    assert (taken.verdict, taken.record.lease_token) == (Verdict.APPLIED, FencingToken(8))
-    for held in (
-        _claimed(lease_expires_at=NOW + timedelta(seconds=10)),
-        _claimed(TurnState.CANCELLING, lease_token=None, lease_expires_at=None),
-        _claimed(completion=_run(TurnOutcome.COMPLETED)),
-    ):
-        assert decide(held, take_over, NOW).verdict is Verdict.REFUSED
-
-
-def test_a_claim_needs_a_queued_built_in_turn_with_no_result() -> None:
-    claim = Lease(LeaseStep.CLAIM, FencingToken(9), NOW + timedelta(seconds=30))
-    queued = _turn(runs_on_server=True)
-    decision = decide(queued, claim, NOW)
-    assert (decision.record.state, decision.record.lease_token) == (
-        TurnState.DISPATCHED,
-        FencingToken(9),
-    )
-    cancelled = replace(queued, completion=_run(TurnOutcome.CANCELLED))
-    assert decide(cancelled, claim, NOW).verdict is Verdict.REFUSED
-
-
-def test_a_holder_whose_claim_was_taken_over_keeps_nothing() -> None:
-    taken = _claimed(lease_token=FencingToken(8))
-    stale = Keep(_run(TurnOutcome.COMPLETED), FromHolder(FencingToken(7)))
-    assert decide(taken, stale, NOW).verdict is Verdict.REFUSED
-    renew = Lease(LeaseStep.RENEW, FencingToken(7), NOW + timedelta(seconds=30))
-    assert decide(taken, renew, NOW).verdict is Verdict.REFUSED
+@pytest.mark.parametrize(
+    ("turn", "step"),
+    [(_turn(runs_on_server=True), LeaseStep.CLAIM), (_claimed(), LeaseStep.TAKE_OVER)],
+    ids=["claim a queued turn", "take over a lease that ran out"],
+)
+def test_a_claim_holds_the_turn_with_the_new_token(turn: TurnRecord, step: LeaseStep) -> None:
+    decision = decide(turn, Lease(step, FencingToken(9), LATER), NOW)
+    record = decision.record
+    assert (decision.verdict, record.state) == (Verdict.APPLIED, TurnState.DISPATCHED)
+    assert (record.lease_token, record.lease_expires_at) == (FencingToken(9), LATER)
 
 
 # ---------------------------------------------------------------- the kept result
@@ -298,19 +320,6 @@ def test_the_server_decides_contact_from_the_record_it_writes_on(
     decision = decide(turn, Keep(_run(), end), NOW)
     assert decision.verdict is Verdict.APPLIED
     assert _contact(decision.record) is contact
-
-
-def test_a_late_server_end_needs_its_evidence_on_the_record() -> None:
-    orphaned = Keep(_run(), ServerEnd(sent_only=True))
-    assert decide(_turn(), orphaned, NOW).verdict is Verdict.REFUSED
-    accepted = _turn(TurnState.CANCELLING, accepted_at=NOW)
-    unknown = Keep(_run(TurnOutcome.CANCELLED), ServerEnd(never_started=True))
-    assert decide(accepted, unknown, NOW).verdict is Verdict.REFUSED
-
-
-def test_only_the_connector_it_was_sent_to_keeps_its_result() -> None:
-    result = Keep(_run(TurnOutcome.COMPLETED), FromConnector(OTHER_PC))
-    assert decide(_turn(TurnState.RUNNING), result, NOW).verdict is Verdict.REFUSED
 
 
 # ---------------------------------------------------------------- the final write

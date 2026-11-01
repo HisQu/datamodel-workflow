@@ -9,14 +9,13 @@ Fictional data only."""
 from __future__ import annotations
 
 import logging
-import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
 from pymongo import MongoClient
 
-from dmw.kernel.ids import TurnId
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.threads import TurnState
 from dmw.threads.domain.tool_turn_entries import ToolRunOutcome
 from dmw.threads.persistence.turns import TURNS_COLLECTION_NAME
@@ -28,6 +27,8 @@ from tests.threads.connector_hub.test_agent_slot_wait import _ask, _free_thread,
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
+    import uuid
+
     from dmw.kernel.persistence.documents import Document
     from tests.threads.support import World
 
@@ -125,10 +126,10 @@ def _shape_1_built_in(
     now = _NOW
     return {
         "_id": turn_id,
-        "thread_id": uuid.uuid4(),
-        "project_id": uuid.uuid4(),
+        "thread_id": ThreadId.generate().value,
+        "project_id": ProjectId.generate().value,
         "request_entry": 3,
-        "host": uuid.uuid4(),
+        "host": UserId.generate().value,
         "state": state.value,
         "attempt": 1,
         "connector_id": None,
@@ -171,7 +172,7 @@ async def test_the_upgrade_keeps_a_tool_result_and_gives_every_old_claim_a_lease
         input_files={},
     )
     collection = world.connection.document_collection(TURNS_COLLECTION_NAME)
-    kept, unleased = TurnId(uuid.uuid4()), TurnId(uuid.uuid4())
+    kept, unleased = TurnId.generate(), TurnId.generate()
     for document in (
         _shape_1_built_in(kept.value, TurnState.DISPATCHED, 5, run.model_dump(mode="json")),
         _shape_1_built_in(unleased.value, TurnState.CANCELLING, None, None),
