@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from fastapi.testclient import TestClient
 
-from dmw.accounts import SystemGroup
+from dmw.accounts import ProjectRole, SystemGroup
+from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
 from dmw.api.application import create_app
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY
 from dmw.api.threads_ports import AccountsMemoryPermissions
@@ -222,9 +223,7 @@ def test_each_person_sees_and_changes_only_their_own_memories(api_world: ApiWorl
     )
     assert old_shape.status_code == 422
 
-    reader, _ = _member(
-        world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}
-    )
+    reader, _ = _member(world, "bo.reader@example.invalid", SystemGroup.READERS)
     assert _catalogue(world, reader) == []
     # A reader keeps their own, active at once: no project rule or review decides it.
     theirs = _ok(_keep(world, reader, entry, "A reader's reminder"), 201)
@@ -266,9 +265,7 @@ def test_administrators_run_the_cleanup_and_no_project_policy_is_left(
     world = api_world
     policy_path = f"/api/projects/{world.project_id}/memory-policy"
     assert world.client.get(policy_path, headers=world.headers).status_code == 404
-    reader, _ = _member(
-        world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}
-    )
+    reader, _ = _member(world, "bo.reader@example.invalid", SystemGroup.READERS)
     cleanup_path = f"/api/projects/{world.project_id}/memories/cleanup"
     assert world.client.post(cleanup_path, headers=reader).status_code == 403
     report = _ok(world.client.post(cleanup_path, headers=world.headers))
@@ -284,7 +281,7 @@ def test_cleanup_tools_use_the_catalogues_current_permission_rule(
     headers, user_id = _member(
         world,
         "bo.cleanup@example.invalid",
-        {"project_id": world.project_id, "role": role} if role is not None else None,
+        None if role is None else STARTER_GROUP_OF_ROLE[ProjectRole(role)],
     )
     resources = cast(
         "ApplicationResources", world.client.app_state[APPLICATION_RESOURCES_STATE_KEY]

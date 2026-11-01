@@ -104,9 +104,7 @@ async def test_administrator_decisions_refuse_unclaimed_seed_actors(
         if not verified:
             issued = await accounts.invitations.invite(
                 admin,
-                InvitationTerms(
-                    email=actor.email, account_role=AccountRole.MEMBER, membership=None
-                ),
+                InvitationTerms(email=actor.email, account_role=AccountRole.MEMBER),
             )
             accepted = await accounts.invitations.accept(
                 issued.acceptance_token, password=PASSWORD, display_name=actor.display_name
@@ -255,9 +253,7 @@ async def test_invitation_acceptance_claims_the_seed_account_without_creating_an
     """Spec: invited historical actors can accept a normal invitation with the same ID."""
     async with signup_accounts(tmp_path, clock) as accounts:
         admin = principal_of(await set_up_administrator(accounts))
-        terms = InvitationTerms(
-            email=email("historian"), account_role=AccountRole.MEMBER, membership=None
-        )
+        terms = InvitationTerms(email=email("historian"), account_role=AccountRole.MEMBER)
         before = await accounts.invitations.invite(admin, terms) if invite_before_seed else None
         actor = await accounts.seed_accounts.resolve(
             admin,
@@ -342,9 +338,7 @@ async def test_invitations_claim_only_an_unverified_pending_placeholder(
     cannot take over a placeholder that was approved meanwhile."""
     async with signup_accounts(tmp_path, clock) as accounts:
         admin = principal_of(await set_up_administrator(accounts))
-        terms = InvitationTerms(
-            email=email("placeholder.actor"), account_role=AccountRole.MEMBER, membership=None
-        )
+        terms = InvitationTerms(email=email("placeholder.actor"), account_role=AccountRole.MEMBER)
         issued = await accounts.invitations.invite(admin, terms)
         actor = await placeholder_in(
             accounts, admin, "approved_unverified", legacy_configuration=tmp_path / "local.toml"

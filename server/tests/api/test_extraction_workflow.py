@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.accounts import SystemGroup
 from tests.api.library_extraction import connected_connector, extractions, library_thread, prepare
 from tests.api.project_groups import curate_kind, stop_curating_kind
 from tests.api.routes.data.knowledge_world import member as _member
@@ -199,7 +200,7 @@ def _assert_knowledge_inbox(world: ApiWorld, revision: dict[str, JsonValue]) -> 
     curator_headers, curator = _member(
         world,
         "bo.knowledge-curator@example.invalid",
-        {"project_id": world.project_id, "role": "contributor"},
+        SystemGroup.CONTRIBUTORS,
     )
     curate_kind(world.client, world.headers, world.project_id, curator, "knowledge_data")
     waiting = _ok(

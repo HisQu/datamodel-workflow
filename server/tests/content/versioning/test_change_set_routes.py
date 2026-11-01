@@ -10,10 +10,11 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, project_group_id
 from tests.content.mongo_support import (
     SETUP_TOKEN,
     mongo_test_settings,
@@ -81,7 +82,7 @@ def _project_with_reader(client: TestClient) -> tuple[str, dict[str, str], str, 
         json={
             "email": READER_EMAIL,
             "account_role": "member",
-            "membership": {"project_id": project_id, "role": "reader"},
+            "groups": [project_group_id(client, administrator, project_id, SystemGroup.READERS)],
         },
     )
     assert invitation.status_code == 201, invitation.text

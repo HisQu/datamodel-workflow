@@ -105,7 +105,7 @@ def _invite(client: TestClient, administrator_token: str, email: str) -> str:
     response = client.post(
         "/api/accounts/invitations",
         headers=_bearer(administrator_token),
-        json={"email": email, "account_role": "member", "membership": None},
+        json={"email": email, "account_role": "member"},
     )
     assert response.status_code == 201, response.text
     acceptance_token: str = response.json()["acceptance_token"]

@@ -9,8 +9,10 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api import application
 from tests.api.account_signup import verify_and_approve
+from tests.api.project_groups import project_group_id
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -168,8 +170,10 @@ def _invitation_preview(
         json={
             "email": "dee.fictional@example.invalid",
             "account_role": "member",
-            "membership": {"project_id": project_id, "role": "reader"},
-            "groups": [editors],
+            "groups": [
+                project_group_id(client, administrator, str(project_id), SystemGroup.READERS),
+                editors,
+            ],
         },
     )
     link = {"acceptance_token": at(_ok(invitation, 201), "acceptance_token")}
@@ -195,7 +199,6 @@ def _invitation_preview(
         json={
             "email": "eli.fictional@example.invalid",
             "account_role": "member",
-            "membership": None,
         },
     )
     bare = {"acceptance_token": at(_ok(nothing, 201), "acceptance_token")}
@@ -221,7 +224,7 @@ def _account_without_project(
         client.post(
             "/api/accounts/invitations",
             headers=administrator,
-            json={"email": OUTSIDER_EMAIL, "account_role": "member", "membership": None},
+            json={"email": OUTSIDER_EMAIL, "account_role": "member"},
         ),
         201,
     )
