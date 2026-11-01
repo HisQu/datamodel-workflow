@@ -1,4 +1,5 @@
-import type { Review, ReviewAction, ReviewActionName } from "../../../api/content/reviewDecoders";
+import type { ReviewAction, ReviewActionName } from "../../../api/content/reviewActions";
+import type { Review } from "../../../api/content/reviewDecoders";
 import type { BumpChoices } from "../../versions/merge/versionConfirmation";
 import { mergeReady, type ReviewPageState } from "./reviewPageState";
 

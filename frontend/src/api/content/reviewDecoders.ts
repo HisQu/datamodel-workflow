@@ -9,9 +9,8 @@ import {
   readString,
   type JsonObject,
 } from "../http/jsonDecoding";
-import type { RefusalConcern } from "../threads/liveMessages";
-import { REFUSAL_CONCERNS } from "../threads/threadDecoders";
 import { readStringList } from "./contentDecoders";
+import { readReviewAction, type ReviewAction } from "./reviewActions";
 import { readFindingMessage, readMergeBlocks, type MergeBlocks } from "./mergeBlockDecoders";
 import { readTermLabel, type TermLabel } from "./ontologyApi";
 import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
@@ -63,37 +62,6 @@ const TERM_CHANGE_KINDS = enumMembers<TermChangeKind>({
 const FINDING_KINDS = enumMembers<FindingKind>({ term_used: true, unused_term_changed: true, check_regressed: true, possible_duplicate: true });
 const DECISION_KINDS = enumMembers<DecisionKind>({ approve: true, request_changes: true, scrap: true, merge: true });
 const FILE_CHANGE_KINDS = enumMembers<FileChangeKind>({ added: true, modified: true, removed: true });
-
-export type ReviewActionName = ApiSchema<"ReviewActionName">;
-/** Why module B refuses a review action, or module A's code for a permission the caller lacks. */
-export type ReviewRefusal = ApiSchema<"ReviewRefusal"> | ApiSchema<"PermissionRefusal">;
-
-/** One review action as module B decides it for the caller (SOT-02): the rule its command refuses from. */
-export interface ReviewAction {
-  readonly action: ReviewActionName;
-  /** `null` when the caller may take it now. */
-  readonly refusal: ReviewRefusal | null;
-  readonly concern: RefusalConcern | null;
-}
-
-const REVIEW_ACTIONS = enumMembers<ReviewActionName>({ approve: true, request_changes: true, scrap: true, merge: true, resubmit: true });
-const REVIEW_REFUSALS = enumMembers<ReviewRefusal>({
-  nothing_to_review: true,
-  change_set_state: true,
-  curates_none: true,
-  approvals_missing: true,
-  merge_blocked: true,
-  missing_permission: true,
-});
-
-function readReviewAction(value: unknown): ReviewAction {
-  const action = readObject(value, "review action");
-  return {
-    action: readOneOf(action, "action", REVIEW_ACTIONS),
-    refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", REVIEW_REFUSALS),
-    concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
-  };
-}
 
 export interface ItemLocation {
   readonly kind: ItemKind;

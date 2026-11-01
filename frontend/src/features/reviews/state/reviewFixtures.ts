@@ -1,4 +1,5 @@
-import type { ConflictFinding, Review, ReviewAction, ReviewActionName, ReviewRefusal } from "../../../api/content/reviewDecoders";
+import type { ReviewAction, ReviewActionName, ReviewRefusal } from "../../../api/content/reviewActions";
+import type { ConflictFinding, Review } from "../../../api/content/reviewDecoders";
 import type { RefusalConcern } from "../../../api/threads/liveMessages";
 
 /** Fictional review data for tests of the review page. */
