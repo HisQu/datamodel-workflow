@@ -37,16 +37,16 @@ from dmw.accounts.domain.invitations import (
     InvitationPreview,
     InvitationState,
 )
-from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE, SystemGroup
+from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
 from dmw.accounts.domain.permissions import (
     Action,
     InstallationResource,
     Principal,
     ProjectResource,
 )
-from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, User
+from dmw.accounts.domain.users import AccountEvent, AccountState, User
 from dmw.accounts.persistence.ports.identity import AccountInsert
-from dmw.accounts.services.permission_groups.guard import require_givable, require_rank
+from dmw.accounts.services.invitation_authority import InvitationAuthority
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -55,7 +55,7 @@ from dmw.accounts.services.shared_lookups import (
     lost_transition_error,
     not_found,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.structured_logging import log_fields
 
@@ -65,7 +65,6 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.credentials import Password, PasswordHash, PasswordPolicy
     from dmw.accounts.domain.groups import Group
-    from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
     from dmw.accounts.domain.values import DisplayName, EmailAddress
     from dmw.accounts.persistence.ports import AccountRecords
@@ -99,6 +98,7 @@ class AcceptedInvitation:
 class InvitationService:
     __slots__ = (
         "_access",
+        "_authority",
         "_clock",
         "_hasher",
         "_history",
@@ -127,6 +127,7 @@ class InvitationService:
         starter: StarterGroups,
     ) -> None:
         self._reader = reader
+        self._authority = InvitationAuthority(storage=storage, reader=reader, access=access)
         self._starter = starter
         self._onboarding = onboarding
         self._registration = registration
@@ -139,10 +140,12 @@ class InvitationService:
         self._lifetime = lifetime
 
     async def invite(self, principal: Principal, terms: InvitationTerms) -> IssuedInvitation:
-        await self._require_may_manage(principal, terms.account_role, terms.membership)
+        await self._authority.require_may_manage(principal, terms.account_role, terms.membership)
         if terms.membership is not None:
             await existing_project(self._storage.projects, terms.membership.project_id)
-        await self._require_may_give(principal, terms.account_role, terms.membership, terms.groups)
+        await self._authority.require_may_give(
+            principal, terms.account_role, terms.membership, terms.groups
+        )
         by_account_administrator = await self._access.can(
             principal, Action.MANAGE_ACCOUNTS, InstallationResource()
         )
@@ -315,7 +318,9 @@ class InvitationService:
 
     async def revoke(self, principal: Principal, invitation_id: InvitationId) -> Invitation:
         invitation = await self._existing_invitation(invitation_id)
-        await self._require_may_manage(principal, invitation.account_role, invitation.membership)
+        await self._authority.require_may_manage(
+            principal, invitation.account_role, invitation.membership
+        )
         await self._transition(invitation, InvitationEvent.REVOKE, accepted_user_id=None)
         return await self._existing_invitation(invitation_id)
 
@@ -330,7 +335,7 @@ class InvitationService:
         INVITATION_STATE_MACHINE.apply(
             invitation.observed_state(self._clock.now()), InvitationEvent.ACCEPT
         )
-        await self._require_inviter_may_still_give(invitation)
+        await self._authority.require_inviter_may_still_give(invitation)
         password_hash = await self._hasher.hash(password)
         existing = await self._storage.users.find_by_email(invitation.email)
         placeholder = existing if existing is not None and existing.invited else None
@@ -438,78 +443,8 @@ class InvitationService:
                 pending.id, target=InvitationState.EXPIRED, now=now, accepted_user_id=None
             )
 
-    async def _require_may_manage(
-        self,
-        principal: Principal,
-        account_role: AccountRole,
-        membership: InvitedMembership | None,
-    ) -> None:
-        """Administrators manage every invitation; project administrators manage member
-        invitations into their own project. A membership always needs `manage_members` in
-        its project, which nobody holds in the installation's core (ADR-0037 D5)."""
-        if account_role is AccountRole.ADMINISTRATOR or membership is None:
-            await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
-        if membership is not None:
-            await self._access.require(
-                principal, Action.MANAGE_MEMBERS, ProjectResource(membership.project_id)
-            )
-
-    async def _require_may_give(
-        self,
-        principal: Principal,
-        account_role: AccountRole,
-        membership: InvitedMembership | None,
-        group_ids: Iterable[GroupId],
-    ) -> None:
-        """Inviting puts the person into groups: the named ones, the starter group of the
-        invited role, and for an administrator the installation's Administrators. That needs
-        managing each and being allowed to give what they give, as putting a person in does
-        (GS-3, GS-4); checked when sent and again when accepted (GS-7)."""
-        state = await self._reader.whole()
-        targets = [group_id for group_id in group_ids if group_id in state.groups]
-        if membership is not None:
-            starter = state.system_group(
-                STARTER_GROUP_OF_ROLE[membership.role], membership.project_id
-            )
-            targets += [starter] if starter is not None else []
-        if account_role is AccountRole.ADMINISTRATOR:
-            administrators = state.system_group(SystemGroup.ADMINISTRATORS)
-            targets += [administrators] if administrators is not None else []
-        newcomer = UserId.generate()
-        joined = state
-        for group_id in targets:
-            require_rank(state, principal, group_id, project_id=state.groups[group_id].project_id)
-            joined = joined.with_member(group_id, newcomer)
-        require_givable(state, joined, (newcomer,), principal, joining=True)
-
-    async def _require_inviter_may_still_give(self, invitation: Invitation) -> None:
-        """Accepting gives what the groups give now, so the inviter must still be active and
-        allowed to give it; otherwise they send a new invitation (GS-7)."""
-        inviter = await self._storage.users.find_by_id(invitation.invited_by)
-        if inviter is None or inviter.state is not AccountState.ACTIVE:
-            raise _inviter_may_no_longer_give()
-        inviting = Principal(user_id=inviter.id, account_role=inviter.account_role)
-        try:
-            await self._require_may_manage(inviting, invitation.account_role, invitation.membership)
-            await self._require_may_give(
-                inviting, invitation.account_role, invitation.membership, invitation.group_ids
-            )
-        except DmwError as error:
-            if error.code is not ErrorCode.PERMISSION_DENIED:
-                raise
-            raise _inviter_may_no_longer_give() from error
-
     async def _existing_invitation(self, invitation_id: InvitationId) -> Invitation:
         invitation = await self._storage.invitations.find_by_id(invitation_id)
         if invitation is None:
             raise not_found(ResourceKindName.INVITATION, "No invitation has this ID.")
         return invitation
-
-
-def _inviter_may_no_longer_give() -> DmwError:
-    return DmwError(
-        ErrorCode.PERMISSION_DENIED,
-        "Whoever invited you may no longer give what this invitation offers. Ask them for a new "
-        "invitation.",
-        details={"reason": "inviter_authority"},
-    )
