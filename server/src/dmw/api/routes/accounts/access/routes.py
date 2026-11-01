@@ -12,10 +12,11 @@ from typing import Final
 
 from fastapi import APIRouter, Request
 
-from dmw.accounts import GroupId, GroupName
+from dmw.accounts import GroupId, GroupName, ItemKindName
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.access.bodies import (
     AccessListBody,
+    AccessPersonBody,
     CreatedGroupBody,
     GroupChangeBody,
     GroupCreationBody,
@@ -34,7 +35,7 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.api.routes.accounts.requests import MemberSuggestionQueryBody
 from dmw.api.routes.accounts.responses import AccountSuggestionBody
-from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 access_router = APIRouter(tags=["projects"])
 
@@ -95,6 +96,25 @@ async def read_person_access(
         principal, ProjectId.parse(project_id), UserId.parse(user_id)
     )
     return PersonPanelBody.of(view)
+
+
+@access_router.get(
+    "/projects/{project_id}/reviewers",
+    summary="Who may review changes to one item now (anyone who reads the project)",
+    responses=_RESPONSES,
+)
+async def read_item_reviewers(
+    project_id: str,
+    *,
+    item_kind: str,
+    item_id: str,
+    principal: CurrentPrincipal,
+    accounts: Accounts,
+) -> list[AccessPersonBody]:
+    people = await accounts.access_lists.reviewers(
+        principal, ProjectId.parse(project_id), ItemKindName(item_kind), ItemId.parse(item_id)
+    )
+    return [AccessPersonBody.of(user) for user in people]
 
 
 @access_router.put(

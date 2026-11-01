@@ -21,7 +21,7 @@ from dmw.accounts.domain.permissions import (
     Principal,
     ProjectResource,
 )
-from dmw.accounts.domain.users import AccountRole
+from dmw.accounts.domain.users import AccountRole, AccountState
 from dmw.accounts.services.shared_lookups import existing_project, existing_user
 from dmw.kernel.ids import ItemId
 
@@ -109,6 +109,30 @@ class AccessListService:
             user=user,
             groups=state.groups,
         )
+
+    async def reviewers(
+        self, principal: Principal, project_id: ProjectId, item_kind: ItemKindName, item_id: ItemId
+    ) -> list[User]:
+        """Who may review changes to the item now, as the permission check answers it for each
+        active person the project's list reaches: for "ask someone" (R3-2's "Who can review
+        this?"). Needs `read_project`."""
+        resource = ProjectResource(project_id)
+        await self._access.require(principal, Action.READ_PROJECT, resource)
+        await existing_project(self._storage.projects, project_id)
+        item = ItemResource(project_id=project_id, item_kind=item_kind, item_id=item_id)
+        view = await self._view(principal, project_id, may_manage=False)
+        reached = {person.user_id for person in view.access.people}
+        return [
+            user
+            for user in sorted(view.people.values(), key=lambda user: str(user.display_name))
+            if user.id in reached
+            and user.state is AccountState.ACTIVE
+            and await self._access.can(
+                Principal(user_id=user.id, account_role=user.account_role),
+                Action.REVIEW_CHANGE,
+                item,
+            )
+        ]
 
     async def _view(
         self, principal: Principal, project_id: ProjectId | None, *, may_manage: bool
