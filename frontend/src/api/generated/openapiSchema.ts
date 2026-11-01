@@ -12222,6 +12222,14 @@ export interface components {
             user: components["schemas"]["PersonBody"] | null;
         };
         /**
+         * PermissionRefusal
+         * @description Module A's refusal, served by every module that asks A (decided by A's access owner,
+         *     1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here
+         *     until A serves its own decisions (SOT-02 slice 3).
+         * @enum {string}
+         */
+        PermissionRefusal: "missing_permission";
+        /**
          * PersonAccessBody
          * @description A person with access to the project: what they hold, from where, and what they may do
          *     there now (F133). The web app shows these as they come.
@@ -14527,6 +14535,39 @@ export interface components {
             step_key: string;
         };
         /**
+         * ReviewAction
+         * @description One review action and whether the caller may take it now; a permission module A
+         *     refuses carries A's code.
+         */
+        ReviewAction: {
+            action: components["schemas"]["ReviewActionName"];
+            /**
+             * Allowed
+             * @description Set from `refusal`, never on its own.
+             * @default true
+             */
+            allowed: boolean;
+            /** @description What the refusal is about: set from `refusal`, never on its own. */
+            concern?: components["schemas"]["RefusalConcern"] | null;
+            /**
+             * Refusal
+             * @description Why it is not open to this person now; `None` when it is.
+             */
+            refusal?: components["schemas"]["ReviewRefusal"] | components["schemas"]["PermissionRefusal"] | null;
+            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            remedy?: components["schemas"]["AccessRemedy"] | null;
+            /**
+             * Target
+             * @description What the action is for, where a view offers it more than once.
+             */
+            target?: string | null;
+        };
+        /**
+         * ReviewActionName
+         * @enum {string}
+         */
+        ReviewActionName: "approve" | "request_changes" | "scrap" | "merge" | "resubmit";
+        /**
          * ReviewAnswerBody
          * @description A curator's answer to a `review_change_set` step (ADR-0026-D2).
          */
@@ -14656,6 +14697,12 @@ export interface components {
             /** Talk */
             talk?: string | null;
         };
+        /**
+         * ReviewRefusal
+         * @description Why a review action is not open to the caller now.
+         * @enum {string}
+         */
+        ReviewRefusal: "nothing_to_review" | "change_set_state" | "curates_none" | "approvals_missing" | "merge_blocked";
         /** ReviewRequestBody */
         ReviewRequestBody: {
             /** Asked */
@@ -14703,9 +14750,14 @@ export interface components {
             caller_can_merge: boolean;
             /**
              * Caller Covered
-             * @description The touched items the caller curates; empty: the caller cannot decide.
+             * @description What the caller's approval counts for: without their own executable items where four eyes apply (R-2).
              */
             caller_covered: components["schemas"]["ItemLocationBody"][];
+            /**
+             * Caller Curates
+             * @description The touched items the caller curates: what they may decide on and mark.
+             */
+            caller_curates: components["schemas"]["ItemLocationBody"][];
             /** Coverage */
             coverage: components["schemas"]["ItemCoverageBody"][];
             /** Uncovered */
@@ -14734,6 +14786,11 @@ export interface components {
         };
         /** ReviewViewBody */
         ReviewViewBody: {
+            /**
+             * Actions
+             * @description What the caller may do now, and why not.
+             */
+            actions: components["schemas"]["ReviewAction"][];
             conflict_check: components["schemas"]["ConflictCheckBody"] | null;
             /**
              * Decisions
