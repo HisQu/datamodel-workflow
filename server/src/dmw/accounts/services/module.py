@@ -18,10 +18,12 @@ from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.services.access_control import AccessControl
 from dmw.accounts.services.access_lists import AccessListService
 from dmw.accounts.services.access_requests.remedies import AccessRemedies
+from dmw.accounts.services.access_requests.requests import AccessRequestService
 from dmw.accounts.services.avatars import AvatarService
 from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
 from dmw.accounts.services.companion_login import CompanionLoginService
 from dmw.accounts.services.configured import (
+    configured_connector_policy,
     configured_sender,
     login_throttle,
     suggestion_throttle,
@@ -117,6 +119,8 @@ class AccountsModule:
     groups: PermissionGroupService
     """Groups as permission sets: make, change, remove them and set what each allows."""
     group_members: GroupMemberService
+    access_requests: AccessRequestService
+    """Asking for a permission one lacks, and granting it through a group (GS-8)."""
     group_lists: GroupListService
     """Each scope's order, and the installation groups projects include."""
     permission_history: PermissionHistoryService
@@ -173,15 +177,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     secret vault; without it external connections are off."""
     storage = MongoAccountRecords(connection)
     signatures = Ed25519SignatureVerifier()
-    connector_policy = ConnectorPolicy(
-        server_origin=connector_hub.public_origin,
-        authorization_lifetime=timedelta(
-            seconds=connector_hub.device_authorization_lifetime_seconds
-        ),
-        poll_interval=timedelta(seconds=connector_hub.device_authorization_poll_interval_seconds),
-        maximum_connectors_per_user=connector_hub.maximum_connectors_per_user,
-        challenge_lifetime=timedelta(seconds=connector_hub.authentication_timeout_seconds),
-    )
+    connector_policy = configured_connector_policy(connector_hub)
     hasher = Argon2PasswordHasher(settings.password_hashing)
     policy = PasswordPolicy.from_settings(settings)
     installed = InstalledSettings(
@@ -350,6 +346,15 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         policy=connector_policy,
         events=events,
     )
+    group_members = GroupMemberService(
+        storage=storage,
+        reader=reader,
+        access=access,
+        clock=clock,
+        history=history,
+        events=events,
+        suggestion_throttle=suggestion_throttle(settings.member_suggestions, clock),
+    )
 
     return AccountsModule(
         seed_accounts=SeedAccountService(storage.users, access, clock, history),
@@ -426,14 +431,14 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             history=history,
             events=events,
         ),
-        group_members=GroupMemberService(
+        group_members=group_members,
+        access_requests=AccessRequestService(
             storage=storage,
             reader=reader,
             access=access,
+            members=group_members,
+            installed=installed,
             clock=clock,
-            history=history,
-            events=events,
-            suggestion_throttle=suggestion_throttle(settings.member_suggestions, clock),
         ),
         group_lists=GroupListService(
             storage=storage,

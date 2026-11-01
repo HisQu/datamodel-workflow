@@ -44,6 +44,7 @@ from dmw.accounts.services.shared_lookups import (
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from datetime import datetime
 
     from dmw.accounts.domain.access_requests import RequestReason
@@ -72,6 +73,8 @@ class DecidableRequest:
     requester_name: str
     offers: tuple[Offer, ...]
     """The groups this decider may put the person into, the one that adds least first."""
+    group_names: Mapping[GroupId, str]
+    """The names of the offered groups."""
 
 
 @final
@@ -190,6 +193,10 @@ class AccessRequestService:
                         request=request,
                         requester_name=requester.display_name.text,
                         offers=offers,
+                        group_names={
+                            offer.group_id: state.groups[offer.group_id].name.text
+                            for offer in offers
+                        },
                     )
                 )
         return decidable

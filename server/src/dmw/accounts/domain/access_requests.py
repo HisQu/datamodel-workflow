@@ -9,7 +9,7 @@ from datetime import timedelta
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.accounts.domain.values import invalid_value
+from dmw.accounts.domain.values import REASON_MAXIMUM_LENGTH, invalid_value
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 ACCESS_REQUEST_LIFETIME: Final = timedelta(days=30)
 """How long a request waits for a decision, as an invitation does; then it is expired and the
 person may ask again. Built provisionally."""
-REASON_MAXIMUM_LENGTH: Final = 500
 
 
 class AccessRequestState(StrEnum):

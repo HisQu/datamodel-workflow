@@ -168,6 +168,53 @@
         "title": "AcceptedResultListBody",
         "type": "object"
       },
+      "AccessAction": {
+        "additionalProperties": false,
+        "description": "One of module A's actions and whether the person may take it now (SOT-02): refused by\na block, or for a missing permission with what would open it.",
+        "properties": {
+          "action": {"$ref": "#/components/schemas/Action"},
+          "allowed": {
+            "default": true,
+            "description": "Set from `refusal`, never on its own.",
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "concern": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RefusalConcern"},
+              {"type": "null"}
+            ],
+            "description": "What the refusal is about: set from `refusal`, never on its own."
+          },
+          "refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PermissionRefusal"},
+              {"$ref": "#/components/schemas/Block"},
+              {"type": "null"}
+            ],
+            "description": "Why it is not open to this person now; `None` when it is.",
+            "title": "Refusal"
+          },
+          "remedy": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AccessRemedy"},
+              {"type": "null"}
+            ],
+            "description": "What would open it, on a viewer refusal about a missing permission (module A only)."
+          },
+          "target": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What the action is for, where a view offers it more than once.",
+            "title": "Target"
+          }
+        },
+        "required": ["action"],
+        "title": "AccessAction",
+        "type": "object"
+      },
       "AccessListBody": {
         "additionalProperties": false,
         "properties": {
@@ -289,6 +336,51 @@
         "required": ["needs", "holders", "deciders", "can_request"],
         "title": "AccessRemedy",
         "type": "object"
+      },
+      "AccessRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "decided_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "id": {"title": "Id", "type": "string"},
+          "needs": {"title": "Needs", "type": "string"},
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Project Id"
+          },
+          "reason": {"title": "Reason", "type": "string"},
+          "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
+          "state": {
+            "$ref": "#/components/schemas/AccessRequestState",
+            "description": "As observed now: expired once past expiry."
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "needs",
+          "reason",
+          "state",
+          "requested_at",
+          "expires_at",
+          "decided_at"
+        ],
+        "title": "AccessRequestBody",
+        "type": "object"
+      },
+      "AccessRequestState": {
+        "enum": ["pending", "granted", "declined", "withdrawn", "expired"],
+        "title": "AccessRequestState",
+        "type": "string"
       },
       "AccessSetting": {
         "enum": ["allow", "deny"],
@@ -1354,6 +1446,34 @@
         "title": "ArtifactMediaType",
         "type": "string"
       },
+      "AskBody": {
+        "additionalProperties": false,
+        "properties": {
+          "needs": {
+            "description": "The permission, as a refusal's remedy names it: `comment`, or `curate:<item kind>`.",
+            "title": "Needs",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project the permission is asked in; null for an installation one.",
+            "title": "Project Id"
+          },
+          "reason": {
+            "default": "",
+            "description": "Why, in a few words.",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": ["project_id", "needs"],
+        "title": "AskBody",
+        "type": "object"
+      },
       "AskedInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2068,7 +2188,7 @@
         "type": "object"
       },
       "Block": {
-        "description": "What stops an action whatever anyone holds.",
+        "description": "What stops an action whatever anyone holds: module A's own refusal codes, which only\nit serves (SOT-02 slice 3). A missing grant is the kernel's `PermissionRefusal`.",
         "enum": ["project_not_active", "not_deletable", "dmw_core"],
         "title": "Block",
         "type": "string"
@@ -5324,6 +5444,23 @@
         "title": "DatasetVersionSummaryBody",
         "type": "object"
       },
+      "DecidableRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "offers": {
+            "description": "The groups this person may grant it through, the one that adds least first.",
+            "items": {"$ref": "#/components/schemas/OfferBody"},
+            "title": "Offers",
+            "type": "array"
+          },
+          "request": {"$ref": "#/components/schemas/AccessRequestBody"},
+          "requester_id": {"title": "Requester Id", "type": "string"},
+          "requester_name": {"title": "Requester Name", "type": "string"}
+        },
+        "required": ["request", "requester_id", "requester_name", "offers"],
+        "title": "DecidableRequestBody",
+        "type": "object"
+      },
       "DecideResultsResponse": {
         "additionalProperties": false,
         "description": "Curators accept the knowledge-data result the input `input` names, or reject it with\na reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`\nis `accept` or `reject`. The input is the reviewed result the step before produced\n(`annotations` or `instance_data`), or the result's key as text in a run started for\nit. The answer settles the step; only a curator of the result answers.",
@@ -7601,6 +7738,19 @@
         "title": "GrantSourceBody",
         "type": "object"
       },
+      "GrantThroughBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {
+            "description": "One of the groups the request offers this person.",
+            "title": "Group Id",
+            "type": "string"
+          }
+        },
+        "required": ["group_id"],
+        "title": "GrantThroughBody",
+        "type": "object"
+      },
       "GraphReceipt": {
         "additionalProperties": false,
         "description": "What the target received of one graph, so the backward direction can tell later\nwhich graphs changed there (K-8).",
@@ -9077,7 +9227,8 @@
           "new_projects",
           "server_key_groups",
           "deleted_project_restore_days",
-          "new_account_groups"
+          "new_account_groups",
+          "access_requests"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -9118,6 +9269,11 @@
       "InstallationSettingsValuesBody": {
         "additionalProperties": false,
         "properties": {
+          "access_requests": {
+            "description": "People may ask for a permission they lack where they meet the refusal (GS-8).",
+            "title": "Access Requests",
+            "type": "boolean"
+          },
           "creator_curates": {"title": "Creator Curates", "type": "boolean"},
           "deleted_project_restore_days": {
             "description": "How many days an administrator can restore a deleted project before it may be purged (F121, built provisionally).",
@@ -9147,7 +9303,8 @@
           "creator_curates",
           "new_projects",
           "deleted_project_restore_days",
-          "new_account_groups"
+          "new_account_groups",
+          "access_requests"
         ],
         "title": "InstallationSettingsValuesBody",
         "type": "object"
@@ -11510,6 +11667,22 @@
         "title": "NumberParameter",
         "type": "object"
       },
+      "OfferBody": {
+        "additionalProperties": false,
+        "properties": {
+          "adds": {
+            "description": "Everything joining the group gives them.",
+            "items": {"$ref": "#/components/schemas/ScopedNeedBody"},
+            "title": "Adds",
+            "type": "array"
+          },
+          "group_id": {"title": "Group Id", "type": "string"},
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["group_id", "name", "adds"],
+        "title": "OfferBody",
+        "type": "object"
+      },
       "OfferedEffort": {
         "description": "A reasoning effort an agent offers: a value of its ACP `thought_level` option.",
         "properties": {
@@ -13742,6 +13915,12 @@
       "ProjectOverviewBody": {
         "additionalProperties": false,
         "properties": {
+          "decisions": {
+            "description": "Each project action: allowed, or refused with why and what would open it (SOT-02).",
+            "items": {"$ref": "#/components/schemas/AccessAction"},
+            "title": "Decisions",
+            "type": "array"
+          },
           "permitted_actions": {
             "items": {"$ref": "#/components/schemas/Action"},
             "title": "Permitted Actions",
@@ -13749,7 +13928,7 @@
           },
           "project": {"$ref": "#/components/schemas/ProjectBody"}
         },
-        "required": ["project", "permitted_actions"],
+        "required": ["project", "permitted_actions", "decisions"],
         "title": "ProjectOverviewBody",
         "type": "object"
       },
@@ -16697,6 +16876,23 @@
         "title": "ScopeUnitBody",
         "type": "object"
       },
+      "ScopedNeedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "needs": {"title": "Needs", "type": "string"},
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Where it is given; null at the installation.",
+            "title": "Project Id"
+          }
+        },
+        "required": ["project_id", "needs"],
+        "title": "ScopedNeedBody",
+        "type": "object"
+      },
       "ScoresBody": {
         "additionalProperties": false,
         "properties": {
@@ -17326,6 +17522,12 @@
             ],
             "title": "Csrf Token"
           },
+          "decisions": {
+            "description": "Each installation action: allowed, or refused with why and what would open it (SOT-02).",
+            "items": {"$ref": "#/components/schemas/AccessAction"},
+            "title": "Decisions",
+            "type": "array"
+          },
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
           "permitted_actions": {
             "items": {"$ref": "#/components/schemas/Action"},
@@ -17342,7 +17544,8 @@
           "started_at",
           "expires_at",
           "csrf_token",
-          "permitted_actions"
+          "permitted_actions",
+          "decisions"
         ],
         "title": "SessionBody",
         "type": "object"
@@ -23843,6 +24046,494 @@
   "info": {"title": "DMW server", "version": "0.1.0"},
   "openapi": "3.1.0",
   "paths": {
+    "/api/accounts/access-requests": {
+      "post": {
+        "operationId": "ask_for_access_api_accounts_access_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/AskBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AccessRequestBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: request or project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask for a permission one lacks",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/access-requests/mine": {
+      "get": {
+        "operationId": "list_own_requests_api_accounts_access_requests_mine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/AccessRequestBody"},
+                  "title": "Response List Own Requests Api Accounts Access Requests Mine Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: request or project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One's own latest requests, newest first",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/access-requests/to-decide": {
+      "get": {
+        "operationId": "list_requests_to_decide_api_accounts_access_requests_to_decide_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/DecidableRequestBody"},
+                  "title": "Response List Requests To Decide Api Accounts Access Requests To Decide Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: request or project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The waiting requests in a project, or at the installation, that one may grant",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/access-requests/{request_id}/decline": {
+      "post": {
+        "operationId": "decline_request_api_accounts_access_requests__request_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {"title": "Request Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AccessRequestBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: request or project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Turn a request down",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/access-requests/{request_id}/grant": {
+      "post": {
+        "operationId": "grant_request_api_accounts_access_requests__request_id__grant_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {"title": "Request Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GrantThroughBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AccessRequestBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: request or project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Grant a request by putting the person into one of the groups it offers",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/access-requests/{request_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_request_api_accounts_access_requests__request_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {"title": "Request Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AccessRequestBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: request or project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Take one's own request back",
+        "tags": ["accounts"]
+      }
+    },
     "/api/accounts/companion/consent": {
       "get": {
         "operationId": "consent_companion_api_accounts_companion_consent_get",
