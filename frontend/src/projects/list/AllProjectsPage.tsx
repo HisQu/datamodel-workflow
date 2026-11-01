@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useSession } from "../../session/sessionContext";
-import { sessionPermits } from "../../session/sessionMachine";
+import { isAllowed } from "../../api/access/decisions";
+import { sessionDecision } from "../../session/sessionMachine";
 import { appPaths } from "../../shared/routing/appPaths";
 import AppButton from "../../ui/buttons/AppButton";
 import Chip from "../../ui/feedback/Chip";
@@ -27,19 +28,17 @@ export default function AllProjectsPage() {
   const { projects, selectedProjectId, selectProject, mayChoose, reloadProjects } = useProjects();
   const [creating, setCreating] = useState(false);
   const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
-  const mayCreateProjects = sessionPermits(session, "create_project");
+  const createDecision = sessionDecision(session, "create_project");
 
   return (
     <div className="max-w-2xl space-y-6 p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="app-title text-xl font-bold">{t("projects.title")}</h2>
-        {mayCreateProjects ? (
-          <AppButton variant="primary" size="sm" onClick={() => { setCreating(true); }}>{t("projects.menu.newProject")}</AppButton>
-        ) : null}
+        <AppButton variant="primary" size="sm" requires={createDecision} onClick={() => { setCreating(true); }}>{t("projects.menu.newProject")}</AppButton>
       </div>
       <LoadStatus state={projects} loadingLabel={t("common.loading")} onRetry={reloadProjects} />
       {projects.status === "loaded" && projects.value.length === 0 ? (
-        <EmptyState>{t(emptyTextKey(isAdministrator, mayCreateProjects))}</EmptyState>
+        <EmptyState>{t(emptyTextKey(isAdministrator, isAllowed(createDecision)))}</EmptyState>
       ) : null}
       {projects.status === "loaded" && projects.value.length > 0 ? (
         <ul className="space-y-1">

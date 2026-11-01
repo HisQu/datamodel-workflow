@@ -9,8 +9,10 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api import application
-from tests.api.account_signup import verify_and_approve
+from tests.api.account_signup import signed_in_invitee, verify_and_approve
+from tests.api.project_groups import project_group_id
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -71,6 +73,92 @@ def test_an_invitation_link_says_what_it_gives(tmp_path: Path) -> None:
             )
             assert included.status_code == 204, included.text
             _invitation_preview(client, administrator, project_id, editors)
+    finally:
+        release_test_database(settings)
+
+
+def test_every_signed_in_person_reads_what_new_projects_start_with(tmp_path: Path) -> None:
+    """GS-5: every project starts with Administrators (View, Propose, Releases, Manage people
+    and groups, Change rules, Delete), Curators (Curate every kind, nothing else), Contributors
+    (View, Propose) and Readers (View), in that order; the same for everyone signed in."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            project_id, _, _, reader = _project_with_reader(client)
+            kinds = each(
+                _ok(client.get(f"/api/projects/{project_id}/settings", headers=reader)),
+                "curatable_item_kinds",
+            )
+
+            starter = each(_ok(client.get("/api/accounts/starter-groups", headers=reader)))
+            anonymous = client.get("/api/accounts/starter-groups")
+
+            assert [(at(group, "system"), at(group, "name")) for group in starter] == [
+                ("project_administrators", "Administrators"),
+                ("curators", "Curators"),
+                ("contributors", "Contributors"),
+                ("readers", "Readers"),
+            ]
+            plain = {
+                at(group, "system"): {
+                    at(grant, "permission")
+                    for grant in each(group, "grants")
+                    if at(grant, "item_kind") is None
+                }
+                for group in starter
+            }
+            assert plain == {
+                "project_administrators": {
+                    "view",
+                    "propose",
+                    "release",
+                    "manage_people",
+                    "change_rules",
+                    "delete_project",
+                },
+                "curators": set(),
+                "contributors": {"view", "propose"},
+                "readers": {"view"},
+            }
+            (curators,) = (group for group in starter if at(group, "system") == "curators")
+            assert {at(grant, "item_kind") for grant in each(curators, "grants")} == set(kinds), (
+                "Curate for every kind"
+            )
+            assert anonymous.status_code == 401, anonymous.text
+    finally:
+        release_test_database(settings)
+
+
+def test_a_persons_panel_names_the_active_people_who_may_change_their_access(
+    tmp_path: Path,
+) -> None:
+    """C12 (21923ae51): the panel names the active people in the groups that rank above the
+    person and give Manage people and groups, the person aside."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            project_id, administrator, _, _ = _project_with_reader(client)
+            _, reader_id = _log_in(client, READER_EMAIL)
+            administrators = project_group_id(
+                client, administrator, project_id, SystemGroup.PROJECT_ADMINISTRATORS
+            )
+            lea, _ = signed_in_invitee(
+                client, administrator, "lea.lead@example.invalid", "Lea Lead", [administrators]
+            )
+            _, gone_id = signed_in_invitee(
+                client, administrator, "max.gone@example.invalid", "Max Gone", [administrators]
+            )
+            disabled = client.post(f"/api/accounts/users/{gone_id}/disable", headers=administrator)
+            assert disabled.status_code == 200, disabled.text
+
+            panel = _ok(
+                client.get(f"/api/projects/{project_id}/access/people/{reader_id}", headers=lea)
+            )
+
+            assert [at(manager, "display_name") for manager in each(panel, "managers")] == [
+                "Ada Fictional",
+                "Lea Lead",
+            ], "the Administrators' active people; a disabled account isn't named"
     finally:
         release_test_database(settings)
 
@@ -168,8 +256,10 @@ def _invitation_preview(
         json={
             "email": "dee.fictional@example.invalid",
             "account_role": "member",
-            "membership": {"project_id": project_id, "role": "reader"},
-            "groups": [editors],
+            "groups": [
+                project_group_id(client, administrator, str(project_id), SystemGroup.READERS),
+                editors,
+            ],
         },
     )
     link = {"acceptance_token": at(_ok(invitation, 201), "acceptance_token")}
@@ -195,7 +285,6 @@ def _invitation_preview(
         json={
             "email": "eli.fictional@example.invalid",
             "account_role": "member",
-            "membership": None,
         },
     )
     bare = {"acceptance_token": at(_ok(nothing, 201), "acceptance_token")}
@@ -221,7 +310,7 @@ def _account_without_project(
         client.post(
             "/api/accounts/invitations",
             headers=administrator,
-            json={"email": OUTSIDER_EMAIL, "account_role": "member", "membership": None},
+            json={"email": OUTSIDER_EMAIL, "account_role": "member"},
         ),
         201,
     )

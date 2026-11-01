@@ -1,14 +1,12 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
-import { readArray, readOneOf } from "./http/jsonDecoding";
 
 /**
  * An action of the server's permission table (`docs/components/accounts.md`, `Action`), on the
- * installation, a project or an item. The server lists the ones the user may take, for showing
- * or hiding controls (UX-12).
+ * installation, a project or an item. The server decides each for the user (`access/decisions`).
  */
 export type PermittedAction = ApiSchema<"Action">;
 
-const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
+export const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   create_project: true,
   manage_accounts: true,
   read_project: true,
@@ -28,8 +26,3 @@ const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   delete_project: true,
   manage_deleted_projects: true,
 });
-
-/** Decode a `permitted_actions` list of a server response. */
-export function readPermittedActions(value: unknown): ReadonlySet<PermittedAction> {
-  return new Set(readArray(value, "permitted actions", (action) => readOneOf({ action }, "action", PERMITTED_ACTIONS)));
-}

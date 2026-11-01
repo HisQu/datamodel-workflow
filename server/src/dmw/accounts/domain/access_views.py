@@ -75,6 +75,9 @@ class ListedPerson:
     """The groups of the list that reach them, highest first."""
     item_curations: frozenset[CurationScope]
     manageable: bool
+    paths: tuple[tuple[GroupId, ...], ...] = ()
+    """For each listed group that reaches them through a group inside it, the chain from it
+    down to their own group (C11)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -260,10 +263,15 @@ def _people(
     people = []
     for user_id in sorted((reached | curators) & accounts, key=str):
         reaching = state.groups_reaching(user_id)
+        listed = tuple(group_id for group_id in order if group_id in reaching)
+        direct = [group_id for group_id, members in state.members.items() if user_id in members]
         people.append(
             ListedPerson(
                 user_id=user_id,
-                group_ids=tuple(group_id for group_id in order if group_id in reaching),
+                group_ids=listed,
+                paths=tuple(
+                    path for group_id in listed if len(path := _path(state, group_id, direct)) > 1
+                ),
                 item_curations=state.item_curations.get((project_id, user_id), frozenset())
                 if project_id is not None
                 else frozenset(),

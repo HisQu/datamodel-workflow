@@ -5,9 +5,13 @@ Administratorinnen und Administratoren sehen sie; sie öffnen sie im Kontomenü.
 
 ## Konten {#accounts}
 
-Laden Sie jemanden per E-Mail zu DMW ein, und nehmen Sie wartende Registrierungen an oder
-lehnen Sie sie ab. Jemanden in ein einzelnes Projekt einzuladen geschieht in dessen
-[Einstellungen](/help/project-settings#members).
+Mit **Personen einladen** laden Sie per E-Mail in Gruppen der Installation ein, oder als
+Administration; sie kommen hinein, sobald sie annehmen, ohne Freigabe. Eine Tabelle führt
+jedes Konto und jede offene Einladung, nach Status gefiltert: Nehmen Sie eine wartende
+Registrierung an oder lehnen Sie sie ab, ziehen Sie eine Einladung zurück oder nehmen Sie
+jemanden in eine Gruppe auf. Anfragen nach einer Berechtigung der Installation stehen darüber.
+In eine Gruppe eines Projekts lädt man aus
+dieser Gruppe in den [Einstellungen](/help/project-settings#members) des Projekts ein.
 
 ## Gruppen {#groups}
 
@@ -28,8 +32,10 @@ Berechtigung von Gruppen. Wie man es einrichtet: [Serverschlüssel](/help/server
 
 - Wie viele Projekte jede Person anlegen darf.
 - Ob die Person, die ein Projekt anlegt, es zunächst kuratiert.
+- Ob Personen fehlende Berechtigungen anfragen können.
 - Die Gruppen, in die neue Konten kommen.
-- Die Regeln, mit denen neue Projekte beginnen.
+- Womit neue Projekte beginnen: Administrierende, Kuratierende, Mitwirkende und Lesende, und
+  die Regeln.
 
 Jede Änderung braucht eine Begründung, und die Liste der Änderungen zeigt, wer sie gemacht
 hat, wann und warum.

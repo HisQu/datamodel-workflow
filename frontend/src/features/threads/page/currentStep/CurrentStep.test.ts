@@ -130,7 +130,7 @@ it("keeps Skip under Change step for a participant who doesn't host, saying why,
   await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" } }, participant);
   await click("threads.current.change");
   const skip = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent.startsWith("threads.current.skip"));
-  expect(skip?.textContent).toBe("threads.current.skipthreads.refusals.not_host");
+  expect(skip?.textContent).toBe("threads.current.skiprefusals.not_host");
   expect(skip?.getAttribute("aria-disabled")).toBe("true");
   expect(labels()).not.toContain("threads.current.editAndTryAgain");
   expect(labels()).not.toContain("threads.current.recoveryStep");

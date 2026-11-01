@@ -19,6 +19,13 @@ class SessionId(TypedIdentifier):
 
 
 @final
+class AccessRequestId(TypedIdentifier):
+    """One request for a permission (GS-8)."""
+
+    __slots__ = ()
+
+
+@final
 class MembershipId(TypedIdentifier):
     __slots__ = ()
 

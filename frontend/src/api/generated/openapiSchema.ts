@@ -4,6 +4,108 @@
  */
 
 export interface paths {
+    "/api/accounts/access-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for a permission one lacks */
+        post: operations["ask_for_access_api_accounts_access_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/access-requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One's own latest requests, newest first */
+        get: operations["list_own_requests_api_accounts_access_requests_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/access-requests/to-decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The waiting requests in a project, or at the installation, that one may grant */
+        get: operations["list_requests_to_decide_api_accounts_access_requests_to_decide_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/access-requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn a request down */
+        post: operations["decline_request_api_accounts_access_requests__request_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/access-requests/{request_id}/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant a request by putting the person into one of the groups it offers */
+        post: operations["grant_request_api_accounts_access_requests__request_id__grant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/access-requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take one's own request back */
+        post: operations["withdraw_request_api_accounts_access_requests__request_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/companion/consent": {
         parameters: {
             query?: never;
@@ -501,6 +603,23 @@ export interface paths {
         post?: never;
         /** Log out */
         delete: operations["log_out_api_accounts_sessions_current_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/starter-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The groups every new project starts with, and what each allows */
+        get: operations["read_starter_groups_api_accounts_starter_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4902,6 +5021,34 @@ export interface components {
              */
             items: components["schemas"]["AcceptedResultBody"][];
         };
+        /**
+         * AccessAction
+         * @description One of module A's actions and whether the person may take it now (SOT-02): refused by
+         *     a block, or for a missing permission with what would open it.
+         */
+        AccessAction: {
+            action: components["schemas"]["Action"];
+            /**
+             * Allowed
+             * @description Set from `refusal`, never on its own.
+             * @default true
+             */
+            allowed: boolean;
+            /** @description What the refusal is about: set from `refusal`, never on its own. */
+            concern?: components["schemas"]["RefusalConcern"] | null;
+            /**
+             * Refusal
+             * @description Why it is not open to this person now; `None` when it is.
+             */
+            refusal?: components["schemas"]["PermissionRefusal"] | components["schemas"]["Block"] | null;
+            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            remedy?: components["schemas"]["AccessRemedy"] | null;
+            /**
+             * Target
+             * @description What the action is for, where a view offers it more than once.
+             */
+            target?: string | null;
+        };
         /** AccessListBody */
         AccessListBody: {
             /**
@@ -4988,6 +5135,36 @@ export interface components {
              */
             needs: string;
         };
+        /** AccessRequestBody */
+        AccessRequestBody: {
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: string;
+            /** Needs */
+            needs: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** @description As observed now: expired once past expiry. */
+            state: components["schemas"]["AccessRequestState"];
+        };
+        /**
+         * AccessRequestState
+         * @enum {string}
+         */
+        AccessRequestState: "pending" | "granted" | "declined" | "withdrawn" | "expired";
         /**
          * AccessSetting
          * @enum {string}
@@ -5117,7 +5294,7 @@ export interface components {
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
          * @enum {string}
          */
-        ActionRefusal: "closed" | "saved_not_host" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "no_comment_permission" | "no_propose_permission" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
+        ActionRefusal: "closed" | "saved_not_host" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -5609,6 +5786,25 @@ export interface components {
          * @enum {string}
          */
         ArtifactMediaType: "text/markdown" | "application/json";
+        /** AskBody */
+        AskBody: {
+            /**
+             * Needs
+             * @description The permission, as a refusal's remedy names it: `view`, `propose`, or `curate:<item kind>`.
+             */
+            needs: string;
+            /**
+             * Project Id
+             * @description The project the permission is asked in; null for an installation one.
+             */
+            project_id: string | null;
+            /**
+             * Reason
+             * @description Why, in a few words.
+             * @default
+             */
+            reason: string;
+        };
         /** AskedInputBody */
         AskedInputBody: {
             /**
@@ -5992,7 +6188,8 @@ export interface components {
         };
         /**
          * Block
-         * @description What stops an action whatever anyone holds.
+         * @description What stops an action whatever anyone holds: module A's own refusal codes, which only
+         *     it serves (SOT-02 slice 3). A missing grant is the kernel's `PermissionRefusal`.
          * @enum {string}
          */
         Block: "project_not_active" | "not_deletable" | "dmw_core";
@@ -8021,6 +8218,19 @@ export interface components {
             /** Package Quads */
             package_quads: number;
         };
+        /** DecidableRequestBody */
+        DecidableRequestBody: {
+            /**
+             * Offers
+             * @description The groups this person may grant it through, the one that adds least first.
+             */
+            offers: components["schemas"]["OfferBody"][];
+            request: components["schemas"]["AccessRequestBody"];
+            /** Requester Id */
+            requester_id: string;
+            /** Requester Name */
+            requester_name: string;
+        };
         /**
          * DecideResultsResponse
          * @description Curators accept the knowledge-data result the input `input` names, or reject it with
@@ -9467,6 +9677,14 @@ export interface components {
              */
             path: string[];
         };
+        /** GrantThroughBody */
+        GrantThroughBody: {
+            /**
+             * Group Id
+             * @description One of the groups the request offers this person.
+             */
+            group_id: string;
+        };
         /**
          * GraphReceipt
          * @description What the target received of one graph, so the backward direction can tell later
@@ -10368,7 +10586,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups" | "access_requests";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -10392,6 +10610,11 @@ export interface components {
         };
         /** InstallationSettingsValuesBody */
         InstallationSettingsValuesBody: {
+            /**
+             * Access Requests
+             * @description People may ask for a permission they lack where they meet the refusal (GS-8).
+             */
+            access_requests: boolean;
             /** Creator Curates */
             creator_curates: boolean;
             /**
@@ -10556,10 +10779,9 @@ export interface components {
             email: string;
             /**
              * Groups
-             * @description The groups the person joins once active: installation groups from an administrator, or the invited project's own groups (F133).
+             * @description The groups it carries, which the person joins on accepting (GS-7). A project's group carries its project; one project at most.
              */
             groups?: string[];
-            membership: components["schemas"]["InvitedMembershipBody"] | null;
         };
         /**
          * InvitationLinkBody
@@ -10577,11 +10799,6 @@ export interface components {
          */
         InvitationOfferBody: {
             account_role: components["schemas"]["AccountRole"];
-            /**
-             * Approves Account
-             * @description An account administrator's invitation: the person waits for no approval.
-             */
-            approves_account: boolean;
             /** Email */
             email: string;
             /**
@@ -10593,7 +10810,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Group Ids
-             * @description The groups the person joins once active (F133).
+             * @description The groups the person joins on accepting (GS-7).
              */
             group_ids: string[];
             /** Group Names */
@@ -10613,11 +10830,6 @@ export interface components {
              */
             invited_by_name: string;
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
-            /**
-             * Needs Approval
-             * @description The account it makes waits for an administrator (installation policy and who issued it).
-             */
-            needs_approval: boolean;
             /** Project Name */
             project_name: string | null;
             state: components["schemas"]["InvitationState"];
@@ -10636,11 +10848,6 @@ export interface components {
         /** InvitationResponseBody */
         InvitationResponseBody: {
             account_role: components["schemas"]["AccountRole"];
-            /**
-             * Approves Account
-             * @description An account administrator's invitation: the person waits for no approval.
-             */
-            approves_account: boolean;
             /** Email */
             email: string;
             /**
@@ -10652,7 +10859,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Group Ids
-             * @description The groups the person joins once active (F133).
+             * @description The groups the person joins on accepting (GS-7).
              */
             group_ids: string[];
             /** Id */
@@ -10672,17 +10879,12 @@ export interface components {
          * @enum {string}
          */
         InvitationState: "pending" | "accepted" | "revoked" | "expired";
-        /** InvitedMembershipBody */
-        InvitedMembershipBody: {
-            /** Project Id */
-            project_id: string;
-            role: components["schemas"]["ProjectRole"];
-        };
         /** InvitedMembershipResponseBody */
         InvitedMembershipResponseBody: {
             /** Project Id */
             project_id: string;
-            role: components["schemas"]["ProjectRole"];
+            /** @description Only on invitations made before groups carried them: the role whose starter group accepting joins. */
+            role: components["schemas"]["ProjectRole"] | null;
         };
         /**
          * InvolvedTriple
@@ -11374,6 +11576,11 @@ export interface components {
              * @description The viewer may take them out of groups here.
              */
             manageable: boolean;
+            /**
+             * Paths
+             * @description For each listed group that reaches them through a group inside it, the chain of group IDs from it down to their own group; named in `named_groups`.
+             */
+            paths: string[][];
             /** User Id */
             user_id: string;
         };
@@ -11949,6 +12156,18 @@ export interface components {
              */
             type: "number";
         };
+        /** OfferBody */
+        OfferBody: {
+            /**
+             * Adds
+             * @description Everything joining the group gives them.
+             */
+            adds: components["schemas"]["ScopedNeedBody"][];
+            /** Group Id */
+            group_id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * OfferedEffort
          * @description A reasoning effort an agent offers: a value of its ACP `thought_level` option.
@@ -12513,6 +12732,11 @@ export interface components {
              * @description The groups whose people may change this person's access here.
              */
             manager_group_ids: string[];
+            /**
+             * Managers
+             * @description The people in those groups, which rank above the person's: who may change their access here.
+             */
+            managers: components["schemas"]["PersonBody"][];
             /** Named Groups */
             named_groups: components["schemas"]["GroupNameBody"][];
             person: components["schemas"]["AccessPersonBody"];
@@ -12925,11 +13149,6 @@ export interface components {
          */
         PreviewedInvitationBody: {
             account_role: components["schemas"]["AccountRole"];
-            /**
-             * Approves Account
-             * @description An account administrator's invitation: the person waits for no approval.
-             */
-            approves_account: boolean;
             /** Email */
             email: string;
             /**
@@ -12941,7 +13160,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Group Ids
-             * @description The groups the person joins once active (F133).
+             * @description The groups the person joins on accepting (GS-7).
              */
             group_ids: string[];
             /** Group Names */
@@ -12970,11 +13189,6 @@ export interface components {
             /** @description The process ontology's words for the kinds they will curate, and only those: the holder isn't signed in, so their app has no words yet (F133). */
             kind_words: components["schemas"]["ProcessTermsBody"];
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
-            /**
-             * Needs Approval
-             * @description The account it makes waits for an administrator (installation policy and who issued it).
-             */
-            needs_approval: boolean;
             /** Project Name */
             project_name: string | null;
             state: components["schemas"]["InvitationState"];
@@ -13297,6 +13511,11 @@ export interface components {
         };
         /** ProjectOverviewBody */
         ProjectOverviewBody: {
+            /**
+             * Decisions
+             * @description Each project action: allowed, or refused with why and what would open it (SOT-02).
+             */
+            decisions: components["schemas"]["AccessAction"][];
             /** Permitted Actions */
             permitted_actions: components["schemas"]["Action"][];
             project: components["schemas"]["ProjectBody"];
@@ -13356,7 +13575,6 @@ export interface components {
             merge_rules: {
                 [key: string]: components["schemas"]["MergeRuleBody"];
             };
-            new_member_role: components["schemas"]["ProjectRole"];
             /** Personal Skills In Shared Threads */
             personal_skills_in_shared_threads: boolean;
             /**
@@ -15246,6 +15464,16 @@ export interface components {
             /** Segment Path */
             segment_path: string | null;
         };
+        /** ScopedNeedBody */
+        ScopedNeedBody: {
+            /** Needs */
+            needs: string;
+            /**
+             * Project Id
+             * @description Where it is given; null at the installation.
+             */
+            project_id: string | null;
+        };
         /** ScoresBody */
         ScoresBody: {
             /** Lexical */
@@ -15610,6 +15838,11 @@ export interface components {
         SessionBody: {
             /** Csrf Token */
             csrf_token: string | null;
+            /**
+             * Decisions
+             * @description Each installation action: allowed, or refused with why and what would open it (SOT-02).
+             */
+            decisions: components["schemas"]["AccessAction"][];
             /**
              * Expires At
              * Format: date-time
@@ -16087,6 +16320,17 @@ export interface components {
             session: components["schemas"]["SessionBody"];
             /** Session Token */
             session_token: string | null;
+        };
+        /**
+         * StarterGroupBody
+         * @description One of the groups every new project starts with (GS-5).
+         */
+        StarterGroupBody: {
+            /** Grants */
+            grants: components["schemas"]["GrantBody"][];
+            /** Name */
+            name: string;
+            system: components["schemas"]["SystemGroup"];
         };
         /** StateChangeBody */
         StateChangeBody: {
@@ -18913,8 +19157,11 @@ export interface components {
             allowed: boolean;
             /** @description What the refusal is about: set from `refusal`, never on its own. */
             concern?: components["schemas"]["RefusalConcern"] | null;
-            /** @description Why it is not open to this person now; `None` when it is. */
-            refusal?: components["schemas"]["ActionRefusal"] | null;
+            /**
+             * Refusal
+             * @description Why it is not open to this person now; `None` when it is.
+             */
+            refusal?: components["schemas"]["ActionRefusal"] | components["schemas"]["PermissionRefusal"] | null;
             /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
             remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
@@ -19374,6 +19621,502 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ask_for_access_api_accounts_access_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: request or project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_own_requests_api_accounts_access_requests_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: request or project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_requests_to_decide_api_accounts_access_requests_to_decide_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecidableRequestBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: request or project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    decline_request_api_accounts_access_requests__request_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: request or project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    grant_request_api_accounts_access_requests__request_id__grant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantThroughBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: request or project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    withdraw_request_api_accounts_access_requests__request_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: request or project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     consent_companion_api_accounts_companion_consent_get: {
         parameters: {
             query: {
@@ -21604,6 +22347,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_starter_groups_api_accounts_starter_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterGroupBody"][];
+                };
             };
             /** @description No valid session: `authentication_required`. */
             401: {

@@ -20,7 +20,6 @@ const ISSUED = {
     expires_at: "2026-10-28T10:00:00Z",
     finished_at: null,
     group_ids: [],
-    approves_account: false,
   },
   acceptance_token: "fictional-token+/=",
 } satisfies ApiSchema<"IssuedInvitationBody">;
@@ -33,7 +32,6 @@ const OFFER = {
   invited_by_name: "Lena Leitung",
   project_name: "Fictional register",
   group_names: ["Reviewers"],
-  needs_approval: true,
 } satisfies ApiSchema<"InvitationOfferBody">;
 
 describe("an invitation (F-11)", () => {
@@ -55,9 +53,7 @@ describe("an invitation (F-11)", () => {
       expiresAt: "2026-10-28T10:00:00Z",
       invitedBy: "Lena Leitung",
       projectName: "Fictional register",
-      projectRole: "contributor",
       groupNames: ["Reviewers"],
-      needsApproval: true,
     });
   });
 

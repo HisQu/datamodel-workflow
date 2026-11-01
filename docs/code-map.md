@@ -23,6 +23,7 @@ Owner: DMW server.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
       - **`ports/`** Ports for the app records of accounts and projects: named operations with A's domain records in and out. How a store encodes them is its adapter's business (`../*.py` over MongoDB). A uniqueness the store keeps (an email, a first administrator, one membership) comes back as a named outcome, never as the store's own result.
     - **`services/`** Use cases of accounts and projects. Each takes the acting `Principal` and checks its permission through `AccessControl` before it reads or writes anything else.
+      - **`access_requests/`** Asking for access (GS-8): what would open a refused action, and the requests that ask for it.
       - **`legacy/`** The permission check before groups as permission sets (permissions revision 3), kept only for the migration's proof; remove it once every installation has applied `permission_groups_r3`.
       - **`permission_groups/`** Changes of groups as permission sets (permissions revision 3): groups, members, and each scope's list with the installation groups projects include, on one shared guard.
   - **`api/`** The HTTP API: the FastAPI application over the modules.

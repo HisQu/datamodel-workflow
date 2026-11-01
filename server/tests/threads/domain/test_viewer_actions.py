@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from dmw.kernel.action_decisions import RefusalConcern
+from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal, RefusalConcern
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.threads.domain.action_rules import ActionRefusal
 from dmw.threads.domain.path_view import fold_path
@@ -41,7 +41,7 @@ _RUN_LEVEL = frozenset(
 
 def _viewer(
     log: LogBuilder, actor: UserId, *, may_comment: bool = True, serves_participants: bool = False
-) -> dict[ViewerActionName, ActionRefusal | None]:
+) -> dict[ViewerActionName, ActionRefusal | PermissionRefusal | None]:
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
     viewer: ThreadViewer = thread_viewer(
         view,
@@ -57,7 +57,7 @@ def _viewer(
 
 def _steps(
     log: LogBuilder, actor: UserId, outline: WorkflowOutline = OUTLINE
-) -> dict[tuple[ViewerActionName, str | None], ActionRefusal | None]:
+) -> dict[tuple[ViewerActionName, str | None], ActionRefusal | PermissionRefusal | None]:
     view = fold_path(log.entries, outline, first_own_number=1)
     viewer = thread_viewer(
         view, str(actor), outline, permissions=_WRITES, serves_participants=False
@@ -75,8 +75,29 @@ def _live_with_open_turn() -> LogBuilder:
 def test_a_reader_without_comment_is_offered_no_writing_x01() -> None:
     actions = _viewer(_live_with_open_turn(), OTHER, may_comment=False)
 
-    assert actions[ViewerActionName.POST_MESSAGE] is ActionRefusal.NO_COMMENT_PERMISSION
-    assert actions[ViewerActionName.CANCEL_TURN] is ActionRefusal.NO_COMMENT_PERMISSION
+    assert actions[ViewerActionName.POST_MESSAGE] is PermissionRefusal.MISSING_PERMISSION
+    assert actions[ViewerActionName.CANCEL_TURN] is PermissionRefusal.MISSING_PERMISSION
+
+
+def test_a_missing_permission_carries_what_module_a_says_would_open_it() -> None:
+    """Spec: GS-8 and SOT-02 slice 3. A permission the reader lacks is module A's one refusal,
+    `missing_permission`, about the viewer, with A's remedy; the Run's own refusals carry none."""
+    remedy = AccessRemedy(
+        needs="view", holders=["Contributors"], deciders=["Ada Fictional"], can_request=True
+    )
+    view = fold_path(_live_with_open_turn().entries, OUTLINE, first_own_number=1)
+    permissions = ViewerPermissions(may_comment=False, may_propose=True, comment_remedy=remedy)
+    viewer = thread_viewer(
+        view, str(OTHER), OUTLINE, permissions=permissions, serves_participants=False
+    )
+    actions = {action.action: action for action in viewer.actions}
+
+    posting = actions[ViewerActionName.POST_MESSAGE]
+    assert posting.refusal is PermissionRefusal.MISSING_PERMISSION
+    assert posting.concern is RefusalConcern.VIEWER
+    assert posting.remedy == remedy
+    assert actions[ViewerActionName.RENAME].refusal is ActionRefusal.NOT_HOST
+    assert actions[ViewerActionName.RENAME].remedy is None
 
 
 def test_a_live_participant_writes_but_runs_the_agent_only_on_their_own_route() -> None:
@@ -190,7 +211,7 @@ def test_fork_and_save_as_workflow_need_propose_change_in_the_runs_own_project()
     log = LogBuilder().started(workflow=True)
     log.closed()
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
-    for may_propose, refusal in ((True, None), (False, ActionRefusal.NO_PROPOSE_PERMISSION)):
+    for may_propose, refusal in ((True, None), (False, PermissionRefusal.MISSING_PERMISSION)):
         permissions = ViewerPermissions(may_comment=True, may_propose=may_propose)
         viewer = thread_viewer(
             view, str(OTHER), OUTLINE, permissions=permissions, serves_participants=False
@@ -221,7 +242,7 @@ _HOSTING = frozenset(
 
 def _hosting(
     log: LogBuilder, actor: UserId, *, may_propose: bool = True
-) -> dict[ViewerActionName, ActionRefusal | None]:
+) -> dict[ViewerActionName, ActionRefusal | PermissionRefusal | None]:
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
     permissions = ViewerPermissions(may_comment=True, may_propose=may_propose)
     viewer = thread_viewer(
@@ -254,7 +275,7 @@ def test_the_host_runs_their_run_and_others_ask_for_it_p9() -> None:
     assert ViewerActionName.REOPEN not in host, "the Run isn't closed"
     assert host[ViewerActionName.REQUEST_HOSTING] is ActionRefusal.ALREADY_HOST
     assert participant[ViewerActionName.REQUEST_HOSTING] is None
-    assert reader[ViewerActionName.REQUEST_HOSTING] is ActionRefusal.NO_PROPOSE_PERMISSION
+    assert reader[ViewerActionName.REQUEST_HOSTING] is PermissionRefusal.MISSING_PERMISSION
 
 
 def test_a_left_workflow_is_resumed_and_a_closed_run_only_reopened_by_its_host() -> None:
@@ -287,7 +308,7 @@ def test_a_running_turn_holds_the_run_on_its_pc_and_the_role_with_its_host() -> 
     assert idle[ViewerActionName.ACCEPT_HOSTING] is None
     assert idle[ViewerActionName.APPROVE_HOSTING] is None
     reader = _hosting(log, OTHER, may_propose=False)
-    assert reader[ViewerActionName.ACCEPT_HOSTING] is ActionRefusal.NO_PROPOSE_PERMISSION, (
+    assert reader[ViewerActionName.ACCEPT_HOSTING] is PermissionRefusal.MISSING_PERMISSION, (
         "hosting runs it on their PC (Sol r2 S4)"
     )
 

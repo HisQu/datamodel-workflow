@@ -64,7 +64,8 @@ class ProjectSettings:
     """The rules of one project at one time."""
 
     new_member_role: ProjectRole
-    """Preselected when someone is added or invited; the inviter may choose another."""
+    """Retired (permissions revision 3, GS-7): the role invitations preselected before they
+    carried groups. Kept as stored; nobody changes it."""
     merge_rules: Mapping[ChangeKind, MergeRule]
     """One rule per kind of change (ADR-0028-D3)."""
     personal_skills_in_shared_threads: bool
@@ -138,6 +139,7 @@ class ProjectSettings:
         stored values stay for the migration's proof only."""
         return replace(
             self,
+            new_member_role=current.new_member_role,
             release_roles=current.release_roles,
             server_key_groups=current.server_key_groups,
         )

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { allowing } from "../api/access/decisionFixtures";
+import { isAllowed } from "../api/access/decisions";
 import type { BrowserSession } from "../api/accountsApi";
 import { IllegalStateTransitionError } from "../shared/state/stateMachine";
 import {
   csrfTokenOf,
   INITIAL_SESSION_STATE,
   sessionAllowsAppAccess,
-  sessionPermits,
+  sessionDecision,
   transitionSession,
   type SessionState,
 } from "./sessionMachine";
@@ -19,7 +21,7 @@ const SESSION: BrowserSession = {
   },
   csrfToken: "fictional-csrf-token",
   expiresAt: "2026-10-26T10:00:00Z",
-  permittedActions: new Set(["create_project"]),
+  decisions: allowing(["create_project"]),
 };
 const SIGNED_IN: SessionState = { status: "signedIn", session: SESSION };
 
@@ -75,12 +77,13 @@ describe("session state machine", () => {
   it("opens the app, sends a CSRF token and permits actions only when signed in", () => {
     expect(sessionAllowsAppAccess(SIGNED_IN)).toBe(true);
     expect(csrfTokenOf(SIGNED_IN)).toBe("fictional-csrf-token");
-    expect(sessionPermits(SIGNED_IN, "create_project")).toBe(true);
-    expect(sessionPermits(SIGNED_IN, "manage_accounts")).toBe(false);
+    expect(isAllowed(sessionDecision(SIGNED_IN, "create_project"))).toBe(true);
+    // An action the session's decisions don't list isn't offered.
+    expect(sessionDecision(SIGNED_IN, "manage_accounts")).toMatchObject({ concern: "state" });
     for (const state of [{ status: "signedOut" }, { status: "expired" }, INITIAL_SESSION_STATE] as const) {
       expect(sessionAllowsAppAccess(state)).toBe(false);
       expect(csrfTokenOf(state)).toBeNull();
-      expect(sessionPermits(state, "create_project")).toBe(false);
+      expect(isAllowed(sessionDecision(state, "create_project"))).toBe(false);
     }
   });
 });

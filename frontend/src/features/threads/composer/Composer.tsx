@@ -5,10 +5,12 @@ import { newClientKey, postMessage } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import BlockedState from "../../../ui/feedback/BlockedState";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
+import { asDecision } from "../page/viewerActions";
 import { describeComposer, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
 import { mentionsOf, toolsStillIn, type PickedTool } from "./mentions";
@@ -92,7 +94,9 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   if (!outlook.availability.canWrite) {
     return (
       <div className="app-surface space-y-2 rounded border p-3">
-        <p className="app-text text-sm">{t(`threads.composer.cannotWrite.${outlook.availability.reason}`)}</p>
+        {outlook.availability.reason === "missingPermission"
+          ? <BlockedState decision={asDecision(facts.posting, projectId)} />
+          : <p className="app-text text-sm">{t(`threads.composer.cannotWrite.${outlook.availability.reason}`)}</p>}
         {/* What was sent to the chat stays in view: it goes with a fork's first message (TR-B3-01). */}
         {references.length === 0 ? null : (
           <>

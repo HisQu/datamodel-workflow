@@ -7,6 +7,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import { refusalText } from "../../../ui/feedback/refusalWords";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { isAnotherPc, readThisPcMark } from "../../connectors/thisPc/thisPc";
 import { notifyThreadListChanged } from "../data/threadListEvents";
@@ -148,7 +149,7 @@ function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; 
         variant="primary"
         size="xs"
         disabled={busy}
-        unavailable={approving.refusal === null ? undefined : t(`threads.refusals.${approving.refusal}`)}
+        unavailable={approving.refusal === null ? undefined : refusalText(t, approving.refusal)}
         onClick={() => { decide(request.offerId, () => approveHostRequest(request.offerId, lastEntryNumber)); }}
       >
         {t("threads.header.handOver")}

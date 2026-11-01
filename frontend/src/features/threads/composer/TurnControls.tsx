@@ -7,6 +7,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import { refusalText } from "../../../ui/feedback/refusalWords";
 import ProgressBar from "../../../ui/feedback/ProgressBar";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
@@ -81,7 +82,7 @@ export default function TurnControls() {
           size="xs"
           onClick={cancel}
           disabled={cancelling}
-          unavailable={cancelDecision.refusal === null ? undefined : t(`threads.refusals.${cancelDecision.refusal}`)}
+          unavailable={cancelDecision.refusal === null ? undefined : refusalText(t, cancelDecision.refusal)}
         >
           <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {cancelling ? t("threads.composer.cancelling") : t("threads.composer.cancelTurn")}

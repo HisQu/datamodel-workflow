@@ -14,18 +14,25 @@ if TYPE_CHECKING:
     import httpx2
 
 
+def starter_group_in(access: object, system: SystemGroup) -> str:
+    """The ID of the starter group `system` in a project's access list as the API returns it
+    (`GET /api/projects/{p}/access`), for clients of any kind."""
+    project_id = at(access, "project_id")
+    (group_id,) = (
+        at(group, "group_id")
+        for group in each(access, "groups")
+        if at(group, "system") == system.value and at(group, "project_id") == project_id
+    )
+    return str(group_id)
+
+
 def project_group_id(
     client: httpx2.Client, headers: dict[str, str], project_id: str, system: SystemGroup
 ) -> str:
     """The ID of the project's starter group `system`, as the access list names it."""
     access = client.get(f"/api/projects/{project_id}/access", headers=headers)
     assert access.status_code == 200, access.text
-    (group_id,) = (
-        at(group, "group_id")
-        for group in each(access.json(), "groups")
-        if at(group, "system") == system.value and at(group, "project_id") == project_id
-    )
-    return str(group_id)
+    return starter_group_in(access.json(), system)
 
 
 def join_project_group(

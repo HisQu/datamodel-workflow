@@ -13,6 +13,8 @@ it; the API checks permissions before calling them.
 
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.system_clock import SystemClock
+from dmw.accounts.domain.access_remedies import AccessAction, Offer
+from dmw.accounts.domain.access_requests import AccessRequest, AccessRequestState, RequestReason
 from dmw.accounts.domain.access_views import ListedGroup, OfferedAccess
 from dmw.accounts.domain.assessment import AccessDecision, AccessRefusal, AllowedBy, Block
 from dmw.accounts.domain.avatars import (
@@ -54,6 +56,7 @@ from dmw.accounts.domain.credentials import (
 )
 from dmw.accounts.domain.groups import Group, GroupName
 from dmw.accounts.domain.identifiers import (
+    AccessRequestId,
     CuratorAssignmentId,
     DeviceAuthorizationId,
     GroupId,
@@ -154,7 +157,12 @@ from dmw.accounts.external_connections.service import (
     provider_display_name,
 )
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine, ProjectDataPurger
-from dmw.accounts.services.access_lists import AccessListView, PersonPanelView
+from dmw.accounts.services.access_lists import (
+    AccessListView,
+    PersonPanelView,
+    StarterGroupView,
+)
+from dmw.accounts.services.access_requests.requests import DecidableRequest
 from dmw.accounts.services.companion_identity import (
     CompanionApp,
     CompanionIdentityService,
@@ -201,9 +209,13 @@ __all__ = [
     "REASON_MAXIMUM_LENGTH",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
+    "AccessAction",
     "AccessDecision",
     "AccessListView",
     "AccessRefusal",
+    "AccessRequest",
+    "AccessRequestId",
+    "AccessRequestState",
     "AccountRole",
     "AccountState",
     "AccountStateChange",
@@ -240,6 +252,7 @@ __all__ = [
     "CurationScope",
     "CuratorAssignment",
     "CuratorAssignmentId",
+    "DecidableRequest",
     "DeviceAuthorization",
     "DeviceAuthorizationId",
     "DeviceAuthorizationState",
@@ -283,6 +296,7 @@ __all__ = [
     "MembershipGrant",
     "MergeRule",
     "MessageLocale",
+    "Offer",
     "OfferedAccess",
     "OidcEngine",
     "Override",
@@ -324,6 +338,7 @@ __all__ = [
     "RepositoryCheck",
     "RepositoryCheckOutcome",
     "RepositoryLease",
+    "RequestReason",
     "ResolvedCompanionActor",
     "Resource",
     "RuleChange",
@@ -342,6 +357,7 @@ __all__ = [
     "StarredRouteKind",
     "StartedDeviceAuthorization",
     "StartedSession",
+    "StarterGroupView",
     "SystemClock",
     "SystemGroup",
     "TokenScope",

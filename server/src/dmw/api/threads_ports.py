@@ -266,53 +266,24 @@ class AccountsProjectReaders:
         )
 
 
-@final
-class AccountsPeoplePermissions:
-    """Module A's facts about people in a project's Runs, as the routes ask them: comment and
-    proposal rights, and curating a change set review's items (ADR-0026-D7)."""
-
-    __slots__ = ("_accounts", "_content")
-
-    def __init__(self, accounts: AccountsModule, content: ContentModule) -> None:
-        self._accounts = accounts
-        self._content = content
-
-    async def may_comment(
-        self, project_id: ProjectId, people: Collection[UserId]
-    ) -> frozenset[UserId]:
-        return await self._permitted(Action.COMMENT, project_id, people)
-
-    async def may_propose(
-        self, project_id: ProjectId, people: Collection[UserId]
-    ) -> frozenset[UserId]:
-        return await self._permitted(Action.PROPOSE_CHANGE, project_id, people)
-
-    async def _permitted(
-        self, action: Action, project_id: ProjectId, people: Collection[UserId]
-    ) -> frozenset[UserId]:
-        found: set[UserId] = set()
-        for user_id in people:
-            principal = await self._accounts.users.active_principal(user_id)
-            if principal is not None and await self._accounts.access.can(
-                principal, action, ProjectResource(project_id)
-            ):
-                found.add(user_id)
-        return frozenset(found)
-
-    async def curating(
-        self, project_id: ProjectId, people: Collection[UserId], items: Sequence[ItemLocation]
-    ) -> frozenset[UserId]:
-        found: set[UserId] = set()
-        for user_id in people:
-            principal = await self._accounts.users.active_principal(user_id)
-            if principal is None:
-                continue
-            caller = ContentCaller(
-                principal=principal, accounts=self._accounts, content=self._content
-            )
-            if await caller.coverage_of(project_id, items):
-                found.add(user_id)
-        return frozenset(found)
+async def people_curating(
+    accounts: AccountsModule,
+    content: ContentModule,
+    project_id: ProjectId,
+    people: Collection[UserId],
+    items: Sequence[ItemLocation],
+) -> frozenset[UserId]:
+    """The active ones among `people` who curate one of `items`, by the review routes' own
+    answer (`ContentCaller`); for `AccountsPeoplePermissions.curating`."""
+    found: set[UserId] = set()
+    for user_id in people:
+        principal = await accounts.users.active_principal(user_id)
+        if principal is None:
+            continue
+        caller = ContentCaller(principal=principal, accounts=accounts, content=content)
+        if await caller.coverage_of(project_id, items):
+            found.add(user_id)
+    return frozenset(found)
 
 
 @final

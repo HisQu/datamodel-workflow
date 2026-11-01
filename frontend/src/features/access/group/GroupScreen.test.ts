@@ -4,12 +4,15 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
+import { invite } from "../../../api/invitationsApi";
+import type * as InvitationsApi from "../../../api/invitationsApi";
 import i18n from "../../../i18n";
 import type { AccessChanges } from "../changes/useAccessChanges";
 import { groupNamer } from "../model/groupNames";
 import GroupScreen from "./GroupScreen";
 
 vi.mock("../../../api/access/accessApi", () => ({ suggestGroupMembers: vi.fn() }));
+vi.mock("../../../api/invitationsApi", async (importOriginal) => ({ ...(await importOriginal<typeof InvitationsApi>()), invite: vi.fn() }));
 
 const group = (groupId: string, system: SystemGroup | null): ListedGroup => ({
   groupId, name: groupId, parentId: null, projectId: "fictional-project", system,
@@ -34,13 +37,23 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
   container.remove();
+  vi.clearAllMocks();
 });
+
+const showGroup = (list: AccessList, groupId: string) =>
+  act(async () => {
+    const screen = createElement(GroupScreen, { list, groupId, projectName: "Fictional register", namer: groupNamer(i18n.t, list), changes: CHANGES, back: { path: "/access", label: "Access" }, removal: null });
+    root.render(createElement(MemoryRouter, null, screen));
+    await Promise.resolve();
+  });
+const buttonNamed = (name: string) => [...document.querySelectorAll("button")].find((button) => button.textContent === name);
+const settle = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 // Spec: a group's screen offers the same menu as its row in the list, with only what the viewer
 // may do: a starter group can't be renamed or removed, but moves (Sol critique C13).
 it("offers on a group's screen the moves its row offers, and no rename for DMW's own group", async () => {
   await act(async () => {
-    const screen = createElement(GroupScreen, { list: LIST, groupId: "contributors", namer: groupNamer(i18n.t, LIST), changes: CHANGES, back: { path: "/access", label: "Access" }, removal: null });
+    const screen = createElement(GroupScreen, { list: LIST, groupId: "contributors", projectName: "Fictional register", namer: groupNamer(i18n.t, LIST), changes: CHANGES, back: { path: "/access", label: "Access" }, removal: null });
     root.render(createElement(MemoryRouter, null, screen));
     await Promise.resolve();
   });
@@ -51,4 +64,47 @@ it("offers on a group's screen the moves its row offers, and no rename for DMW's
   const items = [...container.querySelectorAll("[role=menuitem]")].map((item) => item.textContent);
   expect(items).toEqual([i18n.t("access.systemGroups.curators")]);
   expect(container.textContent).toContain(i18n.t("access.moveAbove"));
+});
+
+// Spec: R3-4 / GS-7: whoever may manage a group invites into it from its screen; never into
+// Everyone, which is every account.
+it("offers Invite on a group the viewer manages, and not on one they don't, nor on Everyone", async () => {
+  const unmanaged: ListedGroup = { ...group("historians", null), manageable: false };
+  const groups = [...GROUPS, unmanaged, group("everyone", "everyone")];
+  const list: AccessList = { ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) };
+
+  await showGroup(list, "contributors");
+  expect(buttonNamed(i18n.t("access.invite.button"))).toBeDefined();
+  await showGroup(list, "historians");
+  expect(buttonNamed(i18n.t("access.invite.button"))).toBeUndefined();
+  await showGroup(list, "everyone");
+  expect(buttonNamed(i18n.t("access.invite.button"))).toBeUndefined();
+});
+
+// Spec: R3-4: addresses, then Send; each address gets its own invitation carrying the group, with
+// no role and no approval, and its link shows once; an address the server refuses stays, with why.
+it("sends one invitation per address carrying the group, shows each link, and keeps a refused address", async () => {
+  vi.mocked(invite).mockImplementation((request) => (request.email === "ida@example.org"
+    ? Promise.reject(new TypeError("Fictional network failure"))
+    : Promise.resolve({ invitationId: "fictional-invitation", email: request.email, expiresAt: "2026-11-08T09:00:00Z", acceptanceToken: "fictional-token" })));
+  await showGroup(LIST, "contributors");
+  await act(async () => { buttonNamed(i18n.t("access.invite.button"))?.click(); await Promise.resolve(); });
+
+  const field = document.querySelector<HTMLInputElement>('input[inputmode="email"]');
+  await act(async () => {
+    if (field === null) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "gus@example.org, ida@example.org");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  await act(async () => { buttonNamed(i18n.t("access.invite.send", { count: 2 }))?.click(); await settle(); });
+
+  expect(vi.mocked(invite).mock.calls.map(([request]) => request)).toEqual([
+    { email: "gus@example.org", accountRole: "member", groups: ["contributors"] },
+    { email: "ida@example.org", accountRole: "member", groups: ["contributors"] },
+  ]);
+  const links = [...document.querySelectorAll<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)];
+  expect(links.map((link) => link.value)).toEqual([expect.stringContaining("fictional-token")]);
+  expect(buttonNamed(i18n.t("access.invite.send", { count: 1 }))).toBeDefined();
+  expect(document.querySelector(`button[aria-label="${i18n.t("access.invite.removeAddress", { address: "ida@example.org" })}"]`)).not.toBeNull();
 });

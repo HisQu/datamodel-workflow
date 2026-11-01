@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from dmw.accounts.persistence.ports.access_requests import AccessRequestRecords
     from dmw.accounts.persistence.ports.devices import (
         CompanionLinkRecords,
         CompanionRevocationRecords,
@@ -116,6 +117,9 @@ class AccountRecords(Protocol):
 
     @property
     def external_connections(self) -> ExternalConnectionRecords: ...
+
+    @property
+    def access_requests(self) -> AccessRequestRecords: ...
 
     async def ensure_ready(self) -> None:
         """Prepare storage once, before anything reads or writes: its indexes carry

@@ -13,6 +13,11 @@ import logging
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.preferences import PersonalMemoryPolicy
+from dmw.accounts.persistence.access_requests import (
+    ACCESS_REQUEST_INDEXES,
+    ACCESS_REQUESTS_COLLECTION_NAME,
+    AccessRequestRepository,
+)
 from dmw.accounts.persistence.avatars import (
     AVATAR_INDEXES,
     AVATARS_COLLECTION_NAME,
@@ -145,6 +150,7 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (EXTERNAL_CONNECTIONS_COLLECTION_NAME, EXTERNAL_CONNECTION_INDEXES),
     (EXTERNAL_BINDINGS_COLLECTION_NAME, EXTERNAL_BINDING_INDEXES),
     (EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME, EXTERNAL_CONNECT_ATTEMPT_INDEXES),
+    (ACCESS_REQUESTS_COLLECTION_NAME, ACCESS_REQUEST_INDEXES),
 )
 
 ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES)
@@ -159,6 +165,7 @@ class MongoAccountRecords:
         "_collections",
         "_ready",
         "_ready_lock",
+        "access_requests",
         "avatars",
         "companion_links",
         "companion_revocations",
@@ -252,6 +259,9 @@ class MongoAccountRecords:
             self._collections[EXTERNAL_CONNECTIONS_COLLECTION_NAME],
             self._collections[EXTERNAL_BINDINGS_COLLECTION_NAME],
             self._collections[EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME],
+        )
+        self.access_requests: Final = AccessRequestRepository(
+            self._collections[ACCESS_REQUESTS_COLLECTION_NAME]
         )
         self._ready = False
         self._ready_lock: Final = asyncio.Lock()

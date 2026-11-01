@@ -33,6 +33,7 @@ class ResourceKindName(StrEnum):
     COMPANION_LINK = "companion_link"
     GROUP = "group"
     GROUP_MEMBER = "group_member"
+    ACCESS_REQUEST = "access_request"
 
 
 def not_found(kind: ResourceKindName, message: str) -> DmwError:

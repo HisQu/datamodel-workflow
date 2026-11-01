@@ -212,15 +212,21 @@ def ungivable(  # noqa: PLR0913 - the change and who makes it
 ) -> frozenset[ScopedGrant]:
     """What the change gives anyone among `people` that the actor may not give; empty when the
     change may go ahead. `joining`: the change only puts people into groups."""
-    newly = {
+    return frozenset(
+        scoped
+        for scoped in newly_given(before, after, people)
+        if not may_give(before, scoped, actor=actor, administrator=administrator, joining=joining)
+    )
+
+
+def newly_given(
+    before: PermissionState, after: PermissionState, people: Iterable[UserId]
+) -> frozenset[ScopedGrant]:
+    """What the change gives anyone among `people` that they didn't hold."""
+    return frozenset(
         scoped
         for user_id in people
         for scoped in held_everywhere(after, user_id) - held_everywhere(before, user_id)
-    }
-    return frozenset(
-        scoped
-        for scoped in newly
-        if not may_give(before, scoped, actor=actor, administrator=administrator, joining=joining)
     )
 
 

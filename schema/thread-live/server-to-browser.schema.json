@@ -40,8 +40,6 @@
         "not_own_route",
         "turn_open",
         "request_waiting",
-        "no_comment_permission",
-        "no_propose_permission",
         "already_host",
         "no_active_workflow",
         "step_not_skippable",
@@ -1265,6 +1263,12 @@
       "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
       "title": "PendingToolApproval",
       "type": "object"
+    },
+    "PermissionRefusal": {
+      "description": "Module A's refusal, served by every module that asks A (decided by A's access owner,\n1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here\nuntil A serves its own decisions (SOT-02 slice 3).",
+      "enum": ["missing_permission"],
+      "title": "PermissionRefusal",
+      "type": "string"
     },
     "PersonalInstructionFile": {
       "properties": {
@@ -4428,10 +4432,12 @@
         "refusal": {
           "anyOf": [
             {"$ref": "#/$defs/ActionRefusal"},
+            {"$ref": "#/$defs/PermissionRefusal"},
             {"type": "null"}
           ],
           "default": null,
-          "description": "Why it is not open to this person now; `None` when it is."
+          "description": "Why it is not open to this person now; `None` when it is.",
+          "title": "Refusal"
         },
         "remedy": {
           "anyOf": [

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.accounts import SystemGroup
 from tests.api.project_groups import curate_kind
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.data.knowledge_world import IRI_BASE, annotated, member, ok
@@ -71,9 +72,7 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
     review = at(accepted, "review")
     assert review == ok(client.post(f"{path}/review", headers=world.headers)), "found again"
 
-    reader, _ = member(
-        world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}
-    )
+    reader, _ = member(world, "bo.reader@example.invalid", SystemGroup.READERS)
     outsider, _ = member(world, "cy.outsider@example.invalid", None)
     assert client.get(path, headers=reader).status_code == 200
     hidden = client.get(path, headers=outsider)

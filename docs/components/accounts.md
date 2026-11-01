@@ -23,7 +23,8 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Email token | `accounts_email_tokens` | SHA-256 of a verification or reset token (unique), user, purpose, state, expiry. Never the token (Q-36). |
 | Permission event | `accounts_permission_events` | One grant or revocation of a membership, project role or curator assignment: project, user, role or scope, actor, time. Insert only (Q-67). |
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
-| Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, optional project and project role, the groups the person joins, whether it approves the account (F133), expiry, state. |
+| Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, the groups the person joins and the project they carry, expiry, state. Invitations from before groups carried them keep their project role and `approves_account` ([GS-7](#gs-7--invitations-from-a-group)). |
+| Access request | `accounts_access_requests` | Who asks, the project (none for an installation permission), the permission, an optional reason, state (`pending`, `granted`, `declined`, `withdrawn`; `expired` observed), when asked and when it ends, who decided and when, the group it was granted through. At most one stored-pending per person, scope and permission ([GS-8](#gs-8--asking-for-access)). |
 | Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). History after the switch ([GS-10](#gs-10--the-migration-and-its-proof)). |
 | Group permissions | `accounts_group_permissions` | One per group: its grants (`view`, `curate:<kind>`, …), and which of DMW's own groups it is (`system`; (project, system) unique where set). Permissions revision 3 ([GS-1](#gs-1--groups-scopes-and-inclusion)). |
 | Group inclusion | `accounts_group_inclusions` | (project, installation group) unique: the project includes the group, with its grants switched on or off there (PD-3 (b)). |
@@ -724,12 +725,45 @@ in them at once, and the account is active when the email is confirmed where mai
 delivered, or at acceptance where it isn't. Who may invite into a group: whoever may manage
 it, checked when sent and again when accepted.
 
+As built (slice 3): the invitation names its groups and carries their project, one at most.
+Inviting into a project needs managing its people; an administrator, an invitation into no
+project or into an installation group needs managing accounts. No invited account waits for
+an administrator (PD-1). New invitations name no role; stored ones keep theirs and join its
+starter group. `new_member_role` leaves the rules, its stored value carried over.
+
 ### GS-8 · Asking for access
 
 Johannes, 1 Nov: "one unified way … turned on/off as a feature by just switching a single
 boolean". One decision (`assess`), one refusal shape, one shared screen component, one place
 for requests (granting adds the person to a group), one installation setting. A refusal shows
 group and people names only to someone who may already read the project.
+
+As built (slice 3, server):
+
+- **One refusal shape.** Module A's decisions are the kernel's `ActionDecision` (`AccessAction`):
+  a block is A's own code (`project_not_active`, `not_deletable`, `dmw_core`, concern `state`),
+  a missing grant the kernel's `missing_permission` (concern `viewer`) with A's remedy
+  `{needs, holders, deciders, can_request}`. Module C's two permission codes became
+  `missing_permission` too, with the remedy A names for each follower.
+- **The remedy** (`domain/access_remedies.py`): the groups of the scope that give the grant,
+  the installation's Administrators and Everyone aside, and who may put the person into one,
+  by the checks of adding a member: the scope's manage permission, the rank and the grant
+  authority. The project's own people are named before the installation's administrators,
+  who are named only where nobody in the project may. Names go only to someone who reads the
+  project; an installation permission names nobody. `can_request` needs the setting and
+  someone who could grant it.
+- **Where it is served.** A refused `require` carries `{action, resource_kind, refusal,
+  concern, remedy}`; the project overview and the session carry `decisions` beside
+  `permitted_actions`, which stays until the web asks the decisions.
+- **Requests** (`services/access_requests/`, `/api/accounts/access-requests`): ask (only what
+  one lacks, only View in a project one can't read, only what someone could grant), one's own,
+  the ones one may grant with the groups each could go through (the one adding least first,
+  of equal ones the lower in the list), grant (through `add_member`, so every check of adding
+  a member holds), decline, withdraw. A request waits 30 days (built provisionally). A purge
+  removes a project's requests.
+- **The switch**: the installation setting `access_requests`, on by default and in records made
+  before it existed (PV3-5). Off, a refusal still says what is missing and who decides, and
+  waiting requests can still be decided.
 
 ### GS-9 · Stored records
 
@@ -820,8 +854,8 @@ Slice 2, the switch:
   `domain/legacy_permissions.py` and `services/legacy/`. Both go once every installation has
   moved.
 
-Next: invitations from a group (GS-7), asking for access with one decision shape for every
-module (GS-8, SOT-02's third slice), and the screens' walk.
+Slice 3: invitations from a group ([GS-7](#gs-7--invitations-from-a-group)) and asking for
+access ([GS-8](#gs-8--asking-for-access)), as built above; their screens follow.
 
 ## Groups (F18, built provisionally, awaiting acceptance)
 

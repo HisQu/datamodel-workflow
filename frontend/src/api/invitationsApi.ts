@@ -4,23 +4,21 @@ import { addProcessTerms, readProcessTerms, type ProcessTerms } from "./content/
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { readStringList } from "./content/contentDecoders";
 import { jsonBody, requestJson } from "./http/httpClient";
-import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
-import { PROJECT_ROLES, type ProjectRole } from "./projectsApi";
+import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { appPaths } from "../shared/routing/appPaths";
 
 /**
- * Invitations (accounts.md): administrators invite anyone; project administrators invite
- * members into their project. An invitation may name groups the person joins once active,
- * and an administrator's needs no approval (F133). The server checks who may (F-11). DMW
- * sends no mail yet, so the inviter passes the acceptance link on themselves.
+ * Invitations (accounts.md GS-7): an invitation carries groups, which the person joins on
+ * accepting, with no approval; a project's group carries its project, one project at most.
+ * Whoever may manage a group may invite into it, which the server checks when it is sent and
+ * again when it is accepted. DMW sends no mail yet, so the inviter passes the acceptance link on.
  */
 
 export interface InvitationRequest {
   readonly email: string;
+  /** `administrator` makes them one of the installation's Administrators. */
   readonly accountRole: AccountRole;
-  /** The project the invitee joins on acceptance, if any. */
-  readonly membership: { readonly projectId: string; readonly role: ProjectRole } | null;
-  /** Installation groups (administrators) or the invited project's own groups. */
+  /** The groups it carries. */
   readonly groups: readonly string[];
 }
 
@@ -47,10 +45,8 @@ export interface InvitationOffer {
   /** Empty if the inviter's account is gone. */
   readonly invitedBy: string;
   readonly projectName: string | null;
-  readonly projectRole: ProjectRole | null;
+  /** The groups it puts the person into, by name; one made before groups carried them names its role's starter group too. */
   readonly groupNames: readonly string[];
-  /** The account it makes waits for an administrator, as the server says. */
-  readonly needsApproval: boolean;
 }
 
 /** What the invitation's link holder gets once active, as the server works it out (F133). */
@@ -73,7 +69,6 @@ export function invite(request: InvitationRequest): Promise<IssuedInvitation> {
   const body = {
     email: request.email,
     account_role: request.accountRole,
-    membership: request.membership === null ? null : { project_id: request.membership.projectId, role: request.membership.role },
     groups: [...request.groups],
   } satisfies ApiSchema<"InvitationBody">;
   return requestJson({
@@ -164,7 +159,6 @@ export function decodeIssuedInvitation(response: unknown): IssuedInvitation {
 }
 
 export function decodeInvitationOffer(invitation: JsonObject): InvitationOffer {
-  const membership = invitation["membership"];
   return {
     invitationId: readString(invitation, "id"),
     email: readString(invitation, "email"),
@@ -173,9 +167,7 @@ export function decodeInvitationOffer(invitation: JsonObject): InvitationOffer {
     expiresAt: readString(invitation, "expires_at"),
     invitedBy: readString(invitation, "invited_by_name"),
     projectName: readNullableString(invitation, "project_name"),
-    projectRole: membership === null || membership === undefined ? null : readOneOf(readObject(membership, "membership"), "role", PROJECT_ROLES),
     groupNames: readStringList(invitation, "group_names"),
-    needsApproval: readBoolean(invitation, "needs_approval"),
   };
 }
 

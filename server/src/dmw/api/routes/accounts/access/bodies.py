@@ -23,12 +23,18 @@ from dmw.accounts import (
     Override,
     Permission,
     PersonPanelView,
+    StarterGroupView,
     SystemGroup,
     User,
 )
 from dmw.accounts import ListedGroup as ListedGroupValue
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
+
+
+class PersonBody(ResponseBody):
+    user_id: str
+    display_name: str | None = Field(description="None if the account no longer exists.")
 
 
 class GrantBody(ResponseBody):
@@ -41,6 +47,22 @@ class GrantBody(ResponseBody):
     def of(cls, grant: Grant) -> Self:
         return cls(
             permission=grant.permission, item_kind=None if grant.kind is None else grant.kind.name
+        )
+
+
+class StarterGroupBody(ResponseBody):
+    """One of the groups every new project starts with (GS-5)."""
+
+    system: SystemGroup
+    name: str
+    grants: list[GrantBody]
+
+    @classmethod
+    def of(cls, starter: StarterGroupView) -> Self:
+        return cls(
+            system=starter.system,
+            name=starter.name,
+            grants=[GrantBody.of(grant) for grant in sorted(starter.grants, key=str)],
         )
 
 
@@ -121,6 +143,10 @@ class ListedPersonBody(ResponseBody):
     )
     item_curations: list[ItemCurationBody] = Field(description="Items they curate on their own.")
     manageable: bool = Field(description="The viewer may take them out of groups here.")
+    paths: list[list[str]] = Field(
+        description="For each listed group that reaches them through a group inside it, the "
+        "chain of group IDs from it down to their own group; named in `named_groups`."
+    )
 
 
 class GroupNameBody(ResponseBody):
@@ -174,6 +200,7 @@ class AccessListBody(ResponseBody):
                         )
                     ],
                     manageable=person.manageable,
+                    paths=[[str(group_id) for group_id in path] for path in person.paths],
                 )
                 for person in listed.people
             ],
@@ -225,6 +252,10 @@ class PersonPanelBody(ResponseBody):
     manager_group_ids: list[str] = Field(
         description="The groups whose people may change this person's access here."
     )
+    managers: list[PersonBody] = Field(
+        description="The people in those groups, which rank above the person's: who may "
+        "change their access here."
+    )
     named_groups: list[GroupNameBody]
 
     @classmethod
@@ -256,6 +287,10 @@ class PersonPanelBody(ResponseBody):
                 for line in panel.lines
             ],
             manager_group_ids=[str(group_id) for group_id in panel.managers],
+            managers=[
+                PersonBody(user_id=str(manager.id), display_name=manager.display_name.text)
+                for manager in sorted(view.managers, key=lambda manager: manager.display_name.text)
+            ],
             named_groups=[
                 GroupNameBody.of(group)
                 for group_id in sorted(named, key=str)

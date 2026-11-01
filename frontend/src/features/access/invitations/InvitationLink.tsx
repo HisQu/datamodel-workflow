@@ -4,8 +4,14 @@ import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import CopyReference from "../../../ui/content/CopyReference";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 
-/** An issued invitation's acceptance link, shown once for the inviter to send on (F-11). */
-export default function InvitationLink({ issued }: { issued: IssuedInvitation }) {
+interface InvitationLinkProps {
+  issued: IssuedInvitation;
+  /** Off where several links show together and the note shows once beneath them. */
+  withNote?: boolean;
+}
+
+/** An issued invitation's acceptance link, shown once for the inviter to send on: DMW sends no mail yet (F-11). */
+export default function InvitationLink({ issued, withNote = true }: InvitationLinkProps) {
   const { t, i18n } = useTranslation();
   const link = invitationLink(issued.acceptanceToken, window.location.origin);
   return (
@@ -15,7 +21,7 @@ export default function InvitationLink({ issued }: { issued: IssuedInvitation })
         <input className={FORM_CONTROL_CLASS} value={link} readOnly aria-label={t("projects.invitation.link")} onFocus={(event) => { event.target.select(); }} />
         <CopyReference value={link} label={t("projects.invitation.copyLink")} />
       </div>
-      <p className={FORM_HELP_TEXT_CLASS}>{t("projects.invitation.shownOnce")}</p>
+      {withNote ? <p className={FORM_HELP_TEXT_CLASS}>{t("projects.invitation.shownOnce")}</p> : null}
     </div>
   );
 }

@@ -9,8 +9,10 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from tests.api.account_signup import verify_and_approve
+from tests.api.project_groups import project_group_id
 from tests.api.threads_setup import SEGMENTATION
 from tests.content.mongo_support import (
     SETUP_TOKEN,
@@ -64,7 +66,9 @@ def _people(client: TestClient) -> tuple[str, dict[str, str], dict[str, str]]:
         json={
             "email": CONTRIBUTOR_EMAIL,
             "account_role": "member",
-            "membership": {"project_id": project_id, "role": "contributor"},
+            "groups": [
+                project_group_id(client, administrator, project_id, SystemGroup.CONTRIBUTORS)
+            ],
         },
     )
     assert invitation.status_code == 201, invitation.text

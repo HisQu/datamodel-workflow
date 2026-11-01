@@ -9,14 +9,14 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from dmw.accounts import EmailTemplate, RecordingEmailSender
+from dmw.accounts import EmailTemplate, RecordingEmailSender, SystemGroup
 from dmw.api.resources import ApplicationResources
 from dmw.content.public.project import read_item_file
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.saved_runs import recorded_change_set
 from dmw.seeding.seed_export import ItemSelection, export_items
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, starter_group_in
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
@@ -63,7 +63,11 @@ def _reviewer(client: TestClient, api: DmwApiClient, project: str) -> DmwApiClie
             json_body={
                 "email": "bo.reviewer@example.invalid",
                 "account_role": "member",
-                "membership": {"project_id": project, "role": "contributor"},
+                "groups": [
+                    starter_group_in(
+                        api.json("GET", f"/projects/{project}/access"), SystemGroup.CONTRIBUTORS
+                    )
+                ],
             },
         )
     )

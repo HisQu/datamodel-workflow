@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Final
 
 from dmw.api.routes.accounts.access.routes import access_router
+from dmw.api.routes.accounts.access_requests import access_requests_router
 from dmw.api.routes.accounts.avatars import avatars_router
 from dmw.api.routes.accounts.companion_sign_in import companion_sign_in_router
 from dmw.api.routes.accounts.connector_setup import connector_setup_router
@@ -37,6 +38,7 @@ ACCOUNTS_ROUTERS: Final = (
     deleted_projects_router,
     dmw_library_router,
     access_router,
+    access_requests_router,
     permission_history_router,
     settings_router,
     companion_sign_in_router,

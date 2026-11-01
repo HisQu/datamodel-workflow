@@ -16,7 +16,6 @@ from dmw.accounts import (
     GroupName,
     InstallationSettingName,
     InvitationTerms,
-    InvitedMembership,
     MergeRule,
     Permission,
     PermissionChange,
@@ -36,6 +35,7 @@ from tests.accounts.support import (
     email,
     invite_and_accept,
     principal_of,
+    project_group,
     set_up_administrator,
 )
 from tests.support import settings_with_local_configuration
@@ -61,7 +61,6 @@ def _with_executable(
 
 def test_the_shipped_defaults_are_adr_0028s(tmp_path: Path) -> None:
     defaults = _shipped_project_defaults(tmp_path)
-    assert defaults.new_member_role is ProjectRole.CONTRIBUTOR
     assert defaults.merge_rules[ChangeKind.EDITORIAL].contributor is SelfMerge.ALLOWED
     assert defaults.merge_rules[ChangeKind.EXECUTABLE] == MergeRule(
         contributor=SelfMerge.ONLY_WHEN_ALONE, project_administrator=SelfMerge.ONLY_WHEN_ALONE
@@ -134,7 +133,7 @@ async def test_installation_and_project_settings_change_with_a_reason(
             administrator.id,
             "We review tools in our weekly meeting.",
         )
-        assert changed.last_changes[ProjectRuleName.NEW_MEMBER_ROLE].reason == ""
+        assert changed.last_changes[ProjectRuleName.PUBLISH_TO_RESEARCHSPACE].reason == ""
         # A contributor reads the rules.
         assert (await rules.rules(principal_of(cleo), early.id)).settings == relaxed
 
@@ -305,14 +304,17 @@ async def test_only_releases_change_the_installations_core(
         for action in (Action.PROPOSE_CHANGE, Action.MANAGE_MEMBERS, Action.COMMENT):
             assert not await accounts.access.can(admin, action, core)
         assert await accounts.access.can(installation, Action.PROPOSE_CHANGE, core)
-        # Not even an administrator's invitation brings a member into it.
+        # Not even an administrator's invitation into one of its groups brings anyone in.
+        core_readers = await project_group(
+            accounts, administrator, core.project_id, SystemGroup.READERS
+        )
         with pytest.raises(DmwError) as invited:
             await accounts.invitations.invite(
                 admin,
                 InvitationTerms(
                     email=email("ivo.new"),
                     account_role=AccountRole.ADMINISTRATOR,
-                    membership=InvitedMembership(core.project_id, ProjectRole.READER),
+                    groups=frozenset({core_readers}),
                 ),
             )
         assert invited.value.code is ErrorCode.PERMISSION_DENIED

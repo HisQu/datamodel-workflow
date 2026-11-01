@@ -114,6 +114,8 @@ class InstallationSettingsDocument(StoredDocument):
     """Absent from records made before the setting existed: the default period (F121)."""
     new_account_groups: list[uuid.UUID] = Field(default_factory=list)
     """Absent from records made before the setting existed: no group (F133)."""
+    access_requests: bool = True
+    """Absent from records made before the setting existed: on (GS-8, PV3-5)."""
     # Retired (ADR-0037 D2): the libraries new projects pinned before the DMW library was
     # built in. Records from then hold them; they are read and ignored, never written.
     new_project_libraries: list[uuid.UUID] = Field(default_factory=list)
@@ -129,6 +131,7 @@ class InstallationSettingsDocument(StoredDocument):
             server_key_groups=sorted(group.value for group in settings.server_key_groups),
             deleted_project_restore_days=settings.deleted_project_restore_days,
             new_account_groups=sorted(group.value for group in settings.new_account_groups),
+            access_requests=settings.access_requests,
         )
 
     def domain(self) -> InstallationSettings:
@@ -140,6 +143,7 @@ class InstallationSettingsDocument(StoredDocument):
             server_key_groups=frozenset(GroupId(group) for group in self.server_key_groups),
             deleted_project_restore_days=self.deleted_project_restore_days,
             new_account_groups=frozenset(GroupId(group) for group in self.new_account_groups),
+            access_requests=self.access_requests,
         )
 
 
