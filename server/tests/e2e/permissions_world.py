@@ -284,7 +284,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         "included-group": f"{access}/groups/{historians}",
         "access-panel": f"{access}?person={users[BY_GROUP[0]]}",
         "project-rules": f"/projects/{register}/settings/rules",
-        "project-general": f"/projects/{register}/settings/general",
+        "runs": "/threads",
         "invitation": f"/invitation#token={preview}",
         **{
             f"accept-{language}": f"/invitation#token={token}"
