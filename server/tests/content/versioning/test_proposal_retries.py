@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from functools import partial
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -12,6 +13,7 @@ from dmw.content.domain.change_sets import KeyedCommit
 from dmw.content.public.process import PromptContent
 from dmw.content.public.project import CreateItem, NothingToChange
 from dmw.content.public.versioning import ChangeSetState
+from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.proposal_retries import scrap_unchanged
 from dmw.content.versioning.pygit2_store import Pygit2VersionStore
 from dmw.content.versioning.repository_layout import repository_directory
@@ -23,8 +25,10 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content import ContentModule
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.versioning.ports import ReferenceUpdate
     from dmw.kernel.config import ContentSettings
+    from dmw.kernel.ids import CollectionId
     from tests.content.in_memory_records import InMemoryContentRecords
 
 pytestmark = pytest.mark.asyncio
@@ -251,11 +255,69 @@ async def test_a_proposal_not_ready_takes_no_one_else_s_commit(
     assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
     assert refused.value.details["proposal_ready"] is False
 
+    own = (await propose()).diff.head
+    later = await changes.commit_item_edits(
+        pending.change_set_id,
+        expected_head=own,
+        edits=[CreateItem(PromptContent(kind="prompt", name="Later", text="Fictional"))],
+        actor=UserId.generate(),
+        run_checks=False,
+        admit_pins=admit_any_pins,
+    )
     completed = await propose()
 
     assert completed.record.proposal_ready
-    assert completed.record.last_keyed_commit == KeyedCommit("capture", completed.diff.head)
-    assert len(completed.diff.items) == 1
+    assert completed.diff.head == later.diff.head != own
+    assert completed.record.last_keyed_commit == KeyedCommit("capture", own)
+    assert len(completed.diff.items) == 2
+
+
+@pytest.mark.parametrize("scrap", ["done", "in Git only"])
+async def test_a_retry_after_a_scrap_recreates_no_branch_and_writes_no_first_commit(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+    scrap: str,
+) -> None:
+    """Spec: D-5 and D-11: a scrapped change set takes no commits, and a retry returns the
+    original change set as it is now. A curator scraps a pending proposal after its retry
+    read it, before the retry recreates its branch; or the scrap has closed the branch in
+    Git and not yet written its record. The retry recreates no branch and commits nothing."""
+    actor = UserId.generate()
+    propose = partial(
+        content_module.project_change_sets.propose_change_set,
+        project_id=ProjectId.generate(),
+        actor=actor,
+        title="Keyed",
+        client_key="capture",
+        edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
+        admit_pins=admit_any_pins,
+    )
+    with monkeypatch.context() as patch:  # It stops before its first commit.
+        patch.setattr(content_records.item_locations, "register", Mock(side_effect=OSError("stop")))
+        with pytest.raises(OSError, match="stop"):
+            await propose()
+    (pending,) = content_records.change_sets.records.values()
+    read = content_records.change_sets.find_by_client_key
+
+    async def read_then_scrapped(
+        collection_id: CollectionId, author: UserId, client_key: str
+    ) -> ChangeSetRecord | None:
+        found = await read(collection_id, author, client_key)
+        with monkeypatch.context() as patch:
+            if scrap == "in Git only":
+                patch.setattr(ChangeSetService, "_record", AsyncMock())
+            await content_module.change_sets.scrap_change_set(
+                pending.change_set_id, actor=actor, reason="Fictional curator"
+            )
+        return found
+
+    monkeypatch.setattr(content_records.change_sets, "find_by_client_key", read_then_scrapped)
+    await propose()
+
+    assert await content_module.change_sets.change_set_head(pending.change_set_id) is None
+    shown = await content_module.project_change_sets.change_set_view(pending.change_set_id)
+    assert shown.diff.head == pending.base_commit
 
 
 async def test_a_proposal_without_changes_opens_nothing_with_a_key_or_without(
