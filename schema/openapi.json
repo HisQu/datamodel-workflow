@@ -556,8 +556,6 @@
           "not_own_route",
           "turn_open",
           "request_waiting",
-          "no_comment_permission",
-          "no_propose_permission",
           "already_host",
           "no_active_workflow",
           "step_not_skippable",
@@ -23261,9 +23259,11 @@
           "refusal": {
             "anyOf": [
               {"$ref": "#/components/schemas/ActionRefusal"},
+              {"$ref": "#/components/schemas/PermissionRefusal"},
               {"type": "null"}
             ],
-            "description": "Why it is not open to this person now; `None` when it is."
+            "description": "Why it is not open to this person now; `None` when it is.",
+            "title": "Refusal"
           },
           "remedy": {
             "anyOf": [

@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.access_remedies import (
-    Decider,
     Offer,
+    Person,
     giving_groups,
     offered_groups,
     remedy,
@@ -286,9 +286,9 @@ class AccessRequestService:
         await existing_project(self._storage.projects, project_id)
         return await self._access.project_facts(project_id)
 
-    async def _deciders(self) -> list[Decider]:
+    async def _deciders(self) -> list[Person]:
         return [
-            Decider(user_id=user.id, administrator=user.account_role is AccountRole.ADMINISTRATOR)
+            Person(user_id=user.id, administrator=user.account_role is AccountRole.ADMINISTRATOR)
             for user in await self._storage.users.list_joinable()
         ]
 
@@ -301,7 +301,7 @@ def _offers(
 ) -> tuple[Offer, ...]:
     if request.requester == principal.user_id:
         return ()
-    decider = Decider(
+    decider = Person(
         user_id=principal.user_id,
         administrator=principal.account_role is AccountRole.ADMINISTRATOR,
     )

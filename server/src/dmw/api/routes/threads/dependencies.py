@@ -87,13 +87,19 @@ class ThreadCaller:
         """What the caller may do in the Run now (W-22 slices 2 and 4), by its rules and the
         caller's COMMENT and PROPOSE_CHANGE permissions; built for this caller only."""
         project = ProjectResource(overview.loaded.thread.project_id)
-        may_comment = await self.accounts.access.can(self.principal, Action.COMMENT, project)
-        may_propose = await self.accounts.access.can(self.principal, Action.PROPOSE_CHANGE, project)
+        commenting, proposing = await self.accounts.access.served_decisions(
+            self.principal, project, (Action.COMMENT, Action.PROPOSE_CHANGE)
+        )
         return thread_viewer(
             overview.loaded.view,
             str(self.principal.user_id),
             overview.loaded.outline,
-            permissions=ViewerPermissions(may_comment=may_comment, may_propose=may_propose),
+            permissions=ViewerPermissions(
+                may_comment=commenting.allowed,
+                may_propose=proposing.allowed,
+                comment_remedy=commenting.remedy,
+                propose_remedy=proposing.remedy,
+            ),
             serves_participants=overview.serves_participants,
         )
 

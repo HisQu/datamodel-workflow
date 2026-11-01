@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
     from datetime import timedelta
 
-    from dmw.accounts import AccountsModule, GitHubRepositoryWriter, ScopedTokenGrant
+    from dmw.accounts import AccountsModule, GitHubRepositoryWriter, Principal, ScopedTokenGrant
     from dmw.content import ContentModule
     from dmw.content.public.project import ItemLocation, PreparedRelease
     from dmw.content.public.reviews import ReviewDecisionKind
@@ -47,6 +47,7 @@ if TYPE_CHECKING:
         Publication,
         VersionRequest,
     )
+    from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.ids import AgentSessionKey, ProjectId, ThreadId, UserId
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
@@ -286,6 +287,39 @@ class AccountsPeoplePermissions:
         self, project_id: ProjectId, people: Collection[UserId]
     ) -> frozenset[UserId]:
         return await self._permitted(Action.PROPOSE_CHANGE, project_id, people)
+
+    async def missing_remedies(
+        self,
+        project_id: ProjectId,
+        *,
+        lacking_comment: Collection[UserId],
+        lacking_propose: Collection[UserId],
+    ) -> tuple[Mapping[UserId, AccessRemedy], Mapping[UserId, AccessRemedy]]:
+        refused: dict[Principal, list[Action]] = {}
+        for user_id in {*lacking_comment, *lacking_propose}:
+            principal = await self._accounts.users.active_principal(user_id)
+            if principal is not None:
+                refused[principal] = [
+                    action
+                    for action, lacking in (
+                        (Action.COMMENT, lacking_comment),
+                        (Action.PROPOSE_CHANGE, lacking_propose),
+                    )
+                    if user_id in lacking
+                ]
+        remedies = await self._accounts.access.people_remedies(project_id, refused)
+        return (
+            {
+                user_id: found[Action.COMMENT]
+                for user_id, found in remedies.items()
+                if Action.COMMENT in found
+            },
+            {
+                user_id: found[Action.PROPOSE_CHANGE]
+                for user_id, found in remedies.items()
+                if Action.PROPOSE_CHANGE in found
+            },
+        )
 
     async def _permitted(
         self, action: Action, project_id: ProjectId, people: Collection[UserId]

@@ -11,10 +11,10 @@ import pytest
 from pydantic import TypeAdapter
 
 from dmw.api.mcp.tools.item_tools import RunTool, RunToolInput
+from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal
 from dmw.kernel.events import EventBus
 from dmw.kernel.ids import AgentSessionKey, UserId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
-from dmw.threads.domain.action_rules import ActionRefusal
 from dmw.threads.domain.entries import user_author
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.events import ThreadEntryAppended, ThreadStateChanged
@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
     from dmw.kernel.ids import ProjectId, ThreadId
+    from dmw.threads.domain.viewer_actions import ViewerAction
     from dmw.threads.services.thread_reads.reads import ThreadOverview
     from tests.threads.support import World
 
@@ -313,6 +314,21 @@ class _OnlyHostComments:
         del project_id, people, items
         return frozenset()
 
+    async def missing_remedies(
+        self,
+        project_id: ProjectId,
+        *,
+        lacking_comment: Collection[UserId],
+        lacking_propose: Collection[UserId],
+    ) -> tuple[dict[UserId, AccessRemedy], dict[UserId, AccessRemedy]]:
+        del project_id, lacking_propose
+        return dict.fromkeys(lacking_comment, _ASK_THE_HOST), {}
+
+
+_ASK_THE_HOST = AccessRemedy(
+    needs="comment", holders=["Contributors"], deciders=["Host Fictional"], can_request=True
+)
+
 
 async def test_each_follower_gets_its_own_viewer_section(world: World) -> None:
     """Spec: W-22 landing 3 slice 2 (the map's option A): the viewer section is built for each
@@ -336,12 +352,11 @@ async def test_each_follower_gets_its_own_viewer_section(world: World) -> None:
     await hub.subscribe(hub.open(host, world.host), thread_id, 1)
     await hub.subscribe(hub.open(reader, UserId.generate()), thread_id, 1)
 
-    def posting(browser: Browser) -> ActionRefusal | None:
+    def posting(browser: Browser) -> ViewerAction:
         (state,) = browser.of_type("thread_state")
         assert isinstance(state, ThreadStateMessage)
-        return next(
-            action.refusal for action in state.viewer.actions if action.action == "post_message"
-        )
+        return next(action for action in state.viewer.actions if action.action == "post_message")
 
-    assert posting(host) is None
-    assert posting(reader) is ActionRefusal.NO_COMMENT_PERMISSION
+    assert posting(host).refusal is None
+    assert posting(reader).refusal is PermissionRefusal.MISSING_PERMISSION
+    assert posting(reader).remedy == _ASK_THE_HOST, "module A's remedy reaches the follower (GS-8)"

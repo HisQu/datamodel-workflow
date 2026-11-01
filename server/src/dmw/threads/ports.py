@@ -20,6 +20,7 @@ if TYPE_CHECKING:
         ExtractionRecord,
         ResultReference,
     )
+    from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
 
@@ -185,6 +186,17 @@ class PeoplePermissions(Protocol):
         self, project_id: ProjectId, people: Collection[UserId]
     ) -> frozenset[UserId]:
         """The active ones among `people` who may propose changes in the project."""
+        ...
+
+    async def missing_remedies(
+        self,
+        project_id: ProjectId,
+        *,
+        lacking_comment: Collection[UserId],
+        lacking_propose: Collection[UserId],
+    ) -> tuple[Mapping[UserId, AccessRemedy], Mapping[UserId, AccessRemedy]]:
+        """What would open COMMENT for each of `lacking_comment`, and PROPOSE_CHANGE for each
+        of `lacking_propose`, as module A names it to them (GS-8)."""
         ...
 
     async def curating(

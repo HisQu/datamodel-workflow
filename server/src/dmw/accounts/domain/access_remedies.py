@@ -55,12 +55,24 @@ def served(decision: AccessDecision, remedy: AccessRemedy | None) -> AccessActio
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Decider:
-    """An active account that might grant a request."""
+class Person:
+    """An active account: one refused, or one who might grant what they lack."""
 
     user_id: UserId
     administrator: bool
     """In the installation's Administrators."""
+
+
+def reads_project(state: PermissionState, person: Person, project: ProjectFacts) -> bool:
+    """Whether they may read the project, as `assess` answers it over the whole state."""
+    return assess(
+        Subject(user_id=person.user_id, administrator=person.administrator, installation=False),
+        Action.READ_PROJECT,
+        ProjectResource(project.project_id),
+        project=project,
+        project_holdings=state.project_holdings(person.user_id, project.project_id),
+        installation_holdings=state.installation_holdings(person.user_id),
+    ).allowed
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -84,7 +96,7 @@ def remedy(  # noqa: PLR0913 - the refusal and what it is answered over
     *,
     project: ProjectFacts | None,
     requester: UserId,
-    deciders: Iterable[Decider],
+    deciders: Iterable[Person],
     named: bool,
     requests_on: bool,
 ) -> Remedy:
@@ -134,7 +146,7 @@ def offered_groups(
     *,
     project: ProjectFacts | None,
     requester: UserId,
-    decider: Decider,
+    decider: Person,
 ) -> tuple[Offer, ...]:
     """The groups among `holders` the decider may put the requester into, the one that adds
     least first (least privilege), then in the list's order."""
@@ -161,7 +173,7 @@ def offered_groups(
 
 
 def _may_put_into(
-    state: PermissionState, group_id: GroupId, *, project: ProjectFacts | None, decider: Decider
+    state: PermissionState, group_id: GroupId, *, project: ProjectFacts | None, decider: Person
 ) -> bool:
     """The scope's manage permission and the group's rank, as adding a member checks them."""
     group = state.groups[group_id]

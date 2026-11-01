@@ -11,10 +11,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.access_remedies import served
+from dmw.accounts.domain.access_remedies import Person, served
 from dmw.accounts.domain.assessment import ProjectFacts, Subject, assess
 from dmw.accounts.domain.groups import GroupCurationReference
-from dmw.accounts.domain.permission_sets import Grant, Permission
+from dmw.accounts.domain.permission_sets import PERMISSION_OF_ACTION, Grant, Permission
 from dmw.accounts.domain.permissions import (
     ACTION_RESOURCE_KINDS,
     Action,
@@ -29,7 +29,7 @@ from dmw.accounts.services.shared_lookups import ResourceKindName, not_found
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.accounts.domain.access_remedies import AccessAction
     from dmw.accounts.domain.assessment import AccessDecision
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.projects import CuratorAssignmentRecords, ProjectRecords
     from dmw.accounts.services.access_requests.remedies import AccessRemedies
     from dmw.accounts.services.permission_reader import PermissionReader
+    from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.ids import ProjectId, UserId
 
 
@@ -106,12 +107,45 @@ class AccessControl:
         )
 
     async def served_decisions(
-        self, principal: Principal, resource: Resource
+        self,
+        principal: Principal,
+        resource: Resource,
+        actions: Sequence[Action] | None = None,
     ) -> list[AccessAction]:
-        """Every action that applies to the resource's kind, as the web offers it (SOT-02):
-        allowed, or refused with why and what would open it."""
-        decisions = await self._decisions(principal, _actions_of(resource), resource)
+        """The actions, by default every one that applies to the resource's kind, as the web
+        offers them (SOT-02): allowed, or refused with why and what would open it."""
+        asked = _actions_of(resource) if actions is None else tuple(actions)
+        decisions = await self._decisions(principal, asked, resource)
         return await self._served(principal, decisions, resource)
+
+    async def people_remedies(
+        self, project_id: ProjectId, refused: Mapping[Principal, Sequence[Action]]
+    ) -> dict[UserId, dict[Action, AccessRemedy]]:
+        """What would open each person's refused project actions, over one read: for the
+        viewer sections module C sends many followers at once."""
+        wanted = {
+            action: Grant(PERMISSION_OF_ACTION[action])
+            for actions in refused.values()
+            for action in actions
+        }
+        named = await self._remedies.named(
+            (
+                Person(
+                    user_id=principal.user_id,
+                    administrator=principal.account_role is AccountRole.ADMINISTRATOR,
+                )
+                for principal in refused
+            ),
+            wanted.values(),
+            project=await self.project_facts(project_id),
+        )
+        return {
+            principal.user_id: {
+                action: named[principal.user_id][wanted[action]] for action in actions
+            }
+            for principal, actions in refused.items()
+            if principal.user_id in named
+        }
 
     async def permitted_actions(
         self, principal: Principal, resource: Resource
@@ -171,23 +205,20 @@ class AccessControl:
         """The decisions with their remedies, named only to someone who may read the project
         (R3-5)."""
         missing = {
-            decision.refusal.missing: decision
+            decision.refusal.missing
             for decision in decisions
             if decision.refusal is not None and decision.refusal.missing is not None
         }
-        remedies = {}
+        remedies: dict[Grant, AccessRemedy] = {}
         if missing:
             project_id = project_id_of(resource)
-            facts = None
-            reads = False
-            if project_id is not None:
-                facts = await self.project_facts(project_id)
-                reads = (
-                    await self.decide(principal, Action.READ_PROJECT, ProjectResource(project_id))
-                ).allowed
-            remedies = await self._remedies.named(
-                principal.user_id, missing, project=facts, reads_project=reads
+            facts = None if project_id is None else await self.project_facts(project_id)
+            person = Person(
+                user_id=principal.user_id,
+                administrator=principal.account_role is AccountRole.ADMINISTRATOR,
             )
+            named = await self._remedies.named((person,), missing, project=facts)
+            remedies = named.get(principal.user_id, {})
         return [
             served(
                 decision,
