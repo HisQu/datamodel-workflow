@@ -11,9 +11,11 @@ from __future__ import annotations
 import json
 from functools import partial
 from typing import TYPE_CHECKING, Final
+from unittest.mock import Mock
 
 import pytest
 
+from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.upgrades.process_ontology_1.currentness import needs_next_version
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.content.upgrades.process_ontology_1.upgrade import SYSTEM_CHANGE_TITLE
@@ -163,6 +165,45 @@ def test_a_release_2_project_moves_in_one_system_change(client: TestClient) -> N
     again = api.change_sets(project_id, state="merged")
     assert [change.title for change in again].count(SYSTEM_CHANGE_TITLE) == 1
     assert latest_of(api, project_id) == latest
+
+
+def test_the_move_skips_a_proposal_not_ready_and_moves_the_others(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: quality lead S4's fix-1 decision (1 Nov, provisional): a change set whose
+    proposal isn't ready takes no commit but its own first write, so the move leaves it to
+    its own retry and still moves the open change sets opened before and after it."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    project_id = _release_2_project(api, client)
+    step = api.item_reference(project_id, STEP_ID)
+    assert step is not None
+    edited = {**STEP_FILE, "instructions": "Say which dmwp:Port is missing."}
+    edit: JsonValue = {
+        "operation": "replace",
+        "item_id": STEP_ID,
+        "content": content_of(edited),
+        "based_on": step.split("@", 1)[1],
+    }
+    propose = partial(api.propose_change_set, project_id, edits=[edit])
+    before = propose("Fictional edit before")
+    with monkeypatch.context() as patch:  # It stops in its checks, before it is ready.
+        patch.setattr(ProjectChangeSetService, "run_checks", Mock(side_effect=RuntimeError("stop")))
+        with pytest.raises(RuntimeError, match="stop"):
+            propose("Fictional pending edit", client_key="fictional pending")
+    after = propose("Fictional edit after")
+    (pending,) = (
+        change.change_set_id
+        for change in api.change_sets(project_id, state="open")
+        if change.title == "Fictional pending edit"
+    )
+    pending_head = api.review(pending).review.head
+
+    run(client, project_id, user.id)
+
+    assert api.review(pending).review.head == pending_head
+    for opened in (before, after):
+        assert api.review(opened.change_set.change_set_id).review.head != opened.head
 
 
 def _decisions(api: DmwApiClient, change_set_id: str) -> list[dict[str, JsonValue]]:
