@@ -118,19 +118,29 @@ class ProcessLifecycleService:
         """The states of what the work runs; `ITEM_WITHDRAWN` if any is withdrawn, and for
         new work `ITEM_RETIRED` if any is retired."""
         states = await self.states_at_main(pins)
-        refused = _refusal_of(states, scope)
-        if refused is not None:
-            raise refused
+        withdrawn = [s for s in states if s.lifecycle.state is LifecycleState.WITHDRAWN]
+        if withdrawn:
+            raise _refusal(
+                ErrorCode.ITEM_WITHDRAWN,
+                withdrawn,
+                "was withdrawn as wrong or unsafe, so nothing runs it any more, in this "
+                "Thread or any other. Its results are listed for re-review (PCQ-9).",
+            )
+        retired = [s for s in states if s.lifecycle.state is LifecycleState.RETIRED]
+        if retired and scope is RunScope.NEW_WORK:
+            raise _refusal(
+                ErrorCode.ITEM_RETIRED,
+                retired,
+                "was retired, so no new Thread or batch starts with it; work already "
+                "running finishes. Start from a Workflow that no longer uses it.",
+            )
         return states
 
-    async def may_start_workflow(
-        self, workflow: VersionRef, version: CollectionVersionRef, *, scope: RunScope
-    ) -> bool:
-        """Whether `require_workflow_startable` lets the work start: what a start offers."""
-        return (
-            _refusal_of(await self.states_at_main(await self._pins(workflow, version)), scope)
-            is None
-        )
+    async def starts_new_work(self, workflow: VersionRef, version: CollectionVersionRef) -> bool:
+        """Whether a new Thread may start on the Workflow at content version `version`, as
+        `require_workflow_startable` checks it: by each pinned state's own rule."""
+        states = await self.states_at_main(await self._pins(workflow, version))
+        return all(state.lifecycle.state.starts_new_work for state in states)
 
     async def require_step_runnable(
         self, step: VersionRef, definition: StepDefinition, *, workflow: VersionRef | None
@@ -172,27 +182,6 @@ class ProcessLifecycleService:
                 content = parse_definition(required_blob(store, stored.blob)).content
                 return lifecycle_of(lifecycle_field(content))
         return lifecycle_of(None)
-
-
-def _refusal_of(states: Sequence[PinnedState], scope: RunScope) -> DmwError | None:
-    """What refuses the work: anything withdrawn, and for new work anything retired."""
-    withdrawn = [s for s in states if s.lifecycle.state is LifecycleState.WITHDRAWN]
-    if withdrawn:
-        return _refusal(
-            ErrorCode.ITEM_WITHDRAWN,
-            withdrawn,
-            "was withdrawn as wrong or unsafe, so nothing runs it any more, in this "
-            "Thread or any other. Its results are listed for re-review (PCQ-9).",
-        )
-    retired = [s for s in states if s.lifecycle.state is LifecycleState.RETIRED]
-    if retired and scope is RunScope.NEW_WORK:
-        return _refusal(
-            ErrorCode.ITEM_RETIRED,
-            retired,
-            "was retired, so no new Thread or batch starts with it; work already "
-            "running finishes. Start from a Workflow that no longer uses it.",
-        )
-    return None
 
 
 def _refusal(code: ErrorCode, ended: Sequence[PinnedState], what: str) -> DmwError:

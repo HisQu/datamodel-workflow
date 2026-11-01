@@ -55,7 +55,6 @@ from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
-from dmw.content.services.process.process_lifecycles import RunScope
 from dmw.content.services.process.process_listing import (
     ListedModule,
     ListingScope,
@@ -212,14 +211,8 @@ class ProcessContractService:
                 begins_with=begins_with,
             )
         ]
-        startable = self._lifecycles.may_start_workflow
-        return tuple(
-            [
-                entry
-                for entry in fitting
-                if await startable(entry.reference, version, scope=RunScope.NEW_WORK)
-            ]
-        )
+        startable = self._lifecycles.starts_new_work
+        return tuple([entry for entry in fitting if await startable(entry.reference, version)])
 
     async def prepare(self, intent: PrepareIntent) -> Preparation:
         """The eligible Workflows, or the one the intent names, ready to start or with

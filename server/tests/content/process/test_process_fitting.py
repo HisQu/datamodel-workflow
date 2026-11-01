@@ -30,11 +30,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import new_reference
-from tests.content.process.test_project_libraries import (
-    fictional_library,
-    merged,
-    pinning_project,
-)
+from tests.content.process.test_project_libraries import fictional_library, merged, pinning_project
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
@@ -177,7 +173,7 @@ def test_a_value_fits_its_types() -> None:
 
 
 @pytest.mark.asyncio
-async def test_prepare_offers_a_library_workflow_from_a_document(
+async def test_prepare_offers_a_library_workflow_from_a_document_until_the_library_withdraws_it(
     content_module: ContentModule,
 ) -> None:
     library, version, _annotate, flow = await fictional_library(content_module)
@@ -212,27 +208,13 @@ async def test_prepare_offers_a_library_workflow_from_a_document(
     (picked,) = (await contracts.prepare(intent((), flow))).workflows
     assert [reason.code for reason in picked.readiness.reasons] == [DisabledCode.MISSING_CONTEXT]
 
-
-@pytest.mark.asyncio
-async def test_prepare_offers_no_workflow_its_library_withdrew_since_the_pinned_version(
-    content_module: ContentModule,
-) -> None:
-    """PG-6: a start refuses a Workflow withdrawn at its library's current main, the version
-    the project pins included, so prepare doesn't offer it (SOT-03b)."""
-    library, version, _annotate, flow = await fictional_library(content_module)
-    project, _labels = await pinning_project(content_module, library, version)
-    latest = await content_module.project_content.latest_version(project)
-    intent = PrepareIntent(
-        version=latest, available=(DOCUMENT,), wanted_output=None, workflow=None, values={}
-    )
-    (offered,) = (await content_module.process_contracts.prepare(intent)).workflows
-    assert str(offered.entry.reference) == flow
-
+    # PG-6: a start refuses a Workflow withdrawn at its library's current main, the version
+    # the project still pins included, so prepare offers it no more (SOT-03b).
     pinned = await content_module.process_items.open_workflow(VersionRef.parse(flow))
     ended = ItemLifecycle(state=LifecycleState.WITHDRAWN, reason="Fictional.")
     withdrawn = pinned.model_copy(update={"lifecycle": ended})
     await merged(content_module, library, [ReplaceItem(VersionRef.parse(flow).item_id, withdrawn)])
-    assert (await content_module.process_contracts.prepare(intent)).workflows == ()
+    assert (await contracts.prepare(intent((DOCUMENT,), None))).workflows == ()
 
 
 @pytest.mark.asyncio
