@@ -55,6 +55,7 @@ from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
+from dmw.content.services.process.process_lifecycles import RunScope
 from dmw.content.services.process.process_listing import (
     ListedModule,
     ListingScope,
@@ -92,6 +93,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.process_lifecycles import ProcessLifecycleService
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -114,11 +116,17 @@ class CompatibleProcesses:
 
 @final
 class ProcessContractService:
-    __slots__ = ("_context", "_libraries")
+    __slots__ = ("_context", "_libraries", "_lifecycles")
 
-    def __init__(self, context: ContentContext, libraries: ProjectLibraryService) -> None:
+    def __init__(
+        self,
+        context: ContentContext,
+        libraries: ProjectLibraryService,
+        lifecycles: ProcessLifecycleService,
+    ) -> None:
         self._context = context
         self._libraries = libraries
+        self._lifecycles = lifecycles
 
     async def list_workflows(
         self, version: CollectionVersionRef, *, text_filter: str | None
@@ -184,11 +192,13 @@ class ProcessContractService:
         *,
         begins_with: tuple[Offered, ...] | None = None,
     ) -> tuple[WorkflowListingEntry, ...]:
-        """`workflow_eligible` over the listing; `begins_with`: what an eligible Workflow's
-        first step must take one of, such as a start's documents (F123)."""
+        """`workflow_eligible` over the listing, of those a new Thread may start: nothing
+        they run is retired or withdrawn at its project's `main` (PG-6), as the start checks.
+        `begins_with`: what an eligible Workflow's first step must take one of, such as a
+        start's documents (F123)."""
         workflows = await self.list_workflows(version, text_filter=None)
         types = await self.type_model(version)
-        return tuple(
+        fitting = [
             entry
             for entry in workflows.workflows
             if entry.declarations.resolved
@@ -201,6 +211,14 @@ class ProcessContractService:
                 first_step_inputs=entry.first_step_inputs,
                 begins_with=begins_with,
             )
+        ]
+        startable = self._lifecycles.may_start_workflow
+        return tuple(
+            [
+                entry
+                for entry in fitting
+                if await startable(entry.reference, version, scope=RunScope.NEW_WORK)
+            ]
         )
 
     async def prepare(self, intent: PrepareIntent) -> Preparation:
