@@ -2,6 +2,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ALLOWED, refused } from "../../api/access/decisionFixtures";
+import type { Decision } from "../../api/access/decisions";
 import i18n from "../../i18n";
 import ReasonedChangeForm from "./ReasonedChangeForm";
 
@@ -13,10 +15,13 @@ const onSave = vi.fn<(draft: string, reason: string) => Promise<void>>();
 const field = (value: string, onChange?: (value: string) => void) =>
   createElement("input", { "aria-label": "Fictional setting", value, readOnly: onChange === undefined, onChange: (event: { target: { value: string } }) => { onChange?.(event.target.value); } });
 
-const show = (mayChange: boolean) =>
+const CHANGE_RULES = refused({ needs: "change_rules", holders: ["Administrators"], deciders: ["Ada Fiktiva"], canRequest: false }, "fictional-project");
+
+/** The form with the decision on changing it; none: whoever sees it may change it. */
+const show = (requires?: Decision) =>
   act(async () => {
     await Promise.resolve();
-    root.render(createElement(ReasonedChangeForm<string>, { value: "fictional value", mayChange, onSave, children: field }));
+    root.render(createElement(ReasonedChangeForm<string>, { value: "fictional value", requires, onSave, children: field }));
   });
 
 beforeEach(async () => {
@@ -56,7 +61,7 @@ const typeReason = (text: string) =>
 // the draft with its reason step; there is no separate Edit.
 describe("ReasonedChangeForm", () => {
   it("starts the draft with its reason once a field changes, and Cancel returns to the value", async () => {
-    await show(true);
+    await show();
     expect(container.querySelector("textarea")).toBeNull();
 
     await change("fictional draft");
@@ -69,7 +74,7 @@ describe("ReasonedChangeForm", () => {
 
   it("saves the draft with its reason, then closes", async () => {
     onSave.mockResolvedValue(undefined);
-    await show(true);
+    await show();
     await change("fictional draft");
     await typeReason("  A fictional reason.  ");
     await act(async () => { await Promise.resolve(); container.querySelector("form")?.requestSubmit(); });
@@ -79,8 +84,17 @@ describe("ReasonedChangeForm", () => {
     expect(container.querySelector("textarea")).toBeNull();
   });
 
-  it("leaves the fields read-only for whoever may not change them", async () => {
-    await show(false);
+  // Spec: accounts.md GS-8 (a refusal names a way forward) and P-B (something unavailable says why).
+  it("leaves the fields read-only for whoever may not change them, and says what is missing", async () => {
+    await show(CHANGE_RULES);
     expect(input()?.readOnly).toBe(true);
+    expect(container.textContent).toContain("You need “Change the project's rules”");
+    expect(container.textContent).toContain("Ada Fiktiva can add you.");
+  });
+
+  it("lets whoever may change them edit, with nothing said about permissions", async () => {
+    await show(ALLOWED);
+    expect(input()?.readOnly).toBe(false);
+    expect(container.textContent).not.toContain("You need");
   });
 });

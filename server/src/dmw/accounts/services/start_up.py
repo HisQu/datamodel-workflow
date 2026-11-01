@@ -1,6 +1,6 @@
 """Module A's one-time preparation before its first use (`AccountsModule.ensure_storage_ready`):
-indexes, the backfills of older records, the first start's settings, the installation's account
-and the move to groups as permission sets (permissions revision 3)."""
+indexes, the refusal of a database that never moved to groups as permission sets, the backfills
+of older records, the first start's settings, the installation's account and its groups."""
 
 from __future__ import annotations
 
@@ -11,19 +11,19 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.services.installation import InstallationService
     from dmw.accounts.services.installation_settings import InstalledSettings
+    from dmw.accounts.services.permission_groups.installation_start import InstallationStart
     from dmw.accounts.services.permission_history import PermissionHistoryService
-    from dmw.accounts.services.permission_migration import PermissionMigration
     from dmw.accounts.services.project_settings import ProjectSettingsService
 
 
 @final
 class OneTimePreparation:
-    """Indexes first (invariant 9), then the permission history of older records, the email
-    proof it records and the project lifecycle lines a failed write left out (F121), then the
-    first start's installation settings and the rules of projects older than rules (ST-1), then
-    the installation's account and the move to groups as permission sets (permissions revision
-    3), which refuses to write if anyone's access would change; all once. A failure is tried
-    again by the next request."""
+    """Indexes first (invariant 9), then the refusal of a database from before groups as
+    permission sets that never moved (permissions revision 3), before anything is written; then
+    the permission history of older records, the email proof it records and the project
+    lifecycle lines a failed write left out (F121), then the first start's installation settings
+    and the rules of projects older than rules (ST-1), then the installation's account and, at a
+    first start, its groups; all once. A failure is tried again by the next request."""
 
     __slots__ = (
         "_done",
@@ -31,8 +31,8 @@ class OneTimePreparation:
         "_installation",
         "_installed",
         "_lock",
-        "_permission_migration",
         "_project_settings",
+        "_start",
         "_storage",
     )
 
@@ -44,14 +44,14 @@ class OneTimePreparation:
         project_settings: ProjectSettingsService,
         *,
         installation: InstallationService,
-        permission_migration: PermissionMigration,
+        start: InstallationStart,
     ) -> None:
         self._storage = storage
         self._history = history
         self._installed = installed
         self._project_settings = project_settings
         self._installation = installation
-        self._permission_migration = permission_migration
+        self._start = start
         self._lock = asyncio.Lock()
         self._done = False
 
@@ -62,11 +62,12 @@ class OneTimePreparation:
             # Another request may have finished it while this one waited for the lock.
             if not self._done:
                 await self._storage.ensure_ready()
+                await self._start.refuse_unmoved()
                 await self._history.reconstruct_if_empty()
                 await self._history.backfill_email_proof()
                 await self._history.reconcile_project_lifecycles()
                 await self._installed.record_first_start()
                 await self._project_settings.record_older_projects()
-                await self._installation.account()
-                await self._permission_migration.apply()
+                installation = await self._installation.account()
+                await self._start.make_on_first_start(installation.id)
                 self._done = True

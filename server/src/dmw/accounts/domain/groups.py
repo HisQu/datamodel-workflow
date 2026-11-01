@@ -1,14 +1,11 @@
-"""Permission groups (F18, built provisionally, awaiting acceptance): people are put into a
-group once, and a project gives the group a role and curation, as GitHub teams and GitLab
-groups do.
+"""Permission groups (F18; permissions revision 3, accepted by Johannes on 1 Nov 2026): people
+are put into a group once, and the group's permissions reach them, as GitHub teams and Discord
+roles do (`permission_sets`).
 
 An **installation group** is set up by administrators and may sit inside another
 installation group; a **project group** belongs to one project and nests in nothing. A
 member of a group is a member of every group above it, so a grant to a group reaches the
-groups inside it too. In a project a person holds the strongest role that their own
-membership or any of their groups is given (`strongest_role`). The merge rules follow that
-role (ADR-0028). A group curates item kinds as a person does, kind-wide, and its curation
-reaches the same people as its role (F133). Groups read no database and no clock here.
+groups inside it too. Groups read no database and no clock here.
 """
 
 from __future__ import annotations
@@ -16,7 +13,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Self, override
 
-from dmw.accounts.domain.projects import ProjectRole
 from dmw.accounts.domain.values import invalid_value
 
 if TYPE_CHECKING:
@@ -28,12 +24,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
 
 GROUP_NAME_MAXIMUM_LENGTH: Final = 100
-
-_ROLE_STRENGTH: Final = (
-    ProjectRole.READER,
-    ProjectRole.CONTRIBUTOR,
-    ProjectRole.PROJECT_ADMINISTRATOR,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,31 +73,6 @@ class GroupMember:
     added_at: datetime
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class GroupGrant:
-    """A project gives a group a role: every member of it, and of the groups inside it."""
-
-    project_id: ProjectId
-    group_id: GroupId
-    role: ProjectRole
-    granted_by: UserId
-    granted_at: datetime
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class GroupCuration:
-    """A project lets a group curate item kinds: everyone the group reaches reviews changes
-    to every item of those kinds there, as a kind-wide curator assignment lets one person.
-    A group may curate without a role: its people's roles come from elsewhere then."""
-
-    project_id: ProjectId
-    group_id: GroupId
-    kinds: frozenset[ItemKindName]
-    """Never empty: a group that curates nothing has no record."""
-    granted_by: UserId
-    granted_at: datetime
-
-
 @dataclass(frozen=True, slots=True)
 class GroupCurationReference:
     """What a review decision keeps when a group's curation let its reviewer decide (Q-67):
@@ -123,12 +88,6 @@ class GroupCurationReference:
 
 type CoveringGrant = CuratorAssignmentId | GroupCurationReference
 """What let a reviewer review an item: their own assignment, or a group's curation."""
-
-
-def strongest_role(roles: Iterable[ProjectRole | None]) -> ProjectRole | None:
-    """The strongest of the roles held; None when none is."""
-    held = [role for role in roles if role is not None]
-    return max(held, key=_ROLE_STRENGTH.index) if held else None
 
 
 def with_enclosing_groups(
@@ -197,25 +156,3 @@ def check_installation_groups(
         group = found.get(group_id)
         if group is None or group.project_id is not None:
             raise invalid_value(field=field, rule="installation_group", message=message)
-
-
-def check_approvable(group_ids: Iterable[GroupId], found: Mapping[GroupId, Group]) -> None:
-    """Refuse approving for the server's keys a group that does not exist or is a project's
-    (Q-SK-1)."""
-    check_installation_groups(
-        group_ids,
-        found,
-        field="server_key_groups",
-        message="Only installation groups can be approved for the server's keys.",
-    )
-
-
-def check_approved(named: frozenset[GroupId], approved: frozenset[GroupId]) -> None:
-    """Refuse naming for the server's keys a group account administrators did not approve."""
-    if not named <= approved:
-        raise invalid_value(
-            field="server_key_groups",
-            rule="approved_group",
-            message="Only groups an account administrator approved for the server's keys "
-            "can be named; ask one to approve the group in the installation's settings.",
-        )

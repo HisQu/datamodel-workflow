@@ -17,7 +17,7 @@ import VersionChecks from "../datasets/VersionChecks";
 import PublishToResearchSpace from "./PublishToResearchSpace";
 import ReleaseDownloads from "./ReleaseDownloads";
 import { notifyReleasesChanged } from "./releaseChanges";
-import { mayRelease } from "./releasePermission";
+import { releaseDecision } from "./releasePermission";
 import { useTabTitle } from "../../../shell/workspace";
 
 interface ReleasePageData {
@@ -95,7 +95,7 @@ function VersionList({ data, onPublished }: { data: ReleasePageData; onPublished
   const { t, i18n } = useTranslation();
   const { dataset } = data;
   const people = useMemberNames(dataset.projectId);
-  const canRelease = mayRelease(useProjects(), dataset.projectId);
+  const publishing = releaseDecision(useProjects(), dataset.projectId);
   if (dataset.versions.length === 0) {
     return <p className="app-text-muted text-sm">{t("data.dataset.noVersions")}</p>;
   }
@@ -125,7 +125,7 @@ function VersionList({ data, onPublished }: { data: ReleasePageData; onPublished
             version={version}
             researchSpace={data.researchSpace}
             release={data.releases.get(version.number) ?? null}
-            canPublish={canRelease}
+            publishing={publishing}
             onPublished={onPublished}
           />
           <VersionChecks datasetId={dataset.datasetId} version={version} />

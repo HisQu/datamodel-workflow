@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Decision } from "../../../api/access/decisions";
 import { useTabTitle } from "../../../shell/workspace";
 import { formatCollectionVersionRef, formatDocumentVersionRef, type CollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -15,12 +16,14 @@ interface DocumentHeaderProps {
   segmentFocused: boolean;
   /** The latest version of the corpus that holds the document; `null` while unknown. A new one asks the version label again (Sol r1 and r2). */
   corpusVersion: CollectionVersionRef | null;
-  /** `null` when the user may not start Threads in the chosen project. */
+  /** `null` while there is nothing to start work on yet: no project chosen, or its corpus not loaded. */
   onStartThread: (() => void) | null;
+  /** The chosen project's decision on starting work (`propose_change`), which the start action shows. */
+  starting: Decision;
 }
 
 /** Title and actions of a document page; shown whether or not the document has loaded. */
-export default function DocumentHeader({ reference, documentKey, corpusVersion, segmentFocused, onStartThread }: DocumentHeaderProps) {
+export default function DocumentHeader({ reference, documentKey, corpusVersion, segmentFocused, onStartThread, starting }: DocumentHeaderProps) {
   const { t } = useTranslation();
   useTabTitle(documentKey === null ? null : { kind: "document", name: documentKey });
   // The corpus's latest version last known: the version label asks again when it changes, not
@@ -41,7 +44,7 @@ export default function DocumentHeader({ reference, documentKey, corpusVersion, 
         </div>
         <ActionBar>
           {onStartThread === null ? null : (
-            <AppButton type="button" variant="primary" size="sm" onClick={onStartThread}>
+            <AppButton type="button" variant="primary" size="sm" requires={starting} onClick={onStartThread}>
               {t(segmentFocused ? "sources.document.startThreadOnSegment" : "sources.document.startThread")}
             </AppButton>
           )}

@@ -117,8 +117,8 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 
 Built provisionally, awaiting acceptance (MA-C4; Johannes, 2026-10-28).
 
-- **Managing keys:** `MANAGE_SERVER_KEYS` (installation), account administrators only.
-  Members cannot be given it through `MemberPermissions`.
+- **Managing keys:** `MANAGE_SERVER_KEYS` (installation): "Manage server keys and budgets",
+  which only the installation's Administrators hold at its first start ([accounts.md GS-2](accounts.md#gs-2--permissions)).
 - **Approving groups** (Q-SK-1; Johannes, 2026-10-28: "Just follow industry leading
   standards"): account administrators decide which installation groups may use the paid keys
   (the installation setting `server_key_groups`, with a reason), as organisations'

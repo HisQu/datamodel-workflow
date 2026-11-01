@@ -22,7 +22,7 @@ export function OpenAccessTab() {
 /** Project › Rules: the project's rules and what the installation sets (ST-1). */
 export function RulesTab() {
   const { overview, settings, settingsChanged } = useProjectSettings();
-  return <RulesSections projectId={overview.project.projectId} settings={settings} mayChange={isAllowed(overviewDecision(overview, "manage_project_settings"))} onChanged={settingsChanged} />;
+  return <RulesSections projectId={overview.project.projectId} settings={settings} changing={overviewDecision(overview, "manage_project_settings")} onChanged={settingsChanged} />;
 }
 
 /** Project › History: which permissions existed when (Q-67), for those who manage people. */

@@ -149,7 +149,6 @@
     "projectOff": "This project does not publish to ResearchSpace. A project administrator can switch it on in the project's settings.",
     "results": "Accepted results",
     "step": {
-      "mayNotRelease": "Only people who may make releases in this project answer this step.",
       "members_one": "{{count}} result",
       "members_other": "{{count}} results",
       "missingRequest": "This step builds on the release so far, which the step before it has not given yet.",
