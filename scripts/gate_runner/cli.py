@@ -60,14 +60,14 @@ def parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--reason", help="with --raise: why the change asks more than its paths")
     parser.add_argument(
-        "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
+        "--tests", nargs="+", metavar="PATH", help="server test paths; no other lane"
     )
     parser.add_argument(
         "--stages",
         nargs="+",
         metavar="LANE",
-        help=f"stage lanes ({', '.join(plan.STAGE_LANES)}), each a fleet job; no other check "
-        "beside --tests",
+        help=f"stage lanes ({', '.join(plan.STAGE_LANES)}), each a fleet job; no other lane "
+        "but that of --tests",
     )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
     parser.add_argument(
