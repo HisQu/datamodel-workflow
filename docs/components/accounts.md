@@ -787,7 +787,10 @@ Slice 2, the switch:
   role is its starter group, joined on accepting. The routes: `GET /api/accounts/groups`,
   `GET /api/projects/{p}/access`, `GET …/access/people/{u}`, `PUT …/access/order`, `PUT`/`DELETE
   …/access/included/{g}`, `POST /api/projects/{p}/groups` and `/api/accounts/groups`, and per
-  group `PUT`/`DELETE /api/accounts/groups/{g}`, `PUT …/grants`, `POST`/`DELETE …/members`.
+  group `PUT`/`DELETE /api/accounts/groups/{g}`, `PUT …/grants`, `POST`/`DELETE …/members`,
+  `POST …/member-suggestions` (accounts to put in, for the group's managers, its members left
+  out). `GET /api/projects/{p}/reviewers?item_kind=…&item_id=…` says who may review one item
+  now, from the permission check, for "ask someone".
 - **Access changes are told** (SOT-01c, the orchestrator's decision of 1 Nov): after every
   write that can change what someone may do in a project, module A publishes the kernel event
   `ProjectAccessChanged` with who (`user_ids`, None for everyone), where (`project_ids`, None
