@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listAccounts, listPendingAccounts } from "../../api/accountAdministrationApi";
 import { readAccessList } from "../../api/access/accessApi";
 import { listInvitations } from "../../api/invitationsApi";
-import { groupNamer } from "../access/model/groupNames";
+import { groupNamer } from "../access";
 import InvitationForm from "../../projects/settings/members/InvitationForm";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";

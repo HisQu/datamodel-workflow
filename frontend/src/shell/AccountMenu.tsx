@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { useSession } from "../session/sessionContext";
 import { sessionPermits } from "../session/sessionMachine";
 import { appPaths } from "../shared/routing/appPaths";
-import { ADMINISTRATION_PAGES } from "../features/administration/administrationPages";
+import { ADMINISTRATION_PAGES } from "../features/administration";
 import { useConnectorSetupGlow } from "../features/connectors/setup/useConnectorSetup";
 import { PROFILE_PAGES } from "../features/profile/profilePages";
 import PersonAvatar from "../ui/avatars/PersonAvatar";

@@ -8,10 +8,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
-import { useAccessChanges } from "../../access/changes/useAccessChanges";
-import NewGroupDialog from "../../access/group/NewGroupDialog";
-import GroupList from "../../access/list/GroupList";
-import { groupNamer } from "../../access/model/groupNames";
+import { useAccessChanges, NewGroupDialog, GroupList, groupNamer } from "../../access";
 
 /**
  * Administration › Groups (redesign R3-3 `admin-groups`, accounts.md GS-1): the

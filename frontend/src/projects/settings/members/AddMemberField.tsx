@@ -6,7 +6,7 @@ import type { Group } from "../../../api/groupsApi";
 import { invite, type IssuedInvitation } from "../../../api/invitationsApi";
 import { PROJECT_ROLE_CHOICES, type ProjectRole } from "../../../api/projectsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import PersonSuggestField from "../../../features/access/members/PersonSuggestField";
+import { PersonSuggestField } from "../../../features/access";
 import type { LoadHandle } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";

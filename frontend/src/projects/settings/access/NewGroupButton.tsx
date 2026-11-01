@@ -1,8 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { AccessList } from "../../../api/access/accessModel";
-import { inclusionChange } from "../../../features/access/changes/accessChanges";
-import type { AccessChanges } from "../../../features/access/changes/useAccessChanges";
-import type { GroupNamer } from "../../../features/access/model/groupNames";
+import { inclusionChange, type AccessChanges, type GroupNamer } from "../../../features/access";
 import AppButton from "../../../ui/buttons/AppButton";
 import DropdownChevron from "../../../ui/overlays/DropdownChevron";
 import MenuButton from "../../../ui/overlays/MenuButton";

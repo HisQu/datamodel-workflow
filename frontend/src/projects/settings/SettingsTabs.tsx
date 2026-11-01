@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { RELEASE_ACTION } from "../../features/knowledgeData/releases/releasePermission";
+import { RELEASE_ACTION } from "../../features/knowledgeData";
 import { appPaths } from "../../shared/routing/appPaths";
 import { usePaneRedirect } from "../../shell/workspace";
 import DangerZoneSection from "./danger/DangerZoneSection";

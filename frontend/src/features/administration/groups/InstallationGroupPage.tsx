@@ -6,9 +6,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
-import { useAccessChanges } from "../../access/changes/useAccessChanges";
-import GroupScreen from "../../access/group/GroupScreen";
-import { groupNamer } from "../../access/model/groupNames";
+import { useAccessChanges, GroupScreen, groupNamer } from "../../access";
 
 /**
  * Administration › Groups › a group (redesign R3-3 `admin-group`): its installation

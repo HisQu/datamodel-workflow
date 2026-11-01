@@ -5,14 +5,19 @@ import { useNavigate, useSearchParams } from "react-router";
 import { deleteGroup, readAccessList } from "../../../api/access/accessApi";
 import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import { listInvitationGroups, type Group } from "../../../api/groupsApi";
-import { exclusionChange, memberAdded } from "../../../features/access/changes/accessChanges";
-import { useAccessChanges, type AccessChange } from "../../../features/access/changes/useAccessChanges";
-import NewGroupDialog from "../../../features/access/group/NewGroupDialog";
-import GroupList from "../../../features/access/list/GroupList";
-import { groupNamer, type GroupNamer } from "../../../features/access/model/groupNames";
-import { STARTER_GROUP_OF_ROLE } from "../../../features/access/model/starterGroups";
-import PeopleList from "../../../features/access/people/PeopleList";
-import PersonPanel from "../../../features/access/people/PersonPanel";
+import {
+  exclusionChange,
+  GroupList,
+  groupNamer,
+  memberAdded,
+  NewGroupDialog,
+  PeopleList,
+  PersonPanel,
+  STARTER_GROUP_OF_ROLE,
+  useAccessChanges,
+  type AccessChange,
+  type GroupNamer,
+} from "../../../features/access";
 import { ACCESS_PERSON_PARAMETER, appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";

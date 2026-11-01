@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { PROJECT_ROLE_CHOICES, type ProjectRole, type ProjectSummary } from "../../../api/projectsApi";
-import { systemGroupName } from "../../../features/access/model/groupNames";
-import { STARTER_GROUP_OF_ROLE } from "../../../features/access/model/starterGroups";
+import { systemGroupName, STARTER_GROUP_OF_ROLE } from "../../../features/access";
 import type { ProjectRuleName, ProjectRules } from "../../../api/settingsApi";
 import HoverHint from "../../../ui/feedback/HoverHint";
 import Field from "../../../ui/forms/Field";

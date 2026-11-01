@@ -4,7 +4,7 @@ import type { AccessList, ListedGroup, Permission } from "../../../api/access/ac
 import AppButton from "../../../ui/buttons/AppButton";
 import ListCard from "../../../ui/layout/ListCard";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
-import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { itemKindText } from "../../workflows";
 import { overridesChange } from "../changes/accessChanges";
 import type { AccessChanges } from "../changes/useAccessChanges";
 import { curatedKinds, holds, inclusionChoice, withCuratedKindsHere, withInclusionChoice, type InclusionChoice } from "../model/grantSets";

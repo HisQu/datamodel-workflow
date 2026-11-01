@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { SELF_MERGE_VALUES, type MergeRule, type SelfMerge } from "../../../api/settingsApi";
-import { systemGroupName } from "../../../features/access/model/groupNames";
+import { systemGroupName } from "../../../features/access";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";

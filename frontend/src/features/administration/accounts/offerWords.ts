@@ -1,7 +1,6 @@
 import type { TFunction } from "i18next";
 import type { InvitationOffer } from "../../../api/invitationsApi";
-import { systemGroupName } from "../../access/model/groupNames";
-import { STARTER_GROUP_OF_ROLE } from "../../access/model/starterGroups";
+import { systemGroupName, STARTER_GROUP_OF_ROLE } from "../../access";
 
 /**
  * What an invitation gives, in one plain line: by whom, the installation's Administrators for
