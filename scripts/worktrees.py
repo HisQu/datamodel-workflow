@@ -151,6 +151,15 @@ def remove(path: Path) -> None:
             long.unlink()
 
 
+def refuse_occupied(retired: Path, moving: list[Path]) -> None:
+    """Refuse while something sits in .local/wt-retired where what moves would go."""
+    if taken := [
+        str(retired / path.name) for path in moving if os.path.lexists(retired / path.name)
+    ]:
+        message = "already in .local/wt-retired:\n  " + "\n  ".join(taken)
+        raise Refused(message)
+
+
 def guarded(
     repository: Path, root: Path, package: str, *, act: bool
 ) -> tuple[Path, list[Path], int]:
@@ -167,6 +176,7 @@ def guarded(
     checked = retirement(repository, root, package, set_aside=taken)
     if not act:
         return checked
+    refuse_occupied(root.parent / RETIRED_FOLDER, [checked[0], *checked[1]])  # Sol r1 S1
     worktree_lords.take_back(tree, apply=True)
     # Lords' exit 0 is its ledger at that moment (its Q3 T9): the guards see what it left.
     try:
@@ -201,11 +211,7 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
             raise Refused(message)
         moving, size = beside_of(root, package), 0
         refuse_links(moving)
-    if taken := [
-        str(retired / path.name) for path in moving if os.path.lexists(retired / path.name)
-    ]:
-        message = "already in .local/wt-retired:\n  " + "\n  ".join(taken)
-        raise Refused(message)
+    refuse_occupied(retired, moving)
     names = ", ".join(map(str, moving))
     if not act:
         print(  # noqa: T201
