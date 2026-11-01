@@ -5,7 +5,7 @@ import { addGroupMember, removeGroupMember } from "../../../api/access/accessApi
 import type { ListedGroup } from "../../../api/access/accessModel";
 import { revokeInvitation, type InvitationOffer } from "../../../api/invitationsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import type { GroupNamer } from "../../access";
+import { systemGroupName, type GroupNamer } from "../../access";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -94,14 +94,27 @@ export default function AccountsTable({ accounts, pending, invitations, groups, 
   );
 }
 
+/** An open invitation: its state in State, the groups it carries in Groups, as an account's row has them (Sol critique C4). */
 function InvitationRow({ invitation, onRevoked }: { invitation: InvitationOffer; onRevoked: () => void }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
+  const carried = [...(invitation.accountRole === "administrator" ? [systemGroupName(t, "administrators")] : []), ...invitation.groupNames];
+  const sent = [
+    invitation.invitedBy === "" ? null : t("administration.invitations.by", { name: invitation.invitedBy }),
+    t("administration.invitations.until", { time: formatDateTime(invitation.expiresAt, i18n.language) }),
+  ].filter((part) => part !== null);
   return (
     <tr className="align-top">
       <td className="py-2 pr-3 font-semibold break-all">{invitation.email}</td>
-      <td className="app-text-muted py-2 pr-3 text-xs" colSpan={2}>
-        {`${offerLine(t, invitation)} · ${t("administration.invitations.until", { time: formatDateTime(invitation.expiresAt, i18n.language) })}`}
+      <td className="py-2 pr-3">
+        <Chip>{t("administration.invitations.invited")}</Chip>
+        <p className="app-text-muted mt-1 text-xs">{sent.join(" · ")}</p>
+      </td>
+      <td className="py-2 pr-3">
+        <div className="flex flex-wrap items-center gap-1">
+          {carried.map((name) => <Chip key={name}>{name}</Chip>)}
+          {invitation.projectName === null ? null : <span className="app-text-muted text-xs">{t("administration.invitations.into", { project: invitation.projectName })}</span>}
+        </div>
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       </td>
       <td className="py-2 text-right">

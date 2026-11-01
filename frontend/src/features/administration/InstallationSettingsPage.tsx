@@ -99,8 +99,9 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
       </Field>
       <div className="space-y-2">
         <p className="app-title font-semibold">{t("administration.installation.newProjects")}</p>
-        <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
         <StarterGroups itemKinds={groups.status === "loaded" ? groups.value.itemKinds : []} />
+        {/* The note belongs to the defaults one changes here, not to the fixed starter groups above (Sol critique C5). */}
+        <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
         <ProjectRulesFields rules={settings.newProjects} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
       </div>
     </div>

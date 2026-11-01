@@ -69,7 +69,7 @@ export default function ProjectAccessPage() {
 
   return (
     <div className="space-y-4">
-      <RequestsToDecide projectId={projectId} onGranted={changed} />
+      <RequestsToDecide projectId={projectId} namer={namer} onGranted={changed} />
       <SegmentedControl<"groups" | "people">
         className="lg:hidden"
         label={t("access.view")}

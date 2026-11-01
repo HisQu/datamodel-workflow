@@ -16,10 +16,13 @@ import DropdownChevron from "../../../ui/overlays/DropdownChevron";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import MenuButton from "../../../ui/overlays/MenuButton";
 import { needText } from "../../../ui/feedback/refusalWords";
+import type { GroupNamer } from "../model/groupNames";
 
 interface RequestsToDecideProps {
   /** The project, or `null` for installation permissions (Administration › Accounts). */
   projectId: string | null;
+  /** Names the offered groups as the scope's list does. */
+  namer: GroupNamer;
   /** A grant put someone into a group: the list of groups and people reads again. */
   onGranted: () => void;
 }
@@ -30,7 +33,7 @@ interface RequestsToDecideProps {
  * that adds least first, with what it adds, the broader ones on request; or decline. Nothing
  * shows while none waits.
  */
-export default function RequestsToDecide({ projectId, onGranted }: RequestsToDecideProps) {
+export default function RequestsToDecide({ projectId, namer, onGranted }: RequestsToDecideProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listRequestsToDecide(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
@@ -39,14 +42,21 @@ export default function RequestsToDecide({ projectId, onGranted }: RequestsToDec
   return (
     <ul aria-label={t("access.requests.title")} className="space-y-2">
       {state.value.map((decidable) => (
-        <RequestRow key={decidable.request.requestId} decidable={decidable} projectId={projectId}
+        <RequestRow key={decidable.request.requestId} decidable={decidable} projectId={projectId} namer={namer}
           onDecided={(granted) => { refresh(); if (granted) onGranted(); }} />
       ))}
     </ul>
   );
 }
 
-function RequestRow({ decidable, projectId, onDecided }: { decidable: DecidableRequest; projectId: string | null; onDecided: (granted: boolean) => void }) {
+interface RequestRowProps {
+  decidable: DecidableRequest;
+  projectId: string | null;
+  namer: GroupNamer;
+  onDecided: (granted: boolean) => void;
+}
+
+function RequestRow({ decidable, projectId, namer, onDecided }: RequestRowProps) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const pending = state.status === "submitting";
@@ -69,17 +79,22 @@ function RequestRow({ decidable, projectId, onDecided }: { decidable: DecidableR
       onDecided(true);
     });
   };
+  // Groups by the list's names, DMW's own in the reader's language (Sol critique C2).
+  const groupName = (offer: RequestOffer) => namer.name(offer.groupId, offer.name);
   return (
-    <li className="app-card flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
-      <p className="min-w-0 flex-1">
+    // Wide: the request, then what granting adds and the actions on one line. Narrow: each on its
+    // own line, the request first (Sol critique C1).
+    <li className="app-card grid gap-2 px-4 py-2 text-sm lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3">
+      <p className="min-w-0">
         <span className="font-semibold">{requesterName}</span>
         {` ${t("access.requests.asks", { permission: needText(t, request.needs) })}`}
         {request.reason === "" ? null : <span className="app-text-muted">{` · ${t("access.requests.reason", { reason: request.reason })}`}</span>}
       </p>
+      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
       {least === undefined ? null : (
         <>
-          <span className="app-text-muted text-xs">{adds(least)}</span>
-          <AppButton variant="primary" size="sm" disabled={pending} onClick={() => { grant(least); }}>{t("access.addTo", { group: least.name })}</AppButton>
+          <span className="app-text-muted w-full text-xs lg:w-auto">{adds(least)}</span>
+          <AppButton variant="primary" size="sm" disabled={pending} onClick={() => { grant(least); }}>{t("access.addTo", { group: groupName(least) })}</AppButton>
         </>
       )}
       {broader.length === 0 ? null : (
@@ -88,7 +103,7 @@ function RequestRow({ decidable, projectId, onDecided }: { decidable: DecidableR
           width="lg"
           sections={[{ id: "broader", items: broader.map((offer) => ({
             id: offer.groupId,
-            label: `${t("access.addTo", { group: offer.name })} · ${adds(offer)}`,
+            label: `${t("access.addTo", { group: groupName(offer) })} · ${adds(offer)}`,
             action: { kind: "select", onSelect: () => { grant(offer); } },
           })) }]}
           renderTrigger={(trigger, open) => (
@@ -103,7 +118,8 @@ function RequestRow({ decidable, projectId, onDecided }: { decidable: DecidableR
         onClick={() => { submit(async () => { await declineRequest(request.requestId); onDecided(false); }); }}>
         {t("access.requests.decline")}
       </AppButton>
-      {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="w-full" /> : null}
+      </div>
+      {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="lg:col-span-2" /> : null}
     </li>
   );
 }

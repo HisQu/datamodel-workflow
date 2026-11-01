@@ -116,5 +116,5 @@ function Why({ row, namer }: { row: PanelRow; namer: GroupNamer }) {
   }
   if (row.block !== null) return <span className="app-text-muted">{t(`access.blocks.${row.block}`)}</span>;
   if (row.withIt.length === 0) return null;
-  return <span className="app-text-muted">{t("access.panel.haveIt", { groups: row.withIt.map(namer.name).join(", "), count: row.withIt.length })}</span>;
+  return <span className="app-text-muted">{t("access.panel.haveIt", { groups: row.withIt.map((groupId) => namer.name(groupId)).join(", "), count: row.withIt.length })}</span>;
 }

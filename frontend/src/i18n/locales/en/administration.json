@@ -72,6 +72,7 @@
   "invitations": {
     "by": "Invited by {{name}}",
     "into": "to {{project}}",
+    "invited": "Invited",
     "joins": "joins {{groups}}",
     "revoke": "Revoke",
     "until": "until {{time}}"

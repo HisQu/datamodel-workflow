@@ -33,7 +33,9 @@ export default function AccountsPage() {
         <AppButton variant="primary" size="sm" onClick={() => { setInviting(true); }}>{t("access.invite.people")}</AppButton>
       </div>
       {inviting ? <InvitePeopleDialog onInvited={refreshInvitations} onClose={() => { setInviting(false); }} /> : null}
-      <RequestsToDecide projectId={null} onGranted={() => { refreshGroups(); refreshAccounts(); }} />
+      {groups.status === "loaded" ? (
+        <RequestsToDecide projectId={null} namer={groupNamer(t, groups.value)} onGranted={() => { refreshGroups(); refreshAccounts(); }} />
+      ) : null}
       <LoadStatus state={pending} loadingLabel={t("common.loading")} onRetry={reloadPending} />
       <LoadStatus state={invitations} loadingLabel={t("common.loading")} onRetry={reloadInvitations} />
       <LoadStatus state={accounts} loadingLabel={t("common.loading")} onRetry={reloadAccounts} />

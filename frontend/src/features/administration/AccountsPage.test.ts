@@ -239,14 +239,16 @@ it("lists open invitations with what they give, and revokes one", async () => {
   ];
   await render();
   const rows = () => invitationRows().map((row) => row.textContent).join("\n");
-  expect(rows()).toContain("gus@example.org");
-  // Spec: an invitation is described by the groups it puts the person into; one made before
-  // groups carried them names its role's starter group first (Sol critique, C10).
-  expect(rows()).toContain("Invited by Lena Leitung · to Fictional register · joins Readers, Reviewers");
+  const cells = (email: string) => [...invitationRows().find((row) => row.textContent.includes(email))?.querySelectorAll("td") ?? []].map((cell) => cell.textContent);
+  // Spec: Sol critique C4 (slice 3): an invitation's row has its state in State and the groups
+  // it puts the person into in Groups; one made before groups carried them names its role's
+  // starter group too (C10), an administrator's the installation's Administrators.
+  const [, gusState, gusGroups] = cells("gus@example.org");
+  expect(gusState).toMatch(/^InvitedInvited by Lena Leitung · until /);
+  expect(gusGroups).toBe("ReadersReviewersto Fictional register");
+  expect(cells("ina@example.org")[2]).toBe("Administrators");
   // Nobody approves an invited account (GS-7).
   expect(rows()).not.toContain("approval");
-  // An administrator's invitation is named by the group too: the installation's Administrators (Sol critique round 2, C10).
-  expect(rows()).toContain("Invited by Lena Leitung · joins Administrators");
   expect(rows()).not.toContain("administrator rights");
   expect(rows()).not.toContain("used@example.org");
   const gus = invitationRows().find((row) => row.textContent.includes("gus@example.org"));

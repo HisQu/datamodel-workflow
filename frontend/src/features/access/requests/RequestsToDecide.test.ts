@@ -4,8 +4,20 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { declineRequest, grantRequest, listRequestsToDecide, type DecidableRequest } from "../../../api/access/accessRequestsApi";
 import { UiErrorException } from "../../../errors/uiError";
+import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import i18n from "../../../i18n";
+import { groupNamer } from "../model/groupNames";
 import RequestsToDecide from "./RequestsToDecide";
+
+/** The project's list as the hosting page holds it: Contributors is DMW's own group; Administrators isn't listed. */
+const CONTRIBUTORS: ListedGroup = {
+  groupId: "fictional-contributors", name: "Contributors", parentId: null, projectId: "fictional-project", system: "contributors",
+  grants: [], overrides: [], effective: [], fixed: [], memberIds: [], peopleIds: [], manageable: true,
+};
+const LIST: AccessList = {
+  projectId: "fictional-project", revision: 1, groups: [CONTRIBUTORS], people: [], includableGroupIds: [], givable: new Set(), itemKinds: [],
+  namedGroups: new Map([[CONTRIBUTORS.groupId, CONTRIBUTORS]]), namedPeople: new Map(),
+};
 
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listRequestsToDecide: vi.fn(), grantRequest: vi.fn(), declineRequest: vi.fn() }));
 
@@ -29,7 +41,7 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(createElement(RequestsToDecide, { projectId: "fictional-project", onGranted }));
+    root.render(createElement(RequestsToDecide, { projectId: "fictional-project", namer: groupNamer(i18n.t, LIST), onGranted }));
     await Promise.resolve();
     await Promise.resolve();
   });
@@ -61,7 +73,7 @@ it("offers the broader groups only on request", async () => {
   expect(button("Add to Administrators")).toBeUndefined();
   await press("Other groups");
   const broader = [...document.querySelectorAll("[role=menuitem]")].find((item) => item.textContent.startsWith("Add to Administrators"));
-  expect(broader?.textContent).toContain("adds Propose changes and Manage people and groups below this one");
+  expect(broader?.textContent).toContain("adds Propose changes and Manage people and groups below your highest group");
   await act(async () => { (broader as HTMLElement | undefined)?.click(); await Promise.resolve(); await Promise.resolve(); });
   expect(grantRequest).toHaveBeenCalledWith("fictional-request", "fictional-administrators");
 });
@@ -79,4 +91,13 @@ it("declines, and counts a grant whose request ended meanwhile as granted once t
   await press("Add to Contributors");
   expect(onGranted).toHaveBeenCalledOnce();
   expect(container.querySelector("[role=alert]")).toBeNull();
+});
+
+// Spec: Sol critique C2 (slice 3): an offered group has the name the list gives it, DMW's own
+// groups in the reader's language; one the list doesn't hold keeps the served name.
+it("names the offered groups as the list does, DMW's own in the reader's language", async () => {
+  await act(async () => { await i18n.changeLanguage("de"); await Promise.resolve(); });
+  expect(button("Zu „Mitwirkende“ hinzufügen")).toBeDefined();
+  await press("Andere Gruppen");
+  expect([...document.querySelectorAll("[role=menuitem]")].some((item) => item.textContent.startsWith("Zu „Administrators“ hinzufügen"))).toBe(true);
 });
