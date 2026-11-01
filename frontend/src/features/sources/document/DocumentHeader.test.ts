@@ -15,11 +15,12 @@ vi.mock("../../../api/content/sourcesApi", () => ({
 }));
 
 const LETTER = { documentId: "letter-1", version: "e".repeat(40) };
-const header = (corpusCommit: string) =>
+// `null`: the corpora list is loading, so the corpus's latest version is unknown for a moment.
+const header = (corpusCommit: string | null) =>
   createElement(DocumentHeader, {
     reference: LETTER,
     documentKey: "Letter 1",
-    corpusVersion: { collectionId: "letters", commit: corpusCommit },
+    corpusVersion: corpusCommit === null ? null : { collectionId: "letters", commit: corpusCommit },
     segmentFocused: false,
     onStartThread: null,
   });
@@ -43,7 +44,7 @@ async function shown(render: (root: ReturnType<typeof createRoot>) => void, root
 // never a technical ID) and IM-RULES "Readable versions": the Documents header says whether the
 // open version is the document's latest, never its hash; the corpus's release is the sidebar's.
 // Sol r1 on 15f7caf68: when the corpus gets a new version (an import elsewhere), it is asked again,
-// so the open version can turn older.
+// so the open version can turn older; Sol r2 on 95bc10634: not while the corpora list reloads.
 it("says the open version is the latest, then older once the corpus has a newer one, never its hash", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await i18n.changeLanguage("en");
@@ -54,7 +55,9 @@ it("says the open version is the latest, then older once the corpus has a newer 
   try {
     await shown((r) => { r.render(header("a".repeat(40))); }, root);
     expect(readable(host)).toContain("Latest version");
-    // Shown again with the same corpus version, the standing isn't asked again.
+    // The corpora list reloading (its version unknown, then the same again) asks nothing again.
+    await shown((r) => { r.render(header(null)); }, root);
+    expect(readable(host)).toContain("Latest version");
     await shown((r) => { r.render(header("a".repeat(40))); }, root);
     expect(corpus.asked).toBe(1);
 
