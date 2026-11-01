@@ -7,16 +7,18 @@ from __future__ import annotations
 
 import importlib
 import os
+import shutil
 import signal
 import sys
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import TYPE_CHECKING, Final, override
 
 import pytest
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from types import ModuleType
 
 browser_namespace: ModuleType = importlib.import_module("browser_namespace")
@@ -71,17 +73,20 @@ def test_a_driver_reaches_the_app_at_its_origin_and_the_run_says_how(
 # Spec: Sol r1 on the visible-ids namespace (R2, 1 Nov 2026): a gate stopped while its check runs
 # sends SIGTERM, and the run unwinds, so its relay's socket folder doesn't stay behind.
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM ends a Windows process outright")
-def test_a_stopped_run_leaves_no_relay_folder(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.setattr(browser_namespace, "SHORT_FOLDER", str(tmp_path))
+def test_a_stopped_run_leaves_no_relay_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The relay's folder in one of the test's own, as short as the module's: a socket path holds
+    # at most 107 bytes, which pytest's tmp_path on a fleet host outgrows.
+    short = Path(tempfile.mkdtemp(prefix="dmw-nst-", dir=browser_namespace.SHORT_FOLDER))
+    monkeypatch.setattr(browser_namespace, "SHORT_FOLDER", str(short))
     stop = threading.Timer(2, os.kill, (os.getpid(), signal.SIGTERM))
     stop.start()
     try:
         with pytest.raises(SystemExit) as stopped:
             browser_namespace.run([sys.executable, "-c", "import time; time.sleep(5)"], 8080)
+        left = sorted(entry.name for entry in short.iterdir())
     finally:
         stop.cancel()
+        shutil.rmtree(short, ignore_errors=True)
 
     assert stopped.value.code == 128 + signal.SIGTERM
-    assert list(tmp_path.iterdir()) == []
+    assert left == []
