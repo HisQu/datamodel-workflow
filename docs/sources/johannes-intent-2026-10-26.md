@@ -2318,3 +2318,17 @@ Oct. They sit in my working log, not in `docs/open-questions.md` where they belo
 them as one short batch after tonight's two, rather than mixing them in now.":
 
 > Yes take rec ommendedc here
+
+About 23:42, quoting the orchestrator's six ranked items (Q-141, three end-to-end runs, one per acceptance
+criterion, walked by Lotta or Patrick; D-13, replays of recorded history and the SHACL block, keep as built; Q-142
+with Q-34, CC BY 4.0 by default with released and exported things open to everyone; Q-138, seeded review history
+never counts as approval; Q-139, those who may import into a corpus tie it to its source commit, and a sample never
+counts as the whole source; NRESE, confirm the November goal with a 2-day probe once the MVP runs pass):
+
+> Alread discussed most of these questions, who can they be open?
+> 1. yes we already agreed on 3
+> 2. also already discussed? Not sure why this is a decision now
+> 3. yes
+> 4. what is seede review history. Seed shouldn't have that no, or am i mistaken
+> 5. yes also seems like it is just following from what we discussed already
+> 6. yes also already discussed i thought
