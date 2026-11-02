@@ -262,6 +262,18 @@ def requested(demo: Demo, thread_id: str, kind: str, step_key: str) -> dict[str,
     return [p for p in payloads(demo, thread_id, kind) if p.get("step_key") == step_key][-1]
 
 
+def input_text(request: dict[str, JsonValue]) -> str:
+    """The text an agent turn's request gave the agent: its input parts' texts, in order."""
+    return "\n".join(str(at(part, "text")) for part in each(request, "input"))
+
+
+def workflow_of(demo: Demo, thread_id: str) -> str | None:
+    """The Workflow version the Run was started on (its `thread_started` entry)."""
+    (started,) = payloads(demo, thread_id, "thread_started")
+    workflow = started.get("workflow")
+    return None if workflow is None else str(workflow)
+
+
 def inputs_read(request: dict[str, JsonValue]) -> dict[str, list[object]]:
     """What a turn request's inputs read, by input (invariant 2, NFR-16)."""
     return {

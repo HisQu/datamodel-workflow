@@ -26,6 +26,7 @@ from tests.e2e.acceptance_demo import (
     completed,
     finish_agent,
     go_live,
+    input_text,
     item_made,
     merge_in_review,
     payload_of,
@@ -39,6 +40,7 @@ from tests.e2e.library_project import (
     current_connector,
     declared_outputs,
     pinned_project,
+    rdf_triples,
     recorded_kinds,
     step_definition,
 )
@@ -106,7 +108,8 @@ def test_draft_shapes_merges_the_drafted_shapes(
     turtle = (
         f"@prefix ex: <{EX}> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n"
         "ex:NamedOnceShape a sh:NodeShape ; sh:targetClass ex:Person ;\n"
-        '    sh:property [ sh:path ex:name ; sh:maxCount 1 ; sh:message "One name." ] .\n'
+        "    sh:property ex:OneNameShape .\n"
+        'ex:OneNameShape sh:path ex:name ; sh:maxCount 1 ; sh:message "One name." .\n'
     )
     shapes: JsonValue = {
         "kind": "shapes",
@@ -121,7 +124,8 @@ def test_draft_shapes_merges_the_drafted_shapes(
         )
 
     (item,) = run.items
-    assert at(item_made(project.demo, item), "shapes", "turtle") == turtle
+    stored = str(at(item_made(project.demo, item), "rdf", "turtle"))
+    assert rdf_triples(stored) == rdf_triples(turtle), "the drafted shapes, as canonical Turtle"
 
 
 def test_improve_this_process_merges_the_described_label_list_change(
@@ -247,7 +251,7 @@ def test_import_pinned_ontology_modules_merges_the_files_and_their_pins(
         finish_tool(connector, read, {name: ("text", text) for name, text in texts.items()})
         start = demo.next_start(connector)
         assert at(start, "step_key") == "propose_modules"
-        given = str(at(requested(demo, thread, "turn_requested", "propose_modules"), "input"))
+        given = input_text(requested(demo, thread, "turn_requested", "propose_modules"))
         assert all(text in given for text in (upstream, report)), "the files and what was checked"
         proposed = _propose_pinned(project, connector, start, upstream, pinned)
         report_value = check_report(demo, thread)
@@ -259,7 +263,8 @@ def test_import_pinned_ontology_modules_merges_the_files_and_their_pins(
     view = demo.get(f"/content/change-sets/{proposed}")
     assert at(view, "change_set", "state") == "merged"
     module = demo.get(f"/content/items/{demo.reference(UPSTREAM)}")
-    assert at(module, "ontology_module", "turtle") == upstream, "the file unchanged"
+    stored = str(at(module, "rdf", "turtle"))
+    assert rdf_triples(stored) == rdf_triples(upstream), "the file's triples, unchanged"
     assert (at(report_value, "change_set_id"), at(report_value, "status")) == (
         proposed,
         CheckStatus.PASSED,
@@ -344,7 +349,7 @@ def _describe_propose_merge(
     merge_in_review(demo, thread, change_set, "It does what was asked.")
     done = completed(demo, thread)
 
-    assert request in str(at(requested(demo, thread, "turn_requested", step_key), "input"))
+    assert request in input_text(requested(demo, thread, "turn_requested", step_key))
     assert at(step_outputs(demo, thread, step_key)["result"], "change_set_id") == change_set
     view = demo.get(f"/content/change-sets/{change_set}")
     assert at(view, "change_set", "state") == "merged"

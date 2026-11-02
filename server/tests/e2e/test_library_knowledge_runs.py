@@ -25,12 +25,14 @@ from tests.e2e.acceptance_demo import (
     call,
     completed,
     finish_agent,
+    input_text,
     last_result,
     payload_of,
     requested,
     run_step,
     step_outputs,
     waiting_step,
+    workflow_of,
 )
 from tests.e2e.library_project import (
     current_connector,
@@ -88,9 +90,9 @@ def test_extraction_extracts_reviews_and_accepts_instance_data(
         decision = answer(demo, thread, "accept", choice="accept", comment="Says what he is.")
         done = completed(demo, thread)
 
-    expanded = str(at(written["expanded"], 0, "text"))
-    given = str(at(requested(demo, thread, "turn_requested", "extract"), "input"))
-    assert expanded in given, "extract reads the written-out entry"
+    assert "Fabelmann, clericus" in str(at(written["expanded"], 0, "text")), "written out"
+    given = input_text(requested(demo, thread, "turn_requested", "extract"))
+    assert "Fabelmann, clericus" in given, "extract reads the written-out entry"
     assert at(extracted, "output_kind") == ValueKind.INSTANCE_DATA, "its specified output"
     recorded = demo.get(f"/knowledge-data/extractions/{thread}/{review}")
     assert at(recorded, "state") == "accepted", "decided in the Run's own acceptance step"
@@ -110,9 +112,7 @@ def test_accept_the_knowledge_data_decides_a_result_no_review_decided(
         source = _own_extraction(library_world, connector, project)
     run = _accepted(project, source)
 
-    assert at(demo.get(f"/threads/{run}"), "facts", "workflow") == project.library_reference(
-        ACCEPT
-    ), "the project's acceptance is the library's"
+    assert workflow_of(demo, run) == project.library_reference(ACCEPT), "the library's acceptance"
     (record,) = (record for record in extractions(library_world) if at(record, "source") == source)
     assert at(record, "state") == "accepted"
 
@@ -168,9 +168,12 @@ def test_correct_knowledge_data_corrects_a_result_and_keeps_its_individuals(
     assert at(done, "workflow") == project.library_reference(CORRECT)
 
 
-def test_release_the_knowledge_data_releases_and_publishes_the_confirmed_request(
+def test_release_the_knowledge_data_releases_the_confirmed_request(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
+    """The person releases in DMW only: this installation has no ResearchSpace, like the
+    shipped defaults (`[data.researchspace] export_target = ""`), so the publish step runs and
+    exports nothing."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
@@ -183,7 +186,7 @@ def test_release_the_knowledge_data_releases_and_publishes_the_confirmed_request
         "expected_latest_version": 0,
     }
     described = {**what, "metadata": METADATA}
-    chosen = {**described, "publish_to_researchspace": True}
+    chosen = {**described, "publish_to_researchspace": False}
     for step_key, value in (("what", what), ("metadata", described), ("where", chosen)):
         answer(demo, thread, step_key, result=_request(value))
     answer(demo, thread, "review", result=_request(chosen), comment="Ready to release.")

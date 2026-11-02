@@ -26,6 +26,7 @@ from tests.e2e.acceptance_demo import (
     payload_of,
     step_outputs,
     waiting_step,
+    workflow_of,
 )
 from tests.e2e.library_project import (
     current_connector,
@@ -285,6 +286,6 @@ def _run_of(project: PinnedProject, workflow_item: str) -> str:
     (thread,) = (
         str(at(line, "thread_id"))
         for line in listed.json()
-        if at(demo.get(f"/threads/{at(line, 'thread_id')}"), "facts", "workflow") == reference
+        if workflow_of(demo, str(at(line, "thread_id"))) == reference
     )
     return thread

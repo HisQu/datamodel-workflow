@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Final
 
+import pyoxigraph
+
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
@@ -284,8 +286,21 @@ def run_shipped_tool(
 
 
 def recorded_kinds(outputs: dict[str, dict[str, JsonValue]]) -> dict[str, str]:
-    """Each output a step recorded, its kind by its name (`step_outputs`)."""
-    return {name: str(at(output, "value_kind")) for name, output in outputs.items()}
+    """Each output a step recorded, its kind by its name (`step_outputs`): a value's kind, or
+    `change_set` for the change set a proposing step opened."""
+    return {
+        name: str(output.get("value_kind") or at(output, "output_kind"))
+        for name, output in outputs.items()
+    }
+
+
+def rdf_triples(turtle: str) -> set[tuple[str, str, str]]:
+    """The triples of a Turtle text without blank nodes, to compare stored canonical Turtle
+    with what was proposed."""
+    return {
+        (str(triple.subject), str(triple.predicate), str(triple.object))
+        for triple in pyoxigraph.parse(turtle, pyoxigraph.RdfFormat.TURTLE)
+    }
 
 
 @dataclass(frozen=True, slots=True)

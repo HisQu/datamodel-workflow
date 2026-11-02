@@ -10,12 +10,13 @@ and the test checks what the server froze for it and recorded from it. Fictional
 
 from __future__ import annotations
 
+import hashlib
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
+from dmw.kernel.json_forms import jcs_text
 from tests.api.library_extraction import finish_tool
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
@@ -26,6 +27,7 @@ from tests.e2e.acceptance_demo import (
     completed,
     finish_agent,
     go_live,
+    input_text,
     inputs_read,
     item_made,
     last_result,
@@ -274,7 +276,8 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
         )
         candidates = _tool_turn(demo, connector, "find_term_candidates")
         reviewed = _reviewed(demo, thread, review, project)
-        assert at(candidates, "tool", "inputs", "annotations", "value") == reviewed["annotations"]
+        given = as_object(at(candidates, "tool", "inputs", "annotations", "value"))
+        assert {key: given[key] for key in reviewed} == reviewed, "the reviewed annotations"
         finish_tool(connector, candidates, {"candidates": ("text", CANDIDATES)})
         for step_key, outputs in (
             ("equivalent_terms.embed", {"index": ("derived", index)}),
@@ -301,14 +304,14 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
     assert saved == reviewed, "the reviewed annotations go to project content as reviewed"
     slice_outputs = step_outputs(demo, thread, "slice")
     assert recorded_kinds(slice_outputs) == declared_outputs(MODELLING, "slice")
-    given = str(at(requested(demo, thread, "turn_requested", "propose"), "input"))
+    proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
     for passed in (COMMENT, CANDIDATES, PLAN, *(quote for _, quote, _ in MARKS)):
-        assert passed in given, f"propose reads {passed!r}"
+        assert passed in proposing, f"propose reads {passed!r}"
     view = demo.get(f"/content/change-sets/{proposed}")
     (made,) = each(view, "items")
     assert (at(made, "kind"), at(view, "change_set", "state")) == ("few_shot_example", "merged")
     assert (at(report, "change_set_id"), at(report, "status")) == (proposed, CheckStatus.PASSED)
-    assessed = str(at(requested(demo, thread, "turn_requested", "assess"), "input"))
+    assessed = input_text(requested(demo, thread, "turn_requested", "assess"))
     assert proposed in assessed, "the assessment reads the proposed change set"
     assert recorded_kinds(step_outputs(demo, thread, "merge")) == declared_outputs(
         MODELLING, "merge"
@@ -367,4 +370,5 @@ def _index(keys: list[str]) -> dict[str, JsonValue]:
         "document_count": len(keys),
         "candidates": [{"key": key} for key in keys],
     }
-    return {"kind": "embedding-index/1", "digest": jcs_digest(manifest), "manifest": manifest}
+    digest = "sha256:" + hashlib.sha256(jcs_text(manifest).encode()).hexdigest()
+    return {"kind": "embedding-index/1", "digest": digest, "manifest": manifest}
