@@ -13,7 +13,7 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-17761e41772b@2bfb7c9aa7bd7373a8dd5df00ebafbd3be55b4de"
+      "workflow": "01a19d9d-f145-73fd-a634-17761e41772b@fa1810d0851ee1250717cedf2f74a31c8da1ca00"
     },
     {
       "input_bindings": {
@@ -56,7 +56,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@5115aef9690b561e997438682adcc4c27de47599"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@898c0151e98aaa1f8d792b69e7c1819e0112e997"
     },
     {
       "input_bindings": {

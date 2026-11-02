@@ -36,6 +36,15 @@
       "input_bindings": {
         "annotations": {"from_step": "annotate", "part": "result"}
       },
+      "key": "check_annotations",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dc0-add1-73be-8896-9631ca6a47fb@cc51078ac5222d10a7f0bfa6c4407392e9f45f4d"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"}
+      },
       "key": "review_annotations",
       "role": "main",
       "start": "automatic",

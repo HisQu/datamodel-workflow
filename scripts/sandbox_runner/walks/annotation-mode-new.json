@@ -14,7 +14,7 @@
           "wait": 4000
         },
         {"hover": "Annotation mode: annotate the entry (new)"},
-        {"hover": "Annotation mode: annotate the entry"},
+        {"exact": true, "hover": "Annotation mode: annotate the entry"},
         {
           "click": "Annotation mode: annotate the entry (new)",
           "dump": true,

@@ -14,7 +14,7 @@
           "wait": 4000
         },
         {"hover": "Modelling mode: annotate and model (new)"},
-        {"hover": "Modelling mode: annotate and model"},
+        {"exact": true, "hover": "Modelling mode: annotate and model"},
         {
           "click": "Modelling mode: annotate and model (new)",
           "dump": true,
