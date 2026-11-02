@@ -9,7 +9,12 @@
 `seed` names a recipe (seeds.recipe). A segment's `as` is a person the seed made; a segment
 without one runs signed out. This side checks the shape the job needs;
 `frontend/scripts/sandbox/drive.ts` owns the actions, refuses one it doesn't know, and refuses a
-person the seed didn't make before its browser starts."""
+person the seed didn't make before its browser starts.
+
+A walk with a real agent adds, beside `seed` and `segments`:
+- `connectors`: the people whose PC runs DMW's connector, paired on the job's host with the
+  host's own Codex sign-in (job_body.py), such as `["administrator"]`;
+- `minutes`: how long the walk may take, when its agent's turns need more than WALK_MIN."""
 
 from __future__ import annotations
 
@@ -26,15 +31,21 @@ if TYPE_CHECKING:
 
 # Names a walk's fleet job and its results, so it stays a plain word.
 WALK_NAME: Final = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
+# How long a walk may take on its own; `minutes` gives a walk with an agent's turns more.
+WALK_MIN: Final = 10
+MOST_WALK_MINUTES: Final = 110
 
 
 @dataclass(frozen=True, slots=True)
 class Walk:
-    """A checked walk file: its name, its seed, and its text as the job carries it."""
+    """A checked walk file: its name, its seed, its text as the job carries it, and what its
+    job needs for it (connectors, minutes)."""
 
     name: str
     seed: str
     text: str
+    connectors: tuple[str, ...] = ()
+    minutes: int = WALK_MIN
 
 
 def digest(text: str) -> str:
@@ -53,19 +64,34 @@ def read_walk(path: Path) -> Walk:
     except (OSError, json.JSONDecodeError) as error:
         message = f"{path}: {error}"
         raise SandboxError(message) from error
+    return checked(name, walk, path.name)
+
+
+def walk_of(name: str, text: str) -> Walk:
+    """A walk as its job's step was given it (job.spec), on the job's host."""
+    return checked(name, json.loads(text), name)
+
+
+def checked(name: str, walk: object, where: str) -> Walk:
     problems = shape_problems(walk)
-    if problems:
-        message = f"{path.name}: " + "; ".join(problems)
+    if problems or not isinstance(walk, dict):
+        message = f"{where}: " + "; ".join(problems)
         raise SandboxError(message)
     # Compact, so the job's step carries it as one short argument.
     text = json.dumps(walk, ensure_ascii=False, separators=(",", ":"))  # noqa: TID251 - bare Python
-    return Walk(name=name, seed=str(walk["seed"]), text=text)
+    return Walk(
+        name=name,
+        seed=str(walk["seed"]),
+        text=text,
+        connectors=tuple(walk.get("connectors", ())),
+        minutes=walk.get("minutes", WALK_MIN),
+    )
 
 
 def shape_problems(walk: object) -> list[str]:
     if not isinstance(walk, dict):
         return ["a walk is a JSON object with `seed` and `segments`"]
-    problems = []
+    problems = agent_problems(walk)
     try:
         seeds.recipe(str(walk.get("seed")))
     except SandboxError as error:
@@ -86,4 +112,16 @@ def shape_problems(walk: object) -> list[str]:
             problems.append(f"segment {number}: `actions` is a list of at least one action")
         elif not all(isinstance(action, dict) for action in actions):
             problems.append(f"segment {number}: each action is a JSON object")
+    return problems
+
+
+def agent_problems(walk: dict[str, object]) -> list[str]:
+    """What is wrong with a real-agent walk's `connectors` and `minutes`."""
+    problems = []
+    people = walk.get("connectors", [])
+    if not isinstance(people, list) or not all(isinstance(p, str) and p for p in people):
+        problems.append("`connectors` lists the people whose PC runs a connector")
+    minutes = walk.get("minutes", WALK_MIN)
+    if not isinstance(minutes, int) or not 1 <= minutes <= MOST_WALK_MINUTES:
+        problems.append(f"`minutes` is a whole number from 1 to {MOST_WALK_MINUTES}")
     return problems
