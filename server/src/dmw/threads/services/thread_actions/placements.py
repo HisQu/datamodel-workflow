@@ -150,8 +150,10 @@ class ThreadPlacements:
         # Under the lock turns are requested under, from the folded log (Sol S4): no turn can
         # start between the check and the write, and a turn requested after it wakes the snooze.
         async with runner.locks.held(thread.thread_id):
+            # Read again under the lock: the Thread may have gone meanwhile (an imported Run's
+            # retirement removes it under this lock), and `load` then refuses.
+            loaded = await runner.load(thread.thread_id)
             if event in NEEDS_AN_IDLE_THREAD:
-                loaded = await runner.load(thread.thread_id)
                 waits = await _turn_awaits_approval(self._context.storage, loaded.view)
                 require_idle_for(event, activity_of(loaded.view, turn_awaits_approval=waits))
 

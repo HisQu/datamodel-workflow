@@ -133,19 +133,23 @@ class Conversation:
                 details={"field": "text", "setting": "threads.maximum_message_characters"},
             )
         context.screening.reject_secrets(text, field="message")
-        loaded = await context.runner.load(thread_id)
-        require_writer(loaded.view, actor)
-        await check_mentions(context, loaded.thread.project_id, mentions)
-        appended = await context.log.append(
-            loaded.thread,
-            EntryDraft(
-                author=user_author(actor),
-                payload=MessagePayload(kind="message", text=text, mentions=tuple(mentions)),
-                idempotency_key=f"{MESSAGE_KEY_PREFIX}{client_key}",
-                search_text=text,
-            ),
-            expected_last=None,
-        )
+        # The check and the append under the Thread's own lock, released before the runner
+        # takes it: a close or an imported Run's retirement (import_retirements) decided under
+        # it either sees the message or comes before its check.
+        async with context.runner.locks.held(thread_id):
+            loaded = await context.runner.load(thread_id)
+            require_writer(loaded.view, actor)
+            await check_mentions(context, loaded.thread.project_id, mentions)
+            appended = await context.log.append(
+                loaded.thread,
+                EntryDraft(
+                    author=user_author(actor),
+                    payload=MessagePayload(kind="message", text=text, mentions=tuple(mentions)),
+                    idempotency_key=f"{MESSAGE_KEY_PREFIX}{client_key}",
+                    search_text=text,
+                ),
+                expected_last=None,
+            )
         if appended.created:
             await context.runner.advance(thread_id)
         return appended.entry

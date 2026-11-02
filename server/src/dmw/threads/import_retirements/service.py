@@ -10,9 +10,13 @@ its entries (module B) or knowledge data recorded from one (module D).
 
 It runs while the server serves, so each Run is closed first, by a conditional append on the
 last entry its check read (`Hosting.close`), as the import writes its own entries: an entry
-that landed since voids the close, and once closed nothing more is appended. What does not go
-through the Run's log is checked again under the Run's own lock (`Runner.locks`), which pins
-and turn requests take too, and the Run is removed under it.
+that landed since voids the close, and once closed, a writer that checks the Run's state
+refuses. Then everything is checked again under the Run's own lock (`Runner.locks`), which
+messages, pins and turn requests take for their check and their write too, and the Run is
+removed under it. Forks, comments and issues, memory keeps, other Threads' references and
+knowledge data do not take that lock: one that read the Run before its removal and writes
+after the last check, within milliseconds, is not seen (the window the orchestrator put to
+Johannes on 2 Nov).
 """
 
 from __future__ import annotations

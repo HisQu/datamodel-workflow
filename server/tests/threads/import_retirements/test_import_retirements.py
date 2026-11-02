@@ -12,6 +12,7 @@ Fictional recordings in a disposable MongoDB only."""
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import logging
 from typing import TYPE_CHECKING
@@ -25,6 +26,7 @@ from dmw.threads import MemoryDraft, SourceDraft
 from dmw.threads.domain.entries import HumanInputPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import PlacementEvent
+from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
 from tests.threads.services.thread_actions.test_thread_import import (
     PROVENANCE,
     _finished_thread,
@@ -206,6 +208,54 @@ async def test_the_close_is_conditional_on_the_entry_its_check_read(world: World
     assert refused.value.code is ErrorCode.THREAD_LOG_CONFLICT
     assert await _stored(world, imported) == after_note
     assert (await world.threads.runner.load(imported)).view.state is not ThreadState.CLOSED
+
+
+async def _yield_until_blocked() -> None:
+    """Let a task started just now run until it waits on a lock."""
+    for _turn in range(20):
+        await asyncio.sleep(0)
+
+
+async def test_a_message_is_checked_and_written_under_the_runs_lock(world: World) -> None:
+    """Sol R1 S1: a retirement decides under the Run's lock, so a message checked before the
+    retirement's look and written after it would be lost. The message's check and append
+    wait for that lock: it lands before the retirement looks, or meets a Run that is gone."""
+    imported = await _imported(world, await _finished_thread(world))
+    before = await _stored(world, imported)
+
+    async with world.threads.runner.locks.held(imported):
+        message = asyncio.create_task(
+            world.threads.conversation.append_message(
+                imported, text="A note.", mentions=(), client_key="waits", actor=world.host
+            )
+        )
+        await _yield_until_blocked()
+        assert not message.done()
+        assert await _stored(world, imported) == before
+    await message
+
+    assert (await _stored(world, imported))["entries"] > before["entries"]
+
+
+async def test_a_pin_waiting_on_a_removed_run_fails(world: World) -> None:
+    """Sol R1 S3: a pin that waited for the Run's lock while a retirement removed the Run
+    reads it again and is refused; no placement is left for a Run that is gone."""
+    imported = await _imported(world, await _finished_thread(world))
+    thread = await world.threads.storage.threads.find(imported)
+    assert thread is not None
+
+    async with world.threads.runner.locks.held(imported):
+        pin = asyncio.create_task(
+            world.threads.placements.place(
+                world.host, thread, PlacementEvent.PIN, snoozed_until=None
+            )
+        )
+        await _yield_until_blocked()
+        await ImportedRunRecords(world.connection).remove(imported)
+    with pytest.raises(DmwError):
+        await pin
+
+    assert await _stored(world, imported) == GONE
 
 
 async def test_a_run_a_cut_short_retirement_left_closed_is_finished(world: World) -> None:
