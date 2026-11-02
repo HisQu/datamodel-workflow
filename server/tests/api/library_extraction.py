@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES, lifecycle_field
 from dmw.content.process.lifecycle import lifecycle_transition_problem
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_FEATURE
@@ -347,7 +348,7 @@ def _failing_findings(checks: JsonValue) -> list[str]:
         for report in reports
         if isinstance(report, dict)
         for result in each(report, "results")
-        if at(result, "status") == "failed"
+        if at(result, "status") == CheckStatus.FAILED
         for finding in each(result, "findings")
     ]
 

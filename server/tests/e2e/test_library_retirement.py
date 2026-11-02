@@ -4,7 +4,10 @@ running finishes on its pinned versions and its results stay valid"). The librar
 item through `seed.json`'s `retired`, which the loader applies at every start after the layers
 (`seed_processes`); the project then pins that next version, as a release's start pins it
 (ADR-0037 Amendment 3). The Workflow retired here is the seeded library's "Edit an item", whose
-person step keeps the Run open across both. MongoDB; fictional data only."""
+person step keeps the Run open across both. The project names in its bindings the Workflows it
+runs, as a live project names its library starter's, and not this one: bindings that name a
+Workflow the pinned version lacks fail the library's shape "An item has at least one version in
+the graph", so such a project's update waits for its curators. MongoDB; fictional data only."""
 
 from __future__ import annotations
 
@@ -40,13 +43,24 @@ def test_a_run_finishes_on_a_workflow_the_library_retired_while_it_waited(
     library = seeded_library.library_project_id
     project = pinned_project(library_world, library)
     demo = project.demo
+    named = _bindings(project)[1].content
+    assert isinstance(named, dict)
+    runs: list[JsonValue] = [str(item) for item in each(named, "workflows") if item != EDIT]
+    _write_bindings(project, "Name the Workflows the project runs", {**named, "workflows": runs})
     edited = project.own("corpus_description")
     started_on = project.library_reference(EDIT)
+    assert "Edit an item" in _workflow_names(project), "offered from the pinned library"
     thread = project.start(EDIT, "Edit the corpus description", item=edited)
     person_request(demo, thread, "edit")
 
     _retire(library_world, library, EDIT)
-    _pin_the_latest(project)
+    latest = demo.api.project_content(library).latest_version
+    pinned = _bindings(project)[1].content
+    assert isinstance(pinned, dict)
+    # Only the pin changes, as in the update a release's start applies (module B's `pin_edit`).
+    _write_bindings(
+        project, "Pin the library's latest version", {**pinned, "libraries": {library: latest}}
+    )
 
     assert demo.api.item_reference(library, EDIT) is None, "the library's next version lacks it"
     assert "Edit an item" not in _workflow_names(project), "the project offers it no more"
@@ -90,9 +104,8 @@ def _retire(world: ApiWorld, library: str, workflow: str) -> None:
     seed_processes(api, seed, project_name="Fictional library", project_id=library, user=user)
 
 
-def _pin_the_latest(project: PinnedProject) -> None:
-    """The project's bindings pin the library's latest version; only the pin changes, as in
-    the update a release's start applies (module B's `pin_edit`)."""
+def _bindings(project: PinnedProject) -> tuple[str, ArtifactContent]:
+    """The project's bindings artifact: its latest version's reference, and its content."""
     demo = project.demo
     listing = demo.get(f"/projects/{demo.project_id}/content/items")
     (reference,) = (
@@ -102,19 +115,22 @@ def _pin_the_latest(project: PinnedProject) -> None:
     )
     bindings = read_item_file(demo.api.item_file(reference)).content
     assert isinstance(bindings, ArtifactContent)
-    assert isinstance(bindings.content, dict)
-    latest = demo.api.project_content(project.library_id).latest_version
-    pinned = {**bindings.content, "libraries": {project.library_id: latest}}
+    return reference, bindings
+
+
+def _write_bindings(project: PinnedProject, title: str, content: dict[str, JsonValue]) -> None:
+    """The project's curator merges its bindings with `content`."""
+    reference, bindings = _bindings(project)
     item_id, version = reference.split("@")
     edit: JsonValue = {
         "operation": "replace",
         "item_id": item_id,
         "based_on": version,
-        "content": bindings.model_copy(update={"content": pinned}).model_dump(
+        "content": bindings.model_copy(update={"content": content}).model_dump(
             mode="json", by_alias=True
         ),
     }
-    merge_reviewed(demo.world, "Pin the library's latest version", [edit])
+    merge_reviewed(project.demo.world, title, [edit])
 
 
 def _workflow_names(project: PinnedProject) -> set[str]:
