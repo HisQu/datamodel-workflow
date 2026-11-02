@@ -119,16 +119,12 @@ class ResearchSpacePublishing:
             configuration = await self._parts.configurator.compose(await self._live_folders())
             await self._parts.runtime.apply_configuration(configuration)
 
-    async def export_release(self, version: DatasetVersion, actor: UserId) -> Publication:
-        """ADR-0026's `export_release` to the installation's ResearchSpace: put the version
-        there. The record says who asked, when, for which release, and how far it came; a
-        failed publication can simply be repeated, since every step overwrites. Idempotent
-        by ADR-0026's key (release and target): a release ResearchSpace already shows
-        returns that publication. Built provisionally, awaiting ADR-0026 slice 3: its route
-        becomes a step adapter, then is removed."""
+    async def require_publishing(self, project_id: ProjectId) -> None:
+        """Return if the project's releases may go to ResearchSpace: the installation has one
+        (`researchspace_not_configured`) and the project's rule publishes there
+        (`researchspace_not_enabled`). Asked again by `export_release`, and before a release
+        is asked to go there, so none is made only to fail its publication."""
         self._require_available()
-        release = version.release
-        project_id = ProjectId.parse(release.project_id)
         if not await self.rules.publishes(str(project_id)):
             raise DmwError(
                 ErrorCode.RESEARCHSPACE_NOT_ENABLED,
@@ -136,6 +132,17 @@ class ResearchSpacePublishing:
                 "can switch it on in the project's settings.",
                 details={"project_id": str(project_id)},
             )
+
+    async def export_release(self, version: DatasetVersion, actor: UserId) -> Publication:
+        """ADR-0026's `export_release` to the installation's ResearchSpace: put the version
+        there. The record says who asked, when, for which release, and how far it came; a
+        failed publication can simply be repeated, since every step overwrites. Idempotent
+        by ADR-0026's key (release and target): a release ResearchSpace already shows
+        returns that publication. Built provisionally, awaiting ADR-0026 slice 3: its route
+        becomes a step adapter, then is removed."""
+        release = version.release
+        project_id = ProjectId.parse(release.project_id)
+        await self.require_publishing(project_id)
         if not version.checks_passed:
             raise unchecked(version)
         async with self._lock:
