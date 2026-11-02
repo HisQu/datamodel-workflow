@@ -1948,6 +1948,8 @@ On the example sub-Workflow expanding and embedding inside every Run (19:46):
 
 > And on that note: enhancing the inbuilt search feature with a vectorbase search too would also only work if that was its own sub workflow
 
+> Can you check very thoroughly through the selected notes and the v1 where we have more discrpancies and raise them with me, i can review them before a final deployment
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
