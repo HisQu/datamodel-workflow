@@ -615,15 +615,23 @@ async def delete_ontology(context: BranchContext, mongo_id: str) -> bool:
 
 
 async def get_ontology_by_fulltext(
-    context: BranchContext, query: dict, page: int, page_size: int
+    context: BranchContext,
+    query: dict,
+    page: int,
+    page_size: int,
+    scoring_option: str = "constant",
 ) -> Optional[list[dict[str, Any]]]:
-    return await mongo_ontologies.get_ontology_by_fulltext(context, query, page, page_size)
+    return await mongo_ontologies.get_ontology_by_fulltext(
+        context, query, page, page_size, scoring_option=scoring_option
+    )
 
 
 async def count_ontology_by_fulltext(
     context: BranchContext, query: dict
 ) -> Optional[int]:
-    return await mongo_ontologies.count_ontology_by_fulltext(context, query)
+    return await mongo_ontologies.count_ontology_by_fulltext(
+        context, query,
+    )
 
 
 async def get_ontologies_with_annotations(
@@ -633,6 +641,7 @@ async def get_ontologies_with_annotations(
     subentry_annotation_labels: list[str],
     page: int,
     page_size: int,
+    scoring_option: str = "constant",
 ) -> tuple[list[dict[str, Any]], int]:
     return await mongo_ontologies.get_ontologies_with_annotations(
         context,
@@ -641,6 +650,7 @@ async def get_ontologies_with_annotations(
         subentry_annotation_labels,
         page=page,
         page_size=page_size,
+        scoring_option=scoring_option,
     )
 
 
@@ -651,6 +661,7 @@ async def get_regests_with_annotations(
     subentry_annotation_labels: list[str],
     page: int,
     page_size: int,
+    scoring_option: str = "constant",
 ) -> tuple[list[dict[str, Any]], int]:
     return await mongo_ontologies.get_regests_with_annotations(
         context,
@@ -659,4 +670,5 @@ async def get_regests_with_annotations(
         subentry_annotation_labels,
         page=page,
         page_size=page_size,
+        scoring_option=scoring_option,
     )

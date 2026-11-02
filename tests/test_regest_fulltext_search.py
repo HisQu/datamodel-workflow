@@ -77,21 +77,30 @@ def test_fulltext_search_prefers_ontology_when_present_and_type_not_explicit(mon
         ontology_docs=[{"regest_id": "5555"}],
     )
 
-    async def _fake_count_regests_by_fulltext(_parsed_query):
+    calls = {}
+
+    async def _fake_count_regests_by_fulltext(*_args, scoring_option):
+        calls["count_scoring_option"] = scoring_option
         return 1
 
-    async def _fake_get_regests_by_fulltext(_parsed_query, page, page_size):
+    async def _fake_get_regests_by_fulltext(
+        _parsed_query, page, page_size, *, scoring_option
+    ):
+        calls["get_scoring_option"] = scoring_option
         return [{"id": "5555", "score": 12.3}]
 
     monkeypatch.setattr(regests_module.rg_raw, "count_regests_by_fulltext", _fake_count_regests_by_fulltext)
     monkeypatch.setattr(regests_module.rg_raw, "get_regests_by_fulltext", _fake_get_regests_by_fulltext)
 
     client = _build_test_client()
-    response = client.get("/api/regests/fulltext/bocholdia?page=1&page_size=20")
+    response = client.get(
+        "/api/regests/fulltext/bocholdia?page=1&page_size=20&scoring_option=Bm+25"
+    )
 
     assert response.status_code == 200
     payload = response.json()
     assert payload["results"] == [{"id": "5555", "type": "ontology", "score": 12.3}]
+    assert calls == {"count_scoring_option": "Bm_25", "get_scoring_option": "Bm_25"}
 
 
 def test_fulltext_search_falls_back_to_annotated_when_no_ontology_and_type_not_explicit(monkeypatch):
@@ -102,10 +111,12 @@ def test_fulltext_search_falls_back_to_annotated_when_no_ontology_and_type_not_e
         ontology_docs=[],
     )
 
-    async def _fake_count_regests_by_fulltext(_parsed_query):
+    async def _fake_count_regests_by_fulltext(*_args, scoring_option):
         return 1
 
-    async def _fake_get_regests_by_fulltext(_parsed_query, page, page_size):
+    async def _fake_get_regests_by_fulltext(
+        _parsed_query, page, page_size, *, scoring_option
+    ):
         return [{"id": "7777", "score": 8.7}]
 
     monkeypatch.setattr(regests_module.rg_raw, "count_regests_by_fulltext", _fake_count_regests_by_fulltext)
@@ -122,10 +133,12 @@ def test_fulltext_search_falls_back_to_annotated_when_no_ontology_and_type_not_e
 def test_fulltext_search_returns_total_and_has_next_for_paginated_results(monkeypatch):
     _configure_branch_collections(monkeypatch)
 
-    async def _fake_count_regests_by_fulltext(_parsed_query):
+    async def _fake_count_regests_by_fulltext(*_args, scoring_option):
         return 25
 
-    async def _fake_get_regests_by_fulltext(_parsed_query, page, page_size):
+    async def _fake_get_regests_by_fulltext(
+        _parsed_query, page, page_size, *, scoring_option
+    ):
         base = [
             {"id": "9001", "score": 9.1},
             {"id": "9002", "score": 8.9},
@@ -153,10 +166,12 @@ def test_fulltext_search_returns_total_and_has_next_for_paginated_results(monkey
 def test_fulltext_routes_share_annotation_label_parameters(monkeypatch):
     _configure_branch_collections(monkeypatch)
 
-    async def _fake_count_regests_by_fulltext(_parsed_query):
+    async def _fake_count_regests_by_fulltext(*_args, scoring_option):
         return 0
 
-    async def _fake_get_regests_by_fulltext(_parsed_query, _page, _page_size):
+    async def _fake_get_regests_by_fulltext(
+        _parsed_query, _page, _page_size, *, scoring_option
+    ):
         return []
 
     monkeypatch.setattr(
@@ -178,6 +193,7 @@ def test_fulltext_routes_share_annotation_label_parameters(monkeypatch):
     expected_parameters = {
         "header_annotation_labels",
         "subentry_annotation_labels",
+        "scoring_option",
     }
     for path in (
         "/api/regests/fulltext/{query}",
@@ -205,6 +221,8 @@ def test_fulltext_search_with_annotation_uses_selected_label_endpoint(monkeypatc
         subentry_labels,
         page,
         page_size,
+        *,
+        scoring_option,
     ):
         calls["args"] = (
             context.branch_slug,
@@ -249,6 +267,7 @@ def test_fulltext_search_with_annotation_uses_selected_label_endpoint(monkeypatc
     assert {parameter["name"] for parameter in parameters} >= {
         "header_annotation_labels",
         "subentry_annotation_labels",
+        "scoring_option",
     }
 
 
@@ -262,21 +281,23 @@ def test_get_regests_with_annotations_returns_total_from_single_search(monkeypat
     ]
 
     async def _fake_get_regests_with_annotations(
+        context,
         query,
         header_labels,
         subentry_labels,
         *,
         page,
         page_size,
-        branch_slug,
+        scoring_option,
     ):
         captured["call"] = (
+            context,
             query,
             header_labels,
             subentry_labels,
             page,
             page_size,
-            branch_slug,
+            scoring_option,
         )
         offset = (page - 1) * page_size
         return matches[offset : offset + page_size], len(matches)
@@ -301,19 +322,22 @@ def test_get_regests_with_annotations_returns_total_from_single_search(monkeypat
 
     assert data == matches[2:4]
     assert total == 4
-    assert captured["call"][0] == {"type": "phrase", "value": "example"}
-    assert captured["call"][1:3] == (["Person"], ["Place"])
-    assert captured["call"][3:5] == (2, 2)
-    assert captured["call"][5] == "research"
+    assert captured["call"][0].branch_slug == "research"
+    assert captured["call"][1] == {"type": "phrase", "value": "example"}
+    assert captured["call"][2:4] == (["Person"], ["Place"])
+    assert captured["call"][4:6] == (2, 2)
+    assert captured["call"][6] == "constant"
 
 
 def test_fulltext_search_second_page_returns_remaining_results_and_total_count(monkeypatch):
     _configure_branch_collections(monkeypatch)
 
-    async def _fake_count_regests_by_fulltext(_parsed_query):
+    async def _fake_count_regests_by_fulltext(*_args, scoring_option):
         return 25
 
-    async def _fake_get_regests_by_fulltext(_parsed_query, page, page_size):
+    async def _fake_get_regests_by_fulltext(
+        _parsed_query, page, page_size, *, scoring_option
+    ):
         if page == 2:
             return [{"id": "9003", "score": 8.2}]
         return [{"id": "9001", "score": 9.1}, {"id": "9002", "score": 8.9}]
@@ -388,12 +412,16 @@ def test_fulltext_ontology_search_returns_paginated_results(monkeypatch):
         calls["branch"] = branch
         return branch_context
 
-    async def _fake_count_ontology_by_fulltext(context, query):
-        calls["count"] = (context, query)
+    async def _fake_count_ontology_by_fulltext(
+        context, query, *, scoring_option
+    ):
+        calls["count"] = (context, query, scoring_option)
         return 3
 
-    async def _fake_get_ontology_by_fulltext(context, query, page, page_size):
-        calls["get"] = (context, query, page, page_size)
+    async def _fake_get_ontology_by_fulltext(
+        context, query, page, page_size, *, scoring_option
+    ):
+        calls["get"] = (context, query, page, page_size, scoring_option)
         return [
             {"regest_id": "9001", "score": 9.1},
             {"regest_id": "9002", "score": 8.9},
@@ -410,14 +438,20 @@ def test_fulltext_ontology_search_returns_paginated_results(monkeypatch):
     )
 
     response = _build_test_client().get(
-        "/api/get/fulltextontology/bocholdia?page=1&page_size=2&branch=main"
+        "/api/get/fulltextontology/bocholdia?page=1&page_size=2&branch=main&scoring_option=Bm+25"
     )
 
     assert response.status_code == 200
     assert calls == {
         "branch": "main",
-        "count": (branch_context, {"type": "phrase", "value": "bocholdia"}),
-        "get": (branch_context, {"type": "phrase", "value": "bocholdia"}, 1, 2),
+        "count": (branch_context, {"type": "phrase", "value": "bocholdia"}, "Bm_25"),
+        "get": (
+            branch_context,
+            {"type": "phrase", "value": "bocholdia"},
+            1,
+            2,
+            "Bm_25",
+        ),
     }
     assert response.json() == {
         "success": True,
@@ -439,12 +473,14 @@ def test_fulltext_ontology_search_second_page_reuses_known_total(monkeypatch):
     async def _fake_resolve_branch_context(_branch):
         return branch_context
 
-    async def _unexpected_count(_context, _query):
+    async def _unexpected_count(_context, _query, *, scoring_option):
         calls["count"] = True
         return 99
 
-    async def _fake_get_ontology_by_fulltext(context, query, page, page_size):
-        calls["get"] = (context, query, page, page_size)
+    async def _fake_get_ontology_by_fulltext(
+        context, query, page, page_size, *, scoring_option
+    ):
+        calls["get"] = (context, query, page, page_size, scoring_option)
         return [{"regest_id": "9003", "score": 8.2}]
 
     monkeypatch.setattr(
@@ -466,6 +502,7 @@ def test_fulltext_ontology_search_second_page_reuses_known_total(monkeypatch):
             {"type": "phrase", "value": "bocholdia"},
             2,
             2,
+            "constant",
         )
     }
     assert response.json() == {
@@ -483,12 +520,16 @@ def test_branch_storage_forwards_ontology_fulltext_functions(monkeypatch):
     query = {"type": "phrase", "value": "bocholdia"}
     calls = {}
 
-    async def _fake_get_ontology_by_fulltext(actual_query, page, page_size):
-        calls["get"] = (actual_query, page, page_size)
+    async def _fake_get_ontology_by_fulltext(
+        _context, actual_query, page, page_size, *, scoring_option
+    ):
+        calls["get"] = (actual_query, page, page_size, scoring_option)
         return [{"regest_id": "9001", "score": 9.1}]
 
-    async def _fake_count_ontology_by_fulltext(actual_query):
-        calls["count"] = actual_query
+    async def _fake_count_ontology_by_fulltext(
+        _context, actual_query, *, scoring_option
+    ):
+        calls["count"] = (actual_query, scoring_option)
         return 1
 
     monkeypatch.setattr(
@@ -503,13 +544,19 @@ def test_branch_storage_forwards_ontology_fulltext_functions(monkeypatch):
     )
 
     results = asyncio.run(
-        branch_storage.get_ontology_by_fulltext(context, query, 2, 10)
+        branch_storage.get_ontology_by_fulltext(
+            context, query, 2, 10, scoring_option="StableTf"
+        )
     )
-    total = asyncio.run(branch_storage.count_ontology_by_fulltext(context, query))
+    total = asyncio.run(
+        branch_storage.count_ontology_by_fulltext(
+            context, query, scoring_option="StableTf"
+        )
+    )
 
     assert calls == {
-        "get": (query, 2, 10),
-        "count": query,
+        "get": (query, 2, 10, "StableTf"),
+        "count": (query, "StableTf"),
     }
     assert results == [{"regest_id": "9001", "score": 9.1}]
     assert total == 1

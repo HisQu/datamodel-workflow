@@ -134,7 +134,7 @@ const AppInner: React.FC = () => {
     setFulltextSearchSubentryAnnotationLabels,
   ] = useState<string[]>([]);
   const [fulltextSearchScoringOption, setFulltextSearchScoringOption] =
-    useState<FulltextScoringOption>("Constant");
+    useState<FulltextScoringOption>("constant");
   const fulltextSearchRequestSeqRef = useRef(0);
   const fulltextSearchAutoSelectIdRef = useRef<string | null>(null);
 
@@ -203,7 +203,7 @@ const AppInner: React.FC = () => {
       searchOntologyBoxes: boolean = false,
       headerAnnotationLabels: string[] = [],
       subentryAnnotationLabels: string[] = [],
-      scoringOption: FulltextScoringOption = "Constant"
+      scoringOption: FulltextScoringOption = "constant"
     ) => {
       const requestSeq = ++fulltextSearchRequestSeqRef.current;
       const isFirstPage = page === 1 && !append;
@@ -320,7 +320,7 @@ const AppInner: React.FC = () => {
     setFulltextSearchOntologyBoxes(false);
     setFulltextSearchHeaderAnnotationLabels([]);
     setFulltextSearchSubentryAnnotationLabels([]);
-    setFulltextSearchScoringOption("Constant");
+    setFulltextSearchScoringOption("constant");
   }, []);
 
   const handleFulltextSearch = useCallback(
@@ -329,7 +329,7 @@ const AppInner: React.FC = () => {
       searchOntologyBoxes: boolean = false,
       headerAnnotationLabels: string[] = [],
       subentryAnnotationLabels: string[] = [],
-      scoringOption: FulltextScoringOption = "Constant"
+      scoringOption: FulltextScoringOption = "constant"
     ) => {
       clearFulltextSearch();
       setFulltextSearchOntologyBoxes(searchOntologyBoxes);

@@ -300,178 +300,178 @@ export default function ExpertSearch({
                 </div>
               ) : (
                 <>
-              {renderSearchForm(true)}
-              <div>
-                <label className={FORM_LABEL_CLASS}>
-                  {t("filter.regestType")}
-                </label>
-                <select
-                  value={activeType}
-                  title={t("drawer.tooltipFilterRegestType")}
-                  onChange={(event) =>
-                    onTypeFilterChange(event.target.value as RegestTypeFilter)
-                  }
-                  className={`mt-2 ${FORM_SELECT_CLASS}`}
-                >
-                  <option value="all">{t("filter.type.all")}</option>
-                  <option value="raw">{t("filter.type.raw")}</option>
-                  <option value="annotated">{t("filter.type.annotated")}</option>
-                  <option value="ontology">{t("filter.type.ontology")}</option>
-                </select>
-              </div>
-              <div>
-                <label className={FORM_LABEL_CLASS}>
-                  {t("filter.sortBy")}
-                </label>
-                <select
-                  value={activeSortBy}
-                  title={t("drawer.tooltipSortRegests")}
-                  onChange={(event) =>
-                    onSortByChange(
-                      event.target.value as "id" | "created_at" | "version"
-                    )
-                  }
-                  className={`mt-2 ${FORM_SELECT_CLASS}`}
-                >
-                  <option value="id">{t("filter.sort.id")}</option>
-                  <option value="created_at">
-                    {t("filter.sort.created_at")}
-                  </option>
-                  <option value="version">{t("filter.sort.version")}</option>
-                </select>
-              </div>
-              <div>
-                <label className={FORM_LABEL_CLASS}>
-                  {t("drawer.scoringOption")}
-                </label>
-                <select
-                  value={scoringOption}
-                  title={t("drawer.tooltipScoringOption")}
-                  onChange={(event) =>
-                    onScoringOptionChange(
-                      event.target.value as FulltextScoringOption
-                    )
-                  }
-                  className={`mt-2 ${FORM_SELECT_CLASS}`}
-                >
-                  <option value="Constant">Constant</option>
-                  <option value="Bm 25">Bm 25</option>
-                  <option value="StableTf">StableTf</option>
-                </select>
-              </div>
-              <label
-                className="flex cursor-pointer items-center gap-2"
-                title={t("drawer.tooltipShortIdFormat")}
-              >
-                <input
-                  type="checkbox"
-                  checked={useShortRegestIds}
-                  onChange={(event) =>
-                    onToggleShortRegestIds(event.target.checked)
-                  }
-                  className="app-checkbox"
-                />
-                <span className="text-xs app-text-muted">
-                  {t("drawer.shortIdFormat")}
-                </span>
-              </label>
-              <label
-                className="flex cursor-pointer items-center gap-2"
-                title={t("drawer.tooltipSearchOntologyBoxes")}
-              >
-                <input
-                  type="checkbox"
-                  checked={searchOntologyBoxes}
-                  onChange={(event) =>
-                    onToggleSearchOntologyBoxes(event.target.checked)
-                  }
-                  className="app-checkbox"
-                />
-                <span className="text-xs app-text-muted">
-                  {t("drawer.searchOntologyBoxes")}
-                </span>
-              </label>
-              <section
-                aria-label={t("drawer.annotationLabels")}
-                className="grid grid-cols-2 gap-3"
-              >
-                {(
-                  [
-                    {
-                      title: t("drawer.headerEntityLabels"),
-                      labels: annotationTypes?.header_entities ?? [],
-                      selected: headerAnnotationLabels,
-                      setSelected: onHeaderAnnotationLabelsChange,
-                    },
-                    {
-                      title: t("drawer.subentryEntityLabels"),
-                      labels: annotationTypes?.subentry_entities ?? [],
-                      selected: subentryAnnotationLabels,
-                      setSelected: onSubentryAnnotationLabelsChange,
-                    },
-                  ] as const
-                ).map(({ title, labels, selected, setSelected }) => (
-                  <div key={title} className="min-w-0">
-                    <h3 className={FORM_LABEL_CLASS}>{title}</h3>
-                    <details className="relative mt-2">
-                      <summary
-                        title={t("drawer.tooltipSelectAnnotationLabels")}
-                        className={`${FORM_SELECT_CLASS} flex cursor-pointer list-none items-center justify-between gap-2`}
-                      >
-                        <span className="truncate">
-                          {selected.length
-                            ? t("drawer.annotationLabelsSelected", {
-                                count: selected.length,
-                              })
-                            : t("drawer.selectAnnotationLabels")}
-                        </span>
-                        <span aria-hidden="true">▾</span>
-                      </summary>
-                      <div className="app-dropdown-panel mt-1 max-h-48 w-full overflow-y-auto p-2">
-                        {annotationTypesLoading ? (
-                          <p className="app-dropdown-panel-text">
-                            {t("common.loading")}
-                          </p>
-                        ) : annotationTypesError ? (
-                          <p role="alert" className="app-dropdown-panel-text">
-                            {annotationTypesError}
-                          </p>
-                        ) : labels.length ? (
-                          labels.map((label) => (
-                            <label
-                              key={label}
-                              className="flex cursor-pointer items-center gap-2 py-1 text-xs"
-                              title={t("drawer.tooltipToggleAnnotationLabel")}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={selected.includes(label)}
-                                onChange={(event) =>
-                                  setSelected((current) =>
-                                    event.target.checked
-                                      ? [...current, label]
-                                      : current.filter(
-                                          (item) => item !== label
-                                        )
-                                  )
-                                }
-                                className="app-checkbox"
-                              />
-                              <span className="break-words app-text-muted">
-                                {label}
-                              </span>
-                            </label>
-                          ))
-                        ) : (
-                          <p className="app-dropdown-panel-text">
-                            {t("drawer.noAnnotationLabels")}
-                          </p>
-                        )}
-                      </div>
-                    </details>
+                  {renderSearchForm(true)}
+                  <div>
+                    <label className={FORM_LABEL_CLASS}>
+                      {t("filter.regestType")}
+                    </label>
+                    <select
+                      value={activeType}
+                      title={t("drawer.tooltipFilterRegestType")}
+                      onChange={(event) =>
+                        onTypeFilterChange(event.target.value as RegestTypeFilter)
+                      }
+                      className={`mt-2 ${FORM_SELECT_CLASS}`}
+                    >
+                      <option value="all">{t("filter.type.all")}</option>
+                      <option value="raw">{t("filter.type.raw")}</option>
+                      <option value="annotated">{t("filter.type.annotated")}</option>
+                      <option value="ontology">{t("filter.type.ontology")}</option>
+                    </select>
                   </div>
-                ))}
-              </section>
+                  <div>
+                    <label className={FORM_LABEL_CLASS}>
+                      {t("filter.sortBy")}
+                    </label>
+                    <select
+                      value={activeSortBy}
+                      title={t("drawer.tooltipSortRegests")}
+                      onChange={(event) =>
+                        onSortByChange(
+                          event.target.value as "id" | "created_at" | "version"
+                        )
+                      }
+                      className={`mt-2 ${FORM_SELECT_CLASS}`}
+                    >
+                      <option value="id">{t("filter.sort.id")}</option>
+                      <option value="created_at">
+                        {t("filter.sort.created_at")}
+                      </option>
+                      <option value="version">{t("filter.sort.version")}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={FORM_LABEL_CLASS}>
+                      {t("drawer.scoringOption")}
+                    </label>
+                    <select
+                      value={scoringOption}
+                      title={t("drawer.tooltipScoringOption")}
+                      onChange={(event) =>
+                        onScoringOptionChange(
+                          event.target.value as FulltextScoringOption
+                        )
+                      }
+                      className={`mt-2 ${FORM_SELECT_CLASS}`}
+                    >
+                      <option value="constant">Constant</option>
+                      <option value="Bm_25">Bm 25</option>
+                      <option value="StableTf">StableTf</option>
+                    </select>
+                  </div>
+                  <label
+                    className="flex cursor-pointer items-center gap-2"
+                    title={t("drawer.tooltipShortIdFormat")}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={useShortRegestIds}
+                      onChange={(event) =>
+                        onToggleShortRegestIds(event.target.checked)
+                      }
+                      className="app-checkbox"
+                    />
+                    <span className="text-xs app-text-muted">
+                      {t("drawer.shortIdFormat")}
+                    </span>
+                  </label>
+                  <label
+                    className="flex cursor-pointer items-center gap-2"
+                    title={t("drawer.tooltipSearchOntologyBoxes")}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={searchOntologyBoxes}
+                      onChange={(event) =>
+                        onToggleSearchOntologyBoxes(event.target.checked)
+                      }
+                      className="app-checkbox"
+                    />
+                    <span className="text-xs app-text-muted">
+                      {t("drawer.searchOntologyBoxes")}
+                    </span>
+                  </label>
+                  <section
+                    aria-label={t("drawer.annotationLabels")}
+                    className="grid grid-cols-2 gap-3"
+                  >
+                    {(
+                      [
+                        {
+                          title: t("drawer.headerEntityLabels"),
+                          labels: annotationTypes?.header_entities ?? [],
+                          selected: headerAnnotationLabels,
+                          setSelected: onHeaderAnnotationLabelsChange,
+                        },
+                        {
+                          title: t("drawer.subentryEntityLabels"),
+                          labels: annotationTypes?.subentry_entities ?? [],
+                          selected: subentryAnnotationLabels,
+                          setSelected: onSubentryAnnotationLabelsChange,
+                        },
+                      ] as const
+                    ).map(({ title, labels, selected, setSelected }) => (
+                      <div key={title} className="min-w-0">
+                        <h3 className={FORM_LABEL_CLASS}>{title}</h3>
+                        <details className="relative mt-2">
+                          <summary
+                            title={t("drawer.tooltipSelectAnnotationLabels")}
+                            className={`${FORM_SELECT_CLASS} flex cursor-pointer list-none items-center justify-between gap-2`}
+                          >
+                            <span className="truncate">
+                              {selected.length
+                                ? t("drawer.annotationLabelsSelected", {
+                                  count: selected.length,
+                                })
+                                : t("drawer.selectAnnotationLabels")}
+                            </span>
+                            <span aria-hidden="true">▾</span>
+                          </summary>
+                          <div className="app-dropdown-panel mt-1 max-h-48 w-full overflow-y-auto p-2">
+                            {annotationTypesLoading ? (
+                              <p className="app-dropdown-panel-text">
+                                {t("common.loading")}
+                              </p>
+                            ) : annotationTypesError ? (
+                              <p role="alert" className="app-dropdown-panel-text">
+                                {annotationTypesError}
+                              </p>
+                            ) : labels.length ? (
+                              labels.map((label) => (
+                                <label
+                                  key={label}
+                                  className="flex cursor-pointer items-center gap-2 py-1 text-xs"
+                                  title={t("drawer.tooltipToggleAnnotationLabel")}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selected.includes(label)}
+                                    onChange={(event) =>
+                                      setSelected((current) =>
+                                        event.target.checked
+                                          ? [...current, label]
+                                          : current.filter(
+                                            (item) => item !== label
+                                          )
+                                      )
+                                    }
+                                    className="app-checkbox"
+                                  />
+                                  <span className="break-words app-text-muted">
+                                    {label}
+                                  </span>
+                                </label>
+                              ))
+                            ) : (
+                              <p className="app-dropdown-panel-text">
+                                {t("drawer.noAnnotationLabels")}
+                              </p>
+                            )}
+                          </div>
+                        </details>
+                      </div>
+                    ))}
+                  </section>
                 </>
               )}
             </div>

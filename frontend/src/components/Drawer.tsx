@@ -172,7 +172,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   });
   const [searchOntologyBoxes, setSearchOntologyBoxes] = useState(false);
   const [scoringOption, setScoringOption] =
-    useState<FulltextScoringOption>("Constant");
+    useState<FulltextScoringOption>("constant");
   const [headerAnnotationLabels, setHeaderAnnotationLabels] = useState<string[]>([]);
   const [subentryAnnotationLabels, setSubentryAnnotationLabels] = useState<string[]>([]);
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());

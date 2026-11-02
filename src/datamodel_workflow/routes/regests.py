@@ -4,7 +4,7 @@ import asyncio
 import logging
 import random
 from datetime import date, datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -156,6 +156,7 @@ def create_regests_router(
         regest_type: Optional[str] = None,
         header_annotation_labels: list[str] = Query(default=[]),
         subentry_annotation_labels: list[str] = Query(default=[]),
+        scoring_option: Literal["constant", "Bm_25", "StableTf"] = "constant",
         branch: str = branch_storage.MAIN_BRANCH,
     ):
         """Search regests by full-text query, optionally filtering annotation labels."""
@@ -164,12 +165,13 @@ def create_regests_router(
                 regest_type.lower() if regest_type and regest_type != "all" else None
             )
             logger.info(
-                "Fetching fulltext regests for query=%s page=%s page_size=%s known_total=%s regest_type=%s branch=%s",
+                "Fetching fulltext regests for query=%s page=%s page_size=%s known_total=%s regest_type=%s scoring_option=%s branch=%s",
                 query,
                 page,
                 page_size,
                 known_total,
                 normalized_regest_type,
+                scoring_option,
                 branch,
             )
 
@@ -184,8 +186,17 @@ def create_regests_router(
                 if page > 1 and known_total is not None and known_total >= 0:
                     total = known_total
                 else:
-                    total = await rg_raw.count_regests_by_fulltext(branch_context, parsed_query, normalized_regest_type)
-                data = await rg_raw.get_regests_by_fulltext(parsed_query, page, page_size)
+                    total = await rg_raw.count_regests_by_fulltext(
+                        branch_context,
+                        parsed_query,
+                        normalized_regest_type,
+                    )
+                data = await rg_raw.get_regests_by_fulltext(
+                    parsed_query,
+                    page,
+                    page_size,
+                    scoring_option,
+                )
             else:
                 data, total = await branch_storage.get_regests_with_annotations(
                     branch_context,
@@ -194,6 +205,7 @@ def create_regests_router(
                     subentry_annotation_labels,
                     page,
                     page_size,
+                    scoring_option,
                 )
 
             if not data:
@@ -292,16 +304,18 @@ def create_regests_router(
         known_total: Optional[int] = None,
         header_annotation_labels: list[str] = Query(default=[]),
         subentry_annotation_labels: list[str] = Query(default=[]),
+        scoring_option: Literal["constant", "Bm_25", "StableTf"] = "constant",
         branch: str = branch_storage.MAIN_BRANCH,
     ):
         """Search T-box and A-box ontology content by full-text query."""
         try:
             logger.info(
-                "Fetching fulltext ontology for query=%s page=%s page_size=%s known_total=%s branch=%s",
+                "Fetching fulltext ontology for query=%s page=%s page_size=%s scoring_option=%s branch=%s",
                 query,
                 page,
                 page_size,
                 known_total,
+                scoring_option,
                 branch,
             )
 
@@ -315,13 +329,14 @@ def create_regests_router(
                     subentry_annotation_labels,
                     page,
                     page_size,
+                    scoring_option,
                 )
             else:
                 if page > 1 and known_total is not None and known_total >= 0:
                     total = known_total
                 else:
                     total = await branch_storage.count_ontology_by_fulltext(
-                        branch_context, parsed_query
+                        branch_context, parsed_query,
                     )
                 if total is None:
                     raise RuntimeError(
@@ -329,7 +344,11 @@ def create_regests_router(
                     )
 
                 data = await branch_storage.get_ontology_by_fulltext(
-                    branch_context, parsed_query, page, page_size
+                    branch_context,
+                    parsed_query,
+                    page,
+                    page_size,
+                    scoring_option,
                 )
                 if data is None:
                     if (page - 1) * page_size < total:
