@@ -14,15 +14,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { addressIn, originOrExit } from "./disposableTarget.mjs";
 import { abortedByNetworkChange, NETWORK_CHANGED } from "./networkChange.mjs";
 import { compareWithBaseline, rawIdentifiers } from "./visibleIds.mjs";
 
 const BASELINE = path.join(path.dirname(fileURLToPath(import.meta.url)), "visible-ids-baseline.json");
-const [origin, planFile, ...options] = process.argv.slice(2);
-if (origin === undefined || planFile === undefined) {
+const [given, planFile, ...options] = process.argv.slice(2);
+if (given === undefined || planFile === undefined) {
   console.error("Usage: check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]");
   process.exit(2);
 }
+const origin = originOrExit(given);
 const shots = options.includes("--shots") ? options[options.indexOf("--shots") + 1] : undefined;
 const plan = JSON.parse(fs.readFileSync(planFile, "utf8"));
 const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
@@ -62,7 +64,7 @@ try {
       consoleErrors = [];
       networkChanged = false;
       try {
-        await page.goto(origin + address);
+        await page.goto(addressIn(origin, address));
         await page.waitForLoadState("networkidle");
       } catch (error) {
         // A navigation a network change aborted is this page's NETWORK CHANGED, not the check's end.

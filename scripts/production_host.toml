@@ -1,0 +1,13 @@
+# F144 (Johannes, 2 Nov 2026): "the autoamted sandbox tests need to make sure they don't actuallyconnect to the
+# productio ndatabase or clutter anything. i would like that neforced please". The production server's names, and the
+# one allowlist of the files that may name it (`just check-production-host`, scripts/check_production_host.py). Tests,
+# scripts and walks never do: they run against a DMW on this PC, and a deploy recipe names the server as an argument.
+
+hosts = ["datamodel.hisqu.de"]
+
+# A path pattern (`**` for any folders) and why its files may name the server.
+[allowed]
+"scripts/production_host.toml" = "this list"
+"**/*.md" = "documentation says where DMW runs; nothing runs from it"
+"docs/**" = "documentation and the research evidence kept with it; nothing runs from it"
+"server/seed/**" = "project data, whose IRIs may carry the server's identifier base; no tool takes its target from a seed"
