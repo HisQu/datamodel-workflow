@@ -47,3 +47,4 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0039](0039-work-tabs-a-router-per-tab-one-docking-component.md) | Work tabs: a router per tab, one pinned docking component behind the workspace owner | Accepted | 2026-10-28 |
 | [0040](0040-switching-workflow-within-a-thread.md) | Switching Workflow within a Thread, fed by the outputs so far | Proposed (built provisionally) | 2026-10-29 |
 | [0041](0041-run-and-workflow-naming.md) | A run of a Workflow is a Run (Durchlauf); Workflow names the template | Accepted | 2026-10-30 |
+| [0042](0042-project-checkpoint-is-one-git-bundle.md) | A project checkpoint is its own Git as one repository, downloaded as a Git bundle | Proposed (built provisionally) | 2026-11-02 |

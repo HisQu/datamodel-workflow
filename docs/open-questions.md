@@ -1515,6 +1515,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) changes nothing for the RG team and already removes the rate limit, since only the mirror talks to GitHub. (b) makes every push an event at once and lets DMW's checks run before publication, but it moves where the RG team works and needs the push mirror (FR-VERSION-8).
 - **Proposal:** (c).
 - **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): DMW's own Git host is primary. GitHub is only a backup mirror, pushed once in a while (not on every change) so the data stays reachable from outside, probably one new `DMW-data` repository under HisQu with subfolders and branches per project and checkout. Designed so GitHub's compute and rate limits are never reached. Creating the GitHub repository needs Johannes's go-ahead.
+- **Update, 2026-11-02** (his choice "Download only (Recommended)", `sources/johannes-intent-2026-10-26.md`, commit `5970d2e39`): the MVP builds the project checkpoint download only, the project's own Git as one Git bundle that readers mirror to their own Git by hand ([ADR-0042](adr/0042-project-checkpoint-is-one-git-bundle.md), built provisionally). "The automatic push mirror comes later, when someone needs it" (requirements §11).
 
 ### Q-123 · What a hosted workspace is, and who sees it
 

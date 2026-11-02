@@ -390,16 +390,19 @@ architecture (Q-16):
   (FR-CONN-1 to 7), without the optional account keychain of FR-CONN-4.
 - Provenance and forward export (FR-DATA-3, 4, 7; the forward part of FR-DATA-5).
 - Own accounts and per-process curators (FR-ACCESS-1, 3).
-- A project checkpoint download and a backup to the project owner's own account: push-only
-  copies of the project's own Git (F6; W-54). Johannes, 29 Oct, J-02 (a) [S31].
+- A project checkpoint download: the project's own Git as one Git bundle, for anyone who reads
+  the project (F6; W-54; ADR-0042). Johannes, 29 Oct, J-02 (a) [S31]; 2 Nov, "Download only"
+  [S32].
 - The existing frontend reused, with Threads and Workflows wired on top, after a UX
   review (FR-UI-1, 5).
 
 **Designed in, built after the MVP:** the backward exchange and the ResearchSpace
 connection (FR-DATA-5), with writing corrections back to a cloud source (F8; it needs a
 reverse converter for each source format and a reviewed upstream flow; J-02 (a) [S31]),
-shared login (FR-ACCESS-2), mirroring to an external Git host with pushes returning as
-proposals (FR-VERSION-8; the push-only backup above is in the MVP), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
+shared login (FR-ACCESS-2), the push-only backup to the project owner's own account, which
+pushes the same checkpoint ("The automatic push mirror comes later, when someone needs it",
+2 Nov [S32]), mirroring to an external Git host with pushes returning as proposals
+(FR-VERSION-8), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
 large orchestrated extraction (FR-DATA-1, 2), the ontology file download for Protégé
 (FR-MODEL-6), and the optional account keychain (FR-CONN-4, ADR-0010), which Johannes
 postponed: "keychain postpone i will pick it up myself when it is time" (28 Oct, night,
@@ -443,6 +446,7 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | [S29] | [Answers to the open-decisions list](sources/johannes-intent-2026-10-26.md#answers-to-the-open-decisions-list-27-oct-evening) (2026-10-27): "(FR-MODEL-6: DMW forms plus agents for editing, Protégé for viewing, no round trip) yes" |
 | [S30] | [Answers on tonight's decisions](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening) (2026-10-28, night): ADR-0023 with the NFR-6 wording, "3. accept" (`:1307`); NFR-17's refactor branches, "Can't we make sure in the pyproject toml it pins to the branch for the refactor and we do just make sure we do the merging all in one sweep when we finally release the refactored version." (`:1321`); the keychain, "keychain postpone i will pick it up myself when it is time" (`:1345`) |
 | [S31] | [Answers on the open decisions](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening) (2026-10-29, about 03:45): J-01 "Yes a" (`:1420`); J-02 "yes agree (a)" (`:1421`); J-03 "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too" (`:1422`–`:1423`); J-04 and AM-1 to AM-9 "just do them we can bring em up later for a new review round if necessary" (`:1424`) |
+| [S32] | Answers in the orchestrator's dialog (2026-11-02, about 09:10; `sources/johannes-intent-2026-10-26.md`, commit `5970d2e39`): on the project backup, "Download only (Recommended)", whose option read "Anyone who reads a project downloads its whole Git as one bundle file, and can mirror it to their own Git when needed. Nothing for you to set up. The automatic push mirror comes later, when someone needs it." |
 | ADR-0003 | [Built-in Git-based versioning](adr/0003-built-in-versioning-and-collaboration.md) |
 
 ## Change log
@@ -457,3 +461,4 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | 2026-10-28 | NFR-6 amended for keys the server holds (ADR-0023, ADR-0035); NFR-17's amendment of 26 Oct accepted, with the refactor-branch pins; the optional account keychain moved after the MVP (§11) ([S30]) | Johannes |
 | 2026-10-29 | FR-THREAD-3, 4, 6, 7, FR-CONN-6 and FR-MODEL-4 amended as proposed (J-04, AM-1 to AM-3; [S31]) | Johannes |
 | 2026-10-29 | §7: NFR-1, 8, 9, 10 and C-2 take measured, reported targets that never gate a deployment, looser for the first deployment where a row says so (J-03); §11: the checkpoint download and the backup join the MVP, write-back stays after it (J-02 (a)) ([S31]) | Johannes |
+| 2026-11-02 | §11: the MVP builds the checkpoint download only; the push-only backup to the owner's account moves to "Designed in, built after the MVP" ([S32]) | Johannes |
