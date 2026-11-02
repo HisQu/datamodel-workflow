@@ -4,10 +4,20 @@ processes that are up now already proofed to work")."""
 
 from __future__ import annotations
 
-from tests.e2e import test_library_modelling_runs
+from tests.e2e import (
+    test_library_authoring_runs,
+    test_library_corpus_and_memory_runs,
+    test_library_knowledge_runs,
+    test_library_modelling_runs,
+)
 from tests.e2e.library_project import EXCLUDED, library_workflows
 
-RUN_MODULES = (test_library_modelling_runs,)
+RUN_MODULES = (
+    test_library_modelling_runs,
+    test_library_authoring_runs,
+    test_library_knowledge_runs,
+    test_library_corpus_and_memory_runs,
+)
 
 
 def test_every_library_workflow_has_a_run() -> None:

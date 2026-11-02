@@ -138,10 +138,9 @@ def run_step(demo: Demo, thread_id: str, step_key: str) -> None:
     )
 
 
-def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> int:
-    """A participant answers the person step `step_key` once it waits, with what its response
-    asks (`comment`, `choice` or `result`); the answer's entry. The runner asks a person step
-    after it has acknowledged the turn before, so it may open just after the ack."""
+def waiting_step(demo: Demo, thread_id: str, step_key: str) -> dict[str, JsonValue]:
+    """The person step `step_key` of the Run, once it waits for its answer. The runner asks a
+    person step after it has acknowledged the turn before, so it may open just after the ack."""
 
     def waiting() -> list[dict[str, JsonValue]]:
         step = at(demo.get(f"/threads/{thread_id}"), "facts", "projection", "open_human_step")
@@ -149,6 +148,13 @@ def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> 
 
     (step,) = eventually(waiting, demo, thread_id)
     assert at(step, "step_key") == step_key, step
+    return step
+
+
+def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> int:
+    """A participant answers the person step `step_key` once it waits, with what its response
+    asks (`comment`, `choice`, `result`, `review` or `memory`); the answer's entry."""
+    step = waiting_step(demo, thread_id, step_key)
     answered = demo.post(
         f"/threads/{thread_id}/human-inputs",
         {
@@ -158,6 +164,16 @@ def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> 
         },
     )
     return int(str(answered["number"]))
+
+
+def merge_in_review(
+    demo: Demo, thread_id: str, change_set_id: str, reason: str, step_key: str = "review"
+) -> int:
+    """A curator asks, in the Run's review step, to merge the head of the change set she
+    reviewed (ADR-0026-D2, FR-VERSION-3: with her reason); the answer's entry."""
+    head = str(demo.api.review(change_set_id).review.head)
+    decision: JsonValue = {"decision": "merge", "reviewed_head": head}
+    return answer(demo, thread_id, step_key, review=decision, comment=reason)
 
 
 def call(

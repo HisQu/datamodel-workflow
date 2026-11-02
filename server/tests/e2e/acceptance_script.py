@@ -87,18 +87,29 @@ def annotate(
     turn), then the agent marks the petitioner and the parish church and finishes; in
     extraction mode the same marks are the `extract` step's."""
     prepare(connector, start)
-    start = demo.next_start(connector)
-    assert at(start, "step_key") == step_key
-    accept_turn(connector, start)
     marks = (
         ("head", "Ortwin Fabelmann", "person"),
         ("petition.1", "par. eccl. s. Petri", "church"),
     )
+    mark(demo, connector, demo.next_start(connector), step_key, marks)
+
+
+def mark(
+    demo: Demo,
+    connector: WebSocketTestSession,
+    start: dict[str, JsonValue],
+    step_key: str,
+    marks: tuple[tuple[str, str, str], ...],
+) -> None:
+    """The agent's turn of the annotating step `step_key`: it submits `marks`, each a segment
+    path, the quote and its label, and finishes."""
+    assert at(start, "step_key") == step_key
+    accept_turn(connector, start)
     annotations: list[JsonValue] = [
         {"segment_path": path, "quote": quote, "label": label} for path, quote, label in marks
     ]
     call(demo, start, "submit_annotations", {"annotations": annotations})
-    finish_agent(connector, start, "Marked the petitioner and the parish church.")
+    finish_agent(connector, start, f"Marked {len(marks)} passages.")
 
 
 def confirm_annotations(demo: Demo, thread_id: str) -> int:

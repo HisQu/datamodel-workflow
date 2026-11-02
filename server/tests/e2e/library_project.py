@@ -15,16 +15,18 @@ from functools import cache
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.steps import StepContent
-from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.kernel.refs import VersionRef
 from dmw.seeding import DmwApiClient
+from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.protocol.features import SERVER_FEATURES
 from tests.api.library_extraction import (
     LIBRARY,
     OwnItem,
     connected_connector,
+    finish_tool,
     pin_library,
     prompt_item,
 )
@@ -32,12 +34,13 @@ from tests.content.ontology_releases.test_prepare_release import TARGET
 from tests.e2e.acceptance_demo import Demo, start_run
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seed.annual_reports_files import definitions_of, loaded_items
-from tests.seed.seed_files import SKOS
+from tests.seed.seed_files import SKOS, run_seed_tool
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 from tests.support import at, each
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
@@ -57,6 +60,8 @@ EXCLUDED: Final = {
 """Library Workflows no test here runs, with why."""
 ABBREVIATION: Final = ("cleric.", "clericus")
 """The project's one abbreviation, as the entry writes it and written out."""
+REGISTER_ONTOLOGY: Final = "http://example.invalid/register"
+RELEASE_VERSION: Final = "1.0.0"
 
 
 def _own_id(number: int) -> str:
@@ -172,9 +177,30 @@ OWN_ITEMS: Final = (
         7,
         _artifact("Publication", "dmw-ontology-publication/1", TARGET),
     ),
+    own_item(
+        "released_module",
+        8,
+        {
+            "kind": "ontology_module",
+            "name": "Fictional register ontology",
+            "turtle": (
+                "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+                "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+                f"@prefix skos: <{SKOS}> .\n"
+                f"@prefix ex: <{FICTIONAL_NAMESPACE}> .\n"
+                f"<{REGISTER_ONTOLOGY}> a owl:Ontology ;\n"
+                f"    owl:versionIRI <{REGISTER_ONTOLOGY}/{RELEASE_VERSION}> ;\n"
+                f'    owl:versionInfo "{RELEASE_VERSION}" ;\n'
+                '    rdfs:label "Fictional register ontology"@en ;\n'
+                f'    skos:changeNote "{RELEASE_VERSION}: benefices."@en .\n'
+                'ex:Benefice a owl:Class ; rdfs:label "Benefice"@en .\n'
+            ),
+        },
+    ),
 )
 """What the library's items read, by role, as a project starts from its own items: the
-segmentation rules as the library's starter, the publication target a dry run."""
+segmentation rules as the library's starter, the publication target a dry run, and the
+project's own ontology module, which says its release's version."""
 
 
 def library_workflows() -> dict[str, str]:
@@ -206,12 +232,43 @@ def step_definition(workflow_item: str, step_key: str) -> StepContent:
 
 def declared_outputs(workflow_item: str, step_key: str) -> dict[str, str]:
     """What a tool step of a library Workflow says it produces: its tool's outputs, each
-    output's kind by its name, as the tool's reviewed header declares them."""
+    output's kind by its name, as the tool's reviewed header declares them, or a built-in
+    tool's interface (`BUILTIN_TOOLS`)."""
     definition = step_definition(workflow_item, step_key).definition
     assert isinstance(definition, ToolStepDefinition)
+    if definition.tool.startswith("builtin:"):
+        builtin = BUILTIN_TOOLS[BuiltinToolRef.parse(definition.tool)]
+        return {name: kind.value for name, kind in builtin.outputs.items()}
     tool = _definitions()[str(VersionRef.parse(definition.tool).item_id)]
     assert isinstance(tool, ToolContent)
     return {name: output.kind.value for name, output in tool.outputs.items()}
+
+
+def run_shipped_tool(
+    connector: WebSocketTestSession, start: dict[str, JsonValue], tool_file: str, folder: Path
+) -> dict[str, JsonValue]:
+    """The connector runs the library's own tool on the inputs and parameters the server sent,
+    and finishes the turn with what it wrote, each output of the kind the turn declares; what
+    it wrote."""
+    tool = at(start, "tool")
+    assert isinstance(tool, dict)
+    inputs = tool["inputs"]
+    outputs = tool["outputs"]
+    assert isinstance(inputs, dict)
+    assert isinstance(outputs, dict)
+    request: JsonValue = {
+        "inputs": {name: at(value, "value") for name, value in inputs.items()},
+        "parameters": tool.get("parameters") or {},
+    }
+    written = run_seed_tool(tool_file, request, folder, LIBRARY_ITEMS)
+    kinds = {name: str(at(output, "kind")) for name, output in outputs.items()}
+    finish_tool(connector, start, {name: (kinds[name], value) for name, value in written.items()})
+    return written
+
+
+def recorded_kinds(outputs: dict[str, dict[str, JsonValue]]) -> dict[str, str]:
+    """Each output a step recorded, its kind by its name (`step_outputs`)."""
+    return {name: str(at(output, "value_kind")) for name, output in outputs.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,6 +277,8 @@ class PinnedProject:
 
     demo: Demo
     library_id: str
+    roles: dict[str, str]
+    """The project's own item each role names, by role."""
 
     def library_reference(self, item_id: str) -> str:
         """A library item's version in the pinned library version."""
@@ -229,8 +288,7 @@ class PinnedProject:
 
     def own(self, role: str) -> str:
         """The version of the project's own item a role names, at its latest model version."""
-        (item,) = (item for item in OWN_ITEMS if item.role == role)
-        return self.demo.reference(item.item_id)
+        return self.demo.reference(self.roles[role])
 
     def start(self, workflow_item: str, title: str, **input_values: JsonValue) -> str:
         """A Run of the library Workflow on the entry, with the start's `input_values`."""
@@ -240,9 +298,9 @@ class PinnedProject:
 
 
 def pinned_project(world: ApiWorld, library_id: str) -> PinnedProject:
-    """Bind the world's project to the seeded library: its own items for the roles, its label
-    list and fictional model for `label_list` and `released_module`, and every library
-    Workflow but those `EXCLUDED`."""
+    """Bind the world's project to the seeded library: its own items for the roles, the label
+    list it holds already for `label_list`, and every library Workflow but those
+    `EXCLUDED`."""
     api = DmwApiClient(TestClientTransport(world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     held = world.client.get(
@@ -262,18 +320,20 @@ def pinned_project(world: ApiWorld, library_id: str) -> PinnedProject:
         {"operation": "create", "item_id": item.item_id, "content": item.content}
         for item in (VOCABULARY, EXAMPLE)
     ]
+    held_roles = {"label_list": only("label_list")}
     bindings = pin_library(
         world,
         library_id,
         OWN_ITEMS,
         workflows=[item for item in library_workflows() if item not in EXCLUDED],
-        bound={"label_list": only("label_list"), "released_module": only("ontology_module")},
+        bound=held_roles,
         edits=unbound,
     )
     demo = Demo(
         world, api, world.project_id, str(bindings["corpus_version"]), str(bindings["subject"])
     )
-    return PinnedProject(demo, library_id)
+    roles = held_roles | {item.role: item.item_id for item in OWN_ITEMS}
+    return PinnedProject(demo, library_id, roles)
 
 
 @contextmanager

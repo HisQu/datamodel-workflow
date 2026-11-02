@@ -36,6 +36,13 @@ SEED_TESTS: Final = (
     # suite's rest shard.
     ("server/seed/processes/", "tests/e2e/test_acceptance_script.py"),
     ("server/seed/processes/", "tests/e2e/test_seeded_workflows.py"),
+    # Every library Workflow's run to its end in a project that pins the library, and the guard
+    # that each has one (same intent); also in the rest shard of every merge gate.
+    ("server/seed/library/", "tests/e2e/test_library_workflow_runs.py"),
+    ("server/seed/library/", "tests/e2e/test_library_modelling_runs.py"),
+    ("server/seed/library/", "tests/e2e/test_library_authoring_runs.py"),
+    ("server/seed/library/", "tests/e2e/test_library_knowledge_runs.py"),
+    ("server/seed/library/", "tests/e2e/test_library_corpus_and_memory_runs.py"),
 )
 # A justfile line or recipe naming the gate, verify (`_verify` too), the static checks or workers.
 GATE_WORDS: Final = re.compile(

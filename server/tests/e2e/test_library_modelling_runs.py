@@ -14,28 +14,41 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from tests.api.library_extraction import finish_tool
+from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
+    answer,
     as_object,
     attach,
+    call,
     completed,
+    finish_agent,
     go_live,
     inputs_read,
+    item_made,
+    last_result,
+    merge_in_review,
+    payload_of,
+    proposed_from,
     requested,
+    run_step,
     step_outputs,
     text_at,
 )
+from tests.e2e.acceptance_script import check_report, mark
 from tests.e2e.library_project import (
     ABBREVIATION,
     EXAMPLE,
-    LIBRARY_ITEMS,
+    PinnedProject,
     current_connector,
     declared_outputs,
     pinned_project,
+    recorded_kinds,
+    run_shipped_tool,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
-from tests.seed.seed_files import run_seed_tool
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -54,10 +67,18 @@ PREPARE: Final = "01a15806-d722-75c5-a78e-28bfc594d292"
 SIMILAR: Final = "01a159eb-e1b1-76d3-b59a-d054324eba18"
 EQUIVALENT: Final = "01a15be9-5843-739a-a993-1f42b251e033"
 COVERAGE: Final = "01a15bda-5b8a-72f2-92e0-c51d3b1382e0"
-RUNS: Final = {PREPARE, SIMILAR, EQUIVALENT, COVERAGE}
+GUIDELINE: Final = "01a15806-d722-75c5-a78e-28bb2699dcbe"
+MODELLING: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+RUNS: Final = {PREPARE, SIMILAR, EQUIVALENT, COVERAGE, GUIDELINE, MODELLING}
 """The library Workflows the tests below run, one each."""
 PERSON: Final = f"{FICTIONAL_NAMESPACE}Person"
 MONASTERY: Final = f"{FICTIONAL_NAMESPACE}Monastery"
+MARKS: Final = (("head", "Ortwin Fabelmann", "person"), ("subentry.1", "Sonstwo", "place"))
+"""What the modelling agent marks in the entry: segment path, quote and label."""
+COMMENT: Final = "Sonstwo is where he asks for the benefice."
+CANDIDATES: Final = "Ortwin Fabelmann: ex:Person (label match)."
+"""What the term candidate tool writes for the reviewed annotations."""
+PLAN: Final = "Model Ortwin as a person with his name; no new terms."
 
 
 def test_prepare_the_entry_writes_out_its_abbreviations(
@@ -70,19 +91,16 @@ def test_prepare_the_entry_writes_out_its_abbreviations(
         thread = project.start(PREPARE, "Prepare the entry")
         start = attach(demo, thread, connector)
         assert at(start, "step_key") == "expand"
-        sent = as_object(at(start, "tool", "inputs"))
-        request = {"inputs": {name: at(value, "value") for name, value in sent.items()}}
-        written = run_seed_tool("expand-abbreviations.mjs", request, tmp_path, LIBRARY_ITEMS)
-        finish_tool(connector, start, {"expanded": ("text_units", written["expanded"])})
+        written = run_shipped_tool(connector, start, "expand-abbreviations.mjs", tmp_path)
         done = completed(demo, thread)
 
     read = inputs_read(requested(demo, thread, "tool_turn_requested", "expand"))
     assert read == {"table": [project.own("abbreviation_table")], "units": [demo.entry]}
     outputs = step_outputs(demo, thread, "expand")
-    assert _kinds(outputs) == declared_outputs(PREPARE, "expand")
+    assert recorded_kinds(outputs) == declared_outputs(PREPARE, "expand")
     assert at(outputs["expanded"], "value") == written["expanded"]
     (unit,) = each(outputs["expanded"], "value")
-    original = str(at(sent, "units", "value", 0, "text"))
+    original = str(at(start, "tool", "inputs", "units", "value", 0, "text"))
     mapped = [
         (text_at(original, span, "original_"), text_at(str(at(unit, "text")), span, ""))
         for span in each(unit, "source_map")
@@ -115,7 +133,7 @@ def test_select_similar_examples_ranks_the_accepted_examples(
     }
     for step_key, made in (("embed", index), ("dense", ranking)):
         outputs = step_outputs(demo, thread, step_key)
-        assert _kinds(outputs) == declared_outputs(SIMILAR, step_key)
+        assert recorded_kinds(outputs) == declared_outputs(SIMILAR, step_key)
         assert [at(output, "value") for output in outputs.values()] == [made]
     assert at(done, "workflow") == project.library_reference(SIMILAR)
 
@@ -146,7 +164,7 @@ def test_match_equivalent_terms_fuses_the_dense_and_lexical_rankings(
         done = completed(demo, thread)
 
     terms = at(embed, "tool", "inputs", "units", "value", "unit_count")
-    assert terms == 4, "the fictional model's classes and properties"
+    assert terms == 5, "the classes and properties of the project's two modules"
     for step_key, made in (
         ("embed", index),
         ("dense", dense_ranking),
@@ -154,7 +172,7 @@ def test_match_equivalent_terms_fuses_the_dense_and_lexical_rankings(
         ("fuse", fused),
     ):
         outputs = step_outputs(demo, thread, step_key)
-        assert _kinds(outputs) == declared_outputs(EQUIVALENT, step_key)
+        assert recorded_kinds(outputs) == declared_outputs(EQUIVALENT, step_key)
         assert [at(output, "value") for output in outputs.values()] == [made]
     assert at(done, "workflow") == project.library_reference(EQUIVALENT)
 
@@ -188,9 +206,150 @@ def test_check_trigger_coverage_reports_the_triggers_the_corpus_misses(
     read = inputs_read(requested(demo, thread, "tool_turn_requested", "coverage"))
     assert read["properties"] == [project.own("term_properties")]
     outputs = step_outputs(demo, thread, "coverage")
-    assert _kinds(outputs) == declared_outputs(COVERAGE, "coverage")
+    assert recorded_kinds(outputs) == declared_outputs(COVERAGE, "coverage")
     assert (at(outputs["misses"], "value"), at(outputs["report"], "value")) == (misses, report)
     assert at(done, "workflow") == project.library_reference(COVERAGE)
+
+
+def test_build_the_annotation_guideline_merges_the_rendered_guideline(
+    library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
+) -> None:
+    """The fake connector runs the library's own render tool; the change set it proposes is
+    checked, and the curator merges it in the review step."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    with current_connector(library_world) as connector:
+        thread = project.start(GUIDELINE, "Build the annotation guideline")
+        render = attach(demo, thread, connector)
+        assert at(render, "step_key") == "render"
+        written = run_shipped_tool(connector, render, "render-annotation-guideline.mjs", tmp_path)
+        report = check_report(demo, thread)
+        proposed = str(at(step_outputs(demo, thread, "render")["result"], "change_set_id"))
+        merge_in_review(demo, thread, proposed, "The guideline follows the label list.")
+        done = completed(demo, thread)
+
+    read = inputs_read(requested(demo, thread, "tool_turn_requested", "render"))
+    assert (read["label_list"], read["properties"]) == (
+        [project.own("label_list")],
+        [project.own("term_properties")],
+    )
+    outputs = step_outputs(demo, thread, "render")
+    assert recorded_kinds(outputs) == declared_outputs(GUIDELINE, "render") | {
+        "result": "change_set"
+    }
+    view = demo.get(f"/content/change-sets/{proposed}")
+    title = "Annotation guideline from the current label list and ontology"
+    assert (at(view, "change_set", "title"), at(view, "change_set", "state")) == (title, "merged")
+    (item,) = each(view, "items")
+    guideline = project.roles["annotation_guideline"]
+    assert (at(item, "item_id"), at(item, "change")) == (guideline, "modified")
+    saved = at(item_made(demo, item), "definition", "content")
+    assert saved == at(written["guideline"], "content", "content"), "as the tool wrote it"
+    assert demo.reference(guideline) == at(item, "new"), "merged into the latest model version"
+    assert (at(report, "change_set_id"), at(report, "status")) == (proposed, CheckStatus.PASSED)
+    merged = step_outputs(demo, thread, "merge")
+    assert recorded_kinds(merged) == declared_outputs(GUIDELINE, "merge")
+    assert at(done, "workflow") == project.library_reference(GUIDELINE)
+
+
+def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
+    library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
+) -> None:
+    """Every step, the two included Workflows' and those that start on request too: the host
+    runs the plan, the process assistant and the assessment when each comes due."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    index = _index(["Person", "Monastery", "livesIn", "name"])
+    fused: JsonValue = [{"ref": PERSON, "score": 0.033}]
+    example = demo.reference(EXAMPLE.item_id)
+    similar: JsonValue = [{"ref": example, "score": 0.91, "refers_to": "item"}]
+    with current_connector(library_world) as connector:
+        thread = project.start(MODELLING, "Model Ortwin's entry")
+        expand = attach(demo, thread, connector)
+        assert at(expand, "step_key") == "prepare_subject.expand"
+        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        mark(demo, connector, demo.next_start(connector), "annotate", MARKS)
+        review = answer(
+            demo, thread, "review_annotations", result=last_result(demo, thread), comment=COMMENT
+        )
+        candidates = _tool_turn(demo, connector, "find_term_candidates")
+        reviewed = _reviewed(demo, thread, review, project)
+        assert at(candidates, "tool", "inputs", "annotations", "value") == reviewed["annotations"]
+        finish_tool(connector, candidates, {"candidates": ("text", CANDIDATES)})
+        for step_key, outputs in (
+            ("equivalent_terms.embed", {"index": ("derived", index)}),
+            ("equivalent_terms.dense", {"ranking": ("item_refs", fused)}),
+            ("equivalent_terms.lexical", {"ranking": ("item_refs", fused)}),
+            ("equivalent_terms.fuse", {"ranking": ("item_refs", fused)}),
+            ("similar_examples.embed", {"index": ("derived", _index(["ortwin"]))}),
+            ("similar_examples.dense", {"ranking": ("item_refs", similar)}),
+        ):
+            finish_tool(connector, _tool_turn(demo, connector, step_key), outputs)
+        _agent_answers(demo, connector, thread, "plan", PLAN)
+        _propose_example(demo, connector, demo.next_start(connector))
+        _agent_answers(demo, connector, thread, "assistant", "Nothing to change in the process.")
+        report = check_report(demo, thread)
+        _agent_answers(demo, connector, thread, "assess", "The example models the entry.")
+        proposed = str(at(step_outputs(demo, thread, "propose")["result"], "change_set_id"))
+        merge_in_review(demo, thread, proposed, "The example matches the reviewed entry.")
+        done = completed(demo, thread)
+
+    (annotations,) = proposed_from(demo, thread, review)
+    (artifact,) = each(annotations, "items")
+    assert (at(artifact, "kind"), at(artifact, "change")) == ("artifact", "added")
+    saved = as_object(at(item_made(demo, artifact), "definition", "content"))
+    assert saved == reviewed, "the reviewed annotations go to project content as reviewed"
+    slice_outputs = step_outputs(demo, thread, "slice")
+    assert recorded_kinds(slice_outputs) == declared_outputs(MODELLING, "slice")
+    given = str(at(requested(demo, thread, "turn_requested", "propose"), "input"))
+    for passed in (COMMENT, CANDIDATES, PLAN, *(quote for _, quote, _ in MARKS)):
+        assert passed in given, f"propose reads {passed!r}"
+    view = demo.get(f"/content/change-sets/{proposed}")
+    (made,) = each(view, "items")
+    assert (at(made, "kind"), at(view, "change_set", "state")) == ("few_shot_example", "merged")
+    assert (at(report, "change_set_id"), at(report, "status")) == (proposed, CheckStatus.PASSED)
+    assessed = str(at(requested(demo, thread, "turn_requested", "assess"), "input"))
+    assert proposed in assessed, "the assessment reads the proposed change set"
+    assert recorded_kinds(step_outputs(demo, thread, "merge")) == declared_outputs(
+        MODELLING, "merge"
+    )
+    assert at(done, "workflow") == project.library_reference(MODELLING)
+
+
+def _propose_example(
+    demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]
+) -> None:
+    """The modelling agent proposes the entry's model as an accepted example for modelling."""
+    assert at(start, "step_key") == "propose"
+    accept_turn(connector, start)
+    content: JsonValue = {**EXAMPLE.content, "name": "Ortwin Fabelmann, reviewed"}
+    edits: list[JsonValue] = [{"operation": "create", "content": content}]
+    proposed = call(demo, start, "propose_change_set", {"title": "Model Ortwin", "edits": edits})
+    assert proposed["outcome"] == "proposed", proposed
+    finish_agent(connector, start, "Proposed the entry's model as an example.")
+
+
+def _agent_answers(
+    demo: Demo, connector: WebSocketTestSession, thread: str, step_key: str, text: str
+) -> None:
+    """The host runs the step that starts on request, and its agent answers with `text`."""
+    run_step(demo, thread, step_key)
+    start = demo.next_start(connector)
+    assert at(start, "step_key") == step_key
+    accept_turn(connector, start)
+    finish_agent(connector, start, text)
+
+
+def _reviewed(demo: Demo, thread: str, review: int, project: PinnedProject) -> dict[str, JsonValue]:
+    """The annotation set the review answer `review` confirmed, as items store it (without its
+    output kind): the agent's marks on the entry, against the project's label list."""
+    confirmed = as_object(payload_of(demo, thread, review)["result"])
+    reviewed = {key: value for key, value in confirmed.items() if key != "output_kind"}
+    marks = [(at(mark, "label"), at(mark, "quote")) for mark in each(reviewed, "annotations")]
+    versions = (reviewed["document"], reviewed["label_list"])
+    expected = [(label, quote) for _, quote, label in MARKS]
+    assert (marks, versions) == (expected, (demo.entry, project.own("label_list"))), reviewed
+    return reviewed
 
 
 def _tool_turn(demo: Demo, connector: WebSocketTestSession, step_key: str) -> dict[str, JsonValue]:
@@ -209,8 +368,3 @@ def _index(keys: list[str]) -> dict[str, JsonValue]:
         "candidates": [{"key": key} for key in keys],
     }
     return {"kind": "embedding-index/1", "digest": jcs_digest(manifest), "manifest": manifest}
-
-
-def _kinds(outputs: dict[str, dict[str, JsonValue]]) -> dict[str, str]:
-    """Each recorded output's kind, by its name."""
-    return {name: str(at(output, "value_kind")) for name, output in outputs.items()}

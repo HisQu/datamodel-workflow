@@ -90,6 +90,20 @@ def prepare(
     finish_tool(socket, start, {"expanded": ("text_units", units)})
 
 
+def upload_output(
+    world: ApiWorld, start: dict[str, JsonValue], output: str, content: bytes
+) -> JsonValue:
+    """The connector uploads the bulk of a tool turn's output `output` (P-7: a corpus import's
+    documents, an HTML page) to the turn's upload URL; the file as the server keeps it,
+    `{sha256, size_bytes}`, for the output's value."""
+    uploaded = world.client.put(
+        f"{at(start, 'output_upload', 'url')}/{output}",
+        content=content,
+        headers={"Authorization": f"Bearer {at(start, 'output_upload', 'token')}"},
+    )
+    return _ok(uploaded)
+
+
 def finish_tool(
     socket: WebSocketTestSession,
     start: dict[str, JsonValue],
