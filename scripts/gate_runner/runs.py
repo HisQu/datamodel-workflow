@@ -18,8 +18,6 @@ if TYPE_CHECKING:
 RUN_PREFIX: Final = "dmw-gate-"
 # Removal order: containers hold volumes and networks.
 RESOURCE_KINDS: Final = ("container", "volume", "network")
-# With the images built: after the containers that run them (a deploy rehearsal's).
-BUILT_KINDS: Final = (*RESOURCE_KINDS, "image")
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,32 +88,30 @@ def _filters(labels: Mapping[str, str]) -> list[str]:
     return [f"{key}={value}" for key, value in labels.items()]
 
 
-def remove_labelled(
-    docker: str, labels: Mapping[str, str], kinds: Sequence[str] = RESOURCE_KINDS
-) -> list[str]:
-    """Remove exactly what carries every one of the labels, kind by kind; the errors, if any.
+def remove_labelled(docker: str, labels: Mapping[str, str]) -> list[str]:
+    """Remove exactly the containers, volumes and networks that carry every one of the labels,
+    kind by kind; the errors, if any.
 
     Each kind is listed right before its removal: removing a container also removes its
     anonymous volumes."""
     errors: list[str] = []
-    for kind in kinds:
+    for kind in RESOURCE_KINDS:
         removal = ["rm", "--force", "--volumes"] if kind == "container" else [kind, "rm"]
         try:
             if identifiers := docker_lines(docker, *list_command(kind, _filters(labels))):
-                docker_lines(docker, *removal, *dict.fromkeys(identifiers))
+                docker_lines(docker, *removal, *identifiers)
         except GateError as error:
             errors.append(str(error))
     return errors
 
 
-def labelled(
-    docker: str, labels: Mapping[str, str], kinds: Sequence[str] = RESOURCE_KINDS
-) -> tuple[tuple[str, str], ...]:
-    """What still carries every one of the labels: each resource's kind and ID."""
+def labelled(docker: str, labels: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
+    """The containers, volumes and networks that still carry every one of the labels: each one's
+    kind and ID."""
     return tuple(
         (kind, identifier)
-        for kind in kinds
-        for identifier in dict.fromkeys(docker_lines(docker, *list_command(kind, _filters(labels))))
+        for kind in RESOURCE_KINDS
+        for identifier in docker_lines(docker, *list_command(kind, _filters(labels)))
     )
 
 

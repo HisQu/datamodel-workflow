@@ -2,11 +2,12 @@
 
 One installation, and on it one commit's production stack at a time, from that commit's own
 files: its compose files and images, and its own `deploy_setup.py` writing and checking the
-installation, as a deploy of that commit would. Every container, volume, network and built image
-is labelled with the fleet job and the rehearsal as its owner (`labels`), every container capped
-as the job declares (REHEARSAL_CAPS, the fleet's F61); Caddy is published on the host's loopback
-alone. Its end removes what still carries both labels after compose's own down, which a cancel
-can cut. Standard library only, as the deploy scripts.
+installation, as a deploy of that commit would. Every container, volume and network is labelled
+with the fleet job and the rehearsal as its owner (`labels`), and every image it builds with the
+owner alone (`image_labels`); every container is capped as the job declares (REHEARSAL_CAPS, the
+fleet's F61); Caddy is published on the host's loopback alone. Its end removes what still carries
+both labels after compose's own down, which a cancel can cut. Standard library only, as the
+deploy scripts.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from typing import TYPE_CHECKING, Final
 
 from docker_labels import owned
 from gate_runner.common import capture, tool
-from gate_runner.runs import BUILT_KINDS, labelled, remove_labelled
+from gate_runner.runs import labelled, remove_labelled
 from sandbox_runner import SandboxError
 
 if TYPE_CHECKING:
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 OWNER_LABEL: Final = "deploy-rehearse"
+FLEET_JOB_LABEL: Final = "fleet.job"
 CADDY_ROOT: Final = "/data/caddy/pki/authorities/local/root.crt"
 CERTIFICATE_FILE: Final = "caddy-root.crt"
 # A cancel signals the step's processes twice, its process group and then the job's slice (the
@@ -79,13 +81,21 @@ def declared() -> list[dict[str, str | float]]:
 
 
 def labels() -> dict[str, str]:
-    """What the rehearsal labels all it makes with: its fleet job, so the fleet's watch knows its
-    containers, and itself as their owner. Its end removes only what carries both."""
+    """What the rehearsal labels its containers, volumes and networks with: its fleet job, so the
+    fleet's watch knows them and its Docker sweep removes what a killed step left, and itself as
+    their owner. Its end removes only what carries both."""
     job = os.environ.get("FLEET_JOB", "")
     if not job:
         message = "the rehearsal runs as a fleet job: FLEET_JOB names what it makes"
         raise SandboxError(message)
-    return {"fleet.job": job, **owned(OWNER_LABEL)}
+    return {FLEET_JOB_LABEL: job, **owned(OWNER_LABEL)}
+
+
+def image_labels() -> dict[str, str]:
+    """What the images it builds carry: `labels` without the job, whatever exported it. A container
+    inherits its image's labels, so a later job's container from one would carry this job and the
+    fleet would sweep it as this job's leftover (fleet-jobs skill, "Docker"; F126)."""
+    return {key: value for key, value in labels().items() if key != FLEET_JOB_LABEL}
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,18 +148,20 @@ class RehearsalStack:
 
     def end(self) -> Ended:
         """The stack gone on every way out, its caller ignoring stops: compose's down with its
-        volumes and built images, then whatever still carries the rehearsal's labels, kind by
-        kind, should that down have been cut or failed, again while a removal failed
-        (END_PASSES); what is left after them. The removals' errors are in logs/end-down.log."""
+        volumes and built images, then the containers, volumes and networks that still carry the
+        rehearsal's labels, kind by kind, should that down have been cut or failed, again while a
+        removal failed (END_PASSES); what is left after them. A built image a cut down left stays
+        as the host's cache, as the fleet keeps images. The removals' errors are in
+        logs/end-down.log."""
         down_exit = self.down("end-down", volumes=True)
         owned_labels = labels()
         for _ in range(END_PASSES):
-            errors = remove_labelled("docker", owned_labels, BUILT_KINDS)
+            errors = remove_labelled("docker", owned_labels)
             if not errors:
                 break
             with (self.logs / "end-down.log").open("a", encoding="utf-8") as log:
                 log.write("".join(f"{error}\n" for error in errors))
-        return Ended(down_exit, labelled("docker", owned_labels, BUILT_KINDS))
+        return Ended(down_exit, labelled("docker", owned_labels))
 
     def trust_caddy(self, results: Path) -> Path:
         """Caddy's root certificate in the results, and trusted by this step's requests."""
@@ -181,9 +193,10 @@ def tree(commit: str, folder: Path) -> Path:
 
 
 def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
-    """A compose file over the tree's own that labels every service, built image, volume and
-    network it makes with the rehearsal's labels, so the fleet can prove the containers are its
-    job's and the end finds them all; caps each service as the job declares (REHEARSAL_CAPS),
+    """A compose file over the tree's own that labels every service, volume and network it makes
+    with the rehearsal's labels, so the fleet can prove the containers are its job's and the end
+    and the fleet's sweep find them all, and every image it builds with the owner alone
+    (image_labels); caps each service as the job declares (REHEARSAL_CAPS),
     refusing a commit whose own limits differ, so the rehearsal never runs other limits than the
     deploy; and publishes Caddy on the host's loopback alone: a rehearsal is no server."""
     configured = capture([*compose, "config", "--format", "json"])
@@ -200,14 +213,17 @@ def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
         raise SandboxError(message)
     http_port, https_port = ports
     owned_labels = [f'{key}: "{value}"' for key, value in labels().items()]
+    built_labels = [f'{key}: "{value}"' for key, value in image_labels().items()]
     lines = ["services:"]
     for name, service in services.items():
         caps = REHEARSAL_CAPS[name]
         lines += [f"  {name}:", "    labels:", *(f"      {label}" for label in owned_labels)]
         lines += [f"    mem_limit: {caps.memory_mib}m", f"    cpus: {caps.cpus}"]
-        # The images it builds carry the labels too: the fleet's sweep removes containers only.
+        # The images it builds carry their owner, never the job: a container inherits its
+        # image's labels, and the fleet's Docker sweep removes the containers, networks and
+        # volumes a job no longer on the host left with its fleet.job. Images are never swept.
         if "build" in service:
-            lines += ["    build:", "      labels:", *(f"        {label}" for label in owned_labels)]
+            lines += ["    build:", "      labels:", *(f"        {label}" for label in built_labels)]
         if name == "caddy":
             lines += [
                 "    ports: !override",

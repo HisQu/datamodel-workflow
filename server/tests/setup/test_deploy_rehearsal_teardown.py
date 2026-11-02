@@ -134,14 +134,24 @@ def _blocks(text: str, section: str) -> dict[str, list[str]]:
     return entries
 
 
-# Spec: the same item: every resource the rehearsal makes carries its job and its owner, its
-# networks and volumes too; a volume or network it does not make (external) is left alone.
-def test_the_stack_labels_every_volume_and_network_it_makes(
+# Spec: the same item: every container, volume and network the rehearsal makes carries its job
+# and its owner; a volume or network it does not make (external) is left alone. The fleet owner,
+# 2 Nov 2026 (F126; fleet-jobs skill, "Docker"): an image it builds carries the owner only,
+# never `fleet.job`, which a later job's container from it would inherit and the fleet's sweep
+# would then remove as this job's leftover.
+def test_the_stack_labels_all_it_runs_and_stores_and_its_images_by_owner_only(
     stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     caps = stack_module.REHEARSAL_CAPS
+    built = {"web", "server"}
     configured = {
-        "services": {name: {"image": f"{name}:fictional"} for name in caps},
+        "services": {
+            name: {
+                "image": f"{name}:fictional",
+                **({"build": {"context": "."}} if name in built else {}),
+            }
+            for name in caps
+        },
         "volumes": {
             "mongo-data": {"name": "rehearsal_mongo-data"},
             "server-data": {"name": "rehearsal_server-data"},
@@ -165,7 +175,14 @@ def test_the_stack_labels_every_volume_and_network_it_makes(
     owned = ["labels:", f"fleet.job: {JOB}", "dmw.owner: deploy-rehearse"]
     assert _blocks(text, "volumes") == {"mongo-data": owned, "server-data": owned}
     assert _blocks(text, "networks") == {"dmw": owned}
-    assert all(lines[:3] == owned for lines in _blocks(text, "services").values())
+    services = _blocks(text, "services")
+    assert all(lines[:3] == owned for lines in services.values())
+    images = {
+        name: lines[lines.index("build:") + 1 :]
+        for name, lines in services.items()
+        if "build:" in lines
+    }
+    assert images == {name: ["labels:", "dmw.owner: deploy-rehearse"] for name in built}
 
 
 class FakeDocker:
@@ -182,12 +199,14 @@ class FakeDocker:
         self.left = left
         self.stuck = stuck
         self.cut = dict(cut or {})
+        self.listed: list[str] = []
         self.filters: list[tuple[str, ...]] = []
         self.removed: list[tuple[str, tuple[str, ...]]] = []
 
     def __call__(self, _docker: str, *argv: str) -> list[str]:
         if "--filter" in argv:
             kind = "container" if argv[0] == "ps" else argv[0]
+            self.listed.append(kind)
             self.filters.append(tuple(argv[i + 1] for i, a in enumerate(argv) if a == "--filter"))
             return list(self.left.get(kind, []))
         kind = "container" if argv[0] == "rm" else argv[0]
@@ -212,7 +231,8 @@ def stack(stack_module: ModuleType, tmp_path: Path) -> object:
 
 # Spec: the same item: when the stack's own `compose down` was cut (as the fleet's second
 # SIGTERM cuts it), the end removes what still carries both the job's and the owner's labels,
-# containers first and built images last, and names nothing else.
+# containers first, and names nothing else. Images it leaves to compose's `--rmi local` and the
+# hosts' caches: they carry no job, and the fleet never sweeps them (F126).
 def test_the_end_removes_what_still_carries_the_jobs_labels(
     stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -223,11 +243,8 @@ def test_the_end_removes_what_still_carries_the_jobs_labels(
     ended = stack.end()  # type: ignore[attr-defined]
 
     assert (ended.down_exit, ended.left) == (130, ())
-    assert docker.removed == [
-        ("volume", ("rehearsal_mongo-data",)),
-        ("network", ("5f1e",)),
-        ("image", ("9a",)),
-    ]
+    assert docker.removed == [("volume", ("rehearsal_mongo-data",)), ("network", ("5f1e",))]
+    assert "image" not in docker.listed
     assert docker.filters
     assert all(set(OWNED) <= set(filters) for filters in docker.filters)
 
@@ -252,14 +269,14 @@ def test_the_end_names_what_it_could_not_remove(
 def test_removals_the_fleets_signals_cut_are_finished_by_a_later_pass(
     stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch, cuts: int
 ) -> None:
-    docker = FakeDocker({"image": ["9a"]}, cut={"image": cuts})
+    docker = FakeDocker({"volume": ["rehearsal_mongo-data"]}, cut={"volume": cuts})
     monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
     monkeypatch.setattr(stack_module, "logged", lambda *_args: 0)
 
     ended = stack.end()  # type: ignore[attr-defined]
 
     assert ended.left == ()
-    assert docker.removed == [("image", ("9a",))] * (cuts + 1)
+    assert docker.removed == [("volume", ("rehearsal_mongo-data",))] * (cuts + 1)
 
 
 class FakeStack:
