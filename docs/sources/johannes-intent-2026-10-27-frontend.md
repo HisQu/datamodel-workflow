@@ -1888,6 +1888,14 @@ document's annotations (10300058) come from the RG seed, a run recorded on 20 Oc
 
 > Can we clear that out then, the seed should not have failed old runs in it
 
+With a screenshot of the run graph (Graph, Liste, Alle Eingaben aufklappen; "1 Unter-Workflow Prepare the entry,
+Fehlgeschlagen" with "RG abbreviations → table · Artefakt → 1.1 Werkzeugschritt Expand abbreviations,
+expand_abbreviations, kein Embedding-Modell → expanded · Texteinheiten", wired into "2 Agentenschritt Annotate the
+entry for modelling", which also reads Corpus description, Annotation guideline and the RG labels):
+
+> ok here are some weird things still.
+> -> the expanded abbreviations feed into annotate the entry when i would have expected them to feed into the findign of  the few shot examples, maybei  am missremembering things. but this was to be the buildout of an equivalent Workflow to the v1 mostly with upgrades and some cut of redundancies no?
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
