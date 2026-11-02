@@ -188,12 +188,15 @@ class ResultAcceptances:
                 "Only a curator of the result's curation scope accepts or rejects it.",
                 details={"extraction": str(source)},
             )
+        decision_key = f"{thread.thread_id}:{answer_key}"
+        if kind is CurationDecisionKind.ACCEPT:
+            await self._knowledge.require_checks_pass([source], answer_key=decision_key)
         await self._knowledge.decide(
             source,
             kind=kind,
             comment=(comment or "").strip(),
             curator=actor,
-            answer_key=f"{thread.thread_id}:{answer_key}",
+            answer_key=decision_key,
         )
 
     async def _decide_assembly(  # noqa: PLR0913 - keyword-only facts of one answer
@@ -230,13 +233,17 @@ class ResultAcceptances:
                     "Only a curator of the result's curation scope accepts or rejects it.",
                     details={"extraction": str(source)},
                 )
+        decision_key = f"{thread.thread_id}:{answer_key}"
+        if kind is CurationDecisionKind.ACCEPT:
+            # Every part in one call: a contradiction across parts shows only in their union.
+            await self._knowledge.require_checks_pass(sources, answer_key=decision_key)
         for source in sources:
             await self._knowledge.decide(
                 source,
                 kind=kind,
                 comment=(comment or "").strip(),
                 curator=actor,
-                answer_key=f"{thread.thread_id}:{answer_key}",
+                answer_key=decision_key,
             )
 
     async def _require_current(self, loaded: LoadedThread, assembly: AboxBatchContent) -> None:

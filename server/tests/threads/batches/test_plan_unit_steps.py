@@ -15,10 +15,10 @@ import pytest
 
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.public.process import AboxBatchContent, ArtifactContent, StepContent
-from dmw.data import CurationDecisionKind
+from dmw.data import CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
@@ -280,6 +280,11 @@ def _assembly(world_path: tuple[ThreadEntry, ...]) -> AboxBatchContent:
     raise AssertionError(msg)
 
 
+def _key(reference: str) -> ResultKey:
+    ref = ThreadEntryRef.parse(reference)
+    return ResultKey(ref.thread_id, ref.entry_number, 0)
+
+
 async def test_one_entry_runs_its_unit_as_a_sub_run_then_assembles_and_decides_once(
     processes_world: World,
 ) -> None:
@@ -325,19 +330,14 @@ async def test_one_entry_runs_its_unit_as_a_sub_run_then_assembles_and_decides_o
     await _decide(world, thread, request, "accept")
     assert len(world.knowledge.decided) == 1, "one decision for the one result"
     (key, (kind, curator, _)) = next(iter(world.knowledge.decided.items()))
-    assert key.startswith(str(unit))
+    assert key == str(_key(assembly.part_outputs[0]))
     assert (kind, curator) == (CurationDecisionKind.ACCEPT, str(CURATOR))
+    assert world.knowledge.checked == [(key,)], "checked once before it was accepted"
 
 
-async def test_a_split_vita_resumes_without_repeating_calls_and_refuses_a_stale_part(
-    processes_world: World,
-) -> None:
-    """A vita split in two: each part is reviewed in its sub-Run, the second made from the
-    first. A stop between them repeats no completed call. Once the first part's review
-    changes after the assembly, neither it nor the part made from it is current: accepting
-    is refused, and a new assembly is not complete."""
-    world = processes_world
-    world.curation.curators.add(CURATOR)
+async def _split_vita_with_a_stop(world: World) -> tuple[ThreadId, ThreadId, ThreadId, int]:
+    """Runs a split vita to its review, with a stop after the first part's call: the Run,
+    both parts' sub-Runs and the waiting vita review."""
     await _corpus(world, LONG)
     pipeline, version = await _extraction(world)
     async with connected(world, features=[TOOL_RUNS]) as socket:
@@ -366,6 +366,19 @@ async def test_a_split_vita_resumes_without_repeating_calls_and_refuses_a_stale_
         await _confirm(world, u2, "review", ("extract", "result"))
         request = await _waiting(world, thread, "review_vita")
         await settle(world, socket)
+    return thread, u1, u2, request
+
+
+async def test_a_split_vita_resumes_without_repeating_calls_and_refuses_a_stale_part(
+    processes_world: World,
+) -> None:
+    """A vita split in two: each part is reviewed in its sub-Run, the second made from the
+    first. A stop between them repeats no completed call. Once the first part's review
+    changes after the assembly, neither it nor the part made from it is current: accepting
+    is refused, and a new assembly is not complete."""
+    world = processes_world
+    world.curation.curators.add(CURATOR)
+    thread, u1, u2, request = await _split_vita_with_a_stop(world)
 
     for unit in (u1, u2):
         requests = [
@@ -378,7 +391,18 @@ async def test_a_split_vita_resumes_without_repeating_calls_and_refuses_a_stale_
         if isinstance(e.payload, ToolTurnRequestedPayload) and e.payload.step_key == "run_units"
     ]
     assert len(run_requests) == 1, "the step's batch was found again, not started again"
-    assert _assembly(await _path(world, thread)).complete
+    assembled = _assembly(await _path(world, thread))
+    assert assembled.complete
+    parts = tuple(str(_key(reference)) for reference in assembled.part_outputs)
+    assert len(parts) == 2
+
+    # Accepting checks both parts together, once, and a blocked check decides nothing.
+    world.knowledge.failing_checks.add(parts[1])
+    with pytest.raises(DmwError) as blocked:
+        await _decide(world, thread, request, "accept")
+    assert blocked.value.code is ErrorCode.ACCEPTANCE_BLOCKED_BY_CHECKS
+    assert world.knowledge.checked == [parts], "one check of the parts' union"
+    assert not world.knowledge.decided
 
     # The first part's review is given again after the assembly: a new final output.
     await _request(world, u1, "review")
@@ -387,6 +411,7 @@ async def test_a_split_vita_resumes_without_repeating_calls_and_refuses_a_stale_
         await _decide(world, thread, request, "accept")
     assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
     assert not world.knowledge.decided, "nothing is accepted from a stale assembly"
+    assert world.knowledge.checked == [parts], "a stale assembly is refused before checks"
 
     await _request(world, thread, "assemble")
     await wait_until(
