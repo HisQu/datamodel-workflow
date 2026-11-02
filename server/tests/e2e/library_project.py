@@ -88,6 +88,13 @@ def _artifact(name: str, schema: str, content: JsonValue) -> dict[str, JsonValue
     }
 
 
+def _starter(file_name: str) -> dict[str, JsonValue]:
+    """A copy of a library artifact a new project starts from (F16), as the API takes it."""
+    stored = json.loads((LIBRARY_ITEMS / "artifacts" / file_name).read_text(encoding="utf-8"))
+    assert isinstance(stored, dict)
+    return _artifact(str(stored["name"]), str(stored["schema"]), stored["content"])
+
+
 VOCABULARY: Final = own_item(
     "",
     9,
@@ -169,12 +176,7 @@ OWN_ITEMS: Final = (
             {"vocabularies": [{"name": "Fictional taxonomy", "artifact": VOCABULARY.item_id}]},
         ),
     ),
-    own_item(
-        "segmentation_rules",
-        6,
-        json.loads((LIBRARY_ITEMS / "artifacts" / "segmentation-rules.json").read_text("utf-8"))
-        | {"derived_from": []},
-    ),
+    own_item("segmentation_rules", 6, _starter("segmentation-rules.json")),
     own_item(
         "ontology_conventions",
         11,
@@ -319,11 +321,11 @@ def pinned_project(world: ApiWorld, library_id: str) -> PinnedProject:
     api = DmwApiClient(TestClientTransport(world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     unbound: list[JsonValue] = [
-        *({"operation": "create", "content": item.model_dump(mode="json")} for item in MODEL),
-        *(
-            {"operation": "create", "item_id": item.item_id, "content": item.content}
-            for item in (VOCABULARY, EXAMPLE)
-        ),
+        {"operation": "create", "content": item.model_dump(mode="json")} for item in MODEL
+    ]
+    unbound += [
+        {"operation": "create", "item_id": item.item_id, "content": item.content}
+        for item in (VOCABULARY, EXAMPLE)
     ]
     bindings = pin_library(
         world,
