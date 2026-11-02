@@ -30,13 +30,15 @@ from tests.api.library_extraction import (
     pin_library,
     prompt_item,
 )
+from tests.api.routes.data.test_instance_data_routes import MODEL
 from tests.content.ontology_releases.test_prepare_release import TARGET
 from tests.e2e.acceptance_demo import Demo, start_run
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 from tests.seed.seed_files import SKOS, run_seed_tool
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import at, each
+from tests.support import at
+from tests.threads.fictional_threads import LABELS
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -118,6 +120,7 @@ EXAMPLE: Final = own_item(
 )
 """The project's one accepted example for modelling, which "Select similar examples" ranks."""
 OWN_ITEMS: Final = (
+    own_item("label_list", 12, LABELS.model_dump(mode="json")),
     prompt_item(
         "corpus_description",
         _own_id(1),
@@ -267,7 +270,7 @@ def run_shipped_tool(
     outputs = tool["outputs"]
     assert isinstance(inputs, dict)
     assert isinstance(outputs, dict)
-    request: JsonValue = {
+    request: dict[str, object] = {
         "inputs": {name: at(value, "value") for name, value in inputs.items()},
         "parameters": tool.get("parameters") or {},
     }
@@ -309,42 +312,30 @@ class PinnedProject:
 
 
 def pinned_project(world: ApiWorld, library_id: str) -> PinnedProject:
-    """Bind the world's project to the seeded library: its own items for the roles, the label
-    list it holds already for `label_list`, and every library Workflow but those
-    `EXCLUDED`."""
+    """Bind the world's project to the seeded library in one reviewed change set: the
+    fictional model and the project's own items for the roles, and every library Workflow
+    but those `EXCLUDED`. The world's own Workflow and its model stay in their open change set
+    (`publish_workflow`), so the model is merged here, as `bind_library` does."""
     api = DmwApiClient(TestClientTransport(world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
-    held = world.client.get(
-        f"/api/projects/{world.project_id}/content/items", headers=world.headers
-    )
-    assert held.status_code == 200, held.text
-
-    def only(kind: str) -> str:
-        (item_id,) = (
-            str(at(item, "item_id"))
-            for item in each(held.json(), "items")
-            if at(item, "kind") == kind
-        )
-        return item_id
-
     unbound: list[JsonValue] = [
-        {"operation": "create", "item_id": item.item_id, "content": item.content}
-        for item in (VOCABULARY, EXAMPLE)
+        *({"operation": "create", "content": item.model_dump(mode="json")} for item in MODEL),
+        *(
+            {"operation": "create", "item_id": item.item_id, "content": item.content}
+            for item in (VOCABULARY, EXAMPLE)
+        ),
     ]
-    held_roles = {"label_list": only("label_list")}
     bindings = pin_library(
         world,
         library_id,
         OWN_ITEMS,
         workflows=[item for item in library_workflows() if item not in EXCLUDED],
-        bound=held_roles,
         edits=unbound,
     )
     demo = Demo(
         world, api, world.project_id, str(bindings["corpus_version"]), str(bindings["subject"])
     )
-    roles = held_roles | {item.role: item.item_id for item in OWN_ITEMS}
-    return PinnedProject(demo, library_id, roles)
+    return PinnedProject(demo, library_id, {item.role: item.item_id for item in OWN_ITEMS})
 
 
 @contextmanager

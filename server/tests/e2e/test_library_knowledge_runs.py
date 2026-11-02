@@ -62,7 +62,7 @@ RUNS: Final = {EXTRACTION, ACCEPT, CORRECT, RELEASE}
 """The library Workflows the tests below run, one each."""
 ORTWIN: Final = 'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .'
 CORRECTED_NAME: Final = "Ortwin Fabelmann der Ältere"
-METADATA: Final[JsonValue] = {
+METADATA: Final[dict[str, JsonValue]] = {
     "title": "Fictional register, first release",
     "licence": "CC-BY-4.0",
     "description": "Invented clerics.",
@@ -132,7 +132,7 @@ def test_correct_knowledge_data_corrects_a_result_and_keeps_its_individuals(
     forked = demo.post(
         f"/threads/{base_thread}/fork",
         {
-            "at_entry": at(base, "facts", "generation", "result_entry"),
+            "at_entry": int(str(at(base, "facts", "generation", "result_entry"))),
             "title": "Correct knowledge data",
             "bindings": {**bindings, "content_version": demo.latest()},
             "workflow": project.library_reference(CORRECT),
@@ -194,7 +194,7 @@ def test_release_the_knowledge_data_releases_and_publishes_the_confirmed_request
     (release,) = released.values()
     assert (at(release, "value", "version"), at(release, "value", "title")) == (
         1,
-        METADATA["title"],  # type: ignore[index]
+        METADATA["title"],
     )
     published = step_outputs(demo, thread, "publish")
     assert recorded_kinds(published) == declared_outputs(RELEASE, "publish")
@@ -250,9 +250,9 @@ def _request(value: JsonValue) -> JsonValue:
     }
 
 
-def _renamed(statement: JsonValue) -> JsonValue:
+def _renamed(statement: object) -> JsonValue:
     """The statement with Ortwin's corrected name."""
-    triples = [
+    triples: list[JsonValue] = [
         str(triple).replace('"Ortwin Fabelmann"', f'"{CORRECTED_NAME}"')
         for triple in each(statement, "triples")
     ]

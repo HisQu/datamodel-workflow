@@ -140,7 +140,9 @@ def test_improve_this_process_merges_the_described_label_list_change(
         "examples": ["cleric"],
         "ontology_terms": [],
     }
-    changed: JsonValue = {**labels, "labels": [*each(labels, "labels"), office]}
+    existing = labels["labels"]
+    assert isinstance(existing, list)
+    changed: JsonValue = {**labels, "labels": [*existing, office]}
     request = "The annotators should also mark offices, such as cleric."
     edit: JsonValue = {
         "operation": "replace",
