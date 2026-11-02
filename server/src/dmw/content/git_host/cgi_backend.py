@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.git_host.git_processes import git_process_environment
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -22,18 +22,6 @@ if TYPE_CHECKING:
 
 _READ_SIZE: Final = 65536
 _HEADER_LIMIT: Final = 16384
-_INHERITED_ENVIRONMENT: Final = (
-    "PATH",
-    "SYSTEMROOT",
-    "SystemRoot",
-    "WINDIR",
-    "COMSPEC",
-    "TEMP",
-    "TMP",
-    "TMPDIR",
-    "LANG",
-    "LC_ALL",
-)
 _FORWARDED_HEADERS: Final = frozenset({"content-type", "cache-control", "expires", "pragma"})
 
 
@@ -176,14 +164,6 @@ async def _kill(process: asyncio.subprocess.Process, *tasks: asyncio.Task[object
             task.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await task
-
-
-def git_process_environment() -> dict[str, str]:
-    """What a `git` child process of the server gets: the few variables it needs to run, and
-    no system configuration."""
-    environment = {name: os.environ[name] for name in _INHERITED_ENVIRONMENT if name in os.environ}
-    environment["GIT_CONFIG_NOSYSTEM"] = "1"
-    return environment
 
 
 def _environment(request: BackendRequest) -> dict[str, str]:
