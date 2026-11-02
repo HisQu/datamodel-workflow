@@ -40,7 +40,7 @@ from gate_runner import fleet
 from gate_runner.common import run, tool
 from sandbox_runner import SandboxError, accounts, seeds
 from sandbox_runner import job as sandbox_job
-from sandbox_runner.job_body import JobStopped, new_summary, run_step, stop_at
+from sandbox_runner.job_body import JobStopped, ignore_stops, new_summary, run_step, stop_at
 from sandbox_runner.stack import own_environment
 
 if TYPE_CHECKING:
@@ -83,8 +83,8 @@ def submit(arguments: argparse.Namespace) -> int:
     if cli is None:
         _say("No fleet CLI: set FLEET_CLI or put `fleet` on PATH.")
         return 1
-    if not os.environ.get("FLEET_OWNER"):
-        _say("Set FLEET_OWNER to your own thread (fleet-jobs skill): the hold is yours to end.")
+    if (owner := fleet.owner()) is None:
+        _say("Set FLEET_OWNER to your own thread, or submit from it: the hold is yours to end.")
         return 1
     if arguments.stage and not arguments.from_commit:
         _say("--stage stages a world on the old stack: name its commit with --from.")
@@ -128,7 +128,7 @@ def submit(arguments: argparse.Namespace) -> int:
             "ram_gb": fleet.holding(OWN_RAM_GB, containers),
         },
         "inputs": inputs,
-        "owner": os.environ["FLEET_OWNER"],
+        "owner": owner,
     }
     job_id = fleet.submit(cli, spec)
     if job_id is None:
@@ -171,10 +171,14 @@ def hold(arguments: argparse.Namespace) -> int:
             try:
                 outcome = _rehearse(stack, arguments, folder, results, summary)
             finally:
-                summary["down_exit"] = stack.down("end-down", volumes=True)
-            if summary["down_exit"] != 0:
-                message = "the stack didn't go down; see logs/end-down.log"
-                raise SandboxError(message)
+                # From here the step only tears down: a cancel arriving now cuts nothing.
+                ignore_stops()
+                ended = stack.end()
+                summary["down_exit"] = ended.down_exit
+                if ended.left:
+                    left = ", ".join(f"{kind} {identifier}" for kind, identifier in ended.left)
+                    message = f"the stack didn't go down: {left}"
+                    raise SandboxError(message)  # noqa: B012 - a stack left up outranks the rest
             return outcome
 
     return run_step(results / SUMMARY_FILE, summary, SETUP_MINUTES, body)
