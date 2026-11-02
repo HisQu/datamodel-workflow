@@ -68,9 +68,9 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
     """0.4 and L-C: the agent asks again, word for word, a question the data model has. The
-    consolidation names that question, keeps the candidate apart and changes nothing; the
-    sub-Workflow has no merge, so the curator's merge request leaves the change set open for
-    the Workflow that nests it."""
+    consolidation names that question, keeps the candidate apart and changes nothing. The
+    person confirms the questions; the sub-Workflow has no merge, so it exports the change set
+    still open, for the Workflow that nests it to merge (Modelling mode's step 12)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     asked = _ask_persons(library_world, project)
     demo = project.demo
@@ -79,8 +79,8 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
         go_live(demo, thread)
         change_set = _draft(project, connector, "draft", [PERSONS, BENEFICE])
         consolidated = _consolidate(project, connector, thread, "", tmp_path)
-        proposed_head = str(at(step_outputs(demo, thread, "draft")["result"], "head"))
-        merge_in_review(demo, thread, change_set, "Both stay apart for now.", step_key="review")
+        drafted = step_outputs(demo, thread, "draft")["result"]
+        answer(demo, thread, "review", result=drafted, comment="Both stay apart for now.")
         done = completed(demo, thread)
 
     given = input_text(requested(demo, thread, "turn_requested", "draft"))
@@ -94,9 +94,10 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
     assert (at(new, "consolidation"), at(new, "check_status")) == ("new", CheckStatus.NOT_CHECKED)
     assert [at(link, "ref") for link in consolidated.matches] == [asked], "the flag links it"
     review = demo.api.review(change_set).review
-    assert str(review.head) == proposed_head, "consolidating changed nothing in the change set"
+    assert str(review.head) == at(drafted, "head"), "consolidating changed nothing in it"
     view = demo.get(f"/content/change-sets/{change_set}")
-    assert at(view, "change_set", "state") != "merged", "Draft the questions merges nothing"
+    assert at(view, "change_set", "state") == "open", "Draft the questions merges nothing"
+    assert at(step_outputs(demo, thread, "review")["result"], "change_set_id") == change_set
     texts = [
         str(at(item_made(demo, item), "competency_question", "question"))
         for item in each(view, "items")
@@ -112,11 +113,12 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
 def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """0.4, Competency questions: the research intent, the nested Draft the questions, then
-    the merge. The agent reads the intent from the Run. A candidate worded like the data
-    model's question is flagged as a possible duplicate and never merged into it: the curator
-    keeps both, and the merge saves two questions of their own beside it, each in plain
-    language and not checked."""
+    """0.4, Competency questions: the research intent, the nested Draft the questions, then the
+    curators' review and the merge (the review is the one step 0.4's root lacks: the nested
+    review only confirms, as Modelling mode merges the questions with the model). The agent
+    reads the intent from the Run. A candidate worded like the data model's question is flagged
+    as a possible duplicate and never merged into it: the curator keeps both, and the merge
+    saves two questions of their own beside it, each in plain language and not checked."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     asked = _ask_persons(library_world, project)
     demo = project.demo
@@ -128,8 +130,10 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
             project, connector, "questions.draft", [REWORDED, BENEFICE], request=REQUEST
         )
         consolidated = _consolidate(project, connector, thread, "questions.", tmp_path)
+        drafted = step_outputs(demo, thread, "questions.draft")["result"]
+        answer(demo, thread, "questions.review", result=drafted, comment="Both are needed.")
         reason = "Named and asked are two questions."
-        merge_in_review(demo, thread, change_set, reason, step_key="questions.review")
+        merge_in_review(demo, thread, change_set, reason, step_key="review")
         done = completed(demo, thread)
 
     worded = consolidated.question(REWORDED)
