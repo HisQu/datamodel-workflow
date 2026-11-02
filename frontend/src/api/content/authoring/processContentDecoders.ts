@@ -127,6 +127,7 @@ const WORKFLOW_KEPT_READERS = {
   theme: (theme: unknown) => readOneOf({ theme }, "theme", WORK_AREAS),
   translations: decodeTranslations,
   outcome_conditions: (conditions: unknown) => readArray(conditions, "outcome conditions", decodeOutcomeCondition),
+  proven: (proven: unknown) => readBoolean({ proven }, "proven"),
 } satisfies WorkflowKeptReaders;
 
 export function decodeWorkflowContent(content: JsonObject): WorkflowContent {

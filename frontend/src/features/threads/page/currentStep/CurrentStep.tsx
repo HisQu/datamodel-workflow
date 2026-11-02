@@ -16,6 +16,7 @@ import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../prepare";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText, reasonText } from "../../stepPlans/planText";
+import { usePromptParts } from "../../stepPlans/usePromptParts";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
@@ -51,7 +52,7 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, runner, draft, earlier }: CurrentStepProps) {
   const { t } = useTranslation();
-  const { overview, viewerIsHost, openTurn, stepName, currentStep: section } = useThreadContext();
+  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [editing, setEditing] = useState(false);
@@ -64,6 +65,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
     if (addressedHere) section.current?.scrollIntoView({ block: "start" });
   }, [addressedHere, section]);
   const { current, values: runValues, plan: draftPlan, pending: draftPending } = draft;
+  // What an agent step's prompt fills itself, before it runs (F148): as its run would fill it with the typed values.
+  const agentStep = current !== null && focus.plans.get(current.stepKey)?.stepKind === "agent" && current.state !== "running";
+  const parts = usePromptParts(threadId, agentStep ? current.stepKey : null, runValues, overview.lastEntryNumber);
   if (current === null) {
     return null;
   }
@@ -117,6 +121,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
 
   const kind = summary === null ? null : stepKindOfDefinition(summary.kind);
+  const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.text !== null).length ?? 0;
+  // Stopped before this agent step (O4), it waits for Run: what it will send is shown open, to review first.
+  const stopped = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready";
 
   return (
     <section
@@ -150,11 +157,11 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               <PlannedInputsList inputs={inputs.asked} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
               {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
               {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}
-              {inputs.folded.length === 0 && plan.prompt === null ? null : (
-                <details>
-                  <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount })}</summary>
+              {inputs.folded.length === 0 && plan.prompt === null && parts === null ? null : (
+                <details open={stopped}>
+                  <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount + filledParts })}</summary>
                   <div className="mt-2">
-                    <PlannedInputsList prompt={plan.prompt} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
+                    <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
                   </div>
                 </details>
               )}

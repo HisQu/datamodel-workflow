@@ -1,4 +1,4 @@
-import { useCallback, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useContext, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
@@ -7,6 +7,7 @@ import { promptSections } from "../context/stepContext";
 import type { GraphNode } from "../model/workflowGraph";
 import { cardDetails, type DetailContext, type DetailValue } from "./detailLines";
 import { ArtifactLinksOf } from "./NodeControls";
+import { RunStepDetails } from "./runStepDetails";
 
 /**
  * An open card's settings (P-14; design D14): readable lines in a block of fixed height
@@ -17,6 +18,8 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
   const { t } = useTranslation();
   const sections = usePromptSections(node.kind === "step" && node.step?.definition.kind === "agent" ? node.step.definition.prompt : null);
   const lines = cardDetails(node, { ...context, promptSections: sections }, t);
+  // On the run graph, the step's own part of its Run (F148).
+  const runDetails = useContext(RunStepDetails);
   return (
     <div className="app-flow-details nodrag nopan nowheel" style={style}>
       {node.kind === "artifact" ? (
@@ -42,6 +45,7 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
           </div>
         ))}
       </dl>
+      {runDetails === null || node.kind !== "step" || node.progressKey === null ? null : runDetails(node.progressKey)}
     </div>
   );
 }

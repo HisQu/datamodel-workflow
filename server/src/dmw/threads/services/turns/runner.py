@@ -386,8 +386,7 @@ class Runner:
         )
 
     async def prompt_parts(self, loaded: LoadedThread, plan: TurnPlan) -> PromptParts:
-        """What an agent step's turn would fill its prompt with now (F148), prepared as
-        `turn_draft` prepares it; nothing is recorded."""
+        """What an agent step's turn would fill its prompt with now (F148); records nothing."""
         return await self._parts.builder.prompt_parts(
             loaded.view, loaded.outline, loaded.path, plan
         )
