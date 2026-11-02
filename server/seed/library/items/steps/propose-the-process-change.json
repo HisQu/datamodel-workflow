@@ -34,7 +34,7 @@
   "placeholders": {
     "request": {"input": "request", "source": "input"}
   },
-  "prompt": "01a18c14-ba5b-74ac-8cf6-d8d90fa233c2@d5dd86f87d1301e700eaccc5db98f06b4f78da64",
+  "prompt": "01a18c14-ba5b-74ac-8cf6-d8d90fa233c2@36f22a01a7c4836b8b1e7f9ab74bec3617676f89",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},

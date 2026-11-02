@@ -1,9 +1,10 @@
-"""What a person's answer to a `release_part` step must hold (ADR-0026 slice 3b). Pure checks:
-the Thread's conversation records the answer only after them.
+"""What a person's answer to a `release_part` step must hold (ADR-0026 slice 3b). The Thread's
+conversation records the answer only after these checks.
 
 The answer is the whole release request with the step's own part filled. A part after the
 first keeps what the request so far holds, so the release step later reads one request whose
-every part was chosen by the step that owns it.
+every part was chosen by the step that owns it. Its form is checked here alone; whether the
+release may go where the `where` part sends it is module D's to say.
 """
 
 from __future__ import annotations
@@ -25,8 +26,10 @@ from dmw.threads.domain.turn_entries import ToolValueOutput
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.kernel.ids import ProjectId
     from dmw.threads.domain.entries import HumanStepRequestedPayload
     from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
 
 RELEASE_PART_RESPONSE: Final = "release_part"
 
@@ -77,6 +80,25 @@ def release_part_result(
         value=value,
         digest=jcs_digest(value),
     )
+
+
+async def require_destination(
+    request: HumanStepRequestedPayload,
+    answer: ToolValueOutput,
+    project_id: ProjectId,
+    releases: KnowledgeReleases | None,
+) -> None:
+    """A `where` answer that sends the release to ResearchSpace too, refused now if module D
+    says the project's releases can't go there, so no release is made only for its
+    publication to fail (O1 of the library proof, 2 Nov). `answer` passed
+    `release_part_result`."""
+    if ReleasePart(str(request.response.get("part"))) is not ReleasePart.WHERE:
+        return
+    if not ReleaseRequestValue.model_validate(answer.value).publish_to_researchspace:
+        return
+    if releases is None:
+        raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Releases are not connected.")
+    await releases.require_publishing(project_id)
 
 
 def _part_problems(
