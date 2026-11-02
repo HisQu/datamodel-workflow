@@ -78,6 +78,16 @@ def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
         release_test_database(settings)
 
 
+def _requested_after(demo: Demo, thread_id: str, copied: int) -> list[object]:
+    """Turns the fork requested itself, after the history it copied."""
+    kinds = {"turn_requested", "tool_turn_requested"}
+    return [
+        entry
+        for entry in entries(demo, thread_id)[copied:]
+        if at(entry, "payload", "kind") in kinds
+    ]
+
+
 def _modelled(demo: Demo, connector: WebSocketTestSession) -> str:
     """Script step 4 up to the checks: a modelling Run on the entry; its ID."""
     thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Model Ortwin's entry")
@@ -186,8 +196,9 @@ def test_run_c_the_agent_changes_the_process_and_the_next_run_uses_it(
         assert prompt_after != prompt_before
         original = len(entries(demo, thread))
         fork = fork_onto_newest(demo, thread, MODELLING_WORKFLOW)
+        copied = len(entries(demo, fork))
         demo.post(f"/threads/{fork}/attach", {"connector_id": demo.world.connector_id}, status=200)
-        eventually(lambda: payloads(demo, fork, "turn_requested"), demo, fork)
+        eventually(lambda: _requested_after(demo, fork, copied), demo, fork)
         rerun = demo.next_start(connector)
         assert at(rerun, "step_key") == "annotate"
         unreviewed = start_unreviewed_tool(demo)
