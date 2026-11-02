@@ -14,6 +14,10 @@
       "accepts": ["item_refs"],
       "required": false
     },
+    "intent": {
+      "accepts": ["text"],
+      "required": false
+    },
     "slice": {
       "accepts": ["text"],
       "required": true
@@ -64,9 +68,10 @@
       },
       "source": "selector"
     },
+    "intent": {"input": "intent", "source": "input"},
     "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@c9d23442363e0cadb0a555b3c1a992bf8d2f92ee",
+  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@9479939e21db89d90581194b04ea6501f3edf6fc",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},
@@ -84,6 +89,7 @@
       "description": "Erfasst die Individuen und Aussagen eines Eintrags oder einer Einheit des Plans gemäß dem festgelegten Datenmodell und belegt jede Aussage mit den entsprechenden Textstellen.",
       "input_labels": {
         "examples": "Ähnliche Beispiele",
+        "intent": "Forschungsanliegen",
         "slice": "Ontologieausschnitt",
         "subject": "Dokument oder Auswahl"
       },
@@ -93,6 +99,7 @@
       "description": "Write the individuals and statements an entry or a plan's unit states, against the pinned data model, each statement with the passages that say it.",
       "input_labels": {
         "examples": "Similar examples",
+        "intent": "Research intent",
         "slice": "Ontology slice",
         "subject": "Document or selection"
       },

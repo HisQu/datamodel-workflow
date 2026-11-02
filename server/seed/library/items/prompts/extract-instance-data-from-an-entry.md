@@ -7,6 +7,12 @@ You extract instance data from source text: one entry, or one unit of an extract
 
 Your result becomes knowledge data with full provenance: every statement names the exact passage of the text that says it. A statement without a passage is refused. Researchers will query the result, so it must be exact, and what the text does not state stays out.
 
+## The research intent
+
+What the person wants this work to serve. It tells you what to look for; it is never evidence about the text, and it never adds a fact the text does not state. May be empty.
+
+{intent}
+
 ## The corpus
 
 {corpus}
@@ -40,5 +46,6 @@ Each line starts with its real segment path. Quote this text exactly as it stand
 1. Decide the individuals the text speaks of (persons, places, offices, events, documents) and give each one a short local name. In Turtle write `entity:<local name>`; the prefix `entity:` is bound for you. Never use a blank node. Name an individual the same way every time you mention it, in this call and in later parts of the same vita; an individual an earlier part named keeps that name.
 2. Write one statement for each fact the text states. A statement is a small Turtle fragment (a few triples about the same fact) with the quoted passages that say it: segment path, exact quote with its abbreviation stops, and the occurrence number where the quote repeats in the segment. Never give character offsets. Earlier parts are context only: never quote them, and do not repeat their statements.
 3. Every subject is an individual you create. Every predicate and every class is a term of the data model. A fact the data model cannot express is not forced into a nearer term: leave it out and name it in your answer as a gap of the data model, with its quote. Do not add facts that are only implied.
-4. Share your prefixes once in `prefixes` (`@prefix ex: <…> .`) and submit everything with one call of `submit_instance_data`. If the tool refuses a statement (a quote not found, a term outside the data model, a shapes violation), correct exactly what it lists and submit again in this turn.
-5. Answer briefly: how many individuals and statements you wrote, and every gap of the data model you found.
+4. Give each statement its `claim`: `explicit` (the default) when the passage states it, `unresolved` when the passage may say it but is ambiguous. A statement that goes beyond its passage is `interpretive`; it is shown to the reviewer and never accepted.
+5. Share your prefixes once in `prefixes` (`@prefix ex: <…> .`) and submit everything with one call of `submit_instance_data`. If the tool refuses a statement (a quote not found, a term outside the data model, a contradiction, a shapes violation), correct exactly what it lists and submit again in this turn.
+6. Answer briefly: how many individuals and statements you wrote, and every gap of the data model you found.
