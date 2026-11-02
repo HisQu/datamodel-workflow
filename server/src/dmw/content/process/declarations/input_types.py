@@ -25,6 +25,19 @@ def lineages_of(declaration: InputDeclaration, types: TypeModel) -> tuple[TypeLi
     return tuple(types.lineage(reference.type) for reference in declaration.accepts)
 
 
+def held_item_kinds(
+    declaration: InputDeclaration, types: TypeModel
+) -> frozenset[ProjectItemKind] | None:
+    """The item kinds a change-set input says it holds (`holds`): a kind whose class is a
+    held class or extends one; `None` when it names none, which holds any (G-C1)."""
+    held = [iri for reference in declaration.accepts for iri in reference.holds]
+    if not held:
+        return None
+    return frozenset(
+        kind for kind in KIND_CLASSES if any(types.is_a(item_class(kind), iri) for iri in held)
+    )
+
+
 def item_kinds_of(declaration: InputDeclaration, types: TypeModel) -> tuple[ProjectItemKind, ...]:
     """The item kinds whose versions may fill one item of the input: a kind whose class is
     an accepted type or extends it, or a kind an accepted project type extends (a review

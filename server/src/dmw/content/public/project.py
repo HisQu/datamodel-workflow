@@ -46,6 +46,18 @@ from dmw.content.ontology_releases.release_files import (
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader
 from dmw.content.process.artifacts import annotation_set_basis
+from dmw.content.process.staged_change_sets import StagedChangeSetValue, output_value_problems
+from dmw.content.project.edit_bodies import (
+    CarriedCopyBody,
+    CarryCopiesBody,
+    ChangeSetEditBody,
+    CreateItemBody,
+    DeriveItemBody,
+    ItemEditBody,
+    PatchRdfItemBody,
+    RemoveItemBody,
+    ReplaceItemBody,
+)
 from dmw.content.project.edit_operations import (
     CarriedCopy,
     CarryCopies,
@@ -91,8 +103,11 @@ __all__ = [
     "BlankNode",
     "BooleanExpectedResult",
     "CarriedCopy",
+    "CarriedCopyBody",
     "CarryCopies",
+    "CarryCopiesBody",
     "ChangeSetDiff",
+    "ChangeSetEditBody",
     "ChangeSetView",
     "CheckRun",
     "CheckRunId",
@@ -100,7 +115,9 @@ __all__ = [
     "CompetencyQuestionContent",
     "CompetencyQuestionVersion",
     "CreateItem",
+    "CreateItemBody",
     "DeriveItem",
+    "DeriveItemBody",
     "Direction",
     "Edge",
     "ExampleEvidence",
@@ -111,6 +128,7 @@ __all__ = [
     "ItemContent",
     "ItemDiff",
     "ItemEdit",
+    "ItemEditBody",
     "ItemFile",
     "ItemLocation",
     "ListedTripleDiff",
@@ -118,6 +136,7 @@ __all__ = [
     "OntologyModuleContent",
     "OntologyTerm",
     "PatchRdfItem",
+    "PatchRdfItemBody",
     "PreparedRelease",
     "ProcessItemVersion",
     "ProjectEdit",
@@ -135,7 +154,9 @@ __all__ = [
     "ReleaseHeader",
     "ReleaseRecord",
     "RemoveItem",
+    "RemoveItemBody",
     "ReplaceItem",
+    "ReplaceItemBody",
     "RestrictionAxiom",
     "RestrictionConstraint",
     "SelectedSlice",
@@ -144,6 +165,7 @@ __all__ = [
     "SliceRequest",
     "SliceWalk",
     "SolutionsExpectedResult",
+    "StagedChangeSetValue",
     "TermDetails",
     "TermLabel",
     "TermRestriction",
@@ -151,5 +173,6 @@ __all__ = [
     "TextUnit",
     "annotation_set_basis",
     "fitted_name",
+    "output_value_problems",
     "read_item_file",
 ]

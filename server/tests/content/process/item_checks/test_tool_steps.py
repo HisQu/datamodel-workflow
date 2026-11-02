@@ -41,12 +41,7 @@ def test_a_tool_step_feeding_its_tool_exactly_is_valid() -> None:
                 "inputs": {
                     "units": {
                         "source": "selector",
-                        "selector": {
-                            "kind": "competency_questions",
-                            "version": 1,
-                            "tags": [],
-                            "include_sparql": False,
-                        },
+                        "selector": {"kind": "earlier_results", "version": 1},
                     }
                 }
             },

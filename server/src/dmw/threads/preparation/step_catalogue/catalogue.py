@@ -169,7 +169,9 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
             CatalogueSelectorVersion(
                 SelectorKind.ONTOLOGY_TERMS, 3, ValueKind.TERM_CARDS, renders_text=True
             ),
-            CatalogueSelectorVersion(SelectorKind.COMPETENCY_QUESTIONS, 1, None, renders_text=True),
+            CatalogueSelectorVersion(
+                SelectorKind.COMPETENCY_QUESTIONS, 1, ValueKind.TEXT_UNITS, renders_text=True
+            ),
             CatalogueSelectorVersion(SelectorKind.ITEM, 1, ValueKind.ITEM, renders_text=True),
             CatalogueSelectorVersion(
                 SelectorKind.FEW_SHOT_EXAMPLES, 1, ValueKind.TEXT_UNITS, renders_text=True

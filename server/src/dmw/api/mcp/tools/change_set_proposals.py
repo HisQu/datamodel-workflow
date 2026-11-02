@@ -20,15 +20,17 @@ from dmw.api.mcp.tool_framework import (
 )
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
 from dmw.api.routes.content.dependencies import pin_admission
-from dmw.api.routes.content.project_content.project_bodies import (
+from dmw.content.public.project import (
     CreateItemBody,
     DeriveItemBody,
     ItemEditBody,
+    ListedTripleDiff,
+    NothingToChange,
     PatchRdfItemBody,
+    ProjectItemKind,
     RemoveItemBody,
     ReplaceItemBody,
 )
-from dmw.content.public.project import ListedTripleDiff, NothingToChange, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.reference_texts import GitObjectIdText
