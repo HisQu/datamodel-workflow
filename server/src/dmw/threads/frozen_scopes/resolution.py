@@ -16,8 +16,8 @@ from dmw.content.public.corpus import (
     TermsScope,
     UnionScope,
 )
-from dmw.content.public.process import OntologyTermKind, annotation_set_basis
-from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
+from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind, annotation_set_basis
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
 
