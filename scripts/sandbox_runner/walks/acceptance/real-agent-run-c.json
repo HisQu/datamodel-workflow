@@ -41,12 +41,12 @@
           "until": "/^The agent is working/",
           "within": 1800000
         },
+        {"goto": "/reviews", "wait": 5000},
         {
           "click": "/office/i",
           "dump": true,
           "full": true,
           "nth": 0,
-          "role": "link",
           "shot": "rc-03-process-review",
           "wait": 6000
         },
@@ -65,7 +65,6 @@
         {"hover": "runs from here"},
         {"click": "Fork", "exact": true, "nth": 1, "role": "button", "wait": 6000},
         {"hover": "Forked by"},
-        {"click": "Run", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {
           "clicking": "Approve",
           "dump": true,

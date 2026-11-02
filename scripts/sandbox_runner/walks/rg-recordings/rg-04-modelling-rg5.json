@@ -18,7 +18,7 @@
         {"goto": "/workflows", "wait": 4000},
         {"click": "Modelling mode: annotate and model", "nth": 0, "role": "link", "wait": 5000},
         {"click": "Run this Workflow…", "nth": 0, "wait": 4000},
-        {"fill": "10500240", "label": "Search the documents", "wait": 3000},
+        {"fill": "10500240", "label": "Search text or key", "wait": 3000},
         {"click": "/10500240|5\\/240/", "nth": 0, "role": "button", "wait": 1500},
         {"dump": true, "full": true, "hover": "/6\\.1 Sol/", "shot": "rg04-01-start-form"},
         {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
