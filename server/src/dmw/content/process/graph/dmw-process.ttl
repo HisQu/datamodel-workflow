@@ -630,8 +630,8 @@ dmwp:AutomaticStart a owl:NamedIndividual , dmwp:StartMode ;
 
 dmwp:StartOnRequest a owl:NamedIndividual , dmwp:StartMode ;
     rdfs:label "on request"@en , "auf Anfrage"@de ;
-    obo:IAO_0000115 "The step waits until a participant starts it, so it never spends money unasked. One that no later step requires is passed over as skipped, and can still be started."@en ,
-        "Der Schritt wartet, bis eine teilnehmende Person ihn startet, und gibt so nie ungefragt Geld aus. Braucht ihn kein späterer Schritt, wird er als übersprungen übergangen und kann trotzdem gestartet werden."@de ;
+    obo:IAO_0000115 "The step waits until a participant starts it, so it never spends money unasked."@en ,
+        "Der Schritt wartet, bis eine teilnehmende Person ihn startet, und gibt so nie ungefragt Geld aus."@de ;
     obo:IAO_0000112 "ex:items/wf-edit/v1/steps/edit dmwp:startMode dmwp:StartOnRequest . A person starts the edit."@en ,
         "ex:items/wf-edit/v1/steps/edit dmwp:startMode dmwp:StartOnRequest . Eine Person startet die Bearbeitung."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .

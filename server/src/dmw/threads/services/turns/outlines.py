@@ -137,12 +137,6 @@ def _outline_step(
     """`plan`: module B's plan of the step before anything ran, which says what an agent
     step needs of its LLM; `placement`, where module B's flattening places it."""
     definition = step.definition
-    reviews = (
-        step.input_bindings.get(definition.response.input)
-        if isinstance(definition, HumanStepDefinition)
-        and isinstance(definition.response, ReviewOutputResponse)
-        else None
-    )
     kind: StepKind
     match definition:
         case AgentStepDefinition():
@@ -167,30 +161,15 @@ def _outline_step(
         and isinstance(definition.tool_reference, BuiltinToolRef),
         asks_for_workspace_file=isinstance(definition, HumanStepDefinition)
         and isinstance(definition.response, WorkspaceFileResponse),
-        reviews=reviews,
+        reviews=(
+            step.input_bindings.get(definition.response.input)
+            if isinstance(definition, HumanStepDefinition)
+            and isinstance(definition.response, ReviewOutputResponse)
+            else None
+        ),
         placement=(
             None
             if placement is None
             else StepPlacement(workflow=str(placement[0]), key=placement[1])
         ),
-        requires=_required_steps(step, plan, reviews),
     )
-
-
-def _required_steps(
-    step: FlatStep, plan: StepPlan | None, reviews: tuple[str, str] | None
-) -> frozenset[str]:
-    """The earlier steps whose output fills a required input of `step` by module B's plan,
-    and the one it reviews; without a plan, every step it reads, so nothing is passed over
-    on a guess (G4)."""
-    required = (
-        None
-        if plan is None
-        else {entry.declaration.name for entry in plan.inputs if entry.declaration.required}
-    )
-    read = {
-        source
-        for slot, (source, _part) in step.input_bindings.items()
-        if required is None or slot in required
-    }
-    return frozenset(read if reviews is None else {*read, reviews[0]})
