@@ -48,9 +48,11 @@ checks in code: the runner needs them, so a commit is refused without them.
   newer version is the one below.
 - **Competency questions (new)** and its part **Draft the questions**
   ([proposal](../../../docs/workflow-design-proposal.md) 0.4, built provisionally, side by
-  side with the held root until CS-10): describe the research intent, check the current data
-  model, draft plain-language candidates with their evidence and no invented answers (they
-  stay "not checked", H-01), run the checks, consolidate, review; the root then merges.
+  side with the held root until CS-10): the root asks the research intent; the part checks the
+  current data model, drafts plain-language candidates with their evidence and no invented
+  answers (they stay "not checked", H-01), runs the checks, consolidates and asks for review;
+  the root then merges. The draft reads the intent from the Run (`read_thread_entries`): a
+  nested step can't bind its parent's outputs until E1 (provisional, the package lead's).
   `consolidate_competency_questions` compares the two check reports and says of each changed
   question whether it is an update, asked already, a possible duplicate, dropped or new; it
   never edits or merges, the curator decides. Modelling mode (new) nests Draft the questions

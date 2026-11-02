@@ -13,10 +13,6 @@
     "evidence": {
       "accepts": ["annotations"],
       "required": false
-    },
-    "request": {
-      "accepts": ["text"],
-      "required": true
     }
   },
   "item_id": "01a15806-d722-75c5-a78e-28b2e4fc8035",
@@ -55,10 +51,9 @@
         "version": 1
       },
       "source": "selector"
-    },
-    "request": {"input": "request", "source": "input"}
+    }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@47d0e72fbed4408a483a27a0e8d089b5f0b1342a",
+  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@7a63041b27eadb8cb4cbb7c61c6243a17304473f",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -96,12 +91,12 @@
   "translations": {
     "de": {
       "description": "Macht aus dem Anliegen, den Einträgen und ihren geprüften Annotationen Kandidaten für Kompetenzfragen in einfacher Sprache mit ihren Belegen und schlägt sie als einen Änderungssatz vor.",
-      "input_labels": {"evidence": "Geprüfte Einträge", "request": "Anliegen"},
+      "input_labels": {"evidence": "Geprüfte Einträge"},
       "name": "Kompetenzfragen entwerfen"
     },
     "en": {
       "description": "Turn the person's request, the entries and their reviewed annotations into plain-language competency question candidates with their evidence, proposed as one change set.",
-      "input_labels": {"evidence": "Reviewed entries", "request": "Request"},
+      "input_labels": {"evidence": "Reviewed entries"},
       "name": "Draft competency questions"
     }
   }

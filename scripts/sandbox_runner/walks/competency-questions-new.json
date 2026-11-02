@@ -18,6 +18,7 @@
           "shot": "cq-02-competency-questions-new",
           "wait": 5000
         },
+        {"hover": "Describe the research intent"},
         {"hover": "Draft the questions"},
         {"hover": "Merge the change"},
         {
@@ -38,7 +39,6 @@
           "shot": "cq-04-draft-the-questions",
           "wait": 5000
         },
-        {"hover": "Describe the research intent"},
         {"hover": "Check the current data model"},
         {"hover": "Draft competency questions"},
         {"hover": "Run the checks"},
