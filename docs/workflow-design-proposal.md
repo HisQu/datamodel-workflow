@@ -63,6 +63,30 @@ Step 7 then reads the reviewed questions and does not invent new ones. Step 8 up
 the questions together with the model. This makes the modelling Workflow nest two existing Workflows: Annotation mode
 and Competency questions.
 
+**Reuse ledger (asked for by Johannes, 2 Nov, about 19:29: "make sure that we don'T get new code for thigns that
+already existed and were already vetted").** Every piece below has its existing owner, and acceptance matches the
+diff against these rows:
+- a "revise" row grows no new module;
+- a new file outside the "new" rows needs the orchestrator's yes first;
+- superseded code goes in the same package.
+
+| Class | Pieces |
+|---|---|
+| **Reused as is** | runner and flattening (A2); batch scheduler, plan and assembly built-ins (A7); CheckEngine, reports and cache (A6); change sets, review, merge, curator rules (A9); Talk with the agent and session resume (A4); the `submit_annotations` validator and ABox term checks (A5); typed inputs, fit service and input cards (A8); `derived_from` (A3); the ontology slice (`content/ontology/slice/`) and `read_ontology_slice`; Find term candidates; Render the annotation guideline; Check trigger coverage; Match equivalent terms |
+| **Revised in place** (same item IDs, new versions) | the prompts of annotate, propose, extract and draft questions (L2, L3); step definitions without `expanded` and with example inputs; Select similar examples with pool, count and table inputs (L1); `embed_units` and `vector_query` switched to the pinned HisQu/Embedding package (CO-3: "The seed tools are not yet switched to it"); the check order and extraction scopes (E3); talk on change-set review (E2); the type-fit rule (E6); batch adapter steps (E4); the five Workflows (L6); `dmwp:offersTalk` and `dmwp:DraftQuestionsWorkflow` |
+| **New** | E1 typed definition slots (with an ADR); E5 shared cache prefix groups; the Consolidate competency questions tool; as definitions and types only: Check the annotations, the coverage artifact type, the embedding-only text type |
+
+**Mechanical guard:** add `just check-one-owner` rules as ratchets:
+- abbreviation expansion only in the expand tool;
+- slice selection only in `content/ontology/slice/`;
+- example ranking only in the embedding package's adapter;
+- check ordering only in the check engine.
+
+**Open measurements:**
+- the slice's recall against Haiu, in a small comparison reviewed by historians (WI-7.4);
+- the example counts;
+- whether a project can replace the built-in slice with a library tool of the same type (WI-4.4).
+
 **Decision 5, added by the companion: when an agent step starts.** Option A: on its own once its inputs are complete, unless the Workflow marks it "on request" (his WI-2.4 rule). Option B: always on request, as the proposal suggests. **Recommend A.** It is his recorded rule, and cost is still controlled by "run up to here" and by the Workflow's own marks.
 
 ## 1. Recommendation and scope
