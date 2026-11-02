@@ -1,8 +1,9 @@
 # ADR-0043: A Workflow may leave steps abstract; the Workflow that nests it binds them, and one typed fit rule checks the result
 
 - Status: Proposed. To be built provisionally, awaiting acceptance (workflow design proposal §0.1).
-- Date: 2026-11-02. Revised the same evening after a Sol review (task `9ddea1bd`, r1: block, seven
-  contract gaps; all closed here) and the proposal's §0.8 (O3).
+- Date: 2026-11-02. Revised the same evening after two Sol reviews (r1 `9ddea1bd`: block, seven
+  contract gaps; r2 `24362fc0`: one left, at the export boundary; all closed here), the
+  proposal's §0.8 (O3) and a case from the Workflows lead (acceptance 16).
 - Deciders: Johannes
 - Requirements: FR-WF-1 (one generic step), FR-WF-2, FR-WF-4, FR-WF-7 (derived Workflows), FR-MODEL-7,
   FR-MODEL-9, FR-DATA-8; NFR-13, NFR-16.
@@ -142,7 +143,7 @@ type WorkflowStep = StepUse | SubWorkflowUse | AbstractStepUse
   (`part_of`).
 - **How an abstract step is typed.** Twice: by `accepts`, the definition classes (B-2), and by
   the types of every input that reads its parts and every slot it is wired into. Those are
-  checked with D7 in every Workflow that binds it (D6). So the skeleton's own wiring is the
+  checked with ADR-0032 D7 in every Workflow that binds it (D6). So the skeleton's own wiring is the
   abstract step's typed contract. A port type of its own is not declared (Questions).
 - **O3, a rule-based producer later.** An extraction unit's `produce` accepts
   `dmwp:StepDefinition` or `dmwp:Workflow`, not agent steps only, and its result is wired into a
@@ -180,7 +181,7 @@ Rules (module B, `workflow_rules.py`, reported where each is written):
 - **B-1** `definitions` names only abstract steps the nested version places itself, and binds
   every required one. A key it does not place is refused.
 - **B-2** A bound version resolves to a step or a Workflow version, and one of its classes is a
-  subclass of an accepted class (D7's item fit, new `fitting.definition_fits(content, accepts,
+  subclass of an accepted class (ADR-0032 D7's item fit, new `fitting.definition_fits(content, accepts,
   types) -> bool`).
 - **B-3** A bound Workflow is concrete: it has no unbound required abstract step. Bindings are
   not passed on: a use binds only the abstract steps of the Workflow it nests. A talk step is
@@ -215,8 +216,8 @@ version is saved) checks every Workflow in two layers:
 1. **Structural, for every Workflow, abstract or not:** keys unique; every binding points back
    (B-6); abstract steps' `accepts` reach `dmwp:StepDefinition` or `dmwp:Workflow`; exports name
    a placement and, for a concrete placement, an existing part; outcome conditions name a
-   concrete placement (D7); each `SubWorkflowUse` passes B-1 to B-5; each `StepUse`'s own wires
-   pass D6's fit rule, as today but with D7.
+   concrete placement (this ADR's D7); each `SubWorkflowUse` passes B-1 to B-7; each `StepUse`'s
+   own wires pass D6's fit rule, as today but with ADR-0032 D7.
 2. **Flat, for a concrete Workflow only:** the draft is flattened (D5) and D6's checks run on
    the flat plan. An abstract Workflow skips this layer: a wire into or out of its abstract steps
    is checked in every Workflow that binds it, where the bound definitions are known.
@@ -295,10 +296,15 @@ The walk, `_flatten_into(workflow, …, prefix, bound, incoming, produced)`:
    absent carries `Absent`. An absent wire into an **optional** slot is dropped. An absent wire
    into a **required** slot is `DEFINITION_INVALID` ("required input 'examples' of
    'develop.produce' reads 'develop.examples', which is absent"). An export of an absent part
-   exports `Absent`, so a parent that reads it follows the same rule. A stored declared input
-   whose destination is in an absent placement, or nowhere in the plan, is
-   `DEFINITION_INVALID`. An outcome condition whose source is absent is `DEFINITION_INVALID`:
-   a promised outcome is never removed silently.
+   exports `Absent` inside the walk, so a parent that reads it follows the same rule. A stored
+   declared input whose destination is in an absent placement, or nowhere in the plan, is
+   `DEFINITION_INVALID`; so is its default, which goes with it. An outcome condition whose
+   source is absent is `DEFINITION_INVALID`: a promised outcome is never removed silently.
+   **At the public boundary:** after every parent read and outcome condition is resolved,
+   absent exports are left out of the public `FlatTree.exports`, which stays
+   `Mapping[str, FlatSource]`. So `workflow_declarations._exports`
+   (`declarations/workflow_declarations.py:229`) and every other reader see only present parts,
+   and the Workflow's output declarations list no absent export.
 7. **Every incoming wire is consumed.** After the walk, an incoming wire no flat step took is
    `DEFINITION_INVALID`, naming its site.
 8. **Depth.** Every expanded Workflow edge counts one level: a `SubWorkflowUse` and an abstract
@@ -326,7 +332,10 @@ class FlatStep:  # existing fields unchanged
 
 class FlatTree:  # today's FlatWorkflow without `workflow`
     resolved_outcomes: tuple[ResolvedOutcome, ...] | None
-    """D7; replaces `outcome_conditions`."""
+    """This ADR's D7; replaces `outcome_conditions`."""
+    exports: Mapping[str, FlatSource]
+    """Unchanged type: an absent export is left out (D5 step 6), so `Absent` never leaves the
+    walk."""
 ```
 
 `FlatWorkflow.placement(step)` is unchanged: the innermost Workflow around a filled abstract
@@ -334,7 +343,7 @@ step is the skeleton, which places it.
 
 ### D6 · One typed fit rule, and what must be covered (E6)
 
-- **Wiring fit.** Every flat binding of the flattened draft is checked with D7: the source step's
+- **Wiring fit.** Every flat binding of the flattened draft is checked with ADR-0032 D7: the source step's
   output declaration for the part, offered as all the types it may produce, must be taken by the
   target's input declaration (`fitting.takes(fitting.offered_output(output.produces), input,
   types)`). This replaces the value-kind overlap (`workflow_rules.py:225`). Declarations come
@@ -363,7 +372,7 @@ step is the skeleton, which places it.
   to new versions. **Known migration case:** Modelling mode wires `slice.slice`
   (`dmwp:OntologySlice`, `steps/select-the-ontology-slice.json:6`, its own base,
   `dmw-process.ttl:767`) into the `slice` slots of plan and propose, which accept `text`
-  (`steps/plan-the-model-change.json:26`, `steps/propose-the-model-change.json:38`). D7 refuses
+  (`steps/plan-the-model-change.json:26`, `steps/propose-the-model-change.json:38`). ADR-0032 D7 refuses
   that. Fix in content, not in the rule: new versions of the consuming steps declare `slice` as
   `dmwp:OntologySlice` in `declared_inputs`, before any new Modelling mode version. The E1
   build runs the rule over every current library and RG Workflow and lists each that would
@@ -434,8 +443,8 @@ Proposed names, for the core vocabulary owner's naming review (`dmw-process` 1.2
   `^dmwp:hasDefinitionBinding/p-plan:isStepOfPlan`.
 - **Read back** (`graph/declaration_reader.py`): `PlacedStep` (`:75`, `definition: Iri`, read
   from `usesDefinition` at `:145`) becomes the union `PlacedStep | PlacedAbstractStep`, where
-  `PlacedAbstractStep` has `key`, `accepts`, `required`, `role`, `start`, `label` and
-  `description`. A sub-workflow's `PlacedStep` gains `bindings: tuple[PlacedBinding, ...]`
+  `PlacedAbstractStep` has `key`, `accepts`, `required`, `role`, `start`, `label`,
+  `description` and `wires` (its own `input_bindings`). A sub-workflow's `PlacedStep` gains `bindings: tuple[PlacedBinding, ...]`
   (abstract key, definition, wires) and `wires` (its parent wiring). The round trip reads every
   field back losslessly (V22).
 - The vocabulary and shapes change in the same commit as the code (`ontology-moves-with-dmw`).
@@ -497,7 +506,7 @@ Every shared type or signature E1 and E6 change. Each owner is told before the c
 | B `workflows.py` | `AbstractStepUse`; `SubWorkflowUse.input_bindings`, `.definitions`; `DefinitionBinding`; `WorkflowStep` has three variants; `is_abstract` | every `isinstance(…, SubWorkflowUse)` and two-variant `match`: `content/conflicts/item_usage.py:149` (assumes a non-`StepUse` has `.workflow`), `graph/item_triples.py:324`, `workflow_rules.py`, `declarations/workflow_declarations.py`; pins found by `definition_references.structured_references` (`definition_references.py:153`), which walks nested typed fields |
 | B `workflow_outcomes.py` | `ChoiceMade.part` | `graph/outcome_triples.py`; web decoder |
 | B `translations.py` | `Translation.abstract_steps` | web decoder; Workflow editor |
-| B `flattening.py` | `FlatTree`, `flatten_draft`, `FlatStep.abstract`, `.binding_sites`, `resolved_outcomes`, `ResolvedOutcome`, `Absent`, `BindingSite` | module C outlines and evaluator (D7) |
+| B `flattening.py` | `FlatTree`, `flatten_draft`, `FlatStep.abstract`, `.binding_sites`, `resolved_outcomes`, `ResolvedOutcome`, `Absent`, `BindingSite` | module C outlines and evaluator (this ADR's D7) |
 | B `definition_context.py` | `DefinitionContext.types` | each place that builds one |
 | B `declarations/fitting.py` | `definition_fits`; `DisabledCode.ABSTRACT_WORKFLOW` | `prepare`; the web app's disabled-reason words (EN, DE) |
 | B `process_listing.py` | `WorkflowListingEntry.abstract` | web library and start dialog |
@@ -530,7 +539,11 @@ case fails before the change and passes with it, except 11 (bytes), which must p
 7. **Only slots.** A wire to a tool parameter or to a Thread-binding input is refused (B-4).
 8. **Absence.** With `examples` unbound, the producer's optional `examples` slot is simply
    unwired. A fixture whose producer requires `examples` is refused. An outcome condition on the
-   absent part is refused.
+   absent part is refused, and so is a stored declared input with a default at a destination
+   inside it. A fixture skeleton that exports `examples` loses that export in Draft the
+   questions: a Workflow nesting Draft the questions that reads it optionally is valid, its
+   flat plan's exports and Draft the questions' output declarations list no `examples`, and a
+   required read of it is refused.
 9. **Typed fit (E6).** An output that may give annotations or instance data, wired to an
    annotations-only input, is refused; before E6 it passes, because the kinds overlap. Binding
    `review` to an agent step is refused (B-2); binding a talk step anywhere is refused (B-3).
@@ -552,7 +565,19 @@ case fails before the change and passes with it, except 11 (bytes), which must p
     outcome body still shows the condition as declared.
 15. **Graph.** The process graph holds `dmwp:AbstractStep`, `dmwp:DefinitionBinding` and
     `dmwp:bindsDefinition`, conforms to the amended shapes, and PS-6 finds a step pinned only
-    through a binding. The declarations read back from the graph equal the files.
+    through a binding. The declarations read back from the graph equal the files, abstract
+    steps' own wires and bindings' wires included.
+16. **Tonight's workaround is no longer needed** (the Workflows lead, 2 Nov). Today a nested step
+    can't bind a parent's or a sibling's output (`flattening.py:221`), and no selector reads an
+    earlier step (`SelectorKind`, `selectors.py:44`). So tonight's "Draft the questions" `draft` step, nested in
+    Modelling mode and in Competency questions, reads the intent and the reviewed annotations
+    from its Run with `read_thread_entries`, and in Modelling mode "Annotation (new)" holds the
+    intent step so that `propose` can bind its export. With E1, Draft the questions stores the
+    declared inputs `intent` and `annotations`; Modelling mode wires them from its own `intent`
+    step and its `annotation` use's export, and Competency questions wires `intent` from its own.
+    The `draft` turn's frozen input then holds both as wired inputs, with no
+    `read_thread_entries` call for them, and the intent step sits in Modelling mode itself, as
+    §0.4 lists it.
 
 ## Consequences
 
@@ -560,7 +585,8 @@ case fails before the change and passes with it, except 11 (bytes), which must p
   orchestration. A change to it is one new skeleton version and explicit repins, not edits to
   five copied chains (WI-3.1, WI-3.4).
 - The runner, the decision function T-7, readiness, sessions, talk (TA-2 reads flat bindings)
-  and batches see ordinary flat steps and are unchanged, except the outcome evaluation (D7).
+  and batches see ordinary flat steps and are unchanged, except the outcome evaluation (this
+  ADR's D7).
 - Draft the questions nested in Modelling mode can read the intent and the reviewed
   annotations (D3), which today's format can't express.
 - A review placed after a composite producer reviews a tool's output (consolidate), so TA-2
@@ -571,6 +597,9 @@ case fails before the change and passes with it, except 11 (bytes), which must p
   about 700 lines of code and 450 of tests; one Opus lead, about 6 hours with its sol-loop.
 - **After it:** the consuming steps' `slice` declarations (D6), then proposal CS-1 moves the five
   roots onto the skeleton as new versions, in DMW, as library content. Old versions keep running.
+  CS-1 also removes tonight's workaround (acceptance 16): `draft` stops reading the intent and the
+  annotations with `read_thread_entries`, and the intent step moves out of "Annotation (new)"
+  into Modelling mode.
 - The process assistant's authoring skill learns abstract steps and bindings (R6), so an
   agent can propose a specialisation.
 - **Mechanical guard (proposal):** a `check-one-owner` rule that no code under
@@ -612,3 +641,12 @@ coverage per input target and the slice migration. D7 gives the resolved-outcome
 module C's changes. D8 amends the placement shape, the reader and PS-6. The ledger and the
 acceptance witnesses are new; the old acceptance claim "before E6 both pass" was wrong for a
 pure instance-data wire and is replaced by the overlapping-union case.
+
+**Review r2** (Sol, fix check, task `24362fc0`, on `542b235fe`): six of the seven closed; absence
+at the public export boundary still open. Closed with the reviewer's own text in D5 step 6 and
+`FlatTree.exports`, with acceptance 8 extended. Its non-blocking points are taken too:
+`PlacedAbstractStep.wires`, "D7" qualified as ADR-0032's or this ADR's, and witnesses for
+defaults and exported absence. The reviewer confirmed O3: `instance_data` already maps to
+`dmwp:ExtractionResult` (`datatypes/base_types.py:143`), so no mapping code is needed. Per
+template.code-review, the design lead hands off after this second blocking fix check; a third
+round was not run. Acceptance 16 (tonight's workaround) came after r2, from the Workflows lead.
