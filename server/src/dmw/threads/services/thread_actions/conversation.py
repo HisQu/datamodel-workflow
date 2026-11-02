@@ -40,6 +40,7 @@ from dmw.threads.services.thread_actions.mentions import check_mentions
 from dmw.threads.services.thread_actions.release_parts import (
     RELEASE_PART_RESPONSE,
     release_part_result,
+    require_destination,
 )
 from dmw.threads.services.thread_actions.rerun_rules import names_human_step, withdrawn_by_rerun
 from dmw.threads.services.thread_log.guards import (
@@ -75,6 +76,7 @@ if TYPE_CHECKING:
         MemoryAnswering,
     )
     from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
+    from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 _PARTICIPANT: Final = "participant"
@@ -91,10 +93,11 @@ class Conversation:
         "_context",
         "_maximum_output_items",
         "_memory_answers",
+        "_releases",
         "_reviews",
     )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the answers it composes, by keyword
         self,
         context: ServiceContext,
         *,
@@ -102,12 +105,14 @@ class Conversation:
         reviews: ChangeSetReviewAnswers,
         memory_answers: MemoryAnswering,
         acceptances: ResultAcceptances,
+        releases: KnowledgeReleases | None,
     ) -> None:
         self._context = context
         self._maximum_output_items = maximum_output_items
         self._reviews = reviews
         self._memory_answers = memory_answers
         self._acceptances = acceptances
+        self._releases = releases
 
     async def append_message(
         self,
@@ -396,6 +401,9 @@ class Conversation:
             )
         if response_kind == RELEASE_PART_RESPONSE:
             result = release_part_result(request.payload, result)
+            await require_destination(
+                request.payload, result, loaded.thread.project_id, self._releases
+            )
         check_response(request.payload, comment=comment, choice=choice, result=result)
         for text in (comment, choice):
             if text is not None:

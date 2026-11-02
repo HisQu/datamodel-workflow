@@ -32,6 +32,7 @@ from tests.e2e.acceptance_demo import (
     requested,
     run_step,
     step_outputs,
+    waiting_step,
 )
 from tests.e2e.library_project import (
     current_connector,
@@ -45,6 +46,7 @@ from tests.support import at, each, workflow_of
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from httpx2 import Response
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
@@ -169,8 +171,9 @@ def test_correct_knowledge_data_corrects_a_result_and_keeps_its_individuals(
 def test_release_the_knowledge_data_releases_the_confirmed_request(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
-    """The person releases in DMW only: this installation has no ResearchSpace, like the
-    shipped defaults (`[data.researchspace] export_target = ""`), so the publish step runs and
+    """This installation has no ResearchSpace, like the shipped defaults (`[data.researchspace]
+    export_target = ""`): `where` refuses publishing there, before anything is released (O1 of
+    the library proof, 2 Nov), so the person releases in DMW only, and the publish step runs and
     exports nothing."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
@@ -184,9 +187,13 @@ def test_release_the_knowledge_data_releases_the_confirmed_request(
         "expected_latest_version": 0,
     }
     described = {**what, "metadata": METADATA}
-    chosen = {**described, "publish_to_researchspace": False}
-    for step_key, value in (("what", what), ("metadata", described), ("where", chosen)):
+    for step_key, value in (("what", what), ("metadata", described)):
         answer(demo, thread, step_key, result=_request(value))
+    to_researchspace = {**described, "publish_to_researchspace": True}
+    refused = _refused(demo, thread, "where", result=_request(to_researchspace))
+    assert (refused.status_code, refused.json()["code"]) == (409, "researchspace_not_configured")
+    chosen = {**described, "publish_to_researchspace": False}
+    answer(demo, thread, "where", result=_request(chosen))
     answer(demo, thread, "review", result=_request(chosen), comment="Ready to release.")
     done = completed(demo, thread)
 
@@ -239,6 +246,24 @@ def _submit(
     accept_turn(connector, start)
     call(demo, start, "submit_instance_data", {"prefixes": PREFIX_LINES, "statements": statements})
     finish_agent(connector, start, "Submitted the statements.")
+
+
+def _refused(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> Response:
+    """A participant's answer to the person step `step_key`, which waits, that the server
+    refuses: the step still waits for its answer afterwards."""
+    step = waiting_step(demo, thread_id)
+    assert at(step, "step_key") == step_key, step
+    sent = demo.world.client.post(
+        f"/api/threads/{thread_id}/human-inputs",
+        json={
+            "answers_entry": step["request_entry"],
+            **response,
+            "client_request_id": f"{step_key}-{thread_id}-refused",
+        },
+        headers=demo.world.headers,
+    )
+    assert at(waiting_step(demo, thread_id), "request_entry") == step["request_entry"]
+    return sent
 
 
 def _request(value: JsonValue) -> JsonValue:

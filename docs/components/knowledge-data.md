@@ -546,6 +546,12 @@ A release is a dataset version (K-5); only the place and the steps change.
   stop. `check_release` runs inside `release_dataset`; it is no step of its own yet. The
   release routes stay for API clients until ADR-0026-Q8 is settled; the web app no longer
   calls `POST /projects/{p}/releases`.
+- **Where, on the server, as built (library-fixes, 2 Nov).** An answer to **Where** that asks
+  for ResearchSpace where it is unavailable is refused with module D's reason
+  (`researchspace_not_configured`, `researchspace_not_enabled`), and the step keeps waiting,
+  so no release is made only for its publication to fail (O1 of the library proof). The one
+  precondition is D's `ResearchSpaceService.require_publishing`, which `export_release` asks
+  again.
 - **Sidebar.** The Ontology sidebar lists **Releases** below the model versions, newest
   first: number, title, time and the ResearchSpace state. Each links to the release page
   `/ontology/releases/{d}#version-{n}`, which shows the metadata, each version's checks,
