@@ -23,12 +23,12 @@ const COMMIT = "c".repeat(40);
 const ENTRY = "01a18493-50f0-74d0-babc-ae9d8bf1d34e";
 const BLOB = "b".repeat(40);
 const VERSION = "d".repeat(40);
-const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {} });
+const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, segmentTypes: [], writesShortKeys: false });
 /** As the Documents sidebar opens what the search names. */
 const OPEN: CorpusHitAction = { kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath) };
 const keyHit = (documentKey: string, documentId = ENTRY): CorpusSearchHit => ({
   corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId, version: BLOB },
-  segmentPath: null, documentKey, snippet: "", attached: [], byKey: true,
+  segmentPath: null, documentKey, shortKey: null, snippet: "", attached: [], byKey: true,
 });
 const problem = (code: string, details: Record<string, unknown>): UiError => ({ kind: "problem", problem: {
   type: `urn:dmw:error:${code}`, title: "", status: 422, detail: "", instance: "/", code, requestId: "", details,
@@ -99,7 +99,7 @@ it("explains a refused fuzzy query plainly", async () => {
 });
 
 it("searches the ticked corpora and hands a hit to the host", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
   await render("mongodb_search", ["fuzzy"]);
   const charters = [...host.querySelectorAll("label")].find((label) => label.textContent === "Fictional charters")?.querySelector("input");
@@ -119,7 +119,7 @@ it("searches the ticked corpora and hands a hit to the host", async () => {
 // is still a link, so Ctrl+click and a middle click open it in a new tab here (F90 Q2), and "Open in
 // new tab" stays for those who don't know the keys; the split icon would repeat the plain click.
 it("opens a hit's whole document beside on a plain click, and offers a new tab here", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: "head", documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: "head", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
   await render("mongodb_search", ["fuzzy"], OPEN);
   await type("charter");

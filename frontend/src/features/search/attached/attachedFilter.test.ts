@@ -7,7 +7,7 @@ const ANNOTATION = "https://w3id.org/hisqu/dmw/process#Annotation";
 const ABBOT = "https://dmw.example.org/model#Abbot";
 const CHOICES: AttachedChoices = {
   kinds: [{ kind: ANNOTATION, documents: 2 }],
-  labels: [{ label: "list-1#person", labelList: `list-1@${"1".repeat(40)}`, key: "person", documents: 2 }],
+  labels: [{ label: "list-1#person", labelList: `list-1@${"1".repeat(40)}`, key: "person", documents: 2, segments: { head: 2 } }],
   terms: [{ term: ABBOT, documents: 1 }],
   termsNamedAt: null,
 };

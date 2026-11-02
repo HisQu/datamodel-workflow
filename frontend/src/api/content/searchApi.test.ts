@@ -48,8 +48,8 @@ describe("the corpus search request", () => {
       corpus_versions: [`letters@${COMMIT}`],
       engine: ENGINE,
       hits: [
-        { corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: `doc-1@${BLOB}#part.2`, document_key: "Letter 1", snippet: "a [charter]", score: 1.5, attached: [{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], by_key: true },
-        { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", snippet: "", score: 0.5, attached: [], by_key: false },
+        { corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: `doc-1@${BLOB}#part.2`, document_key: "Letter 1", short_key: "L/1", snippet: "a [charter]", score: 1.5, attached: [{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], by_key: true },
+        { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", short_key: null, snippet: "", score: 0.5, attached: [], by_key: false },
       ],
     });
     const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, segmentType: "part", attached: ANY_ATTACHED, limit: 5 });
@@ -60,6 +60,8 @@ describe("the corpus search request", () => {
     expect(result.corpusVersions).toEqual([{ collectionId: "letters", commit: COMMIT }]);
     expect(result.hits.map((hit) => [hit.document.documentId, hit.segmentPath])).toEqual([["doc-1", "part.2"], ["doc-2", null]]);
     expect(result.hits.map((hit) => hit.byKey)).toEqual([true, false]);
+    // F136: each hit carries its key's short form as the server writes it, or none.
+    expect(result.hits.map((hit) => hit.shortKey)).toEqual(["L/1", null]);
     expect(result.hits.map((hit) => hit.attached)).toEqual([[{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], []]);
   });
 });

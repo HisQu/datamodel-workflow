@@ -10,7 +10,6 @@ import SearchFilterControls from "./SearchFilterControls";
 
 vi.mock("../../../api/content/searchApi", async (original) => ({ ...await original(), readAttachedChoices: vi.fn() }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
-vi.mock("../../ontology/terms/termNames", () => ({ useProjectTermCards: () => null, termName: (iri: string) => iri.split("#").at(-1) ?? iri }));
 
 const ANNOTATION = "https://w3id.org/hisqu/dmw/process#Annotation";
 const LIST = `labels@${"1".repeat(40)}`;
@@ -81,13 +80,13 @@ it("lists the labels and terms on focus, before anything is typed, and narrows t
   expect(host.querySelector("[role=listbox]")).toBeNull();
   await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
   expect(finder().getAttribute("aria-expanded")).toBe("true");
-  expect(offered().map((text) => text?.replace(/\d+$/, ""))).toEqual(["personlabel", "placelabel", "issuerterm"]);
+  expect(offered().map((text) => text.replace(/\d+$/, ""))).toEqual(["personlabel", "placelabel", "issuerterm"]);
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(finder(), "pl");
     finder().dispatchEvent(new Event("input", { bubbles: true }));
     await Promise.resolve();
   });
-  expect(offered().map((text) => text?.replace(/\d+$/, ""))).toEqual(["placelabel"]);
+  expect(offered().map((text) => text.replace(/\d+$/, ""))).toEqual(["placelabel"]);
   await act(async () => { finder().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
   expect(shown.attached).toMatchObject({ kind: "with", labels: ["labels#place"] });
 });
