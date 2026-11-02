@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.process import PromptContent, StepContent
+from dmw.kernel.errors import ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.protocol.turns import InputPurpose
 from tests.support import at
@@ -114,6 +116,30 @@ async def test_one_input_without_its_value_leaves_only_its_own_part_unfilled(
     assert parts.prompt is None
 
 
+async def test_a_picked_item_the_run_cannot_read_marks_its_part_and_the_rest_fill(
+    world: World,
+) -> None:
+    """Sol r2 N1: a picked item outside the Run's content version is the problem its part
+    shows; the entry is still filled, and the prompt isn't."""
+    proposal = Proposal(world)
+    prompt = await proposal.add(
+        PromptContent(kind="prompt", name="Comment", text="{document} {note}")
+    )
+    step = await proposal.add(_comment_step(prompt, note_accepts="item"))
+    loaded = await _start(world, proposal, step, start="on_request")
+
+    elsewhere = f"{ItemId.generate()}@{'c' * 40}"
+    parts = await world.threads.reads.prompt_parts(
+        loaded.thread.thread_id, "annotate", values={"note": elsewhere}
+    )
+    by_name = {part.use.placeholder: part for part in parts.parts}
+    problem = by_name["note"].problem
+    assert problem is not None
+    assert problem.code == ErrorCode.RESOURCE_NOT_FOUND.identifier
+    assert by_name["document"].text is not None
+    assert parts.prompt is None
+
+
 async def _start(
     world: World, proposal: Proposal, step: str, *, start: str = "automatic"
 ) -> LoadedThread:
@@ -130,10 +156,10 @@ async def _start(
     )
 
 
-def _comment_step(prompt: str, *, signed: bool = False) -> StepContent:
+def _comment_step(prompt: str, *, signed: bool = False, note_accepts: str = "text") -> StepContent:
     """A step whose prompt reads the entry and a required note; `signed`: a required signature
     too."""
-    inputs = {"note": {"accepts": ["text"], "required": True}}
+    inputs = {"note": {"accepts": [note_accepts], "required": True}}
     placeholders = {"note": {"source": "input", "input": "note"}}
     if signed:
         inputs["signature"] = {"accepts": ["text"], "required": True}

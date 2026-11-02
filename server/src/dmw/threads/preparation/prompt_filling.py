@@ -125,12 +125,19 @@ class PromptFiller:
         fails otherwise carries the run's problem. The prompt is `None` while a part can't
         be filled. Writes nothing."""
         inputs = step_declarations(step, None).inputs
-        values, refused = await fitted_inputs(
-            self._content, step, inputs, plan, view=view, outline=outline
-        )
-        plan = replace(plan, input_values=values)
-        # A value that doesn't fit, or a required one missing, leaves only its own part unfilled.
-        refused_here = refused_inputs(refused)
+        refused: DmwError | None
+        try:
+            values, refused = await fitted_inputs(
+                self._content, step, inputs, plan, view=view, outline=outline
+            )
+        except DmwError as error:
+            # A picked item the Run can't read refuses its values as a whole (Sol r2 N1): every
+            # input part carries it; the selectors still fill.
+            refused, refused_here = error, frozenset(entry.name for entry in inputs)
+        else:
+            plan = replace(plan, input_values=values)
+            # A value that doesn't fit, or a required one missing, leaves its own part unfilled.
+            refused_here = refused_inputs(refused)
         subject = await self._selectors.subject(view.bindings)
         context = InputContext(view=view, outline=outline, path=path, plan=plan)
         filled: dict[str, FilledPart] = {}
