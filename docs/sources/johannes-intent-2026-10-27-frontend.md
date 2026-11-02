@@ -1810,6 +1810,42 @@ On the companion's note that this changes ADR-0037 D3 ("Updates stay reviewed"):
 
 > updates stay review if the human did them in the app man that should be obvious
 
+## Review of `eddfbcf34`: an annotation change set's review page, part by part (2 Nov, about 14:20)
+
+> let's first reassess the new search and the open threads
+
+With a screenshot of `/reviews/…` in a "Prüfung" tab: "Annotations of 10300057, from step annotate", "Vorgeschlagen
+von HerrMotz vor 4 Tagen", "Gespeichert aus Durchlauf Eintrag 11", the bar "Keine Konflikte und keine fehlgeschlagenen
+Prüfungen. 1 Element braucht noch die Freigabe einer Kuratorin oder eines Kurators · 1 offene Entscheidung" with
+Nächste offene, Zurücksenden, Freigeben, Diese Version übernehmen, Verwerfen; the outline, the "Gespräch" unit and the
+"Kontext" column:
+
+> First explain to me how this screen works, where focus is, and how the information presented helps me in actually doing my job
+
+On close-ups of the outline ("Gliederung": Alle, Braucht mich, Offen, Mögliche Dubletten, Einheiten filtern, GESPRÄCH ·
+Gespräch, ELEMENTE 1 · Annotations of 10300057 neu):
+
+> Start here what are the things i can do here or what this is
+
+On the "Gespräch" unit (Entscheidungen, Gesammelt entscheiden, Konflikte mit früheren Entscheidungen, Prüfungen dieser
+Version):
+
+> What then is to be done here
+
+On "Prozessprüfungen" (the OWL 2 RL checks, the process shapes and PCQ-1 to PCQ-10, most "Nicht geprüft"):
+
+> What do these thigns mean and do
+
+On the decision bar:
+
+> What does each button covas actions here, what is the differences between them
+> -> what is the vocabulary used for things here, that means what
+> Where coudl reduce redundancies in the interfacing texts and propositions
+
+On the "Kontext" column (Wer entscheidet, Markierungen, Um Durchsicht gebeten, Diskussion):
+
+> And largely what is done here
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

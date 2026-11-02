@@ -2366,3 +2366,9 @@ About 09:35, quoting the orchestrator's line "A Run's agent and processes: kept 
 the process assistant.":
 
 > Ok but only if the processes that are up now already proofed to work
+
+About 13:56, after the orchestrator said it would ask once for one deploy of batches 48–52 (Documents search
+slice 1, the checkpoint download, library updates with the deploy, the production guard, the demo seed's
+extraction fix):
+
+> let me know when all is deployed so i can contrinue with DMW grilling
