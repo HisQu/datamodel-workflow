@@ -87,7 +87,8 @@ def test_extract_disclosures_records_the_reviewed_instance_data_as_knowledge_dat
         thread = start_run(demo, workflow, "Extract Fabelwerk's research chapter")
         found = attach(demo, thread, connector)
         assert at(found, "step_key") == "candidates.find"
-        paragraphs = each(found, "tool", "inputs", "paragraphs", "value")
+        paragraphs = at(found, "tool", "inputs", "paragraphs", "value")
+        assert isinstance(paragraphs, list)
         kept = [unit for unit in paragraphs if "Entwicklung" in str(at(unit, "text"))]
         finish_tool(connector, found, {"candidates": ("text_units", kept)})
         tools = _extract(demo, connector, demo.next_start(connector))
