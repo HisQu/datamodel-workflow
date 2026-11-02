@@ -63,7 +63,8 @@ export default function SourcesSidebar() {
           projectId={projects.selectedProjectId}
           corpora={{ list: loaded, excluded: hiddenCorpusIds }}
           filters={{ value: filters, onChange: setFilters }}
-          hitAction={{ kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath) }}
+          // F140: a result opens beside, as a new tab there, so the results stay in view.
+          hitAction={{ kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "beside" }}
         />
       )}
       {corpora === null ? null : <LoadStatus state={corpora} loadingLabel={t("common.loading")} onRetry={reloadCorpora} compact />}

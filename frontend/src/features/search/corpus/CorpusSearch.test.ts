@@ -25,7 +25,7 @@ const BLOB = "b".repeat(40);
 const VERSION = "d".repeat(40);
 const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, segmentTypes: [], writesShortKeys: false });
 /** As the Documents sidebar opens what the search names. */
-const OPEN: CorpusHitAction = { kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath) };
+const OPEN: CorpusHitAction = { kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "beside" };
 const keyHit = (documentKey: string, documentId = ENTRY): CorpusSearchHit => ({
   corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId, version: BLOB },
   segmentPath: null, documentKey, shortKey: null, snippet: "", attached: [], byKey: true,

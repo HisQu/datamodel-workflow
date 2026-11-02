@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useState, type KeyboardEvent } from "react";
 import { classNames } from "../styles/classNames";
 
 interface ResizeHandleProps {
@@ -28,13 +28,15 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  */
 export default function ResizeHandle({ label, value, min, max, step, valueAt, onChange, look, className }: ResizeHandleProps) {
   const [dragging, setDragging] = useState(false);
+  // The latest bounds and callbacks, so a drag subscribes once, not on every move it causes.
+  const moveTo = useEffectEvent((clientX: number) => { onChange(clamp(valueAt(clientX), min, max)); });
 
   useEffect(() => {
     if (!dragging) return undefined;
     const { cursor, userSelect } = document.body.style;
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
-    const move = (event: PointerEvent) => { onChange(clamp(valueAt(event.clientX), min, max)); };
+    const move = (event: PointerEvent) => { moveTo(event.clientX); };
     const stop = () => { setDragging(false); };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", stop);
@@ -44,7 +46,7 @@ export default function ResizeHandle({ label, value, min, max, step, valueAt, on
       document.body.style.cursor = cursor;
       document.body.style.userSelect = userSelect;
     };
-  }, [dragging, max, min, onChange, valueAt]);
+  }, [dragging]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const next = { ArrowLeft: value - step, ArrowRight: value + step, Home: min, End: max }[event.key];

@@ -1,5 +1,5 @@
 import { Bars3Icon, ChevronLeftIcon } from "@heroicons/react/24/outline";
-import { useCallback, useRef } from "react";
+import { memo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { SourcesSidebar } from "../features/sources";
 import { ThreadsSidebar } from "../features/threads";
@@ -60,9 +60,7 @@ export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
           </IconButton>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {section === "sources" ? <SourcesSidebar /> : null}
-          {section === "threads" ? <ThreadsSidebar /> : null}
-          {section === "workflows" ? <WorkflowsSidebar /> : null}
+          <SectionSidebar section={section} />
         </div>
         <ResizeHandle
           label={t("shell.resizeSidebar")}
@@ -79,3 +77,15 @@ export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
     </>
   );
 }
+
+/** The section's own sidebar; it doesn't render again while the frame's width changes (F138). */
+const SectionSidebar = memo(function SectionSidebar({ section }: { section: SidebarSectionId }) {
+  switch (section) {
+    case "sources":
+      return <SourcesSidebar />;
+    case "threads":
+      return <ThreadsSidebar />;
+    case "workflows":
+      return <WorkflowsSidebar />;
+  }
+});

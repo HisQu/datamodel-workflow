@@ -32,13 +32,14 @@ export default function CorpusCard({ corpus, documentCount, order, onOrderChange
   const { t } = useTranslation();
   const [unfolded, setUnfolded] = useState(false);
   const detailsId = useId();
+  const detailsLabel = t("sources.corpus.details", { corpus: corpus.name });
   return (
     <div className="space-y-1 px-1">
       <div className="flex items-center gap-1">
         <p className="app-title min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{corpus.name}</p>
         <IconButton
-          label={t("sources.corpus.details", { corpus: corpus.name })}
-          title={t("sources.corpus.details", { corpus: corpus.name })}
+          label={detailsLabel}
+          title={detailsLabel}
           aria-expanded={unfolded}
           aria-controls={detailsId}
           className="h-6 w-6 shrink-0 p-1"

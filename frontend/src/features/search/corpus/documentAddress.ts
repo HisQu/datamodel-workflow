@@ -1,7 +1,7 @@
 import { searchCorpora, type AttachedFilter, type CorpusSearchHit, type CorpusSearchScope } from "../../../api/content/searchApi";
 import { findLatestDocumentVersion, readSourceDocument } from "../../../api/content/sourcesApi";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
-import { parseContentAddress, type ContentAddress, type DocumentAddress } from "../../../shared/references/contentReferences";
+import { parseContentAddress, SEGMENT_SEPARATOR, VERSION_SEPARATOR, type ContentAddress, type DocumentAddress } from "../../../shared/references/contentReferences";
 
 /** What the search covers: an address is found where its text would be. */
 export interface SearchedDocuments {
@@ -19,16 +19,10 @@ export interface NamedAddress {
 }
 
 /**
- * Whether `written` may name an address rather than words (F135): a version (`@`) or a segment
- * (`#`) after a key or a reference. Search syntax uses neither.
- */
-export function mayNameAddress(written: string): boolean {
-  return /[@#]/.test(written);
-}
-
-/**
  * The document, version or segment `written` names (F135, TR-B4-03), else `null`, so the field
- * searches it as text:
+ * searches it as text. Only text with a version (`@`) or a segment (`#`) may name one; search
+ * syntax uses neither, so plain text and a plain key are left to the search, which finds a key
+ * first. With one of them:
  * - the whole text as a document's key, in full or a short form its corpus declares (a key may
  *   hold `#` or `@`, Sol R3-1);
  * - else the part before the first `@` or `#` as a key (`3 / 58#head`), with the version and
@@ -37,10 +31,12 @@ export function mayNameAddress(written: string): boolean {
  * Keys are looked up through the one search, which owns the corpora's key forms, at most twice.
  */
 export async function findNamedAddress(projectId: string, written: string, searched: SearchedDocuments, signal?: AbortSignal): Promise<NamedAddress | null> {
+  const separators = [written.indexOf(VERSION_SEPARATOR), written.indexOf(SEGMENT_SEPARATOR)].filter((index) => index !== -1);
+  if (separators.length === 0) return null;
+  const cut = Math.min(...separators);
   const whole = await findDocumentByKey(projectId, written, searched, signal);
   if (whole !== null) return { address: { document: { documentId: whole.document.documentId, version: null }, segmentPath: null }, documentKey: whole.documentKey, hit: whole };
-  const cut = written.search(/[@#]/);
-  const documentPart = cut === -1 ? "" : written.slice(0, cut).trim();
+  const documentPart = written.slice(0, cut).trim();
   const keyed = documentPart === "" ? null : await findDocumentByKey(projectId, documentPart, searched, signal);
   if (keyed !== null) {
     const address = parseContentAddress(`${keyed.document.documentId}${written.slice(cut).trim()}`);

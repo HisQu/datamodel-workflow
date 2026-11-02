@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
 import { ALL_CORPORA, FUZZY_FEATURE, readSearchEngine, searchCorpora, type CorpusSearchHit, type CorpusSearchResult, type CorpusSearchScope } from "../../../api/content/searchApi";
-import { formatCollectionVersionRef, parseCollectionVersionRef, type CollectionVersionRef, type ContentAddress } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, parseCollectionVersionRef, SEGMENT_SEPARATOR, type CollectionVersionRef, type ContentAddress } from "../../../shared/references/contentReferences";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { TabOpenActions, WorkspaceLink, type AppPath, type Placement } from "../../../shell/workspace";
+import { TabOpenActions, useWorkspace, WorkspaceLink, type AppPath, type Placement } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -19,14 +19,12 @@ import HighlightedSnippet from "../query/HighlightedSnippet";
 import SearchQueryField from "../query/SearchQueryField";
 import type { FuzzySupport } from "../query/SearchSyntaxHelp";
 import CorpusChoice from "./CorpusChoice";
-import { findNamedAddress, mayNameAddress, type NamedAddress } from "./documentAddress";
+import { findNamedAddress, type NamedAddress } from "./documentAddress";
 import { isFuzzyRefusal } from "./fuzzyRefusal";
 
 /** Hits per "Show more". */
 const HITS_PER_STEP = 20;
 const NO_CORPORA: readonly CorpusSummary[] = [];
-/** Where a plain click and Enter open what the search found (F140): beside, as a new tab there, so the results stay in view. */
-const OPENS_IN: Placement = "beside";
 
 /** The corpora still ticked; `null` when the user unticked them all. */
 function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string>): CorpusSearchScope | null {
@@ -41,9 +39,14 @@ function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string
  * be picked, as a Thread's input list picks documents. A host that opens results opens what the
  * field names too: a document's version or segment typed after its key or as a reference (F135).
  */
-export type CorpusHitAction =
-  | { readonly kind: "open"; readonly routeOf: (address: ContentAddress) => AppPath }
-  | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
+export type CorpusHitAction = OpenHitAction | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
+
+/** Results open their page at `routeOf`; a plain click and Enter open it at `placement` (F140: the Documents sidebar's beside). */
+interface OpenHitAction {
+  readonly kind: "open";
+  readonly routeOf: (address: ContentAddress) => AppPath;
+  readonly placement: Placement;
+}
 
 export interface CorpusSearchProps {
   projectId: string;
@@ -101,7 +104,21 @@ function rowsOf(found: Found): readonly ResultRow[] {
  * or segment names that part, as the field's one result. Enter takes the first result, as an
  * address bar does. It neither routes nor starts work; the host does both through `hitAction`.
  */
-export default function CorpusSearch({ projectId, hitAction, corpora: hosted, version, filters: hostedFilters }: CorpusSearchProps) {
+export default function CorpusSearch(props: CorpusSearchProps) {
+  const { hitAction } = props;
+  if (hitAction.kind === "open") return <OpeningSearch {...props} action={hitAction} />;
+  return <SearchBody {...props} activate={(row) => { if (row.hit !== null) hitAction.onPick(row.hit); }} />;
+}
+
+/** A search whose results open their page, through the workspace's one `open`, where the host says. */
+function OpeningSearch(props: CorpusSearchProps & { action: OpenHitAction }) {
+  const workspace = useWorkspace();
+  const { action } = props;
+  return <SearchBody {...props} activate={(row) => { workspace.open(action.routeOf(row.address), { placement: action.placement }); }} />;
+}
+
+/** The search itself; `activate` does what a result does, for a click and for Enter alike. */
+function SearchBody({ projectId, hitAction, corpora: hosted, version, filters: hostedFilters, activate }: CorpusSearchProps & { activate: (row: ResultRow) => void }) {
   const { t } = useTranslation();
   const keyForm = useKeyForm();
   const [query, setQuery] = useState("");
@@ -130,10 +147,8 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
   const load = useCallback(
     async (signal: AbortSignal): Promise<Found | null> => {
       if (searched === "" || scope === null) return null;
-      if (opensResults && mayNameAddress(searched)) {
-        const named = await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal);
-        if (named !== null) return { kind: "named", named };
-      }
+      const named = opensResults ? await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal) : null;
+      if (named !== null) return { kind: "named", named };
       const request = { query: searched, scope, segmentType: filters.segmentType, attached: filters.attached, limit };
       return { kind: "hits", result: await searchCorpora(projectId, request, signal) };
     },
@@ -142,19 +157,22 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
   const { state: results, reload } = useLoad(load);
   const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value) : null;
   const hasMore = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.hits.length >= limit;
-  const firstRow = useRef<HTMLElement | null>(null);
-  const setFirstRow = useCallback((control: HTMLElement | null) => { firstRow.current = control; }, []);
+  const activateFirst = () => {
+    const first = rows?.[0];
+    if (first !== undefined) activate(first);
+  };
   // Enter before the search has answered takes the answer to what was typed, never an older one.
   const enterPressedFor = useRef<string | null>(null);
+  const activateFirstOnceAnswered = useEffectEvent(activateFirst);
   useEffect(() => {
-    if (enterPressedFor.current === null || enterPressedFor.current !== searched || results.status === "loading") return;
+    if (enterPressedFor.current !== searched || results.status === "loading") return;
     enterPressedFor.current = null;
-    firstRow.current?.click();
+    activateFirstOnceAnswered();
   }, [results, searched]);
   const takeFirst = () => {
     const typed = query.trim();
     if (typed === "") return;
-    if (typed === searched && results.status !== "loading") firstRow.current?.click();
+    if (typed === searched && results.status !== "loading") activateFirst();
     else enterPressedFor.current = typed;
   };
   const fuzzy: FuzzySupport = engine.status !== "loaded" ? "unknown" : engine.value.features.includes(FUZZY_FEATURE) ? "available" : "unavailable";
@@ -179,9 +197,9 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
       ) : (
         <>
           <ul className="space-y-1">
-            {rows.map((row, index) => (
+            {rows.map((row) => (
               <li key={row.id}>
-                <ResultRowControl row={row} action={hitAction} control={index === 0 ? setFirstRow : undefined}>
+                <ResultRowControl row={row} action={hitAction} onActivate={() => { activate(row); }}>
                   <ResultRowContent row={row} shown={shownKey(row, keyForm)} corpusName={row.hit === null ? null : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId)} />
                 </ResultRowControl>
               </li>
@@ -206,7 +224,7 @@ function ResultRowContent({ row, shown, corpusName }: { row: ResultRow; shown: s
     <>
       <span className="app-title block text-sm font-semibold [overflow-wrap:anywhere]">
         {shown}
-        {row.address.segmentPath === null ? null : <span className="app-text-muted font-normal"> #{row.address.segmentPath}</span>}
+        {row.address.segmentPath === null ? null : <span className="app-text-muted font-normal"> {SEGMENT_SEPARATOR}{row.address.segmentPath}</span>}
       </span>
       {row.hit === null ? null : (
         <>
@@ -224,21 +242,18 @@ function ResultRowContent({ row, shown, corpusName }: { row: ResultRow; shown: s
 const ROW_CLASS = "app-card block w-full min-w-0 space-y-0.5 p-2 text-left hover:shadow";
 
 /**
- * A result that opens its page is a link that opens it beside, with "Open in new tab" next to
- * it (F140); one that is picked is a button. `control` receives the element Enter activates.
+ * A result that opens its page is a link that a plain click opens where the host says, with
+ * the other places beside it (F140); one that is picked is a button.
  */
-function ResultRowControl({ row, action, control, children }: { row: ResultRow; action: CorpusHitAction; control: ((element: HTMLElement | null) => void) | undefined; children: ReactNode }) {
+function ResultRowControl({ row, action, onActivate, children }: { row: ResultRow; action: CorpusHitAction; onActivate: () => void; children: ReactNode }) {
   if (action.kind === "pick") {
-    const { hit } = row;
-    return hit === null ? null : (
-      <button ref={control} type="button" className={ROW_CLASS} onClick={() => { action.onPick(hit); }}>{children}</button>
-    );
+    return <button type="button" className={ROW_CLASS} onClick={onActivate}>{children}</button>;
   }
   const route = action.routeOf(row.address);
   return (
     <div className="flex items-start gap-1">
-      <WorkspaceLink ref={control} route={route} placement={OPENS_IN} className={ROW_CLASS}>{children}</WorkspaceLink>
-      <TabOpenActions route={route} plainClick={OPENS_IN} />
+      <WorkspaceLink route={route} placement={action.placement} className={ROW_CLASS}>{children}</WorkspaceLink>
+      <TabOpenActions route={route} plainClick={action.placement} />
     </div>
   );
 }
