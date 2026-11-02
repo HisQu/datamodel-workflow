@@ -6,10 +6,10 @@ lease and a fencing token (`BuiltinTurnClaims`, so no two tasks or processes bot
 it), runs the tool inside the module that owns the data while it holds the lease, and
 records the result like a connector's if it still holds the claim.
 
-`builtin:run_checks@1` checks the head of the change set its input names with module B's
-check run (SHACL shapes, competency questions, consistency and unsatisfiable classes,
-through D's check contract), and outputs the report as a `check_report`. Without a change
-set it checks the merged model version the Thread is bound to, as a release's gate (V14).
+`builtin:run_checks@1` runs module B's checks and outputs their report (`check_tool`).
+
+`builtin:run_plan_units@1` runs a reviewed plan's units as sub-Runs and waits for its batch,
+which holds the turn's claim (`PlanUnitRuns`, E4).
 
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
@@ -41,10 +41,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import BuiltinToolRef, ValueKind
+from dmw.content.public.process import BuiltinToolRef
 from dmw.kernel.errors import DmwError, ErrorCode, to_dmw_error
-from dmw.kernel.ids import ChangeSetId
-from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import (
@@ -53,10 +51,8 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
-from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS
+from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS, RUN_PLAN_UNITS
 from dmw.threads.preparation.step_catalogue.catalogue import (
-    CHECK_REPORT_OUTPUT,
-    CHECKED_CHANGE_SET_INPUT,
     MERGE_CHANGE_SET,
     RUN_CHECKS,
 )
@@ -65,15 +61,17 @@ from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
 )
 from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import SELECT_ONTOLOGY_SLICE
 from dmw.threads.preparation.step_catalogue.release_catalogue import RELEASE_TOOLS
-from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
+from dmw.threads.protocol.tool_turns import ToolValue
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
+from dmw.threads.services.tool_turns.check_tool import check_outputs
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.services.tool_turns.ontology_release_effects import OntologyReleaseEffects
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
+from dmw.threads.services.tool_turns.plan_unit_runs import Deferred, PlanUnitRuns
 from dmw.threads.services.tool_turns.release_effects import ReleaseEffects
 from dmw.threads.services.tool_turns.tool_turn_results import (
     TOOL_OUTPUT_KEY_PREFIX,
@@ -85,17 +83,19 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
-    from pydantic import JsonValue
-
     from dmw.content import ContentModule
-    from dmw.content.public.project import CheckRun
-    from dmw.content.public.services import VersionChecks
-    from dmw.kernel.checks import CheckResult
-    from dmw.kernel.ids import ThreadId
+    from dmw.kernel.ids import BatchId, ThreadId
+    from dmw.threads.batches import BatchRuns
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.ports import ChangeSetCuration, ReleasePermission, ReleasePublisher
+    from dmw.threads.ports import (
+        ChangeSetCuration,
+        ReleasePermission,
+        ReleasePublisher,
+        ResultDecisions,
+    )
+    from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
@@ -105,9 +105,17 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 
 _RECONCILED_BY_OWNER: Final = frozenset(
-    {RUN_CHECKS, MERGE_CHANGE_SET, SELECT_ONTOLOGY_SLICE, *RELEASE_TOOLS, *ONTOLOGY_RELEASE_TOOLS}
+    {
+        RUN_CHECKS,
+        MERGE_CHANGE_SET,
+        SELECT_ONTOLOGY_SLICE,
+        RUN_PLAN_UNITS,
+        *RELEASE_TOOLS,
+        *ONTOLOGY_RELEASE_TOOLS,
+    }
 )
-"""Built-in tools safe to run again after a stop: their owner reconciles the effect."""
+"""Built-in tools safe to run again after a stop: their owner reconciles the effect (the
+units' batch is found again by its key)."""
 
 
 @final
@@ -120,6 +128,7 @@ class BuiltinToolRunner:
         "_merges",
         "_now",
         "_ontology_releases",
+        "_plan_units",
         "_releases",
         "_results",
         "_server_version",
@@ -158,6 +167,27 @@ class BuiltinToolRunner:
         self._server_version = server_version
         self._now = now
         self._memory_cleanup: MemoryCleanupTools | None = None
+        self._plan_units = PlanUnitRuns(claims)
+
+    def connect_batches(
+        self, batches: BatchRuns, context: ServiceContext, knowledge: ResultDecisions
+    ) -> None:
+        """Connected after the batch runs are built: `run_plan_units` starts one."""
+        self._plan_units.connect(batches, context, knowledge)
+        self._batch.connect(batches.execution)
+
+    async def follow_batch(self, batch_id: BatchId) -> None:
+        """After a round of a batch a step runs: renew the step turn's lease, or record its
+        result once the batch is final, and let the Run go on (E4)."""
+        settled = await self._plan_units.settled(batch_id)
+        if settled is None:
+            return
+        claim, result = settled
+        if isinstance(result, DmwError):
+            await self._failed(claim, result)
+        else:
+            await self._completed(claim, result, started=self._now())
+        await self._plan_units.advance(claim.turn.thread_id)
 
     def connect_memory_cleanup(self, tools: MemoryCleanupTools) -> None:
         """Connected after the memories are built: they read Thread entries."""
@@ -252,6 +282,9 @@ class BuiltinToolRunner:
             _logger.exception("A built-in tool failed", extra=log_fields(turn_id=str(turn.turn_id)))
             await self._failed(claim, to_dmw_error(error))
             return
+        if isinstance(outputs, Deferred):
+            # The units' batch holds the claim now and records the result (E4).
+            return
         await self._completed(claim, outputs, started=started)
 
     async def _failed(self, claim: BuiltinTurnClaim, error: DmwError) -> None:
@@ -292,9 +325,11 @@ class BuiltinToolRunner:
 
     async def _outputs(  # noqa: PLR0911 - one return per built-in tool family
         self, claim: BuiltinTurnClaim, request: ToolTurnRequestedPayload
-    ) -> dict[str, ToolValue]:
+    ) -> dict[str, ToolValue] | Deferred:
         turn = claim.turn
         tool = BuiltinToolRef.parse(request.run.tool)
+        if tool == RUN_PLAN_UNITS:
+            return await self._plan_units.run(claim, request)
         if tool in BATCH_TOOLS:
             return await self._batch.run(tool, turn.thread_id, request)
         if is_cleanup_tool(tool) and self._memory_cleanup is not None:
@@ -318,34 +353,7 @@ class BuiltinToolRunner:
                 "This server has no such built-in tool.",
                 details={"tool": request.run.tool},
             )
-        return await self._check_outputs(request)
-
-    async def _check_outputs(self, request: ToolTurnRequestedPayload) -> dict[str, ToolValue]:
-        """`run_checks`: a change set's head, or without one the bound model version."""
-        checked = request.run.inputs.get(CHECKED_CHANGE_SET_INPUT)
-        if checked is None:
-            version = CollectionVersionRef.parse(request.versions_used.content_version)
-            checks = await self._content.project_change_sets.model_version_checks(version)
-            report = version_check_report_value(version, checks)
-        else:
-            change_set_id = (
-                checked.value.get("change_set_id") if isinstance(checked.value, dict) else None
-            )
-            if not isinstance(change_set_id, str):
-                raise DmwError(
-                    ErrorCode.OUTPUT_INVALID,
-                    "run_checks reads a change set from its input.",
-                    details={"input": CHECKED_CHANGE_SET_INPUT},
-                )
-            run = await self._content.project_change_sets.run_checks(
-                ChangeSetId.parse(change_set_id)
-            )
-            report = check_report_value(run)
-        return {
-            CHECK_REPORT_OUTPUT: ToolValue(
-                kind=ValueKind.CHECK_REPORT, value=report, digest=tool_value_digest(report)
-            )
-        }
+        return await check_outputs(self._content, request)
 
 
 def _left_to_newer_claim(claim: BuiltinTurnClaim) -> None:
@@ -353,64 +361,3 @@ def _left_to_newer_claim(claim: BuiltinTurnClaim) -> None:
         "Another process took this built-in turn over; this one records nothing",
         extra=log_fields(turn_id=str(claim.turn.turn_id), fencing_token=claim.token.value),
     )
-
-
-def check_report_value(run: CheckRun) -> JsonValue:
-    """A check run as a `check_report` value: overall status, what was checked, and each
-    result with its findings; the process graph's results apart, when it was checked
-    (process-governance.md PG-3)."""
-    report = run.report
-    value: dict[str, JsonValue] = {
-        "status": run.status.value,
-        "change_set_id": str(run.change_set_id),
-        "check_run_id": str(run.check_run_id),
-        "version": str(run.version),
-        "engine": report.engine,
-        "asserted_triple_count": report.asserted_triple_count,
-        "inferred_triple_count": report.inferred_triple_count,
-        "results": [_result_value(result) for result in report.results],
-    }
-    if run.process_report is not None:
-        value["process_results"] = [_result_value(result) for result in run.process_report.results]
-    return value
-
-
-def version_check_report_value(version: CollectionVersionRef, checks: VersionChecks) -> JsonValue:
-    """The checks of a merged model version as a `check_report` value: the model's results,
-    which decide the status, and the process graph's beside them."""
-    model = checks.model
-    return {
-        "status": model.status.value,
-        "version": str(version),
-        "engine": model.engine,
-        "asserted_triple_count": model.asserted_triple_count,
-        "inferred_triple_count": model.inferred_triple_count,
-        "results": [_result_value(result) for result in model.results],
-        "process_results": [_result_value(result) for result in checks.process.results],
-    }
-
-
-def _result_value(result: CheckResult) -> JsonValue:
-    return {
-        "check_id": result.check_id,
-        "kind": result.kind.value,
-        "status": result.status.value,
-        "title": result.title,
-        "summary": result.summary,
-        "cannot_run_reason": (result.cannot_run_reason.value if result.cannot_run_reason else None),
-        "finding_count": result.finding_count,
-        "findings": [
-            {
-                "message": finding.message,
-                "severity": finding.severity.value,
-                "focus": finding.focus,
-                "rule": finding.rule,
-            }
-            for finding in result.findings
-        ],
-        "rule_set": (
-            {"name": result.rule_set.name, "rules": list(result.rule_set.rules)}
-            if result.rule_set is not None
-            else None
-        ),
-    }

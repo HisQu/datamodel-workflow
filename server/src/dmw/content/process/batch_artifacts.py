@@ -19,6 +19,7 @@ from dmw.kernel.refs import SegmentRef
 
 BATCH_PLAN_SCHEMA = "dmw-batch-plan/1"
 ABOX_BATCH_SCHEMA = "dmw-abox-batch/1"
+BATCH_RUN_SCHEMA = "dmw-batch-run/1"
 Nonnegative = Annotated[int, Field(ge=0)]
 ByteDigest = Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
 """`sha256:` of bytes: here the frozen source scope's listing (`source_scope@1`)."""
@@ -153,6 +154,10 @@ class AboxBatchContent(DefinitionModel):
     membership: tuple[tuple[ThreadEntryRefText, ...], ...]
     digest: JcsDigest
     assembly_tool: Literal["assemble_vita_abox@1"]
+    stale_units: tuple[str, ...] = Field(default=(), exclude_if=lambda units: not units)
+    """Missing units whose output was there but is no longer current: its unit changed it
+    since, or it was made from an earlier part that changed since (E4). Left out when
+    empty, so earlier manifests keep their bytes."""
 
     @model_validator(mode="after")
     def valid_membership(self) -> Self:
@@ -164,4 +169,31 @@ class AboxBatchContent(DefinitionModel):
         ):
             message = "completeness must match missing required units"
             raise ValueError(message)
+        if not set(self.stale_units) <= set(self.missing_units):
+            message = "a stale unit counts as missing"
+            raise ValueError(message)
         return self
+
+
+class BatchRunUnit(DefinitionModel):
+    unit: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    thread: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    """The unit's child Thread: the sub-Run that ran it."""
+    output: ThreadEntryRefText
+    """Its final instance-data output when the batch finished."""
+
+
+class BatchRunContent(DefinitionModel):
+    """What `run_plan_units@1` ran: its batch, the reviewed plan and each unit's sub-Run
+    and final output (E4). It copies no graph."""
+
+    format: Literal["dmw-batch-run/1"]
+    batch: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    plan_digest: JcsDigest
+    workflow: VersionRefText
+    """The Workflow each unit ran."""
+    units: tuple[BatchRunUnit, ...]
+    pilot: Annotated[str, StringConstraints(min_length=1, max_length=100)] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """The pilot batch that vetted a large batch (R10); absent for a pilot itself."""

@@ -21,7 +21,10 @@ from dmw.data import (
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.data import ExtractionFacts, ResultReference
+    from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.kernel.refs import VersionRef
 
@@ -41,6 +44,10 @@ class FakeKnowledgeIntake:
     """Each result's acceptance step, by result key, once claimed."""
     decided: dict[str, tuple[CurationDecisionKind, str, str]] = field(default_factory=dict)
     """Each result's decision: its kind, curator and answer key."""
+    failing_checks: set[str] = field(default_factory=set)
+    """Results whose checks block their acceptance, by result key."""
+    checked: list[tuple[str, ...]] = field(default_factory=list)
+    """The result keys of each `require_checks_pass` call, in order."""
 
     async def record(self, facts: ExtractionFacts) -> RecordedExtraction:
         self.recorded.append(facts)
@@ -76,6 +83,30 @@ class FakeKnowledgeIntake:
                 thread_id=str(thread_id), step_key=step_key, claimed_at=datetime.now(UTC)
             ),
         )
+
+    async def require_checks_pass(
+        self,
+        sources: Sequence[ResultReference],
+        *,
+        answer_key: str | None = None,
+        reasoning_profile: ReasoningProfile | None = None,
+    ) -> None:
+        """Module D's acceptance checks, as `failing_checks` says; the real ones are
+        tested with module B's checker (tests/content/acceptance)."""
+        del reasoning_profile
+        keys = tuple(str(source) for source in sources)
+        decisions = [self.decided.get(key) for key in keys]
+        if answer_key is not None and all(
+            decision is not None and decision[2] == answer_key for decision in decisions
+        ):
+            return
+        self.checked.append(keys)
+        if self.failing_checks & set(keys):
+            raise DmwError(
+                ErrorCode.ACCEPTANCE_BLOCKED_BY_CHECKS,
+                "This result fails its checks: correct it, or reject it.",
+                details={"status": "fail", "extractions": list(keys), "problems": []},
+            )
 
     async def decide(
         self,

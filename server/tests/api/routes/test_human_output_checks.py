@@ -14,7 +14,14 @@ import pytest
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.data import AdmissionState, CurationState, ResultKey
 from dmw.data.knowledge.services.extractions import Extractions
-from dmw.kernel.checks import CannotRunReason, CheckKind, CheckReport, CheckResult, CheckStatus
+from dmw.kernel.checks import (
+    CannotRunReason,
+    CheckKind,
+    CheckReport,
+    CheckResult,
+    CheckStatus,
+    ReasoningProfile,
+)
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
@@ -158,15 +165,16 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
 def _checks_stopped(
     reason: CannotRunReason,
 ) -> Callable[
-    [InstanceDataService, CollectionVersionRef, bytes],
+    [InstanceDataService, CollectionVersionRef, bytes, ReasoningProfile | None],
     Awaitable[CheckReport],
 ]:
-    """B's shapes run, replaced by one whose check could not run for `reason`."""
+    """B's check run, replaced by one whose shapes could not run for `reason`."""
 
-    async def run_shapes(
+    async def run_checks(
         _self: InstanceDataService,
         _content_version: CollectionVersionRef,
         _graph: bytes,
+        _reasoning_profile: ReasoningProfile | None,
     ) -> CheckReport:
         return CheckReport(
             engine="fictional",
@@ -186,7 +194,7 @@ def _checks_stopped(
             ),
         )
 
-    return run_shapes
+    return run_checks
 
 
 @pytest.mark.parametrize(
@@ -201,7 +209,7 @@ def test_checks_stopped_by_the_engine_ask_to_try_again_instead_of_refusing(
     answer = {"answers_entry": request, "result": result, "client_request_id": "engine-down"}
     edit = world.edit("Adela Fictional")
     with monkeypatch.context() as patch:
-        patch.setattr(InstanceDataService, "_run_shapes", _checks_stopped(reason))
+        patch.setattr(InstanceDataService, "_run_checks", _checks_stopped(reason))
         response = world.api.client.post(
             f"/api/threads/{thread}/human-inputs", headers=world.api.headers, json=answer
         )
@@ -229,7 +237,7 @@ def test_checks_that_cannot_run_on_this_input_refuse_the_answer_for_good(
     edit = world.edit("Adela Fictional")
     with monkeypatch.context() as patch:
         patch.setattr(
-            InstanceDataService, "_run_shapes", _checks_stopped(CannotRunReason.INVALID_SHAPES)
+            InstanceDataService, "_run_checks", _checks_stopped(CannotRunReason.INVALID_SHAPES)
         )
         response = world.api.client.post(
             f"/api/threads/{thread}/human-inputs",

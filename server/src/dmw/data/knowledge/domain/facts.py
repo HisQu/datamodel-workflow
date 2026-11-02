@@ -15,6 +15,7 @@ from pydantic import Field, StringConstraints, model_validator
 
 from dmw.content.public.process import FlatStepKey
 from dmw.data.knowledge.domain.values import KeyName, KnowledgeModel, ShortText
+from dmw.kernel.checks import ClaimKind, is_explicit_claim
 from dmw.kernel.ids import ChangeSetId, ThreadId
 from dmw.kernel.json_forms import JcsDigest
 from dmw.kernel.reference_texts import (
@@ -75,6 +76,9 @@ class RecordedStatement(KnowledgeModel):
     triples: Annotated[tuple[str, ...], Field(min_length=1)]
     evidence: Annotated[tuple[RecordedEvidence, ...], Field(min_length=1)]
     note: Annotated[str, StringConstraints(max_length=MAXIMUM_NOTE)]
+    claim: ClaimKind = Field(default=ClaimKind.EXPLICIT, exclude_if=is_explicit_claim)
+    """What it claims about the passage (R6). Left out when explicit, so a record stored
+    before R6 reads, and dumps, as it did."""
 
 
 class InstanceDataFacts(KnowledgeModel):

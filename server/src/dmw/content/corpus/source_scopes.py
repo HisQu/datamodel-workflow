@@ -49,6 +49,13 @@ class CorpusScope(_ScopeModel):
     """Every document of the bound corpus version."""
 
 
+class SelectionScope(_ScopeModel):
+    selection: Literal["bound"]
+    """The whole documents of the entries the Run was started on, in their order and once
+    each: its selected entries, or its subject when it selected none (E4). Only a Run has
+    them, so a batch's own scope cannot use it."""
+
+
 class DocumentsScope(_ScopeModel):
     documents: tuple[Annotated[str, StringConstraints(min_length=1, max_length=500)], ...] = Field(
         min_length=1, max_length=MAXIMUM_LISTED_REFERENCES
@@ -122,6 +129,7 @@ class TermsScope(_ScopeModel):
 
 type SourceScope = (
     CorpusScope
+    | SelectionScope
     | DocumentsScope
     | MetadataScope
     | SegmentsScope

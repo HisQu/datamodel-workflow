@@ -3,16 +3,24 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 32000,
-      "reduce_in_order": ["terms"]
+      "reduce_in_order": ["examples"]
     },
     "version": 1
   },
-  "description": "Write the individuals and statements one source entry states, against the pinned model, each statement with the passages that say it.",
+  "description": "Write the individuals and statements an entry or a plan's unit states, against the pinned data model, each statement with the passages that say it.",
   "format": "dmw-step/2",
   "inputs": {
-    "expanded": {
-      "accepts": ["text_units"],
+    "examples": {
+      "accepts": ["item_refs"],
       "required": false
+    },
+    "intent": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "slice": {
+      "accepts": ["text"],
+      "required": true
     }
   },
   "item_id": "01a15e6f-347c-74c0-bd8c-5e88ab740cb7",
@@ -38,7 +46,20 @@
       },
       "source": "selector"
     },
-    "expanded": {"input": "expanded", "source": "input"},
+    "earlier": {
+      "selector": {"kind": "earlier_results", "version": 1},
+      "source": "selector"
+    },
+    "examples": {
+      "selector": {
+        "examples": {"input": "examples", "source": "ranking"},
+        "include_notes": true,
+        "kind": "few_shot_examples",
+        "maximum_examples": 3,
+        "version": 1
+      },
+      "source": "selector"
+    },
     "guideline": {
       "selector": {
         "item": {"role": "annotation_guideline"},
@@ -47,20 +68,10 @@
       },
       "source": "selector"
     },
-    "terms": {
-      "selector": {
-        "annotation_properties": [],
-        "filter": "labels_matching_subject",
-        "kind": "ontology_terms",
-        "modules": [],
-        "render": "term_cards",
-        "term_kinds": ["class", "object_property", "datatype_property"],
-        "version": 3
-      },
-      "source": "selector"
-    }
+    "intent": {"input": "intent", "source": "input"},
+    "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@6a4d7392b5e01b1830e931d2518a845f27eea0ce",
+  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@6793821e4df72af1d9b91df5241a1ff520b1edac",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},
@@ -75,17 +86,21 @@
   },
   "translations": {
     "de": {
-      "description": "Erfasst die Individuen und Aussagen eines Quelleintrags gemäß dem festgelegten Modell und belegt jede Aussage mit den entsprechenden Textstellen.",
+      "description": "Erfasst die Individuen und Aussagen eines Eintrags oder einer Einheit des Plans gemäß dem festgelegten Datenmodell und belegt jede Aussage mit den entsprechenden Textstellen.",
       "input_labels": {
-        "expanded": "Text mit ausgeschriebenen Abkürzungen",
+        "examples": "Ähnliche Beispiele",
+        "intent": "Forschungsanliegen",
+        "slice": "Ontologieausschnitt",
         "subject": "Dokument oder Auswahl"
       },
       "name": "Instanzdaten aus dem Eintrag gewinnen"
     },
     "en": {
-      "description": "Write the individuals and statements one source entry states, against the pinned model, each statement with the passages that say it.",
+      "description": "Write the individuals and statements an entry or a plan's unit states, against the pinned data model, each statement with the passages that say it.",
       "input_labels": {
-        "expanded": "Text with abbreviations expanded",
+        "examples": "Similar examples",
+        "intent": "Research intent",
+        "slice": "Ontology slice",
         "subject": "Document or selection"
       },
       "name": "Extract instance data from the entry"

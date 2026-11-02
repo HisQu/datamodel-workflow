@@ -13,6 +13,7 @@ from dmw.content.public.corpus import (
     MetadataScope,
     SegmentRefsScope,
     SegmentsScope,
+    SelectionScope,
     TermsScope,
     UnionScope,
 )
@@ -61,6 +62,8 @@ class ScopeResolver:
                 return await self._segments(scope)
             case SegmentRefsScope():
                 return await self._named_segments(scope)
+            case SelectionScope():
+                return await self._selection()
             case _:
                 return await self._documents(scope)
 
@@ -97,6 +100,30 @@ class ScopeResolver:
                 "The bound corpus has no such document.",
                 details={"references": ", ".join(sorted(remaining))},
             )
+        return table
+
+    async def _selection(self) -> str:
+        """The whole documents of the Run's selected entries, or of its subject (E4)."""
+        version = self.corpus()
+        entries = self.bindings.selection or (
+            (self.bindings.subject,) if self.bindings.subject is not None else ()
+        )
+        if not entries:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID,
+                "The Run was started on no entry, so it has no selection to read.",
+            )
+        documents = dict.fromkeys(_document_of(entry) for entry in entries)
+        table = self.manifest.table()
+        for reference in documents:
+            opened = await self.content.corpora.open_document_in_version(version, reference.item_id)
+            if opened.reference != reference:
+                raise DmwError(
+                    ErrorCode.RESOURCE_NOT_FOUND,
+                    "A selected entry is outside the bound corpus version.",
+                    details={"reference": str(reference)},
+                )
+            self.manifest.add(table, str(reference), "document", opened.document.text)
         return table
 
     async def _named_segments(self, scope: SegmentRefsScope) -> str:
@@ -230,3 +257,9 @@ async def term_text(content: ContentModule, version: CollectionVersionRef, iri: 
     )
     parent_text = ", ".join(str(parent) for parent in parents) if isinstance(parents, list) else ""
     return " · ".join((label_text, str(card.get("definition") or ""), parent_text))
+
+
+def _document_of(entry: str) -> VersionRef:
+    """A selected entry's document version: the entry itself, or the document its segment
+    lies in."""
+    return SegmentRef.parse(entry).document if "#" in entry else VersionRef.parse(entry)

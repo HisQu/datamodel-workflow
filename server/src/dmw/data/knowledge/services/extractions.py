@@ -29,6 +29,7 @@ from dmw.data.knowledge.graphs.packages import (
     extraction_graphs,
     serialise_package,
 )
+from dmw.data.knowledge.services.acceptance_checks import require_checks_pass
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, term_text
 from dmw.kernel.refs import ResultKey
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.services.context import KnowledgeContext
+    from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.rdf import Quad
 
@@ -259,6 +261,29 @@ class Extractions:
         if claimed is None:
             raise _not_found(source)
         return claimed
+
+    async def require_checks_pass(
+        self,
+        sources: Sequence[ResultReference],
+        *,
+        answer_key: str | None = None,
+        reasoning_profile: ReasoningProfile | None = None,
+    ) -> None:
+        """Refuse accepting `sources` unless their instance data passes its checks together,
+        in the engine's order and `reasoning_profile` (R8): one result, or every part of one
+        vita (`acceptance_checks`, E3). Call it before deciding to accept. An answer that
+        already decided every one of them is not checked again, so a repeat after a stop
+        settles as it did."""
+        records = [await self.view(source) for source in sources]
+        if (
+            answer_key is not None
+            and records
+            and all(record.decision_of_answer(answer_key) is not None for record in records)
+        ):
+            return
+        await require_checks_pass(
+            self._context.release_sources.attached, records, reasoning_profile
+        )
 
     async def lineage(self, source: ResultReference) -> list[ExtractionRecord]:
         key = lineage_of((await self.view(source)).facts)

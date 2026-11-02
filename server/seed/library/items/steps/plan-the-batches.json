@@ -1,0 +1,35 @@
+{
+  "description": "Plan the extraction's units by code, with no LLM: whole vitae grouped within the budget, long ones split with their head repeated, and vitae it cannot plan listed with why.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "units": {
+      "selector": {
+        "kind": "source_scope",
+        "scope": {"selection": "bound"},
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a19dad-4b5a-74dc-b97f-ef128d7121f6",
+  "kind": "tool",
+  "limits": null,
+  "name": "Plan the batches",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:plan_batches@1",
+  "translations": {
+    "de": {
+      "description": "Plant die Einheiten der Extraktion durch Code ohne LLM: ganze Viten innerhalb des Budgets gebündelt, lange mit wiederholtem Kopf geteilt, nicht planbare Viten mit Begründung aufgeführt.",
+      "input_labels": {"units": "Viten"},
+      "name": "Die Stapel planen"
+    },
+    "en": {
+      "description": "Plan the extraction's units by code, with no LLM: whole vitae grouped within the budget, long ones split with their head repeated, and vitae it cannot plan listed with why.",
+      "input_labels": {"units": "Vitae"},
+      "name": "Plan the batches"
+    }
+  }
+}

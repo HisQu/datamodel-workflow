@@ -1,0 +1,95 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "context.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "What the person wants this work to serve: an instruction, never evidence about the text.",
+      "destination": "extract.intent",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    }
+  ],
+  "derived_from": ["01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"],
+  "description": "Extract a unit's individuals and evidenced statements from its raw text, with the ontology slice and similar examples, then check and review them.",
+  "exports": {
+    "instance_data": {"from_step": "unit_review", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a19d9d-f145-73fd-a634-177940a5c90e",
+  "name": "Extraction: extract a unit's instance data (new)",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"}
+  ],
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "context",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@6737061303ef37c33c1ce2706697116b5af30ee1"
+    },
+    {
+      "key": "examples",
+      "role": "input",
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@61e2fa027f4291504f68d2f333db58cc8e5d6339"
+    },
+    {
+      "input_bindings": {
+        "examples": {"from_step": "examples", "part": "examples"},
+        "slice": {"from_step": "context", "part": "slice"}
+      },
+      "key": "extract",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e6f-347c-74c0-bd8c-5e88ab740cb7@a64a8e2139e62428642a8dc6959b6addd9717135"
+    },
+    {
+      "input_bindings": {
+        "instance_data": {"from_step": "extract", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dae-aa47-7165-93c9-60814dffdc31@f99a485f612e5004e23e0b268cd8c216b807c43e"
+    },
+    {
+      "input_bindings": {
+        "instance_data": {"from_step": "extract", "part": "result"}
+      },
+      "key": "unit_review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@ad4b1e6c801d1cbdb1882867f449c9fc82ef1775"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Gewinnen Sie aus dem Rohtext einer Einheit Individuen und belegte Aussagen, mit dem Ontologieausschnitt und ähnlichen Beispielen, und prüfen Sie sie.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "name": "Extraktion: Instanzdaten einer Einheit gewinnen (neu)"
+    },
+    "en": {
+      "description": "Extract a unit's individuals and evidenced statements from its raw text, with the ontology slice and similar examples, then check and review them.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Extraction: extract a unit's instance data (new)"
+    }
+  }
+}

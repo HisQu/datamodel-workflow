@@ -11,6 +11,7 @@ from tests.e2e import (
     test_library_corpus_and_memory_runs,
     test_library_knowledge_runs,
     test_library_modelling_runs,
+    test_library_redesign_knowledge_runs,
     test_library_redesign_modelling_runs,
     test_library_redesign_question_runs,
 )
@@ -22,6 +23,7 @@ RUN_MODULES = (
     test_library_authoring_runs,
     test_library_knowledge_runs,
     test_library_corpus_and_memory_runs,
+    test_library_redesign_knowledge_runs,
     test_library_redesign_modelling_runs,
 )
 
