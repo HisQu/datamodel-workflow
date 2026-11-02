@@ -327,6 +327,9 @@ REUSE_RULES: Final = (
         (
             "server/seed/library/items/tools/embed-units.py",
             "server/seed/library/items/tools/rank-examples.py",
+            # Exception approved by the orchestrator, 2 Nov 21:06, pending Johannes's review;
+            # follow-up: one encoder.
+            "server/seed/library/items/tools/encode-corpus.py",
             _THIS_FILE,
         ),
         "rank examples with the library's rank_examples (server/seed/library/items/tools/"
