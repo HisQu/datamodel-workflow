@@ -26,6 +26,7 @@ from dmw.kernel.refs import SegmentPath, SegmentRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload, TurnFinishedPayload
 from dmw.threads.extraction_planning.assembly import PartOutput, assemble_vita
+from dmw.threads.extraction_planning.currency import vita_parts
 from dmw.threads.extraction_planning.plan import PlanBudget, PlanSegment, PlanVita, plan_batches
 from dmw.threads.frozen_scopes.models import PAGE_UNITS, FrozenScope
 from dmw.threads.preparation.selector_values import segments_of_type
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.services.tool_turns.batch_steps import BatchSteps
 
 
 class BatchTools:
@@ -50,6 +52,11 @@ class BatchTools:
         self._content = content
         self._storage = storage
         self._sources = sources
+        self._units: BatchSteps | None = None
+
+    def connect(self, steps: BatchSteps) -> None:
+        """Connected once the batch runs are built: parts from a Run's sub-Runs (E4)."""
+        self._units = steps
 
     async def run(
         self, tool: BuiltinToolRef, thread_id: ThreadId, request: ToolTurnRequestedPayload
@@ -57,7 +64,7 @@ class BatchTools:
         try:
             if tool == PLAN_BATCHES:
                 return {"plan": await self._plan(request)}
-            return {"assembly": await self._assemble(thread_id, request)}
+            return await self._assemble(thread_id, request)
         except (TypeError, ValueError, ValidationError) as error:
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID, "Invalid batch tool input.", cause=error
@@ -83,6 +90,7 @@ class BatchTools:
                 message = "the batch planner requires selected whole document versions"
                 raise ValueError(message)
             references.extend(unit.unit for unit in page.units)
+        _require_at_most(settings.maximum_vitae, len(references))
         vitae: list[PlanVita] = []
         sources: list[BatchSource] = []
         source_refs: list[str] = []
@@ -170,7 +178,9 @@ class BatchTools:
         )
         return _artifact("Batch plan", "dmw-batch-plan/1", content.model_dump(mode="json"))
 
-    async def _assemble(self, thread_id: ThreadId, request: ToolTurnRequestedPayload) -> ToolValue:
+    async def _assemble(
+        self, thread_id: ThreadId, request: ToolTurnRequestedPayload
+    ) -> dict[str, ToolValue]:
         value = request.run.inputs["plan"].value
         if not isinstance(value, dict) or not isinstance(value.get("content"), dict):
             message = "plan must be an artifact item"
@@ -180,51 +190,40 @@ class BatchTools:
             message = "plan must have schema dmw-batch-plan/1"
             raise ValueError(message)
         plan = BatchPlanContent.model_validate(artifact.content)
-        vita = request.run.parameters.get("vita")
-        if not isinstance(vita, str) or vita not in {source.vita for source in plan.sources}:
-            message = "vita must name a document in the plan"
-            raise ValueError(message)
-        if vita in {source.vita for source in plan.unplannable}:
-            message = "an unplannable vita cannot be assembled"
-            raise ValueError(message)
+        vita = _vita(plan, request.run.parameters.get("vita"))
         required = tuple(
             unit.unit for unit in plan.units if any(v.vita == vita for v in unit.vitae)
         )
-        outputs = request.run.inputs["outputs"].value
-        if not isinstance(outputs, list):
-            message = "outputs must be item_refs labelled with unit ids"
-            raise TypeError(message)
+        named = _named_parts(request.run.inputs["outputs"].value, required)
         parts: dict[str, PartOutput] = {}
-        output_refs: set[str] = set()
-        for output in outputs:
-            if (
-                not isinstance(output, dict)
-                or not isinstance(output.get("ref"), str)
-                or not isinstance(output.get("label"), str)
-            ):
-                message = "each output needs its Thread entry ref and unit id as label"
-                raise TypeError(message)
-            unit = output["label"]
-            if unit not in required or unit in parts:
-                message = "outputs name distinct required unit ids"
-                raise ValueError(message)
-            reference = output["ref"]
-            if not isinstance(reference, str):
-                message = "output ref must be text"
-                raise TypeError(message)
-            if reference in output_refs:
-                message = "each unit needs a distinct output entry"
-                raise ValueError(message)
-            output_refs.add(reference)
-            ref = ThreadEntryRef.parse(reference)
-            if ref.thread_id != thread_id:
-                message = "part outputs must be in this Thread"
-                raise ValueError(message)
-            statements = await self._part(ref, vita)
-            if statements.model != plan.model:
+        units: dict[str, ThreadEntryRef] = {}
+        for unit, ref in named.items():
+            if ref.thread_id == thread_id:
+                statements = await self._part(ref, vita)
+                if statements.model != plan.model:
+                    message = "part output model must match the plan"
+                    raise ValueError(message)
+                parts[unit] = PartOutput(unit, str(ref), statements.statements)
+            else:
+                units[unit] = ref
+        stale: frozenset[str] = frozenset()
+        if units:
+            # Parts from this Run's sub-Runs (E4): each must be its unit's current final
+            # output, made from current earlier parts; a stale part counts as missing.
+            run = await self._steps().run_units(
+                thread_id, plan.plan_digest, {ref.thread_id for ref in units.values()}
+            )
+            stale = run.stale({unit: str(ref) for unit, ref in named.items()})
+            current = {
+                unit: run.current[unit]
+                for unit in units
+                if unit not in stale and unit in run.current
+            }
+            if any(output.model != plan.model for _, output in current.values()):
                 message = "part output model must match the plan"
                 raise ValueError(message)
-            parts[unit] = PartOutput(unit, str(ref), statements.statements)
+            parts.update({part.unit: part for part in vita_parts(vita, required, current)})
+            parts = {unit: part for unit, part in parts.items() if unit not in stale}
         assembled = assemble_vita(
             vita, required, [parts[unit] for unit in required if unit in parts]
         )
@@ -239,8 +238,27 @@ class BatchTools:
             membership=assembled.membership,
             digest=assembled.digest,
             assembly_tool="assemble_vita_abox@1",
+            stale_units=tuple(unit for unit in required if unit in stale),
         )
-        return _artifact("Assembled vita", "dmw-abox-batch/1", manifest.model_dump(mode="json"))
+        abox: JsonValue = InstanceDataSet(
+            output_kind="instance_data",
+            document=vita,
+            model=plan.model,
+            statements=assembled.statements,
+        ).model_dump(mode="json", exclude={"output_kind"})
+        return {
+            "assembly": _artifact(
+                "Assembled vita", "dmw-abox-batch/1", manifest.model_dump(mode="json")
+            ),
+            "abox": ToolValue(
+                kind=ValueKind.INSTANCE_DATA, value=abox, digest=tool_value_digest(abox)
+            ),
+        }
+
+    def _steps(self) -> BatchSteps:
+        if self._units is None:
+            raise DmwError(ErrorCode.TOOL_RUNTIME_UNAVAILABLE, "Batch runs are not connected.")
+        return self._units
 
     async def _part(self, reference: ThreadEntryRef, vita: str) -> InstanceDataSet:
         stored = await self._storage.entries.find(reference.thread_id, reference.entry_number)
@@ -291,3 +309,58 @@ def _artifact(name: str, schema: str, content: JsonValue) -> ToolValue:
         "content": artifact.model_dump(mode="json", by_alias=True),
     }
     return ToolValue(kind=ValueKind.ITEM, value=value, digest=tool_value_digest(value))
+
+
+def _require_at_most(maximum: int, selected: int) -> None:
+    """A plan capped at `maximum` vitae refuses a larger selection before it reads any
+    document, so no unit of it ever runs (E4); 0 is no cap."""
+    if maximum and selected > maximum:
+        vitae = "vita" if maximum == 1 else "vitae"
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"This Workflow plans at most {maximum} {vitae} per Run, and the selection holds "
+            f"{selected}. Select fewer, and start another Run for the rest.",
+            details={"parameter": "maximum_vitae", "maximum": maximum, "selected": selected},
+        )
+
+
+def _vita(plan: BatchPlanContent, chosen: object) -> str:
+    """The vita to assemble: the one named, or the plan's only plannable one."""
+    unplannable = {source.vita for source in plan.unplannable}
+    plannable = [source.vita for source in plan.sources if source.vita not in unplannable]
+    if chosen in {None, ""} and len(plannable) == 1:
+        return plannable[0]
+    if not isinstance(chosen, str) or chosen not in {source.vita for source in plan.sources}:
+        message = "vita must name a document in the plan, unless the plan has only one"
+        raise ValueError(message)
+    if chosen in unplannable:
+        message = "an unplannable vita cannot be assembled"
+        raise ValueError(message)
+    return chosen
+
+
+def _named_parts(outputs: object, required: tuple[str, ...]) -> dict[str, ThreadEntryRef]:
+    """Each required unit's part output as the step names it: item_refs labelled with
+    unit ids, distinct units and distinct entries."""
+    if not isinstance(outputs, list):
+        message = "outputs must be item_refs labelled with unit ids"
+        raise TypeError(message)
+    named: dict[str, ThreadEntryRef] = {}
+    for output in outputs:
+        if (
+            not isinstance(output, dict)
+            or not isinstance(output.get("ref"), str)
+            or not isinstance(output.get("label"), str)
+        ):
+            message = "each output needs its Thread entry ref and unit id as label"
+            raise TypeError(message)
+        unit, reference = str(output["label"]), str(output["ref"])
+        if unit not in required or unit in named:
+            message = "outputs name distinct required unit ids"
+            raise ValueError(message)
+        ref = ThreadEntryRef.parse(reference)
+        if ref in named.values():
+            message = "each unit needs a distinct output entry"
+            raise ValueError(message)
+        named[unit] = ref
+    return named

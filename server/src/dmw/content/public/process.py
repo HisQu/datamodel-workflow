@@ -12,6 +12,8 @@ from dmw.content.process.batch_artifacts import (
     BatchBudget,
     BatchParameters,
     BatchPlanContent,
+    BatchRunContent,
+    BatchRunUnit,
     BatchSource,
     BatchUnit,
     BatchUnitVita,
@@ -167,6 +169,7 @@ from dmw.content.process.step_responses import (
     ReviewOutputResponse,
     TextResponse,
     WorkspaceFileResponse,
+    offered_talk,
 )
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -296,6 +299,8 @@ __all__ = [
     "BatchBudget",
     "BatchParameters",
     "BatchPlanContent",
+    "BatchRunContent",
+    "BatchRunUnit",
     "BatchSource",
     "BatchUnit",
     "BatchUnitVita",
@@ -470,6 +475,7 @@ __all__ = [
     "input_target",
     "listed_references",
     "offered_each",
+    "offered_talk",
     "packaged_term_words",
     "parameter_value_problem",
     "parse_tool_reference",

@@ -361,77 +361,90 @@ class Conversation:
                 idempotency_key=key,
                 actor=actor,
             )
-        existing = await context.storage.entries.find_by_key(thread_id, key)
-        if existing is not None:
-            return existing.entry()
-        loaded = await context.runner.load(thread_id)
-        open_step = loaded.view.open_human_step
-        request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
-        # A superseded request may still get its one answer: it stays in the history and
-        # settles nothing (RF-03).
-        late = answers_entry in loaded.view.superseded_requests and not any(
-            isinstance(entry.payload, HumanInputPayload)
-            and entry.payload.answers_entry == answers_entry
-            for entry in loaded.path
-        )
-        if (
-            (not late and (open_step is None or open_step.request_entry != answers_entry))
-            or request is None
-            or not isinstance(request.payload, HumanStepRequestedPayload)
-        ):
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "This entry is no human step waiting for an answer.",
-                details={"entry_number": answers_entry},
+        # Under the Thread's lock, as a talk or a rerun is requested: a decision another module
+        # records here (a result's acceptance) is never made on a request they withdrew meanwhile.
+        async with context.runner.locks.held(thread_id):
+            existing = await context.storage.entries.find_by_key(thread_id, key)
+            if existing is not None:
+                return existing.entry()
+            loaded = await context.runner.load(thread_id)
+            open_step = loaded.view.open_human_step
+            request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
+            # A superseded request may still get its one answer: it stays in the history and
+            # settles nothing (RF-03). A result decision's never does: its answer would decide
+            # a result the rerun replaced, which nobody checked since (E2).
+            late = (
+                answers_entry in loaded.view.superseded_requests
+                and not _decides_result(request)
+                and not any(
+                    isinstance(entry.payload, HumanInputPayload)
+                    and entry.payload.answers_entry == answers_entry
+                    for entry in loaded.path
+                )
             )
-        response_kind = request.payload.response.get("kind")
-        if request_audience(str(response_kind), loaded.view.state).writes:
-            require_writer(loaded.view, actor)
-        else:
-            # The memories service, or the result's curators, decide who answers (ADR-0031
-            # D5, ADR-0026 slice 3a), not the host.
-            require_not_closed(loaded.view)
-        if response_kind == WORKSPACE_FILE_RESPONSE:
-            result = workspace_file_result(request.payload, workspace_file, result)
-        elif workspace_file is not None:
-            raise DmwError(
-                ErrorCode.OUTPUT_INVALID,
-                "Only a step that asks for a workspace file takes one.",
-                details={"field": "workspace_file"},
-            )
-        if response_kind == RELEASE_PART_RESPONSE:
-            result = release_part_result(request.payload, result)
-            await require_destination(
-                request.payload, result, loaded.thread.project_id, self._releases
-            )
-        check_response(request.payload, comment=comment, choice=choice, result=result)
-        for text in (comment, choice):
-            if text is not None:
-                context.screening.reject_secrets(text, field="answer")
-        if response_kind == DECIDE_RESULTS_RESPONSE:
-            await self._acceptances.decide(
-                loaded, request.payload, choice=choice, comment=comment, actor=actor, answer_key=key
-            )
-        result, ends_workflow = await self._answer_result(
-            loaded, request.payload, result=result, choice=choice, memory=memory, actor=actor
-        )
-        appended = await context.log.append(
-            loaded.thread,
-            EntryDraft(
-                author=user_author(actor),
-                payload=HumanInputPayload(
-                    kind="human_input",
-                    answers_entry=answers_entry,
-                    comment=comment,
+            if (
+                (not late and (open_step is None or open_step.request_entry != answers_entry))
+                or request is None
+                or not isinstance(request.payload, HumanStepRequestedPayload)
+            ):
+                raise DmwError(
+                    ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "This entry is no human step waiting for an answer.",
+                    details={"entry_number": answers_entry},
+                )
+            response_kind = request.payload.response.get("kind")
+            if request_audience(str(response_kind), loaded.view.state).writes:
+                require_writer(loaded.view, actor)
+            else:
+                # The memories service, or the result's curators, decide who answers
+                # (ADR-0031 D5, ADR-0026 slice 3a), not the host.
+                require_not_closed(loaded.view)
+            if response_kind == WORKSPACE_FILE_RESPONSE:
+                result = workspace_file_result(request.payload, workspace_file, result)
+            elif workspace_file is not None:
+                raise DmwError(
+                    ErrorCode.OUTPUT_INVALID,
+                    "Only a step that asks for a workspace file takes one.",
+                    details={"field": "workspace_file"},
+                )
+            if response_kind == RELEASE_PART_RESPONSE:
+                result = release_part_result(request.payload, result)
+                await require_destination(
+                    request.payload, result, loaded.thread.project_id, self._releases
+                )
+            check_response(request.payload, comment=comment, choice=choice, result=result)
+            for text in (comment, choice):
+                if text is not None:
+                    context.screening.reject_secrets(text, field="answer")
+            if response_kind == DECIDE_RESULTS_RESPONSE:
+                await self._acceptances.decide(
+                    loaded,
+                    request.payload,
                     choice=choice,
-                    result=result,
-                    ends_workflow=ends_workflow,
+                    comment=comment,
+                    actor=actor,
+                    answer_key=key,
+                )
+            result, ends_workflow = await self._answer_result(
+                loaded, request.payload, result=result, choice=choice, memory=memory, actor=actor
+            )
+            appended = await context.log.append(
+                loaded.thread,
+                EntryDraft(
+                    author=user_author(actor),
+                    payload=HumanInputPayload(
+                        kind="human_input",
+                        answers_entry=answers_entry,
+                        comment=comment,
+                        choice=choice,
+                        result=result,
+                        ends_workflow=ends_workflow,
+                    ),
+                    idempotency_key=key,
+                    search_text=comment,
                 ),
-                idempotency_key=key,
-                search_text=comment,
-            ),
-            expected_last=loaded.view.last_number,
-        )
+                expected_last=loaded.view.last_number,
+            )
         await context.runner.advance(thread_id)
         return appended.entry
 
@@ -473,3 +486,12 @@ class Conversation:
                 context.content, result, maximum_items=self._maximum_output_items
             )
         return result, False
+
+
+def _decides_result(request: ThreadEntry | None) -> bool:
+    """Whether the entry asks curators to accept or reject a result (`decide_results`)."""
+    return (
+        request is not None
+        and isinstance(request.payload, HumanStepRequestedPayload)
+        and request.payload.response.get("kind") == DECIDE_RESULTS_RESPONSE
+    )

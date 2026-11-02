@@ -3,6 +3,7 @@
 import type { ProblemCode } from "../messages.js";
 
 export const problemCodeSpecifications = {
+  "acceptance_blocked_by_checks": {"status": 409, "title": "Acceptance blocked by checks"},
   "account_disabled": {"status": 403, "title": "Account disabled"},
   "account_pending": {"status": 403, "title": "Account not active yet"},
   "agent_failed": {"status": 502, "title": "Agent failed"},

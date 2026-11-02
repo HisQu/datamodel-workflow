@@ -9,6 +9,7 @@ from typing import Final
 
 import pytest
 
+from dmw.kernel.checks import ClaimKind
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 from dmw.threads.extraction_planning import (
     PartOutput,
@@ -120,6 +121,41 @@ def test_assembly_merges_identical_statements_keeps_every_evidence_and_the_origi
     assert assembled.membership[0] == ("t#5", "t#9")
     assert assembled.membership[1] == ("t#5",)
     assert assemble_vita("v", ["u1", "u2"], [first, second]).digest == assembled.digest
+
+
+@pytest.mark.parametrize(
+    ("claims", "merged"),
+    [
+        ((ClaimKind.EXPLICIT, ClaimKind.INTERPRETIVE), ClaimKind.INTERPRETIVE),
+        ((ClaimKind.UNRESOLVED, ClaimKind.EXPLICIT), ClaimKind.UNRESOLVED),
+        ((ClaimKind.INTERPRETIVE, ClaimKind.UNRESOLVED), ClaimKind.INTERPRETIVE),
+        ((ClaimKind.EXPLICIT, ClaimKind.EXPLICIT), ClaimKind.EXPLICIT),
+    ],
+)
+def test_a_merged_statement_keeps_its_strongest_claim(
+    claims: tuple[ClaimKind, ClaimKind], merged: ClaimKind
+) -> None:
+    """R6: assembly never makes an interpretive claim look explicit, so the vita's checks
+    and its acceptance still see it; the claim is part of the assembled digest."""
+    ada = "<urn:dmw:entity:ada> <http://x/p> <http://x/q> ."
+    first, second = (
+        _statement(ada, "Ada", start).model_copy(update={"claim": claim})
+        for start, claim in zip((0, 40), claims, strict=True)
+    )
+    parts = [PartOutput("u1", "t#5", (first,)), PartOutput("u2", "t#9", (second,))]
+
+    assembled = assemble_vita("v", ["u1", "u2"], parts)
+
+    assert [statement.claim for statement in assembled.statements] == [merged]
+    explicit = assemble_vita(
+        "v",
+        ["u1", "u2"],
+        [
+            PartOutput(part.unit, part.output, (_statement(ada, "Ada", start),))
+            for part, start in zip(parts, (0, 40), strict=True)
+        ],
+    )
+    assert (explicit.digest == assembled.digest) is (merged is ClaimKind.EXPLICIT)
 
 
 def test_a_vita_stays_partial_until_every_required_part_has_an_output() -> None:

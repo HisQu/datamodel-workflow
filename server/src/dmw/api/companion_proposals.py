@@ -393,6 +393,7 @@ def _instance_data_set(
                     for span in statement.evidence
                 ),
                 note=statement.note,
+                claim=statement.claim,
             )
             for statement in statements
         ),

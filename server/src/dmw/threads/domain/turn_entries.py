@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 from pydantic import Field, JsonValue, StringConstraints, ValidationError
 
 from dmw.content.public.process import AnnotationDestination, ValueKind
+from dmw.kernel.checks import ClaimKind, is_explicit_claim
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import JcsDigest
 from dmw.threads.domain.capability_basis import TurnCapabilityBasis
@@ -317,6 +318,8 @@ class InstanceStatement(ThreadsModel):
     triples: Annotated[tuple[str, ...], Field(min_length=1)]
     evidence: Annotated[tuple[InstanceEvidence, ...], Field(min_length=1)]
     note: Annotated[str, StringConstraints(max_length=MAXIMUM_ANNOTATION_NOTE)]
+    claim: ClaimKind = Field(default=ClaimKind.EXPLICIT, exclude_if=is_explicit_claim)
+    """What it claims about the passage (R6); an interpretive statement is never accepted."""
 
 
 class InstanceDataSet(ThreadsModel):

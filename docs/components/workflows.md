@@ -1372,6 +1372,54 @@ version, reporting both references. Earlier plans without the optional field ret
 request's exact corpus version. The existing batch read route exposes vita manifests;
 the assemblies list links to each vita's combined ABox view and its part results.
 
+**As built: batch operations as Workflow steps (E4, 2026-11-02; R10 built provisionally,
+awaiting acceptance).** The Extraction root of
+[the agreed design](../workflow-design-proposal.md#04--the-five-workflows-step-by-step-canonical)
+runs `plan` → `review_plan` → `run_units` → `assemble` → `check_vita` → `review_vita` as
+ordinary steps. No second scheduler: the batch runner above runs the units.
+
+- **`builtin:run_plan_units@1`** (on request). It reads the plan a `review_output` step of
+  the same Run confirmed (the frozen plan, E-1). Input `workflow`: the exact unit Workflow,
+  as a pinned `item` selector, so repinning, the process graph and lifecycle checks read
+  it (a tool parameter is no reference, ADR-0032 D8). Optional input `intent` (text): every
+  unit's Run starts with it as its Workflow input `intent` (R4), stored once on the batch
+  as `child_inputs`. It starts, or finds again, the one batch keyed by Run, unit Workflow,
+  plan digest and those inputs (`batches/domain/parent.py`), each unit a child Thread
+  (sub-Run).
+  Outputs: `units` (item_refs: each unit's final output entry, labelled with its unit) and
+  `run` (`dmw-batch-run/1`: the batch, each unit's sub-Run and output, the pilot).
+- **Waiting.** The step's turn stays open while its batch runs. The tool hands the turn's
+  claim to the batch (`parent`: Run, turn, fencing token). Each batch round renews the
+  lease with that token. Once the batch is final, the batch records the turn's result
+  with it: the outputs when every unit is done, a failure naming the units otherwise.
+  After a stop, the existing take-over runs the tool again under a newer claim. It finds
+  the same batch and links it, or returns its result. So a resume reaches the same child
+  Threads, and no completed paid call is made again. Running the step again after a
+  failure retries only the failed units. Cancelling the step cancels its batch.
+- **One decision for a vita in one unit.** In a batch a step runs, a unit holding only
+  whole vitae skips its own human steps ("review at the end"), so `review_vita` decides it
+  once. The parts of a split vita keep their reviews.
+- **Currency.** A part is current while it is its unit's final output, made from current
+  earlier parts (`stale_units`). `assemble_vita_abox@1` now takes parts from this Run's
+  sub-Runs too, and counts a stale part as missing (`stale_units` in `dmw-abox-batch/1`).
+  It also outputs the assembled statements as `abox` (`instance_data`), for `check_vita`.
+  Its `vita` may be left out for a plan with one plannable vita.
+- **Acceptance.** `decide_results` may read an assembled vita (`item`). It claims and
+  decides every part with the one answer. Accepting needs a complete assembly whose parts
+  are still current at the decision. A part whose own review the batch left to the vita
+  review is reviewed there.
+- **The Run's selection as a scope.** `{"selection": "bound"}` freezes the whole documents
+  of the entries the Run was started on, once each (in reference order, as for every
+  scope), or its subject's document when it selected none. So `plan` plans exactly the vitae being vetted (WI-9.2).
+  Module B's grammar holds it; module C resolves it beside `corpus: bound`; a batch's own
+  scope refuses it, since a batch has no Run.
+- **R10, large batches.** A plan with more than 5 plannable vitae (`LARGE_BATCH_VITAE`,
+  provisional) runs only at a model version that passes the release gate (V14). It also
+  needs a pilot: an earlier completed batch of this project's steps at the same unit
+  Workflow and model version, with a result a curator accepted. The batch records its
+  pilot. No release registry exists yet to ask whether a version was published, so the
+  release gate stands in for it.
+
 ## As built: talk with the agent (F105; 2026-10-28)
 
 Built provisionally, awaiting acceptance. Johannes's decision (F105 as corrected,
@@ -1385,21 +1433,33 @@ reviewed item, after any review step.
   pinned prompt whose placeholders are exactly `changes` and `request`, its declared inputs
   (both text). It gives no output of its own and pins no tools: those of the reviewed agent
   step apply, so one talk step fits any review. The library ships "Talk with the agent".
-- **TA-2 · Attachment.** A `review_output` response may name a talk step (`talk`,
-  `dmwp:offersTalk`). The agent step it talks with is the one whose output the review's
-  reviewed input is wired to. A talk step is never placed in a Workflow (a definition rule;
-  the placeable-step listing leaves it out): a sequence step would hold the Workflow until
-  skipped, and the talk is wanted instead of confirming. The library's reviews of agent
-  output (annotations, extraction, instance data) offer it. A review request offers its talk
-  only when an agent step made what it reviews (a fork point's result is no agent's).
+- **TA-2 · Attachment.** A `review_output`, `review_change_set` or `decide_results` response
+  may name a talk step (`talk`, `dmwp:offersTalk`; E2 of the workflow design proposal,
+  2 Nov). The agent step it talks with is the one whose output the reviewed input derives
+  from: the output it is wired to, or, where tool steps (consolidate, check) stand between,
+  the agent output those tool turns read, as each recorded its inputs
+  (`talk_turns.reviewed_agent_turn`). A person's answer or a fork point's result ends that
+  trace. A talk step is never placed in a Workflow (a definition rule; the placeable-step
+  listing leaves it out): a sequence step would hold the Workflow until skipped, and the
+  talk is wanted instead of confirming. The library's reviews of agent output (annotations,
+  extraction, instance data) offer it. A review request offers its talk only when exactly
+  one agent turn made what it reviews: none for a tool's or a fork point's result, none when
+  two agent steps feed it.
 - **TA-3 · The run.** While the review waits, the person sends their edited result and a
   request (`POST /threads/{id}/talks`). The talk is a run of the reviewed agent step: the
-  waiting review is withdrawn (RF-03), the step's output updates, and the review asks again
-  with it (D22 (1)). The turn records `talk` (`TalkUse`): the talk step, the review, the
+  waiting review is withdrawn (RF-03), the step's output updates, every later step reopens,
+  so the tool steps between it and the review (consolidate, check) run again on the new
+  output, and the review asks again with what they made (D22 (1)). An answer to the
+  withdrawn request is refused, so only the revision that was checked is decided. In a
+  change-set review the person's edits are the commits module B saved on the change set,
+  which B checks at the new head: the talk names the change set at its current head, refuses
+  an older one (`content_version_conflict`), and its prompt lists B's item changes since the
+  head the review showed (`project_change_sets.changes_between`). The turn records `talk` (`TalkUse`): the talk step, the review, the
   earlier turn, the reviewer's edit, the request and how the session continued. Its tools,
   output contract, skills, limits and agent setup are the earlier turn's; its prompt is the
   talk step's, filled with what the review changed (`threads/preparation/review_changes.py`:
-  annotations by span, instance data by statement, other outputs whole; deterministic, no
+  against what the review showed: annotations by span, instance data by statement, a change
+  set's saved commits item by item, other outputs whole; deterministic, no
   model summary, E-3) and the request.
 - **TA-4 · The session.** It follows the earlier turn's:
   - a step in the Thread's session talks in that session, chosen as for any step (T-5);
