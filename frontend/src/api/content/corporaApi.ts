@@ -24,6 +24,10 @@ export interface CorpusSummary {
   readonly latestVersion: CollectionVersionRef;
   /** The segmentation configuration of `latestVersion`. */
   readonly segmentation: SegmentationConfigurationInput;
+  /** The kinds of segment below the document, shallowest first: what a search can be limited to (F141). */
+  readonly segmentTypes: readonly string[];
+  /** Whether `latestVersion` declares other ways to write its keys (`key_forms`), so its keys have a short form (F136). */
+  readonly writesShortKeys: boolean;
 }
 
 export interface CorpusImportResult {
@@ -103,11 +107,15 @@ export function importJsonLines(
 }
 
 function decodeCorpus(corpus: JsonObject): CorpusSummary {
+  const segmentation = readObject(corpus["segmentation"], "segmentation");
+  const keyForms = segmentation["key_forms"];
   return {
     corpusId: readString(corpus, "corpus_id"),
     name: readString(corpus, "name"),
     latestVersion: readCollectionVersionRef(corpus, "latest_version"),
-    segmentation: readObject(corpus["segmentation"], "segmentation"),
+    segmentation,
+    segmentTypes: readStringList(corpus, "segment_types"),
+    writesShortKeys: Array.isArray(keyForms) && keyForms.length > 0,
   };
 }
 

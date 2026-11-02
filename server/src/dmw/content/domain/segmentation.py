@@ -139,6 +139,23 @@ class SegmentationConfiguration(BaseModel):
         """How many levels a document has: 1 for a flat corpus."""
         return max(_segment_type_depths(self.document_segment_type, self.rules).values())
 
+    @property
+    def segment_types_below_document(self) -> tuple[str, ...]:
+        """The kinds of segment the rules make below the document, shallowest first, as each
+        rule names them: what a search can be limited to (F141). None for a flat corpus or one
+        whose segments come from the input."""
+        found: list[str] = []
+        level = [self.document_segment_type]
+        while level:
+            level = [
+                child
+                for parent in level
+                if (rule := self.rules.get(parent)) is not None
+                for child in rule.child_types()
+            ]
+            found.extend(level)
+        return tuple(found)
+
 
 @dataclass(frozen=True, slots=True)
 class SegmentationLimits:

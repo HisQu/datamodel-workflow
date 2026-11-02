@@ -5,7 +5,7 @@ The Workflow and step listings are in `project_content/process_contracts.py`.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from typing import Annotated, Final, Self
+from typing import Annotated, Final, Literal, Self
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -47,6 +47,11 @@ class CorpusSearchQuery(AttachedFilterFields):
         default_factory=list, description="Exact corpus versions (`<corpus>@<commit>`) to search."
     )
     segment_type: str | None = Field(default=None, description="Only segments of this type.")
+    search_in: Literal["text", "statements"] = Field(
+        default="text",
+        description="Where the words are matched: the documents' `text`, or the `statements` "
+        "attached to them (what their extraction results say); `segment_type` is for the text.",
+    )
     limit: int = Field(default=DEFAULT_SEARCH_RESULTS, ge=1)
 
 
@@ -55,6 +60,10 @@ class CorpusSearchHitBody(_Body):
     document: str
     segment: str | None
     document_key: str
+    short_key: str | None = Field(
+        description="The key as the corpus version's first key form writes it short, such as "
+        "`3/58` for `10300058` (`key_forms`); null if no form writes it."
+    )
     snippet: str
     score: float
     attached: list[AttachedFormBody] = Field(
@@ -94,6 +103,7 @@ class CorpusSearchResultBody(_Body):
                     document=str(hit.document),
                     segment=str(hit.segment) if hit.segment is not None else None,
                     document_key=hit.document_key,
+                    short_key=hit.short_key,
                     snippet=hit.snippet,
                     score=hit.score,
                     attached=attached_forms(result.attachments.get(hit.document.item_id)),
@@ -126,6 +136,7 @@ async def search_corpora(
         segment_type=search.segment_type,
         limit=search.limit,
         attached=search.attached_filter(),
+        in_statements=search.search_in == "statements",
     )
     return CorpusSearchResultBody.of(result, search_service.engine)
 

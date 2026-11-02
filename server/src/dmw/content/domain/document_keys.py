@@ -90,6 +90,22 @@ class KeyForm(BaseModel):
         parts.append(self.key[position:])
         return "".join(parts)
 
+    def short_of(self, key: str) -> str | None:
+        """How this form writes `key` short (F136: `3/134` for `10300134`), or `None` if the
+        key isn't one this form writes. Each number loses its padding; what is written reads
+        back as the same key."""
+        match = _key_pattern(self.key).fullmatch(key)
+        if match is None:
+            return None
+        numbers = {name: str(int(value)) for name, value in match.groupdict().items()}
+        written = _PLACEHOLDER.sub(lambda placeholder: numbers[placeholder.group(1)], self.short)
+        return written if self.key_of(written) == key else None
+
+
+def short_key(key: str, forms: Sequence[KeyForm]) -> str | None:
+    """`key` in the first of `forms` that writes it: the short form a corpus shows (F136)."""
+    return next((short for form in forms if (short := form.short_of(key)) is not None), None)
+
 
 def keys_written(written: str, forms: Sequence[KeyForm]) -> tuple[str, ...]:
     """The keys `written` may name: itself, then what each form makes of it."""
@@ -128,6 +144,18 @@ def _short_pattern(template: str) -> re.Pattern[str]:
         parts.append(f"(?P<{placeholder.group(1)}>[0-9]{{1,{_MAXIMUM_DIGITS}}})")
         position = placeholder.end()
     parts.append(_literal(template[position:]))
+    return re.compile("".join(parts))
+
+
+def _key_pattern(template: str) -> re.Pattern[str]:
+    """Exactly N digits for each `{name:N}`; any other character as itself."""
+    parts: list[str] = []
+    position = 0
+    for placeholder in _PLACEHOLDER.finditer(template):
+        parts.append(re.escape(template[position : placeholder.start()]))
+        parts.append(f"(?P<{placeholder.group(1)}>[0-9]{{{placeholder.group(2)}}})")
+        position = placeholder.end()
+    parts.append(re.escape(template[position:]))
     return re.compile("".join(parts))
 
 
