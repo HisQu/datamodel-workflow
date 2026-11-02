@@ -182,9 +182,18 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
   }
 }
 
-/** What a collapsed sub-workflow's export gives: the part of the inner step it exports; unknown through a nested sub-workflow. */
-function exportedKinds(inner: WorkflowDefinition, exported: OutputPartReference, catalogue: ProcessCatalogue): readonly ValueKind[] {
+/**
+ * What a collapsed sub-workflow's export gives: the part of the inner step it exports, followed
+ * through nested sub-workflows' exports as the runner flattens them (P-13). A pin names one exact
+ * version, so the chain ends; a Workflow already on it gives nothing rather than loop.
+ */
+function exportedKinds(inner: WorkflowDefinition, exported: OutputPartReference, catalogue: ProcessCatalogue, seen: ReadonlySet<string> = new Set([inner.reference])): readonly ValueKind[] {
   const use = inner.steps.find((candidate) => candidate.key === exported.fromStep);
+  if (use?.kind === "workflow") {
+    const nested = catalogue.workflows.get(use.workflow);
+    const next = nested?.exports[exported.part];
+    return nested === undefined || next === undefined || seen.has(nested.reference) ? [] : exportedKinds(nested, next, catalogue, new Set([...seen, nested.reference]));
+  }
   const step = use?.kind === "step" ? catalogue.steps.get(use.step) : undefined;
   return step?.ports?.outputs?.[exported.part] ?? [];
 }
