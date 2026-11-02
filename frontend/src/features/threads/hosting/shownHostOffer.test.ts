@@ -7,9 +7,11 @@ describe("the host offer's one confirmation (OW-09)", () => {
     expect(shownHostOffer("offer-from-link", true, "offer-from-link")).toBe("offer-from-link");
   });
 
-  it("is the inbox's offer once Take over is pressed, and none before", () => {
-    expect(shownHostOffer(null, false, "offer-in-inbox")).toBeNull();
-    expect(shownHostOffer(null, true, "offer-in-inbox")).toBe("offer-in-inbox");
-    expect(shownHostOffer(null, true, null)).toBeNull();
+  // Spec: the orchestrator's UI wording brief, item 1 (Johannes, 2 Nov: "all the noted down ones … fixed"): the
+  // Run header's Take over only opened the offer card, whose own Take over accepted. One label, one effect: an
+  // offer waiting for you shows its card at once, and the card's Take over is the only one.
+  it("is the inbox's offer as soon as it waits, with no Take over pressed first", () => {
+    expect(shownHostOffer(null, false, "offer-in-inbox")).toBe("offer-in-inbox");
+    expect(shownHostOffer(null, false, null)).toBeNull();
   });
 });

@@ -130,6 +130,17 @@ it("tells a viewer who isn't the host nothing about whether the PC offers the LL
   expect(container.textContent).not.toContain("no longer offers");
 });
 
+// Spec: SOT-06a follow-up (the orchestrator's UI wording brief, item 11): module C serves why the PC can't run the
+// LLM (CP-11); the row says that reason, worded as the LLM choice words it, not a generic "no longer offers".
+it("says why the host's PC can't run the Run's LLM, in module C's served reason", async () => {
+  threadAs("live", "pc-b", modelA);
+  vi.mocked(listRouteOptions).mockResolvedValue(served("not_logged_in"));
+  await render(createElement(ThreadDefaultRunsWith));
+
+  expect(container.textContent).toContain("not logged in");
+  expect(container.textContent).not.toContain("no longer offers");
+});
+
 // Spec: Sol R1 S3: a saved Thread's LLM is judged on a PC that offers it, not on whichever PC is listed first.
 it("judges a saved Thread's LLM on the PC that offers it", async () => {
   const pc = (connectorId: string, models: readonly string[]) => ({ connectorId, state: "active", name: connectorId, device: { label: connectorId }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: models.map((modelId) => ({ modelId, displayName: modelId === "model-a" ? "Model A" : modelId })), reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } }) as unknown as ListedConnector;
