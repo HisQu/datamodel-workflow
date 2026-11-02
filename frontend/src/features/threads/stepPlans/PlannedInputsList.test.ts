@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { literalType, processTerm } from "../../../api/content/processTerms";
 import type { PlannedInput } from "../../../api/content/stepPlans";
+import type { PromptParts } from "../../../api/threads/promptPartsApi";
 import i18n from "../../../i18n";
 import PlannedInputsList from "./PlannedInputsList";
 
@@ -88,4 +89,75 @@ it("shows what an earlier step made for an item input, never reading its unused 
 
   expect(cardOf("guide")).toContain(i18n.t("threads.toolTurn.valueKinds.item"));
   expect(looked.references).toEqual([]);
+});
+
+// Spec: F148 (Johannes, 2 Nov, 18:19: "see what things were exactly filledi n with inputs that i coudl expand … Same as
+// reviwing them beofre the step goes"). Before a step runs, each part its prompt fills itself is an input card that
+// expands to the text the step will send; an input part's text expands under its own input card; the prompt shows as
+// it will be sent, not as its template; a part that can't be filled yet says so.
+const LABELS = "- person (Person): An invented person.";
+const ENTRY = "[head] Ortwin Fabelmann of Sonstwo";
+const EXAMPLES = "Example 1: Nirgendwo → place";
+const filledParts = (labels: string | null): PromptParts => ({
+  prompt: labels === null ? null : `Labels:\n${labels}\n\nThe entry:\n${ENTRY}\n\n${EXAMPLES}`,
+  parts: [
+    { name: "labels", source: "selector", selectorKind: "label_list", input: null, text: labels, referencesRead: [], problem: null },
+    { name: "document", source: "selector", selectorKind: "subject_text", input: null, text: ENTRY, referencesRead: [], problem: null },
+    { name: "examples", source: "input", selectorKind: null, input: "examples", text: EXAMPLES, referencesRead: [], problem: null },
+  ],
+});
+const examplesInput: PlannedInput = {
+  ...missing("examples", [TEXT], false),
+  required: false,
+  source: "wired_output",
+  wiredFrom: { stepKey: "select", part: "examples" },
+  made: { name: "examples", kind: "text", entry: 5 },
+  asksPerson: false,
+};
+
+function expandedIn(label: string): string {
+  const card = [...container.querySelectorAll("li")].find((item) => item.textContent.includes(label));
+  return [...(card?.querySelectorAll("details") ?? [])].map((details) => details.textContent).join("\n");
+}
+
+it("shows each part the prompt fills itself as a card that expands to the text the step will send", () => {
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [examplesInput], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "Labels:\n{labels}\n\nThe entry:\n{document}\n\n{examples}", parts: filledParts(LABELS) }));
+  });
+
+  expect(expandedIn(i18n.t("workflows.node.selectors.label_list"))).toContain(LABELS);
+  expect(expandedIn(i18n.t("workflows.details.entry"))).toContain(ENTRY);
+  expect(expandedIn("examples")).toContain(EXAMPLES);
+  const prompt = cardOf(i18n.t("threads.plan.prompt.label"));
+  expect(prompt).toContain(`Labels:\n${LABELS}`);
+  expect(prompt).not.toContain("{labels}");
+});
+
+it("says a part isn't filled yet, and then shows the prompt as its template", () => {
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "Labels:\n{labels}", parts: filledParts(null) }));
+  });
+
+  expect(cardOf(i18n.t("workflows.node.selectors.label_list"))).toContain(i18n.t("threads.plan.parts.notFilled"));
+  expect(cardOf(i18n.t("threads.plan.prompt.label"))).toContain("{labels}");
+});
+
+// Spec: Sol r1 S3 (F148): an input given with its own editor still shows what the prompt reads of it, as a picked item's
+// text, under its editor; a typed text the prompt reads as it is adds nothing.
+it("shows under an editor what the prompt reads of the value given there", () => {
+  const picked = `0192f0c6-8888-7000-8000-000000000002@${"e".repeat(40)}`;
+  const guideText = "Mark people and places of the invented register.";
+  const parts: PromptParts = {
+    prompt: null,
+    parts: [
+      { name: "guide", source: "input", selectorKind: null, input: "guide", text: guideText, referencesRead: [], problem: null },
+      { name: "notes", source: "input", selectorKind: null, input: "notes", text: "As typed", referencesRead: [], problem: null },
+    ],
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [missing("guide", [ITEM_VERSION], true), missing("notes", [TEXT], false)], stepName: (key: string) => key, values: { guide: picked, notes: "As typed" }, onChange: () => undefined, pickItemsIn: "fictional-project", parts }));
+  });
+
+  expect(expandedIn("guide")).toContain(guideText);
+  expect(expandedIn("notes")).toBe("");
 });

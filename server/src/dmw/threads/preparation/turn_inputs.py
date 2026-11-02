@@ -245,13 +245,30 @@ async def fitted_values(  # noqa: PLR0913 - the step, then the run by keyword
     view: PathView,
     outline: WorkflowOutline | None,
 ) -> Mapping[str, JsonValue]:
+    """The values `fitted_inputs` resolves; raises its refusal when they don't fit."""
+    values, refused = await fitted_inputs(content, step, inputs, plan, view=view, outline=outline)
+    if refused is not None:
+        raise refused
+    return values
+
+
+async def fitted_inputs(  # noqa: PLR0913 - the step, then the run by keyword
+    content: ContentModule,
+    step: StepDefinition,
+    inputs: tuple[InputDeclaration, ...],
+    plan: TurnPlan,
+    *,
+    view: PathView,
+    outline: WorkflowOutline | None,
+) -> tuple[Mapping[str, JsonValue], DmwError | None]:
     """The values module B resolves for the step run's slots and tool parameters, an agent,
     tool or human step's: this run's value, else the start's, else, unless a picked entry
     or a wire fills it, the Workflow's default, else the step's (ADR-0032 D4, D7). A wired
     slot whose step ran and gave nothing takes its default; one whose step has not run
     waits for it (Johannes, 27 Oct, point 8). A version reference picked for an `item`
     input, this run's or the start's, is read as the item first (F38). Refuses values that
-    do not fit the step's declared inputs, as field problems of `input_values`."""
+    do not fit the step's declared inputs, as field problems of `input_values`: the values
+    resolved, and the refusal a run would get (`None` when they fit)."""
     outline_step = (
         outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
     )
@@ -279,24 +296,24 @@ async def fitted_values(  # noqa: PLR0913 - the step, then the run by keyword
         for problem in fitted.problems
         if not (problem.code is DisabledCode.MISSING_INPUT and problem.input in wires)
     )
-    if problems:
-        raise DmwError(
-            ErrorCode.INVALID_VALUE,
-            "The input values do not fit the step's inputs.",
-            details={
-                "field": f"input_values.{problems[0].input}",
-                "rule": problems[0].code.value,
-                "problems": [
-                    {
-                        "field": f"input_values.{problem.input}",
-                        "rule": problem.code.value,
-                        "source": None if problem.source is None else problem.source.value,
-                    }
-                    for problem in problems
-                ],
-            },
-        )
-    return fitted.values
+    if not problems:
+        return fitted.values, None
+    return fitted.values, DmwError(
+        ErrorCode.INVALID_VALUE,
+        "The input values do not fit the step's inputs.",
+        details={
+            "field": f"input_values.{problems[0].input}",
+            "rule": problems[0].code.value,
+            "problems": [
+                {
+                    "field": f"input_values.{problem.input}",
+                    "rule": problem.code.value,
+                    "source": None if problem.source is None else problem.source.value,
+                }
+                for problem in problems
+            ],
+        },
+    )
 
 
 async def _items_read(

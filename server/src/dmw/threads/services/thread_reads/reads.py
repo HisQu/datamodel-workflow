@@ -22,6 +22,7 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
+from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.thread_reads.listings import listings_of
 from dmw.threads.services.thread_reads.request_translations import RequestTranslationFill
 
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
     from dmw.threads.live.messages import ThreadListing
     from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing, KeptHtmlPage
     from dmw.threads.persistence.thread_records import ThreadRecord
+    from dmw.threads.preparation.prompt_parts import PromptParts
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -225,6 +227,27 @@ class ThreadReads:
             )
             for plan in plans
         )
+
+    async def prompt_parts(
+        self,
+        thread_id: ThreadId,
+        step_key: str,
+        *,
+        values: Mapping[str, JsonValue] | None = None,
+    ) -> PromptParts:
+        """Each part an agent step's prompt fills itself, and the prompt, as its run would
+        fill them now (F148): with `values` for its inputs as the run would take them, else
+        the Run's own values for it. Writes nothing."""
+        loaded = await self._context.runner.load(thread_id)
+        plan = self._context.runner.plan(
+            loaded,
+            turn_kind=TurnKind.STEP,
+            step_key=step_key,
+            covers=(),
+            requested_by=None,
+            input_values=values,
+        )
+        return await self._context.runner.prompt_parts(loaded, plan)
 
     async def connector_status(self, connector_id: ConnectorId) -> ConnectorStatus:
         stored = await self._context.storage.reports.find(connector_id)

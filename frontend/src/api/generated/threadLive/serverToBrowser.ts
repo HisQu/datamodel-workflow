@@ -172,6 +172,13 @@ export type SkillServers = string[];
  * The default route; `None` until the host picks one, and then no turn can run.
  */
 export type Route = (AgentRoute | ApiKeyRoute) | null;
+/**
+ * "Stop before agent steps": an agent step that would start by itself waits until a
+ * person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
+ * design proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person
+ * steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
+ */
+export type StopBeforeAgentSteps = boolean;
 export type Title = string;
 export type Workflow = string | null;
 export type By = string;
@@ -1487,6 +1494,7 @@ export interface ThreadSettings {
   reply_tools: TurnTools;
   route: Route;
   step_routes: StepRoutes;
+  stop_before_agent_steps?: StopBeforeAgentSteps;
 }
 /**
  * Run through an agent the user is logged into (ACP).

@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { PlannedInput } from "../../../api/content/stepPlans";
+import type { PromptPart, PromptParts } from "../../../api/threads/promptPartsApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
 import InputCard from "../../workflows/inputCards/InputCard";
 import { plannedCardFacts } from "../../workflows/inputCards/inputCardFacts";
 import { useItemFacts } from "../../workflows/inputCards/itemFacts";
@@ -7,8 +9,11 @@ import { itemTypeText } from "../../workflows/inputCards/typeWords";
 import type { ItemAtVersion } from "../prepare";
 import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
+import { recordedProblemError } from "../entries/recordedProblems";
 import { valueText } from "../status/valueText";
+import FilledText, { VALUE_PREVIEW_CLASS } from "./FilledText";
 import { shownValue, sourceNote, sourceText, type StepNameOf } from "./planText";
+import { firstLine, partItemReference, promptPartTitle } from "./promptPartWords";
 import PlannedValueField from "./PlannedValueField";
 import { picksItsValue } from "./valuePicking";
 import ValueEditor from "./ValueEditor";
@@ -17,9 +22,6 @@ import ValueEditor from "./ValueEditor";
 export type GivenValues = Readonly<Record<string, unknown>>;
 
 const SOURCE_TONE: Partial<Record<PlannedInput["source"], ChipTone>> = { missing: "warning", wired_pending: "info" };
-
-/** A prefilled value shown, not edited, at most this high before it scrolls. */
-export const VALUE_PREVIEW_CLASS = "app-surface-muted app-text max-h-32 overflow-auto whitespace-pre-wrap rounded p-1.5 text-xs";
 
 interface PlannedInputsListProps<Input extends PlannedInput> {
   inputs: readonly Input[];
@@ -31,6 +33,12 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
   keyOf?: (input: Input) => string;
   /** An agent step's prewritten prompt: shown as the first card (F56). */
   prompt?: string | null;
+  /**
+   * What the step's prompt fills itself, as its run would fill it now (F148): where the list shows the prompt
+   * (`prompt`), it shows it filled, with a card for each part a selector fills; an input part's text opens under its
+   * input's card, an editor's too. `null` while unread, or for a step without a prompt.
+   */
+  parts?: PromptParts | null;
   /**
    * The project whose library an editable `item` input picks from (F38), and whose items the
    * cards show by class, version and origin (F61); none where items are not picked, as at a start.
@@ -53,7 +61,7 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  * A recorded result is picked among those the person may decide, never typed (A8).
  * Required ones first (R-5).
  */
-export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
+export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
   // An input an earlier step's output fills shows what that step made (`made`), never its default (Sol c1, C1-01).
   const prefilledOf = (input: Input) => (input.made !== null ? null : (input.value ?? (input.source === "wired_pending" ? null : input.default)));
@@ -62,17 +70,31 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
     const held = values?.[keyOf(input)] ?? prefilledOf(input);
     return input.takesItem && typeof held === "string" ? held : null;
   };
-  const items = useItemFacts(pickItemsIn, inputs.flatMap((input) => itemReferenceOf(input) ?? []));
-  if (inputs.length === 0 && prompt === null) return null;
+  // The parts a selector fills go with the prompt, in the list that shows it.
+  const selectorParts = prompt === null ? [] : (parts?.parts ?? []).filter((part) => part.source === "selector");
+  const items = useItemFacts(pickItemsIn, [...inputs.flatMap((input) => itemReferenceOf(input) ?? []), ...selectorParts.flatMap((part) => partItemReference(part) ?? [])]);
+  // The text an input part puts in the prompt, by the input it reads.
+  const filledOf = (input: Input): string | null => parts?.parts.find((part) => part.input === input.name)?.text ?? null;
+  if (inputs.length === 0 && prompt === null && selectorParts.length === 0) return null;
   const ordered = [...inputs.filter((input) => input.required), ...inputs.filter((input) => !input.required)];
+  const filledPrompt = parts?.prompt ?? null;
   return (
     <ul className="grid gap-2 sm:grid-cols-2">
       {prompt === null ? null : (
         <InputCard title={t("threads.plan.prompt.label")} facts={{ type: itemTypeText({ kind: "prompt", many: false }, t), version: null, origin: null, edit: null }} onEdit={null} className="sm:col-span-2">
-          <p className={`${VALUE_PREVIEW_CLASS} max-h-48`}>{prompt}</p>
-          <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p>
+          <p className={`${VALUE_PREVIEW_CLASS} max-h-48`}>{filledPrompt ?? prompt}</p>
+          {filledPrompt === null ? <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p> : null}
         </InputCard>
       )}
+      {selectorParts.map((part) => {
+        const reference = partItemReference(part);
+        const title = promptPartTitle(part, reference === null ? null : (items.get(reference)?.name ?? null), t);
+        return (
+          <InputCard key={`part:${part.name}`} title={title} facts={{ type: title, version: null, origin: null, edit: null }} onEdit={null}>
+            <PartText part={part} />
+          </InputCard>
+        );
+      })}
       {ordered.map((input) => {
         const key = keyOf(input);
         const given = values?.[key];
@@ -93,20 +115,27 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             onEdit={onEditItem}
           >
             {editable ? (
-              <PlannedValueField
-                input={input}
-                value={given ?? prefilled}
-                onChange={(value) => { onChange({ ...values, [key]: value }); }}
-                pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
-                itemName={item?.name ?? null}
-              />
+              <>
+                <PlannedValueField
+                  input={input}
+                  value={given ?? prefilled}
+                  onChange={(value) => { onChange({ ...values, [key]: value }); }}
+                  pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
+                  itemName={item?.name ?? null}
+                />
+                {/* What the prompt reads of the value given here, where that is more than the field shows: a picked item's text. */}
+                {filledOf(input) === (given ?? prefilled) ? null : filledText(filledOf(input))}
+              </>
             ) : input.made !== null ? (
-              // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value.
-              <p className={VALUE_PREVIEW_CLASS}>{valueText(input.made, t)}</p>
-            ) : prefilled === null ? null : typeof prefilled === "boolean" ? (
+              // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value; it opens to
+              // the text the prompt reads from it (F148).
+              <Preview summary={valueText(input.made, t)} filled={filledOf(input)} />
+            ) : prefilled === null ? (
+              filledText(filledOf(input))
+            ) : typeof prefilled === "boolean" ? (
               <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={prefilled} disabled={true} onChange={() => undefined} />
             ) : (
-              <p className={VALUE_PREVIEW_CLASS}>{item === null ? shownValue(prefilled) : item.name}</p>
+              <Preview summary={item === null ? shownValue(prefilled) : item.name} filled={filledOf(input)} />
             )}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {given === undefined ? (
@@ -133,6 +162,23 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
       })}
     </ul>
   );
+}
+
+/** A value at a glance; where the prompt reads more of it than that, it opens to the whole text (F148). */
+function Preview({ summary, filled }: { summary: string; filled: string | null }) {
+  return filled === null || filled === summary ? <p className={VALUE_PREVIEW_CLASS}>{summary}</p> : <FilledText summary={summary} text={filled} />;
+}
+
+function filledText(text: string | null) {
+  return text === null ? null : <FilledText summary={firstLine(text)} text={text} />;
+}
+
+/** A part a selector fills: its text to open, the problem its run would fail with, or that it isn't filled yet. */
+function PartText({ part }: { part: PromptPart }) {
+  const { t } = useTranslation();
+  if (part.text !== null) return <FilledText summary={firstLine(part.text)} text={part.text} />;
+  if (part.problem !== null) return <ErrorNotice error={recordedProblemError(part.problem)} compact={true} />;
+  return <p className="app-text-muted text-xs">{t("threads.plan.parts.notFilled")}</p>;
 }
 
 /** Sources a run's value would override silently: an earlier step's output, the one a step will give, one an earlier Workflow made (F126), or the Thread's. */

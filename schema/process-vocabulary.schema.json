@@ -149,6 +149,7 @@
         "pins",
         "proposes",
         "proposesOutput",
+        "proven",
         "readsOutput",
         "requiresCapability",
         "reservedFor",
