@@ -1,0 +1,233 @@
+"""Spec (decision 4A; Johannes, 2 Nov; workflow-design-proposal.md 0.5, and the orchestrator's
+option 2 of 2 Nov): a project's Runs imported from recordings a seed retired leave, found by
+their import record's provenance in all three fields, with the records that are only their
+own; nothing else does. One that people built on stays with everything it holds, and the
+report gives counts only (provisional): a fork, a note in it, a comment on one of its entries,
+a memory quoting it, a pin. It is closed first, conditional on the last entry its check read,
+so an entry that lands meanwhile keeps it; a Run left closed by a retirement cut short is
+finished. Asking again changes nothing, and a project that never imported them is left as it
+was.
+
+Fictional recordings in a disposable MongoDB only."""
+
+from __future__ import annotations
+
+import dataclasses
+import logging
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.content.public.reviews import DiscussionSubject, SubjectKind
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads import MemoryDraft, SourceDraft
+from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.placements import PlacementEvent
+from tests.threads.services.thread_actions.test_thread_import import (
+    PROVENANCE,
+    _finished_thread,
+    _recording,
+    _request,
+)
+
+if TYPE_CHECKING:
+    from dmw.kernel.ids import ThreadId
+    from dmw.threads import LoadedThread, RetirementReport
+    from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+COMMENT = "Mark the offices of Valdoria."
+"""The person step's comment `_finished_thread` records."""
+SERVICE_LOGGER = "dmw.threads.import_retirements.service"
+
+
+@pytest.fixture
+def world(processes_world: World) -> World:
+    return processes_world
+
+
+async def _retire(world: World) -> RetirementReport:
+    """The fictional recording retired, as its seed's loader asks."""
+    return await world.threads.import_retirements.retire(
+        world.project_id, (PROVENANCE,), actor=world.host
+    )
+
+
+async def _another(world: World, first: LoadedThread, key: str) -> LoadedThread:
+    """Another finished Run of `first`'s fictional Workflow, started under its own key."""
+    return await _finished_thread(world, str(first.view.workflow), client_key=key)
+
+
+async def _imported(
+    world: World, recorded: LoadedThread, *, connector_version: str | None = None
+) -> ThreadId:
+    request = _request(world, recorded, await _recording(world, recorded))
+    if connector_version is not None:
+        request = dataclasses.replace(
+            request,
+            provenance=dataclasses.replace(PROVENANCE, connector_version=connector_version),
+        )
+    imported = await world.threads.imports.import_recording(request)
+    return imported.thread.thread_id
+
+
+async def _commented_entry(world: World, thread_id: ThreadId) -> ThreadEntryRef:
+    """The imported person step's answer, which carries `COMMENT`."""
+    entries = await world.threads.reads.entries(thread_id, after=0, limit=100)
+    (answer,) = (entry for entry in entries if isinstance(entry.payload, HumanInputPayload))
+    return ThreadEntryRef(thread_id=thread_id, entry_number=answer.number)
+
+
+async def _stored(world: World, thread_id: ThreadId) -> dict[str, int]:
+    """How many records of each kind name the Thread."""
+    connection = world.connection
+    value = thread_id.value
+    return {
+        "threads": await connection.document_collection("threads_threads").count({"_id": value}),
+        "imports": await connection.document_collection("threads_imports").count({"_id": value}),
+        **{
+            name: await connection.document_collection(f"threads_{name}").count(
+                {"thread_id": value}
+            )
+            for name in ("entries", "turns", "placements")
+        },
+    }
+
+
+GONE = dict.fromkeys(("threads", "imports", "entries", "turns", "placements"), 0)
+
+
+async def test_a_retired_run_nobody_built_on_leaves_and_nothing_else_does(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    recorded = await _finished_thread(world)
+    seeded = await _imported(world, recorded)
+    # Another recording, its provenance equal in two of the three fields: a person's own import.
+    own = await _imported(world, await _another(world, recorded, "own"), connector_version="0.2.0")
+    thread = await world.threads.storage.threads.find(seeded)
+    assert thread is not None
+    # Settling is no addition: the placement goes with the Run.
+    await world.threads.placements.place(
+        world.host, thread, PlacementEvent.SETTLE, snoozed_until=None
+    )
+    others = (recorded.thread.thread_id, own)
+    before = {thread_id: await _stored(world, thread_id) for thread_id in others}
+    assert (await _stored(world, seeded))["placements"] == 1
+
+    with caplog.at_level(logging.INFO, logger=SERVICE_LOGGER):
+        report = await _retire(world)
+        again = await _retire(world)
+
+    assert (report.retired, report.kept) == (1, 0)
+    assert await _stored(world, seeded) == GONE
+    assert {thread_id: await _stored(world, thread_id) for thread_id in others} == before
+    assert (again.retired, again.kept) == (0, 0)
+    assert [r.getMessage() for r in caplog.records if r.name == SERVICE_LOGGER] == [
+        "Imported Runs retired",
+        "Imported Runs retired",
+    ]
+
+
+async def test_a_retired_run_people_built_on_stays_whole_and_is_counted(world: World) -> None:
+    first = await _finished_thread(world)
+    noted = await _imported(world, first)
+    await world.threads.conversation.append_message(
+        noted, text="A fictional note.", mentions=(), client_key="note", actor=world.host
+    )
+    forked = await _imported(world, await _another(world, first, "forked"))
+    fork = await world.threads.starts.fork(
+        forked,
+        at_entry=1,
+        title="Continued from the example",
+        bindings=None,
+        workflow=None,
+        continue_with_step=None,
+        actor=world.host,
+        client_key="fork",
+    )
+    commented = await _imported(world, await _another(world, first, "commented"))
+    await world.content.discussions.comment(
+        project_id=world.project_id,
+        subject=DiscussionSubject(
+            kind=SubjectKind.THREAD_ENTRY, value=str(await _commented_entry(world, commented))
+        ),
+        body="A fictional comment.",
+        issue_id=None,
+        at_version=None,
+        change_set_id=None,
+        actor=world.host,
+    )
+    quoted = await _imported(world, await _another(world, first, "quoted"))
+    await world.threads.memories.memories.keep(
+        world.project_id,
+        MemoryDraft(
+            title="The offices of Valdoria",
+            note=None,
+            sources=(SourceDraft(entry=await _commented_entry(world, quoted), quote=COMMENT),),
+        ),
+        world.host,
+    )
+    pinned = await _imported(world, await _another(world, first, "pinned"))
+    thread = await world.threads.storage.threads.find(pinned)
+    assert thread is not None
+    await world.threads.placements.place(world.host, thread, PlacementEvent.PIN, snoozed_until=None)
+    runs = (noted, forked, fork.thread.thread_id, commented, quoted, pinned)
+    before = {thread_id: await _stored(world, thread_id) for thread_id in runs}
+
+    report = await _retire(world)
+
+    assert (report.retired, report.kept) == (0, 5)
+    built_on = report.built_on
+    assert (built_on.forks, built_on.discussions, built_on.memories, built_on.pins) == (1, 1, 1, 1)
+    assert built_on.added_entries >= 1
+    assert {thread_id: await _stored(world, thread_id) for thread_id in runs} == before
+    for kept in runs:
+        assert (await world.threads.runner.load(kept)).view.state is not ThreadState.CLOSED
+
+
+async def test_the_close_is_conditional_on_the_entry_its_check_read(world: World) -> None:
+    """The retirement closes a Run only if nothing was appended after the entry it checked
+    (`Hosting.close`'s `expected_last_entry`); otherwise nothing is written."""
+    imported = await _imported(world, await _finished_thread(world))
+    checked = (await world.threads.runner.load(imported)).view.last_number
+    await world.threads.conversation.append_message(
+        imported, text="A note meanwhile.", mentions=(), client_key="meanwhile", actor=world.host
+    )
+    after_note = await _stored(world, imported)
+
+    with pytest.raises(DmwError) as refused:
+        await world.threads.hosting.close(
+            imported, world.host, actor_administers_project=True, expected_last_entry=checked
+        )
+
+    assert refused.value.code is ErrorCode.THREAD_LOG_CONFLICT
+    assert await _stored(world, imported) == after_note
+    assert (await world.threads.runner.load(imported)).view.state is not ThreadState.CLOSED
+
+
+async def test_a_run_a_cut_short_retirement_left_closed_is_finished(world: World) -> None:
+    imported = await _imported(world, await _finished_thread(world))
+    last = (await world.threads.runner.load(imported)).view.last_number
+    await world.threads.hosting.close(
+        imported, world.host, actor_administers_project=True, expected_last_entry=last
+    )
+
+    report = await _retire(world)
+
+    assert (report.retired, report.kept) == (1, 0)
+    assert await _stored(world, imported) == GONE
+
+
+async def test_a_project_that_never_imported_them_is_left_as_it_was(world: World) -> None:
+    recorded = await _finished_thread(world)
+    own = await _imported(world, recorded, connector_version="0.2.0")
+    runs = (recorded.thread.thread_id, own)
+    before = {thread_id: await _stored(world, thread_id) for thread_id in runs}
+
+    report = await _retire(world)
+
+    assert (report.retired, report.kept) == (0, 0)
+    assert {thread_id: await _stored(world, thread_id) for thread_id in runs} == before
