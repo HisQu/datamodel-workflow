@@ -289,6 +289,16 @@ discrepancy items").** These win over O1 to O5 above.
   on any review step". Today that option exists on annotation and instance-data reviews (`response.talk`), not on
   change-set reviews; E2 adds it there. *Default (companion, provisional): E2 lands if it fits; it does not hold the
   landing. L-A's Talk round runs on the annotation review.*
+  - **How E2 is built (his follow-up, 00:49: "review steps share a common class right? … i jsut want to majke sure
+    thigns are modular abuild and not throw away").** Today every review is a person step, and the Talk step is one
+    shared item (`talk-with-the-agent`) that a review pins. But the review answer has four flat kinds with no common
+    part: `review_output`, `review_change_set`, `decide_results` and `review_memory`
+    (`server/src/dmw/content/process/step_responses.py:48-143`). Only `review_output` has `talk` and `comment`, and
+    `dmwp:offersTalk` is limited to it (`dmw-process.ttl:1680-1690`). So E2 lifts the reviewed input, the comment
+    and the Talk option into **one common review part**, which each kind specialises with its own decisions:
+    approve or edit; merge, send back or scrap; accept or reject; confirm or discard. `offersTalk` widens to that
+    common class in the same commit. There is no second Talk and no Talk built for each kind. If E2 doesn't land
+    tonight, it's built this way when it does.
 - **O2 · Overlaps allowed, decided.** "we should make sure that we don'T get the models performance trashed because of
   it, because usually you wouldn't have those." So: the prompt tells the agent overlaps are allowed but rare (nested
   or genuinely double readings only); the check refuses exact duplicates of label and span; the loops compare overlap

@@ -1961,6 +1961,10 @@ On the companion's five open items (O1 Talk with the agent on change-set reviews
 > 4. We as the user decide which step we want to run, so only steps that are already auto filled will run on their own that are already clear of how they can run, otherwise it stops for input. Does that make sense? And those steps only auto run as dependencies for the next human step that we want to run. And Agents steps usually require an input for prompt right? How are the actual agents prompt schablonen thingies inside a step being exposed to the user, and how can they change that, is that properly shown as an input, and how are the controls for a step that uses an agent for how the user can add tools to it, how does that work for the exposition, with good defaults already there, and changing something for the defaults might be a step edit, but we could also have inputs for steps that humans do for now, and we later put them as defaults for when the workflow derives to a more mature version of itself right? How is that planned? So i take A i guess but make sure its done proper and also reviewed with the review loops later
 > 5. for the cannot run thign and so on, i mean why? Why did it not run, that is the point, if we canÄT fix anything the human jsut gets stuck we need to avoid the human jsut being stuck and we need to encourage the platform itself to offer the correct ownership layer fix for what eent worng as a step for editing the workflow or reviewing stuff or wherever the error migth be
 
+On the companion's answer to 1 (Talk is an option; change-set reviews lack it yet) (00:49):
+
+> Well review steps share a common class right? A common step for reviews that is built out for the sepcific review step that we put then in the actual workflow. Like i jsut want to majke sure thigns are modular abuild and not throw away
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
