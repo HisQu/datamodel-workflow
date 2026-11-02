@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { isAllowed, type Decision } from "../../../api/access/decisions";
@@ -19,8 +19,9 @@ import Section from "../../../ui/forms/Section";
 /**
  * Export in the project's settings (F11): the latest release with its download, and
  * "Release…" as on the Data model page; then the whole project, its own Git as one Git
- * bundle (F6; Johannes, 2 Nov: "Download only"; ADR-0042). Releases are hidden from someone
- * who can't release while there is none (P-B, W-09c); loading and errors still show.
+ * bundle (F6; Johannes, 2 Nov: "Download only"; ADR-0042), whose link takes the served
+ * decision. Releases are hidden from someone who can't release while there is none (P-B,
+ * W-09c); loading and errors still show.
  */
 export default function ExportSection({ projectId, releasing, downloading }: { projectId: string; releasing: Decision; downloading: Decision }) {
   const { t } = useTranslation();
@@ -29,26 +30,31 @@ export default function ExportSection({ projectId, releasing, downloading }: { p
   const { refresh } = releases;
   useEffect(() => onReleasesChanged(refresh), [refresh]);
   const noReleaseToShow = !isAllowed(releasing) && releases.state.status === "loaded" && releases.state.value.length === 0;
-  const canDownload = isAllowed(downloading);
-  if (noReleaseToShow && !canDownload) return null;
   return (
     <Section title={t("projects.settings.export.title")} hint={t("projects.settings.export.hint")}>
       {noReleaseToShow ? null : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <h4 className="app-title flex-1 text-sm font-semibold">{t("projects.settings.export.latestRelease")}</h4>
+          <ExportRow title={t("projects.settings.export.latestRelease")}>
             <ReleaseButton projectId={projectId} decision={releasing} />
-          </div>
+          </ExportRow>
           <LatestRelease releases={releases} />
         </>
       )}
-      {canDownload ? (
-        <div className="flex flex-wrap items-center gap-2 py-3">
-          <h4 className="app-title flex-1 text-sm font-semibold">{t("projects.settings.export.wholeProject")}</h4>
-          <ButtonLink href={projectCheckpointUrl(projectId)} download>{t("projects.settings.export.gitBundle")}</ButtonLink>
-        </div>
-      ) : null}
+      <ExportRow title={t("projects.settings.export.wholeProject")}>
+        <ButtonLink href={projectCheckpointUrl(projectId)} download requires={downloading}>
+          {t("projects.settings.export.gitBundle")}
+        </ButtonLink>
+      </ExportRow>
     </Section>
+  );
+}
+
+function ExportRow({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 py-1">
+      <h4 className="app-title flex-1 text-sm font-semibold">{title}</h4>
+      {children}
+    </div>
   );
 }
 

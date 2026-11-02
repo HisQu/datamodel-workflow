@@ -239,7 +239,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `argon2-behind-password-hasher-port` | forbidden | argon2-cffi is used only by the accounts password hasher adapter |
 | `cryptography-behind-signature-verifier` | forbidden | cryptography is used only by the accounts signature verifier adapter |
 | `oauth-libraries-behind-external-connections` | forbidden | Authlib and joserfc are used only by external connections' OAuth mechanics and the GitHub App's JWT |
-| `pygit2-behind-versioning-and-hosting-adapters` | forbidden | pygit2 is used only by the content versioning store and the hosting mirror |
+| `pygit2-behind-versioning-and-hosting-adapters` | forbidden | pygit2 is used only by the content versioning store, the hosting mirror and checkpoint staging |
 | `sqlite-behind-corpus-search` | forbidden | sqlite3 is used only by corpus search and frozen source manifest adapters |
 | `re2-behind-boundary-patterns` | forbidden | google-re2 is used only by the segment boundary patterns and Threads' secret screening |
 | `pyoxigraph-behind-rdf-ports` | forbidden | pyoxigraph is used only by content's RDF syntax adapter, data's check engine and knowledge store |

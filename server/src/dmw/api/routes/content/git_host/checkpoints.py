@@ -6,14 +6,42 @@ nothing that cloning each repository does not give. No `from __future__ import a
 FastAPI reads route annotations at runtime.
 """
 
+from typing import override
+
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
+from starlette.types import Receive, Scope, Send
 
 from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.content.public.git_host import CheckpointFile
 from dmw.kernel.ids import ProjectId
 
 checkpoints_router = APIRouter(tags=["git host"])
+
+
+class _CheckpointResponse(StreamingResponse):
+    """Sends the checkpoint's file; its folder goes when the response ends, however it
+    ends, even when sending stops before the body starts."""
+
+    def __init__(self, written: CheckpointFile) -> None:
+        super().__init__(
+            written.stream(),
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": f'attachment; filename="{written.file_name}"',
+                "Content-Length": str(written.size_bytes),
+                "Cache-Control": "private, no-store",
+            },
+        )
+        self._written = written
+
+    @override
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self._written.discard()
 
 
 @checkpoints_router.get(
@@ -33,12 +61,4 @@ async def download_checkpoint(project_id: str, caller: Caller) -> StreamingRespo
     await caller.require(Action.READ_REPOSITORY, project)
     names = await caller.accounts.projects.names([project])
     written = await caller.content.checkpoints.bundle(project, project_name=names.get(project, ""))
-    return StreamingResponse(
-        written.stream(),
-        media_type="application/octet-stream",
-        headers={
-            "Content-Disposition": f'attachment; filename="{written.file_name}"',
-            "Content-Length": str(written.size_bytes),
-            "Cache-Control": "private, no-store",
-        },
-    )
+    return _CheckpointResponse(written)

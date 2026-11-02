@@ -5,16 +5,21 @@ Fictional data only."""
 
 from __future__ import annotations
 
+import asyncio
 import json
+import os
 import shutil
+import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.checkpoints.service import STAGING_DIRECTORY_NAME, ProjectCheckpoints
+from dmw.content.git_host.checkpoints.staging import write_bundle
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
@@ -23,8 +28,6 @@ from tests.source_control.git_harness import GitHostHarness
 from tests.source_control.live_git import GIT, git
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import GitObjectId
 
@@ -187,6 +190,47 @@ async def test_one_repository_comes_back_by_hand_under_its_own_names(tmp_path: P
         "refs/dmw/start": str(letters.commits["start"]),
         f"refs/dmw/change-sets/{CHANGE_SET}/merged": str(letters.commits["merged"]),
     }
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the group kill is POSIX; checked on Linux")
+async def test_at_the_deadline_git_dies_with_what_it_started(tmp_path: Path) -> None:
+    # Spec: ADR-0042 D4 and the deadline rule (a remote or child call has a deadline that
+    # kills its process on expiry): `git bundle create` starts `pack-objects`; at the
+    # deadline both stop. A fake `git` stands in, whose child would otherwise sleep on.
+    child = tmp_path / "child.pid"
+    fake_git = tmp_path / "fake-git"
+    fake_git.write_text(
+        '#!/bin/sh\ncase "$*" in *update-ref*) cat >/dev/null; exit 0;; esac\n'
+        f'sleep 60 &\necho $! > "{child}"\nwait\n',
+        encoding="utf-8",
+    )
+    fake_git.chmod(0o755)
+
+    with pytest.raises(DmwError) as raised:
+        await write_bundle(
+            tmp_path, [], tmp_path / "x.bundle", git_executable=str(fake_git), timeout_seconds=1
+        )
+
+    assert raised.value.details["rule"] == "timeout"
+    assert await _ended(int(child.read_text(encoding="utf-8")))
+
+
+async def _ended(pid: int) -> bool:
+    """Whether the process is gone or a zombie within five seconds."""
+    for _ in range(50):
+        if _gone_or_zombie(pid):
+            return True
+        await asyncio.sleep(0.1)
+    return False
+
+
+def _gone_or_zombie(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+    except (ProcessLookupError, FileNotFoundError):
+        return True
+    return stat.rsplit(")", 1)[1].split()[0] == "Z"
 
 
 async def test_a_failed_checkpoint_leaves_nothing_behind(tmp_path: Path) -> None:

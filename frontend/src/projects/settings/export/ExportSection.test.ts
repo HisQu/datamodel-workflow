@@ -9,8 +9,8 @@ import { UiErrorException } from "../../../errors/uiError";
 import ExportSection from "./ExportSection";
 
 /**
- * A section a reader can't fill is hidden while it's empty (P-B, W-09c); a reader still
- * downloads the whole project (F6). Fictional data only.
+ * A release block a reader can't fill is hidden while it's empty (P-B, W-09c); the whole
+ * project's download is always there, taking the served decision (F6). Fictional data only.
  */
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
@@ -46,9 +46,13 @@ async function show(canRelease: boolean, canDownload = true) {
   await act(async () => { await Promise.resolve(); });
 }
 
-it("shows someone who can neither release nor download no empty Export section", async () => {
+it("gives someone who may not read the repositories no link, only the reason, and no empty release", async () => {
+  // Spec: the served decision decides (SOT-02, GS-8): a refused download stays in view as
+  // unavailable with why; P-B: no empty release block for someone who can't release.
   await show(false, false);
-  expect(host.textContent).toBe("");
+  expect(host.querySelector("a[download]")).toBeNull();
+  expect(host.querySelector("button[aria-disabled='true']")?.textContent).toBe("projects.settings.export.gitBundle");
+  expect(host.textContent).not.toContain("data.release.none");
 });
 
 it("lets a reader download the whole project as a Git bundle, without an empty release", async () => {
