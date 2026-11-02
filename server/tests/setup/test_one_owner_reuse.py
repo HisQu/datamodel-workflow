@@ -233,5 +233,7 @@ def test_the_owner_does_its_job(
 
 
 def test_a_source_python_cannot_parse_has_no_site(check: ModuleType, tmp_path: Path) -> None:
-    _write(tmp_path, "tools/broken/tool.py", "import faiss\ndef broken(:\n")
-    assert _found(check, tmp_path, RANK) == {}
+    # Every rule reads it: the reuse rules, the SERVICE guard, the Docker labels (it says docker).
+    broken = "tools/broken/tool.py"
+    _write(tmp_path, broken, 'import faiss\nSERVICE = "SERVICE"  # docker run\ndef broken(:\n')
+    assert [key for key in check.find(tmp_path) if key[1] == broken] == []
