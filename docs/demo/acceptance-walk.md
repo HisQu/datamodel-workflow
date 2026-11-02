@@ -140,7 +140,7 @@ Sie das.
 Sie sollten sehen: „Fork bei #… an Konrad Quellenfeld angeboten." mit „Hier forken".
 
 **A15.** Klicken Sie „Hier forken".
-Sie sollten sehen: einen neuen Durchlauf, den Konrad hostet, mit „Von … geforkt aus" und
+Sie sollten sehen: einen neuen Durchlauf, den Konrad hostet, mit „Geforkt durch Sie aus" und
 einem Verweis auf den ursprünglichen Durchlauf.
 Befund: kein neuer Durchlauf, oder er gehört nicht Konrad.
 
@@ -257,7 +257,7 @@ Schritten „läuft danach".
 Befund: „Annotate the entry for modelling" behält sein Ergebnis.
 
 **C6.** Klicken Sie „Forken".
-Sie sollten sehen: einen neuen Durchlauf mit „Von … geforkt aus". Sein nächster Schritt
+Sie sollten sehen: einen neuen Durchlauf mit „Geforkt durch Sie aus". Sein nächster Schritt
 wartet auf den Host; das ist erwartet.
 
 **C7.** Öffnen Sie wieder „Model Ortwin's entry" und klicken Sie „Als Workflow speichern".
