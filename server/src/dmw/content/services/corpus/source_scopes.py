@@ -21,6 +21,7 @@ from dmw.content.corpus.source_scopes import (
     ResolvedScope,
     SegmentRefsScope,
     SegmentsScope,
+    SelectionScope,
     UnionScope,
     document_unit,
     documents_with_metadata,
@@ -105,6 +106,11 @@ class _Reading:
             case ExceptScope():
                 kept, removed = scope.except_
                 return await self.units(kept) - await self.units(removed)
+            case SelectionScope():
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "A batch has no Run, so no selection: name its documents instead.",
+                )
             case _:
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,

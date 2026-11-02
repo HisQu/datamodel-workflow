@@ -46,6 +46,7 @@ from dmw.content.corpus.source_scopes import (
     MetadataScope,
     SegmentRefsScope,
     SegmentsScope,
+    SelectionScope,
     UnionScope,
 )
 from dmw.content.process.datatypes.base_types import (
@@ -367,6 +368,7 @@ def _reads_corpus(scope: SourceScope) -> bool:
     match scope:
         case (
             CorpusScope()
+            | SelectionScope()
             | DocumentsScope()
             | MetadataScope()
             | SegmentsScope()
