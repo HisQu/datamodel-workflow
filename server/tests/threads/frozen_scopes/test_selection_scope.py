@@ -1,8 +1,8 @@
 """Spec (E4, orchestrator 2 Nov 20:26; WI-9.2 "vetted on a few Runs"): a tool step can read
 the entries the Run was started on as a frozen scope, `{"selection": "bound"}`: the whole
-documents of its selected entries, in their order and once each, or its subject's document
-when it selected none. A batch's own scope has no Run, so module B refuses the form there.
-Fictional documents only."""
+documents of its selected entries, once each (in reference order, as for every scope), or
+its subject's document when it selected none. A batch's own scope has no Run, so module B
+refuses the form there. Fictional documents only."""
 
 from __future__ import annotations
 

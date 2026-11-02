@@ -48,6 +48,14 @@ def _parameters() -> dict[str, ToolParameter]:
                     "default": default,
                 }
             )
+    declarations["maximum_vitae"] = _PARAMETER.validate_python(
+        {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "The most vitae one plan takes; 0 for no cap.",
+        }
+    )
     return declarations
 
 
