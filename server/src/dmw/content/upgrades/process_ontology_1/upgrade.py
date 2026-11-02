@@ -345,12 +345,13 @@ class ProcessOntologyUpgrade:
         self, project_id: ProjectId, found: ProjectPreflight, actor: UserId, admission: PinAdmission
     ) -> None:
         for state in (ChangeSetState.OPEN, ChangeSetState.SENT_BACK):
+            # A pending proposal is not listed: it takes only its own first write, and its
+            # retry finishes it.
             for record in await self._project_change_sets.list_change_sets(
                 project_id, state=state, limit=self._context.maximum_listed_items
             ):
                 head = await self._change_sets.change_set_head(record.change_set_id)
-                # A proposal not ready takes only its own first write; its retry finishes it.
-                if head is None or not record.proposal_ready:
+                if head is None:
                     continue
                 version = CollectionVersionRef(record.collection_id, head)
                 touched, _ = await in_worker_thread(partial(self._touched, record))

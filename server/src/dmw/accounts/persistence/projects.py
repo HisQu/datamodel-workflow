@@ -14,7 +14,7 @@ from dmw.accounts.domain.project_lifecycle import (
     ProjectState,
     ProjectTransition,
 )
-from dmw.accounts.domain.projects import Membership, Project, ProjectRole
+from dmw.accounts.domain.projects import Project
 from dmw.accounts.domain.values import ProjectName
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
@@ -112,15 +112,6 @@ def _in_states(states: Collection[ProjectState]) -> Document:
     return {"state": {"$in": values}}
 
 
-class _MembershipDocument(StoredDocument):
-    id: uuid.UUID = Field(alias="_id")
-    project_id: uuid.UUID
-    user_id: uuid.UUID
-    role: ProjectRole
-    added_by: uuid.UUID
-    added_at: datetime
-
-
 def _project_from(document: Document) -> Project:
     stored = _ProjectDocument.from_document(document)
     return Project(
@@ -133,17 +124,6 @@ def _project_from(document: Document) -> Project:
         state=stored.state,
         deletion=None if stored.deletion is None else stored.deletion.domain(),
         transitions=tuple(transition.domain() for transition in stored.transitions),
-    )
-
-
-def _membership_from(document: Document) -> Membership:
-    stored = _MembershipDocument.from_document(document)
-    return Membership(
-        project_id=ProjectId(stored.project_id),
-        user_id=UserId(stored.user_id),
-        role=stored.role,
-        added_by=UserId(stored.added_by),
-        added_at=stored.added_at,
     )
 
 
@@ -254,22 +234,13 @@ class ProjectRepository:
 
 
 class MembershipRepository:
-    """The project roles people held before groups as permission sets: kept as stored, read
-    only to replay the permission history of an installation that has none, removed with their
-    project at its purge."""
+    """The project roles people held before groups as permission sets: kept as stored, read by
+    nothing, removed with their project at its purge."""
 
     __slots__ = ("_collection",)
 
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
-
-    async def list_for_project(self, project_id: ProjectId) -> list[Membership]:
-        documents = await self._collection.find_many(
-            {"project_id": project_id.value},
-            sort=(("added_at", SortDirection.ASCENDING),),
-            limit=None,
-        )
-        return [_membership_from(document) for document in documents]
 
     async def delete_all_in(self, project_id: ProjectId) -> int:
         return await self._collection.delete_many({"project_id": project_id.value})

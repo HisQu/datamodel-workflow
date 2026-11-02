@@ -152,6 +152,12 @@ class ChangeSetRecord:
         """Open or sent back; a proposal's own first write needs only this (D-11)."""
         return self.state in STATES_THAT_TAKE_COMMITS
 
+    @property
+    def proposal_pending(self) -> bool:
+        """A keyed proposal its retry is still finishing: until then it is its retry's alone,
+        taking no other commit (D-11) and listed nowhere."""
+        return self.open_for_commits and not self.proposal_ready
+
     def require_takes_commits(self) -> None:
         """`CONTENT_VERSION_CONFLICT` unless it is open for commits and its proposal is
         ready: until then it takes only its proposal's own first write (D-11)."""
