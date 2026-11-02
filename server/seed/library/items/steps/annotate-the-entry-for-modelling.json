@@ -3,15 +3,19 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 24000,
-      "reduce_in_order": ["labels"]
+      "reduce_in_order": ["examples", "labels"]
     },
     "version": 1
   },
-  "description": "Mark what one source entry is about with the supplied labels and guideline, as input for modelling.",
+  "description": "Mark what the selected source entries are about with the supplied labels, guideline and similar annotated examples, on their raw text, as input for modelling.",
   "format": "dmw-step/2",
   "inputs": {
-    "expanded": {
-      "accepts": ["text_units"],
+    "examples": {
+      "accepts": ["item_refs"],
+      "required": false
+    },
+    "intent": {
+      "accepts": ["text"],
       "required": false
     }
   },
@@ -43,7 +47,16 @@
       },
       "source": "selector"
     },
-    "expanded": {"input": "expanded", "source": "input"},
+    "examples": {
+      "selector": {
+        "examples": {"input": "examples", "source": "ranking"},
+        "include_notes": false,
+        "kind": "few_shot_examples",
+        "maximum_examples": 5,
+        "version": 1
+      },
+      "source": "selector"
+    },
     "guideline": {
       "selector": {
         "item": {"role": "annotation_guideline"},
@@ -52,6 +65,7 @@
       },
       "source": "selector"
     },
+    "intent": {"input": "intent", "source": "input"},
     "labels": {
       "selector": {
         "include_examples": "matching_subject",
@@ -63,7 +77,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28a90c7b1536@1274ccb4eebf8e9a1fe4cb4af6d67f54a5b594a3",
+  "prompt": "01a15806-d722-75c5-a78e-28a90c7b1536@1fef8d6cadf63117c9867c117622b951b27480f5",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},
@@ -78,17 +92,19 @@
   },
   "translations": {
     "de": {
-      "description": "Kennzeichnet anhand der vorgegebenen Labels und Richtlinie, worum es im Quelleintrag geht, als Grundlage für die Modellierung.",
+      "description": "Kennzeichnet im Originaltext der ausgewählten Quelleinträge anhand der vorgegebenen Labels, der Richtlinie und ähnlicher annotierter Beispiele, worum es geht, als Grundlage für die Modellierung.",
       "input_labels": {
-        "expanded": "Text mit ausgeschriebenen Abkürzungen",
+        "examples": "Ähnliche annotierte Beispiele",
+        "intent": "Forschungsanliegen",
         "subject": "Dokument oder Auswahl"
       },
       "name": "Den Eintrag für die Modellierung annotieren"
     },
     "en": {
-      "description": "Mark what one source entry is about with the supplied labels and guideline, as input for modelling.",
+      "description": "Mark what the selected source entries are about with the supplied labels, guideline and similar annotated examples, on their raw text, as input for modelling.",
       "input_labels": {
-        "expanded": "Text with abbreviations expanded",
+        "examples": "Similar annotated examples",
+        "intent": "Research intent",
         "subject": "Document or selection"
       },
       "name": "Annotate the entry for modelling"

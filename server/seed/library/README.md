@@ -106,5 +106,14 @@ installation that removed the lexical-ranking steps skips theirs. "Render the re
 never in the history (moved to RG on 27 Oct, F63), so its three 27 Oct versions are not
 recorded, and today's checks would refuse its step anyway.
 
+**Held roots, side by side (2 Nov 2026).** The knowledge-work steps and prompts are revised in
+place, and five new roots marked "(new)" pin the new versions ([workflow-design-proposal.md
+0.2](../../../docs/workflow-design-proposal.md)). The five old roots keep running as they
+were: `repin.py` lists them in `HELD_ROOTS`, keeps their files canonical and never repins
+them, so they pin the versions they ran on, which the history builds. A project that pins the
+library therefore lists both sets. The test library (`tests/api/library_extraction.py`)
+replays just those versions before `items/`. They leave `HELD_ROOTS` when CS-10 retires them.
+Built provisionally, awaiting acceptance.
+
 Teams extend the rules with their own `graph: process` shapes and questions. They change
 these base items only through review here.
