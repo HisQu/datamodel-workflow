@@ -4,11 +4,12 @@ scripts.
 
 On the old stack Ada stages two projects with items of their own: one pins the version of the
 DMW library before its latest, one pins none. The old stack's next start does what its release
-does: it offers each the latest version as a change set that waits for review ("Pin the DMW
-library"), unless the move to the process ontology 1.0.0 moves an older pin itself. On the new
-stack each project pins the latest version, no offer waits, every offer the old stack left is
-closed, and the installation's merged change set records the update: the installation opened
-and merged it, and its merge reason names the version it pins.
+does: it offers each the latest version as a change set ("Pin the DMW library"), unless the
+move to the process ontology 1.0.0 moves an older pin itself; a release that carries Amendment
+3 then merges it at once, so the offer seen open may be merged before the old stack stops. On
+the new stack each project pins the latest version, no offer waits, every offer the old stack
+left is closed, and exactly one merged change set records this release's update: the
+installation opened and merged it, and its merge reason names the version this release ships.
 """
 
 from __future__ import annotations
@@ -153,7 +154,9 @@ def applied(origin: str, seed_files: Path) -> list[str]:
             lines.append(f"{case}: {project} pins {latest}; nothing was left to apply")
             continue
         # An offer left for this version is merged; one for an older version is scrapped, and
-        # a new change set pins the version this release ships.
+        # a new change set pins the version this release ships. An old stack that carries
+        # Amendment 3 merges its own offer seconds after proposing it: that update is the old
+        # release's, so only one naming this release's version counts.
         closed = {
             accounts.text_at(entry, "change_set_id")
             for entry in listed
@@ -162,9 +165,16 @@ def applied(origin: str, seed_files: Path) -> list[str]:
         if not set(left) <= closed:
             message = f"an offer the old stack left in {project} is neither merged nor scrapped"
             raise SandboxError(message)
-        merged = [entry for entry in listed if entry.get("state") == "merged"]
+        merged = [
+            entry
+            for entry in listed
+            if entry.get("state") == "merged" and latest in _merge_reason(entry)
+        ]
         if len(merged) != 1:
-            message = f"{len(merged)} '{UPDATE_TITLE}' change sets merged in {project}, not one"
+            message = (
+                f"{len(merged)} '{UPDATE_TITLE}' change sets merged in {project} naming the "
+                f"version this release ships, {latest}, not one"
+            )
             raise SandboxError(message)
         lines.append(f"{case}: {project} pins {latest}; {_record(merged[0], latest)}")
     return lines
@@ -174,16 +184,27 @@ def _record(change_set: dict[str, object], latest: str) -> str:
     """The update's record: the installation, which opened the change set, merged it, with a
     reason naming the version it pins."""
     identifier = change_set.get("change_set_id")
-    history = change_set.get("history")
-    last = history[-1] if isinstance(history, list) and history else None
-    if not isinstance(last, dict) or last.get("event") != "merge":
+    last = _last_event(change_set)
+    if last is None or last.get("event") != "merge":
         message = f"change set {identifier} records no merge"
         raise SandboxError(message)
-    reason = str(last.get("reason"))
+    reason = _merge_reason(change_set)
     if last.get("actor") != change_set.get("opened_by") or latest not in reason:
         message = f"change set {identifier} records no update: {reason}"
         raise SandboxError(message)
     return f"change set {identifier} merged by the installation at {last.get('at')}: {reason}"
+
+
+def _last_event(change_set: dict[str, object]) -> dict[str, object] | None:
+    history = change_set.get("history")
+    last = history[-1] if isinstance(history, list) and history else None
+    return last if isinstance(last, dict) else None
+
+
+def _merge_reason(change_set: dict[str, object]) -> str:
+    """The reason its merge records, which names the version an update pins; "" if none."""
+    last = _last_event(change_set)
+    return str(last.get("reason")) if last is not None and last.get("event") == "merge" else ""
 
 
 # ---------------------------------------------------------------- reads
