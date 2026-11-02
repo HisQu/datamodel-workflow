@@ -90,6 +90,8 @@ class DocumentListing:
 class DocumentListingEntry:
     key: str
     reference: VersionRef
+    short_key: str | None = None
+    """The key as the corpus version's first key form writes it short (F136), if one does."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +109,8 @@ class CorpusSearchHit:
     """Higher is better; comparable within one search only."""
     by_key: bool = False
     """The query is this document's key, as the corpus writes it in full or short."""
+    short_key: str | None = None
+    """The key as the corpus version's first key form writes it short (F136), if one does."""
 
 
 @dataclass(frozen=True, slots=True)

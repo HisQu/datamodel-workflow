@@ -126,3 +126,17 @@ export function readStringRecord(object: JsonObject, member: string): Readonly<R
   Object.setPrototypeOf(decoded, null);
   return decoded;
 }
+
+/** A JSON object whose values are all whole numbers, such as counts by kind. */
+export function readIntegerRecord(object: JsonObject, member: string): Readonly<Record<string, number>> {
+  const record = readObject(object[member], `"${member}"`);
+  const entries = Object.entries(record).map(([key, value]) => {
+    if (typeof value !== "number" || !Number.isInteger(value)) {
+      throw new JsonContractError(`Expected every value of "${member}" to be a whole number.`);
+    }
+    return [key, value] as const;
+  });
+  const decoded = Object.fromEntries(entries);
+  Object.setPrototypeOf(decoded, null);
+  return decoded;
+}

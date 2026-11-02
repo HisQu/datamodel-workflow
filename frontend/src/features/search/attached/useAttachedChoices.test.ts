@@ -25,7 +25,7 @@ beforeEach(() => {
   host = document.createElement("div");
   root = createRoot(host);
   vi.mocked(readAttachedChoices).mockResolvedValue({
-    kinds: [], labels: [], terms: [{ term: ISSUER, documents: 1 }], termsNamedAt: { collectionId: "content-a", commit: COMMIT },
+    kinds: [], labels: [], statedDocuments: 0, terms: [{ term: ISSUER, documents: 1 }], termsNamedAt: { collectionId: "content-a", commit: COMMIT },
   });
   vi.mocked(listOntologyTerms).mockResolvedValue({
     terms: [{ iri: ISSUER, kind: "object_property", labels: [{ text: "issuer of the charter", language: null }], definition: null, parents: [], domain: [], range: [], module: `m@${"1".repeat(40)}` }],

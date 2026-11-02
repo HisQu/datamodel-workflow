@@ -5,7 +5,7 @@ import {
 } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readObject, readString, readStringRecord } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
 import { readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
 import { listLeafSegments, type DocumentSegment } from "./documentSegments";
 import { ANY_ATTACHED, attachedFilterQuery, readAttachedForms, type AttachedFilter, type AttachedForm } from "./searchApi";
@@ -19,8 +19,10 @@ export type { DocumentSegment } from "./documentSegments";
 
 export interface SourceDocumentSummary {
   readonly ref: DocumentVersionRef;
-  /** The document's name from the import, such as `3/57`. */
+  /** The document's name from the import, such as `10300057`. */
   readonly key: string;
+  /** The key as its corpus's key forms write it short, such as `3/57` (F136); `null` if none does. */
+  readonly shortKey: string | null;
   /** What is attached to it, the most developed form first (F88). */
   readonly attached: readonly AttachedForm[];
 }
@@ -54,6 +56,8 @@ export interface DocumentListQuery {
   readonly query?: string;
   /** Only the documents the filter keeps (F88); every document without one. */
   readonly attached?: AttachedFilter;
+  /** The kind of segment the search is limited to: the filter's labels count only where they lie in it (F141). */
+  readonly segmentType?: string | null;
   readonly order?: DocumentOrder;
   readonly offset: number;
   readonly limit: number;
@@ -74,6 +78,7 @@ export function listSourceDocuments(query: DocumentListQuery, signal?: AbortSign
         limit,
         query: query.query ?? null,
         order: query.order ?? null,
+        segment_type: query.segmentType ?? null,
         ...attachedFilterQuery(query.attached ?? ANY_ATTACHED),
       },
     ),
@@ -85,7 +90,12 @@ export function listSourceDocuments(query: DocumentListQuery, signal?: AbortSign
         totalDocumentCount: readInteger(listing, "total_document_count"),
         documents: readArray(listing["documents"], "documents", (item) => {
           const entry = readObject(item, "document listing entry");
-          return { ref: readDocumentVersionRef(entry, "reference"), key: readString(entry, "key"), attached: readAttachedForms(entry) };
+          return {
+            ref: readDocumentVersionRef(entry, "reference"),
+            key: readString(entry, "key"),
+            shortKey: readNullableString(entry, "short_key"),
+            attached: readAttachedForms(entry),
+          };
         }),
       };
     },
@@ -149,17 +159,17 @@ export function findLatestDocumentVersion(documentId: string, signal?: AbortSign
 
 /**
  * A document chosen at random from the `totalDocumentCount` documents of a corpus version that
- * `attached` keeps: the same population the count was taken from.
+ * `kept` keeps: the same population the count was taken from.
  */
 export async function pickRandomDocument(
   corpusVersion: CollectionVersionRef,
   totalDocumentCount: number,
-  attached: AttachedFilter,
+  kept: Pick<DocumentListQuery, "attached" | "segmentType">,
 ): Promise<SourceDocumentSummary | null> {
   if (totalDocumentCount === 0) {
     return null;
   }
   const offset = Math.floor(Math.random() * totalDocumentCount);
-  const page = await listSourceDocuments({ corpusVersion, attached, offset, limit: 1 });
+  const page = await listSourceDocuments({ corpusVersion, attached: kept.attached, segmentType: kept.segmentType, offset, limit: 1 });
   return page.documents[0] ?? null;
 }

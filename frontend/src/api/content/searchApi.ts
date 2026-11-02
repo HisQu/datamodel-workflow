@@ -1,7 +1,7 @@
 import { formatCollectionVersionRef, parseCollectionVersionRef, parseContentAddress, type CollectionVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { JsonContractError, readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { JsonContractError, readArray, readBoolean, readInteger, readIntegerRecord, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readStringList } from "./contentDecoders";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 
@@ -76,6 +76,8 @@ export interface AttachedChoices {
   /** Documents with each data class attached, the most developed class first. */
   readonly kinds: readonly { readonly kind: string; readonly documents: number }[];
   readonly labels: readonly AttachedLabelChoice[];
+  /** Documents whose attached statements say a text, for a search in them (F141). */
+  readonly statedDocuments: number;
   readonly terms: readonly { readonly term: string; readonly documents: number }[];
   /** The model version to name the terms by (PC-5): the project's latest; `null` without project content. */
   readonly termsNamedAt: CollectionVersionRef | null;
@@ -88,6 +90,8 @@ export interface AttachedLabelChoice {
   readonly labelList: string;
   readonly key: string;
   readonly documents: number;
+  /** Documents with it per kind of segment it lies in, for a search limited to one (F141). */
+  readonly segments: Readonly<Record<string, number>>;
 }
 
 /** A document's attached data, the most developed form first; empty for a raw document. */
@@ -117,8 +121,10 @@ export function readAttachedChoices(projectId: string, signal?: AbortSignal): Pr
             labelList: readString(label, "label_list"),
             key: readString(label, "key"),
             documents: readInteger(label, "documents"),
+            segments: readIntegerRecord(label, "segments"),
           };
         }),
+        statedDocuments: readInteger(choices, "stated_documents"),
         terms: readArray(choices["terms"], "terms", (value) => {
           const term = readObject(value, "term");
           return { term: readString(term, "term"), documents: readInteger(term, "documents") };
@@ -129,11 +135,20 @@ export function readAttachedChoices(projectId: string, signal?: AbortSignal): Pr
   });
 }
 
+/**
+ * Where a search matches its words (F141): the documents' text, in one kind of segment or the
+ * whole document, or what the statements attached to them say (`search_in=statements`).
+ */
+export type SearchIn =
+  | { readonly kind: "text"; /** `null`: the whole document. */ readonly segmentType: string | null }
+  | { readonly kind: "statements" };
+
+export const WHOLE_TEXT: SearchIn = { kind: "text", segmentType: null };
+
 export interface CorpusSearchRequest {
   readonly query: string;
   readonly scope: CorpusSearchScope;
-  /** Only segments of this type; `null` for every segment. */
-  readonly segmentType: string | null;
+  readonly searchIn: SearchIn;
   readonly attached: AttachedFilter;
   readonly limit: number;
 }
@@ -144,6 +159,8 @@ export interface CorpusSearchHit {
   readonly document: DocumentVersionRef;
   readonly segmentPath: string | null;
   readonly documentKey: string;
+  /** The key as its corpus's key forms write it short, such as `3/57` (F136); `null` if none does. */
+  readonly shortKey: string | null;
   readonly snippet: string;
   readonly attached: readonly AttachedForm[];
   /** The query is this document's key, in full or in a short form its corpus declares; such hits come first. */
@@ -195,7 +212,8 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
       query: request.query,
       corpus: request.scope.corpusIds,
       version: request.scope.versions.map(formatCollectionVersionRef),
-      segment_type: request.segmentType,
+      segment_type: request.searchIn.kind === "text" ? request.searchIn.segmentType : null,
+      search_in: request.searchIn.kind === "text" ? null : request.searchIn.kind,
       limit: request.limit,
       ...attachedFilterQuery(request.attached),
     }),
@@ -262,6 +280,7 @@ function decodeHit(hit: JsonObject): CorpusSearchHit {
     document: readDocumentVersionRef(hit, "document"),
     segmentPath: decodeSegmentPath(readNullableString(hit, "segment")),
     documentKey: readString(hit, "document_key"),
+    shortKey: readNullableString(hit, "short_key"),
     snippet: readString(hit, "snippet"),
     attached: readAttachedForms(hit),
     byKey: readBoolean(hit, "by_key"),

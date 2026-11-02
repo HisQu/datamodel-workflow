@@ -6,13 +6,29 @@ import { iriLocalName } from "../../../shared/references/shortReferences";
  * all narrow it; "nothing attached" stands alone, as the server takes it.
  */
 
-/** One label or model term the finder offers, by the name a historian reads. */
+/** One label or model term the chooser offers, by the name a historian reads. */
 export interface AttachedFacet {
   readonly kind: "label" | "term";
   /** As the filter names it: the label's `<list>#<key>`, or the term's IRI. */
   readonly value: string;
   readonly name: string;
   readonly documents: number;
+  /** A label's documents per kind of segment it lies in (F141); empty for a term, which lies in none. */
+  readonly segments: Readonly<Record<string, number>>;
+}
+
+/**
+ * The facets a search limited to `segmentType` can name (F141; Simeon's header and subentry
+ * labels): the labels that lie in it, each with its documents there, and every term, since
+ * terms count over the whole document. Without a kind of segment, all of them.
+ */
+export function facetsIn(facets: readonly AttachedFacet[], segmentType: string | null): readonly AttachedFacet[] {
+  if (segmentType === null) return facets;
+  return facets.flatMap((facet): AttachedFacet[] => {
+    if (facet.kind === "term") return [facet];
+    const documents = facet.segments[segmentType] ?? 0;
+    return documents === 0 ? [] : [{ ...facet, documents }];
+  });
 }
 
 /** The kind a filter keeps: one data class, everything, or nothing attached. */
@@ -67,8 +83,8 @@ export function narrowingCount(filter: AttachedFilter): number {
  */
 export function facetsOf(choices: AttachedChoices, labelNames: ReadonlyMap<string, string>, termName: (iri: string) => string): readonly AttachedFacet[] {
   return [
-    ...choices.labels.map((label): AttachedFacet => ({ kind: "label", value: label.label, name: labelNames.get(label.label) ?? label.key, documents: label.documents })),
-    ...choices.terms.map((term): AttachedFacet => ({ kind: "term", value: term.term, name: termName(term.term), documents: term.documents })),
+    ...choices.labels.map((label): AttachedFacet => ({ kind: "label", value: label.label, name: labelNames.get(label.label) ?? label.key, documents: label.documents, segments: label.segments })),
+    ...choices.terms.map((term): AttachedFacet => ({ kind: "term", value: term.term, name: termName(term.term), documents: term.documents, segments: {} })),
   ];
 }
 

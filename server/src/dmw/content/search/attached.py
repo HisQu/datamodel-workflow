@@ -105,6 +105,15 @@ class LabelRef:
         return cls(ItemId.parse(label_list), key)
 
 
+@dataclass(frozen=True, slots=True, order=True)
+class LabelPlace:
+    """A kind of segment a label's annotation lies in, a segment's parents included (F141;
+    Simeon's header and subentry labels, generic): from the annotation's segment path."""
+
+    label: LabelRef
+    segment_type: str
+
+
 @dataclass(frozen=True, slots=True)
 class AttachedData:
     """Data attached to one document: what a content annotation set, or one result recorded
@@ -118,6 +127,11 @@ class AttachedData:
     labels: frozenset[LabelRef]
     terms: frozenset[str]
     """IRIs of the model terms it uses."""
+    label_places: frozenset[LabelPlace] = frozenset()
+    """The kinds of segment its labels lie in; none for statements, which lie in no segment."""
+    texts: frozenset[str] = frozenset()
+    """The literal texts its statements say on the document (module D's; F141), for a search in
+    attached statements; none for annotations, whose quotes are the document's own text."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +142,15 @@ class DocumentAttachments:
     """Each attached kind's state: accepted when any of its data is."""
     labels: frozenset[LabelRef]
     terms: frozenset[str]
+    label_places: frozenset[LabelPlace] = frozenset()
+    texts: frozenset[str] = frozenset()
+    """What its statements say, proposed or accepted (F141)."""
+    accepted_texts: frozenset[str] = frozenset()
+    """What its accepted statements say: all "accepted data only" lets a search match."""
+
+    def texts_counted(self, *, accepted_only: bool) -> frozenset[str]:
+        """What its statements say that a search in them matches, by the filter's states."""
+        return self.accepted_texts if accepted_only else self.texts
 
     @property
     def forms(self) -> tuple[tuple[AttachedKind, AttachedState], ...]:
@@ -135,20 +158,40 @@ class DocumentAttachments:
         most developed form."""
         return tuple((kind, self.states[kind]) for kind in DEVELOPMENT_ORDER if kind in self.states)
 
+    def labels_in(self, segment_type: str | None) -> frozenset[LabelRef]:
+        """Its labels, or with a kind of segment, the labels that lie in it."""
+        if segment_type is None:
+            return self.labels
+        return frozenset(
+            place.label for place in self.label_places if place.segment_type == segment_type
+        )
+
 
 def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, DocumentAttachments]:
     states: dict[ItemId, dict[AttachedKind, AttachedState]] = {}
     labels: dict[ItemId, set[LabelRef]] = {}
+    places: dict[ItemId, set[LabelPlace]] = {}
     terms: dict[ItemId, set[str]] = {}
+    texts: dict[ItemId, set[str]] = {}
+    accepted_texts: dict[ItemId, set[str]] = {}
     for data in attached:
         held = states.setdefault(data.document, {})
         if held.get(data.kind) is not AttachedState.ACCEPTED:
             held[data.kind] = data.state
         labels.setdefault(data.document, set()).update(data.labels)
+        places.setdefault(data.document, set()).update(data.label_places)
         terms.setdefault(data.document, set()).update(data.terms)
+        texts.setdefault(data.document, set()).update(data.texts)
+        if data.state is AttachedState.ACCEPTED:
+            accepted_texts.setdefault(data.document, set()).update(data.texts)
     return {
         document: DocumentAttachments(
-            states=kinds, labels=frozenset(labels[document]), terms=frozenset(terms[document])
+            states=kinds,
+            labels=frozenset(labels[document]),
+            terms=frozenset(terms[document]),
+            label_places=frozenset(places[document]),
+            texts=frozenset(texts[document]),
+            accepted_texts=frozenset(accepted_texts.get(document, ())),
         )
         for document, kinds in states.items()
     }
@@ -192,8 +235,12 @@ class ExceptDocuments:
 type DocumentRestriction = OnlyDocuments | ExceptDocuments
 
 
-def restriction_of(attached: Sequence[AttachedData], wanted: AttachedFilter) -> DocumentRestriction:
-    """Which documents `wanted` leaves, as the engines and the entry index take it."""
+def restriction_of(
+    attached: Sequence[AttachedData], wanted: AttachedFilter, *, segment_type: str | None = None
+) -> DocumentRestriction:
+    """Which documents `wanted` leaves, as the engines and the entry index take it. A search
+    limited to a kind of segment (F141) takes the labels named from that kind only; kinds and
+    terms count over the whole document."""
     counted = attachments_by_document(
         data
         for data in attached
@@ -206,7 +253,7 @@ def restriction_of(attached: Sequence[AttachedData], wanted: AttachedFilter) -> 
             document
             for document, attachments in counted.items()
             if wanted.kinds <= attachments.states.keys()
-            and wanted.labels <= attachments.labels
+            and wanted.labels <= attachments.labels_in(segment_type)
             and wanted.terms <= attachments.terms
         )
     )
@@ -219,8 +266,13 @@ class AttachedChoices:
     kinds: Mapping[AttachedKind, int]
     """Documents with each kind attached, the most developed kind first."""
     labels: Mapping[LabelRef, int]
+    label_segments: Mapping[LabelRef, Mapping[str, int]]
+    """Documents with each label per kind of segment it lies in (F141), for a search limited
+    to one."""
     label_lists: Mapping[ItemId, VersionRef]
     """A version of each label list the labels are in, to name them by."""
+    stated_documents: int
+    """Documents whose attached statements say a text (F141), for a search in them."""
     terms: Mapping[str, int]
     terms_named_at: CollectionVersionRef | None
     """The model version to name the terms by (PC-5): the project's latest; `None` without
@@ -236,18 +288,26 @@ def choices_of(
     }
     kinds: dict[AttachedKind, int] = {}
     labels: dict[LabelRef, int] = {}
+    label_segments: dict[LabelRef, dict[str, int]] = {}
     terms: dict[str, int] = {}
     for attachments in by_document:
         for kind in attachments.states:
             kinds[kind] = kinds.get(kind, 0) + 1
         for label in attachments.labels:
             labels[label] = labels.get(label, 0) + 1
+        for place in attachments.label_places:
+            counts = label_segments.setdefault(place.label, {})
+            counts[place.segment_type] = counts.get(place.segment_type, 0) + 1
         for term in attachments.terms:
             terms[term] = terms.get(term, 0) + 1
     return AttachedChoices(
         kinds={kind: kinds[kind] for kind in DEVELOPMENT_ORDER if kind in kinds},
         labels=dict(sorted(labels.items())),
+        label_segments={
+            label: dict(sorted(counts.items())) for label, counts in sorted(label_segments.items())
+        },
         label_lists=label_lists,
+        stated_documents=sum(1 for attachments in by_document if attachments.texts),
         terms=dict(sorted(terms.items())),
         terms_named_at=terms_named_at,
     )

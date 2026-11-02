@@ -9,14 +9,12 @@ import { useProjects } from "../../../projects/projectContext";
 import { parseDocumentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import RenderInSlot from "../../../ui/layout/RenderInSlot";
-import { ANY_ATTACHED, type AttachedFilter } from "../../../api/content/searchApi";
 import type { DocumentOrder } from "../../../api/content/sourcesApi";
-import { CorpusSearch } from "../../search";
+import { CorpusSearch, NO_SEARCH_FILTERS, narrowingCount, type SearchFilters } from "../../search";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import ShownCorporaChoice from "../corpus/ShownCorporaChoice";
 import { useSourceDocument } from "../document/useSourceDocument";
 import { useImportPreparation } from "../import/useImportPreparation";
-import { narrowingCount } from "../../search";
 import CorpusCard from "./CorpusCard";
 import DocumentList from "./DocumentList";
 import DocumentNavigationControls from "./DocumentNavigationControls";
@@ -32,7 +30,8 @@ const NO_CORPORA: readonly CorpusSummary[] = [];
  * shown corpus its compact card (F137) and document list. Hidden
  * corpora are not loaded (F20). The buttons browse the corpus worked in, or the first shown one; that
  * corpus's section renders them into the top slot, so each section keeps its own list. The search's
- * attached-data filter also filters the lists, and each document shows its most developed form (F88).
+ * filters also filter the lists, its kind of segment included (F141), and each document shows its
+ * most developed form (F88) and its key in the form chosen (F136).
  */
 export default function SourcesSidebar() {
   const { t } = useTranslation();
@@ -42,7 +41,7 @@ export default function SourcesSidebar() {
   const shown = loaded.filter((corpus) => !hiddenCorpusIds.has(corpus.corpusId));
   const startImport = useImportPreparation();
   const [navigationSlot, setNavigationSlot] = useState<HTMLDivElement | null>(null);
-  const [attached, setAttached] = useState<AttachedFilter>(ANY_ATTACHED);
+  const [filters, setFilters] = useState<SearchFilters>(NO_SEARCH_FILTERS);
   const [order, setOrder] = useState<DocumentOrder>("creation");
   // While the field holds a query, the lists step aside for its results ("user focus"); hidden,
   // not unmounted, so they keep their place and previous, random and next stay at the top.
@@ -67,7 +66,7 @@ export default function SourcesSidebar() {
         <CorpusSearch
           projectId={projects.selectedProjectId}
           corpora={{ list: loaded, excluded: hiddenCorpusIds }}
-          attached={{ filter: attached, onFilterChange: setAttached }}
+          filters={{ value: filters, onChange: setFilters }}
           query={{ value: query, onChange: setQuery }}
           // F140: a result opens beside, as a new tab there, so the results stay in view.
           hitAction={{ kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "beside" }}
@@ -91,7 +90,7 @@ export default function SourcesSidebar() {
             key={`${corpus.corpusId}@${corpus.latestVersion.commit}`}
             corpus={corpus}
             navigationSlot={corpus.corpusId === browsed?.corpusId ? navigationSlot : null}
-            listed={{ attached, order, onOrderChange: setOrder }}
+            listed={{ filters, order, onOrderChange: setOrder }}
           />
         ))}
       </div>
@@ -119,7 +118,7 @@ interface CorpusDocumentsProps {
   /** Where this corpus's previous, random and next go while it is the one browsed; else `null`. */
   navigationSlot: HTMLElement | null;
   /** Which documents the list keeps, and their order: one choice for every corpus listed. */
-  listed: { readonly attached: AttachedFilter; readonly order: DocumentOrder; readonly onOrderChange: (order: DocumentOrder) => void };
+  listed: { readonly filters: SearchFilters; readonly order: DocumentOrder; readonly onOrderChange: (order: DocumentOrder) => void };
 }
 
 /** One corpus's documents; using them makes it the corpus worked in (F41). */
@@ -127,8 +126,8 @@ function CorpusDocuments({ corpus, navigationSlot, listed }: CorpusDocumentsProp
   const { t } = useTranslation();
   const { selectCorpus } = useCorpusSelection();
   const selectedDocumentId = useSelectedDocumentId();
-  const list = useDocumentList(corpus.latestVersion, listed.attached, listed.order);
-  const navigation = useDocumentNavigation(corpus.latestVersion, list.totalDocumentCount, list.documents, selectedDocumentId, listed.attached);
+  const list = useDocumentList(corpus.latestVersion, listed.filters, listed.order);
+  const navigation = useDocumentNavigation(corpus.latestVersion, list.totalDocumentCount, list.documents, selectedDocumentId, listed.filters);
   const listAvailable = list.firstPage.status === "loaded";
 
   return (
@@ -142,7 +141,7 @@ function CorpusDocuments({ corpus, navigationSlot, listed }: CorpusDocumentsProp
         <LoadStatus state={list.firstPage} loadingLabel={t("common.loading")} onRetry={list.reload} compact />
         {listAvailable ? (
           <DocumentList
-            filtered={narrowingCount(listed.attached) > 0}
+            filtered={narrowingCount(listed.filters.attached) > 0}
             documents={list.documents}
             selectedDocumentId={selectedDocumentId}
             hasMore={list.hasMore}

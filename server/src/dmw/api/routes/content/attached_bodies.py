@@ -99,6 +99,10 @@ class AttachedLabelCountBody(BaseModel):
     )
     key: str
     documents: int
+    segments: dict[str, int] = Field(
+        description="Documents with the label per kind of segment it lies in, for a search "
+        "limited to one."
+    )
 
 
 class AttachedTermCountBody(BaseModel):
@@ -113,6 +117,10 @@ class AttachedChoicesBody(BaseModel):
 
     kinds: list[AttachedKindCountBody] = Field(description="The most developed first.")
     labels: list[AttachedLabelCountBody]
+    stated_documents: int = Field(
+        description="Documents whose attached statements say a text, for a search in them "
+        "(`search_in=statements`)."
+    )
     terms: list[AttachedTermCountBody]
     terms_named_at: str | None = Field(
         description="The model version (`<collection>@<commit>`) to name the terms by: the "
@@ -132,9 +140,11 @@ class AttachedChoicesBody(BaseModel):
                     label_list=str(choices.label_lists[label.label_list]),
                     key=label.key,
                     documents=count,
+                    segments=dict(choices.label_segments.get(label, {})),
                 )
                 for label, count in choices.labels.items()
             ],
+            stated_documents=choices.stated_documents,
             terms=[
                 AttachedTermCountBody(term=term, documents=count)
                 for term, count in choices.terms.items()

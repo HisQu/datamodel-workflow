@@ -69,6 +69,10 @@ class CorpusBody(_Body):
     segmentation: SegmentationConfiguration = Field(
         description="The segmentation configuration of `latest_version`."
     )
+    segment_types: list[str] = Field(
+        description="The kinds of segment below the document that its rules make, by depth: "
+        "what a search can be limited to (`segment_type`)."
+    )
 
     @classmethod
     def of(cls, overview: CorpusOverview) -> Self:
@@ -81,6 +85,7 @@ class CorpusBody(_Body):
             created_at=record.created_at,
             latest_version=str(overview.latest_version),
             segmentation=overview.segmentation,
+            segment_types=list(overview.segmentation.segment_types_below_document),
         )
 
 
@@ -134,6 +139,10 @@ class CorpusImportResultBody(_Body):
 
 class DocumentListingEntryBody(_Body):
     key: str
+    short_key: str | None = Field(
+        description="The key as the corpus version's first key form writes it short, such as "
+        "`3/58` for `10300058` (`key_forms`); null if no form writes it."
+    )
     reference: str
     attached: list[AttachedFormBody] = Field(
         description="Data attached to the document, the most developed first; empty if raw."
@@ -154,6 +163,7 @@ class DocumentListingBody(_Body):
             documents=[
                 DocumentListingEntryBody(
                     key=entry.key,
+                    short_key=entry.short_key,
                     reference=str(entry.reference),
                     attached=attached_forms(attached.attachments.get(entry.reference.item_id)),
                 )

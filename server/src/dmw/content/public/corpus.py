@@ -60,6 +60,7 @@ from dmw.content.search.attached import (
     AttachedState,
     AttachedWith,
     DocumentAttachments,
+    LabelPlace,
     LabelRef,
     NothingAttached,
 )
@@ -96,6 +97,7 @@ __all__ = [
     "IntersectionScope",
     "ItemsScope",
     "KeyForm",
+    "LabelPlace",
     "LabelRef",
     "MetadataScope",
     "NothingAttached",

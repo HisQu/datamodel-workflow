@@ -1,16 +1,13 @@
 """DMW's one corpus search (content.md D-16), the same cases for both engines: light mode
-(SQLite FTS5) and MongoDB Search, which needs `mongot` beside the test MongoDB. All data
-is fictional."""
+(SQLite FTS5) and MongoDB Search, which needs `mongot` beside the test MongoDB (`conftest.py`).
+The search by documents' keys is in `test_corpus_search_keys.py`. All data is fictional."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
 import pytest
-import pytest_asyncio
 
-from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.public.corpus import (
     AttachedData,
     AttachedKind,
@@ -20,171 +17,28 @@ from dmw.content.public.corpus import (
     CorpusImportRequest,
     EntryOrder,
     ImportMode,
-    KeyForm,
+    LabelPlace,
     LabelRef,
     NothingAttached,
 )
-from dmw.content.search.mongo_corpus_search import (
-    DOCUMENTS_COLLECTION,
-    VERSIONS_COLLECTION,
-    MongoCorpusSearch,
-)
-from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId, ProjectId, UserId
-from dmw.kernel.persistence.documents import SearchIndexDefinition
+from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
-from dmw.threads import ThreadsStepCatalogue
-from tests.content.conftest import settings_for
 from tests.content.fictional_corpora import (
     FLAT_RECORDS,
     FLAT_SEGMENTATION,
     REGISTER_RECORDS,
     REGISTER_SEGMENTATION,
 )
-from tests.content.in_memory_records import InMemoryContentRecords
-from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
-from tests.content.support import FixedProjectCurators, version_store_provider
-from tests.support import clear_dmw_environment
+from tests.content.search.corpus_search_support import ACTOR, LIGHT, make_corpus
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
-
     from dmw.content import ContentModule
-    from dmw.content.domain.segmentation import SegmentationConfiguration
     from dmw.content.public.corpus import AttachedFilter, CorpusSearchResult
-    from dmw.kernel.config import DmwSettings
-    from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.kernel.refs import CollectionVersionRef
-
-ACTOR: Final = UserId.generate()
-LIGHT: Final = "sqlite_fts5"
-MONGODB_SEARCH: Final = "mongodb_search"
+    from tests.content.search.corpus_search_support import Recorded
 
 pytestmark = [pytest.mark.asyncio(loop_scope="module"), pytest.mark.xdist_group("corpus_search")]
-
-
-@pytest_asyncio.fixture(
-    scope="module",
-    loop_scope="module",
-    params=[
-        LIGHT,
-        pytest.param(MONGODB_SEARCH, marks=pytest.mark.mongo_integration),
-    ],
-)
-async def search_module(
-    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory, recorded: Recorded
-) -> AsyncIterator[ContentModule]:
-    tmp_path = tmp_path_factory.mktemp("corpus-search")
-    with pytest.MonkeyPatch.context() as patch:
-        clear_dmw_environment(patch)
-        settings = (
-            settings_for(tmp_path) if request.param == LIGHT else mongo_test_settings(tmp_path)
-        )
-    if request.param == LIGHT:
-        async with _module(settings, connection=None, recorded=recorded) as module:
-            yield module
-        return
-    async with mongo_test_connection(settings) as connection:
-        await _require_mongot(connection)
-        async with _module(settings, connection=connection, recorded=recorded) as module:
-            yield module
-
-
-class Recorded:
-    """Module D's port: the results a test records on documents."""
-
-    def __init__(self) -> None:
-        self.data: list[AttachedData] = []
-
-    async def attached_to_documents(self, project_id: ProjectId) -> list[AttachedData]:  # noqa: ARG002 - one project per test
-        return self.data
-
-
-@pytest.fixture(scope="module")
-def recorded() -> Recorded:
-    return Recorded()
-
-
-@pytest.fixture(autouse=True)
-def isolated_attached_data(recorded: Recorded) -> None:
-    recorded.data = []
-
-
-@pytest_asyncio.fixture(scope="module", loop_scope="module")
-async def register(search_module: ContentModule) -> CollectionVersionRef:
-    return await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
-
-
-async def _require_mongot(connection: DatabaseConnection) -> None:
-    probe = SearchIndexDefinition(name="probe", definition={"mappings": {"dynamic": True}})
-    try:
-        await connection.document_collection("content_search_probe").ensure_search_index(probe)
-    except DmwError as error:
-        if error.details.get("dependency") != "mongot":
-            raise
-        pytest.skip(f"The test MongoDB serves no MongoDB Search: mongot is missing ({error})")
-
-
-def _adapters(settings: DmwSettings, connection: DatabaseConnection | None) -> dict[str, object]:
-    light = light_search_adapters(settings.content.search_index_directory)
-    if connection is None:
-        return dict(light)
-    return {
-        "corpus_search": MongoCorpusSearch(
-            connection.document_collection(DOCUMENTS_COLLECTION),
-            connection.document_collection(VERSIONS_COLLECTION),
-            ready_timeout_seconds=60,
-        ),
-        "corpus_entry_index": light["corpus_entry_index"],
-    }
-
-
-class _module:  # noqa: N801 - used as `async with _module(...)`
-    def __init__(
-        self, settings: DmwSettings, *, connection: DatabaseConnection | None, recorded: Recorded
-    ) -> None:
-        self._settings = settings
-        self._connection = connection
-        self._recorded = recorded
-        self._engine = build_check_engine(settings.data.checks)
-
-    async def __aenter__(self) -> ContentModule:
-        self._engine.start()
-        return build_content_module_from_parts(
-            self._settings.content,
-            provider=version_store_provider(self._settings.content.repositories_root_directory),
-            records=InMemoryContentRecords(),
-            check_engine=self._engine,
-            step_catalogue=ThreadsStepCatalogue(),
-            iri_base=self._settings.data.identifiers.iri_base,
-            project_curators=FixedProjectCurators(),
-            now=lambda: datetime.now(UTC),
-            recorded_results=self._recorded,
-            **_adapters(self._settings, self._connection),  # type: ignore[arg-type]
-        )
-
-    async def __aexit__(self, *_: object) -> None:
-        await self._engine.stop()
-
-
-async def _corpus(
-    module: ContentModule,
-    records: tuple[CorpusImportRecord, ...],
-    segmentation: SegmentationConfiguration,
-) -> CollectionVersionRef:
-    corpus = await module.corpora.create_corpus(
-        project_id=ProjectId.generate(), name="Fictional", segmentation=segmentation, actor=ACTOR
-    )
-    result = await module.corpora.import_documents(
-        corpus_id=corpus.record.collection_id,
-        request=CorpusImportRequest(
-            records=records, mode=ImportMode.REPLACE_ALL, segmentation=None
-        ),
-        expected_version=None,
-        actor=ACTOR,
-    )
-    return result.version
 
 
 async def _keys(
@@ -238,7 +92,7 @@ async def test_or_alternatives_segment_types_and_folded_accents(
 
 
 async def test_a_search_sees_only_the_versions_it_names(search_module: ContentModule) -> None:
-    first = await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
+    first = await make_corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
     second = await search_module.corpora.import_documents(
         corpus_id=first.collection_id,
         request=CorpusImportRequest(
@@ -259,7 +113,7 @@ async def test_a_search_sees_only_the_versions_it_names(search_module: ContentMo
 async def test_one_search_over_several_corpora_names_each_hits_corpus(
     search_module: ContentModule, register: CollectionVersionRef
 ) -> None:
-    notes = await _corpus(search_module, FLAT_RECORDS, FLAT_SEGMENTATION)
+    notes = await make_corpus(search_module, FLAT_RECORDS, FLAT_SEGMENTATION)
 
     result = await search_module.corpus_search.search(
         [register, notes, register], "invented", segment_type=None, limit=10
@@ -363,6 +217,118 @@ async def test_the_search_and_the_lists_filter_by_the_data_attached(
     assert [entry.key for entry in raw.listing.documents] == ["1/2", "1/3"]
 
 
+async def test_a_search_in_one_kind_of_segment_takes_its_labels_from_that_kind_too(
+    search_module: ContentModule, recorded: Recorded, register: CollectionVersionRef
+) -> None:
+    """F141 (Johannes, 2 Nov: "an option for segements to be searched for, so if we for example
+    wnat to search in head") with Simeon's header and subentry labels (CO-12, amended 2 Nov): a
+    search limited to a kind of segment matches its words there and keeps only the documents
+    whose named labels lie in that kind of segment; the lists take the same scope, and the
+    choices count each label's documents per kind of segment. Without a scope, a label counts
+    wherever it lies."""
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
+    ids = {entry.key: entry.reference.item_id for entry in listed.documents}
+    person = LabelRef(ItemId.generate(), "person")
+    recorded.data = [
+        _data(
+            ids["1/1"],
+            AttachedKind.ANNOTATION,
+            AttachedState.ACCEPTED,
+            {person},
+            in_segments={(person, "head")},
+        ),
+        _data(
+            ids["1/2"],
+            AttachedKind.ANNOTATION,
+            AttachedState.ACCEPTED,
+            {person},
+            in_segments={(person, "subentry")},
+        ),
+    ]
+
+    async def keys(query: str, segment_type: str | None) -> list[str]:
+        result = await search_module.corpus_search.search(
+            [register], query, segment_type=segment_type, limit=10, attached=_with(labels={person})
+        )
+        return sorted(hit.document_key for hit in result.hits)
+
+    assert await keys("Asks", None) == ["1/1", "1/2"]
+    assert await keys("Asks", "subentry") == ["1/2"]
+    assert await keys("cleric OR abbess", "head") == ["1/1"]
+    page = await search_module.document_attachments.list_documents(
+        register,
+        query="",
+        attached=_with(labels={person}),
+        segment_type="head",
+        order=EntryOrder.KEY,
+        offset=0,
+        limit=10,
+    )
+    assert [entry.key for entry in page.listing.documents] == ["1/1"]
+    choices = await search_module.document_attachments.choices(ProjectId.generate())
+    assert choices.labels == {person: 2}
+    assert choices.label_segments == {person: {"head": 1, "subentry": 1}}
+
+
+async def test_a_search_in_attached_statements_finds_documents_by_what_their_statements_say(
+    search_module: ContentModule, recorded: Recorded, register: CollectionVersionRef
+) -> None:
+    """F141 (Johannes, 2 Nov: "Compared to what simeon has in the branch we are far behind")
+    with Simeon's "Search T-/A-boxes" (CO-12, amended 2 Nov): searched in attached statements,
+    the words are matched in the texts the documents' statements say, not in the documents'
+    own text, the best matching first; each hit's snippet is the statement that matches, and
+    the filters still apply, and a key still finds its document first. The choices count the
+    documents there is such a text for, so the search is offered only where it can find one."""
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
+    ids = {entry.key: entry.reference.item_id for entry in listed.documents}
+    recorded.data = [
+        _data(
+            ids["1/2"],
+            AttachedKind.EXTRACTION_RESULT,
+            AttachedState.ACCEPTED,
+            texts={"Imma Erfunden", "abbess of a convent in Sonstwo"},
+        ),
+        _data(
+            ids["1/2"],
+            AttachedKind.EXTRACTION_RESULT,
+            AttachedState.PROPOSED,
+            texts={"Fridolin Ausgedacht, her brother"},
+        ),
+        _data(
+            ids["1/3"],
+            AttachedKind.EXTRACTION_RESULT,
+            AttachedState.PROPOSED,
+            texts={"Konrad, a layman of Sonstwo near Nirgendwo"},
+        ),
+    ]
+
+    async def found(query: str, *, accepted_only: bool = False) -> list[tuple[str, str]]:
+        result = await search_module.corpus_search.search(
+            [register],
+            query,
+            segment_type=None,
+            limit=10,
+            attached=_with(accepted_only=accepted_only),
+            in_statements=True,
+        )
+        return [(hit.document_key, hit.snippet) for hit in result.hits]
+
+    # The document's own text holds "Sonstwo" in 1/1 only; the statements hold it for 1/2 and 1/3.
+    assert await _keys(search_module, [register], "Sonstwo") == ["1/1"]
+    assert await found("Sonstwo Nirgendwo") == [("1/3", "…a layman of [Sonstwo] near [Nirgendwo]")]
+    assert [key for key, _ in await found("Sonstwo OR Nirgendwo")] == ["1/3", "1/2"]
+    assert await found("abbess") == [("1/2", "[abbess] of a convent in Sonstwo")]
+    assert [key for key, _ in await found("Sonstwo", accepted_only=True)] == ["1/2"]
+    # Sol r1 S2: accepted data only matches what accepted statements say, even on a document
+    # that has accepted ones too.
+    assert [key for key, _ in await found("Fridolin")] == ["1/2"]
+    assert await found("Fridolin", accepted_only=True) == []
+    # F135: a key finds its document wherever the words are matched; no statement says "1/3".
+    assert [key for key, _ in await found("1/3")] == ["1/3"]
+    choices = await search_module.document_attachments.choices(ProjectId.generate())
+    assert choices.stated_documents == 2
+
+
 def _data(
     document: ItemId,
     kind: AttachedKind,
@@ -370,6 +336,8 @@ def _data(
     labels: set[LabelRef] | None = None,
     *,
     terms: set[str] | None = None,
+    in_segments: set[tuple[LabelRef, str]] | None = None,
+    texts: set[str] | None = None,
 ) -> AttachedData:
     label_lists = {label.label_list for label in labels or ()}
     return AttachedData(
@@ -381,6 +349,10 @@ def _data(
         ),
         labels=frozenset(labels or ()),
         terms=frozenset(f"{_MODEL}{term}" for term in terms or ()),
+        label_places=frozenset(
+            LabelPlace(label, segment_type) for label, segment_type in in_segments or ()
+        ),
+        texts=frozenset(texts or ()),
     )
 
 
@@ -397,40 +369,3 @@ def _with(
         terms=frozenset(terms or ()),
         accepted_only=accepted_only,
     )
-
-
-_KEYED_RECORDS: Final = (
-    CorpusImportRecord(key="10300058", text="Hiltrud Ausgedacht, nun.\n1. Asks for a benefice."),
-    CorpusImportRecord(
-        key="10300059", text="Gerold Erdacht, cleric. Mentions 10300058 in passing."
-    ),
-    CorpusImportRecord(key="Letter~1", text="A fictional letter whose key is no search syntax."),
-)
-
-
-async def test_a_document_is_found_by_its_key_in_full_or_in_its_corpus_short_form(
-    search_module: ContentModule,
-) -> None:
-    """TR-B5-02, TR-B4-03; v1 accepted both (`regestIdFormatter.ts`): the whole query names a
-    document's key, in full or in a short form its corpus declares, and that document comes first;
-    a key the corpus lacks finds no document by key."""
-    keyed = REGISTER_SEGMENTATION.model_copy(
-        update={"key_forms": (KeyForm(short="{volume}/{entry}", key="1{volume:2}{entry:5}"),)}
-    )
-    register = await _corpus(search_module, _KEYED_RECORDS, keyed)
-
-    async def first(query: str) -> tuple[str, bool] | None:
-        result = await search_module.corpus_search.search(
-            [register], query, segment_type=None, limit=10
-        )
-        return None if not result.hits else (result.hits[0].document_key, result.hits[0].by_key)
-
-    assert await first("10300058") == ("10300058", True)
-    assert await first("3/58") == ("10300058", True)
-    assert await first(" 3 / 59 ") == ("10300059", True)
-    assert await first("10399999") is None
-    assert await first("3/99999") is None
-    # A word that is no key is searched as text only.
-    assert await first("benefice") == ("10300058", False)
-    # A key is found even where it is no search syntax, on either engine (Sol S3).
-    assert await first("Letter~1") == ("Letter~1", True)
