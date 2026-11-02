@@ -1742,6 +1742,21 @@ words). Then a screenshot of the form with "The server's GTA could not be starte
 
 > ah and one more thing: Other users that are on the plattform are not in the RG project. For now just adding all the previous users to the RG project and/or building the permission screen so i can actually add users to projects and give them permissions to work with it is super imporetant for the demo to get right
 
+## Review of the deployed `eddfbcf34`: the Documents sidebar (F135 to F138, 2 Nov)
+
+With a screenshot of RG's Documents tab (document 10300024; the sidebar circled: previous, Zufällig, next; the
+"Dokumentschlüssel oder …" field; the "Dokumente durchsuchen" field; Filter; Importieren; the "Repertorium Germanicum"
+card with "Neueste Version 1.37.0", "72070 Dokumente" and the order choice "Wie importie[rt]"; the list of keys), and a
+close-up of that card:
+
+> Let's do a bunch of things recordings that are not as i would like them:
+>
+> The document sidebar:
+> 1. the two search fields should be one combined smart search field instead
+> 2. the short form and long form toggle for viewing the numbers of any corpus by any different styles that might be defined at import is missing, we need to retrospectively do that now i think. Because for the RG we had in the old DMW v1 a nice short form like 3/134 standing for 10300134 for example, and it would be nice to see that.
+> 3. [the card close-up] takes too much space, thigns that are irrelevant here we can have meta information collapsed udner a small error right of the name of the corpus, that would make this smaller too
+> 4. next i would like to be able to resize the sidebar horizontally to see more o the description
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

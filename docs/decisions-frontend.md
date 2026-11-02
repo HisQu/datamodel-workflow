@@ -3422,6 +3422,50 @@ and functional integrateable".
 - O-1's "two blocks linked both ways" stays the starting proposal, not a decision.
 - The result is a reusable component for similar views elsewhere.
 
+## F135 to F138 · The Documents sidebar, on the deployed `eddfbcf34` (2 Nov)
+
+**Not passed on yet** (batch, after his sign-off).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-the-deployed-eddfbcf34-the-documents-sidebar-f135-to-f138-2-nov)
+Code read at HEAD `e3483c899`; the screen is his screenshot of the deployed build.
+
+### F135 · One smart search field instead of two
+
+**His request.** "the two search fields should be one combined smart search field instead".
+**What the code does.** The sidebar has two fields: "Dokumentschlüssel oder Verweis" (`OpenDocumentForm`, a key with
+`@version` and `#segment`) and "Dokumente durchsuchen" (`CorpusSearch`), both in
+`frontend/src/features/sources/sidebar/SourcesSidebar.tsx`. The search already finds a document first when the whole
+query is its key, in full or short (`corpus_search.py`, `by_key`; CO-14). So one field can serve both; how it handles a
+reference with `@version` or `#segment` is the orchestrator's design.
+**Earlier intent.** "One search" (F31, ADR-0034).
+
+### F136 · Show keys in a corpus's short or long form, with a toggle
+
+**His request.** "the short form and long form toggle for viewing the numbers of any corpus by any different styles
+that might be defined at import is missing, we need to retrospectively do that now". For RG, v1 showed "3/134" for
+10300134.
+**What exists.** Key forms are corpus data: `key_forms` in `dmw-segmentation/1`
+(`server/src/dmw/content/domain/document_keys.py`); RG's seed declares `{volume}/{entry}` for `1{volume:2}{entry:5}`
+(`server/seed/rg/corpus/segmentation.json`). The search accepts them. Showing them was explicitly not taken over: CO-14
+lists "Not taken: showing the short form in place of the key (v1's `useShortRegestIds`)" (`docs/carry-over/carry-over-matrix.md:26`).
+**What it asks.** A toggle that shows keys in any form the corpus declares, generic for every corpus (FR-CORPUS-1: no
+RG code), and "retrospectively" for corpora already imported, RG included. Where the toggle lives (per view, or a
+preference) is the orchestrator's design.
+
+### F137 · The corpus card is too big: metadata folded behind a small arrow
+
+**His request.** The card "takes too much space"; what is irrelevant here goes "collapsed udner a small error [arrow]
+right of the name of the corpus".
+**What the screen shows.** The card holds the name, "Neueste Version 1.37.0" with a copy button, "72070 Dokumente" and
+the order choice, whose label is cut off ("Wie importie…", `sources.json:197` "Wie importiert"). The list's keys and
+status chips are also cut off ("101000…", "Annotation, vorgesc…").
+
+### F138 · A resizable sidebar
+
+**His request.** "resize the sidebar horizontally to see more o the description".
+**What the code does.** The Documents sidebar has a fixed width; no resize handle was found in the sidebar or the shared
+layout parts. One resize mechanism for every sidebar fits P-A (one part per job); the docking layout (ADR-0039) already
+resizes its groups.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

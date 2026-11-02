@@ -296,7 +296,11 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Name and corpora:** the section is called Documents ([F3](decisions-frontend.md#f3--the-name-of-the-quellen-section)). Several corpora can be deselected ([F20](decisions-frontend.md#f20--several-corpora-on-the-documents-page)).
 - **Start page and sidebar** ([F24](decisions-frontend.md#f24--the-documents-start-page-and-the-source-card), [F35](decisions-frontend.md#f35--v1s-random-previous-and-next-buttons), [F41](decisions-frontend.md#f41--previous-random-and-next-at-the-very-top-of-the-documents-sidebar)):
   - the source card shows the repository as a link;
-  - previous, random and next sit at the very top of the sidebar.
+  - previous, random and next sit at the very top of the sidebar;
+  - the corpus card is compact: its metadata folds behind a small arrow right of the corpus name ([F137](decisions-frontend.md#f137--the-corpus-card-is-too-big-metadata-folded-behind-a-small-arrow), 2 Nov);
+  - the sidebar can be resized horizontally ([F138](decisions-frontend.md#f138--a-resizable-sidebar), 2 Nov);
+  - keys show in the corpus's short or long form, by a toggle, from the forms the corpus declares; RG's "3/134" for
+    10300134, also for corpora already imported ([F136](decisions-frontend.md#f136--show-keys-in-a-corpuss-short-or-long-form-with-a-toggle), 2 Nov).
 - **Navigation inside a document:**
   - no breadcrumb for now ([F25](decisions-frontend.md#f25--a-way-back-to-the-documents-overview-left-out-for-now));
   - no second split inside the document ([F26](decisions-frontend.md#f26--no-second-split-inside-the-document-use-the-split-view));
@@ -304,6 +308,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 
 **Search**
 - One search, MongoDB Search by default ([ADR-0034](adr/0034-one-search-mongodb-search-by-default.md), [F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form)).
+  One smart field in the sidebar, for keys, references and text; not two ([F135](decisions-frontend.md#f135--one-smart-search-field-instead-of-two), 2 Nov).
 - It runs over all corpora or a selection ([F20](decisions-frontend.md#f20--several-corpora-on-the-documents-page)).
 - It carries filters: status (raw, annotated, modelled), type and corpus ([F91](decisions-frontend.md#f91--the-demo-runs-the-light-search-the-search-should-carry-the-filters)).
 
