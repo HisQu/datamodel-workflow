@@ -116,7 +116,7 @@ from dmw.content.services.reviews.review_marks import (
 )
 from dmw.content.services.reviews.review_presence import PresenceView
 from dmw.content.services.reviews.reviews import CoverageOf, ReviewService
-from dmw.content.upgrades.process_ontology_1.upgrade import SystemMergeStanding
+from dmw.content.services.reviews.system_changes import SystemMergeStanding
 
 __all__ = [
     "NO_LIBRARY_PINS",

@@ -74,6 +74,7 @@ from dmw.content.services.reviews.review_presence import ReviewPresenceService
 from dmw.content.services.reviews.review_requests import ReviewRequestService
 from dmw.content.services.reviews.review_subjects import ReviewSubjectService
 from dmw.content.services.reviews.reviews import ReviewService
+from dmw.content.services.reviews.system_changes import SystemChanges
 from dmw.content.services.versions.version_labels import VersionLabelService
 from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
@@ -402,13 +403,14 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     corpus_change_sets.on_source_imported(source_connections.imported_into)
     process_lifecycles = ProcessLifecycleService(context, project_content, process_items)
     process_contracts = ProcessContractService(context, project_libraries, process_lifecycles)
+    system_changes = SystemChanges(project_change_sets=project_change_sets, reviews=reviews)
     process_ontology = ProcessOntologyUpgrade(
         context,
         project_content=project_content,
         libraries=project_libraries,
         project_change_sets=project_change_sets,
         change_sets=change_sets,
-        reviews=reviews,
+        system_changes=system_changes,
     )
     change_sets.admit_merges_with(process_ontology.require_mergeable)
     if events is not None:
