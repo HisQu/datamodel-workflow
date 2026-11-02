@@ -12,12 +12,14 @@ import pytest
 from pymongo import ASCENDING, MongoClient
 from pymongo.operations import SearchIndexModel
 
+from tests import mongo_databases
 from tests.mongo_databases import (
     TEST_MONGO_URL,
     give_back_database,
     lease_database,
     leased_database,
 )
+from tests.support import unused_local_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -107,6 +109,19 @@ def test_no_test_shapes_collections_or_indexes_of_its_own() -> None:
         if SHAPING.search(line.replace("SearchIndexDefinition(", ""))
     ]
     assert shaping == []
+
+
+def test_a_lease_refuses_a_mongodb_it_cannot_prove_disposable() -> None:
+    # Spec: F144 (Johannes, 2 Nov 2026), "the autoamted sandbox tests need to make sure they don't
+    # actuallyconnect to the productio ndatabase or clutter anything": a target that doesn't
+    # answer proves nothing, so the lease refuses it by the rule's name (a missing reading fails
+    # closed). A reachable MongoDB without the marker: tests/setup/test_disposable_mongo.py.
+    unreachable = (
+        f"mongodb://127.0.0.1:{unused_local_port()}/"
+        "?directConnection=true&serverSelectionTimeoutMS=500"
+    )
+    with pytest.raises(RuntimeError, match="F144"):
+        mongo_databases._Slots(unreachable).lease()  # noqa: SLF001
 
 
 @pytest.mark.mongo_integration
