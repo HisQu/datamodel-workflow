@@ -13,7 +13,7 @@ import {
   LABEL_LIST,
   PREPARE_SUBJECT,
 } from "./processFixtures";
-import { expandableNodeIds, stepNumbers, workflowGraph, type GraphEdge, type GraphNode, type WorkflowGraph } from "./workflowGraph";
+import { expandableNodeIds, isSourceNode, stepNumbers, workflowGraph, type GraphEdge, type GraphNode, type WorkflowGraph } from "./workflowGraph";
 
 const ARTIFACT_NODE = `artifact:${GUIDELINE_ITEM}`;
 const CORPUS_NODE = "artifact:role:corpus_description";
@@ -84,9 +84,9 @@ describe("workflowGraph", () => {
       name: "Annotation mode",
       description: "",
       exports: { expanded: { fromStep: "prepare_subject", part: "expanded" } },
-      steps: [{ kind: "workflow", key: "prepare_subject", role: "input", workflow: PREPARE_SUBJECT }],
+      steps: [{ kind: "workflow", key: "prepare_subject", role: "input", workflow: PREPARE_SUBJECT, inputBindings: {}, definitions: {} }],
     };
-    const modelling: WorkflowDefinition = { ...annotation, reference: "0192f0e2-aaaa-7000-8000-0000000000a2@c0ffeeb", name: "Modelling mode", exports: {}, steps: [{ kind: "workflow", key: "annotation", role: "main", workflow: annotation.reference }] };
+    const modelling: WorkflowDefinition = { ...annotation, reference: "0192f0e2-aaaa-7000-8000-0000000000a2@c0ffeeb", name: "Modelling mode", exports: {}, steps: [{ kind: "workflow", key: "annotation", role: "main", workflow: annotation.reference, inputBindings: {}, definitions: {} }] };
     const catalogue = fixtureCatalogue();
     const graph = workflowGraph(modelling, { ...catalogue, workflows: new Map([...catalogue.workflows, [annotation.reference, annotation]]) }, new Set());
     expect(graph.nodes.find((node) => node.id === "annotation")?.ports.find((port) => port.id === "out:expanded")?.kinds).toEqual(["text_units"]);
@@ -189,7 +189,7 @@ describe("workflowGraph", () => {
   it("does not expand a Workflow inside itself", () => {
     const looping: WorkflowDefinition = {
       ...fixtureWorkflow(PREPARE_SUBJECT),
-      steps: [{ kind: "workflow", key: "again", role: "main", workflow: PREPARE_SUBJECT }],
+      steps: [{ kind: "workflow", key: "again", role: "main", workflow: PREPARE_SUBJECT, inputBindings: {}, definitions: {} }],
     };
     const catalogue = fixtureCatalogue({ workflows: new Map([[PREPARE_SUBJECT, looping]]) });
     expect(workflowGraph(looping, catalogue, new Set(["again"])).nodes).toMatchObject([{ id: "again", expandable: false, expanded: false }]);
@@ -244,5 +244,58 @@ describe("selector-read ports", () => {
     expect(portKinds(fixtureCatalogue(), "corpus")).toEqual(["item"]);
     expect(portKinds(fixtureCatalogue(), "labels")).toEqual(["text"]);
     expect(portKinds(fixtureCatalogue({ selectorValueKinds: new Map() }), "labels")).toEqual([]);
+  });
+});
+
+describe("abstract steps (ADR-0043)", () => {
+  const ACCEPTS = ["https://w3id.org/hisqu/dmw/process#StepDefinition"];
+  const abstractStep = (key: string, label: string, required: boolean, inputBindings: Readonly<Record<string, { fromStep: string; part: string }>> = {}) =>
+    ({ kind: "abstract", key, role: "main", start: "automatic", accepts: ACCEPTS, required, label, description: `${label}, as bound.`, inputBindings }) as const;
+  /** A fictional skeleton: an optional `examples`, a required `produce` that reads it, and a required `review` of the result. */
+  const skeleton: WorkflowDefinition = {
+    reference: "0192f0e2-aaaa-7000-8000-0000000000e1@c0ffe01",
+    name: "Develop a result",
+    description: "",
+    exports: { result: { fromStep: "review", part: "result" } },
+    steps: [
+      abstractStep("examples", "Find examples", false),
+      abstractStep("produce", "Produce the result", true, { examples: { fromStep: "examples", part: "result" } }),
+      abstractStep("review", "Review the result", true, { annotations: { fromStep: "produce", part: "result" } }),
+    ],
+  };
+  /** Binds `produce` and `review`, and leaves the optional `examples` unbound. */
+  const nesting: WorkflowDefinition = {
+    reference: "0192f0e2-aaaa-7000-8000-0000000000e2@c0ffe02",
+    name: "Fictional annotation",
+    description: "",
+    exports: {},
+    steps: [{ kind: "workflow", key: "develop", role: "main", workflow: skeleton.reference, inputBindings: {}, definitions: { produce: { definition: "step-annotate@1", inputBindings: {} }, review: { definition: "step-review@1", inputBindings: {} } } }],
+  };
+  const catalogue = fixtureCatalogue();
+  const withBoth = { ...catalogue, workflows: new Map([...catalogue.workflows, [skeleton.reference, skeleton], [nesting.reference, nesting]]) };
+
+  // Spec: P-14 as ADR-0043 amends it, an abstract step is a placement drawn with its label and no definition.
+  it("draws the skeleton's abstract steps by their labels, wired as the skeleton wires them", () => {
+    const graph = workflowGraph(skeleton, withBoth, new Set());
+    expect(graph.nodes.filter((node) => node.kind === "abstract_step").map((node) => [node.id, node.kind === "abstract_step" ? node.label : null])).toEqual([
+      ["examples", "Find examples"],
+      ["produce", "Produce the result"],
+      ["review", "Review the result"],
+    ]);
+    expect(edges(graph, "step_result")).toEqual(["examples.out:result -> produce.in:examples (flow)", "produce.out:result -> review.in:annotations (flow)"]);
+  });
+
+  // Spec: ADR-0043 D5, a use's bound definitions run in the abstract steps' places, and an unbound optional one is absent.
+  it("resolves what a use binds in the abstract steps' places, and leaves an unbound optional one out", () => {
+    const graph = workflowGraph(nesting, withBoth, new Set(["develop"]));
+    const inner = graph.nodes.filter((node) => node.parentId === "develop" && !isSourceNode(node));
+    expect(inner.map((node) => [node.id, node.kind, node.kind === "step" ? node.reference : null])).toEqual([
+      ["develop.produce", "step", "step-annotate@1"],
+      ["develop.review", "step", "step-review@1"],
+    ]);
+    expect(edges(graph, "step_result")).toContain("develop.produce.out:result -> develop.review.in:annotations (flow)");
+    const collapsed = workflowGraph(nesting, withBoth, new Set()).nodes.find((node) => node.id === "develop");
+    expect(collapsed?.kind === "sub_workflow" ? collapsed.stepNames : null).toEqual([catalogue.steps.get("step-annotate@1")?.name, catalogue.steps.get("step-review@1")?.name]);
+    expect([...stepNumbers(nesting, withBoth).keys()]).toEqual(["develop.produce", "develop.review"]);
   });
 });

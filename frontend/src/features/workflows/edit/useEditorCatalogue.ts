@@ -134,8 +134,11 @@ async function workflowPortsOf(workflow: WorkflowContent, stepCatalogue: StepCat
   const exported = new Set(Object.values(workflow.exports).map((binding) => binding.from_step));
   const inner = await Promise.all(
     workflow.steps
-      .filter((step) => exported.has(step.key))
-      .map(async (step) => [referenceOf(step), (await readVersion(referenceOf(step), stepCatalogue, signal)).ports] as const),
+      .flatMap((step) => {
+        const reference = referenceOf(step);
+        return exported.has(step.key) && reference !== null ? [reference] : [];
+      })
+      .map(async (reference) => [reference, (await readVersion(reference, stepCatalogue, signal)).ports] as const),
   );
   const ports: PortCatalogue = new Map(inner.flatMap(([reference, found]) => (found === null ? [] : [[reference, found] as const])));
   return subWorkflowPorts(workflow, ports);

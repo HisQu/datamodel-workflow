@@ -33,6 +33,7 @@ export const DISABLED_CODES = enumMembers<DisabledCode>({
   unknown_input: true,
   does_not_resolve: true,
   not_a_value_input: true,
+  abstract_workflow: true,
 });
 const STEP_KINDS = enumMembers<StepPlan["stepKind"]>({ agent: true, human: true, tool: true });
 /** The sources whose value is an earlier step's output, which module C sums up for a person (WD-4). */

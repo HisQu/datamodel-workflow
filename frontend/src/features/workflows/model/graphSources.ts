@@ -6,6 +6,7 @@ import {
   type ProcessCatalogue,
   type SelectorRead,
   type WorkflowDefinition,
+  type WorkflowDefinitionStep,
 } from "../../../api/content/processDefinitions";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import { portHandle, SOURCE_OUTPUT } from "./graphPorts";
@@ -77,11 +78,12 @@ export function sourceItemKind(node: SourceGraphNode): SourceItemKind {
 /** Starts the IDs of nodes inside an artifact's producing Workflow. */
 export const PRODUCER_SEPARATOR = "/";
 
-export function addSourceNodes(builder: SourceBuilder, workflow: WorkflowDefinition, level: SourceLevel): void {
+/** `placements`: the level's placements as they run there, bound abstract steps resolved (`placementsAt`). */
+export function addSourceNodes(builder: SourceBuilder, placements: readonly WorkflowDefinitionStep[], level: SourceLevel): void {
   // A source several steps read is one node that knows every read's settings.
   const sources = new Map<string, { readonly source: Source; readonly selectors: Selector[] }>();
   const edges: Omit<GraphEdge, "id">[] = [];
-  for (const step of workflow.steps) {
+  for (const step of placements) {
     const summary = step.kind === "step" ? builder.catalogue.steps.get(step.step) : undefined;
     for (const read of summary?.selectorReads ?? []) {
       for (const source of sourcesOf(read, builder.catalogue)) {

@@ -6,12 +6,14 @@
     "withoutLlm": "Without LLM"
   },
   "changes": {
+    "abstractStepAdded": "abstract step {{key}} ({{role}}):",
     "bindingAdded": "link {{target}} ← {{source}}",
     "bindingChanged": "link {{target}}: {{before}} → {{after}}",
     "bindingRemoved": "link {{target}} ← {{source}}",
     "defaultAdded": "default {{target}} = {{value}}",
     "defaultChanged": "default {{target}}: {{before}} → {{after}}",
     "defaultRemoved": "default {{target}} = {{value}}",
+    "definitionBound": "{{key}} binds {{abstractStep}}:",
     "exportAdded": "export {{name}} ← {{source}}",
     "exportChanged": "export {{name}}: {{before}} → {{after}}",
     "exportRemoved": "export {{name}} ← {{source}}",
@@ -23,7 +25,8 @@
     "stepRemoved": "step {{key}}",
     "stepRepinned": "{{key}} pins",
     "subWorkflowAdded": "sub-workflow {{key}} ({{role}}):",
-    "textsChanged": "name or description"
+    "textsChanged": "name or description",
+    "unbound": "nothing"
   },
   "context": {
     "access": {
@@ -453,6 +456,7 @@
       "termRender": {"term_cards": "As term cards", "turtle": "As Turtle"},
       "text": "Answers in text",
       "tool": "{{tool}}, {{model}}",
+      "unboundOptional": "May stay empty",
       "withGuidelines": "with guidelines",
       "withSparql": "with SPARQL",
       "withoutSparql": "without SPARQL",
@@ -464,6 +468,7 @@
     "isExpanded": "Expanded",
     "isInput": "Input to the pipeline",
     "kinds": {
+      "abstract_step": "Abstract step",
       "artifact": "Artifact",
       "sub_workflow": "Sub-workflow",
       "terms": "Ontology terms",

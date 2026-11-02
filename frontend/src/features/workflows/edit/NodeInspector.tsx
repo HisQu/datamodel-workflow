@@ -9,8 +9,8 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import ItemReferenceName from "../../items/ItemReferenceName";
-import { isStepUse, referenceOf, type WorkflowDraftAction } from "../model/workflowDraft";
-import { bindableSources, type PortCatalogue } from "../model/workflowPorts";
+import { isAbstractStep, isStepUse, referenceOf, type WorkflowDraftAction } from "../model/workflowDraft";
+import { bindableSources, placementPorts, type PortCatalogue } from "../model/workflowPorts";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import Field from "../../../ui/forms/Field";
@@ -57,8 +57,9 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
     return null;
   }
   const reference = referenceOf(step);
-  const name = (isStepUse(step) ? catalogue.steps.get(reference)?.name : catalogue.workflows.get(reference)?.name) ?? step.key;
-  const inputs = Object.entries(ports.get(reference)?.inputs ?? {});
+  // An abstract step pins no definition: it is named by its label (ADR-0043 D1).
+  const name = (isAbstractStep(step) ? step.label : reference === null ? undefined : isStepUse(step) ? catalogue.steps.get(reference)?.name : catalogue.workflows.get(reference)?.name) ?? step.key;
+  const inputs = Object.entries(placementPorts(ports, step)?.inputs ?? {});
   const sameRole = draft.steps.filter((candidate) => candidate.role === step.role);
   const position = sameRole.findIndex((candidate) => candidate.key === stepKey);
   const previous = sameRole[position - 1];
@@ -70,7 +71,7 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
       <header className="space-y-0.5">
         <h3 id={headingId} className="app-title text-sm font-semibold">{name}</h3>
         <p className="text-xs">
-          {t(isStepUse(step) ? "workflows.edit.stepVersion" : "workflows.edit.workflowVersion")} <ItemReferenceName reference={reference} />
+          {reference === null ? t("workflows.node.kinds.abstract_step") : <>{t(isStepUse(step) ? "workflows.edit.stepVersion" : "workflows.edit.workflowVersion")} <ItemReferenceName reference={reference} /></>}
         </p>
         <p className="app-text-muted font-mono text-xs">{t("workflows.edit.key", { key: step.key })}</p>
       </header>
@@ -178,12 +179,16 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
         </AppButton>
       </div>
       <div className="flex flex-wrap gap-2">
-        {isStepUse(step) ? (
-          <AppButton variant="secondary" size="xs" onClick={() => { onEditStep(reference); }}>{t("workflows.edit.editStep")}</AppButton>
-        ) : (
-          <Link to={appPaths.workflow(reference)} className="app-link text-xs underline">{t("workflows.edit.openSubWorkflow")}</Link>
+        {reference === null ? null : (
+          <>
+            {isStepUse(step) ? (
+              <AppButton variant="secondary" size="xs" onClick={() => { onEditStep(reference); }}>{t("workflows.edit.editStep")}</AppButton>
+            ) : (
+              <Link to={appPaths.workflow(reference)} className="app-link text-xs underline">{t("workflows.edit.openSubWorkflow")}</Link>
+            )}
+            <AppButton variant="secondary" size="xs" onClick={() => { onAskAgent(reference, name, isStepUse(step) ? "step" : "workflow"); }}>{t("authoring.ask.button")}</AppButton>
+          </>
         )}
-        <AppButton variant="secondary" size="xs" onClick={() => { onAskAgent(reference, name, isStepUse(step) ? "step" : "workflow"); }}>{t("authoring.ask.button")}</AppButton>
         <AppButton variant="danger" size="xs" onClick={() => { dispatch({ type: "remove", key: stepKey }); }}>{t("workflows.edit.remove")}</AppButton>
       </div>
     </section>

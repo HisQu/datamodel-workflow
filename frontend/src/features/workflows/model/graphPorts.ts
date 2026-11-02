@@ -1,8 +1,8 @@
 import type { InputFill } from "../../../api/content/authoring/processAuthoringApi";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import { selectorVersionKey, type OutputPartReference, type ProcessCatalogue, type StepSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import { boundPlacement, selectorVersionKey, type BoundDefinitions, type OutputPartReference, type ProcessCatalogue, type StepSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { sourceItemKind } from "./graphSources";
-import { isSourceNode, type GraphEdge, type GraphNode, type GraphPort, type PortNeed, type PortSide } from "./workflowGraph";
+import { isPlacementNode, isSourceNode, type GraphEdge, type GraphNode, type GraphPort, type PortNeed, type PortSide } from "./workflowGraph";
 import type { Binding } from "./workflowDraft";
 
 /**
@@ -97,7 +97,7 @@ function portsOf(
   read: (edge: GraphEdge | undefined) => GraphPort["reads"],
   fillOf: (slot: string) => InputFill | null,
 ): GraphPort[] {
-  const isStep = node.kind === "step" || node.kind === "sub_workflow";
+  const isStep = isPlacementNode(node);
   const ports: GraphPort[] = [];
   const add = (port: GraphPort) => {
     if (!ports.some((existing) => existing.id === port.id)) {
@@ -172,8 +172,11 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
     }
     case "sub_workflow": {
       const inner = node.workflow;
-      return node.expanded || inner === null ? [] : Object.entries(inner.exports).map(([name, exported]) => ({ name, kinds: exportedKinds(inner, exported, catalogue), need: "optional", read: false }));
+      return node.expanded || inner === null ? [] : Object.entries(inner.exports).map(([name, exported]) => ({ name, kinds: exportedKinds(inner, node.bound, exported, catalogue), need: "optional", read: false }));
     }
+    case "abstract_step":
+      // No definition, so no declared parts: what later steps read of it is drawn from their edges.
+      return [];
     case "artifact":
     case "selection":
     case "terms":
@@ -184,15 +187,17 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
 
 /**
  * What a collapsed sub-workflow's export gives: the part of the inner step it exports, followed
- * through nested sub-workflows' exports as the runner flattens them (P-13). A pin names one exact
- * version, so the chain ends; a Workflow already on it gives nothing rather than loop.
+ * through nested sub-workflows' exports and the definitions their uses bind as the runner flattens
+ * them (P-13, ADR-0043 D5). A pin names one exact version, so the chain ends; a Workflow already on
+ * it gives nothing rather than loop. An unbound abstract step gives nothing known.
  */
-function exportedKinds(inner: WorkflowDefinition, exported: OutputPartReference, catalogue: ProcessCatalogue, seen: ReadonlySet<string> = new Set([inner.reference])): readonly ValueKind[] {
-  const use = inner.steps.find((candidate) => candidate.key === exported.fromStep);
+function exportedKinds(inner: WorkflowDefinition, bound: BoundDefinitions, exported: OutputPartReference, catalogue: ProcessCatalogue, seen: ReadonlySet<string> = new Set([inner.reference])): readonly ValueKind[] {
+  const placed = inner.steps.find((candidate) => candidate.key === exported.fromStep);
+  const use = placed === undefined ? undefined : boundPlacement(placed, bound, (reference) => catalogue.workflows.has(reference));
   if (use?.kind === "workflow") {
     const nested = catalogue.workflows.get(use.workflow);
     const next = nested?.exports[exported.part];
-    return nested === undefined || next === undefined || seen.has(nested.reference) ? [] : exportedKinds(nested, next, catalogue, new Set([...seen, nested.reference]));
+    return nested === undefined || next === undefined || seen.has(nested.reference) ? [] : exportedKinds(nested, use.definitions, next, catalogue, new Set([...seen, nested.reference]));
   }
   const step = use?.kind === "step" ? catalogue.steps.get(use.step) : undefined;
   return step?.ports?.outputs?.[exported.part] ?? [];

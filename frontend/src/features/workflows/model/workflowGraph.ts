@@ -1,15 +1,18 @@
 import type { InputFill } from "../../../api/content/authoring/processAuthoringApi";
 import type { Selector, ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import type {
-  ArtifactSummary,
-  NamedItem,
-  OutputPartReference,
-  ProcessCatalogue,
-  StepSummary,
-  ToolSummary,
-  WorkflowDefinition,
-  WorkflowDefinitionStep,
-  WorkflowStepStart,
+import {
+  placementName,
+  placementsAt,
+  type ArtifactSummary,
+  type BoundDefinitions,
+  type NamedItem,
+  type OutputPartReference,
+  type ProcessCatalogue,
+  type StepSummary,
+  type ToolSummary,
+  type WorkflowDefinition,
+  type WorkflowDefinitionStep,
+  type WorkflowStepStart,
 } from "../../../api/content/processDefinitions";
 import { nodePorts, portHandle } from "./graphPorts";
 import { addSourceNodes, type SourceBuilder, type SourceItemKind, type SourceLevel } from "./graphSources";
@@ -127,10 +130,35 @@ export interface SubWorkflowGraphNode extends GraphNodeBase {
   readonly reference: string;
   /** `null` when the Workflow version could not be read. */
   readonly workflow: WorkflowDefinition | null;
+  /** What the use binds to the sub-workflow's abstract steps (ADR-0043 D2). */
+  readonly bound: BoundDefinitions;
   /** The names of its steps, in order; a step that could not be read by its key. */
   readonly stepNames: readonly string[];
   readonly expandable: boolean;
   readonly expanded: boolean;
+}
+
+/**
+ * A place whose definition the Workflow that nests this one binds (ADR-0043 D1), drawn by its
+ * label: in the Workflow that places it, or where a use leaves a required one unbound.
+ */
+export interface AbstractStepGraphNode extends GraphNodeBase {
+  readonly kind: "abstract_step";
+  readonly stepKey: string;
+  readonly inWorkflow: string;
+  /** Always `null`: nothing runs at an unbound abstract step. */
+  readonly progressKey: null;
+  readonly number: string | null;
+  readonly start: WorkflowStepStart;
+  readonly label: string;
+  readonly description: string;
+  /** Class IRIs of the definitions that may fill it. */
+  readonly accepts: readonly string[];
+  readonly required: boolean;
+  /** Its input bindings, as the Workflow sets them. */
+  readonly bindings: Readonly<Record<string, OutputPartReference>>;
+  readonly expandable: false;
+  readonly expanded: false;
 }
 
 /**
@@ -204,10 +232,17 @@ export interface ItemGraphNode extends SourceNodeBase {
 /** What the steps read from the project: the input band's cards (F61). */
 export type SourceGraphNode = ArtifactGraphNode | SelectionGraphNode | TermsGraphNode | ItemGraphNode;
 
-export type GraphNode = StepGraphNode | SubWorkflowGraphNode | SourceGraphNode;
+export type GraphNode = StepGraphNode | SubWorkflowGraphNode | AbstractStepGraphNode | SourceGraphNode;
+
+/** A placement of a Workflow, rather than a source its steps read. */
+export type PlacementGraphNode = StepGraphNode | SubWorkflowGraphNode | AbstractStepGraphNode;
+
+export function isPlacementNode(node: GraphNode): node is PlacementGraphNode {
+  return node.kind === "step" || node.kind === "sub_workflow" || node.kind === "abstract_step";
+}
 
 export function isSourceNode(node: GraphNode): node is SourceGraphNode {
-  return node.kind !== "step" && node.kind !== "sub_workflow";
+  return !isPlacementNode(node);
 }
 
 /**
@@ -248,6 +283,8 @@ interface Level extends SourceLevel {
   readonly progressPrefix: string | null;
   /** Prefix of the step numbers at this level, or `null` where steps are not numbered. */
   readonly numberPrefix: string | null;
+  /** What the use that nests this level binds to its abstract steps; `null` where nothing nests it (ADR-0043 D5). */
+  readonly bound: BoundDefinitions | null;
 }
 
 /** Nodes are built without ports; `workflowGraph` adds them once every edge is known. */
@@ -279,10 +316,10 @@ export function workflowGraph(workflow: WorkflowDefinition, catalogue: ProcessCa
       edges.set(id, { id, ...edge });
     },
     addProducerLevel: (producer, level) => {
-      addLevel(builder, producer, { ...level, progressPrefix: null, numberPrefix: null });
+      addLevel(builder, producer, { ...level, progressPrefix: null, numberPrefix: null, bound: null });
     },
   };
-  addLevel(builder, workflow, { prefix: "", parentId: null, depth: 0, progressPrefix: "", numberPrefix: "", ancestry: new Set([workflow.reference]) });
+  addLevel(builder, workflow, { prefix: "", parentId: null, depth: 0, progressPrefix: "", numberPrefix: "", ancestry: new Set([workflow.reference]), bound: null });
   const allEdges = [...edges.values()];
   const fillOf = (node: GraphNode, slot: string) => (node.kind === "step" && node.inWorkflow === workflow.reference ? (options.inputFills?.get(node.stepKey)?.[slot] ?? null) : null);
   const ports = nodePorts(builder.nodes, allEdges, catalogue, options.allOutputs, fillOf);
@@ -319,29 +356,31 @@ export function stepNumbers(workflow: WorkflowDefinition, catalogue: ProcessCata
 
 /** The Workflow step key a node stands for; `null` for a source. */
 export function stepKeyOf(node: GraphNode): string | null {
-  return node.kind === "step" || node.kind === "sub_workflow" ? node.stepKey : null;
+  return isPlacementNode(node) ? node.stepKey : null;
 }
 
 function addLevel(builder: GraphBuilder, workflow: WorkflowDefinition, level: Level): OutputOf {
-  const hasMainStep = workflow.steps.some((step) => step.role === "main");
+  const placements = placementsAt(workflow, level.bound, builder.catalogue);
+  const hasMainStep = placements.some((step) => step.role === "main");
   // A Workflow of input steps only is drawn as its own pipeline. A sub-workflow is a group of
   // steps on the main line, collapsed until opened, never an input card (F61).
-  const bandOf = (step: WorkflowDefinitionStep): GraphBand => (!hasMainStep || step.role === "main" || step.kind !== "step" ? "main" : "input");
+  const bandOf = (step: WorkflowDefinitionStep): GraphBand => (!hasMainStep || step.role === "main" || step.kind === "workflow" ? "main" : "input");
   const outputs = new Map<string, (part: string) => OutputEnd>();
 
-  workflow.steps.forEach((step, index) => {
+  placements.forEach((step, index) => {
     const number = level.numberPrefix === null ? null : `${level.numberPrefix}${String(index + 1)}`;
     outputs.set(step.key, addStepNode(builder, step, workflow.reference, bandOf(step), level, number));
   });
-  addSourceNodes(builder, workflow, level);
+  addSourceNodes(builder, placements, level);
 
   const outputOf: OutputOf = (stepKey, part) => outputs.get(stepKey)?.(part) ?? null;
-  const main = workflow.steps.filter((step) => bandOf(step) === "main");
+  const main = placements.filter((step) => bandOf(step) === "main");
   const mainIndex = new Map(main.map((step, index) => [step.key, index]));
-  const stepsByKey = new Map(workflow.steps.map((step) => [step.key, step]));
+  const stepsByKey = new Map(placements.map((step) => [step.key, step]));
   const passed = new Set<string>();
-  for (const step of workflow.steps) {
-    for (const [slot, binding] of Object.entries(step.kind === "step" ? step.inputBindings : {})) {
+  for (const step of placements) {
+    // A sub-workflow use's wires fill its Workflow's declared inputs, by name (ADR-0043 D3).
+    for (const [slot, binding] of Object.entries(step.inputBindings)) {
       const fromStep = stepsByKey.get(binding.fromStep);
       const source = outputOf(binding.fromStep, binding.part);
       if (fromStep === undefined || source === null) {
@@ -373,11 +412,16 @@ function addStepNode(builder: GraphBuilder, step: WorkflowDefinitionStep, inWork
     builder.nodes.push({ ...common, kind: "step", start: step.start, reference: step.step, step: summary, tool, bindings: step.inputBindings });
     return own;
   }
+  if (step.kind === "abstract") {
+    const { start, label, description, accepts, required, inputBindings: bindings } = step;
+    builder.nodes.push({ ...common, kind: "abstract_step", progressKey: null, start, label, description, accepts, required, bindings, expandable: false, expanded: false });
+    return own;
+  }
   const inner = builder.catalogue.workflows.get(step.workflow) ?? null;
   const expandable = inner !== null && !level.ancestry.has(inner.reference);
   const expanded = expandable && builder.expanded.has(id);
-  const stepNames = (inner?.steps ?? []).map((use) => (use.kind === "step" ? builder.catalogue.steps.get(use.step)?.name : builder.catalogue.workflows.get(use.workflow)?.name) ?? use.key);
-  builder.nodes.push({ ...common, kind: "sub_workflow", reference: step.workflow, workflow: inner, stepNames, expandable, expanded });
+  const stepNames = inner === null ? [] : placementsAt(inner, step.definitions, builder.catalogue).map((use) => placementName(use, builder.catalogue) ?? use.key);
+  builder.nodes.push({ ...common, kind: "sub_workflow", reference: step.workflow, workflow: inner, bound: step.definitions, stepNames, expandable, expanded });
   if (inner === null || !expanded) {
     return own;
   }
@@ -388,6 +432,7 @@ function addStepNode(builder: GraphBuilder, step: WorkflowDefinitionStep, inWork
     progressPrefix: progressKey === null ? null : progressKey + FLATTENED_KEY_SEPARATOR,
     numberPrefix: number === null ? null : number + FLATTENED_KEY_SEPARATOR,
     ancestry: new Set([...level.ancestry, inner.reference]),
+    bound: step.definitions,
   });
   return (part) => {
     const exported = inner.exports[part];

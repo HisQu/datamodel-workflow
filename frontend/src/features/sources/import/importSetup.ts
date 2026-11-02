@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { ProcessCatalogue, ToolSummary, WorkflowDefinition } from "../../../api/content/processDefinitions";
+import { placementsAt, type BoundDefinitions, type ProcessCatalogue, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
 import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
 import { listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
@@ -57,7 +57,7 @@ export function useCorpusTarget(projectId: string, corpusId: string | null, temp
 export function useImportWorkflow(projectId: string) {
   const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
     try {
-      const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion);
+      const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && !workflow.abstract);
       // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
       const candidates = [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
       // Content without items, opened for a free Thread, starts like none.
@@ -116,18 +116,19 @@ export function workflowBlocker(choice: ImportWorkflowChoice, pinned: LoadState<
  */
 export function importToolsOf(workflow: WorkflowDefinition, catalogue: ProcessCatalogue): readonly ToolSummary[] {
   const tools = new Map<string, ToolSummary>();
-  const visit = (definition: WorkflowDefinition, seen: ReadonlySet<string>) => {
-    for (const use of definition.steps) {
+  const visit = (definition: WorkflowDefinition, bound: BoundDefinitions | null, seen: ReadonlySet<string>) => {
+    // Bound abstract steps run their bound definitions (ADR-0043 D5); an unbound one runs no tool.
+    for (const use of placementsAt(definition, bound, catalogue)) {
       if (use.kind === "workflow") {
         const sub = catalogue.workflows.get(use.workflow);
-        if (sub !== undefined && !seen.has(use.workflow)) visit(sub, new Set([...seen, use.workflow]));
+        if (sub !== undefined && !seen.has(use.workflow)) visit(sub, use.definitions, new Set([...seen, use.workflow]));
         continue;
       }
-      const tool = catalogue.steps.get(use.step)?.tool;
+      const tool = use.kind === "step" ? catalogue.steps.get(use.step)?.tool : undefined;
       const summary = tool === null || tool === undefined ? undefined : catalogue.tools.get(tool);
       if (summary !== undefined) tools.set(summary.reference, summary);
     }
   };
-  visit(workflow, new Set([workflow.reference]));
+  visit(workflow, null, new Set([workflow.reference]));
   return [...tools.values()];
 }

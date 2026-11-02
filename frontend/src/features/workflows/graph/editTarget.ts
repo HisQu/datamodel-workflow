@@ -17,6 +17,9 @@ export function editTarget(node: GraphNode, title: string): ItemAtVersion | null
       return node.step === null ? null : item("step", node.reference);
     case "sub_workflow":
       return item("workflow", node.reference);
+    case "abstract_step":
+      // It pins no item; a binding is changed by editing the Workflow that nests it (ADR-0043 D9).
+      return null;
     case "artifact":
       return item("artifact", node.artifact.reference);
     case "selection": {

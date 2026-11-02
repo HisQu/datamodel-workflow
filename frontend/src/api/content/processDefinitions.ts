@@ -37,8 +37,10 @@ export interface WorkflowDefinition {
   readonly exports: Readonly<Record<string, OutputPartReference>>;
 }
 
-/** A Workflow's step: one pinned step, or one pinned sub-workflow (P-13). */
-export type WorkflowDefinitionStep = StepUse | SubWorkflowUse;
+/** A Workflow's step: one pinned step, one pinned sub-workflow, or an abstract step (P-13, ADR-0043 D1). */
+export type WorkflowDefinitionStep = StepUse | SubWorkflowUse | AbstractStepUse;
+
+type Wires = Readonly<Record<string, OutputPartReference>>;
 
 export interface StepUse {
   readonly kind: "step";
@@ -48,7 +50,7 @@ export interface StepUse {
   readonly step: string;
   readonly start: WorkflowStepStart;
   /** Input slot → the part it is bound to. */
-  readonly inputBindings: Readonly<Record<string, OutputPartReference>>;
+  readonly inputBindings: Wires;
 }
 
 /** Runs every step of the sub-workflow in its place; those steps start and bind on their own. */
@@ -58,6 +60,98 @@ export interface SubWorkflowUse {
   readonly role: WorkflowStepRole;
   /** `VersionRef` of the sub-workflow. */
   readonly workflow: string;
+  /** The sub-workflow's stored declared inputs, by name, wired from this Workflow's earlier steps (ADR-0043 D3). */
+  readonly inputBindings: Wires;
+  /** The sub-workflow's abstract steps, by key, and the version that fills each (ADR-0043 D2). */
+  readonly definitions: BoundDefinitions;
+}
+
+/**
+ * A place whose definition the Workflow that nests this one binds (ADR-0043 D1): typed by the
+ * classes of definition it accepts, with no definition of its own.
+ */
+export interface AbstractStepUse {
+  readonly kind: "abstract";
+  readonly key: string;
+  readonly role: WorkflowStepRole;
+  readonly start: WorkflowStepStart;
+  /** Class IRIs a bound version must be one of. */
+  readonly accepts: readonly string[];
+  /** An optional one may stay unbound; it is then absent from the run. */
+  readonly required: boolean;
+  readonly label: string;
+  readonly description: string;
+  /** Slots of the bound definition this Workflow wires. */
+  readonly inputBindings: Wires;
+}
+
+/** What fills an abstract step: an exact step or Workflow version, and the slots its binding wires. */
+export interface DefinitionBinding {
+  readonly definition: string;
+  readonly inputBindings: Wires;
+}
+
+/** The definitions a use binds to its Workflow's abstract steps, by abstract step key; empty where nothing is bound. */
+export type BoundDefinitions = Readonly<Record<string, DefinitionBinding>>;
+
+const NO_BOUND_DEFINITIONS: BoundDefinitions = {};
+
+/** A placement as the view reads it, from the file's content (one mapping for the read item and the editor's draft). */
+export function workflowStepView(step: ApiSchema<"WorkflowStep">): WorkflowDefinitionStep {
+  if ("step" in step) {
+    return { kind: "step", key: step.key, role: step.role, step: step.step, start: step.start, inputBindings: wiresView(step.input_bindings) };
+  }
+  if ("workflow" in step) {
+    const definitions = Object.entries(step.definitions ?? {}).map(([key, bound]) => [key, { definition: bound.definition, inputBindings: wiresView(bound.input_bindings) }] as const);
+    return { kind: "workflow", key: step.key, role: step.role, workflow: step.workflow, inputBindings: wiresView(step.input_bindings), definitions: Object.fromEntries(definitions) };
+  }
+  return { kind: "abstract", key: step.key, role: step.role, start: step.start, accepts: step.accepts, required: step.required, label: step.label, description: step.description, inputBindings: wiresView(step.input_bindings) };
+}
+
+function wiresView(wires: Readonly<Record<string, ApiSchema<"InputBinding">>> | null | undefined): Wires {
+  return Object.fromEntries(Object.entries(wires ?? {}).map(([slot, wire]) => [slot, { fromStep: wire.from_step, part: wire.part }]));
+}
+
+/**
+ * A placement as it runs inside the use that nests its Workflow (ADR-0043 D5): an abstract
+ * step the use binds is the bound step, or the bound Workflow nested in its place, with the
+ * abstract step's own wires and the binding's. Every other placement, an unbound abstract
+ * step included, stays as it is. `isWorkflow` tells a bound Workflow version from a step's.
+ */
+export function boundPlacement(step: WorkflowDefinitionStep, bound: BoundDefinitions, isWorkflow: (reference: string) => boolean): WorkflowDefinitionStep {
+  const binding = step.kind === "abstract" ? bound[step.key] : undefined;
+  if (step.kind !== "abstract" || binding === undefined) {
+    return step;
+  }
+  const inputBindings = { ...step.inputBindings, ...binding.inputBindings };
+  const { key, role } = step;
+  return isWorkflow(binding.definition)
+    ? { kind: "workflow", key, role, workflow: binding.definition, inputBindings, definitions: NO_BOUND_DEFINITIONS }
+    : { kind: "step", key, role, step: binding.definition, start: step.start, inputBindings };
+}
+
+/**
+ * A Workflow's placements as they run where `bound` nests it (ADR-0043 D5): an abstract step
+ * the use binds is the bound step or Workflow, and an optional one it leaves unbound is absent.
+ * `null` where nothing nests the Workflow: its abstract steps stay, drawn by their labels.
+ */
+export function placementsAt(workflow: WorkflowDefinition, bound: BoundDefinitions | null, catalogue: Pick<ProcessCatalogue, "workflows">): readonly WorkflowDefinitionStep[] {
+  return workflow.steps.flatMap((step) => {
+    const placed = boundPlacement(step, bound ?? NO_BOUND_DEFINITIONS, (reference) => catalogue.workflows.has(reference));
+    return placed.kind === "abstract" && !placed.required && bound !== null ? [] : [placed];
+  });
+}
+
+/** A placement's name: its version's, an abstract step's label, or `undefined` while its version is not read. */
+export function placementName(step: WorkflowDefinitionStep, catalogue: Pick<ProcessCatalogue, "steps" | "workflows">): string | undefined {
+  switch (step.kind) {
+    case "step":
+      return catalogue.steps.get(step.step)?.name;
+    case "workflow":
+      return catalogue.workflows.get(step.workflow)?.name;
+    case "abstract":
+      return step.label;
+  }
 }
 
 /** The name of a built-in tool (`builtin:<name>@<version>`), or `null` for a tool item. */
@@ -65,9 +159,23 @@ export function builtInToolName(tool: string): string | null {
   return /^builtin:([^@]+)@/.exec(tool)?.[1] ?? null;
 }
 
-/** The pinned item a Workflow step names. */
-export function referenceOfStep(step: WorkflowDefinitionStep): string {
-  return step.kind === "step" ? step.step : step.workflow;
+/** The pinned item a Workflow step names; `null` for an abstract step, which pins none. */
+function referenceOfStep(step: WorkflowDefinitionStep): string | null {
+  switch (step.kind) {
+    case "step":
+      return step.step;
+    case "workflow":
+      return step.workflow;
+    case "abstract":
+      return null;
+  }
+}
+
+/** Every version a placement pins: its own, and those a sub-workflow use binds to abstract steps (ADR-0043 D2). */
+export function pinnedReferences(step: WorkflowDefinitionStep): readonly string[] {
+  const own = referenceOfStep(step);
+  const bound = step.kind === "workflow" ? Object.values(step.definitions).map((binding) => binding.definition) : [];
+  return [...(own === null ? [] : [own]), ...bound];
 }
 
 export interface StepSummary {

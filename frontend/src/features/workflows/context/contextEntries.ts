@@ -1,4 +1,4 @@
-import type { OutputPartReference, WorkflowDefinition } from "../../../api/content/processDefinitions";
+import type { OutputPartReference } from "../../../api/content/processDefinitions";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { nodeAddress } from "../graph/nodeAddress";
 import { expandableNodeIds, workflowGraph, type GraphNode, type StepGraphNode, type WorkflowGraph } from "../model/workflowGraph";
@@ -26,7 +26,7 @@ export function contextEntries(process: LoadedProcess, loaded: ContextSources): 
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   return numberedSteps(graph).map((node): ContextEntry => {
     const definition = loaded.definitions.get(node.reference);
-    const context = definition === undefined ? null : stepContext(definition, bindingsOf(node, byId, process.workflow), loaded.sources);
+    const context = definition === undefined ? null : stepContext(definition, bindingsOf(node, byId), loaded.sources);
     return { nodeId: node.id, number: node.number ?? "", name: node.step?.name ?? node.stepKey, address: nodeAddress(node), context };
   });
 }
@@ -44,10 +44,11 @@ function numberedSteps(graph: WorkflowGraph): StepGraphNode[] {
   return graph.nodes.filter((node): node is StepGraphNode => node.kind === "step" && node.number !== null);
 }
 
-/** The input bindings the step's Workflow gives it. */
-function bindingsOf(node: StepGraphNode, byId: ReadonlyMap<string, GraphNode>, root: WorkflowDefinition): Readonly<Record<string, OutputPartReference>> {
+/**
+ * The input bindings the step's Workflow gives it, as the graph resolved them (a bound abstract
+ * step's included, ADR-0043 D5); none for a step of an artifact's producing Workflow.
+ */
+function bindingsOf(node: StepGraphNode, byId: ReadonlyMap<string, GraphNode>): Readonly<Record<string, OutputPartReference>> {
   const parent = node.parentId === null ? null : byId.get(node.parentId);
-  const workflow = parent === null || parent === undefined ? root : parent.kind === "sub_workflow" ? parent.workflow : null;
-  const use = workflow?.steps.find((step) => step.key === node.stepKey);
-  return use?.kind === "step" ? use.inputBindings : {};
+  return parent === null || parent === undefined || parent.kind === "sub_workflow" ? node.bindings : {};
 }

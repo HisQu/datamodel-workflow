@@ -1,7 +1,7 @@
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import type { StepPorts } from "../../../api/content/processDefinitions";
-import { isStepUse, referenceOf, type Binding } from "./workflowDraft";
+import { isStepUse, referenceOf, type Binding, type WorkflowStepEntry } from "./workflowDraft";
 
 /**
  * What a step takes and gives in a Workflow (W-6, P-13; authoring-ui.md AU-6): its input
@@ -14,12 +14,18 @@ import { isStepUse, referenceOf, type Binding } from "./workflowDraft";
 /** Ports by the pinned version a Workflow step names; a version not read yet is missing. */
 export type PortCatalogue = ReadonlyMap<string, StepPorts>;
 
+/** A placement's ports; none for an abstract step, whose definition the nesting Workflow binds (ADR-0043 D1). */
+export function placementPorts(ports: PortCatalogue, step: WorkflowStepEntry): StepPorts | undefined {
+  const reference = referenceOf(step);
+  return reference === null ? undefined : ports.get(reference);
+}
+
 /** A sub-workflow takes no bindings here; its exports are its output parts (P-13). */
 export function subWorkflowPorts(workflow: WorkflowContent, inner: PortCatalogue): StepPorts {
   const outputs: Record<string, readonly ValueKind[]> = {};
   for (const [name, exported] of Object.entries(workflow.exports)) {
     const source = workflow.steps.find((step) => step.key === exported.from_step);
-    const kinds = source === undefined ? undefined : inner.get(referenceOf(source))?.outputs?.[exported.part];
+    const kinds = source === undefined ? undefined : placementPorts(inner, source)?.outputs?.[exported.part];
     outputs[name] = kinds ?? [];
   }
   return { inputs: {}, outputs };
@@ -46,7 +52,7 @@ export function bindRefusal(definition: WorkflowContent, ports: PortCatalogue, k
     return "notEarlier";
   }
   const targetPorts = ports.get(target.step);
-  const sourceOutputs = ports.get(referenceOf(source))?.outputs;
+  const sourceOutputs = placementPorts(ports, source)?.outputs;
   if (targetPorts === undefined || sourceOutputs == null) {
     return "unknownPorts";
   }
@@ -68,7 +74,7 @@ export function bindableSources(definition: WorkflowContent, ports: PortCatalogu
     if (step.key === key) {
       break;
     }
-    for (const part of Object.keys(ports.get(referenceOf(step))?.outputs ?? {})) {
+    for (const part of Object.keys(placementPorts(ports, step)?.outputs ?? {})) {
       const from = { from_step: step.key, part };
       if (bindRefusal(definition, ports, key, slot, from) === null) {
         sources.push(from);
@@ -81,7 +87,7 @@ export function bindableSources(definition: WorkflowContent, ports: PortCatalogu
 /** Every step's inputs that could take a part: "Inputs that do" in a refusal. */
 export function inputsAccepting(definition: WorkflowContent, ports: PortCatalogue, kinds: readonly ValueKind[]): readonly { readonly key: string; readonly slot: string }[] {
   return definition.steps.flatMap((step) =>
-    Object.entries(ports.get(referenceOf(step))?.inputs ?? {})
+    Object.entries(placementPorts(ports, step)?.inputs ?? {})
       .filter(([, input]) => input.accepts.some((kind) => kinds.includes(kind)))
       .map(([slot]) => ({ key: step.key, slot })),
   );
@@ -89,5 +95,5 @@ export function inputsAccepting(definition: WorkflowContent, ports: PortCatalogu
 
 /** Every part a step of the Workflow gives, for the exports panel. */
 export function workflowParts(definition: WorkflowContent, ports: PortCatalogue): readonly { readonly from: Binding; readonly kinds: readonly ValueKind[] }[] {
-  return definition.steps.flatMap((step) => Object.entries(ports.get(referenceOf(step))?.outputs ?? {}).map(([part, kinds]) => ({ from: { from_step: step.key, part }, kinds })));
+  return definition.steps.flatMap((step) => Object.entries(placementPorts(ports, step)?.outputs ?? {}).map(([part, kinds]) => ({ from: { from_step: step.key, part }, kinds })));
 }

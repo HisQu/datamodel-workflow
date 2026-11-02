@@ -6,12 +6,14 @@
     "withoutLlm": "Ohne LLM"
   },
   "changes": {
+    "abstractStepAdded": "abstrakter Schritt {{key}} ({{role}}):",
     "bindingAdded": "Verbindung {{target}} ← {{source}}",
     "bindingChanged": "Verbindung {{target}}: {{before}} → {{after}}",
     "bindingRemoved": "Verbindung {{target}} ← {{source}}",
     "defaultAdded": "Standardwert {{target}} = {{value}}",
     "defaultChanged": "Standardwert {{target}}: {{before}} → {{after}}",
     "defaultRemoved": "Standardwert {{target}} = {{value}}",
+    "definitionBound": "{{key}} bindet {{abstractStep}}:",
     "exportAdded": "Export {{name}} ← {{source}}",
     "exportChanged": "Export {{name}}: {{before}} → {{after}}",
     "exportRemoved": "Export {{name}} ← {{source}}",
@@ -23,7 +25,8 @@
     "stepRemoved": "Schritt {{key}}",
     "stepRepinned": "{{key}} fixiert",
     "subWorkflowAdded": "Unter-Workflow {{key}} ({{role}}):",
-    "textsChanged": "Name oder Beschreibung"
+    "textsChanged": "Name oder Beschreibung",
+    "unbound": "nichts"
   },
   "context": {
     "access": {
@@ -459,6 +462,7 @@
       "termRender": {"term_cards": "Als Begriffskarten", "turtle": "Als Turtle"},
       "text": "Antwortet als Text",
       "tool": "{{tool}}, {{model}}",
+      "unboundOptional": "Darf leer bleiben",
       "withGuidelines": "mit Richtlinien",
       "withSparql": "mit SPARQL",
       "withoutSparql": "ohne SPARQL",
@@ -470,6 +474,7 @@
     "isExpanded": "Aufgeklappt",
     "isInput": "Eingabe der Pipeline",
     "kinds": {
+      "abstract_step": "Abstrakter Schritt",
       "artifact": "Artefakt",
       "sub_workflow": "Unter-Workflow",
       "terms": "Ontologiebegriffe",

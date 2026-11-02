@@ -1,7 +1,7 @@
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ItemEdit } from "../../../api/content/changeSetsApi";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
-import { isStepUse } from "./workflowDraft";
+import { referenceOf } from "./workflowDraft";
 
 /**
  * The copies the step drawer made while a Workflow is edited, each by the exact version it was
@@ -30,7 +30,11 @@ export function withSavedStep(copies: CarriedCopies, edited: string, saved: stri
 export type Placements = Readonly<Record<string, string>>;
 
 export function placementsOf(draft: WorkflowContent): Placements {
-  return Object.fromEntries(draft.steps.map((use) => [use.key, isStepUse(use) ? use.step : use.workflow]));
+  // An abstract step pins nothing (ADR-0043 D1).
+  return Object.fromEntries(draft.steps.flatMap((use) => {
+    const reference = referenceOf(use);
+    return reference === null ? [] : [[use.key, reference] as const];
+  }));
 }
 
 /**
