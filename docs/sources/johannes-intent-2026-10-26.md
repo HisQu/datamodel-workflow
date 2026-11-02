@@ -2361,3 +2361,8 @@ About 09:10, his answers in the orchestrator's two-question dialog:
   Acceptance run C passes this way. Keep that for the MVP?"): **"Keep as is (Recommended)"**, whose description read
   "Process changes stay with the process assistant, reviewed like any change. An ordinary Run's agent only uses its
   memory tools."
+
+About 09:35, quoting the orchestrator's line "A Run's agent and processes: kept as is. Process changes go through
+the process assistant.":
+
+> Ok but only if the processes that are up now already proofed to work
