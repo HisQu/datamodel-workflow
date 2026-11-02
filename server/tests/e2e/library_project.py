@@ -20,6 +20,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.public.project import read_item_file
 from dmw.kernel.refs import VersionRef
 from dmw.seeding import DmwApiClient
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
@@ -29,6 +30,7 @@ from tests.api.library_extraction import (
     OwnItem,
     connected_connector,
     finish_tool,
+    held_pins,
     merge_reviewed,
     pin_library,
     prompt_item,
@@ -255,14 +257,22 @@ def declared_outputs(workflow_item: str, step_key: str) -> dict[str, str]:
 
 
 def run_shipped_tool(
-    connector: WebSocketTestSession, start: dict[str, JsonValue], tool_file: str, folder: Path
+    connector: WebSocketTestSession,
+    start: dict[str, JsonValue],
+    tool_file: str,
+    folder: Path,
+    *,
+    held: bool = False,
 ) -> dict[str, JsonValue]:
     """The connector runs the tool the server sent, which is the library's shipped `tool_file`
     byte for byte, on the inputs and parameters the server sent, and finishes the turn with
-    what it wrote, each output of the kind the turn declares; what it wrote."""
+    what it wrote, each output of the kind the turn declares; what it wrote. A `held` root
+    (`HELD_ROOTS` in seed/library/repin.py) pins the version it held, so its tool is that
+    version as the history recorded it, where the tool changed since."""
     tool = at(start, "tool")
     assert isinstance(tool, dict)
-    shipped = (LIBRARY_ITEMS / "tools" / tool_file).read_text(encoding="utf-8")
+    items = _held_tool(tool_file, folder) if held else LIBRARY_ITEMS
+    shipped = (items / "tools" / tool_file).read_text(encoding="utf-8")
     assert at(tool, "tool", "text") == shipped, "the pinned library tool, unchanged"
     inputs = tool["inputs"]
     outputs = tool["outputs"]
@@ -272,10 +282,26 @@ def run_shipped_tool(
         "inputs": {name: at(value, "value") for name, value in inputs.items()},
         "parameters": tool.get("parameters") or {},
     }
-    written = run_seed_tool(tool_file, request, folder, LIBRARY_ITEMS)
+    written = run_seed_tool(tool_file, request, folder, items)
     kinds = {name: str(at(output, "kind")) for name, output in outputs.items()}
     finish_tool(connector, start, {name: (kinds[name], value) for name, value in written.items()})
     return written
+
+
+def _held_tool(tool_file: str, folder: Path) -> Path:
+    """The items folder whose `tools/<tool_file>` is the version the held roots pin: the
+    shipped one if it is current, else the one version only they reach (`held_pins`),
+    written under `folder`."""
+    tool_id = str(read_item_file((LIBRARY_ITEMS / "tools" / tool_file).read_bytes()).item_id)
+    pinned = [item.file for item in held_pins().values() if item.item_id == tool_id]
+    if not pinned:
+        return LIBRARY_ITEMS
+    (text,) = pinned
+    assert text is not None, "a held version is a file"
+    items = folder / "held-items"
+    (items / "tools").mkdir(parents=True, exist_ok=True)
+    (items / "tools" / tool_file).write_bytes(text.encode())
+    return items
 
 
 def recorded_kinds(outputs: dict[str, dict[str, JsonValue]]) -> dict[str, str]:

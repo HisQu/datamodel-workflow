@@ -80,7 +80,9 @@ def test_extraction_extracts_reviews_and_accepts_instance_data(
         thread = project.start(EXTRACTION, "Extract Ortwin's entry")
         expand = attach(demo, thread, connector)
         assert at(expand, "step_key") == "prepare_subject.expand"
-        written = run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        written = run_shipped_tool(
+            connector, expand, "expand-abbreviations.mjs", tmp_path, held=True
+        )
         extract = demo.next_start(connector)
         assert at(extract, "step_key") == "extract"
         _submit(demo, connector, extract, [_statement(ORTWIN, "head", "Ortwin Fabelmann")])

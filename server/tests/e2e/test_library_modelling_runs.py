@@ -235,7 +235,9 @@ def test_build_the_annotation_guideline_merges_the_rendered_guideline(
         thread = project.start(GUIDELINE, "Build the annotation guideline")
         render = attach(demo, thread, connector)
         assert at(render, "step_key") == "render"
-        written = run_shipped_tool(connector, render, "render-annotation-guideline.mjs", tmp_path)
+        written = run_shipped_tool(
+            connector, render, "render-annotation-guideline.mjs", tmp_path, held=True
+        )
         report = check_report(demo, thread)
         proposed = str(at(step_outputs(demo, thread, "render")["result"], "change_set_id"))
         merge_in_review(demo, thread, proposed, "The guideline follows the label list.")
@@ -291,7 +293,7 @@ def test_annotation_mode_proposes_the_reviewed_annotations_to_project_content(
         thread = project.start(ANNOTATION, "Annotate Ortwin's entry")
         expand = attach(demo, thread, connector)
         assert at(expand, "step_key") == "prepare_subject.expand"
-        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path, held=True)
         mark(demo, connector, demo.next_start(connector), "annotate", MARKS)
         review = answer(
             demo, thread, "review_annotations", result=last_result(demo, thread), comment=COMMENT
@@ -320,7 +322,7 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
         thread = project.start(MODELLING, "Model Ortwin's entry")
         expand = attach(demo, thread, connector)
         assert at(expand, "step_key") == "annotation.prepare_subject.expand"
-        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path, held=True)
         mark(demo, connector, demo.next_start(connector), "annotation.annotate", MARKS)
         review = answer(
             demo,

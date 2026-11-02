@@ -7,7 +7,9 @@ from __future__ import annotations
 import base64
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.type_model import core_types
@@ -210,11 +212,37 @@ def current_library() -> ProcessSeed:
     return replace(seed, layers=layers, history=held)
 
 
+@cache
+def held_pins() -> Mapping[str, ReplayedItem]:
+    """The versions the shipped library's items pin that none of them is, by pin, each as the
+    history recorded it: what only the held roots reach (`HELD_ROOTS`)."""
+    seed = read_process_seed(LIBRARY)
+    items = tuple(item for layer in seed.layers for item in layer.items if _may_start(item))
+    return MappingProxyType(_held_items(seed.history, items))
+
+
 def _held_versions(
     history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
 ) -> tuple[ChangeSetHistory, ...]:
     """The versions `items` pin that none of them is, and those these pin in turn, each as
     the history recorded it, in one change set; none if every pin is current."""
+    needed = _held_items(history, items)
+    if not needed:
+        return ()
+    held = ReplayedChangeSet(
+        recorded_change_set_id="held-roots",
+        title="The versions the held roots pin",
+        merged=True,
+        merge_reason="Replayed from the history before items/, as a fresh install does.",
+        items=tuple(needed.values()),
+    )
+    return (history[-1].model_copy(update={"change_sets": (held,)}),)
+
+
+def _held_items(
+    history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
+) -> dict[str, ReplayedItem]:
+    """The versions `items` pin that none of them is, and those these pin in turn, by pin."""
     recorded = {
         f"{item.item_id}@{git_blob_id(item.file.encode())}": item
         for past in history
@@ -234,16 +262,7 @@ def _held_versions(
                 continue
             needed[pin] = recorded[pin]
             contents.append(read_item_file(str(recorded[pin].file).encode()).content)
-    if not needed:
-        return ()
-    held = ReplayedChangeSet(
-        recorded_change_set_id="held-roots",
-        title="The versions the held roots pin",
-        merged=True,
-        merge_reason="Replayed from the history before items/, as a fresh install does.",
-        items=tuple(needed.values()),
-    )
-    return (history[-1].model_copy(update={"change_sets": (held,)}),)
+    return needed
 
 
 def _may_start(item: SeedItem) -> bool:
