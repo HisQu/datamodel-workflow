@@ -16,9 +16,8 @@ import pytest
 from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import ProjectItemKind, read_item_file
 from dmw.seeding import DmwApiClient, seed_processes
-from dmw.seeding.library_pins import ProjectPins
 from dmw.seeding.process_seed import RetiredItem
-from tests.api.library_extraction import current_library
+from tests.api.library_extraction import current_library, merge_reviewed
 from tests.e2e.acceptance_demo import answer, as_object, completed, merge_in_review, person_request
 from tests.e2e.library_project import pinned_project
 from tests.e2e.test_library_authoring_runs import EDIT
@@ -92,7 +91,8 @@ def _retire(world: ApiWorld, library: str, workflow: str) -> None:
 
 
 def _pin_the_latest(project: PinnedProject) -> None:
-    """The project's bindings pin the library's latest version, keeping their roles."""
+    """The project's bindings pin the library's latest version; only the pin changes, as in
+    the update a release's start applies (module B's `pin_edit`)."""
     demo = project.demo
     listing = demo.get(f"/projects/{demo.project_id}/content/items")
     (reference,) = (
@@ -102,9 +102,19 @@ def _pin_the_latest(project: PinnedProject) -> None:
     )
     bindings = read_item_file(demo.api.item_file(reference)).content
     assert isinstance(bindings, ArtifactContent)
+    assert isinstance(bindings.content, dict)
     latest = demo.api.project_content(project.library_id).latest_version
-    pins = ProjectPins(seed_name="fictional", item_id=reference.split("@")[0], bindings=bindings)
-    assert pins.write(demo.api, demo.project_id, {project.library_id: latest}, title="Pin it")
+    pinned = {**bindings.content, "libraries": {project.library_id: latest}}
+    item_id, version = reference.split("@")
+    edit: JsonValue = {
+        "operation": "replace",
+        "item_id": item_id,
+        "based_on": version,
+        "content": bindings.model_copy(update={"content": pinned}).model_dump(
+            mode="json", by_alias=True
+        ),
+    }
+    merge_reviewed(demo.world, "Pin the library's latest version", [edit])
 
 
 def _workflow_names(project: PinnedProject) -> set[str]:
