@@ -32,8 +32,15 @@ interface SidebarProps {
 export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
   const { t } = useTranslation();
   const aside = useRef<HTMLElement>(null);
-  const [width, setWidth] = useStoredSize(SIDEBAR_WIDTH_STORAGE_KEY, SIDEBAR_WIDTH);
+  const [width, setStoredWidth] = useStoredSize(SIDEBAR_WIDTH_STORAGE_KEY, SIDEBAR_WIDTH);
   const widthAt = useCallback((clientX: number) => clientX - (aside.current?.getBoundingClientRect().left ?? 0), []);
+  // Never more than half its pane, also as stored, so the handle holds the width it shows (Sol S1);
+  // CSS keeps the half when the window narrows later. A pane not laid out yet sets no limit.
+  const setWidth = useCallback((next: number) => {
+    const paneWidth = aside.current?.parentElement?.getBoundingClientRect().width ?? 0;
+    const half = paneWidth > 0 ? Math.floor(paneWidth / 2) : SIDEBAR_WIDTH.max;
+    setStoredWidth(Math.max(SIDEBAR_WIDTH.min, Math.min(next, half)));
+  }, [setStoredWidth]);
 
   // Closed, the content stays mounted, so a list keeps its place and filter.
   return (

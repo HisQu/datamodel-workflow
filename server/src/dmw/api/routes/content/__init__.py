@@ -14,6 +14,7 @@ from dmw.api.routes.content.change_sets.seed_sources import seed_sources_router
 from dmw.api.routes.content.change_sets.workflow_saves import workflow_saves_router
 from dmw.api.routes.content.content_reads import content_reads_router
 from dmw.api.routes.content.corpora import corpora_router
+from dmw.api.routes.content.git_host.checkpoints import checkpoints_router
 from dmw.api.routes.content.git_host.connections import connections_router
 from dmw.api.routes.content.git_host.hosting import hosting_router
 from dmw.api.routes.content.git_host.source_imports import source_imports_router
@@ -45,6 +46,7 @@ CONTENT_ROUTERS: Final = (
     discussions_router,
     workflow_saves_router,
     hosting_router,
+    checkpoints_router,
     connections_router,
     source_imports_router,
     impact_router,
