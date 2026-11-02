@@ -198,41 +198,58 @@ async def test_one_repository_comes_back_by_hand_under_its_own_names(tmp_path: P
 async def test_at_the_deadline_git_dies_with_what_it_started(tmp_path: Path) -> None:
     # Spec: ADR-0042 D4 and the deadline rule (a remote or child call has a deadline that
     # kills its process on expiry): `git bundle create` starts `pack-objects`; at the
-    # deadline both stop. A fake `git` stands in, whose child would otherwise sleep on.
-    child = tmp_path / "child.pid"
-    fake_git = tmp_path / "fake-git"
-    fake_git.write_text(
-        '#!/bin/sh\ncase "$*" in *update-ref*) cat >/dev/null; exit 0;; esac\n'
-        f'sleep 60 &\necho $! > "{child}"\nwait\n',
-        encoding="utf-8",
-    )
-    fake_git.chmod(0o755)
-
-    with pytest.raises(DmwError) as raised:
-        await write_bundle(
-            tmp_path, [], tmp_path / "x.bundle", git_executable=str(fake_git), timeout_seconds=1
+    # deadline both stop. A fake `git` stands in, whose child would otherwise sleep on while
+    # holding a FIFO open; the FIFO's reader sees its end only once the child is gone.
+    child_output = tmp_path / "child.fifo"
+    reader = _fifo_reader(child_output)
+    try:
+        fake_git = tmp_path / "fake-git"
+        fake_git.write_text(
+            '#!/bin/sh\ncase "$*" in *update-ref*) cat >/dev/null; exit 0;; esac\n'
+            f'{{ printf started; exec sleep 60; }} > "{child_output}" &\nwait\n',
+            encoding="utf-8",
         )
+        fake_git.chmod(0o755)
 
-    assert raised.value.details["rule"] == "timeout"
-    pid = int(child.read_text(encoding="utf-8"))
-    assert await asyncio.to_thread(_ends_within, pid, 5.0)
+        # With only `git` killed, the child keeps its stderr pipe open and waiting for `git`
+        # never ends: the bound turns that into a failure.
+        async with asyncio.timeout(10):
+            with pytest.raises(DmwError) as raised:
+                await write_bundle(
+                    tmp_path,
+                    [],
+                    tmp_path / "x.bundle",
+                    git_executable=str(fake_git),
+                    timeout_seconds=1,
+                )
+
+        assert raised.value.details["rule"] == "timeout"
+        assert await asyncio.to_thread(_writer_gone_within, reader, 5.0)
+    finally:
+        os.close(reader)
 
 
-def _ends_within(pid: int, seconds: float) -> bool:
-    """Whether the process has ended, or ends within `seconds`: Linux makes its pidfd
-    readable when it ends, so this waits for that event, not by polling."""
-    if sys.platform == "linux":
-        try:
-            descriptor = os.pidfd_open(pid)
-        except ProcessLookupError:
-            return True
-        try:
-            readable, _, _ = select.select([descriptor], [], [], seconds)
-        finally:
-            os.close(descriptor)
-        return bool(readable)
+def _fifo_reader(path: Path) -> int:
+    """A FIFO at `path`, opened for reading without waiting for its writer."""
+    if sys.platform != "win32":
+        os.mkfifo(path)
+        return os.open(path, os.O_RDONLY | os.O_NONBLOCK)
     else:  # noqa: RET505 - spelled out, mypy checks each platform's branch without "unreachable"
         raise NotImplementedError
+
+
+def _writer_gone_within(reader: int, seconds: float) -> bool:
+    """Whether the child wrote `started` and then closed its end within `seconds`: the end of
+    the FIFO comes when its last writer is gone. Waits for those events, never by sleeping."""
+    received = b""
+    while True:
+        readable, _, _ = select.select([reader], [], [], seconds)
+        if not readable:
+            return False
+        chunk = os.read(reader, 64)
+        if not chunk:
+            return received == b"started"
+        received += chunk
 
 
 async def test_a_failed_checkpoint_leaves_nothing_behind(tmp_path: Path) -> None:
