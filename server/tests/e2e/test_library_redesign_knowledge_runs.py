@@ -28,6 +28,7 @@ from tests.e2e.acceptance_demo import (
     attach,
     call,
     completed,
+    eventually,
     finish_agent,
     go_live,
     input_text,
@@ -50,7 +51,7 @@ from tests.e2e.library_project import (
     run_shipped_tool,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
-from tests.support import at, each, step_progress, workflow_of
+from tests.support import at, each, facts_of, step_progress, workflow_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -73,6 +74,8 @@ GUIDELINE: Final = "01a19d9d-f145-73fd-a634-177aabb090ce"
 """Build the annotation guideline (new)."""
 ORTWIN: Final = 'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .'
 INTENT: Final = "Who asks for which benefice, and where."
+SECOND_VITA: Final = "Balduin Nirgendmann, scribe.\n1. Copies a letter in Sonstwo."
+"""A second invented vita, a head and one subentry, for a start on two vitae."""
 """The research intent a person gives the Extraction (R4)."""
 PERSON: Final = f"{FICTIONAL_NAMESPACE}Person"
 COVERAGE_REPORT: Final[dict[str, JsonValue]] = {
@@ -195,7 +198,10 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     example = demo.reference(EXAMPLE.item_id)
     ranking: list[JsonValue] = [{"ref": example, "score": 0.91, "refers_to": "item"}]
     with current_connector(library_world) as connector:
-        thread = project.start(EXTRACTION, "Extract Ortwin's vita")
+        extraction = project.library_reference(EXTRACTION)
+        thread = _start_on(
+            demo, extraction, "Extract Ortwin's vita", demo.corpus_version, [demo.entry]
+        )
         go_live(demo, thread)  # its units run on the Run's PC (plan_unit_runs.py, _connector)
         answer(demo, thread, "intent", comment=INTENT)
         planned = step_outputs(demo, thread, "plan")
@@ -248,6 +254,108 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     accepted = [str(at(record, "facts")) for record in records if at(record, "state") == "accepted"]
     assert any("Ortwin Fabelmann" in facts for facts in accepted), "the vita, accepted"
     assert at(done, "workflow") == project.library_reference(EXTRACTION)
+
+
+def test_extraction_new_refuses_several_vitae_before_any_unit_runs(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """Extraction (new) extracts one vita per Run (WI-9.2: vetted on a few Runs first; the
+    lead's decision on Sol's S2, 2 Nov): a start on two vitae fails at its plan, clearly,
+    before any unit Run spends an LLM call. Its fixed composition has one assemble, check and
+    accept for one vita; a batch of several vitae per Run is E4's follow-up (CS-9)."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    corpus_version, vitae = _two_vitae(demo)
+    with current_connector(library_world):
+        extraction = project.library_reference(EXTRACTION)
+        thread = _start_on(demo, extraction, "Extract two vitae", corpus_version, vitae)
+        go_live(demo, thread)
+        answer(demo, thread, "intent", comment=INTENT)
+        refused = _failed(demo, thread, "plan")
+
+    assert "at most 1 vita" in refused, refused
+    progress = step_progress(demo.get(f"/threads/{thread}"))
+    assert progress["plan"] == "failed", progress
+    assert progress["review_plan"] != "done", "no plan to confirm"
+    later = [
+        p for p in payloads(demo, thread, "tool_turn_requested") if p.get("step_key") != "plan"
+    ]
+    assert later == [], "no unit, assembly or check ran"
+
+
+def _start_on(
+    demo: Demo, workflow: str, title: str, corpus_version: str, selection: list[str]
+) -> str:
+    """A Run of `workflow` started as the start form starts one on the entries a person chose:
+    the bindings name them as the selection, the first as the subject (W-15). The prepared
+    start must ask for those entries, or the start form drops them (RunPreparation.tsx:165,
+    Sol S1); the Run's ID."""
+    bindings: dict[str, JsonValue] = {
+        "content_version": demo.latest(),
+        "corpus_version": corpus_version,
+        "subject": selection[0],
+        "selection": list(selection),
+    }
+    prepared = demo.post(
+        f"/projects/{demo.project_id}/threads/start-preparation",
+        {"workflow": workflow, "bindings": bindings, "input_values": {}},
+        status=200,
+    )
+    asked = [at(declared, "binding") for declared in each(prepared, "inputs")]
+    assert "subject" in asked, "the start form keeps the chosen entries"
+    started = demo.post(
+        f"/projects/{demo.project_id}/threads",
+        {
+            "title": title,
+            "workflow": workflow,
+            "bindings": bindings,
+            "settings": facts_of(demo.world.thread_body)["settings"],
+            "client_request_id": f"start-{len(selection)}-{title.replace(' ', '-')}",
+            "input_values": {},
+        },
+    )
+    return str(started["thread_id"])
+
+
+def _two_vitae(demo: Demo) -> tuple[str, list[str]]:
+    """The project's corpus with a second invented vita beside Ortwin's: the new corpus
+    version and both vitae there, in order."""
+    corpus = demo.corpus_version.split("@")[0]
+    imported = demo.post(
+        f"/corpora/{corpus}/imports",
+        {
+            "mode": "upsert",
+            "expected_version": None,
+            "segmentation": None,
+            "documents": [{"key": "1/2", "text": SECOND_VITA, "metadata": {}}],
+        },
+        status=200,
+    )
+    version = str(imported["version"])
+    listing = demo.get(f"/corpora/{corpus}/versions/{version.split('@')[1]}/documents")
+    by_key = {
+        str(at(document, "key")): str(at(document, "reference"))
+        for document in each(listing, "documents")
+    }
+    return version, [by_key["1/1"], by_key["1/2"]]
+
+
+def _failed(demo: Demo, thread_id: str, step_key: str) -> str:
+    """The problem the tool turn of `step_key` finished with, once it finished with one."""
+
+    def failures() -> list[str]:
+        turns = {
+            requested["turn_id"]
+            for requested in payloads(demo, thread_id, "tool_turn_requested")
+            if requested.get("step_key") == step_key
+        }
+        return [
+            str(finished["problem"])
+            for finished in payloads(demo, thread_id, "tool_turn_finished")
+            if finished["turn_id"] in turns and finished.get("problem") is not None
+        ]
+
+    return eventually(failures, demo, thread_id)[-1]
 
 
 def _examples_ranked(
