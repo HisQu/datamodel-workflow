@@ -4,11 +4,13 @@ scripts.
 
 On the old stack Ada stages two projects with items of their own: one pins the version of the
 DMW library before its latest, one pins none. The old stack's next start does what its release
-does: it offers each the latest version as a change set that waits for review ("Pin the DMW
-library"), unless the move to the process ontology 1.0.0 moves an older pin itself. On the new
-stack each project pins the latest version, no offer waits, every offer the old stack left is
-closed, and the installation's merged change set records the update: the installation opened
-and merged it, and its merge reason names the version it pins.
+does: it offers each the latest version as a change set ("Pin the DMW library"), unless the
+move to the process ontology 1.0.0 moves an older pin itself; a release that carries Amendment
+3 then merges it at once, so the offer seen open may be merged before the old stack stops. On
+the new stack each project pins the latest version, no offer waits, every offer the old stack
+left is closed, and, where this release ships another version or an offer was left, exactly one
+merged change set records this release's update: the installation opened and merged it, and its
+merge reason names the version this release ships.
 """
 
 from __future__ import annotations
@@ -52,13 +54,15 @@ class _Session:
 
 @dataclass(frozen=True, slots=True)
 class _Staged:
-    """What library.json holds: the library, the staged projects by case, and the offers the
-    old stack's next start left in each."""
+    """What library.json holds: the library, the staged projects by case, the offers the old
+    stack's next start was seen to leave in each, and the version it shipped."""
 
     library: str
     older: str
     projects: dict[str, str]
     offers: dict[str, list[str]]
+    shipped: str | None = None
+    """The old stack's latest library version after its restart; `None` before it."""
 
     def to_json(self) -> str:
         state = {
@@ -66,6 +70,7 @@ class _Staged:
             "older": self.older,
             "projects": self.projects,
             "offers": self.offers,
+            "shipped": self.shipped,
         }
         return json.dumps(state, indent=2) + "\n"  # noqa: TID251 - bare Python
 
@@ -97,7 +102,9 @@ def stage(origin: str, seed_files: Path) -> None:
 
 def offered(origin: str, seed_files: Path) -> list[str]:
     """After the old stack's next start: what it did to each staged project, as check lines;
-    its offers join library.json. The project that pins none must be offered its first pin."""
+    the offers seen open and the version it shipped join library.json. The project that pins
+    none is offered its first pin, or has it applied at once by a release that carries
+    Amendment 3."""
     state = _read(seed_files)
     session = _ada(origin, seed_files)
     latest = _latest(session, state.library)
@@ -112,13 +119,18 @@ def offered(origin: str, seed_files: Path) -> list[str]:
         if found:
             lines.append(f"{case}: {len(found)} '{UPDATE_TITLE}' offer(s) wait in {project}")
         elif case == FIRST_PIN:
-            message = f"the old stack offered no first pin of the DMW library in {project}"
-            raise SandboxError(message)
+            lines.append(f"{case}: the old stack applied {latest} in {project}")
         else:
             lines.append(f"{case}: the process ontology's move pinned {latest} in {project}")
     _write(
         seed_files,
-        _Staged(library=state.library, older=state.older, projects=state.projects, offers=offers),
+        _Staged(
+            library=state.library,
+            older=state.older,
+            projects=state.projects,
+            offers=offers,
+            shipped=latest,
+        ),
     )
     return lines
 
@@ -133,7 +145,8 @@ def staged(seed_files: Path) -> bool:
 def applied(origin: str, seed_files: Path) -> list[str]:
     """On the new stack: each staged project pins the library's latest version, no offer
     waits, each offer the old stack left is closed, and the installation's merged change set
-    records what it pinned. Check lines; SandboxError on the first that fails."""
+    records what it pinned: wherever this release ships another version than the old stack,
+    and wherever an offer was left. Check lines; SandboxError on the first that fails."""
     state = _read(seed_files)
     session = _ada(origin, seed_files)
     library = _until(lambda: _installed(session), "the new stack installed no DMW library")
@@ -149,11 +162,6 @@ def applied(origin: str, seed_files: Path) -> list[str]:
             message = f"{len(waiting)} '{UPDATE_TITLE}' offer(s) still wait in {project}"
             raise SandboxError(message)
         left = state.offers.get(case, [])
-        if not left:
-            lines.append(f"{case}: {project} pins {latest}; nothing was left to apply")
-            continue
-        # An offer left for this version is merged; one for an older version is scrapped, and
-        # a new change set pins the version this release ships.
         closed = {
             accounts.text_at(entry, "change_set_id")
             for entry in listed
@@ -162,9 +170,23 @@ def applied(origin: str, seed_files: Path) -> list[str]:
         if not set(left) <= closed:
             message = f"an offer the old stack left in {project} is neither merged nor scrapped"
             raise SandboxError(message)
-        merged = [entry for entry in listed if entry.get("state") == "merged"]
+        if not left and latest == state.shipped:
+            lines.append(f"{case}: {project} pins {latest}, as the old stack did")
+            continue
+        # This release's update pins the version it ships: an offer left for that version is
+        # merged; one for an older version is scrapped, and a new change set pins it. An old
+        # stack that carries Amendment 3 applies its own update, whether or not the rehearsal saw
+        # it open: that update is the old release's, so only one naming this version counts.
+        merged = [
+            entry
+            for entry in listed
+            if entry.get("state") == "merged" and latest in _merge_reason(entry)
+        ]
         if len(merged) != 1:
-            message = f"{len(merged)} '{UPDATE_TITLE}' change sets merged in {project}, not one"
+            message = (
+                f"{len(merged)} '{UPDATE_TITLE}' change sets merged in {project} naming the "
+                f"version this release ships, {latest}, not one"
+            )
             raise SandboxError(message)
         lines.append(f"{case}: {project} pins {latest}; {_record(merged[0], latest)}")
     return lines
@@ -174,16 +196,27 @@ def _record(change_set: dict[str, object], latest: str) -> str:
     """The update's record: the installation, which opened the change set, merged it, with a
     reason naming the version it pins."""
     identifier = change_set.get("change_set_id")
-    history = change_set.get("history")
-    last = history[-1] if isinstance(history, list) and history else None
-    if not isinstance(last, dict) or last.get("event") != "merge":
+    last = _last_event(change_set)
+    if last is None or last.get("event") != "merge":
         message = f"change set {identifier} records no merge"
         raise SandboxError(message)
-    reason = str(last.get("reason"))
+    reason = _merge_reason(change_set)
     if last.get("actor") != change_set.get("opened_by") or latest not in reason:
         message = f"change set {identifier} records no update: {reason}"
         raise SandboxError(message)
     return f"change set {identifier} merged by the installation at {last.get('at')}: {reason}"
+
+
+def _last_event(change_set: dict[str, object]) -> dict[str, object] | None:
+    history = change_set.get("history")
+    last = history[-1] if isinstance(history, list) and history else None
+    return last if isinstance(last, dict) else None
+
+
+def _merge_reason(change_set: dict[str, object]) -> str:
+    """The reason its merge records, which names the version an update pins; "" if none."""
+    last = _last_event(change_set)
+    return str(last.get("reason")) if last is not None and last.get("event") == "merge" else ""
 
 
 # ---------------------------------------------------------------- reads
@@ -301,6 +334,7 @@ def _read(seed_files: Path) -> _Staged:
         older=state["older"],
         projects=dict(state["projects"]),
         offers={case: list(found) for case, found in state.get("offers", {}).items()},
+        shipped=state.get("shipped"),
     )
 
 
