@@ -53,7 +53,6 @@ class ExampleEligibility:
         context: ContentContext,
         ontology: OntologyService,
         labels: VersionLabelService,
-        *,
         project_content: ProjectContentService,
         process_items: ProcessItemService,
     ) -> None:

@@ -45,6 +45,7 @@ from dmw.content.ontology_releases.release_files import (
     ReleaseFile,
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader
+from dmw.content.process.artifacts import annotation_set_basis
 from dmw.content.project.edit_operations import (
     CarriedCopy,
     CarryCopies,
@@ -148,6 +149,7 @@ __all__ = [
     "TermRestriction",
     "TermStatement",
     "TextUnit",
+    "annotation_set_basis",
     "fitted_name",
     "read_item_file",
 ]
