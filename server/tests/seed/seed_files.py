@@ -7,6 +7,7 @@ an invented corpus. Everything in it is fictional.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tomllib
@@ -30,6 +31,8 @@ from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
     from dmw.content.domain.project_items import ProjectItemVersion
@@ -64,14 +67,10 @@ RDFS: Final = "http://www.w3.org/2000/01/rdf-schema#"
 TRIGGER_PHRASE: Final = f"{PETITIONS}triggerPhrase"
 TERM_CARD_MODULE: Final = f"01a153ae-35c1-736a-b530-cd9f52b4c984@{'2' * 40}"
 """The module version the test's term cards name."""
-TOOL_SDK: Final = """import { readFileSync, writeFileSync } from "node:fs";
-export async function readRequest() { return JSON.parse(readFileSync("request.json", "utf8")); }
-export async function writeResult(outputs) {
-  writeFileSync("result.json", JSON.stringify(outputs));
-}
-"""
-"""The two SDK calls the seed tools make, over plain files; the connector's real runtime
-(WP5) is tested in the connector."""
+TOOL_SDK: Final = Path(__file__).resolve().parents[3] / "connector/tool-sdk/node/dmw-tool-sdk.mjs"
+"""The connector's tool SDK, which it copies into every run folder (processes.md P-2): seed
+tools run on it here, so their SDK calls are the real ones, never a copy that drifts. The
+connector's sandbox and launcher are tested in the connector."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,23 +144,52 @@ def seed_file(relative: str) -> bytes:
 
 
 def run_seed_tool(
-    tool_file: str, request: object, folder: Path, items: Path = ITEMS_DIRECTORY
+    tool_file: str, request: Mapping[str, object], folder: Path, items: Path = ITEMS_DIRECTORY
 ) -> dict[str, JsonValue]:
     """A seed tool's outputs: the checked-in tool of the seed's `items` (this slice's by
-    default) run under the Node on the PATH in `folder`, with `TOOL_SDK` for its SDK calls;
-    the test is skipped where Node is not installed."""
+    default) run under the Node on the PATH with `TOOL_SDK`, in `folder` as a run folder
+    (dmw-tool-io/1): `request` gives its inputs' values and its parameters, and its derived
+    data stays under `folder / "derived"`. The test is skipped where Node is not installed."""
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node is not installed")
-    (folder / "dmw-tool-sdk.mjs").write_text(TOOL_SDK, encoding="utf-8")
+    (folder / "out").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(TOOL_SDK, folder / "dmw-tool-sdk.mjs")
     (folder / tool_file).write_bytes((items / "tools" / tool_file).read_bytes())
-    (folder / "request.json").write_text(compact_json_text(request), encoding="utf-8")
-    completed = subprocess.run(  # noqa: S603 - Node on a checked-in seed tool, in a test folder
-        [node, tool_file], cwd=folder, capture_output=True, text=True, check=False, timeout=60
-    )
-    assert completed.returncode == 0, completed.stderr
-    result: dict[str, JsonValue] = json.loads((folder / "result.json").read_text(encoding="utf-8"))
-    return result
+    inputs = request.get("inputs", {})
+    assert isinstance(inputs, dict)
+    document = {
+        "format": "dmw-tool-io/1",
+        "tool": {"name": Path(tool_file).stem, "ref": tool_file},
+        "parameters": request.get("parameters", {}),
+        "inputs": {name: {"value": value} for name, value in inputs.items()},
+        "workspace": None,
+        "derived_data_folder": str(folder / "derived"),
+    }
+    (folder / "request.json").write_text(compact_json_text(document), encoding="utf-8")
+    errors = folder / "stderr.txt"
+    with errors.open("w", encoding="utf-8") as stderr:
+        # The connector keeps stdin open while the run lasts; closing it ends the run.
+        process = subprocess.Popen(  # noqa: S603 - Node on a checked-in seed tool, in a test folder
+            [node, tool_file],
+            cwd=folder,
+            env={**os.environ, "DMW_RUN_FOLDER": str(folder)},
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=stderr,
+        )
+        assert process.stdin is not None
+        try:
+            returncode = process.wait(timeout=60)
+        finally:
+            process.stdin.close()
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    assert returncode == 0, errors.read_text(encoding="utf-8")[-1500:]
+    result = json.loads((folder / "out" / "result.json").read_text(encoding="utf-8"))
+    outputs: dict[str, JsonValue] = result["outputs"]
+    return outputs
 
 
 def corpus_units() -> list[JsonValue]:
